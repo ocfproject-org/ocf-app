@@ -10179,6 +10179,678 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough free space to restore. Free at least {extraMiB} MiB, then retry this review. You do not need to open the backup again.'**
   String backupRestoreSpaceRetry(int extraMiB);
+
+  /// No description provided for @workingMixSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix saved on this device.'**
+  String get workingMixSaved;
+
+  /// No description provided for @workingMixTimingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spoken clip timing before saving.'**
+  String get workingMixTimingInvalid;
+
+  /// No description provided for @workingMixSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the mix.'**
+  String get workingMixSaveFailed;
+
+  /// No description provided for @sessionUiNeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a session name.'**
+  String get sessionUiNeedName;
+
+  /// No description provided for @sessionUiPickerFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The system picker returned an unexpected file.'**
+  String get sessionUiPickerFile;
+
+  /// No description provided for @sessionUiCoverImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover image'**
+  String get sessionUiCoverImage;
+
+  /// No description provided for @sessionUiCoverReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover ready. Apply it or include it in a session ZIP.'**
+  String get sessionUiCoverReady;
+
+  /// No description provided for @sessionUiCoverOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that cover image.'**
+  String get sessionUiCoverOpenFailed;
+
+  /// No description provided for @sessionUiCompactExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact session exported: {size} instead of {fullSize}.'**
+  String sessionUiCompactExported(String size, String fullSize);
+
+  /// No description provided for @sessionUiFullExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Session exported with full sources ({size}). No verified smaller copy was available.'**
+  String sessionUiFullExported(String size);
+
+  /// No description provided for @sessionUiExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Session exported.'**
+  String get sessionUiExported;
+
+  /// No description provided for @sessionUiRestoreSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore every source before exporting the current session.'**
+  String get sessionUiRestoreSources;
+
+  /// No description provided for @sessionUiZipCoverFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the cover for this ZIP.'**
+  String get sessionUiZipCoverFailed;
+
+  /// No description provided for @sessionUiFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF session'**
+  String get sessionUiFileType;
+
+  /// No description provided for @sessionUiExportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled.'**
+  String get sessionUiExportCancelled;
+
+  /// No description provided for @sessionUiExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish exporting the session. Check the destination and free space.'**
+  String get sessionUiExportFailed;
+
+  /// No description provided for @sessionUiAudioNeedBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a block to Play order before exporting audio.'**
+  String get sessionUiAudioNeedBlock;
+
+  /// No description provided for @sessionUiCoverPrepareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the session cover.'**
+  String get sessionUiCoverPrepareFailed;
+
+  /// No description provided for @sessionUiFlacType.
+  ///
+  /// In en, this message translates to:
+  /// **'FLAC audio'**
+  String get sessionUiFlacType;
+
+  /// No description provided for @sessionUiAudioCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio export cancelled.'**
+  String get sessionUiAudioCancelled;
+
+  /// No description provided for @sessionUiNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A file already has that name. Choose a new name.'**
+  String get sessionUiNameExists;
+
+  /// No description provided for @sessionUiFlacSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'FLAC audio saved.'**
+  String get sessionUiFlacSaved;
+
+  /// No description provided for @sessionUiAudioSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the audio.'**
+  String get sessionUiAudioSaveFailed;
+
+  /// No description provided for @sessionUiAudioExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the audio. Check the sources and free space.'**
+  String get sessionUiAudioExportFailed;
+
+  /// No description provided for @sessionUiImportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled.'**
+  String get sessionUiImportCancelled;
+
+  /// No description provided for @sessionUiChoosePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a session JSON or ZIP.'**
+  String get sessionUiChoosePack;
+
+  /// No description provided for @sessionUiVerifiedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} verified audio file(s) in this session.'**
+  String sessionUiVerifiedFiles(int count);
+
+  /// No description provided for @sessionUiOrderedBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ordered timeline blocks'**
+  String sessionUiOrderedBlocks(int count);
+
+  /// No description provided for @sessionUiImportedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported session cover'**
+  String get sessionUiImportedCover;
+
+  /// No description provided for @sessionUiRelinkSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing sources. Add matching files in Library to relink them:'**
+  String get sessionUiRelinkSources;
+
+  /// No description provided for @sessionUiNoAutoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'This will open the session without starting playback.'**
+  String get sessionUiNoAutoPlay;
+
+  /// No description provided for @sessionUiImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import session'**
+  String get sessionUiImport;
+
+  /// No description provided for @sessionUiImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import this session. Nothing in your library was replaced.'**
+  String get sessionUiImportFailed;
+
+  /// No description provided for @sessionUiMixRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.'**
+  String get sessionUiMixRecipe;
+
+  /// No description provided for @sessionUiTimelineRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.'**
+  String get sessionUiTimelineRecipe;
+
+  /// No description provided for @sessionUiSelectedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected session cover'**
+  String get sessionUiSelectedCover;
+
+  /// No description provided for @sessionUiGeneratedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover: generated from this session'**
+  String get sessionUiGeneratedCover;
+
+  /// No description provided for @sessionUiChooseCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose cover image'**
+  String get sessionUiChooseCover;
+
+  /// No description provided for @sessionUiWillGenerateCover.
+  ///
+  /// In en, this message translates to:
+  /// **'This session will use a generated cover.'**
+  String get sessionUiWillGenerateCover;
+
+  /// No description provided for @sessionUiUseGeneratedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Use generated cover'**
+  String get sessionUiUseGeneratedCover;
+
+  /// No description provided for @sessionUiApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to current session'**
+  String get sessionUiApply;
+
+  /// No description provided for @sessionUiInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Include this audio in ZIP'**
+  String get sessionUiInclude;
+
+  /// No description provided for @sessionUiPreferCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer a smaller session ZIP'**
+  String get sessionUiPreferCompact;
+
+  /// No description provided for @sessionUiCompactHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.'**
+  String get sessionUiCompactHelp;
+
+  /// No description provided for @sessionUiNeedFullAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all session audio to use this option.'**
+  String get sessionUiNeedFullAudio;
+
+  /// No description provided for @sessionUiExportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Export recipe JSON'**
+  String get sessionUiExportJson;
+
+  /// No description provided for @sessionUiExportZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Export session ZIP'**
+  String get sessionUiExportZip;
+
+  /// No description provided for @sessionUiExportFlac.
+  ///
+  /// In en, this message translates to:
+  /// **'Export combined audio (FLAC)'**
+  String get sessionUiExportFlac;
+
+  /// No description provided for @sessionUiFlacHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One audio file with the session cover. Use a ZIP to keep the session editable.'**
+  String get sessionUiFlacHelp;
+
+  /// No description provided for @sessionUiAudioCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling audio export…'**
+  String get sessionUiAudioCancelling;
+
+  /// No description provided for @sessionUiCancelAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel audio export'**
+  String get sessionUiCancelAudio;
+
+  /// No description provided for @sessionUiOpenPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recipe JSON or session ZIP'**
+  String get sessionUiOpenPack;
+
+  /// No description provided for @sessionUiWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on session file'**
+  String get sessionUiWorking;
+
+  /// No description provided for @sessionUiRendering.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendering combined audio'**
+  String get sessionUiRendering;
+
+  /// No description provided for @sessionUiSaveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Save session'**
+  String get sessionUiSaveSession;
+
+  /// No description provided for @sessionUiNamedMixFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the named mix. Your draft was kept.'**
+  String get sessionUiNamedMixFailed;
+
+  /// No description provided for @sessionUiMissingToPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing audio to play this session.'**
+  String get sessionUiMissingToPlay;
+
+  /// No description provided for @sessionUiSavedMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This saved session is missing.'**
+  String get sessionUiSavedMissing;
+
+  /// No description provided for @sessionUiPlayerNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The player is not ready. Try again in a moment.'**
+  String get sessionUiPlayerNotReady;
+
+  /// No description provided for @sessionUiNeedMixSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source before saving this mix.'**
+  String get sessionUiNeedMixSource;
+
+  /// No description provided for @sessionUiProtectedImport.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has protected imported files.'**
+  String get sessionUiProtectedImport;
+
+  /// No description provided for @sessionUiUnsafeRemoval.
+  ///
+  /// In en, this message translates to:
+  /// **'This session contains files that could not be safely removed.'**
+  String get sessionUiUnsafeRemoval;
+
+  /// No description provided for @sessionUiStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session storage is unavailable.'**
+  String get sessionUiStorageUnavailable;
+
+  /// No description provided for @sessionUiRecipeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session recipe is unavailable.'**
+  String get sessionUiRecipeUnavailable;
+
+  /// No description provided for @sessionUiUnsupportedRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported OCF session recipe.'**
+  String get sessionUiUnsupportedRecipe;
+
+  /// No description provided for @sessionUiInvalidRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid OCF session recipe.'**
+  String get sessionUiInvalidRecipe;
+
+  /// No description provided for @sessionUiInvalidZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or unsupported OCF session ZIP.'**
+  String get sessionUiInvalidZip;
+
+  /// No description provided for @sessionUiArtworkSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image smaller than 8 MB.'**
+  String get sessionUiArtworkSize;
+
+  /// No description provided for @sessionUiArtworkType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PNG or JPEG image under 8 MB.'**
+  String get sessionUiArtworkType;
+
+  /// No description provided for @sessionUiSavedMixDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'An identical saved mix already exists. Change the name or mix settings.'**
+  String get sessionUiSavedMixDuplicate;
+
+  /// No description provided for @mixUiRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded bed or complete recording'**
+  String get mixUiRecorded;
+
+  /// No description provided for @mixUiSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken clip'**
+  String get mixUiSpoken;
+
+  /// No description provided for @mixUiGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated noise'**
+  String get mixUiGenerated;
+
+  /// No description provided for @mixUiSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio source'**
+  String get mixUiSource;
+
+  /// No description provided for @mixUiLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer level: {amount}'**
+  String mixUiLevel(String amount);
+
+  /// No description provided for @mixUiLevelMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer level: {amount} (muted)'**
+  String mixUiLevelMuted(String amount);
+
+  /// No description provided for @mixUiLayerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{layer} level'**
+  String mixUiLayerLevel(String layer);
+
+  /// No description provided for @mixUiMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {layer}'**
+  String mixUiMute(String layer);
+
+  /// No description provided for @mixUiUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute {layer}'**
+  String mixUiUnmute(String layer);
+
+  /// No description provided for @mixUiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get mixUiOff;
+
+  /// No description provided for @mixUiMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing source'**
+  String get mixUiMissing;
+
+  /// No description provided for @mixUiRepeatGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat after gap'**
+  String get mixUiRepeatGap;
+
+  /// No description provided for @mixUiLoopWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop whole file'**
+  String get mixUiLoopWhole;
+
+  /// No description provided for @mixUiCrossfade.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade ambience loop'**
+  String get mixUiCrossfade;
+
+  /// No description provided for @mixUiCrossfadeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend up to 0.2 seconds at each wrap.'**
+  String get mixUiCrossfadeHelp;
+
+  /// No description provided for @mixUiFirstClip.
+  ///
+  /// In en, this message translates to:
+  /// **'First spoken clip after (seconds)'**
+  String get mixUiFirstClip;
+
+  /// No description provided for @mixUiGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap after the clip ends (seconds)'**
+  String get mixUiGap;
+
+  /// No description provided for @mixUiSecondsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 86,400 seconds'**
+  String get mixUiSecondsRange;
+
+  /// No description provided for @mixUiInvalidSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid seconds.'**
+  String get mixUiInvalidSeconds;
+
+  /// No description provided for @mixUiInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files above and choose a source for each layer. Complete recordings are not split into stems.'**
+  String get mixUiInstructions;
+
+  /// No description provided for @mixUiNextMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer levels apply to the next custom mix you play.'**
+  String get mixUiNextMix;
+
+  /// No description provided for @mixUiLiveMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer levels update the playing mix and your draft.'**
+  String get mixUiLiveMix;
+
+  /// No description provided for @mixUiSaveDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mix on this device'**
+  String get mixUiSaveDevice;
+
+  /// No description provided for @mixUiWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'white'**
+  String get mixUiWhite;
+
+  /// No description provided for @mixUiPink.
+  ///
+  /// In en, this message translates to:
+  /// **'pink'**
+  String get mixUiPink;
+
+  /// No description provided for @mixUiBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'brown'**
+  String get mixUiBrown;
+
+  /// No description provided for @mixUiPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}%'**
+  String mixUiPercent(int number);
+
+  /// No description provided for @mixUiPercentSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} percent'**
+  String mixUiPercentSpoken(int number);
+
+  /// No description provided for @sessionUiTrimPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim preview'**
+  String get sessionUiTrimPreview;
+
+  /// No description provided for @sessionUiBedChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected bed or saved session changed.'**
+  String get sessionUiBedChanged;
+
+  /// No description provided for @officialEnglishRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recording in English'**
+  String get officialEnglishRecording;
+
+  /// No description provided for @projectLinksSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App source code'**
+  String get projectLinksSourceLabel;
+
+  /// No description provided for @projectLinksSourceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the code or contribute a change on GitHub.'**
+  String get projectLinksSourceDetails;
+
+  /// No description provided for @projectLinksIssuesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues and feature requests'**
+  String get projectLinksIssuesLabel;
+
+  /// No description provided for @projectLinksIssuesDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a bug or discuss an improvement for the app.'**
+  String get projectLinksIssuesDetails;
+
+  /// No description provided for @projectLinksDiscordDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet other listeners, ask questions, and share ideas.'**
+  String get projectLinksDiscordDetails;
+
+  /// No description provided for @projectLinksBrowserFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open a browser. Copy the link to open it yourself.'**
+  String get projectLinksBrowserFailed;
+
+  /// No description provided for @projectLinksCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get projectLinksCopied;
+
+  /// No description provided for @projectLinksCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the link. The address is shown above.'**
+  String get projectLinksCopyFailed;
+
+  /// No description provided for @projectLinksReport.
+  ///
+  /// In en, this message translates to:
+  /// **'For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.'**
+  String get projectLinksReport;
+
+  /// No description provided for @projectLinksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {label}'**
+  String projectLinksOpen(String label);
+
+  /// No description provided for @projectLinksCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {label} link'**
+  String projectLinksCopy(String label);
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,1 @@
+Active Android download progress now follows the selected app language without restarting or losing progress on Quick Play presets, individual recordings, or whole editions.

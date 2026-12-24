@@ -347,6 +347,15 @@ class QuickPresetDownloads extends ChangeNotifier {
   final bool _android;
   OfficialTransfer? _transfer;
   bool _disposed = false;
+  AppLocalizations? _notificationCopy;
+  VoidCallback? _refreshAndroidCopy;
+
+  void updateNotificationCopy(AppLocalizations copy) {
+    if (_disposed || _notificationCopy?.localeName == copy.localeName) return;
+    _notificationCopy = copy;
+    _refreshAndroidCopy?.call();
+  }
+
   bool get busy => _activeKeys.isNotEmpty;
   final _activeKeys = <String>{};
   final _pending = <({OfficialFocusBed bed, SaveOfficialFocusBed save, AppLocalizations copy})>[];
@@ -444,13 +453,16 @@ class QuickPresetDownloads extends ChangeNotifier {
         ) ?? false;
     Future<void> notifyAndroid() async {
       final value = token;
-      if (value == null || transfer.cancelled) return;
+      if (value == null || transfer.cancelled || _disposed ||
+          !identical(_transfer, transfer)) return;
+      final notificationCopy = _notificationCopy ?? copy;
       try {
         await ManagedLibrary.channel.invokeMethod<void>(
           'progressOfficialPackDownloadService',
           {
             'token': value,
-            'status': label(copy),
+            'title': notificationCopy.quickPlay,
+            'status': label(notificationCopy),
             'percent': progress == null || progress == 1
                 ? null : (progress! * 100).floor(),
           },
@@ -460,6 +472,7 @@ class QuickPresetDownloads extends ChangeNotifier {
       }
     }
 
+    _refreshAndroidCopy = () => unawaited(notifyAndroid());
     LocalAudio? last;
     var saved = 0;
     var transferred = 0;
@@ -467,10 +480,14 @@ class QuickPresetDownloads extends ChangeNotifier {
     try {
       if (_android) {
         try {
+          final startingCopy = _notificationCopy ?? copy;
           token = await ManagedLibrary.channel.invokeMethod<String>(
             'startOfficialPackDownloadService',
-            {'title': copy.quickPlay, 'status': label(copy)},
+            {'title': startingCopy.quickPlay, 'status': label(startingCopy)},
           );
+          if ((_notificationCopy ?? copy).localeName != startingCopy.localeName) {
+            unawaited(notifyAndroid());
+          }
           var ready = false;
           final value = token;
           if (value != null) {
@@ -560,6 +577,7 @@ class QuickPresetDownloads extends ChangeNotifier {
               : '${bed.displayTitle(copy)}: ${copy.ofbedDownloadFailed}';
       return null;
     } finally {
+      _refreshAndroidCopy = null;
       monitor?.cancel();
       final value = token;
       if (value != null) {

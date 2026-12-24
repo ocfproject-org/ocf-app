@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accepted_voice_takes_page.dart';
 import 'engine.dart';
+import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
@@ -102,20 +103,21 @@ Future<void> openSharedVoiceSetup(
         record: (context, prompt) async {
           await Navigator.of(context).push<LocalAudio>(
             MaterialPageRoute(
-              builder: (_) => RecordingPage(
-                library: library,
-                engine: engine,
-                guidedDisplayName: sharedVoiceDisplayLabel(
-                  context,
-                  prompt,
-                  reusableVoicePrompts(catalog!).indexOf(prompt) + 1,
-                ),
-                guided: (
-                  name: sharedVoiceLabel(prompt),
-                  wording: prompt.text,
-                  prompt: prompt.identity(),
-                ),
-              ),
+              builder: (_) {
+                final number = reusableVoicePrompts(catalog!).indexOf(prompt) + 1;
+                return RecordingPage(
+                  library: library,
+                  engine: engine,
+                  guidedDisplayName: sharedVoiceDisplayLabel(
+                    context, prompt, number,
+                  ),
+                  guided: (
+                    name: _sharedVoiceRecordingName(prompt, number),
+                    wording: prompt.text,
+                    prompt: prompt.identity(),
+                  ),
+                );
+              },
             ),
           );
         },
@@ -142,7 +144,24 @@ String sharedVoiceDisplayLabel(
   if (Localizations.localeOf(context).languageCode == 'en') {
     return sharedVoiceLabel(prompt);
   }
-  final copy = ocfStrings(context);
+  return _sharedVoiceLocalizedLabel(ocfStrings(context), prompt, number);
+}
+
+String _sharedVoiceRecordingName(PersonalPromptRow prompt, int number) {
+  // The saved take follows its verified script locale, not a later UI change.
+  final copy = switch (prompt.locale) {
+    'es' => lookupAppLocalizations(const Locale('es')),
+    'pt-BR' => lookupAppLocalizations(const Locale('pt', 'BR')),
+    _ => null,
+  };
+  return copy == null
+      ? sharedVoiceLabel(prompt)
+      : _sharedVoiceLocalizedLabel(copy, prompt, number);
+}
+
+String _sharedVoiceLocalizedLabel(
+  AppLocalizations copy, PersonalPromptRow prompt, int number,
+) {
   return localizedPersonalPromptLabel(
         copy,
         prompt.key.split('.').skip(2).join(' '),

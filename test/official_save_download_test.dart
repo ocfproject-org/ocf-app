@@ -125,6 +125,10 @@ void main() {
     final one = download.save(Directory.systemTemp, _offer('a'), OfficialRecordingFormat.mp3, () => a, copy);
     final two = download.save(Directory.systemTemp, _offer('b'), OfficialRecordingFormat.mp3, () => b, copy);
     await tester.pump();
+    final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+    download.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(messages.last.arguments['status'], portuguese.officialStatusDownloading('MP3'));
     a.gate.complete();
     await tester.pump();
     expect(await one, isTrue);
@@ -132,6 +136,7 @@ void main() {
       call.method.startsWith('start') || call.method.startsWith('stop')).toList();
     expect(lifecycle.map((call) => call.arguments['title'] ?? call.arguments['token']),
       ['Recording a', 'Recording b', 'Recording a']);
+    expect(lifecycle[1].arguments['status'], portuguese.officialStatusCheckRelease('MP3'));
     b.gate.complete();
     await tester.pump();
     expect(await two, isTrue);
@@ -212,6 +217,28 @@ void main() {
       (m) => m.method == 'progressOfficialPackDownloadService' &&
           m.arguments['percent'] == 50,
     ), isTrue);
+    final spanish = lookupAppLocalizations(const Locale('es'));
+    download.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(messages.last.method, 'progressOfficialPackDownloadService');
+    expect(messages.last.arguments['token'], 'token');
+    expect(messages.last.arguments['status'], spanish.officialStatusDownloading('FLAC'));
+    expect(messages.last.arguments['percent'], 50);
+    expect(messages.where((m) => m.method == 'startOfficialPackDownloadService'), hasLength(1));
+    final sent = messages.length;
+    download.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(messages.length, sent);
+    final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+    download.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(messages.last.arguments['status'], portuguese.officialStatusDownloading('FLAC'));
+    expect(messages.last.arguments['percent'], 50);
+    download.updateNotificationCopy(lookupAppLocalizations(const Locale('en')));
+    await tester.pump();
+    expect(messages.last.arguments['status'], lookupAppLocalizations(const Locale('en')).officialStatusDownloading('FLAC'));
+    expect(messages.last.arguments['percent'], 50);
+    expect(transfer.cancelled, isFalse);
     transfer.gate.complete();
     await tester.pump();
     expect(await task, isTrue);
@@ -220,6 +247,10 @@ void main() {
     expect(officialCacheAccess.busy, isFalse);
     expect(completed.single, contains('Synthetic original'));
     expect(download.status, isNull);
+    final stopped = messages.length;
+    download.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(messages.length, stopped);
     final cached = _HeldTransfer(cacheHit: true)..gate.complete();
     final cacheTask = download.save(
       Directory.systemTemp, recording, OfficialRecordingFormat.flac,

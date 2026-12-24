@@ -353,10 +353,61 @@ void main() {
     final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
     final queue = QuickPresetDownloads(android: true);
     addTearDown(queue.dispose);
+    final finish = Completer<void>();
+    late OfficialTransfer activeTransfer;
+    late void Function(int, int) reportProgress;
     final task = queue.download([bed], (bed, transfer, progress) async {
+      activeTransfer = transfer;
+      reportProgress = progress;
       progress(1, 2);
+      await finish.future;
       return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
     }, lookupAppLocalizations(const Locale('en')), batch: false);
+    await tester.pump();
+    final spanish = lookupAppLocalizations(const Locale('es'));
+    queue.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(calls.last.method, 'progressOfficialPackDownloadService');
+    expect(calls.last.arguments['token'], 'test-token');
+    expect(calls.last.arguments['title'], spanish.quickPlay);
+    expect(calls.last.arguments['status'], spanish.quickPresetDownloading(bed.displayTitle(spanish), 1, 1));
+    expect(calls.last.arguments['percent'], 50);
+    final sent = calls.length;
+    queue.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(calls.length, sent);
+    final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+    queue.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(calls.last.arguments['title'], portuguese.quickPlay);
+    expect(calls.last.arguments['status'], portuguese.quickPresetDownloading(bed.displayTitle(portuguese), 1, 1));
+    expect(calls.last.arguments['percent'], 50);
+    // Drive the saved transfer's actual progress callback from the test's
+    // zone, outside pump: the queue catches errors from the save callback,
+    // so matchers inside that callback can be mistaken for transfer failures.
+    expect(queue.busy, isTrue);
+    expect(activeTransfer.cancelled, isFalse);
+    final beforeProgress = calls.length;
+    reportProgress(3, 4);
+    await tester.pump();
+    expect(queue.busy, isTrue);
+    expect(queue.progress, .75);
+    final updates = calls.skip(beforeProgress).toList();
+    expect(updates.where((call) => call.method == 'startOfficialPackDownloadService' ||
+        call.method == 'stopOfficialPackDownloadService'), isEmpty);
+    final update = updates.singleWhere((call) => call.method == 'progressOfficialPackDownloadService');
+    expect(update.arguments['token'], 'test-token');
+    expect(update.arguments['title'], portuguese.quickPlay);
+    expect(update.arguments['status'], portuguese.quickPresetDownloading(bed.displayTitle(portuguese), 1, 1));
+    expect(update.arguments['percent'], 75);
+    final english = lookupAppLocalizations(const Locale('en'));
+    queue.updateNotificationCopy(english);
+    await tester.pump();
+    expect(calls.last.arguments['title'], english.quickPlay);
+    expect(calls.last.arguments['status'], english.quickPresetDownloading(bed.displayTitle(english), 1, 1));
+    expect(calls.last.arguments['percent'], 75);
+    expect(calls.where((c) => c.method == 'startOfficialPackDownloadService'), hasLength(1));
+    finish.complete();
     await tester.pump();
     await task;
     expect(calls.first.method, 'startOfficialPackDownloadService');
@@ -364,6 +415,60 @@ void main() {
     expect(calls.any((c) => c.method == 'progressOfficialPackDownloadService' &&
         c.arguments['percent'] == 50 && c.arguments['status'].toString().contains(bed.title)), isTrue);
     expect(calls.last.method, 'stopOfficialPackDownloadService');
+    final stopped = calls.length;
+    queue.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(calls.length, stopped);
+  });
+
+  testWidgets('preset notification refreshes a pending service start and queued request', (tester) async {
+    final calls = <MethodCall>[];
+    final nativeStart = Completer<String>();
+    final channel = tester.binding.defaultBinaryMessenger;
+    var starts = 0;
+    channel.setMockMethodCallHandler(ManagedLibrary.channel, (call) async {
+      calls.add(call);
+      return switch (call.method) {
+        'startOfficialPackDownloadService' => ++starts == 1 ? nativeStart.future : 'next-token',
+        'officialPackDownloadServiceRunning' => true,
+        _ => null,
+      };
+    });
+    addTearDown(() => channel.setMockMethodCallHandler(ManagedLibrary.channel, null));
+    final [first, next] = OfficialFocusBed.decode(_catalog([_row(10), {..._row(11), 'sha256': 'b' * 64}]));
+    final queue = QuickPresetDownloads(android: true);
+    addTearDown(queue.dispose);
+    final english = lookupAppLocalizations(const Locale('en'));
+    final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+    final finishFirst = Completer<void>();
+    final finishNext = Completer<void>();
+    Future<LocalAudio> save(OfficialFocusBed bed, OfficialTransfer transfer, void Function(int, int) progress) async {
+      progress(1, 2);
+      await (bed == first ? finishFirst : finishNext).future;
+      expect(transfer.cancelled, isFalse);
+      return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+    }
+    final active = queue.download([first], save, english, batch: false);
+    queue.enqueue(next, save, english);
+    await tester.pump();
+    queue.updateNotificationCopy(portuguese);
+    await tester.pump();
+    expect(calls.where((c) => c.method == 'progressOfficialPackDownloadService'), isEmpty);
+    nativeStart.complete('first-token');
+    await tester.pump();
+    expect(calls.any((c) => c.method == 'progressOfficialPackDownloadService' &&
+        c.arguments['token'] == 'first-token' && c.arguments['title'] == portuguese.quickPlay), isTrue);
+    finishFirst.complete();
+    await tester.pump();
+    await active;
+    await tester.pump();
+    final second = calls.where((c) => c.method == 'startOfficialPackDownloadService').last;
+    expect(starts, 2);
+    expect(second.arguments['title'], portuguese.quickPlay);
+    expect(second.arguments['status'], portuguese.quickPresetDownloading(next.displayTitle(portuguese), 1, 1));
+    finishNext.complete();
+    await tester.pumpAndSettle();
+    expect(queue.busy, isFalse);
   });
 
   test(

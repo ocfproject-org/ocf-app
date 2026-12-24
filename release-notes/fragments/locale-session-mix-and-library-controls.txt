@@ -1,0 +1,1 @@
+Session import/export, saved mix management, and layer controls now follow Spanish or Brazilian Portuguese while preserving existing session titles, media identities, and portable audio data.
