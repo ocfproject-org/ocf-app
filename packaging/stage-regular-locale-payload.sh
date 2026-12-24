@@ -9,26 +9,34 @@ umask 077
 }
 source_sha=$1 channel=$2 version=$3 code=$4
 case "$channel" in github-preview|play|github-linux-deb|github-windows-preview) ;; *) exit 2 ;; esac
+python_bin=${OCF_LOCALE_PYTHON:-python3}
+output_arg=$5
+scratch_parent=${RUNNER_TEMP:-/tmp}
+if command -v cygpath >/dev/null 2>&1; then
+  output_arg=$(cygpath -u "$output_arg")
+  scratch_parent=$(cygpath -u "$scratch_parent")
+  if [[ "$python_bin" == *:* ]]; then python_bin=$(cygpath -u "$python_bin"); fi
+fi
 root=$(git rev-parse --show-toplevel)
 [[ $(git -C "$root" rev-parse HEAD) == "$source_sha" ]]
 git -C "$root" diff --quiet; git -C "$root" diff --cached --quiet
 test -z "$(git -C "$root" ls-files --others --exclude-standard)"
-output_parent=$(realpath -e -- "$(dirname -- "$5")")
+output_parent=$(realpath -e -- "$(dirname -- "$output_arg")")
 output="$output_parent/$(basename -- "$5")"
 [[ ! -e "$output" && ! -L "$output" && "$output" != "$root" && "$output" != "$root/"* ]]
 # Reject an invalid channel/version/code before fetching any inputs.
-PYTHONDONTWRITEBYTECODE=1 python3 - "$root" "$channel" "$source_sha" "$version" "$code" <<'PY'
+PYTHONDONTWRITEBYTECODE=1 "$python_bin" - "$root" "$channel" "$source_sha" "$version" "$code" <<'PY'
 from pathlib import Path
 import runpy, sys
 root, channel, revision, version, code = sys.argv[1:]
 gate = runpy.run_path(str(Path(root) / "packaging/regular-locale-payload.py"))
 gate["receipt"](gate["load_pins"](), channel, revision, version, int(code))
 PY
-scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/ocf-regular-locale.XXXXXXXX")
+scratch=$(mktemp -d "$scratch_parent/ocf-regular-locale.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 export PYTHONDONTWRITEBYTECODE=1 FLUTTER_SUPPRESS_ANALYTICS=true GIT_LFS_SKIP_SMUDGE=1 GIT_NO_REPLACE_OBJECTS=1
 mkdir "$scratch"/{app,source,deliver,out,practice,projection,browse}
-readarray -t pins < <(python3 - "$root" <<'PY'
+readarray -t pins < <("$python_bin" - "$root" <<'PY'
 import json, pathlib, re, sys
 p = json.loads((pathlib.Path(sys.argv[1]) / "packaging/regular-locale-pins.json").read_bytes())["provenance"]
 for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio"):
@@ -42,6 +50,7 @@ PY
 fetch_public() {
   local repo=$1 sha=$2 dest=$3
   git init -q "$dest"
+  git -C "$dest" config core.autocrlf false
   git -C "$dest" -c credential.helper= -c core.askPass= -c http.extraHeader= fetch --no-tags --depth=1 "https://github.com/ocfproject-org/$repo.git" "$sha"
   [[ $(git -C "$dest" rev-parse FETCH_HEAD) == "$sha" ]]
 }
@@ -63,11 +72,11 @@ export PYTHONPATH="$scratch/core/scripts"
 # Reproject every ordered Browse command from the same exact Core source
 # before accepting the reviewed, app-owned bytes. The original producer
 # name is retained only at its pinned source revision; no private build.
-python3 "$proj/project-private-browse-cues.py" "$scratch/core" \
+"$python_bin" "$proj/project-private-browse-cues.py" "$scratch/core" \
   "$scratch/source/assets/catalog/function-guides.json" "$scratch/browse"
-python3 "$proj/project-private-personal-receipts.py" "$scratch"
-python3 "$proj/project-private-morning-receipts.py" "$scratch"
-python3 "$proj/project-private-preparation-receipts.py"
+"$python_bin" "$proj/project-private-personal-receipts.py" "$scratch"
+"$python_bin" "$proj/project-private-morning-receipts.py" "$scratch"
+"$python_bin" "$proj/project-private-preparation-receipts.py"
 git -C "$scratch/audiogit" show "${pins[3]}:site/assets/js/affirmations-data.js" > "$scratch/affirmations.js"
 inputs="$scratch/inputs"
 mkdir -p "$inputs/assets/"{personal/provisional,practice,catalog/function-locales-draft,catalog/preparation-locales-draft}
@@ -89,7 +98,7 @@ git -C "$scratch/historygit" show "${pins[4]}:docs/localization/historical-human
 cmp "$scratch/source/localization/historical-morning-cues.json" "$inputs/assets/practice/historical-morning-cues.json"
 work="$scratch/source"
 gate="$work/packaging/regular-locale-payload.py"
-python3 "$gate" --channel "$channel" --app-revision "$source_sha" \
+"$python_bin" "$gate" --channel "$channel" --app-revision "$source_sha" \
     --version-name "$version" --version-code "$code" stage \
     --app-root "$work" --source-root "$inputs" --output "$output"
 printf 'Verified pinned ordinary %s locale payload for %s (%s) at %s.\n' "$channel" "$version" "$code" "$source_sha"

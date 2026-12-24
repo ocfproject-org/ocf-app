@@ -8,13 +8,17 @@ param(
     [string]$PlannedVersion = "",
     [string]$PreviousSource = "",
     [switch]$SmokeLaunch,
-    [switch]$SmokeNativeAudio
+    [switch]$SmokeNativeAudio,
+    [switch]$StagedLocaleSource
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Build the native preview on Windows.' }
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use a native x64 PowerShell session for this x64 preview.' }
 $root = Split-Path -Parent $PSScriptRoot
+if ($StagedLocaleSource -and !$OutputDirectory) { throw 'Staged builds require explicit output outside scratch.' }
+if ($StagedLocaleSource -and (!$PlannedVersion -or $PreviousSource)) { throw 'Use exact PlannedVersion and no PreviousSource for staged builds.' }
+if (!$StagedLocaleSource -and $env:OCF_DESKTOP_LOCALE_PAYLOAD -eq '1') { throw 'Locale-marked build requires -StagedLocaleSource.' }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'build\preview-artifacts' }
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $changelog = Join-Path $root 'CHANGELOG.md'
@@ -37,7 +41,7 @@ try {
     if ($versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
-    if ([bool]$PlannedVersion -ne [bool]$PreviousSource) {
+    if (!$StagedLocaleSource -and ([bool]$PlannedVersion -ne [bool]$PreviousSource)) {
         throw 'Supply both PlannedVersion (version+build) and PreviousSource (full commit SHA).'
     }
     $versionLine = $PlannedVersion
@@ -53,16 +57,35 @@ try {
     if ($productTuple | Where-Object { $_ -gt 65535 }) {
         throw 'Windows PE version fields must fit in unsigned 16-bit integers.'
     }
-    $source = (& git rev-parse HEAD)
-    if ($LASTEXITCODE -ne 0 -or $source -cnotmatch '^[a-f0-9]{40}$') {
-        throw 'Could not determine the build source.'
-    }
-    $epoch = (& git show -s --format=%ct $source)
-    if ($LASTEXITCODE -ne 0 -or $epoch -notmatch '^[0-9]+$') {
-        throw 'Could not determine the build source date.'
+    $localeDefines = @()
+    if ($StagedLocaleSource) {
+        $source = $env:OCF_DESKTOP_LOCALE_REVISION
+        $epoch = $env:SOURCE_DATE_EPOCH
+        if ($env:OCF_DESKTOP_LOCALE_PAYLOAD -cne '1' -or $source -cnotmatch '^[a-f0-9]{40}$' -or
+            $epoch -notmatch '^[0-9]+$' -or $env:OCF_DESKTOP_LOCALE_VERSION -cne $versionText -or
+            $env:OCF_DESKTOP_LOCALE_BUILD -cne $buildNumber -or
+            $env:OCF_FROZEN_CHANGELOG_SHA256 -cnotmatch '^[a-f0-9]{64}$' -or
+            (Get-FileHash -LiteralPath $changelog).Hash -ne $env:OCF_FROZEN_CHANGELOG_SHA256) {
+            throw 'Invalid staged desktop release identity or frozen history.'
+        }
+        $localeGate = @('packaging/regular-locale-payload.py', '--channel', 'github-windows-preview',
+            '--app-revision', $source, '--version-name', $versionText, '--version-code', $buildNumber,
+            'verify-desktop-tree')
+        & python @localeGate $root
+        if ($LASTEXITCODE -ne 0) { throw 'Staged desktop locale receipt verification failed.' }
+        $localeDefines = @('--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true')
+    } else {
+        $source = (& git rev-parse HEAD)
+        if ($LASTEXITCODE -ne 0 -or $source -cnotmatch '^[a-f0-9]{40}$') {
+            throw 'Could not determine the build source.'
+        }
+        $epoch = (& git show -s --format=%ct $source)
+        if ($LASTEXITCODE -ne 0 -or $epoch -notmatch '^[0-9]+$') {
+            throw 'Could not determine the build source date.'
+        }
     }
     $utcDate = [DateTimeOffset]::FromUnixTimeSeconds([long]$epoch).UtcDateTime.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-    if ($PlannedVersion) {
+    if ($PlannedVersion -and !$StagedLocaleSource) {
         if ($PreviousSource -cnotmatch '^[a-f0-9]{40}$') { throw 'Use a full previous source commit SHA.' }
         & git diff --exit-code HEAD -- CHANGELOG.md
         if ($LASTEXITCODE -ne 0) { throw 'The tracked changelog must be clean before overlaying release notes.' }
@@ -72,7 +95,7 @@ try {
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate"
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',
@@ -92,6 +115,10 @@ try {
         }
     }
     Assert-PreviewVersion (Join-Path $bundle 'ocf_preview.exe')
+    if ($StagedLocaleSource) {
+        & python @localeGate (Join-Path $bundle 'data/flutter_assets')
+        if ($LASTEXITCODE -ne 0) { throw 'Packaged desktop locale receipt verification failed.' }
+    }
     $null = New-Item -ItemType Directory -Force -Path $OutputDirectory
     $archive = Join-Path $OutputDirectory "ocf-preview_${versionText}_windows-x64.zip"
     if (Test-Path -LiteralPath $archive) { throw "Refusing to overwrite $archive." }
