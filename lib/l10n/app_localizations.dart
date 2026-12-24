@@ -9289,8 +9289,32 @@ abstract class AppLocalizations {
   /// No description provided for @labsMeasuredAmbiguous.
   ///
   /// In en, this message translates to:
-  /// **'More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.'**
+  /// **'Uncertain stereo measurement. No measured layer is used.'**
   String get labsMeasuredAmbiguous;
+
+  /// No description provided for @labsMeasuredMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Several distinct stereo pairs were measured. Choose a layer to follow.'**
+  String get labsMeasuredMultiple;
+
+  /// No description provided for @labsMeasuredLayerLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected layer is no longer reliable. Choose a layer again when available.'**
+  String get labsMeasuredLayerLost;
+
+  /// No description provided for @labsMeasuredChooseLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose measured layer'**
+  String get labsMeasuredChooseLayer;
+
+  /// No description provided for @labsMeasuredFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent visual motion (not measured or Focus-linked).'**
+  String get labsMeasuredFallback;
 
   /// No description provided for @labsMeasuredNoSignal.
   ///
@@ -9301,7 +9325,7 @@ abstract class AppLocalizations {
   /// No description provided for @labsMeasuredCandidate.
   ///
   /// In en, this message translates to:
-  /// **'One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.'**
+  /// **'Candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.'**
   String labsMeasuredCandidate(String left, String right, String difference);
 
   /// No description provided for @labsMeasuredModulation.

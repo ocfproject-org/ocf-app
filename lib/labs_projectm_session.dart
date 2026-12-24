@@ -106,6 +106,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   final _measuredClock = Stopwatch();
   LabsMeasuredStereoTap? _measuredTap;
   LabsMeasuredStereoReading? _measurement;
+  MeasuredStereoPair? _selectedMeasuredPair;
   Timer? _measuredPoll;
   bool _measuredUnavailable = false;
 
@@ -150,25 +151,64 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     });
   }
 
+  MeasuredStereoPair? get _activeMeasuredPair =>
+      _measurement?.pairForSelection(_selectedMeasuredPair);
+
+  String _measuredPairLabel(BuildContext context, MeasuredStereoPair pair) =>
+      ocfStrings(context).labsMeasuredCandidate(
+        pair.leftHz.toStringAsFixed(2),
+        pair.rightHz.toStringAsFixed(2),
+        (pair.rightHz - pair.leftHz).abs().toStringAsFixed(2),
+      );
+
   String _measuredStatus(BuildContext context) {
     final words = ocfStrings(context);
     if (_measuredUnavailable) return words.labsMeasuredUnavailable;
     final value = _measurement;
     if (value == null) return words.labsMeasuredWaiting;
-    if (value.ambiguous || value.pairs.length > 1) {
-      return words.labsMeasuredAmbiguous;
+    if (value.ambiguous) return words.labsMeasuredAmbiguous;
+    final pair = _activeMeasuredPair;
+    if (pair == null) {
+      if (_selectedMeasuredPair != null) return words.labsMeasuredLayerLost;
+      if (value.pairs.length > 1 && value.selectablePairs.isNotEmpty) {
+        return words.labsMeasuredMultiple;
+      }
+      return words.labsMeasuredNoSignal;
     }
-    final pair = value.reliablePair;
-    if (pair == null) return words.labsMeasuredNoSignal;
-    final difference = (pair.rightHz - pair.leftHz).abs();
-    final candidate = words.labsMeasuredCandidate(
-      pair.leftHz.toStringAsFixed(2),
-      pair.rightHz.toStringAsFixed(2),
-      difference.toStringAsFixed(2),
-    );
+    final candidate = _measuredPairLabel(context, pair);
     final am = value.am;
     if (am == null) return candidate;
     return '$candidate\n${words.labsMeasuredModulation(am.rateHz.toStringAsFixed(2))}';
+  }
+
+  Future<void> _chooseMeasuredLayer() async {
+    if (_menuOpen.value) return;
+    final choices =
+        _measurement?.selectablePairs ?? const <MeasuredStereoPair>[];
+    if (choices.isEmpty) return;
+    final words = ocfStrings(context);
+    _setMenuOpen(true);
+    final choice = await showDialog<MeasuredStereoPair>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(words.labsMeasuredChooseLayer),
+        children: [
+          for (final pair in choices)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(pair),
+              child: Text(_measuredPairLabel(context, pair)),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    _setMenuOpen(false);
+    if (choice == null || _source != ExperimentalVisualSource.measured) return;
+    // Recheck after the dialog; never drive from a stale snapshot.
+    final current = _measurement?.pairForSelection(choice);
+    if (current == null) return;
+    _selectedMeasuredPair = current;
+    _changed();
   }
 
   double get _playbackPosition =>
@@ -247,7 +287,10 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   }
 
   void _setSource(ExperimentalVisualSource source) {
-    if (_source != source) _untrackedVisualPosition = 0;
+    if (_source != source) {
+      _untrackedVisualPosition = 0;
+      _selectedMeasuredPair = null;
+    }
     _source = source;
     _flowPosition = _visualPosition;
     _audio?.enable(_running && source == ExperimentalVisualSource.audio);
@@ -286,6 +329,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   @override
   void didUpdateWidget(covariant LabsProjectMInline oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.measuredSeeking && !oldWidget.measuredSeeking) {
+      _selectedMeasuredPair = null;
+    }
     if (oldWidget.audioPlaying != widget.audioPlaying ||
         oldWidget.measuredSeeking != widget.measuredSeeking)
       _sync();
@@ -456,6 +502,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     final id = _texture;
     _texture = null;
     _source = ExperimentalVisualSource.audio;
+    _selectedMeasuredPair = null;
     _reference = null;
     _referenceClock.reset();
     _held = false;
@@ -529,7 +576,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       if (running) {
         var previousTick = 0;
         _frames = Timer.periodic(const Duration(milliseconds: 33), (timer) {
-          if (_source == ExperimentalVisualSource.independent) {
+          if (_source == ExperimentalVisualSource.independent ||
+              _source == ExperimentalVisualSource.measured) {
             _untrackedVisualPosition += (timer.tick - previousTick) * .033;
           }
           previousTick = timer.tick;
@@ -555,11 +603,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   Future<void> _frame() async {
     if (!_running || _pcmBusy) return;
     final id = _texture;
-    final pair = _measurement?.reliablePair;
+    final pair = _activeMeasuredPair;
     final pcm = switch (_source) {
       ExperimentalVisualSource.measured =>
-        pair == null
-            ? null
+        pair == null || widget.measuredSeeking
+            ? independentVisualPcm(_untrackedVisualPosition)
             : measuredVisualPcm(
                 _measuredClock.elapsedMicroseconds / 1000000,
                 (pair.rightHz - pair.leftHz).abs(),
@@ -934,8 +982,18 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
                 ),
             ],
           ),
-        if (_source == ExperimentalVisualSource.measured)
+        if (_source == ExperimentalVisualSource.measured) ...[
           Text(_measuredStatus(context)),
+          if (_activeMeasuredPair == null || widget.measuredSeeking)
+            Text(words.labsMeasuredFallback),
+          if ((_measurement?.selectablePairs.isNotEmpty ?? false) &&
+              (_measurement!.reliablePair == null ||
+                  _selectedMeasuredPair != null))
+            TextButton(
+              onPressed: _chooseMeasuredLayer,
+              child: Text(words.labsMeasuredChooseLayer),
+            ),
+        ],
         if (!full) ...[
           Text(
             _source == ExperimentalVisualSource.flow

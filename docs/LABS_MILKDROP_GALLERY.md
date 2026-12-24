@@ -1,9 +1,9 @@
 # Eyes Open: original MilkDrop presets
 
-In an Android Preview build that includes Eyes Open, start any audio in OCF
+In an Android Preview or Play build that includes Eyes Open, start any audio in OCF
 and choose **Visualizer** from **Now Playing**. Listening does not
 require the visualizer. Closing Eyes Open leaves your audio playing. This
-guide does not announce a Google Play rollout. See the [Linux Preview guide](LINUX_EYES_OPEN.md) for the opt-in Linux build. The presence of a Visualizer control is the way to tell whether your particular installer includes it.
+guide does not announce a Google Play rollout. See the [Linux Preview guide](LINUX_EYES_OPEN.md) for the supported Linux build. The presence of a Visualizer control is the way to tell whether your particular installer includes it.
 
 Before original motion starts the first time, OCF explains that some presets
 flash rapidly. Choose **Not now** to keep listening without visuals or a
@@ -24,6 +24,16 @@ Android Reduce Motion still applies. The three OCF-authored presets are separate
 Android fullscreen hides the app controls after a pause. Tap the artwork
 to reveal them, or swipe from an edge to show Android's system bars.
 Back or **Exit full screen** restores the inline view.
+
+In supported builds, choose **Measured stereo (experimental)** in **Visual
+source**. A single reliable pair controls the gentle visual envelope. When
+several distinct pairs are measured without ambiguity, choose **Choose measured
+layer** and select the left/right carrier pair. This follows the chosen pair,
+not the list position or its difference alone. During uncertain readings,
+waiting, or loss of the chosen layer, the preset continues with labeled
+independent visual motion. The visual envelope is slow, is not phase-synced
+to the audio, and does not change playback. A seek clears the chosen layer
+until a new measurement is available.
 
 ## Exact upstream inputs
 

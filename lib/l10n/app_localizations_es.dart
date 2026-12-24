@@ -5650,14 +5650,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Hay varias señales estéreo posibles o una medición incierta. Elige otra fuente visual para este audio.';
+      'Medición estéreo incierta. No se usa ninguna capa medida.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Se midieron varios pares estéreo distintos. Elige una capa que seguir.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'La capa elegida ya no es fiable. Vuelve a elegir una capa cuando esté disponible.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Elegir capa medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimiento visual independiente (sin medición ni vínculo con Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'No se detectó un par estéreo fiable.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Un candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
+    return 'Candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
   }
 
   @override

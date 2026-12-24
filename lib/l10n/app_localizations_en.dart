@@ -5544,14 +5544,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.';
+      'Uncertain stereo measurement. No measured layer is used.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Several distinct stereo pairs were measured. Choose a layer to follow.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'The selected layer is no longer reliable. Choose a layer again when available.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Choose measured layer';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Independent visual motion (not measured or Focus-linked).';
 
   @override
   String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'One candidate: left $left Hz, right $right Hz, difference $difference Hz.';
+    return 'Candidate: left $left Hz, right $right Hz, difference $difference Hz.';
   }
 
   @override

@@ -3125,9 +3125,13 @@
   "labsVisualSourceMeasured": "Measured stereo (experimental)",
   "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
   "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
-  "labsMeasuredAmbiguous": "More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.",
+  "labsMeasuredAmbiguous": "Uncertain stereo measurement. No measured layer is used.",
+  "labsMeasuredMultiple": "Several distinct stereo pairs were measured. Choose a layer to follow.",
+  "labsMeasuredLayerLost": "The selected layer is no longer reliable. Choose a layer again when available.",
+  "labsMeasuredChooseLayer": "Choose measured layer",
+  "labsMeasuredFallback": "Independent visual motion (not measured or Focus-linked).",
   "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
-  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredCandidate": "Candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
   "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
   "@labsMeasuredCandidate": {
     "placeholders": {

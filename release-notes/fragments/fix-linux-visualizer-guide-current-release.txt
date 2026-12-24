@@ -1,0 +1,1 @@
+Updated the Linux Visualizer guide and current feature screenshot to reflect the five visual sources already available in verified GitHub DEBs.

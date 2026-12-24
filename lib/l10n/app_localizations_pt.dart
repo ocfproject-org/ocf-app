@@ -5619,14 +5619,29 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
+      'Medição estéreo incerta. Nenhuma camada medida é usada.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Foram medidos vários pares estéreo distintos. Escolha uma camada para acompanhar.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'A camada escolhida deixou de ser confiável. Escolha uma camada novamente quando estiver disponível.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Escolher camada medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimento visual independente (sem medição nem vínculo com Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+    return 'Candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
   }
 
   @override
@@ -6908,14 +6923,29 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
+      'Medição estéreo incerta. Nenhuma camada medida é usada.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Foram medidos vários pares estéreo distintos. Escolha uma camada para acompanhar.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'A camada escolhida deixou de ser confiável. Escolha uma camada novamente quando estiver disponível.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Escolher camada medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimento visual independente (sem medição nem vínculo com Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+    return 'Candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
   }
 
   @override

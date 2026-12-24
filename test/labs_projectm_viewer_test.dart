@@ -286,9 +286,7 @@ void main() {
     },
   );
 
-  testWidgets('measured UI never drives PCM without one current candidate', (
-    tester,
-  ) async {
+  testWidgets('measured UI chooses layers or labels fallback', (tester) async {
     final activity = <bool>[];
     var disposed = 0;
     LabsMeasuredStereoReading? sample;
@@ -319,7 +317,12 @@ void main() {
       find.text('Waiting for four seconds of continuous stereo audio…'),
       findsOneWidget,
     );
-    expect(last('pcm'), isNull);
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(last('pcm')?.arguments['samples'], hasLength(1024));
     sample = const LabsMeasuredStereoReading(
       pairs: [(leftHz: 201, rightHz: 205)],
       am: (channel: 0, rateHz: 3.75),
@@ -343,15 +346,82 @@ void main() {
     await tester.pump(const Duration(milliseconds: 240));
     final emitted = last('pcm');
     expect(
-      find.text('More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.'),
+      find.text(
+        'Several distinct stereo pairs were measured. Choose a layer to follow.',
+      ),
       findsOneWidget,
     );
     expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(milliseconds: 70));
-    expect(identical(last('pcm'), emitted), isTrue);
+    expect(identical(last('pcm'), emitted), isFalse);
+    await tap(tester, find.text('Choose measured layer'));
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205), (leftHz: 400, rightHz: 404)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    await tap(tester, find.textContaining('left 333.00 Hz'));
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('left 333.00 Hz'), findsNothing);
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205), (leftHz: 333, rightHz: 336)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    await tap(tester, find.text('Choose measured layer'));
+    await tap(tester, find.textContaining('left 333.00 Hz'));
+    expect(find.textContaining('left 333.00 Hz'), findsOneWidget);
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsNothing,
+    );
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 333.05, rightHz: 335.95), (leftHz: 201, rightHz: 205)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.textContaining('left 333.05 Hz'), findsOneWidget);
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(
+      find.text(
+        'The selected layer is no longer reliable. Choose a layer again when available.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 333, rightHz: 336)],
+      ambiguous: true,
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(
+      find.text('Uncertain stereo measurement. No measured layer is used.'),
+      findsOneWidget,
+    );
+    expect(find.text('Choose measured layer'), findsNothing);
+    expect(
+      find.text('Independent visual motion (not measured or Focus-linked).'),
+      findsOneWidget,
+    );
     sample = const LabsMeasuredStereoReading();
     await tester.pump(const Duration(milliseconds: 240));
-    expect(find.text('No reliable stereo pair was measured.'), findsOneWidget);
+    expect(
+      find.text(
+        'The selected layer is no longer reliable. Choose a layer again when available.',
+      ),
+      findsOneWidget,
+    );
     await tester.pumpWidget(measured(seeking: true));
     await tester.pump();
     expect(disposed, 1);
