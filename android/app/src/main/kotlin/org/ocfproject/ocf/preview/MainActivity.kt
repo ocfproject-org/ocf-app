@@ -590,6 +590,7 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("token"),
                             call.argument<String>("status").orEmpty(),
                             call.argument<Int>("percent"),
+                            call.argument<String>("title"),
                         )
                         result.success(null)
                     }

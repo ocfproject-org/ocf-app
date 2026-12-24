@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -64,6 +63,7 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_save_download.dart';
+import 'offline_editions_page.dart';
 import 'official_audio_preference.dart';
 import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
@@ -398,6 +398,15 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final copy = ocfStrings(context);
+    _quickPresetDownloads.updateNotificationCopy(copy);
+    _officialSaveDownload.updateNotificationCopy(copy);
+    refreshOfflineEditionNotificationCopy(copy);
+  }
+
   ForegroundDirectUpdates? _directUpdates;
   LocalPreviewInstaller? _previewInstaller;
   NativeEngine? _engine;
@@ -2051,7 +2060,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
-    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
+    final copy = ocfStrings(context);
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
         throw FormatException(copy.workingMixTimingInvalid);

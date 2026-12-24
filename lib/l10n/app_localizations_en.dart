@@ -6076,4 +6076,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Enter a short name and a one-line instruction for your check.';
+
+  @override
+  String get workingMixSaved => 'Mix saved on this device.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Check the spoken clip timing before saving.';
+
+  @override
+  String get workingMixSaveFailed => 'Could not save the mix.';
 }

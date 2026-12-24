@@ -1648,5 +1648,8 @@
   "reminderCustomNameLabel": "Nome do teste",
   "reminderCustomPromptLabel": "O que testar",
   "reminderCustomUse": "Usar este teste",
-  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste."
+  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste.",
+  "workingMixSaved": "Mixagem salva neste dispositivo.",
+  "workingMixTimingInvalid": "Confira os tempos do trecho de voz antes de salvar.",
+  "workingMixSaveFailed": "Não foi possível salvar a mixagem."
 }

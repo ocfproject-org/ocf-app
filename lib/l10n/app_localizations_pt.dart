@@ -6172,6 +6172,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+
+  @override
+  String get workingMixSaved => 'Mixagem salva neste dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Confira os tempos do trecho de voz antes de salvar.';
+
+  @override
+  String get workingMixSaveFailed => 'Não foi possível salvar a mixagem.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -13,24 +13,6 @@ class MixWebsiteBackupCopy {
         _ => english,
       };
 
-  String get workingMixSaved => _pick(
-    "Mix saved on this device.",
-    "Mezcla guardada en este dispositivo.",
-    "Mixagem salva neste dispositivo.",
-  );
-
-  String get workingMixTimingInvalid => _pick(
-    "Check the spoken clip timing before saving.",
-    "Revisa los tiempos del fragmento de voz antes de guardar.",
-    "Confira os tempos do trecho de voz antes de salvar.",
-  );
-
-  String get workingMixSaveFailed => _pick(
-    "Could not save the mix.",
-    "No se pudo guardar la mezcla.",
-    "Não foi possível salvar a mixagem.",
-  );
-
   String mixer(String english) => switch (english) {
     "Recorded bed or complete recording" => _pick(english, "Fondo sonoro grabado o grabación completa", "Fundo sonoro gravado ou gravação completa"),
     "Spoken clip" => _pick(english, "Clip de voz", "Clipe de voz"),

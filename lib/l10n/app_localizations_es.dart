@@ -6204,4 +6204,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Escribe un nombre corto y una instrucción de una sola línea para la prueba.';
+
+  @override
+  String get workingMixSaved => 'Mezcla guardada en este dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Revisa los tiempos del fragmento de voz antes de guardar.';
+
+  @override
+  String get workingMixSaveFailed => 'No se pudo guardar la mezcla.';
 }
