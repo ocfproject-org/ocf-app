@@ -264,7 +264,20 @@ jobs:
           fi
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
-          OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' && '1' || '0' }} bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
+          experimental=0
+          # Exact older manual replays keep the capabilities in their own source.
+          if [[ "$renderer_required" == true && -f packaging/ordinary-release-capabilities.json ]] &&
+             grep -Fq 'OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental"' .github/workflows/app-release-candidates.yml; then
+            jq -e '.schema == 1 and .linux_renderer == "measured-v1"' packaging/ordinary-release-capabilities.json >/dev/null
+            test -f packaging/check-linux-measured-engine.sh
+            experimental=1
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            echo 'Ordinary Linux release is missing measured renderer packaging.' >&2
+            exit 1
+          fi
+          OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
+            OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' && '1' || '0' }} \
+            bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
           candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
           test -f "$candidate"
           listing=$(dpkg-deb --contents "$candidate")
@@ -279,6 +292,9 @@ jobs:
             dpkg-deb -x "$candidate" "$unpacked"
             linkage=$(readelf -d "$unpacked/usr/lib/ocf-preview/ocf_preview")
             [[ "$linkage" == *'(NEEDED)'*'[libprojectM-4.so.4]'* ]]
+            if [[ "$experimental" == 1 ]]; then
+              bash packaging/check-linux-measured-engine.sh "$unpacked/usr/lib/ocf-preview/lib/libocf_engine.so"
+            fi
           else
             [[ "$listing" != *'/lib/libprojectM-4.so.4'* ]]
           fi
@@ -368,11 +384,12 @@ jobs:
     needs: [plan, tag, freeze-plan, rehearsal-notes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        format: ${{ fromJSON(inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
+        format: ${{ fromJSON(github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -481,6 +498,19 @@ jobs:
             echo "PUB_CACHE=$HOME/.pub-cache"
           } >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned locale projector dependencies
+        if: matrix.format != 'apk'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f packaging/ordinary-release-capabilities.json ]] &&
+             grep -Fq 'prepare_joint_payload()' .github/workflows/app-release-candidates.yml; then
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-measured-v1"' packaging/ordinary-release-capabilities.json >/dev/null
+            test -f packaging/stage-regular-locale-payload.sh
+            python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
+            "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+            echo "$RUNNER_TEMP/ocf-regular-python/bin" >> "$GITHUB_PATH"
+          fi
       - name: Verify unsigned package, keep only signing inputs
         shell: bash
         run: |
@@ -489,6 +519,8 @@ jobs:
           work="$RUNNER_TEMP/ocf-android-source"
           out="$RUNNER_TEMP/ocf-android-output"
           mkdir "$work" "$out"
+          staging=$(mktemp -d "$RUNNER_TEMP/ocf-android-capabilities.XXXXXXXX")
+          trap 'rm -rf -- "$work" "$staging"' EXIT
           git archive "$SOURCE" | tar -xf - -C "$work"
           if [[ "$FORMAT" == preview-apk ]]; then
             frozen="$RUNNER_TEMP/ocf-frozen-preview"
@@ -504,6 +536,32 @@ jobs:
           fi
           cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
+          joint=false
+          if [[ "$FORMAT" != apk && -f "$work/packaging/ordinary-release-capabilities.json" ]] &&
+             grep -Fq 'prepare_joint_payload()' "$work/.github/workflows/app-release-candidates.yml"; then
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-measured-v1"' "$work/packaging/ordinary-release-capabilities.json" >/dev/null
+            test -f "$work/packaging/stage-regular-locale-payload.sh"
+            joint=true
+          elif [[ "$FORMAT" != apk && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            echo 'Ordinary Android release is missing exact locale and renderer staging.' >&2
+            exit 1
+          fi
+          # Evidence is retained beside the frozen notes; it is not a signature.
+          retain_renderer() {
+            cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
+            cp -- "$stage/assets/ocf-eyes-open-notices/README.txt" "$out/eyes-open-source-notices.txt"
+            printf '\nExact OCF source: https://github.com/ocfproject-org/ocf-app/tree/%s\n' "$SOURCE" \
+              >> "$out/eyes-open-source-notices.txt"
+          }
+          prepare_joint_payload() {
+            local channel=$1 code=$2 abi=$3
+            stage="$staging/renderer"
+            payload="$staging/locale"
+            bash "$work/packaging/stage-android-projectm.sh" "$stage" "$abi" --fetch --measured-regular
+            bash packaging/stage-regular-locale-payload.sh "$SOURCE" "$channel" "$VERSION" "$code" "$payload"
+            cp -- "$payload/assets/locale-package/receipt.json" "$out/locale-package-receipt.json"
+            retain_renderer
+          }
           case "$FORMAT" in
             apk)
               bash packaging/fdroid/build-unsigned.sh "$work" "$VERSION" "$BUILD" --online
@@ -511,29 +569,43 @@ jobs:
               member=assets/flutter_assets/CHANGELOG.md
               ;;
             aab)
+              play_args=()
+              if [[ "$joint" == true ]]; then
+                prepare_joint_payload play "$BUILD" arm64-x64
+                play_args=(--experimental-visualizer-stage "$stage" --regular-locale-payload "$payload" --source-revision "$SOURCE")
+              fi
+              # This remains the final unsigned AAB signing input. The strict
+              # packageReleaseBundle rehearsal is separate and never substituted.
               OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
-                bash packaging/rehearse-play-aab.sh "$work"
+                bash "$work/packaging/rehearse-play-aab.sh" "$work" "${play_args[@]}"
               file="$work/build/app/outputs/bundle/release/app-release.aab"
               member=base/assets/flutter_assets/CHANGELOG.md
               ;;
-            preview-apk)
-              stage="$RUNNER_TEMP/ocf-android-projectm"
-              # An older workflow replay must not borrow new packaging code.
-              test -f "$work/packaging/stage-android-projectm.sh"
-              bash "$work/packaging/stage-android-projectm.sh" "$stage" arm64 --fetch
-              bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" arm64
-              cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
-              cp -- "$stage/assets/ocf-eyes-open-notices/README.txt" "$out/eyes-open-source-notices.txt"
-              printf '\nExact OCF source: https://github.com/ocfproject-org/ocf-app/tree/%s\n' "$SOURCE" \
-                >> "$out/eyes-open-source-notices.txt"
+            preview-apk|preview-arm64|preview-x64)
+              abi=arm64
+              if [[ "$FORMAT" == preview-x64 ]]; then abi=x64; fi
+              if [[ "$joint" == true ]]; then
+                prepare_joint_payload github-preview "$((2000 + 10#$BUILD))" "$abi"
+                bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" "$abi" \
+                  --github-direct-signing-input --experimental-visual-sources \
+                  --regular-locale-payload "$payload" --source-revision "$SOURCE"
+              else
+                # An older exact manual replay keeps its original packaging.
+                [[ "$FORMAT" == preview-apk && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+                stage="$staging/renderer"
+                test -f "$work/packaging/stage-android-projectm.sh"
+                bash "$work/packaging/stage-android-projectm.sh" "$stage" arm64 --fetch
+                bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" arm64
+                retain_renderer
+              fi
               file="$work/build/app/outputs/flutter-apk/app-release.apk"
               member=assets/flutter_assets/CHANGELOG.md
               ;;
             *) exit 2 ;;
           esac
           unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
-          if [[ "$FORMAT" == preview-apk ]]; then
-            name="ocf-preview_${VERSION}_android_arm64_unsigned.apk"
+          if [[ "$FORMAT" == preview-* ]]; then
+            name="ocf-preview_${VERSION}_android_${abi}_unsigned.apk"
           else
             name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
           fi
@@ -558,7 +630,9 @@ jobs:
           name: ocf-android-unsigned-aab-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/ocf-android-output/*.aab
-            ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
+            ${{ runner.temp }}/ocf-android-output/locale-package-receipt.json
             ${{ runner.temp }}/ocf-android-output/*changelog.md
             ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error
@@ -573,6 +647,21 @@ jobs:
             ${{ runner.temp }}/ocf-android-output/*.apk
             ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
             ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
+            ${{ runner.temp }}/ocf-android-output/locale-package-receipt.json
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain ordinary GitHub Preview signing input only
+        if: matrix.format == 'preview-arm64' || matrix.format == 'preview-x64'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-github-${{ matrix.format }}-unsigned-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-android-output/*.apk
+            ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
+            ${{ runner.temp }}/ocf-android-output/locale-package-receipt.json
             ${{ runner.temp }}/ocf-android-output/*changelog.md
             ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error

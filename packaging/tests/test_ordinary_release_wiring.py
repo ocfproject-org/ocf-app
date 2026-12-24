@@ -21,18 +21,8 @@ def run(*args, env=None):
 
 
 def proposed_workflow():
-    # Never mutate the real checkout or dispatch a release workflow.
-    with tempfile.TemporaryDirectory() as temp:
-        target = Path(temp) / ".github/workflows/app-release-candidates.yml"
-        target.parent.mkdir(parents=True)
-        target.write_bytes(WORKFLOW.read_bytes())
-        (Path(temp) / "release-notes/fragments").mkdir(parents=True)
-        for check in (["--check"], []):
-            result = subprocess.run(["git", "apply", *check, str(WORKFLOW_PATCH)],
-                                    cwd=temp, text=True, capture_output=True)
-            if result.returncode:
-                raise AssertionError(result.stderr)
-        return target.read_text()
+    # Verify the actual activation candidate without dispatching releases.
+    return WORKFLOW.read_text()
 
 
 class OrdinaryReleaseWiringTests(unittest.TestCase):
@@ -89,6 +79,8 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
         self.assertIn('["apk","aab","preview-arm64","preview-x64"]', text)
         self.assertIn("prepare_joint_payload play \"$BUILD\" arm64-x64", text)
         self.assertIn('prepare_joint_payload github-preview "$((2000 + 10#$BUILD))" "$abi"', text)
+        self.assertIn('grep -Fq \'prepare_joint_payload()\' "$work/.github/workflows/app-release-candidates.yml"', text)
+        self.assertIn('refs/heads/fix/release-ordinary-capability-rehearsal-20261224', text)
         self.assertIn("--github-direct-signing-input --experimental-visual-sources", text)
         self.assertIn("--fetch --measured-regular", text)
         self.assertIn('OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental"', text)
