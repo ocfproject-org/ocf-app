@@ -425,9 +425,22 @@ void main() {
         await show(_DelayedDraftLoader(pending.future), tag);
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(report, findsNothing);
-        final resolved = await t.runAsync(() => loader.load(tag));
-        pending.complete(resolved!);
+        final resolved = (await t.runAsync(() => loader.load(tag)))!;
+        pending.complete(resolved);
         await t.pumpAndSettle();
+        final events = resolved.require(original.id).events;
+        expect(
+          events.map((event) => (event.id, event.section, event.prompt.key)),
+          original.narratedEvents.map((event) => (event.id, event.section, event.key)),
+        );
+        final reader = find.byType(SelectableText);
+        expect(reader, findsOneWidget);
+        expect(
+          t.widget<SelectableText>(reader).data,
+          original.narratedEvents
+              .map((event) => '$tag synthetic ${event.key}')
+              .join('\n\n'),
+        );
         expect(report, findsOneWidget);
         await t.tap(report);
         await t.pumpAndSettle();
@@ -442,6 +455,7 @@ void main() {
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys) path: File('$directory/$path').readAsStringSync(),
     };
+    final timing = PersonalFunctionCatalog.decode(files['assets/personal/en-US.json']!);
     for (final (platform, channel, package) in [
       (TargetPlatform.android, 'github-preview', 'org.ocfproject.ocf.preview'),
       (TargetPlatform.android, 'play', 'org.ocfproject.ocf'),
@@ -473,7 +487,19 @@ void main() {
       expect(content!.languageChoices, hasLength(4));
       for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
         expect((await content.practice(locale)).lines, hasLength(783));
-        expect((await content.transcript(locale.toLanguageTag())).functions, hasLength(59));
+        final tag = locale.toLanguageTag();
+        final draft = await content.transcript(tag);
+        expect(draft.functions.keys.toSet(), timing.functions.map((p) => p.id).toSet());
+        expect(draft.functions, hasLength(59));
+        for (final plan in timing.functions) {
+          final events = draft.require(plan.id).events;
+          expect(
+            events.map((event) => (event.id, event.section, event.prompt.key)),
+            plan.narratedEvents.map((event) => (event.id, event.section, event.key)),
+          );
+          expect(events.every((event) =>
+              event.prompt.locale == tag && event.prompt.text.trim().isNotEmpty), isTrue);
+        }
         final rows = await content.morning(const {}, locale);
         expect(rows, hasLength(127));
         final present = await content.presentation(locale);
@@ -481,4 +507,77 @@ void main() {
       }
     }
   }, skip: directory == null ? 'Supply the exact admitted staged payload.' : false);
+
+  // Unlike the synthetic model and six-channel compatibility fixtures above,
+  // this reader consumes the actual ordinary staging receipt and exact assets.
+  // Native identity is injected only for the source fixture; no installed
+  // package or physical audio is asserted by this widget test.
+  for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+    final tag = locale.toLanguageTag();
+    testWidgets('actual staged Function reader renders the complete script: $tag', (t) async {
+      final path = directory!;
+      final files = <String, String>{
+        for (final asset in regularEnglishAssets.keys) asset: File(asset).readAsStringSync(),
+        for (final asset in regularLocalizedAssets.keys)
+          asset: File('$path/$asset').readAsStringSync(),
+        regularLocaleReceiptPath: File('$path/$regularLocaleReceiptPath').readAsStringSync(),
+      };
+      final marker = files[regularLocaleReceiptPath]!;
+      final metadata = jsonDecode(marker) as Map<String, Object?>;
+      final git = Process.runSync('git', ['rev-parse', 'HEAD']);
+      expect(git.exitCode, 0);
+      final revision = (git.stdout as String).trim();
+      expect(metadata['app_revision'], revision);
+      final channel = metadata['channel'] as String;
+      final platform = switch (channel) {
+        'github-preview' || 'play' => TargetPlatform.android,
+        'github-linux-deb' => TargetPlatform.linux,
+        'github-windows-preview' => TargetPlatform.windows,
+        'apple-ios-preview' => TargetPlatform.iOS,
+        'apple-macos-preview' => TargetPlatform.macOS,
+        _ => throw FormatException('Unexpected staged channel: $channel'),
+      };
+      final content = await t.runAsync(() => resolveInstalledRegularLocales(
+        enabled: true, platform: platform, isWeb: false,
+        expectedChannel: channel, bundle: _Bundle(files),
+        readNative: () async => {
+          'channel': channel,
+          'package': metadata['package'] as String,
+          'appRevision': revision,
+          'versionName': metadata['version_name'] as String,
+          'versionCode': (metadata['version_code'] as int).toString(),
+          'receiptSha256': _hash(marker),
+        },
+      ));
+      expect(content, isNotNull);
+      final timing = PersonalFunctionCatalog.decode(files['assets/personal/en-US.json']!);
+      final original = timing.functions.firstWhere((p) => p.id == 'OCF-EXP-005');
+      final admitted = content!;
+      final draft = (await t.runAsync(() => admitted.transcript(tag)))!;
+      final script = draft.require(original.id);
+      expect(
+        script.events.map((event) => (event.id, event.section, event.prompt.key)),
+        original.narratedEvents.map((event) => (event.id, event.section, event.key)),
+      );
+      expect(script.events.every((event) =>
+          event.prompt.locale == tag && event.prompt.text.trim().isNotEmpty), isTrue);
+      await t.pumpWidget(MaterialApp(
+        locale: locale,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: RegularFunctionTranscriptPage(
+          id: original.id, title: script.title, locale: tag, loader: admitted.personal,
+        ),
+      ));
+      await t.pumpAndSettle();
+      final reader = find.byType(SelectableText);
+      expect(reader, findsOneWidget);
+      expect(t.widget<SelectableText>(reader).data,
+          script.events.map((event) => event.prompt.text).join('\n\n'));
+      expect(t.takeException(), isNull);
+    }, skip: directory == null ? 'Supply the exact admitted staged payload.' : false);
+  }
 }
