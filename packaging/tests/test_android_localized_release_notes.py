@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Check the exact localized changelog admission contract used for app assets."""
+from copy import deepcopy
+from importlib import import_module
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
+verifier = import_module("check-localized-release-notes")
+VERSION = "0.1.0-alpha.247"
+HEADING = f"{VERSION} — public prerelease"
+BUNDLED = f"## {HEADING}\n\nTest release.\n\n- Maintenance release. No user-facing app changes.\n"
+DIGEST = "0f7d32af555aa87f109adcd1fe9fd40ca0027eeffabdef1f36f1defc04ed4975"
+
+
+def pack(locale):
+    return json.loads((ROOT / "assets/help" / f"release-notes-{locale}.json").read_text(encoding="utf-8"))
+
+
+class LocalizedReleaseNotesContractTest(unittest.TestCase):
+    def test_all_checked_in_english_entries_bind_to_each_real_full_archive(self):
+        source = verifier.parse_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(source), 49)
+        for locale in verifier.SUPPORTED:
+            with self.subTest(locale=locale):
+                translations = pack(locale)
+                self.assertGreaterEqual(len(translations["notes"]), 146)
+                verifier.validate(source, translations, locale)
+
+    def test_exact_published_target_and_extra_archive_entries(self):
+        source = verifier.parse_release_notes(BUNDLED)
+        self.assertEqual(verifier.fingerprint(HEADING, source[VERSION]["blocks"]), DIGEST)
+        for locale in verifier.SUPPORTED:
+            translations = pack(locale)
+            verifier.validate(source, translations, locale, [VERSION])
+            self.assertEqual(translations["notes"][VERSION]["source_sha256"], DIGEST)
+            with self.assertRaisesRegex(ValueError, "not in the exact English source"):
+                verifier.validate(source, translations, locale, ["0.1.0-alpha.999"])
+
+    def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
+        source = verifier.parse_release_notes(BUNDLED)
+        for locale in verifier.SUPPORTED:
+            original = pack(locale)
+            for kind in ["missing", "stale", "blank", "wrong locale", "changed version", "shape"]:
+                with self.subTest(locale=locale, kind=kind):
+                    data = deepcopy(original)
+                    entry = data["notes"][VERSION]
+                    if kind == "missing":
+                        del data["notes"][VERSION]
+                    elif kind == "stale":
+                        entry["source_sha256"] = "0" * 64
+                    elif kind == "blank":
+                        entry["blocks"][0] = "  "
+                    elif kind == "wrong locale":
+                        data["locale"] = "en"
+                    elif kind == "changed version":
+                        entry["title"] = "0.1.0-alpha.248"
+                    else:
+                        entry["blocks"].append("extra")
+                    with self.assertRaises(ValueError):
+                        verifier.validate(source, data, locale, [VERSION])
+            edited = verifier.parse_release_notes(BUNDLED.replace("Test release.", "Changed source."))
+            with self.assertRaisesRegex(ValueError, "source receipt"):
+                verifier.validate(edited, original, locale, [VERSION])
+
+    def test_full_source_mode_checks_each_entry_not_only_the_target(self):
+        older = "0.1.0-alpha.65"
+        title = f"{older} — private preview · 2026-12-04"
+        text = BUNDLED + f"\n## {title}\n\nWrapped\nparagraph.\n\n- One\ncontinued\n- Two\n"
+        source = verifier.parse_release_notes(text)
+        self.assertEqual(source[older]["blocks"], ["Wrapped paragraph.", "• One continued", "• Two"])
+        for locale in verifier.SUPPORTED:
+            data = pack(locale)
+            # Current target still passes, but the invented older source cannot
+            # reuse an unrelated real archive record.
+            verifier.validate(source, data, locale, [VERSION])
+            with self.assertRaises(ValueError):
+                verifier.validate(source, data, locale)
+            data["notes"][older] = {
+                "title": f"{older} — translated · 2026-12-04",
+                "source_sha256": verifier.fingerprint(title, source[older]["blocks"]),
+                "blocks": ["Translated paragraph.", "• First", "• Second"],
+            }
+            verifier.validate(source, data, locale)
+            data["notes"][older]["title"] = f"{older} — translated · 2026-12-05"
+            with self.assertRaisesRegex(ValueError, "identity"):
+                verifier.validate(source, data, locale)
+
+    def test_cli_duplicate_source_heading_and_pack_key_rejected(self):
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            verifier.parse_release_notes(BUNDLED + BUNDLED)
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "CHANGELOG.md"
+            source.write_text(BUNDLED, encoding="utf-8")
+            args = [
+                sys.executable,
+                str(ROOT / "packaging/check-localized-release-notes.py"),
+                "--changelog", str(source),
+                "--locale", "es",
+                "--require-version", VERSION,
+                "--pack", str(ROOT / "assets/help/release-notes-es.json"),
+            ]
+            result = subprocess.run(args, capture_output=True, text=True, check=True)
+            self.assertIn("1 release entries verified", result.stdout)
+            duplicate = Path(folder) / "duplicate.json"
+            duplicate.write_text('{"schema":1,"schema":1,"locale":"es","notes":{}}', encoding="utf-8")
+            result = subprocess.run(args[:-1] + [str(duplicate)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Duplicate note-pack JSON key", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

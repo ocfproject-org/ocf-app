@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/offline_edition_content.dart';
 import 'package:ocf_preview/offline_editions.dart';
 import 'package:ocf_preview/offline_editions_page.dart';
@@ -205,6 +207,17 @@ void main() {
         final pack = OfflineEdition([recording('1', firstBytes)]);
         final transfer = _ControlledEditionTransfer();
         var starts = 0;
+        final calls = <MethodCall>[];
+        final channel = tester.binding.defaultBinaryMessenger;
+        channel.setMockMethodCallHandler(ManagedLibrary.channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'startOfficialPackDownloadService' => 'edition-token',
+            'officialPackDownloadServiceRunning' => true,
+            _ => null,
+          };
+        });
+        addTearDown(() => channel.setMockMethodCallHandler(ManagedLibrary.channel, null));
         await tester.pumpWidget(
           MaterialApp(
             home: Builder(
@@ -217,6 +230,7 @@ void main() {
                         packs: [pack],
                         supplementFor: (_, _, _) => null,
                         hasSmartPlay: (_) => false,
+                        androidBackgroundForTest: true,
                         environment: () async =>
                             (available: null, validated: true, unmetered: true),
                         createTransfer: () {
@@ -260,6 +274,30 @@ void main() {
         expect(transfer.cancelled, isFalse);
         expect(transfer.downloads, 1);
         expect(find.byType(SnackBar), findsNothing);
+        final spanish = lookupAppLocalizations(const Locale('es'));
+        final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+        final english = lookupAppLocalizations(const Locale('en'));
+        final previous = calls.lastWhere((call) => call.method == 'progressOfficialPackDownloadService');
+        refreshOfflineEditionNotificationCopy(spanish);
+        await tester.pump();
+        final updated = calls.lastWhere((call) => call.method == 'progressOfficialPackDownloadService');
+        expect(updated.arguments['token'], 'edition-token');
+        expect(updated.arguments['title'], spanish.offlineEditionTitle);
+        expect(updated.arguments['status'], isNot(previous.arguments['status']));
+        expect(updated.arguments['percent'], previous.arguments['percent']);
+        expect(updated.arguments['percent'], 50);
+        refreshOfflineEditionNotificationCopy(portuguese);
+        await tester.pump();
+        expect(calls.last.arguments['title'], portuguese.offlineEditionTitle);
+        expect(calls.last.arguments['percent'], 50);
+        refreshOfflineEditionNotificationCopy(english);
+        await tester.pump();
+        expect(calls.last.arguments['title'], english.offlineEditionTitle);
+        expect(calls.last.arguments['status'], previous.arguments['status']);
+        expect(calls.last.arguments['percent'], 50);
+        expect(calls.where((call) => call.method == 'startOfficialPackDownloadService'), hasLength(1));
+        expect(transfer.cancelled, isFalse);
+        expect(transfer.downloads, 1);
         if (finishElsewhere) {
           await tester.runAsync(() async => transfer.finish.complete());
           final notice = find.byType(SnackBar);
@@ -280,6 +318,11 @@ void main() {
             isTrue,
           );
           expect(starts, 1);
+          expect(calls.last.method, 'stopOfficialPackDownloadService');
+          final afterCompletion = calls.length;
+          refreshOfflineEditionNotificationCopy(portuguese);
+          await tester.pump();
+          expect(calls.length, afterCompletion);
           return;
         }
         await tap(open);
@@ -288,6 +331,11 @@ void main() {
         await tap(pause);
         await until(find.textContaining('Paused.'));
         expect(transfer.cancelled, isTrue);
+        expect(calls.last.method, 'stopOfficialPackDownloadService');
+        final afterPause = calls.length;
+        refreshOfflineEditionNotificationCopy(portuguese);
+        await tester.pump();
+        expect(calls.length, afterPause);
         expect(
           await tester.runAsync(
             () => OfflineEditionStore(root).pendingDownload(),

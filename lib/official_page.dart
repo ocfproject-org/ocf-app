@@ -49,6 +49,7 @@ class OfficialPage extends StatefulWidget {
     required this.library,
     required this.engine,
     required this.onStarted,
+    this.onPresented,
     this.parentLabel = 'Play',
     this.onCustomize,
     this.playbackActive,
@@ -64,6 +65,7 @@ class OfficialPage extends StatefulWidget {
   final NativeEngine engine;
   final String parentLabel;
   final OfficialPlaybackStarted onStarted;
+  final OfficialPlaybackPresented? onPresented;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
   final ValueListenable<bool>? playbackActive;
   final Widget? transportFooter;
@@ -300,6 +302,26 @@ class _OfficialPageState extends State<OfficialPage> {
     if (full.locales?.sourceSha256 != snapshot.sha256Hex) return null;
     return full.translated(offer.functionId, locale)?.guide;
   }
+
+  String? _localizedPlaybackTitle(OfficialAudio offer, AppLocalizations copy) {
+    final locale = copy.localeName.replaceAll('_', '-');
+    final content = _fullGuides;
+    if (offer.locale != 'en-US' ||
+        content?.regularGuides?.badge(locale) == null) {
+      return null;
+    }
+    if (offer.isPreparation) {
+      return content!.regularGuides!.preparation(locale)?.title;
+    }
+    final snapshot = _guideSnapshot;
+    if (snapshot == null) return null;
+    return content!.regularGuide(
+      offer.functionId, locale, sourceSnapshotSha: snapshot.sha256Hex,
+    )?.title;
+  }
+
+  String _playbackTitle(OfficialAudio offer, AppLocalizations copy) =>
+      _localizedPlaybackTitle(offer, copy) ?? offer.title;
 
   String _summary(OfficialAudio offer, {bool showLearned = true, String? locale, String? categoryOverride}) {
     final category = categoryOverride ?? _guide(offer)?.category ?? '';
@@ -790,7 +812,7 @@ class _OfficialPageState extends State<OfficialPage> {
       _working = true;
       _preparingOriginal = true;
       _progress = null;
-      _status = (l10n) => '${offer.title}: ${l10n.officialStatusPreparing(format.label)}';
+      _status = (l10n) => '${_playbackTitle(offer, l10n)}: ${l10n.officialStatusPreparing(format.label)}';
     });
     File? temporary;
     var handedOff = false;
@@ -826,7 +848,7 @@ class _OfficialPageState extends State<OfficialPage> {
           );
           notice = activeNotice;
           _temporaryNotice = activeNotice;
-          await activeNotice.start(offer.title);
+          await activeNotice.start(_playbackTitle(offer, ocfStrings(context)));
         }
         if (!canPlay()) return;
         temporary = await transfer.temporary(
@@ -842,7 +864,7 @@ class _OfficialPageState extends State<OfficialPage> {
                   : l10n.officialStatusDownloadingTemporary(format.label);
               setState(() {
                 _progress = step;
-                _status = (l10n) => '${offer.title}: ${phase(l10n)}';
+                _status = (l10n) => '${_playbackTitle(offer, l10n)}: ${phase(l10n)}';
               });
               notice?.setProgress(
                 phase, step == 1 ? null : (step * 100).round(),
@@ -865,9 +887,13 @@ class _OfficialPageState extends State<OfficialPage> {
       if (!canPlay()) return;
       if (!await playbackEffects.allow(context)) return;
       if (!canPlay()) return;
+      final copy = ocfStrings(context);
+      final localizedTitle = _localizedPlaybackTitle(offer, copy);
       final metadataToken = await preparePlayback(
-        title: offer.title,
-        subtitle: '${offer.voice} · ${format.label} original recording',
+        title: localizedTitle ?? offer.title,
+        subtitle: localizedTitle == null
+            ? '${offer.voice} · ${format.label} original recording'
+            : '${offer.voice} · ${format.label} · ${copy.officialEnglishRecording}',
       );
       if (!canPlay()) return;
       if (widget.playbackActive?.value == true) return;
@@ -877,12 +903,19 @@ class _OfficialPageState extends State<OfficialPage> {
       } else {
         start(offer, file.path, consent);
       }
-      widget.onStarted(
-        offer,
-        'Original recording',
-        temporary: temporary,
-        metadataToken: metadataToken,
-      );
+      final presented = widget.onPresented;
+      if (presented == null) {
+        widget.onStarted(
+          offer, 'Original recording',
+          temporary: temporary, metadataToken: metadataToken,
+        );
+      } else {
+        presented(
+          offer, 'Original recording',
+          temporary: temporary, metadataToken: metadataToken,
+          localizedTitle: localizedTitle,
+        );
+      }
       handedOff = true;
     } on FormatException catch (_, stack) {
       diagnosticsLog.record(
@@ -1383,7 +1416,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       Text(_summary(offer, locale: localizedBrowse ? locale : null,
                         categoryOverride: localizedBrowse ? reviewedFor(offer)?.category : null)),
                     if (localizedBrowse && offer.locale == 'en-US')
-                      Text(locale == 'es' ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'),
+                      Text(l10n.officialEnglishRecording),
                     if (!desktopActions) ...[
                       playAction(),
                       if (!_checkingOffline) keepAction(),
@@ -1629,13 +1662,9 @@ class _OfficialPageState extends State<OfficialPage> {
                                   builder: (_) => SmartPage(
                                     root: widget.library.root,
                                     offer: offer,
-                                    displayTitle: (copy) {
-                                      final locale = copy.localeName.replaceAll('_', '-');
-                                      if (locale == 'en' || _fullGuides?.regularGuides?.badge(locale) == null) {
-                                        return offer.title;
-                                      }
-                                      return _reviewedBrowseGuide(offer, locale)?.title ?? offer.title;
-                                    },
+                                    displayTitle: (copy) =>
+                                        _localizedPlaybackTitle(offer, copy),
+                                    onPresented: widget.onPresented,
                                     engine: widget.engine,
                                     onStarted: widget.onStarted,
                                     transportFooter: widget.transportFooter,

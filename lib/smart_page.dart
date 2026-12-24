@@ -31,6 +31,7 @@ class SmartPage extends StatefulWidget {
     required this.offer,
     this.engine,
     required this.onStarted,
+    this.onPresented,
     this.transportFooter,
     this.playbackActive,
     this.playVerifiedSmart,
@@ -42,10 +43,11 @@ class SmartPage extends StatefulWidget {
   final OfficialAudio offer;
   final NativeEngine? engine;
   final OfficialPlaybackStarted onStarted;
+  final OfficialPlaybackPresented? onPresented;
   final Widget? transportFooter;
   final ValueListenable<bool>? playbackActive;
   final void Function(OfficialAudio offer, String path)? playVerifiedSmart;
-  final String Function(AppLocalizations)? displayTitle;
+  final String? Function(AppLocalizations)? displayTitle;
 
   @visibleForTesting
   final Future<SmartCatalog> Function()? loadCatalogForTest;
@@ -307,9 +309,13 @@ class _SmartPageState extends State<SmartPage> {
       if (!mounted || !await playbackEffects.allow(context)) return;
       if (!mounted || transfer.cancelled ||
           ModalRoute.of(context)?.isCurrent != true) return;
+      final copy = ocfStrings(context);
+      final localizedTitle = widget.displayTitle?.call(copy);
       final metadataToken = await preparePlayback(
-        title: _title(ocfStrings(context)),
-        subtitle: '${widget.offer.voice} · Smart Play',
+        title: localizedTitle ?? widget.offer.title,
+        subtitle: localizedTitle == null
+            ? '${widget.offer.voice} · Smart Play'
+            : '${widget.offer.voice} · Smart Play · ${copy.officialEnglishRecording}',
       );
       if (!mounted || transfer.cancelled) return;
       if (widget.playbackActive?.value == true ||
@@ -321,11 +327,17 @@ class _SmartPageState extends State<SmartPage> {
         start(widget.offer, ready.path);
       }
       playing = true;
-      widget.onStarted(
-        widget.offer,
-        'Smart Play',
-        metadataToken: metadataToken,
-      );
+      final presented = widget.onPresented;
+      if (presented == null) {
+        widget.onStarted(
+          widget.offer, 'Smart Play', metadataToken: metadataToken,
+        );
+      } else {
+        presented(
+          widget.offer, 'Smart Play', metadataToken: metadataToken,
+          localizedTitle: localizedTitle,
+        );
+      }
       final parent = ready.parent;
       await for (final item in parent.parent.list(followLinks: false)) {
         if (item is Directory &&
