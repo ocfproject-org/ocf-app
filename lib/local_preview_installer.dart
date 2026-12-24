@@ -13,6 +13,7 @@ import 'preview_apk_preparation.dart';
 
 enum PreviewInstallOutcome {
   handedOff,
+  savedForManualInstall,
   unavailable,
   sourceNotAllowed,
   invalidPackage,
@@ -32,6 +33,7 @@ final class LocalPreviewInstaller {
     : _sourceStatus = _nativeSourceStatus,
       _prepare = _nativePrepare,
       _handoff = _nativeHandoff,
+      _save = _nativeSave,
       _cancel = _cancelHandoff;
 
   @visibleForTesting
@@ -41,10 +43,12 @@ final class LocalPreviewInstaller {
     required _Prepare prepare,
     required Future<String?> Function(String stage, DirectReleaseAsset asset)
     handoff,
+    Future<String?> Function(String stage, DirectReleaseAsset asset)? save,
     required Future<void> Function(String stage) cancelHandoff,
   }) : _sourceStatus = sourceStatus,
        _prepare = prepare,
        _handoff = handoff,
+       _save = save,
        _cancel = cancelHandoff;
 
   final InstalledDirectChannel installed;
@@ -52,6 +56,7 @@ final class LocalPreviewInstaller {
   final _Prepare _prepare;
   final Future<String?> Function(String stage, DirectReleaseAsset asset)
   _handoff;
+  final Future<String?> Function(String stage, DirectReleaseAsset asset)? _save;
   final Future<void> Function(String stage) _cancel;
 
   // Only the live installer remembers a read-only stage already handed to
@@ -72,6 +77,84 @@ final class LocalPreviewInstaller {
       return false;
     } on MissingPluginException {
       return false;
+    }
+  }
+
+  static Future<bool> manualSaveAvailable() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('previewManualSaveAvailable') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<bool> openDownloads() async {
+    if (!Platform.isAndroid || _busy) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openPreviewDownloads') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// A separate explicit action; prepare the exact verified bytes and export
+  /// them without invoking any Android installation intent or changing permission.
+  Future<PreviewInstallOutcome> prepareAndSave(
+    DirectReleaseAsset asset, {
+    Future<void>? cancel,
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final save = _save;
+    if (save == null || _busy || androidPreviewReleaseApkUri(asset, installed) == null) {
+      return PreviewInstallOutcome.unavailable;
+    }
+    _busy = true;
+    PreparedPreviewApk? prepared;
+    String? saving;
+    var cancelled = false;
+    cancel?.then((_) {
+      cancelled = true;
+      final stage = saving;
+      if (stage != null) unawaited(_cancel(stage));
+    });
+    try {
+      final status = await _sourceStatus();
+      if (cancelled) return PreviewInstallOutcome.cancelled;
+      if (status != 'ready' && status != 'sourceNotAllowed') return PreviewInstallOutcome.unavailable;
+      prepared = await _prepare(installed, asset, cancel: cancel, onProgress: onProgress);
+      if (cancelled) return PreviewInstallOutcome.cancelled;
+      final stage = prepared.stage;
+      saving = stage;
+      return switch (await save(stage, asset)) {
+        'saved' => PreviewInstallOutcome.savedForManualInstall,
+        'invalidPackage' => PreviewInstallOutcome.invalidPackage,
+        'cancelled' => PreviewInstallOutcome.cancelled,
+        _ => PreviewInstallOutcome.unavailable,
+      };
+    } on PreviewApkException catch (error) {
+      return switch (error.failure) {
+        PreviewApkFailure.cancelled => PreviewInstallOutcome.cancelled,
+        PreviewApkFailure.integrity || PreviewApkFailure.rejectedPackage => PreviewInstallOutcome.invalidPackage,
+        _ => PreviewInstallOutcome.unavailable,
+      };
+    } on PlatformException {
+      return PreviewInstallOutcome.unavailable;
+    } on MissingPluginException {
+      return PreviewInstallOutcome.unavailable;
+    } finally {
+      saving = null;
+      try {
+        await prepared?.discard();
+      } on IOException {
+        // App-private cleanup will retry when the stage expires.
+      } finally {
+        _busy = false;
+      }
     }
   }
 
@@ -201,7 +284,13 @@ final class LocalPreviewInstaller {
   static Future<String?> _nativeHandoff(
     String stage,
     DirectReleaseAsset asset,
-  ) => _channel.invokeMethod<String>('handoffVerifiedPreviewApk', {
+  ) => _nativeTransfer('handoffVerifiedPreviewApk', stage, asset);
+
+  static Future<String?> _nativeSave(String stage, DirectReleaseAsset asset) =>
+      _nativeTransfer('saveVerifiedPreviewApk', stage, asset);
+
+  static Future<String?> _nativeTransfer(String method, String stage, DirectReleaseAsset asset) =>
+      _channel.invokeMethod<String>(method, {
     'stage': stage,
     'receipt': {
       'tag': asset.tag,

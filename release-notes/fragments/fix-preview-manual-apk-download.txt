@@ -1,0 +1,1 @@
+If Android does not authorize Preview to install updates, save the verified APK to Downloads and open Downloads to install it manually. Android still controls installation and confirmation.

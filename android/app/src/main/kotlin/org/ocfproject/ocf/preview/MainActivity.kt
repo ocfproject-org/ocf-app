@@ -346,6 +346,24 @@ class MainActivity : FlutterActivity() {
                     "previewSystemInstallerAvailable" -> result.success(PreviewSystemInstaller.available(this))
                     "previewSystemInstallerStatus" -> result.success(PreviewSystemInstaller.readiness(this))
                     "openPreviewInstallSourceSettings" -> result.success(PreviewSystemInstaller.openSourceSettings(this))
+                    "previewManualSaveAvailable" -> result.success(PreviewSystemInstaller.manualSaveAvailable(this))
+                    "openPreviewDownloads" -> result.success(PreviewSystemInstaller.openDownloads(this))
+                    "saveVerifiedPreviewApk" -> {
+                        val stage = call.argument<String>("stage")
+                        val receipt = call.argument<Map<*, *>>("receipt")
+                        if (stage == null || receipt == null || !hasWindowFocus() ||
+                            !PreviewSystemInstaller.manualSaveAvailable(this) || !previewInstallerStage.compareAndSet(null, stage)) {
+                            result.success("unavailable")
+                        } else {
+                            executor.execute {
+                                val saved = PreviewSystemInstaller.saveToDownloads(this, stage, receipt) {
+                                    !destroyed.get() && previewInstallerStage.get() == stage
+                                }
+                                previewInstallerStage.compareAndSet(stage, null)
+                                runOnUiThread { if (!destroyed.get()) result.success(saved) }
+                            }
+                        }
+                    }
                     "cancelPreviewSystemInstallerHandoff" -> {
                         val stage = call.arguments as? String
                         if (stage != null && previewInstallerStage.get() == stage) {

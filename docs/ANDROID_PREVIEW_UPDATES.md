@@ -18,6 +18,17 @@ builds. The final public behavior of that control has not been verified. It
 requires a separate user action and Android confirmation; opening the GitHub
 release does not trigger it.
 
+If Android has not allowed OCF Preview to request installations, choose
+**Open Android install settings** to grant or decline that permission.
+Returning to OCF never starts an installation automatically. On Android 10
+or later, **Save verified APK to Downloads** is also available after a
+denied or unavailable installation source. OCF verifies the exact APK and
+reads back the saved file before making it visible. Choose **Open Downloads**
+(or open Downloads in Files yourself) and tap the APK when ready. Android
+may require permission for the app you use to open it, and still asks you to
+confirm installation. OCF does not grant permissions or install through an
+alternate app. Older Android versions retain the GitHub download option.
+
 **Automatically check for updates** and **Show update notifications** are
 independent and both off by default. Automatic checks run roughly once a day
 when you open or return to OCF, not in the background. Notices appear within

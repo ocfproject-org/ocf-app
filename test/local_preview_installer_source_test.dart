@@ -89,6 +89,37 @@ void main() {
     expect((fetches, staged, handoffs), (1, 1, 1));
   });
 
+  test('explicit manual save verifies and exports without installer permission or install handoff', () async {
+    final staging = await Directory.systemTemp.createTemp('ocf-manual-save-');
+    addTearDown(() => staging.delete(recursive: true));
+    var verified = 0;
+    var saved = 0;
+    final preparation = PreviewApkPreparation(
+      installed: _preview,
+      stagingRoot: () async => staging,
+      verifyArchive: (_, asset) async { expect(asset, _offer); verified++; return true; },
+      open: (_, _) async => (status: 200, location: null, length: _bytes.length,
+        bytes: Stream.value(_bytes), close: () {}),
+    );
+    final flow = LocalPreviewInstaller.withOperations(_preview,
+      sourceStatus: () async => 'sourceNotAllowed',
+      prepare: (_, asset, {cancel, onProgress}) => preparation.prepare(asset, cancel: cancel, onProgress: onProgress),
+      handoff: (_, _) async => throw StateError('Manual save cannot hand off an install'),
+      save: (stage, asset) async {
+        expect(verified, 1);
+        expect(asset, _offer);
+        expect(await File('${staging.path}/$stage/payload.apk').readAsBytes(), _bytes);
+        saved++;
+        return 'saved';
+      }, cancelHandoff: (_) async {},
+    );
+    expect(await flow.prepareAndHandoff(_offer), PreviewInstallOutcome.sourceNotAllowed);
+    expect((verified, saved), (0, 0));
+    expect(await flow.prepareAndSave(_offer), PreviewInstallOutcome.savedForManualInstall);
+    expect((verified, saved), (1, 1));
+    expect(await staging.list().toList(), isEmpty);
+  });
+
   test(
     'cancelling while source capability is unresolved never starts fetching',
     () async {

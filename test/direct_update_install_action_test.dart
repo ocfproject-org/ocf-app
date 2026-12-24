@@ -25,13 +25,15 @@ final _offer = (
 
 Widget host({
   RequestPreviewInstall? install,
+  RequestPreviewInstall? save,
+  Future<bool> Function()? openDownloads,
   Future<bool> Function(Uri)? openLink,
 }) => MaterialApp(
   home: Scaffold(
     body: Builder(
       builder: (context) => TextButton(
         onPressed: () =>
-            showDirectUpdateOffer(context, _offer, openLink, install: install),
+            showDirectUpdateOffer(context, _offer, openLink, install: install, save: save, openDownloads: openDownloads),
         child: const Text('Details'),
       ),
     ),
@@ -110,6 +112,41 @@ void main() {
       );
     },
   );
+
+  testWidgets('manual save and opening Downloads each require explicit taps', (tester) async {
+    var installs = 0;
+    var saves = 0;
+    var opens = 0;
+    await tester.pumpWidget(host(
+      install: (_, {cancel, onProgress}) async {
+        installs++;
+        return PreviewInstallOutcome.sourceNotAllowed;
+      },
+      save: (asset, {cancel, onProgress}) async {
+        expect(asset, _offer.asset);
+        saves++;
+        return PreviewInstallOutcome.savedForManualInstall;
+      },
+      openDownloads: () async { opens++; return false; },
+    ));
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save verified APK to Downloads'), findsNothing);
+    await tester.tap(find.text('Download verified update'));
+    await tester.pumpAndSettle();
+    expect((installs, saves, opens), (1, 0, 0));
+    await tester.ensureVisible(find.text('Save verified APK to Downloads'));
+    await tester.tap(find.text('Save verified APK to Downloads'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Verified APK saved to Downloads'), findsOneWidget);
+    expect((installs, saves, opens), (1, 1, 0));
+    expect(find.text('Update installed'), findsNothing);
+    await tester.ensureVisible(find.text('Open Downloads'));
+    await tester.tap(find.text('Open Downloads'));
+    await tester.pumpAndSettle();
+    expect((installs, saves, opens), (1, 1, 1));
+    expect(find.textContaining('Open the Files app and choose Downloads'), findsOneWidget);
+  });
 
   testWidgets(
     'successful handoff describes Android confirmation, not installation',
