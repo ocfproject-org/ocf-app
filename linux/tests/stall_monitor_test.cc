@@ -8,6 +8,7 @@
 #include <iterator>
 #include <string>
 #include <thread>
+#include <unistd.h>
 
 namespace {
 using namespace std::chrono_literals;
@@ -32,8 +33,35 @@ void tick_until(bool dart, const std::string& event, const std::string& path) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  g_assert(argc == 2);
+  g_assert(argc == 2 || argc == 3);
   const std::string path = argv[1];
+  if (argc == 3) {
+    const std::string marker = argv[2];
+    const auto read = [&path]() {
+      std::ifstream stream(path);
+      return std::string((std::istreambuf_iterator<char>(stream)),
+                         std::istreambuf_iterator<char>());
+    };
+    ocf_stall_start();
+    tick(true);
+    std::this_thread::sleep_for(1100ms);
+    g_assert(!g_file_test(path.c_str(), G_FILE_TEST_EXISTS));
+    {
+      std::ofstream file(marker);
+      file << g_get_real_time() / 1000;
+    }
+    tick_until(true, "linux-start", path);
+    ocf_stall_consent(false);  // Immediate in-session revocation, even if disk fails.
+    const auto previous = read();
+    std::this_thread::sleep_for(6200ms);
+    g_assert(read() == previous);
+    g_assert(unlink(marker.c_str()) == 0);
+    ocf_stall_consent(true);  // A native call cannot override absent persisted consent.
+    std::this_thread::sleep_for(1100ms);
+    ocf_stall_stop();
+    g_assert(read() == previous);
+    return 0;
+  }
   ocf_stall_start();
   ocf_stall_pulse(OcfPulse::kFrame);
   ocf_stall_pulse(OcfPulse::kInput);

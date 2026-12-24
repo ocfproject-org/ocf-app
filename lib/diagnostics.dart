@@ -97,15 +97,100 @@ typedef DiagnosticSnapshot = ({
   bool diskAvailable,
 });
 
-final diagnosticsLog = DiagnosticsLog(_privateDirectory);
+final diagnosticsLog = DiagnosticsLog(
+  _privateDirectory,
+  onConsent: (enabled) async {
+    if (!Platform.isLinux) return;
+    const channel = MethodChannel('org.ocfproject.ocf/linux-stall');
+    try {
+      await channel.invokeMethod<void>(enabled ? 'consentOn' : 'consentOff')
+          .timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // The native writer independently checks the persisted marker.
+    }
+  },
+);
 
 class DiagnosticsLog {
-  DiagnosticsLog(this._directory);
+  DiagnosticsLog(this._directory, {this.onConsent});
+
+  final Future<void> Function(bool)? onConsent;
 
   final Future<Directory> Function() _directory;
   Future<void> _tail = Future<void>.value();
   final _memory = <DiagnosticEntry>[];
   int _pending = 0;
+  int? _enabledSince;
+  int _consentRevision = 0;
+  Future<void>? _initialization;
+
+  bool get enabled => _enabledSince != null;
+  int? get consentSession => enabled ? _consentRevision : null;
+
+  File _consent(Directory dir) => File('${dir.path}/consent-v1');
+
+  // The absence of an explicit, valid consent marker is always off.
+  // Reading this preference must never create a diagnostics directory.
+  Future<void> initialize() => _initialization ??= _serial(() async {
+    try {
+      final file = _consent(await _directory());
+      if (await _safeSize(file) != 13) return;
+      final raw = await file.readAsString();
+      if (!RegExp(r'^[0-9]{13}$').hasMatch(raw)) return;
+      final epoch = int.tryParse(raw);
+      if (epoch != null && epoch <= DateTime.now().millisecondsSinceEpoch) {
+        _enabledSince = epoch;
+      }
+    } catch (_) {
+      // Fail closed if persisted consent is not readable.
+    }
+  });
+
+  Future<bool> setEnabled(bool value) async {
+    if (!value) {
+      _enabledSince = null;
+      _consentRevision++;
+    }
+    await initialize();
+    if (!value) {
+      _enabledSince = null;
+      await onConsent?.call(false);
+    }
+    return _serial(() async {
+      try {
+        if (value) {
+          if (enabled) return true;
+          final dir = await _folder();
+          final marker = _consent(dir);
+          final temporary = File('${marker.path}.tmp');
+          if (await FileSystemEntity.type(temporary.path, followLinks: false) !=
+              FileSystemEntityType.notFound) {
+            if (await FileSystemEntity.type(temporary.path, followLinks: false) !=
+                FileSystemEntityType.file) return false;
+            await temporary.delete();
+          }
+          final epoch = DateTime.now().millisecondsSinceEpoch;
+          await temporary.writeAsString('$epoch', flush: true);
+          await temporary.rename(marker.path);
+          _enabledSince = epoch;
+          _consentRevision++;
+          await onConsent?.call(true);
+        } else {
+          _memory.clear();
+          final marker = _consent(await _directory());
+          final type = await FileSystemEntity.type(marker.path, followLinks: false);
+          if (type == FileSystemEntityType.file) {
+            await marker.delete();
+          } else if (type != FileSystemEntityType.notFound) {
+            return false;
+          }
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    });
+  }
 
   static const maxFileBytes = 8192;
   static const maxEntries = 80;
@@ -121,19 +206,21 @@ class DiagnosticsLog {
   /// Best effort; never delays the app or reports a diagnostics failure to
   /// the diagnostics logger. Only a reconstructed frame summary survives.
   void record(DiagnosticEvent event, {StackTrace? stack}) {
-    if (_pending >= _maxPending) return;
+    final consent = consentSession;
+    if (consent == null || _pending >= _maxPending) return;
     final entry = DiagnosticEntry._(event, DiagnosticEntry._summarize(stack));
     _pending++;
     unawaited(
       _serial(() async {
         try {
+          if (consentSession != consent) return;
           if (_memory.isNotEmpty) {
             _remember(entry);
           } else {
             await _append(entry);
           }
         } catch (_) {
-          _remember(entry);
+          if (consentSession == consent) _remember(entry);
         } finally {
           _pending--;
         }
@@ -146,29 +233,38 @@ class DiagnosticsLog {
     if (_memory.length > maxEntries) _memory.removeAt(0);
   }
 
-  Future<DiagnosticSnapshot> snapshot() => _serial(() async {
-    try {
-      final dir = await _folder();
-      final previous = await _read(_previous(dir));
-      final current = await _read(_current(dir));
-      return (
-        entries: [
-          ..._memory.reversed,
-          ...current.reversed,
-          ...previous.reversed,
-        ].take(maxEntries).toList(),
-        diskAvailable: _memory.isEmpty,
-      );
-    } catch (_) {
-      return (entries: _memory.reversed.toList(), diskAvailable: false);
-    }
-  });
+  Future<DiagnosticSnapshot> snapshot() {
+    unawaited(initialize());
+    return _serial(() async {
+      if (!enabled) return (entries: <DiagnosticEntry>[], diskAvailable: true);
+      try {
+        final dir = await _folder();
+        final previous = await _read(_previous(dir));
+        final current = await _read(_current(dir));
+        return (
+          entries: [
+            ..._memory.reversed,
+            ...current.reversed,
+            ...previous.reversed,
+          ].take(maxEntries).toList(),
+          diskAvailable: _memory.isEmpty,
+        );
+      } catch (_) {
+        return (entries: _memory.reversed.toList(), diskAvailable: false);
+      }
+    });
+  }
 
   Future<bool> clear() => _serial(() async {
     _memory.clear();
     try {
-      final dir = await _folder();
-      for (final file in [_current(dir), _previous(dir)]) {
+      final dir = await _directory();
+      for (final file in [
+        _current(dir), _previous(dir),
+        File('${dir.path}/events-v1.log'),
+        File('${dir.path}/events-v1.previous.log'),
+        File('${dir.path}/linux-stall-v1.log'),
+      ]) {
         final type = await FileSystemEntity.type(file.path, followLinks: false);
         if (type == FileSystemEntityType.file) await file.delete();
         if (type != FileSystemEntityType.file &&
@@ -192,8 +288,8 @@ class DiagnosticsLog {
     throw const FileSystemException('Diagnostics folder is unavailable.');
   }
 
-  File _current(Directory dir) => File('${dir.path}/events-v1.log');
-  File _previous(Directory dir) => File('${dir.path}/events-v1.previous.log');
+  File _current(Directory dir) => File('${dir.path}/events-v2.log');
+  File _previous(Directory dir) => File('${dir.path}/events-v2.previous.log');
 
   Future<int> _safeSize(File file) async {
     final type = await FileSystemEntity.type(file.path, followLinks: false);

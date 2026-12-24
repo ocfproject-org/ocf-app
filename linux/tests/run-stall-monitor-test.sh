@@ -14,6 +14,9 @@ dir="$XDG_STATE_HOME/ocf-preview/diagnostics"
 mkdir -p "$dir"
 log="$dir/linux-stall-v1.log"
 umask 077
+"$temp/test" "$log" "$dir/consent-v1"
+rm -f -- "$log"
+printf "%s" "$(date +%s%3N)" > "$dir/consent-v1"
 head -c 16500 /dev/zero > "$log"
 "$temp/test" "$log"
 test "$(stat -c %a "$log")" = 600

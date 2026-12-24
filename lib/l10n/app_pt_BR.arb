@@ -83,7 +83,11 @@
   "reminderCustomPromptLabel": "O que testar",
   "reminderCustomUse": "Usar este teste",
   "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste.",
-  "diagAndroidExitInfo": "No Android 11 ou posterior, a revisão de um relatório pode incluir os encerramentos recentes do OCF registrados pelo sistema. O histórico do sistema é independente do registro do aplicativo e pode ser anterior a esta compilação. Não inclui rastros brutos.",
-  "diagAndroidExitHeading": "Encerramentos recentes do aplicativo registrados pelo Android (podem ser anteriores a esta compilação):",
-  "diagAndroidExitNone": "Não foram registrados encerramentos recentes do aplicativo correspondentes."
+  "diagAndroidExitInfo": "No Android 11 ou posterior, a revisão do relatório pode incluir encerramentos recentes do OCF registrados pelo sistema somente desde a última ativação. Não inclui rastros brutos.",
+  "diagAndroidExitHeading": "Encerramentos recentes do aplicativo registrados pelo Android desde a ativação:",
+  "diagAndroidExitNone": "Não foram registrados encerramentos recentes do aplicativo correspondentes.",
+  "diagEnable": "Ativar diagnósticos",
+  "diagIntro": "Os diagnósticos ficam desativados por padrão. Se você os ativar, o OCF mantém um pequeno registro local de ações e códigos de falha do aplicativo. Não inclui títulos, gravações, configurações, caminhos de arquivos ou erros brutos. Nada é enviado automaticamente. Desativá-los interrompe a coleta e a revisão de relatórios. Você pode limpar os eventos salvos a qualquer momento.",
+  "diagConsentFailed": "Não foi possível salvar a preferência de diagnósticos. A coleta está desativada nesta sessão; verifique o armazenamento e tente novamente.",
+  "diagConsentRevoked": "Os diagnósticos foram desativados. Este relatório não está mais disponível."
 }

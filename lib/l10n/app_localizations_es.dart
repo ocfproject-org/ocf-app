@@ -2644,7 +2644,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get diagIntro =>
-      'OCF guarda en este dispositivo un pequeño registro de acciones de la aplicación y códigos de error. No incluye tus títulos, grabaciones, ajustes, rutas de archivos ni errores sin procesar. No se envía nada automáticamente.';
+      'Los diagnósticos están desactivados de forma predeterminada. Si los activas, OCF guarda un pequeño registro local de acciones y códigos de error de la aplicación. No incluye títulos, grabaciones, ajustes, rutas de archivos ni errores sin procesar. No se envía nada automáticamente. Desactivarlos detiene la recopilación y la revisión de informes. Puedes borrar los eventos guardados en cualquier momento.';
 
   @override
   String get diagReview => 'Revisar el informe del problema';
@@ -6710,13 +6710,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get diagAndroidExitInfo =>
-      'En Android 11 o posterior, al revisar un informe se pueden incluir los cierres recientes de OCF registrados por el sistema. El historial del sistema es independiente del registro de la aplicación y puede ser anterior a esta compilación. No se incluyen trazas sin procesar.';
+      'En Android 11 o posterior, la revisión de informes puede incluir los cierres recientes de OCF registrados por el sistema solo desde la última activación. No se incluyen trazas sin procesar.';
 
   @override
   String get diagAndroidExitHeading =>
-      'Cierres recientes de la aplicación registrados por Android (pueden ser anteriores a esta compilación):';
+      'Cierres recientes de la aplicación registrados por Android desde la activación:';
 
   @override
   String get diagAndroidExitNone =>
       'No hay cierres recientes de la aplicación que coincidan.';
+
+  @override
+  String get diagEnable => 'Activar diagnósticos';
+
+  @override
+  String get diagConsentFailed =>
+      'No se pudo guardar la preferencia de diagnósticos. La recopilación está desactivada en esta sesión; comprueba el almacenamiento e inténtalo de nuevo.';
+
+  @override
+  String get diagConsentRevoked =>
+      'Se desactivaron los diagnósticos. Este informe ya no está disponible.';
 }

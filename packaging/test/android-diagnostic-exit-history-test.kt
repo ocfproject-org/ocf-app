@@ -20,5 +20,7 @@ fun main() {
     }
     check(DiagnosticExitHistory.summarize(ApplicationExitInfo.REASON_CRASH, 0, now + 1, now) == null)
     check(DiagnosticExitHistory.summarize(ApplicationExitInfo.REASON_CRASH, 0, now - 8L * 86400_000, now) == null)
+    check(DiagnosticExitHistory.summarize(ApplicationExitInfo.REASON_CRASH, 0, now - 1, now, now) == null)
+    check(DiagnosticExitHistory.summarize(ApplicationExitInfo.REASON_CRASH, 0, now, now, now) != null)
     println("Android exit reason allow-list, age, signal bounds and ordinary-stop rejection passed.")
 }

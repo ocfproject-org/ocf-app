@@ -66,7 +66,23 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     );
   }
 
+  Future<void> _toggle(bool value) async {
+    final copy = ocfStrings(context);
+    setState(() => _clearing = true);
+    final saved = await widget.log.setEnabled(value);
+    if (!mounted) return;
+    setState(() {
+      _clearing = false;
+      _snapshot = widget.log.snapshot();
+    });
+    if (!saved) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(copy.diagConsentFailed)),
+    );
+  }
+
   void _review(List<DiagnosticEntry> entries) {
+    final consent = widget.log.consentSession;
+    if (consent == null) return;
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (routeContext) => _ReviewReportPage(
@@ -77,7 +93,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
             entries.take(8),
             widget.readExitHistory ??
                 (Platform.isAndroid ? _readAndroidExitHistory : null),
-          ),
+          ).then((report) => widget.log.consentSession == consent
+              ? report : ''),
           launch: widget.launch,
           copy: widget.copy,
           readDevice: widget.readDevice,
@@ -118,6 +135,12 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(copy.diagEnable),
+                    value: widget.log.enabled,
+                    onChanged: _clearing ? null : _toggle,
+                  ),
                   Text(copy.diagIntro),
                   if (Platform.isAndroid || widget.readExitHistory != null)
                     Text(copy.diagAndroidExitInfo),
@@ -125,7 +148,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                     spacing: 8,
                     children: [
                       FilledButton.tonal(
-                        onPressed: _clearing
+                        onPressed: _clearing || !widget.log.enabled
                             ? null
                             : () => _review(data.entries),
                         child: Text(copy.diagReview),
@@ -140,10 +163,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                       ),
                       TextButton(
                         onPressed:
-                            _clearing ||
-                                data.entries.isEmpty && data.diskAvailable
-                            ? null
-                            : _clear,
+                            _clearing ? null : _clear,
                         child: Text(copy.diagClear),
                       ),
                     ],
@@ -519,6 +539,9 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                 semanticsLabel: copy.diagPreparing,
               ),
             );
+          }
+          if (body.isEmpty) {
+            return Center(child: Text(copy.diagConsentRevoked));
           }
           final report = [
             if (_note.trim().isNotEmpty) copy.maintenanceDiagNote(_note.trim()),

@@ -4,13 +4,15 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'diagnostics.dart';
+
 /// Fixed marker only; no click coordinates, navigation data or error payloads.
 void startLinuxStallPulse() {
   if (!Platform.isLinux) return;
   const channel = MethodChannel('org.ocfproject.ocf/linux-stall');
   var pending = false;
   Timer.periodic(const Duration(seconds: 1), (timer) async {
-    if (pending) return;
+    if (pending || !diagnosticsLog.enabled) return;
     pending = true;
     try {
       await channel.invokeMethod<void>('beat');

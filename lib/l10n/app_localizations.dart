@@ -4231,7 +4231,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagIntro.
   ///
   /// In en, this message translates to:
-  /// **'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.'**
+  /// **'Diagnostics are off by default. If you turn them on, OCF keeps a small local log of app steps and failure codes. No titles, recordings, settings, file paths, or raw errors are included. Nothing is sent automatically. Turning diagnostics off stops collection and report review. You can clear saved events at any time.'**
   String get diagIntro;
 
   /// No description provided for @diagReview.
@@ -10945,13 +10945,13 @@ abstract class AppLocalizations {
   /// No description provided for @diagAndroidExitInfo.
   ///
   /// In en, this message translates to:
-  /// **'On Android 11 or later, reviewing a report can include recent system-reported exits of OCF only. The system history is separate from the app log and may predate this build. No raw traces are included.'**
+  /// **'On Android 11 or later, report review can include recent system-reported OCF exits only since the latest opt-in. No raw traces are included.'**
   String get diagAndroidExitInfo;
 
   /// No description provided for @diagAndroidExitHeading.
   ///
   /// In en, this message translates to:
-  /// **'Android-reported recent app exits (may predate this build):'**
+  /// **'Android-reported recent app exits since opt-in:'**
   String get diagAndroidExitHeading;
 
   /// No description provided for @diagAndroidExitNone.
@@ -10959,6 +10959,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No matching recent app exits recorded.'**
   String get diagAndroidExitNone;
+
+  /// No description provided for @diagEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable diagnostics'**
+  String get diagEnable;
+
+  /// No description provided for @diagConsentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the diagnostics preference. Collection is off in this session; check storage and try again.'**
+  String get diagConsentFailed;
+
+  /// No description provided for @diagConsentRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics were turned off. This report is no longer available.'**
+  String get diagConsentRevoked;
 }
 
 class _AppLocalizationsDelegate
