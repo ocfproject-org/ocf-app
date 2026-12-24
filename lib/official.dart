@@ -54,6 +54,16 @@ typedef OfficialPlaybackStarted = void Function(
   int? metadataToken,
 });
 
+/// Presentation is optional and never replaces the original catalog asset.
+/// The localized title describes the function, not the recording language.
+typedef OfficialPlaybackPresented = void Function(
+  OfficialAudio,
+  String, {
+  File? temporary,
+  int? metadataToken,
+  String? localizedTitle,
+});
+
 enum OfficialRecordingFormat {
   flac('flac', 'audio/flac', 'FLAC'),
   mp3('mp3', 'audio/mpeg', 'MP3');

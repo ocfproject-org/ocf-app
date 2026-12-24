@@ -13,3 +13,32 @@ The generator intentionally accepts only these four sources and this
 reviewed format. It is not a general Markdown renderer. Smart Play is
 explicitly scoped to the website and links to its section within the
 Listening Guide. The full Listening Guide and audio test remain separate.
+
+## Localized bundled release-note receipts
+
+The Spanish and Brazilian Portuguese note archives include previously
+published versions that are not all present in the source checkout's
+`CHANGELOG.md`. The native reader only displays entries from the bundled
+English source, and accepts a translation only when its exact heading and
+paragraph fingerprint matches.
+
+Run the read-only verifier against the actual English changelog asset and
+its matching locale pack. Without `--require-version`, it checks every
+release entry in that English asset; unrelated archive records are not
+displayed or treated as admitted by this check. To require a particular
+installer's exact release, supply its version (repeat for several versions):
+
+```sh
+python3 packaging/check-localized-release-notes.py \
+  --changelog /path/to/extracted/CHANGELOG.md \
+  --pack /path/to/extracted/assets/help/release-notes-es.json \
+  --locale es --require-version 0.1.0-alpha.247
+```
+
+Repeat with `--locale pt-BR` and the Portuguese pack. Unknown, missing, stale,
+blank, mismatched-locale or wrong-shaped records fail verification. Do not
+rewrite published English release history to pass a translation receipt.
+The app continues to show the exact English note and its language notice
+when a translation is missing or invalid. This verifier is a source-only
+acceptance tool; it does not alter packaging, activate locales, or publish
+a release.

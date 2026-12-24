@@ -3,25 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-final _discord = (
-  label: 'OCF Community Discord',
-  description: 'Meet other listeners, ask questions, and share ideas.',
-  uri: Uri.https('discord.gg', '/kxW8bKbqr'),
-);
+import 'l10n/strings.dart';
 
-final _links = [
-  (
-    label: 'App source code',
-    description: 'Read the code or contribute a change on GitHub.',
-    uri: Uri.https('github.com', '/ocfproject-org/ocf-app'),
-  ),
-  (
-    label: 'Issues and feature requests',
-    description: 'Report a bug or discuss an improvement for the app.',
-    uri: Uri.https('github.com', '/ocfproject-org/ocf-app/issues'),
-  ),
-  _discord,
-];
+final _sourceUri = Uri.https('github.com', '/ocfproject-org/ocf-app');
+final _issuesUri = Uri.https('github.com', '/ocfproject-org/ocf-app/issues');
+final _discordUri = Uri.https('discord.gg', '/kxW8bKbqr');
 
 Future<bool> _openInBrowser(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -37,6 +23,7 @@ class ProjectLinksPage extends StatelessWidget {
   final bool communityOnly;
 
   Future<void> _launch(BuildContext context, Uri uri) async {
+    final copy = ocfStrings(context);
     try {
       if (await open(uri)) return;
     } catch (_) {
@@ -46,22 +33,19 @@ class ProjectLinksPage extends StatelessWidget {
       final messenger = ScaffoldMessenger.of(context);
       messenger.removeCurrentSnackBar();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not open a browser. Copy the link to open it yourself.',
-          ),
-        ),
+        SnackBar(content: Text(copy.projectLinksBrowserFailed)),
       );
     }
   }
 
   Future<void> _copy(BuildContext context, Uri uri) async {
+    final copy = ocfStrings(context);
     String message;
     try {
       await Clipboard.setData(ClipboardData(text: uri.toString()));
-      message = 'Link copied.';
+      message = copy.projectLinksCopied;
     } catch (_) {
-      message = 'Could not copy the link. The address is shown above.';
+      message = copy.projectLinksCopyFailed;
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context)
@@ -70,50 +54,71 @@ class ProjectLinksPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        communityOnly ? _discord.label : 'Source code and contribute',
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    final discord = (
+      label: copy.settingsCopyDiscord,
+      description: copy.projectLinksDiscordDetails,
+      uri: _discordUri,
+    );
+    final links = [
+      (
+        label: copy.projectLinksSourceLabel,
+        description: copy.projectLinksSourceDetails,
+        uri: _sourceUri,
       ),
-    ),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          for (final link in communityOnly ? [_discord] : _links) ...[
-            Semantics(
-              header: true,
-              child: Text(
-                link.label,
-                style: Theme.of(context).textTheme.titleLarge,
+      (
+        label: copy.projectLinksIssuesLabel,
+        description: copy.projectLinksIssuesDetails,
+        uri: _issuesUri,
+      ),
+      discord,
+    ];
+    // English has always used lower-case link names in its action labels.
+    String actionLabel(String label) =>
+        copy.localeName == 'en' ? label.toLowerCase() : label;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          communityOnly ? copy.settingsCopyDiscord : copy.settingsCopySource,
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            for (final link in communityOnly ? [discord] : links) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  link.label,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
-            ),
-            Text(link.description),
-            const SizedBox(height: 6),
-            SelectableText(link.uri.toString()),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text('Open ${link.label.toLowerCase()}'),
-                  onPressed: () => _launch(context, link.uri),
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.copy_outlined),
-                  label: Text('Copy ${link.label.toLowerCase()} link'),
-                  onPressed: () => _copy(context, link.uri),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+              Text(link.description),
+              const SizedBox(height: 6),
+              SelectableText(link.uri.toString()),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(copy.projectLinksOpen(actionLabel(link.label))),
+                    onPressed: () => _launch(context, link.uri),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.copy_outlined),
+                    label: Text(copy.projectLinksCopy(actionLabel(link.label))),
+                    onPressed: () => _copy(context, link.uri),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (!communityOnly) Text(copy.projectLinksReport),
           ],
-          if (!communityOnly)
-            const Text(
-              'For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.',
-            ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

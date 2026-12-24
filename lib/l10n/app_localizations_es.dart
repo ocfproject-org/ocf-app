@@ -6229,4 +6229,424 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'No hay suficiente espacio libre para restaurar. Libera al menos $extraMiB MiB y vuelve a intentar la restauración desde esta revisión. No hace falta volver a abrir la copia de seguridad.';
   }
 
+
+  @override
+  String get workingMixSaved => 'Mezcla guardada en este dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Revisa los tiempos del fragmento de voz antes de guardar.';
+
+  @override
+  String get workingMixSaveFailed => 'No se pudo guardar la mezcla.';
+
+  @override
+  String get sessionUiNeedName => 'Introduce un nombre para la sesión.';
+
+  @override
+  String get sessionUiPickerFile =>
+      'El selector del sistema devolvió un archivo inesperado.';
+
+  @override
+  String get sessionUiCoverImage => 'Imagen de portada';
+
+  @override
+  String get sessionUiCoverReady =>
+      'Portada lista. Aplícala o inclúyela en un ZIP de sesión.';
+
+  @override
+  String get sessionUiCoverOpenFailed =>
+      'No se pudo abrir esa imagen de portada.';
+
+  @override
+  String sessionUiCompactExported(String size, String fullSize) {
+    return 'Sesión compacta exportada: $size en lugar de $fullSize.';
+  }
+
+  @override
+  String sessionUiFullExported(String size) {
+    return 'Sesión exportada con las fuentes completas ($size). No se encontró una copia más pequeña que se pudiera verificar.';
+  }
+
+  @override
+  String get sessionUiExported => 'Sesión exportada.';
+
+  @override
+  String get sessionUiRestoreSources =>
+      'Restablece todas las fuentes antes de exportar la sesión actual.';
+
+  @override
+  String get sessionUiZipCoverFailed =>
+      'No se pudo crear la portada de este ZIP.';
+
+  @override
+  String get sessionUiFileType => 'Sesión de OCF';
+
+  @override
+  String get sessionUiExportCancelled => 'Exportación cancelada.';
+
+  @override
+  String get sessionUiExportFailed =>
+      'No se pudo terminar de exportar la sesión. Comprueba el destino y el espacio libre.';
+
+  @override
+  String get sessionUiAudioNeedBlock =>
+      'Añade un bloque al orden de reproducción antes de exportar el audio.';
+
+  @override
+  String get sessionUiCoverPrepareFailed =>
+      'No se pudo preparar la portada de la sesión.';
+
+  @override
+  String get sessionUiFlacType => 'Audio FLAC';
+
+  @override
+  String get sessionUiAudioCancelled => 'Exportación de audio cancelada.';
+
+  @override
+  String get sessionUiNameExists =>
+      'Ya existe un archivo con ese nombre. Elige otro nombre.';
+
+  @override
+  String get sessionUiFlacSaved => 'Audio FLAC guardado.';
+
+  @override
+  String get sessionUiAudioSaveFailed => 'No se pudo guardar el audio.';
+
+  @override
+  String get sessionUiAudioExportFailed =>
+      'No se pudo exportar el audio. Comprueba las fuentes y el espacio libre.';
+
+  @override
+  String get sessionUiImportCancelled => 'Importación cancelada.';
+
+  @override
+  String get sessionUiChoosePack => 'Elige un archivo de sesión JSON o ZIP.';
+
+  @override
+  String sessionUiVerifiedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos de audio verificados en esta sesión.',
+      one: '1 archivo de audio verificado en esta sesión.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sessionUiOrderedBlocks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bloques en el orden de reproducción',
+      one: '1 bloque en el orden de reproducción',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sessionUiImportedCover => 'Portada de la sesión importada';
+
+  @override
+  String get sessionUiRelinkSources =>
+      'Faltan fuentes. Añade los archivos correspondientes a la biblioteca para volver a vincularlas:';
+
+  @override
+  String get sessionUiNoAutoPlay =>
+      'Esto abrirá la sesión sin iniciar la reproducción.';
+
+  @override
+  String get sessionUiImport => 'Importar sesión';
+
+  @override
+  String get sessionUiImportFailed =>
+      'No se pudo importar esta sesión. No se reemplazó nada en tu biblioteca.';
+
+  @override
+  String get sessionUiMixRecipe =>
+      'Una receta guarda los ajustes de tu mezcla. Un ZIP de sesión incluye la portada y solo el audio que elijas abajo.';
+
+  @override
+  String get sessionUiTimelineRecipe =>
+      'Una receta guarda el orden de reproducción. Incluye todo el audio para reproducir el ZIP sin conexión y sin los archivos originales.';
+
+  @override
+  String get sessionUiSelectedCover => 'Portada elegida para la sesión';
+
+  @override
+  String get sessionUiGeneratedCover =>
+      'Portada: generada a partir de esta sesión';
+
+  @override
+  String get sessionUiChooseCover => 'Elegir imagen de portada';
+
+  @override
+  String get sessionUiWillGenerateCover =>
+      'Esta sesión usará una portada generada.';
+
+  @override
+  String get sessionUiUseGeneratedCover => 'Usar portada generada';
+
+  @override
+  String get sessionUiApply => 'Aplicar a la sesión actual';
+
+  @override
+  String get sessionUiInclude => 'Incluir este audio en el ZIP';
+
+  @override
+  String get sessionUiPreferCompact => 'Preferir un ZIP de sesión más pequeño';
+
+  @override
+  String get sessionUiCompactHelp =>
+      'Copia solo los tramos usados de los fondos sonoros cuando se conserva la reproducción y se ahorra espacio. Los clips de voz y los fondos que necesitan un bucle completo quedan intactos. Déjalo desactivado para incluir los archivos completos.';
+
+  @override
+  String get sessionUiNeedFullAudio =>
+      'Incluye todo el audio de la sesión para usar esta opción.';
+
+  @override
+  String get sessionUiExportJson => 'Exportar receta JSON';
+
+  @override
+  String get sessionUiExportZip => 'Exportar ZIP de sesión';
+
+  @override
+  String get sessionUiExportFlac => 'Exportar audio combinado (FLAC)';
+
+  @override
+  String get sessionUiFlacHelp =>
+      'Un solo archivo de audio con la portada de la sesión. Usa un ZIP para que la sesión siga siendo editable.';
+
+  @override
+  String get sessionUiAudioCancelling => 'Cancelando la exportación de audio…';
+
+  @override
+  String get sessionUiCancelAudio => 'Cancelar exportación de audio';
+
+  @override
+  String get sessionUiOpenPack => 'Abrir receta JSON o ZIP de sesión';
+
+  @override
+  String get sessionUiWorking => 'Procesando el archivo de sesión';
+
+  @override
+  String get sessionUiRendering => 'Procesando el audio combinado';
+
+  @override
+  String get sessionUiSaveSession => 'Guardar sesión';
+
+  @override
+  String get sessionUiNamedMixFailed =>
+      'No se pudo guardar la mezcla con nombre. Se conservó el borrador.';
+
+  @override
+  String get sessionUiMissingToPlay =>
+      'Restablece el audio que falta para reproducir esta sesión.';
+
+  @override
+  String get sessionUiSavedMissing => 'No se encuentra esta sesión guardada.';
+
+  @override
+  String get sessionUiPlayerNotReady =>
+      'El reproductor no está listo. Vuelve a intentarlo en un momento.';
+
+  @override
+  String get sessionUiNeedMixSource =>
+      'Añade una fuente antes de guardar esta mezcla.';
+
+  @override
+  String get sessionUiProtectedImport =>
+      'Esta sesión contiene archivos importados protegidos.';
+
+  @override
+  String get sessionUiUnsafeRemoval =>
+      'Esta sesión contiene archivos que no se pudieron quitar de forma segura.';
+
+  @override
+  String get sessionUiStorageUnavailable =>
+      'No está disponible el almacenamiento de sesiones guardadas.';
+
+  @override
+  String get sessionUiRecipeUnavailable =>
+      'No está disponible la receta de la sesión guardada.';
+
+  @override
+  String get sessionUiUnsupportedRecipe =>
+      'Receta de sesión de OCF no compatible.';
+
+  @override
+  String get sessionUiInvalidRecipe =>
+      'La receta de sesión de OCF no es válida.';
+
+  @override
+  String get sessionUiInvalidZip =>
+      'El ZIP de sesión de OCF no es válido o no es compatible.';
+
+  @override
+  String get sessionUiArtworkSize => 'Elige una imagen de menos de 8 MB.';
+
+  @override
+  String get sessionUiArtworkType =>
+      'Elige una imagen PNG o JPEG de menos de 8 MB.';
+
+  @override
+  String get sessionUiSavedMixDuplicate =>
+      'Ya existe una mezcla guardada idéntica. Cambia el nombre o los ajustes de la mezcla.';
+
+  @override
+  String get mixUiRecorded => 'Fondo sonoro grabado o grabación completa';
+
+  @override
+  String get mixUiSpoken => 'Clip de voz';
+
+  @override
+  String get mixUiGenerated => 'Ruido generado';
+
+  @override
+  String get mixUiSource => 'Fuente de audio';
+
+  @override
+  String mixUiLevel(String amount) {
+    return 'Nivel de la capa: $amount';
+  }
+
+  @override
+  String mixUiLevelMuted(String amount) {
+    return 'Nivel de la capa: $amount (silenciada)';
+  }
+
+  @override
+  String mixUiLayerLevel(String layer) {
+    return 'Nivel: $layer';
+  }
+
+  @override
+  String mixUiMute(String layer) {
+    return 'Silenciar $layer';
+  }
+
+  @override
+  String mixUiUnmute(String layer) {
+    return 'Activar sonido de $layer';
+  }
+
+  @override
+  String get mixUiOff => 'Desactivado';
+
+  @override
+  String get mixUiMissing => 'Falta la fuente';
+
+  @override
+  String get mixUiRepeatGap => 'Repetir tras una pausa';
+
+  @override
+  String get mixUiLoopWhole => 'Repetir el archivo completo';
+
+  @override
+  String get mixUiCrossfade => 'Fundido cruzado del bucle de ambiente';
+
+  @override
+  String get mixUiCrossfadeHelp =>
+      'Mezcla hasta 0,2 segundos al reiniciar el bucle.';
+
+  @override
+  String get mixUiFirstClip => 'Primer clip de voz después de (segundos)';
+
+  @override
+  String get mixUiGap => 'Pausa tras el final del clip (segundos)';
+
+  @override
+  String get mixUiSecondsRange => 'De 0 a 86.400 segundos';
+
+  @override
+  String get mixUiInvalidSeconds =>
+      'Introduce una cantidad de segundos válida.';
+
+  @override
+  String get mixUiInstructions =>
+      'Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas.';
+
+  @override
+  String get mixUiNextMix =>
+      'Los niveles de las capas se aplican a la próxima mezcla personalizada que reproduzcas.';
+
+  @override
+  String get mixUiLiveMix =>
+      'Los niveles de las capas actualizan la mezcla que se está reproduciendo y tu borrador.';
+
+  @override
+  String get mixUiSaveDevice => 'Guardar mezcla en este dispositivo';
+
+  @override
+  String get mixUiWhite => 'blanco';
+
+  @override
+  String get mixUiPink => 'rosa';
+
+  @override
+  String get mixUiBrown => 'marrón';
+
+  @override
+  String mixUiPercent(int number) {
+    return '$number %';
+  }
+
+  @override
+  String mixUiPercentSpoken(int number) {
+    return '$number por ciento';
+  }
+
+  @override
+  String get sessionUiTrimPreview => 'Vista previa del recorte';
+
+  @override
+  String get sessionUiBedChanged =>
+      'El fondo sonoro elegido o la sesión guardada cambió.';
+
+  @override
+  String get officialEnglishRecording => 'Grabación oficial en inglés';
+
+  @override
+  String get projectLinksSourceLabel => 'Código fuente de la app';
+
+  @override
+  String get projectLinksSourceDetails =>
+      'Lee el código o contribuye con un cambio en GitHub.';
+
+  @override
+  String get projectLinksIssuesLabel => 'Problemas y propuestas';
+
+  @override
+  String get projectLinksIssuesDetails =>
+      'Informa de un error o comenta una mejora para la app.';
+
+  @override
+  String get projectLinksDiscordDetails =>
+      'Conoce a otras personas, haz preguntas y comparte ideas.';
+
+  @override
+  String get projectLinksBrowserFailed =>
+      'No se pudo abrir el navegador. Copia el enlace para abrirlo por tu cuenta.';
+
+  @override
+  String get projectLinksCopied => 'Enlace copiado.';
+
+  @override
+  String get projectLinksCopyFailed =>
+      'No se pudo copiar el enlace. La dirección aparece arriba.';
+
+  @override
+  String get projectLinksReport =>
+      'Al informar de un error, indica la versión de la app, qué esperabas y qué ocurrió. No incluyas grabaciones privadas ni otros datos personales.';
+
+  @override
+  String projectLinksOpen(String label) {
+    return 'Abrir $label';
+  }
+
+  @override
+  String projectLinksCopy(String label) {
+    return 'Copiar enlace: $label';
+  }
 }
