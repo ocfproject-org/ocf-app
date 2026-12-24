@@ -1555,7 +1555,7 @@
   "diagCleared": "Diagnostics cleared.",
   "diagClearFailed": "Could not clear saved diagnostics.",
   "diagReading": "Reading diagnostics",
-  "diagIntro": "OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.",
+  "diagIntro": "Diagnostics are off by default. If you turn them on, OCF keeps a small local log of app steps and failure codes. No titles, recordings, settings, file paths, or raw errors are included. Nothing is sent automatically. Turning diagnostics off stops collection and report review. You can clear saved events at any time.",
   "diagReview": "Review issue report",
   "diagRefresh": "Refresh",
   "diagClear": "Clear diagnostics",
@@ -3125,9 +3125,13 @@
   "labsVisualSourceMeasured": "Measured stereo (experimental)",
   "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
   "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
-  "labsMeasuredAmbiguous": "More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.",
+  "labsMeasuredAmbiguous": "Uncertain stereo measurement. No measured layer is used.",
+  "labsMeasuredMultiple": "Several distinct stereo pairs were measured. Choose a layer to follow.",
+  "labsMeasuredLayerLost": "The selected layer is no longer reliable. Choose a layer again when available.",
+  "labsMeasuredChooseLayer": "Choose measured layer",
+  "labsMeasuredFallback": "Independent visual motion (not measured or Focus-linked).",
   "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
-  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredCandidate": "Candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
   "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
   "@labsMeasuredCandidate": {
     "placeholders": {
@@ -3705,5 +3709,11 @@
   "tourPlayBody": "Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.",
   "tourLibraryBody": "Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.",
   "tourCreateBody": "Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.",
-  "tourSettingsBody": "Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store."
+  "tourSettingsBody": "Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.",
+  "diagAndroidExitInfo": "On Android 11 or later, report review can include recent system-reported OCF exits only since the latest opt-in. No raw traces are included.",
+  "diagAndroidExitHeading": "Android-reported recent app exits since opt-in:",
+  "diagAndroidExitNone": "No matching recent app exits recorded.",
+  "diagEnable": "Enable diagnostics",
+  "diagConsentFailed": "Could not save the diagnostics preference. Collection is off in this session; check storage and try again.",
+  "diagConsentRevoked": "Diagnostics were turned off. This report is no longer available."
 }

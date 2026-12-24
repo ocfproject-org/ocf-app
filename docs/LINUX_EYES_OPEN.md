@@ -1,6 +1,6 @@
-# Eyes Open in the opt-in Linux Preview
+# Visualizer in the Linux Preview
 
-Linux amd64 builds can open Eyes Open from Now Playing while OCF audio plays.
+Current verified amd64 GitHub DEBs for Ubuntu/Pop!_OS 24.04 include the pinned ProjectM renderer. Start audio and choose **Visualizer** from Now Playing. Older replays and intentionally renderer-free diagnostics may differ.
 It is optional and does not restart or take over playback. Before first motion,
 the app explains that some Original presets flash rapidly. Choose **Start visuals**
 to save that choice and start. **Not now** or Back does not download presets,
@@ -9,15 +9,15 @@ not a record of this choice. Open it once while online to fetch the exact pinned
 textures (67) into the app's private cache. A verified cache works offline.
 Use the Gallery to search and choose a preset, enter full screen, pause motion,
 or choose a rotation interval. Rotation and the last preset are saved locally.
-Fullscreen controls hide on idle; click the image to show them. Closing Eyes
-Open leaves the track playing. Reduce Motion remains effective.
+Fullscreen controls hide on idle; click the image to show them. Closing the
+Visualizer leaves the track playing. Reduce Motion remains effective.
 
 This is the pinned-renderer Linux build on Ubuntu/Pop!_OS 24.04; local
 renderer-free builds omit projectM and do not download presets. The optional renderer is not part of
 this Linux change on any other operating system. No Original presets/textures
 are bundled. Use the existing safe graphics launcher if the GPU path stalls.
 
-## Build and package
+## Build and package (developer guidance)
 
 Obtain projectM v4.1.8 (commit
 `4967dc003e5206d7df3ff447287f7609c47d2343`) and initialize the pinned evaluator
@@ -52,19 +52,30 @@ audio behavior.
 
 ## Main release candidates
 
-The hosted Linux job builds the pinned projectM renderer for current main
-release candidates. The [proposed source-local capability policy](ORDINARY_RELEASE_CAPABILITIES.md)
-would also enable the experimental sources once its workflow change is approved. It uses the same canonical DEB filename, release version,
-frozen changelog, and checksum verification as other direct previews. A
+The normal hosted Linux job builds the pinned ProjectM renderer and enables
+all five Visual source choices for marked main release candidates, as in the
+public Alpha.277 and Alpha.278 DEBs. See the [source-local capability policy](ORDINARY_RELEASE_CAPABILITIES.md).
+It uses the same canonical DEB filename, release version, frozen changelog,
+and checksum verification as other direct previews. A
 manual workflow dispatch can choose **Renderer-free Linux diagnostic**;
 historical replays keep their original capabilities. Manual dispatches do
 not publish packages. Windows, Android and Apple are not affected by this
 Linux wrapper.
 
-## Experimental Visual source rehearsal
+## Visual sources and local rehearsal
 
-A development package that includes the pinned ProjectM renderer can
-add the **Visual source** menu explicitly. In a clean prepared source
+In Now Playing, open **Visual source** and choose Audio, Independent signal,
+Focus profile reference, Measured stereo, or Smooth flow. Smooth flow uses
+its own animation; Independent signal and the manual Focus reference drive
+MilkDrop differently from Audio. The Focus reference is not phase-synced.
+Measured stereo follows a single reliable candidate pair automatically; for
+layered beds, choose a measured layer when the pairs are distinct and the
+measurement is not ambiguous. An uncertain or missing layer uses labeled
+independent motion until a reliable choice is available. No sources change
+the audio. Alpha.278 fixes movement during untimed loops.
+
+A development package with the pinned ProjectM renderer can enable these
+choices explicitly. In a clean prepared source
 checkout, with the same renderer prefix and pinned tools:
 
 ```sh
@@ -78,15 +89,26 @@ CMake requires the matching renderer/experimental/analysis capability flags;
 the package helper checks the native dynamic symbols before packaging.
 The existing first-use choice, original preset behavior, and Audio default
 remain intact. No visual source changes the audible signal or adds an
-audible overlay. Measured stereo reports a candidate only for one reliable
-pair and does not establish the listener's acoustic signal or a Focus
-profile.
+audible overlay. Measured stereo follows a single reliable pair, or a manually selected
+layer from an unambiguous set of pairs. When uncertain or the selected layer
+is absent, it switches to labeled independent visual motion. It does not
+establish the listener's acoustic signal or a Focus profile.
 
 The same-repository no-publish rehearsal checks default/opt-in Dart flags,
 ordinary package symbols, and the exact measured DEB's native symbols.
 A synthetic 201/205 Hz stereo fixture uses a private Pulse sink, and the
 packaged accessibility check exercises the five source labels after consent,
 returns to Audio, closes Visualizer and checks playback remains available.
-This is proposed hosted acceptance, not a physical-device result or a
-Linux source-menu screenshot. The proposed normal release policy would enable these packaged modes;
-older exact replays and renderer-free diagnostics retain their original capabilities.
+The actual verified-source Alpha.278 public Linux DEB was also extracted and
+run on Pop!_OS 24.04 using a clean profile, isolated 1280×720 Xvfb and
+process-local ALSA null output, with an existing synthetic WAV. The five
+choices appeared and Smooth flow moved during untimed Quick Play, paused
+and resumed. This is installed-package runtime proof, not a physical GPU
+or audio-device check. Older exact replays and renderer-free diagnostics
+retain their original capabilities.
+
+<img src="screenshots/linux-visual-source-278.png" alt="Actual Alpha.278 Linux Now Playing showing the five available visual source choices" width="760">
+
+<img src="screenshots/linux-measured-layer-picker.png" alt="Actual isolated Linux measured-layer candidate offering two measured carrier pairs for the released Focus 11 older preset" width="760">
+
+The measured-layer candidate was also exercised against the official checksum-verified Focus 11 older FLAC, with the existing paced-null test backend and a disposable profile. The actual chooser showed two distinct measurements and explicitly selected one; see the [README screenshots](../README.md#visualizer-android-preview). This is local runtime QA, not distributed-package or physical-device proof.

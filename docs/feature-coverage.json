@@ -33,9 +33,9 @@
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/labs-milkdrop-gallery-android.png"
+      "docs/screenshots/linux-visual-source-278.png"
     ],
-    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Shared searchable Gallery reference after the verified pack was cached and airplane mode enabled; not a Linux screenshot."
+    "capture": "Actual public Linux Alpha.278 DEB (582c3fea0bfa885383e9196fc5044e2889abedc9), verified SHA-256 151718141daf33300546d9a6bb8117e74fe21cc002a90fe0de1e9d817ccc13b2, on Pop!_OS 24.04 with isolated Xvfb 1280×720, clean profile and process-local ALSA null output. Actual five mode picker during synthetic Quick Play; Smooth flow moves, pauses, resumes. Not physical-device proof."
   },
   "feature-experimental-visual-sources.txt": {
     "name": "Eyes Open visuals",
@@ -63,9 +63,9 @@
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/visualizer-inline-android.png"
+      "docs/screenshots/linux-visual-source-278.png"
     ],
-    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Shared Visualizer navigation reference only, not a Linux screenshot. Linux package and source-picker proof are described in docs/LINUX_EYES_OPEN.md."
+    "capture": "Actual public Linux Alpha.278 DEB (582c3fea0bfa885383e9196fc5044e2889abedc9), verified SHA-256 151718141daf33300546d9a6bb8117e74fe21cc002a90fe0de1e9d817ccc13b2, on Pop!_OS 24.04 with isolated Xvfb 1280×720, clean profile and process-local ALSA null output. Actual five mode picker during synthetic Quick Play; Smooth flow moves, pauses, resumes. Not physical-device proof."
   },
   "feature-edition-download-queue.txt": {
     "name": "Take recordings offline",

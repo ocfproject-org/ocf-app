@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -19,9 +20,46 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('ocf-diagnostics-test-');
     log = DiagnosticsLog(() async => root);
+    expect(await log.setEnabled(true), isTrue);
   });
 
   tearDown(() => root.delete(recursive: true));
+
+  test('default off on fresh and legacy installs, persistent opt-in and revoke', () async {
+    final fresh = await Directory.systemTemp.createTemp('ocf-optin-test-');
+    addTearDown(() => fresh.delete(recursive: true));
+    final directory = Directory('${fresh.path}/diagnostics');
+    final first = DiagnosticsLog(() async => directory);
+    await first.initialize();
+    first.record(DiagnosticEvent.officialDetailsFailed);
+    expect(first.enabled, isFalse);
+    expect((await first.snapshot()).entries, isEmpty);
+    expect(await directory.exists(), isFalse);
+    await directory.create();
+    final legacy = File('${directory.path}/events-v1.log');
+    await legacy.writeAsString('officialDetailsFailed\n');
+    final upgrade = DiagnosticsLog(() async => directory);
+    await upgrade.initialize();
+    expect(upgrade.enabled, isFalse);
+    expect((await upgrade.snapshot()).entries, isEmpty);
+    expect(await upgrade.setEnabled(true), isTrue);
+    expect((await upgrade.snapshot()).entries, isEmpty);
+    upgrade.record(DiagnosticEvent.officialDetailsRequested);
+    expect((await upgrade.snapshot()).entries.single.summary, contains('requested'));
+    final reopened = DiagnosticsLog(() async => directory);
+    await reopened.initialize();
+    expect(reopened.enabled, isTrue);
+    expect(await reopened.setEnabled(false), isTrue);
+    reopened.record(DiagnosticEvent.officialDetailsFailed);
+    expect((await reopened.snapshot()).entries, isEmpty);
+    final off = DiagnosticsLog(() async => directory);
+    await off.initialize();
+    expect(off.enabled, isFalse);
+    expect((await off.snapshot()).entries, isEmpty);
+    expect(await legacy.exists(), isTrue);
+    expect(await off.clear(), isTrue);
+    expect(await legacy.exists(), isFalse);
+  });
 
   test('writes only known codes and source categories and clears after reopen', () async {
     log.record(
@@ -36,7 +74,7 @@ void main() {
     final entries = (await log.snapshot()).entries;
     expect(entries.single.summary, contains('state-type-mismatch'));
     expect(entries.single.summary, contains('frames: officialPage, framework'));
-    final file = File('${root.path}/events-v1.log');
+    final file = File('${root.path}/events-v2.log');
     expect(
       await file.readAsString(),
       'officialDetailDisclosureStateFailed|officialPage|framework\n',
@@ -66,7 +104,7 @@ void main() {
       }
       final snapshot = await log.snapshot();
       expect(snapshot.entries, hasLength(DiagnosticsLog.maxEntries));
-      final files = await root.list().toList();
+      final files = (await root.list().toList()).where((file) => file.path.contains("events-v2")).toList();
       expect(files, hasLength(2));
       for (final file in files.cast<File>()) {
         expect(
@@ -77,15 +115,126 @@ void main() {
       final unavailable = DiagnosticsLog(
         () async => throw const FileSystemException('private path'),
       );
+      expect(await unavailable.setEnabled(true), isFalse);
       unavailable.record(DiagnosticEvent.officialDetailsFailed);
       final fallback = await unavailable.snapshot();
-      expect(fallback.diskAvailable, isFalse);
-      expect(
-        fallback.entries.single.summary,
-        'official-detail / render / failed',
-      );
+      expect(unavailable.enabled, isFalse);
+      expect(fallback.entries, isEmpty);
     },
   );
+
+  test('Android exit summaries allow only bounded app-only fields', () {
+    expect(
+      summarizeAndroidExitHistory([
+        {
+          'code': 'native-crash',
+          'ageMinutes': 2,
+          'signal': 11,
+          'description': 'private file path or raw trace',
+        },
+        {'code': 'unknown private exception', 'ageMinutes': 2},
+        {'code': 'anr', 'ageMinutes': -1},
+        {'code': 'low-memory', 'ageMinutes': 10081},
+        {'code': 'managed-crash', 'ageMinutes': 5, 'signal': 11},
+        {'code': 'signaled', 'ageMinutes': 5, 'signal': 65},
+        {'code': 'anr', 'ageMinutes': 3},
+        {'code': 'low-memory', 'ageMinutes': 4},
+        {'code': 'managed-crash', 'ageMinutes': 5},
+      ]),
+      [
+        'native-crash; age-min=2; signal=11',
+        'anr; age-min=3',
+        'low-memory; age-min=4',
+      ],
+    );
+    expect(summarizeAndroidExitHistory([]), isEmpty);
+    expect(
+      summarizeAndroidExitHistory([
+        null,
+        'raw report',
+        {'code': 'anr'},
+      ]),
+      isEmpty,
+    );
+  });
+
+  testWidgets('revoking consent discards an in-flight reviewed exit result', (tester) async {
+    final pending = Completer<List<Object?>?>();
+    var reads = 0;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(
+        home: DiagnosticsPage(log: log, readExitHistory: () {
+          reads++;
+          return pending.future;
+        }),
+      ));
+    });
+    await _wait(tester, 'Review issue report');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Review issue report'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(reads, 1);
+      expect(await log.setEnabled(false), isTrue);
+      pending.complete([{'code': 'native-crash', 'ageMinutes': 0, 'signal': 11}]);
+      await tester.pump();
+    });
+    await _wait(tester, 'Diagnostics were turned off. This report is no longer available.');
+    expect(find.byType(SelectableText), findsNothing);
+    expect(find.text('Copy report'), findsNothing);
+  });
+
+  testWidgets('review is disabled until explicit opt-in and disables on revoke', (tester) async {
+    var reads = 0;
+    await tester.runAsync(() async {
+      expect(await log.setEnabled(false), isTrue);
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: DiagnosticsPage(
+          log: log,
+          readExitHistory: () async {
+            reads++;
+            return [];
+          },
+        ),
+      ));
+      for (var i = 0; i < 60; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await tester.pump();
+        if (find.byType(SwitchListTile).evaluate().isNotEmpty) break;
+      }
+    });
+    await tester.pumpAndSettle();
+    final optIn = find.widgetWithText(SwitchListTile, 'Enable diagnostics');
+    final review = find.widgetWithText(FilledButton, 'Review issue report');
+    expect(tester.widget<SwitchListTile>(optIn).value, isFalse);
+    expect(tester.widget<FilledButton>(review).onPressed, isNull);
+    expect(reads, 0);
+    Future<void> toggle() async {
+      await tester.runAsync(() async {
+        await tester.tap(optIn);
+        await tester.pump();
+        for (var i = 0; i < 60; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await tester.pump();
+          if (optIn.evaluate().isNotEmpty &&
+              tester.widget<SwitchListTile>(optIn).onChanged != null) break;
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+    await toggle();
+    expect(tester.widget<SwitchListTile>(optIn).value, isTrue);
+    expect(tester.widget<FilledButton>(review).onPressed, isNotNull);
+    expect(reads, 0);
+    await toggle();
+    expect(tester.widget<SwitchListTile>(optIn).value, isFalse);
+    expect(tester.widget<FilledButton>(review).onPressed, isNull);
+    expect(reads, 0);
+  });
 
   for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
     testWidgets('localized diagnostics remain review-only at 200%: $locale', (
@@ -94,6 +243,7 @@ void main() {
       final copied = <String>[];
       final launched = <Uri>[];
       var modelReads = 0;
+      var exitReads = 0;
       await tester.binding.setSurfaceSize(const Size(420, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.runAsync(() async {
@@ -129,6 +279,17 @@ void main() {
                 modelReads++;
                 return 'Synthetic device';
               },
+              readExitHistory: () async {
+                exitReads++;
+                return [
+                  {
+                    'code': 'native-crash',
+                    'ageMinutes': 6,
+                    'signal': 11,
+                    'description': 'private trace',
+                  },
+                ];
+              },
             ),
           ),
         );
@@ -141,6 +302,7 @@ void main() {
       await tester.pumpAndSettle();
       final copy = await AppLocalizations.delegate.load(locale);
       expect(find.widgetWithText(AppBar, copy.diagTitle), findsOneWidget);
+      expect(exitReads, 0);
       await _show(tester, copy.diagReview);
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(FilledButton, copy.diagReview));
@@ -154,6 +316,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, copy.diagReview), findsOneWidget);
       expect(modelReads, 0);
+      expect(exitReads, 1);
       expect(launched, isEmpty);
       expect(copied, isEmpty);
       await _show(tester, copy.diagReportText);
@@ -168,6 +331,9 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final report = tester.widget<SelectableText>(reportWidget).data!;
+      expect(report, contains(copy.diagAndroidExitHeading));
+      expect(report, contains('native-crash; age-min=6; signal=11'));
+      expect(report, isNot(contains('private trace')));
       expect(
         report,
         contains(
@@ -477,7 +643,7 @@ void main() {
       await _openAndWait(tester, 'Review issue report', 'Report text');
       expect(find.byType(RawImage), findsNothing);
       expect(picks, 1);
-      expect(await tester.runAsync(() => root.list().toList()), isEmpty);
+      expect((await tester.runAsync(() => root.list().toList()))?.map((f) => f.path.split(Platform.pathSeparator).last), ['consent-v1']);
     },
   );
 
@@ -526,8 +692,22 @@ Future<void> _openAndWait(
 
 Future<void> _show(WidgetTester tester, String label) async {
   final target = find.text(label);
-  for (var i = 0; i < 30 && target.hitTestable().evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(ListView), const Offset(0, -120));
+  // The longer reviewed report can occupy the entire viewport at 200%.
+  // Advance the actual list scroll position rather than dragging over its
+  // selectable text (which may consume a test gesture as text selection).
+  final position = tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position;
+  for (var i = 0; i < 60 && target.hitTestable().evaluate().isEmpty; i++) {
+    final next = (position.pixels + 120).clamp(0.0, position.maxScrollExtent);
+    if (next == position.pixels) {
+      // A previous user action may still have a snackbar covering the last
+      // buttons. Let its real timeout expire, then require the hit test.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      break;
+    }
+    position.jumpTo(next);
     await tester.pumpAndSettle();
   }
   expect(target.hitTestable(), findsOneWidget);

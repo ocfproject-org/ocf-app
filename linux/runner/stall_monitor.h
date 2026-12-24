@@ -4,6 +4,7 @@
 
 enum class OcfPulse { kGtk, kDart, kFrame, kInput };
 void ocf_stall_start();
+void ocf_stall_consent(bool enabled);
 void ocf_stall_pulse(OcfPulse pulse);
 void ocf_stall_stop();
 

@@ -109,24 +109,27 @@ import 'web_backup_store.dart';
 import 'windows_setup_update.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows) {
-    WidgetsFlutterBinding.ensureInitialized();
     await initializeWindowsSetupUpgrade();
   }
+  unawaited(diagnosticsLog.initialize());
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const DiagnosticRenderFallback();
   }
   final frameworkHandler = FlutterError.onError;
   FlutterError.onError = (details) {
-    final disclosureMismatch =
-        details.exception is TypeError &&
-        (details.stack?.toString().contains('expansible.dart:') ?? false);
-    diagnosticsLog.record(
-      disclosureMismatch
-          ? DiagnosticEvent.officialDetailDisclosureStateFailed
-          : DiagnosticEvent.flutterFrameworkFailed,
-      stack: details.stack,
-    );
+    if (diagnosticsLog.enabled) {
+      final disclosureMismatch =
+          details.exception is TypeError &&
+          (details.stack?.toString().contains('expansible.dart:') ?? false);
+      diagnosticsLog.record(
+        disclosureMismatch
+            ? DiagnosticEvent.officialDetailDisclosureStateFailed
+            : DiagnosticEvent.flutterFrameworkFailed,
+        stack: details.stack,
+      );
+    }
     frameworkHandler?.call(details);
   };
   final dispatcher = PlatformDispatcher.instance;
