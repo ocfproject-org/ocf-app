@@ -36,6 +36,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/app_shell_issue_strings.dart';
 import 'l10n/language_store.dart';
 import 'l10n/library_copy.dart';
+import 'l10n/session_ui_copy.dart';
 import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
 import 'affirmation_track.dart';
@@ -1381,7 +1382,7 @@ class _ListeningPageState extends State<ListeningPage>
       }
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bedSwapMessage(l10n, error.message))));
       }
     } catch (_) {
       if (mounted) {
@@ -1525,9 +1526,9 @@ class _ListeningPageState extends State<ListeningPage>
       final media = await library.list();
       if (mounted) setState(() => _media = media);
     } on FormatException catch (error) {
-      _showTrimOpenError(libraryActionMessage(l10n, error));
+      _showTrimOpenError(excerptOpenMessage(l10n, error));
     } on PlatformException catch (error) {
-      _showTrimOpenError(error.message ?? l10n.libraryOpenAudioFailed);
+      _showTrimOpenError(excerptPickerMessage(l10n, error.message));
     } catch (_) {
       _showTrimOpenError(
         l10n.libraryOpenAudioRetry,
@@ -1947,26 +1948,27 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveNamedMix() async {
     final library = _library;
     if (library == null || _preparing) return;
+    final copy = ocfStrings(context);
     var input = _packTitle;
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Save as named session'),
+        title: Text(copy.timelineSaveNamed),
         content: TextFormField(
           initialValue: input,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Session name'),
+          decoration: InputDecoration(labelText: copy.savedMixName),
           onChanged: (value) => input = value,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(copy.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, input.trim()),
-            child: const Text('Save session'),
+            child: Text(copy.sessionUiSaveSession),
           ),
         ],
       ),
@@ -1981,18 +1983,17 @@ class _ListeningPageState extends State<ListeningPage>
           .saveMix(title, mix, artwork: _packArtwork);
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Named session saved. Add it in My Morning when you want.',
-            ),
-          ),
+          SnackBar(content: Text(ocfStrings(context).timelineNamedSaved)),
         );
     } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() {
+        final copy = ocfStrings(context);
+        _error = sessionUiError(copy, e.message, copy.sessionUiNamedMixFailed);
+      });
     } catch (_) {
       if (mounted)
         setState(
-          () => _error = 'Could not save the named mix. Your draft was kept.',
+          () => _error = ocfStrings(context).sessionUiNamedMixFailed,
         );
     }
   }

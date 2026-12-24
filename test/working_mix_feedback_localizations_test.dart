@@ -6,7 +6,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
-import 'package:ocf_preview/l10n/mix_website_backup_copy.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
@@ -46,7 +45,6 @@ void main() {
         final welcome = LocalWelcomeStore(root: root);
         final stereo = LocalStereoPromptStore(root: root);
         final copy = lookupAppLocalizations(locale);
-        final editor = MixWebsiteBackupCopy(locale.toLanguageTag());
         final saved = File('${root.path}/saved-mix.json');
         final original = await tester.runAsync(() async {
           final media = Directory('${root.path}/media')..createSync();
@@ -119,10 +117,10 @@ void main() {
         await tester.tap(open);
         await tester.pumpAndSettle();
         final time = find.ancestor(
-          of: find.text(editor.mixer('First spoken clip after (seconds)')),
+          of: find.text(copy.mixUiFirstClip),
           matching: find.byType(TextFormField),
         );
-        final save = find.widgetWithText(OutlinedButton, editor.mixer('Save mix on this device'));
+        final save = find.widgetWithText(OutlinedButton, copy.mixUiSaveDevice);
         await reveal(time);
         await tester.enterText(time, 'invalid');
         await reveal(save);
