@@ -55,8 +55,16 @@ def stage(root, channel, revision, version, code, digest, pins=None):
         require(not output.is_symlink(), "Symlinked native output")
     require(not output.exists(), "Native notification stage already exists")
     writes = {}
+    # The locale marker is looked up dynamically, and optimized release builds
+    # can otherwise remove it. Retain only this verified notification inventory.
+    keep = {"@string/ocf_native_notification_locale"}
     for filename, source in PACKS.items():
-        expected = keys(read(root, f"{DEFAULT}/{filename}"))
+        english = read(root, f"{DEFAULT}/{filename}")
+        expected = keys(english)
+        keep.update(
+            f"@{item.tag}/{item.attrib['name']}" for item in ET.fromstring(english)
+            if item.tag in {"string", "plurals"}
+        )
         for locale, qualifier in LOCALES.items():
             material = read(root, f"localization/{source}/{locale}.xml")
             require(keys(material) == expected, f"Native notification resource contract mismatch: {locale}/{filename}")
@@ -64,6 +72,10 @@ def stage(root, channel, revision, version, code, digest, pins=None):
     for locale, qualifier in {"en": "values", **LOCALES}.items():
         writes[f"{qualifier}/ocf_notification_locale.xml"] = (
             f'<resources><string name="ocf_native_notification_locale">{locale}</string></resources>\n').encode()
+    writes["raw/ocf_native_notification_locale_keep.xml"] = (
+        '<resources xmlns:tools="http://schemas.android.com/tools" '
+        f'tools:keep="{",".join(sorted(keep))}"/>\n'
+    ).encode()
     output.mkdir()
     try:
         for relative, data in writes.items():

@@ -4,6 +4,7 @@ import runpy
 import shutil
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 stage = runpy.run_path(str(ROOT / "packaging/stage-android-notification-copy.py"))
@@ -44,9 +45,14 @@ class NativeNotificationStageTests(unittest.TestCase):
                     stage["stage"](root, *identity, digest, pins=pins)
                 (root / ".git").rmdir()
                 self.assertFalse(output.exists())
-                self.assertEqual(len(stage["stage"](root, *identity, digest, pins=pins)), 7)
+                self.assertEqual(len(stage["stage"](root, *identity, digest, pins=pins)), 8)
                 res = output / "res"
-                self.assertEqual({p.name for p in res.iterdir()}, {"values", "values-es", "values-pt-rBR"})
+                self.assertEqual({p.name for p in res.iterdir()}, {"values", "values-es", "values-pt-rBR", "raw"})
+                keep = ET.parse(res / "raw/ocf_native_notification_locale_keep.xml").getroot()
+                self.assertEqual(
+                    set(keep.attrib["{http://schemas.android.com/tools}keep"].split(",")),
+                    {f"@{kind}/{name}" for kind, name in checker["ids"](ROOT)},
+                )
                 for name, source in stage["PACKS"].items():
                     self.assertEqual((root / stage["DEFAULT"] / name).read_bytes(),
                                      (ROOT / stage["DEFAULT"] / name).read_bytes())
