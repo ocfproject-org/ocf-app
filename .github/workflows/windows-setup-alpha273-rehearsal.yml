@@ -1,0 +1,84 @@
+name: Windows Alpha.273 per-user Setup (no publishing)
+on:
+  push:
+    branches: [test/windows-setup-alpha273-20261224]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  setup:
+    if: github.repository == 'ocfproject-org/ocf-app'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run publisher integrity regression tests
+        shell: bash
+        run: python -m unittest discover -s packaging/test -p test_windows_setup_promotion.py
+      - name: Build .273 Setup from exact public portable and smoke upgrade from public .247 Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = Join-Path $env:RUNNER_TEMP 'ocf-setup'
+          $null = New-Item -ItemType Directory -Path $output
+          $baseline = Join-Path $env:RUNNER_TEMP 'ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe'
+          $zip = Join-Path $env:RUNNER_TEMP 'ocf-preview_0.1.0-alpha.273_windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.247/ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe' -OutFile $baseline
+          if ((Get-FileHash -LiteralPath $baseline).Hash -ne 'd77f878050b249fd3690052952c043aeed640bc0268924a7d1968206a3943141') { throw 'Baseline Setup digest mismatch.' }
+          Invoke-WebRequest -Uri 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.273/ocf-preview_0.1.0-alpha.273_windows-x64.zip' -OutFile $zip
+          .\packaging\build-windows-setup.ps1 -Zip $zip -ZipSha256 '6b697c75ba7496bedeb7b7127851646179ba1e021ee3ab8a7ebf04ce1c5bbf9f' -PlannedVersion '0.1.0-alpha.273+273' -OutputDirectory $output
+          .\packaging\test-windows-setup.ps1 -BaselineSetup $baseline -CandidateSetup (Join-Path $output 'ocf-preview_0.1.0-alpha.273_windows-x64-setup.exe') -CandidateZip $zip -BaselineVersion '0.1.0-alpha.247+247' -CandidateVersion '0.1.0-alpha.273+273'
+      - id: upload
+        name: Retain tested candidate only; never publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-rehearsed-windows-setup-alpha273-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-setup/ocf-preview_0.1.0-alpha.273_windows-x64-setup.exe
+            ${{ runner.temp }}/ocf-setup/ocf-preview_0.1.0-alpha.273_windows-x64-setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
+  standard-account:
+    needs: [setup]
+    if: github.repository == 'ocfproject-org/ocf-app'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify same run's exact artifact envelope and checksum sidecar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SETUP_ID: ${{ needs.setup.outputs.artifact-id }}
+          SETUP_DIGEST: ${{ needs.setup.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$SETUP_ID" =~ ^[1-9][0-9]*$ && "$SETUP_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$SETUP_ID"
+          gh api "$endpoint" | jq -e --arg digest "sha256:$SETUP_DIGEST" \
+            --arg name "ocf-rehearsed-windows-setup-alpha273-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --arg run "$GITHUB_RUN_ID" --arg source "$GITHUB_SHA" \
+            '.expired == false and .digest == $digest and .name == $name and
+              (.workflow_run.id | tostring) == $run and .workflow_run.head_sha == $source' >/dev/null
+          gh api "$endpoint/zip" > "$RUNNER_TEMP/ocf-current-setup.zip"
+          PYTHONPATH=packaging python -c 'from pathlib import Path; import os; from publish_verified_windows_setup import stage; root=Path(os.environ["RUNNER_TEMP"]); out=root/"ocf-exact-standard-setup"; out.mkdir(); stage(root/"ocf-current-setup.zip", "sha256:"+os.environ["SETUP_DIGEST"], "0.1.0-alpha.273", out)'
+      - name: Verify this exact Setup in a disposable genuine standard account
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'ocf-exact-standard-setup'
+          $candidate = Join-Path $root 'ocf-preview_0.1.0-alpha.273_windows-x64-setup.exe'
+          $candidateZip = Join-Path $root 'ocf-preview_0.1.0-alpha.273_windows-x64.zip'
+          $baseline = Join-Path $root 'ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.273/ocf-preview_0.1.0-alpha.273_windows-x64.zip' -OutFile $candidateZip
+          if ((Get-FileHash -LiteralPath $candidateZip).Hash -ne '6b697c75ba7496bedeb7b7127851646179ba1e021ee3ab8a7ebf04ce1c5bbf9f') { throw 'Candidate ZIP digest mismatch.' }
+          Invoke-WebRequest -Uri 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.247/ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe' -OutFile $baseline
+          if ((Get-FileHash -LiteralPath $baseline).Hash -ne 'd77f878050b249fd3690052952c043aeed640bc0268924a7d1968206a3943141') { throw 'Baseline Setup digest mismatch.' }
+          .\packaging\test-windows-setup-standard-host.ps1 -BaselineSetup $baseline -CandidateSetup $candidate -CandidateZip $candidateZip -BaselineVersion 0.1.0-alpha.247+247 -CandidateVersion 0.1.0-alpha.273+273
