@@ -1,0 +1,1 @@
+Fixed opening the saved backup details from an Android completion notification after the app has restarted.

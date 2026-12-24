@@ -148,6 +148,49 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   }
 
   static const restoreReviewAction = 'restore-review';
+  static const _backupCompletePrefix = 'backup-complete:';
+
+  /// The native bridge emits this only after validating the immutable
+  /// completion PendingIntent. Its data is display-only, never a file grant.
+  static ({String name, String? location})? backupCompletionFromAction(
+    String action,
+  ) {
+    if (!action.startsWith(_backupCompletePrefix) || action.length > 2048) {
+      return null;
+    }
+    bool hasControl(String value) => value.codeUnits.any(
+      (unit) => unit < 32 || (unit >= 127 && unit <= 159),
+    );
+    try {
+      final decoded = jsonDecode(
+        action.substring(_backupCompletePrefix.length),
+      );
+      if (decoded is! Map<String, dynamic> ||
+          decoded.length != 2 ||
+          !decoded.containsKey('location')) {
+        return null;
+      }
+      final name = decoded['name'];
+      final location = decoded['location'];
+      if (name is! String ||
+          name.isEmpty ||
+          name.length > 255 ||
+          !name.toLowerCase().endsWith('.ocfbackup') ||
+          name.contains('/') ||
+          name.contains('\\') ||
+          hasControl(name) ||
+          location != null &&
+              (location is! String ||
+                  location.trim().isEmpty ||
+                  location.length > 100 ||
+                  hasControl(location))) {
+        return null;
+      }
+      return (name: name, location: location as String?);
+    } on FormatException {
+      return null;
+    }
+  }
 
   static Future<void> postRestoreReviewReady() =>
       channel.invokeMethod<void>('postRestoreReviewReady');
