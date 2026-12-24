@@ -7,7 +7,7 @@
       "docs/screenshots/quick-play-presets-android.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-android.png",
-    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. Quick Play shows a synthetic WAV, Ocean surf and Until stopped; the picker shows standard Focus beds next to MSS variants."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Synthetic external WAV selected without importing; optional Ocean surf and Until stopped are selected. The preset picker groups Focus 10 MSS and Focus 11 variants."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
@@ -15,7 +15,7 @@
     "screenshots": [
       "docs/screenshots/quick-play-android.png"
     ],
-    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. A sample WAV selected through the Android system picker is shown without importing it."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Synthetic external WAV selected without importing; optional Ocean surf and Until stopped are selected. The preset picker groups Focus 10 MSS and Focus 11 variants."
   },
   "feature-labs-milkdrop-original.txt": {
     "name": "Eyes Open visuals",
@@ -24,9 +24,10 @@
       "docs/screenshots/visualizer-player-android.png",
       "docs/screenshots/visualizer-inline-android.png",
       "docs/screenshots/visualizer-fullscreen-android.png",
-      "docs/screenshots/labs-milkdrop-gallery-android.png"
+      "docs/screenshots/labs-milkdrop-gallery-android.png",
+      "docs/screenshots/visualizer-first-use-android.png"
     ],
-    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. Shows the current Visualizer button and the OCF-authored Orbital Glow preset inline and in immersive fullscreen. The Original gallery is an earlier Labs capture from 9c06e1d9613d70643de9414277da8c33b5c416a8 on API 36."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Real synthetic-WAV playback; first-use notice, an Original MilkDrop preset in inline and fullscreen and cached offline gallery."
   },
   "feature-linux-eyes-open-preview.txt": {
     "name": "Eyes Open visuals",
@@ -34,23 +35,29 @@
     "screenshots": [
       "docs/screenshots/labs-milkdrop-gallery-android.png"
     ],
-    "capture": "Shared Gallery interface reference captured from the earlier signed Android Labs build (9c06e1d, API 36); not a Linux screenshot. The opt-in Linux Preview uses the same searchable Gallery. Linux build scope and test limits are documented in docs/LINUX_EYES_OPEN.md."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Shared searchable Gallery reference after the verified pack was cached and airplane mode enabled; not a Linux screenshot."
   },
   "feature-experimental-visual-sources.txt": {
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/visualizer-inline-android.png"
+      "docs/screenshots/visualizer-inline-android.png",
+      "docs/screenshots/visualizer-source-options-android.png",
+      "docs/screenshots/visualizer-focus-reference-android.png",
+      "docs/screenshots/visualizer-smooth-flow-android.png"
     ],
-    "capture": "Existing Android Preview Alpha.237 screenshot documents the shared Visualizer launch surface and fullscreen controls only. It does not depict the experimental Visual source menu or modes; those are explained separately in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual five-mode Visual source menu, manual Focus reference selector and Smooth flow view. Play separately verified by actual AAB-derived test splits."
   },
   "feature-regular-android-visualizer-admission.txt": {
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/visualizer-inline-android.png"
+      "docs/screenshots/visualizer-inline-android.png",
+      "docs/screenshots/visualizer-source-options-android.png",
+      "docs/screenshots/visualizer-focus-reference-android.png",
+      "docs/screenshots/visualizer-smooth-flow-android.png"
     ],
-    "capture": "Existing signed Android Preview Alpha.237 screenshot is a shared Visualizer launch/control navigation reference only, not a capture of the newly admitted experimental source menu or a regular Play build. Opt-in build and remaining device checks are documented in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual five-mode Visual source menu, manual Focus reference selector and Smooth flow view. Play separately verified by actual AAB-derived test splits."
   },
   "feature-regular-linux-visualizer-admission.txt": {
     "name": "Eyes Open visuals",
@@ -58,7 +65,7 @@
     "screenshots": [
       "docs/screenshots/visualizer-inline-android.png"
     ],
-    "capture": "Existing Android Preview Alpha.237 image is a shared Visualizer navigation reference only. It does not depict Linux or the measured source menu. The explicit Linux build and synthetic packaged source-picker proof are described in docs/LINUX_EYES_OPEN.md; hosted results and a Linux capture are pending."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Shared Visualizer navigation reference only, not a Linux screenshot. Linux package and source-picker proof are described in docs/LINUX_EYES_OPEN.md."
   },
   "feature-edition-download-queue.txt": {
     "name": "Take recordings offline",
@@ -66,43 +73,49 @@
     "screenshots": [
       "docs/screenshots/official-library-linux.png"
     ],
-    "capture": "Existing Linux Browse official recordings screenshot, showing the entry screen for Offline editions. This is a navigation reference, not a capture of the queue controls."
+    "capture": "Installed Linux Alpha.277 DEB (381662d13bbcd121442dc52a96b0904b4f4fef08) on Pop!_OS 24.04, clean isolated 1280×720 session. Actual Browse entry screen for Offline editions; navigation reference only, not queue controls."
   },
   "feature-timeline-optional-sounds.txt": {
     "name": "Add optional timeline sounds",
     "help_id": "app-create",
     "screenshots": [
-      "docs/screenshots/timeline-optional-sounds.png"
+      "docs/screenshots/timeline-optional-sounds.png",
+      "docs/screenshots/timeline-optional-sounds-android-277.png",
+      "docs/screenshots/timeline-silent-block-android-277.png",
+      "docs/screenshots/timeline-block-clock-android-277.png"
     ],
-    "capture": "Actual Timeline widget rendered from draft 74794115 in a Linux-hosted Flutter test at 580×1250 logical pixels, using two synthetic timed blocks, pink noise and a gentle chime. Not an installed app capture."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual noise, transition cue, silent block editor and play-order clock; older Flutter widget screenshot retained as linked test reference."
   },
   "feature-timeline-bed-transition.txt": {
     "name": "Blend timeline backgrounds",
     "help_id": "app-create",
     "screenshots": [
-      "docs/screenshots/timeline-bed-transition.png"
+      "docs/screenshots/timeline-bed-transition.png",
+      "docs/screenshots/timeline-bed-transition-android-277.png"
     ],
-    "capture": "Real Timeline widget rendered from 6b2e277e4508fed0ef27c97cafb7499919c78252 in a Linux-hosted Flutter test at 620×925 logical pixels. A synthetic saved timeline has the four-second choice selected. This is not an installed Android capture."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual four-second fade selected. Older Flutter widget screenshot retained as linked test reference."
   },
   "feature-manual-preview-update-check.txt": {
     "name": "App updates for Android Preview",
     "help_id": "app-preview-updates",
     "screenshots": [
       "docs/screenshots/android-preview-app-update-settings.png",
-      "docs/screenshots/android-preview-app-update-available.png"
+      "docs/screenshots/android-preview-app-update-available.png",
+      "docs/screenshots/android-preview-update-permission-fallback.png"
     ],
     "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
-    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
+    "capture": "Signed Android Preview Alpha.273 on a clean API 36 x86-64 emulator, English at 1080×1920, actually discovers the public Alpha.277 release and displays its verified update and permission fallback options."
   },
   "feature-preview-foreground-update-check.txt": {
     "name": "App updates for Android Preview",
     "help_id": "app-preview-updates",
     "screenshots": [
       "docs/screenshots/android-preview-app-update-settings.png",
-      "docs/screenshots/android-preview-app-update-available.png"
+      "docs/screenshots/android-preview-app-update-available.png",
+      "docs/screenshots/android-preview-update-permission-fallback.png"
     ],
     "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
-    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
+    "capture": "Signed Android Preview Alpha.273 on a clean API 36 x86-64 emulator, English at 1080×1920, actually discovers the public Alpha.277 release and displays its verified update and permission fallback options."
   },
   "feature-windows-direct-setup-update.txt": {
     "name": "Windows Setup updates",
@@ -116,35 +129,39 @@
     "name": "App language for personal practice",
     "help_id": "app-language",
     "screenshots": [
-      "docs/screenshots/function-detail-linux.png",
-      "docs/screenshots/create-linux.png"
+      "docs/screenshots/settings-language-android-277.png",
+      "docs/screenshots/settings-spanish-android-277.png"
     ],
-    "capture": "Existing Alpha.147 Linux screenshots of the function detail and Create entry screens; they remain navigation references for reading a guide and building a personal session, not captures of the new Android language picker or translated content. Capture the verified Android release in English, Spanish and Brazilian Portuguese before delivery."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator at 1080×1920. Actual four-option language menu and localized Spanish Settings. Separate signed Play-derived runtime verified Spanish and Preview verified Brazilian Portuguese."
   },
   "feature-android-native-notification-locales.txt": {
     "name": "App language for personal practice",
     "help_id": "app-language",
     "screenshots": [
-      "docs/screenshots/android-preview-app-update-settings.png"
+      "docs/screenshots/settings-spanish-android-277.png",
+      "docs/screenshots/backup-notification-android-277.png"
     ],
-    "capture": "Existing signed Alpha.222 Android Settings About screenshot is a navigation reference only. It does not show the app language choices or localized system notifications. Compiled resources passed in unsigned ARM64 Preview and Play rehearsals; installed notification language and genuine notification screenshots remain pending."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator at 1080×1920. Actual Spanish app Settings and localized native silent backup completion notification from a verified synthetic save. Playback and reminder notifications separately verified in installed runtime tests."
   },
   "feature-translation-report.txt": {
     "name": "Report a translation problem",
     "help_id": "app-language",
     "screenshots": [
-      "docs/screenshots/function-detail-linux.png"
+      "docs/screenshots/translation-report-android-277.png"
     ],
-    "capture": "Existing Alpha.147 Linux function detail screenshot is a navigation reference only; it does not show the new provisional report action. Capture the localized Android report dialog from a verified installed build before delivery."
+    "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, Spanish at 1080×1920. Actual App language help report template; no email, Discord message, or text was sent."
   },
   "feature-regular-desktop-locale-pair.txt": {
     "name": "App language for personal practice",
     "help_id": "app-language",
     "screenshots": [
-      "docs/screenshots/function-detail-linux.png",
-      "docs/screenshots/create-linux.png"
+      "docs/screenshots/settings-language-linux-277.png",
+      "docs/screenshots/settings-spanish-linux-277.png",
+      "docs/screenshots/settings-portuguese-linux-277.png",
+      "docs/screenshots/browse-spanish-linux-277.png",
+      "docs/screenshots/browse-portuguese-linux-277.png"
     ],
-    "capture": "Existing Alpha.147 Linux screenshots are navigation references only, not proof of a marked localized desktop build. Capture the installed Spanish and Brazilian Portuguese desktop Settings and guide after the package and startup checks."
+    "capture": "Installed Linux Alpha.277 DEB (381662d13bbcd121442dc52a96b0904b4f4fef08) on Pop!_OS 24.04, clean isolated 1280×720 session. Actual English, Spanish and Brazilian Portuguese Settings and localized Spanish/Portuguese Browse, not a Windows capture."
   },
   "feature-regular-apple-locale-pair.txt": {
     "name": "App language for personal practice",
@@ -153,6 +170,6 @@
       "docs/screenshots/function-detail-linux.png",
       "docs/screenshots/create-linux.png"
     ],
-    "capture": "Existing Linux screenshots are shared guide/Create navigation references only, not Apple captures or a supported Apple multilingual release. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
+    "capture": "Installed Linux Alpha.277 DEB (381662d13bbcd121442dc52a96b0904b4f4fef08) on Pop!_OS 24.04, clean isolated 1280×720 session. Shared Linux guide/Create navigation reference only, not Apple captures or a supported Apple multilingual release. Apple installation and distribution are separate. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
   }
 }

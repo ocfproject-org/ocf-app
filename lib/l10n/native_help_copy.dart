@@ -92,6 +92,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Si tu versión muestra Visualizador en En reproducción, puedes abrirlo mientras suena cualquier audio. Las imágenes son opcionales. Antes de usarlo por primera vez, lee el aviso de destellos y movimiento y decide si quieres iniciarlo. Al cerrar el Visualizador, el audio continúa.',
             'Una vez que elijas iniciarlo, Original MilkDrop se descarga una sola vez y funciona sin conexión cuando el paquete está listo. Elige un patrón visual o define un intervalo de rotación en la galería. Toca la imagen en pantalla completa para volver a ver los controles o pulsa Atrás para volver a En reproducción.',
+            'Cuando esté disponible Fuente visual, Audio sigue la señal de reproducción. Señal independiente anima MilkDrop sin seguir el audio, mientras que Flujo suave utiliza su propia animación. Referencia de perfil Focus es una referencia lenta elegida manualmente, no sincronizada en fase con la base. Estéreo medido es experimental y espera si no hay una medición fiable o indica varios pares posibles en audio con capas. En ese caso, elige otra fuente visual. Estas opciones solo afectan a las imágenes, no al audio.',
           ],
         ),
       },
@@ -235,6 +236,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Revisa antes de restaurar',
           paragraphs: [
             'Toca {{backupPrepare}} y revisa qué incluir. Selecciona {{backupChooseDestination}} antes de preparar la copia. OCF prepara, guarda y verifica el archivo allí, sin abrir un segundo selector, y luego te muestra su ubicación. Mantén el archivo en privado porque puede contener tus propios ajustes y grabaciones.',
+            'En Android, si las notificaciones están permitidas, un aviso silencioso abre los detalles de la copia verificada incluso después de reiniciar OCF. El nombre del archivo y el proveedor quedan ocultos en una pantalla de bloqueo privada. Una notificación bloqueada o desactivada no impide guardar.',
             'Elige {{backupAllPortable}} cuando quieras restaurar los elementos fijados en {{myMorning}} desde una copia completa. Revisa qué se añadirá a tu Biblioteca antes de confirmar. Si una copia antigua solo recuperó el audio, elige esa grabación de voz en {{recAffirmations}} y guárdala con la opción de fijarla en {{myMorning}} activada.',
           ],
         ),
@@ -336,6 +338,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Se a sua versão mostrar Visualizador em Em reprodução, você pode abri-lo enquanto qualquer áudio estiver tocando. As imagens são opcionais. Antes de usar pela primeira vez, leia o aviso sobre luzes piscantes e movimento e escolha se quer iniciar. Fechar o Visualizador não interrompe o áudio.',
             'Depois de escolher iniciar, o Original MilkDrop é baixado uma única vez. Quando o pacote estiver pronto, ele também funciona offline. Escolha um padrão visual ou defina um intervalo de rotação na galeria. Toque na imagem em tela cheia para mostrar os controles novamente ou volte para a tela Em reprodução.',
+            'Quando Fonte visual estiver disponível, Áudio segue o sinal de reprodução. Sinal independente anima o MilkDrop sem seguir o áudio, enquanto Fluxo suave usa sua própria animação. Referência de perfil Focus é uma referência lenta escolhida manualmente, sem sincronização de fase com a base. Estéreo medido é experimental e aguarda se não houver uma medição confiável ou indica vários pares possíveis em áudio com camadas. Nesse caso, escolha outra fonte visual. Essas opções afetam apenas as imagens, não o áudio.',
           ],
         ),
       },
@@ -479,6 +482,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Confira antes de restaurar',
           paragraphs: [
             'Toque em {{backupPrepare}} e confira o que incluir. Selecione {{backupChooseDestination}} antes da preparação. OCF prepara, salva e verifica o arquivo nesse local sem abrir um segundo seletor, depois mostra onde ele foi salvo. Mantenha o arquivo privado, pois ele pode conter seus próprios ajustes e gravações.',
+            'No Android, se as notificações estiverem permitidas, um aviso silencioso abre os detalhes do backup verificado mesmo após reiniciar o OCF. O nome do arquivo e o provedor ficam ocultos na tela de bloqueio privada. Uma notificação bloqueada ou desativada não impede salvar.',
             'Escolha {{backupAllPortable}} quando quiser restaurar os itens fixados em {{myMorning}} de um backup completo. Confira o que entrará na Biblioteca antes de confirmar. Se um backup antigo trouxe apenas o áudio, escolha essa gravação de voz em {{recAffirmations}} e salve-a com a opção de fixar em {{myMorning}} ativada.',
           ],
         ),

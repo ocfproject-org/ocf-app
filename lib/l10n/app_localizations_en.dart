@@ -4736,7 +4736,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayOffline =>
-      'Download a preset once while connected. The saved preset and audio already in Library work offline.';
+      'Download a preset once while connected. Numbered Focus beds and their MSS variants are grouped together. The saved preset and audio already in Library work offline.';
 
   @override
   String get helpQuickPlayBackground =>
@@ -5092,7 +5092,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+      'Android Preview update dialog with exact-version notes and the option to download a verified update.';
 
   @override
   String get helpPreviewUpdatesCheck =>
@@ -5104,11 +5104,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.';
+      'The update dialog shows notes for the exact version when available. Choose Download verified update to verify the compatible APK and request installation. If Android has not allowed OCF Preview as an install source, open Android install settings, return to OCF, and tap Download verified update again. On Android 10 or later, Save verified APK to Downloads lets you verify and save the APK instead; Open Downloads opens Files so you can tap it yourself. Android still requires your permission and confirmation. Release history and Open GitHub release remain available.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
-      'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.';
+      'Back up and verify your local data first. Update in place with the verified signed Preview APK. If Android will not update the existing app, stop. Do not uninstall it or clear its data. Google Play installations update through Google Play.';
 
   @override
   String get directUpdateTitle => 'App updates';
@@ -5401,7 +5401,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.';
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.';
 
   @override
   String get helpTimelineClock =>
@@ -5544,7 +5544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Multiple or ambiguous signals. No measured visual control.';
+      'More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.';
 
   @override
   String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
@@ -6529,17 +6529,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.';
+      'Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.';
 
   @override
   String get tourLibraryBody =>
-      'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.';
+      'Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.';
 
   @override
   String get tourCreateBody =>
-      'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.';
+      'Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.';
 
   @override
   String get tourSettingsBody =>
-      'Choose System, Light or Dark. Manage the audio cache or set where session exports go.';
+      'Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.';
 }

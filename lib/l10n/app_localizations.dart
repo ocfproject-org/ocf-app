@@ -7927,7 +7927,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayOffline.
   ///
   /// In en, this message translates to:
-  /// **'Download a preset once while connected. The saved preset and audio already in Library work offline.'**
+  /// **'Download a preset once while connected. Numbered Focus beds and their MSS variants are grouped together. The saved preset and audio already in Library work offline.'**
   String get helpQuickPlayOffline;
 
   /// No description provided for @helpQuickPlayBackground.
@@ -8539,7 +8539,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpPreviewUpdatesScreenshot.
   ///
   /// In en, this message translates to:
-  /// **'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.'**
+  /// **'Android Preview update dialog with exact-version notes and the option to download a verified update.'**
   String get helpPreviewUpdatesScreenshot;
 
   /// No description provided for @helpPreviewUpdatesCheck.
@@ -8557,13 +8557,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpPreviewUpdatesRelease.
   ///
   /// In en, this message translates to:
-  /// **'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.'**
+  /// **'The update dialog shows notes for the exact version when available. Choose Download verified update to verify the compatible APK and request installation. If Android has not allowed OCF Preview as an install source, open Android install settings, return to OCF, and tap Download verified update again. On Android 10 or later, Save verified APK to Downloads lets you verify and save the APK instead; Open Downloads opens Files so you can tap it yourself. Android still requires your permission and confirmation. Release history and Open GitHub release remain available.'**
   String get helpPreviewUpdatesRelease;
 
   /// No description provided for @helpPreviewUpdatesKeepData.
   ///
   /// In en, this message translates to:
-  /// **'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.'**
+  /// **'Back up and verify your local data first. Update in place with the verified signed Preview APK. If Android will not update the existing app, stop. Do not uninstall it or clear its data. Google Play installations update through Google Play.'**
   String get helpPreviewUpdatesKeepData;
 
   /// No description provided for @directUpdateTitle.
@@ -9043,7 +9043,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -9289,7 +9289,7 @@ abstract class AppLocalizations {
   /// No description provided for @labsMeasuredAmbiguous.
   ///
   /// In en, this message translates to:
-  /// **'Multiple or ambiguous signals. No measured visual control.'**
+  /// **'More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.'**
   String get labsMeasuredAmbiguous;
 
   /// No description provided for @labsMeasuredNoSignal.
@@ -10897,25 +10897,25 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.'**
+  /// **'Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.
   ///
   /// In en, this message translates to:
-  /// **'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.'**
+  /// **'Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.'**
   String get tourLibraryBody;
 
   /// No description provided for @tourCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.'**
+  /// **'Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.'**
   String get tourCreateBody;
 
   /// No description provided for @tourSettingsBody.
   ///
   /// In en, this message translates to:
-  /// **'Choose System, Light or Dark. Manage the audio cache or set where session exports go.'**
+  /// **'Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.'**
   String get tourSettingsBody;
 }
 

@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/experimental_visual_source.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/labs_measured_stereo.dart';
 import 'package:ocf_preview/labs_projectm_session.dart';
@@ -221,6 +222,43 @@ void main() {
     expect(disposals, 1);
   });
 
+  testWidgets('untimed mixed playback advances silent visuals and pauses cleanly', (
+    tester,
+  ) async {
+    Widget loop({bool playing = true}) => app(
+      experimental: true,
+      seconds: -1,
+      playing: playing,
+    );
+    await tester.pumpWidget(loop());
+    await open(tester);
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Independent signal (silent, not Focus-linked)'));
+    await tester.pump(const Duration(milliseconds: 100));
+    final before = last('pcm')!.arguments['samples'];
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(last('pcm')!.arguments['samples'], isNot(equals(before)));
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Smooth flow (silent)'));
+    double phase() => (tester.widget<CustomPaint>(find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is ExperimentalVisualFlow,
+    )).painter! as ExperimentalVisualFlow).seconds;
+    final start = phase();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(phase(), greaterThan(start));
+    await tester.pumpWidget(loop(playing: false));
+    await tester.pump();
+    final paused = phase();
+    await tester.pump(const Duration(seconds: 2));
+    expect(phase(), paused);
+    await tester.pumpWidget(loop());
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(phase(), greaterThan(paused));
+    expect(phase(), lessThan(paused + 1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'manual Focus reference requires choice and replaces analysis only',
     (tester) async {
@@ -305,7 +343,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 240));
     final emitted = last('pcm');
     expect(
-      find.text('Multiple or ambiguous signals. No measured visual control.'),
+      find.text('More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.'),
       findsOneWidget,
     );
     expect(find.textContaining('left 201.00 Hz'), findsNothing);

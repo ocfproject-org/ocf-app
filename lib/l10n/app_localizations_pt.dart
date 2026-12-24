@@ -4802,7 +4802,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayOffline =>
-      'Baixe a predefinição uma vez enquanto estiver conectado. A predefinição salva e os áudios que já estão na Biblioteca funcionam offline.';
+      'Baixe a predefinição uma vez enquanto estiver conectado. As bases numeradas de Focus e suas variantes MSS ficam agrupadas. A predefinição salva e os áudios que já estão na Biblioteca funcionam offline.';
 
   @override
   String get helpQuickPlayBackground =>
@@ -5162,7 +5162,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Caixa de diálogo de atualização do Android Preview com as notas dessa versão, o histórico de versões e um botão para abrir a versão no GitHub.';
+      'Janela de atualização do Android Preview com as notas da versão exata e a opção de baixar uma atualização verificada.';
 
   @override
   String get helpPreviewUpdatesCheck =>
@@ -5174,11 +5174,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'A janela mostra as notas da versão exata quando disponíveis. O histórico de versões no GitHub é separado. Ao abrir a versão no GitHub, ela é exibida no navegador; o OCF não baixa nem instala a atualização.';
+      'A janela mostra as notas da versão exata quando disponíveis. Escolha baixar a atualização verificada para conferir o APK compatível e solicitar a instalação. Se o Android não autorizou o OCF Preview como fonte de instalação, abra as configurações de instalação do Android, volte ao OCF e toque novamente na opção de baixar a atualização verificada. No Android 10 ou posterior, você pode salvar o APK verificado em Downloads e abrir Downloads no app Arquivos para tocar nele. O Android ainda exige sua permissão e confirmação. O histórico e o link para a versão no GitHub continuam disponíveis.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
-      'Primeiro, faça e verifique um backup dos dados locais. Baixe o APK assinado do Preview daquela versão e atualize o app instalado. Se o Android não permitir a atualização, pare. Não desinstale o app nem apague seus dados.';
+      'Primeiro, faça e verifique um backup dos dados locais. Atualize o app instalado com o APK assinado e verificado do Preview. Se o Android não permitir a atualização, pare. Não desinstale o app nem apague seus dados. As instalações do Google Play são atualizadas pelo Google Play.';
 
   @override
   String get directUpdateTitle => 'App updates';
@@ -5475,7 +5475,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco.';
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam.';
 
   @override
   String get helpTimelineClock =>
@@ -5619,7 +5619,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
@@ -6643,19 +6643,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore as gravações oficiais e escolha Reproduzir a edição mais recente. Salve para ouvir offline somente se quiser manter uma cópia para depois.';
+      'Explore gravações oficiais ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.';
 
   @override
   String get tourLibraryBody =>
-      'Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e as gravações ficam neste dispositivo.';
+      'Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Reaproveite gravações em sessões personalizadas ou afirmações. Os áudios importados e as gravações ficam neste dispositivo.';
 
   @override
   String get tourCreateBody =>
-      'Monte uma linha do tempo com blocos reutilizáveis ou teste um modelo de função pessoal. Grave as partes compartilhadas uma vez e reaproveite-as.';
+      'Monte uma sequência com blocos reutilizáveis, ruído de fundo opcional, sons de transição, transições entre bases e blocos silenciosos com duração fixa. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
 
   @override
   String get tourSettingsBody =>
-      'Escolha Sistema, Claro ou Escuro. Gerencie o cache de áudio ou escolha onde salvar as sessões exportadas.';
+      'Escolha a aparência ou o idioma do app se estiver disponível. Gerencie downloads, lembretes, backups e exportações. As versões Preview do GitHub podem verificar atualizações em Sobre o OCF; as instalações de uma loja são atualizadas por ela.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6908,7 +6908,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';

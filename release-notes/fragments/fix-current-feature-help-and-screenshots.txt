@@ -1,0 +1,1 @@
+Updated feature descriptions, Quick Tour, offline Help and screenshots for current localized releases, the verified Android updater, timeline controls, backup notifications and visualizer source choices.

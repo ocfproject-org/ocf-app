@@ -183,8 +183,14 @@ void main() {
           (section) => section.id == 'visualizer',
         );
         expect(visualizer.title, variant.visualizer);
-        expect(visualizer.blocks.length, 2);
-        expect(visualizer.blocks.last.text, contains('Original MilkDrop'));
+        expect(visualizer.blocks.length, 3);
+        expect(visualizer.blocks[1].text, contains('Original MilkDrop'));
+        expect(visualizer.blocks.last.text, contains(
+          variant.copy.labsVisualSourceFlow.split(' (').first,
+        ));
+        expect(visualizer.blocks.last.text, contains(
+          variant.copy.labsVisualSourceMeasured.split(' (').first,
+        ));
         final offline = guides.singleWhere(
           (guide) => guide.id == AppHelpTopic.offline.id,
         );
