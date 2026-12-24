@@ -24,6 +24,14 @@ void main() {
     expect(lastParagraph('app-voices', 'voice-takes'),
         'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.');
   });
+  test('Native language help describes localized Android notifications', () {
+    expect(AppLocalizationsEn().regularLanguageHelp,
+        contains('Your own text stays unchanged.'));
+    expect(AppLocalizationsEs().regularLanguageHelp,
+        contains('Tus propios textos no cambian.'));
+    expect(AppLocalizationsPtBr().regularLanguageHelp,
+        contains('Seus próprios textos não mudam.'));
+  });
   const dynamicGuides = {'app-quick-play', 'app-preview-updates', 'app-windows-setup-updates'};
   final referenceFiles = {
     for (final tag in ['es', 'pt-BR'])

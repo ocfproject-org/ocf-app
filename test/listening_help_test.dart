@@ -112,6 +112,10 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('built-in playback and reminder messages'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

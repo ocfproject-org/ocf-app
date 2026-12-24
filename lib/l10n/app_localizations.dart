@@ -601,7 +601,7 @@ abstract class AppLocalizations {
   /// No description provided for @regularLanguageHelp.
   ///
   /// In en, this message translates to:
-  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.'**
+  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged.'**
   String get regularLanguageHelp;
 
   /// No description provided for @languageLoadError.
