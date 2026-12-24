@@ -30,12 +30,33 @@ try {
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
         $sid, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
     Set-Acl -LiteralPath $root -AclObject $acl
+    $phaseFile = Join-Path $root 'phase.log'
+    [IO.File]::WriteAllText($phaseFile, '')
+    $phaseAcl = Get-Acl -LiteralPath $phaseFile
+    $phaseAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid, 'Write', 'Allow'))
+    Set-Acl -LiteralPath $phaseFile -AclObject $phaseAcl
     $cred = [PSCredential]::new("$env:COMPUTERNAME\$name", $secret)
     $stdout = Join-Path $root 'probe.log'
     $stderr = Join-Path $root 'probe.err'
     $argsLine = '-NoLogo -NoProfile -NonInteractive -STA -File "{0}\probe.ps1" -ExpectedSid {1}' -f $root,$sid.Value
     $worker = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $argsLine -Credential $cred -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-    if (!$worker.WaitForExit(600000)) { throw 'Paired setup test timed out.' }
+    $allowed = @('identity-verified','setup-a-start','setup-a-complete','a-launch-start','a-about-verified','blocked-b-start','blocked-b-verified','check-update-start','offer-visible','download-start','verified-dialog-visible','stage-hash-zone-verified','clipboard-ready','copy-click-start','copy-confirmation-visible','clipboard-read-start','clipboard-path-verified','no-shell-verified','normal-close-start','normal-close-verified','retained-hash-zone-verified','manual-installer-start','manual-installer-complete','b-launch-start','retention-verified')
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    function Publish-Phases {
+        try { $lines = @(Get-Content -LiteralPath $phaseFile -ErrorAction Stop) }
+        catch { return }
+        foreach ($phase in $lines) {
+            if ($allowed -ccontains $phase -and $seen.Add($phase)) { Write-Host "Manual fixture phase: $phase" }
+        }
+    }
+    $until = [DateTime]::UtcNow.AddSeconds(600)
+    while (!$worker.WaitForExit(1000) -and [DateTime]::UtcNow -lt $until) { Publish-Phases }
+    Publish-Phases
+    if (!$worker.HasExited) {
+        Write-Host 'Manual fixture timed out; the allowlisted phase history above is retained.'
+        throw 'Paired setup test timed out.'
+    }
+
     Get-Content -LiteralPath $stdout | Write-Output
     if ($worker.ExitCode -ne 0) { Get-Content -LiteralPath $stderr | Write-Output; throw 'Paired setup test failed.' }
     $profile = Get-CimInstance Win32_UserProfile -Filter "SID = '$($sid.Value)'"
