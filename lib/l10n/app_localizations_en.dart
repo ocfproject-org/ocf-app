@@ -6076,4 +6076,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Enter a short name and a one-line instruction for your check.';
+
+  @override
+  String get projectLinksSourceLabel => 'App source code';
+
+  @override
+  String get projectLinksSourceDetails =>
+      'Read the code or contribute a change on GitHub.';
+
+  @override
+  String get projectLinksIssuesLabel => 'Issues and feature requests';
+
+  @override
+  String get projectLinksIssuesDetails =>
+      'Report a bug or discuss an improvement for the app.';
+
+  @override
+  String get projectLinksDiscordDetails =>
+      'Meet other listeners, ask questions, and share ideas.';
+
+  @override
+  String get projectLinksBrowserFailed =>
+      'Could not open a browser. Copy the link to open it yourself.';
+
+  @override
+  String get projectLinksCopied => 'Link copied.';
+
+  @override
+  String get projectLinksCopyFailed =>
+      'Could not copy the link. The address is shown above.';
+
+  @override
+  String get projectLinksReport =>
+      'For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.';
+
+  @override
+  String projectLinksOpen(String label) {
+    return 'Open $label';
+  }
+
+  @override
+  String projectLinksCopy(String label) {
+    return 'Copy $label link';
+  }
 }

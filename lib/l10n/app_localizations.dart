@@ -10143,6 +10143,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a short name and a one-line instruction for your check.'**
   String get reminderCustomInvalid;
+
+  /// No description provided for @projectLinksSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App source code'**
+  String get projectLinksSourceLabel;
+
+  /// No description provided for @projectLinksSourceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the code or contribute a change on GitHub.'**
+  String get projectLinksSourceDetails;
+
+  /// No description provided for @projectLinksIssuesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues and feature requests'**
+  String get projectLinksIssuesLabel;
+
+  /// No description provided for @projectLinksIssuesDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a bug or discuss an improvement for the app.'**
+  String get projectLinksIssuesDetails;
+
+  /// No description provided for @projectLinksDiscordDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet other listeners, ask questions, and share ideas.'**
+  String get projectLinksDiscordDetails;
+
+  /// No description provided for @projectLinksBrowserFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open a browser. Copy the link to open it yourself.'**
+  String get projectLinksBrowserFailed;
+
+  /// No description provided for @projectLinksCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get projectLinksCopied;
+
+  /// No description provided for @projectLinksCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the link. The address is shown above.'**
+  String get projectLinksCopyFailed;
+
+  /// No description provided for @projectLinksReport.
+  ///
+  /// In en, this message translates to:
+  /// **'For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.'**
+  String get projectLinksReport;
+
+  /// No description provided for @projectLinksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {label}'**
+  String projectLinksOpen(String label);
+
+  /// No description provided for @projectLinksCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {label} link'**
+  String projectLinksCopy(String label);
 }
 
 class _AppLocalizationsDelegate

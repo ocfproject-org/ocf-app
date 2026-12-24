@@ -6172,6 +6172,49 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+
+  @override
+  String get projectLinksSourceLabel => 'Código-fonte do app';
+
+  @override
+  String get projectLinksSourceDetails =>
+      'Leia o código ou contribua com uma alteração no GitHub.';
+
+  @override
+  String get projectLinksIssuesLabel => 'Problemas e sugestões';
+
+  @override
+  String get projectLinksIssuesDetails =>
+      'Relate um erro ou discuta uma melhoria para o app.';
+
+  @override
+  String get projectLinksDiscordDetails =>
+      'Conheça outras pessoas, faça perguntas e compartilhe ideias.';
+
+  @override
+  String get projectLinksBrowserFailed =>
+      'Não foi possível abrir o navegador. Copie o link para abrir por conta própria.';
+
+  @override
+  String get projectLinksCopied => 'Link copiado.';
+
+  @override
+  String get projectLinksCopyFailed =>
+      'Não foi possível copiar o link. O endereço aparece acima.';
+
+  @override
+  String get projectLinksReport =>
+      'Ao relatar um erro, informe a versão do app, o que você esperava e o que aconteceu. Não inclua gravações privadas nem outras informações pessoais.';
+
+  @override
+  String projectLinksOpen(String label) {
+    return 'Abrir $label';
+  }
+
+  @override
+  String projectLinksCopy(String label) {
+    return 'Copiar link: $label';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

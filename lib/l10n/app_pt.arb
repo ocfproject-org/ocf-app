@@ -1648,5 +1648,16 @@
   "reminderCustomNameLabel": "Nome do teste",
   "reminderCustomPromptLabel": "O que testar",
   "reminderCustomUse": "Usar este teste",
-  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste."
+  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste.",
+  "projectLinksSourceLabel": "Código-fonte do app",
+  "projectLinksSourceDetails": "Leia o código ou contribua com uma alteração no GitHub.",
+  "projectLinksIssuesLabel": "Problemas e sugestões",
+  "projectLinksIssuesDetails": "Relate um erro ou discuta uma melhoria para o app.",
+  "projectLinksDiscordDetails": "Conheça outras pessoas, faça perguntas e compartilhe ideias.",
+  "projectLinksBrowserFailed": "Não foi possível abrir o navegador. Copie o link para abrir por conta própria.",
+  "projectLinksCopied": "Link copiado.",
+  "projectLinksCopyFailed": "Não foi possível copiar o link. O endereço aparece acima.",
+  "projectLinksReport": "Ao relatar um erro, informe a versão do app, o que você esperava e o que aconteceu. Não inclua gravações privadas nem outras informações pessoais.",
+  "projectLinksOpen": "Abrir {label}",
+  "projectLinksCopy": "Copiar link: {label}"
 }
