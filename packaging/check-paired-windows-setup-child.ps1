@@ -8,6 +8,12 @@ if ($identity.User.Value -cne $ExpectedSid -or
     !((whoami /groups /fo csv /nh) -match 'S-1-16-8192')) {
     throw 'The paired setup requires a standard-user medium-integrity token.'
 }
+# This fixed phase-only file is ACL-scoped to the disposable account. No user
+# path, clipboard text, raw diagnostic contents or credentials are copied.
+function Trace-Phase([ValidateSet('identity-verified','setup-a-start','setup-a-complete','a-launch-start','a-about-verified','blocked-b-start','blocked-b-verified','check-update-start','offer-visible','download-start','verified-dialog-visible','stage-hash-zone-verified','clipboard-ready','copy-click-start','copy-confirmation-visible','clipboard-read-start','clipboard-path-verified','no-shell-verified','normal-close-start','normal-close-verified','retained-hash-zone-verified','manual-installer-start','manual-installer-complete','b-launch-start','retention-verified')][string]$Phase) {
+    [IO.File]::AppendAllText((Join-Path $PSScriptRoot 'phase.log'), $Phase + [Environment]::NewLine)
+}
+Trace-Phase 'identity-verified'
 $local = [Environment]::GetFolderPath('LocalApplicationData')
 if (!$local -or !$local.StartsWith($env:USERPROFILE + '\',[StringComparison]::OrdinalIgnoreCase)) {
     throw 'Normal dedicated profile unavailable.'
@@ -111,9 +117,12 @@ function Wait-OwnedCaption($App, [string]$Text, [int]$Seconds = 20) {
     } until ([DateTime]::UtcNow -ge $until)
     throw "Visible app caption unavailable: $Text."
 }
-function Open-ViaApp($App) {
+function Copy-ViaApp($App) {
+    Trace-Phase 'check-update-start'
     Invoke-VerifiedAction $App 'Check for Windows updates'
     Wait-OwnedCaption $App 'Synthetic B update note.'
+    Trace-Phase 'offer-visible'
+    Trace-Phase 'download-start'
     Invoke-VerifiedAction $App 'Download setup'
     Start-Sleep -Milliseconds 1100
     $tracePath = $env:OCF_PRIVATE_UPDATER_QA_TRACE
@@ -140,6 +149,7 @@ function Open-ViaApp($App) {
             Start-Sleep -Milliseconds 160
         } until ([DateTime]::UtcNow -ge $wait)
         if (!$unsigned) { throw 'Timed out before signed status or fallback.' }
+        Trace-Phase 'verified-dialog-visible'
     } finally {
         if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
             Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
@@ -155,9 +165,43 @@ function Open-ViaApp($App) {
     }
     $stagePath = $staged[0].FullName
     $zone = Get-Content -LiteralPath $stagePath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue
-    if ($zone -contains 'ZoneId=3') { Write-Host 'Verified Internet ZoneId 3 on app-staged setup.' }
-    else { Write-Host 'No exact Internet ZoneId 3 marker observed; no policy alteration attempted.' }
-    Invoke-VerifiedAction $App 'Open Windows setup'
+    if ($zone -notcontains 'ZoneId=3') { throw 'Internet ZoneId 3 was not observed on the staged file; no policy alteration attempted.' }
+    Trace-Phase 'stage-hash-zone-verified'
+    Write-Host 'Verified Internet ZoneId 3 on app-staged setup.'
+    # Only the disposable account's clipboard is used. Match the exact verified
+    # absolute path and the visible confirmation; never log clipboard contents.
+    Add-Type -AssemblyName System.Windows.Forms
+    if ([System.Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
+        throw 'Clipboard test requires the standard-user STA.'
+    }
+    # The new random staging slot in the fresh profile gives a unique expected
+    # path; do not prepopulate or alter the clipboard from the test harness.
+    Trace-Phase 'clipboard-ready'
+    Trace-Phase 'copy-click-start'
+    Invoke-VerifiedAction $App 'Copy installer path'
+    Wait-OwnedCaption $App 'Installer path copied.'
+    Trace-Phase 'copy-confirmation-visible'
+    Trace-Phase 'clipboard-read-start'
+    $until = [DateTime]::UtcNow.AddSeconds(8)
+    $copied = $null
+    do {
+        try { $copied = [System.Windows.Forms.Clipboard]::GetText() }
+        catch [System.Runtime.InteropServices.ExternalException] { $copied = $null }
+        if ($copied -ceq $stagePath) { break }
+        Start-Sleep -Milliseconds 160
+    } until ([DateTime]::UtcNow -ge $until)
+    if ($copied -cne $stagePath) { throw 'Clipboard did not contain the exact verified staged path.' }
+    Trace-Phase 'clipboard-path-verified'
+    if ([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'Open Windows setup')) {
+        throw 'Direct Open remains offered after the explicit manual handoff.'
+    }
+    if (Test-Path -LiteralPath $tracePath -PathType Leaf) {
+        if (Get-Content -LiteralPath $tracePath | Where-Object { $_ -cmatch '^(open-activated|shell-request-entered|native-before-shell-[0-9A-F]{8})$' }) {
+            throw 'Manual copy unexpectedly started direct native shell launch.'
+        }
+    }
+    Trace-Phase 'no-shell-verified'
+    Write-Host 'Verified explicit Copy installer path: exact clipboard path and visible confirmation; direct shell was not requested.'
     return $stagePath
 }
 function Save-OwnedScreenshot($App) {
@@ -312,13 +356,17 @@ function Is-Locked ([string]$Name = 'Local\OCFProject.OCF.Windows.User.Update') 
 }
 $app = $null
 try {
+    Trace-Phase 'setup-a-start'
     if ((Setup 'a.exe') -ne 0) { throw 'A installer failed.' }
+    Trace-Phase 'setup-a-complete'
     $null = New-Item -ItemType Directory -Path $data -Force
     $appearance = Join-Path $data 'appearance-v1.txt'
     [IO.File]::WriteAllText($appearance, "dark`n")
     $appearanceHash = (Get-FileHash -LiteralPath $appearance).Hash
+    Trace-Phase 'a-launch-start'
     $app = Launch-App 273
     Route-About $app
+    Trace-Phase 'a-about-verified'
     Write-Output 'Verified real standard-user Settings About updater entry on Setup-installed A.'
     Save-OwnedScreenshot $app
     if (!(Is-Locked)) { throw 'Installed instance did not establish the cooperative mutex.' }
@@ -326,6 +374,7 @@ try {
     'OCF synthetic upgrade retention fixture' | Set-Content -LiteralPath $sentinel
     $aHash = (Get-FileHash -LiteralPath $exe).Hash
     $dataHash = (Get-FileHash -LiteralPath $sentinel).Hash
+    Trace-Phase 'blocked-b-start'
     $blocked = Setup 'b.exe'
     $app.Refresh()
     if ($blocked -eq 0 -or $app.HasExited -or
@@ -333,27 +382,39 @@ try {
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
         throw 'Running A was not protected from Setup B.'
     }
+    Trace-Phase 'blocked-b-verified'
     Write-Output 'Setup B was blocked while A ran; A and synthetic data remained unchanged.'
-    $stagedPath = Open-ViaApp $app
-    try { Cancel-InAppUpgrade $stagedPath $app }
-    finally {
-        if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
-            Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
-                Where-Object { $_ -cmatch '^(open-activated|pre-open-rehash-start|pre-open-rehash-passed|shell-request-entered|shell-open-accepted|shell-open-denied|app-catch|native-(begin|apartment|before-shell|shell-ok|shell-error|first-poll)-[0-9A-F]{8})$' } |
-                ForEach-Object { Write-Host "Post-approval private updater phase: $_" }
-        }
-    }
+    $stagedPath = Copy-ViaApp $app
+    $zone = Get-Content -LiteralPath $stagedPath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue
     $app.Refresh()
     if ($app.HasExited -or !(Is-Locked) -or
         (Get-FileHash -LiteralPath $exe).Hash -cne $aHash -or
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
-        throw 'Cancel disturbed A or its data.'
+        throw 'Copying the verified path disturbed A or its data.'
     }
-    Write-Output 'Clicked real Cancel on the actual Inno prompt launched by app-approved HTTP-fixture update; A remained active and its executable/data hashes were unchanged.'
+    # No native shell cancellation assertion in this independent manual lane.
+    # The original direct-launch proof and its failure remain on #407.
+    Trace-Phase 'normal-close-start'
     Close-App $app
     $app = $null
+    Trace-Phase 'normal-close-verified'
     if (Is-Locked) { throw 'Mutex persisted after normal app exit.' }
+    if (!(Test-Path -LiteralPath $stagedPath -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $stagedPath).Hash -cne
+        (Get-FileHash -LiteralPath $env:OCF_PRIVATE_TEST_SETUP_B).Hash) {
+        throw 'Copied exact verified installer was not retained after normal close.'
+    }
+    $zoneAfterClose = Get-Content -LiteralPath $stagedPath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue
+    if ($zone -notcontains 'ZoneId=3' -or $zoneAfterClose -notcontains 'ZoneId=3') {
+        throw 'Internet Zone marker changed after normal close.'
+    }
+    Trace-Phase 'retained-hash-zone-verified'
+    # Manual fixture action after copy, normal close and rehash. Do not unblock
+    # the Internet file, modify policy, or automate any OS trust confirmation.
+    Trace-Phase 'manual-installer-start'
     if ((Setup $stagedPath -RequireSetupActive -VerifiedStaged) -ne 0) { throw 'Exact app-staged B installer failed after normal close.' }
+    Trace-Phase 'manual-installer-complete'
+    Trace-Phase 'b-launch-start'
     $app = Launch-App 274
     if ((Get-FileHash -LiteralPath $exe).Hash -ceq $aHash -or
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
@@ -363,6 +424,7 @@ try {
     if ((Get-FileHash -LiteralPath $appearance).Hash -cne $appearanceHash) {
         throw 'Upgrade changed app-readable Appearance setting.'
     }
+    Trace-Phase 'retention-verified'
     Write-Output 'Verified exact Setup-installed B relaunched after normal close with identical app-data bytes.'
 } finally {
     try { Close-App $app }
