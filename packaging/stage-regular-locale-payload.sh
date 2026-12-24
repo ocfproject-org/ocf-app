@@ -42,7 +42,8 @@ p = json.loads((pathlib.Path(sys.argv[1]) / "packaging/regular-locale-pins.json"
 for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio"):
     sha = p[key]
     assert re.fullmatch(r"[0-9a-f]{40}", sha)
-    print(sha)
+    # Native Windows Python text streams use CRLF; Bash readarray needs LF.
+    sys.stdout.buffer.write((sha + "\n").encode("ascii"))
 PY
 )
 [[ ${#pins[@]} == 5 ]]
