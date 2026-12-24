@@ -1,0 +1,62 @@
+name: Desktop native locale acceptance (no publication)
+on:
+  push:
+    branches: ['qa/desktop-native-locale-acceptance-20261224']
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: 238db0af5366db00a92b6df38ee33965b2af9213
+  INSTALLER_SOURCE: 79c84b563487524bb1631c1b19459f7b1d06e6d6
+  VERSION: 0.1.0-alpha.274
+  BUILD: '274'
+jobs:
+  windows:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/desktop-native-locale-acceptance-20261224'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve exact successful Windows locale artifact by ID and digest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ocf-native-locale'
+          $null = New-Item -ItemType Directory $work
+          $id = '17753827732'
+          $sha = '0a4e32c694d46a53ee5b4940ae2098e345ac45bde8bfa8b225a6fb57df9c5e46'
+          $meta = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$id" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $meta.workflow_run.id -ne 51550366514 -or $meta.workflow_run.head_sha -cne $env:SOURCE -or $meta.name -cne "desktop-locale-rehearsal-Windows-$env:SOURCE" -or $meta.digest -cne "sha256:$sha" -or $meta.expired) { throw 'Artifact identity mismatch.' }
+          $outer = Join-Path $work 'artifact.zip'
+          gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$id/zip" > $outer
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $outer).Hash.ToLowerInvariant() -cne $sha) { throw 'Artifact download changed.' }
+          Expand-Archive -LiteralPath $outer -DestinationPath $work
+          $zip = Join-Path $work "ocf-preview_$($env:VERSION)_windows-x64.zip"
+          $zipSha = 'de2dc0c788c6627df8a37b7a18bbbbc123ae6ad4eb92acfe7dcaebfbda20ce78'
+          $receipt = Get-Content -LiteralPath (Join-Path $work 'verification.json') -Raw | ConvertFrom-Json
+          if ((Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne $zipSha -or $receipt.source -cne $env:SOURCE -or $receipt.channel -cne 'github-windows-preview' -or $receipt.version -cne $env:VERSION -or $receipt.build -ne 274 -or !$receipt.package_bytes_verified -or $receipt.localized_files -ne 17 -or $receipt.unchanged_english_files -ne 5 -or $receipt.package_sha256 -cne $zipSha) { throw 'Verified locale package mismatch.' }
+          Copy-Item -LiteralPath $zip -Destination (Join-Path $work 'candidate.zip')
+      - name: Wrap only the same verified ZIP with exact Setup source
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ocf-native-locale'
+          git fetch --depth 1 --no-tags origin $env:INSTALLER_SOURCE
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse FETCH_HEAD) -cne $env:INSTALLER_SOURCE) { throw 'Exact Setup source unavailable.' }
+          $archive = Join-Path $work 'setup-source.zip'
+          git archive --format=zip "--output=$archive" $env:INSTALLER_SOURCE packaging/build-windows-setup.ps1 packaging/windows/preview.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Setup source extraction failed.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $work
+          & (Join-Path $work 'packaging/build-windows-setup.ps1') -Zip (Join-Path $work 'candidate.zip') -ZipSha256 de2dc0c788c6627df8a37b7a18bbbbc123ae6ad4eb92acfe7dcaebfbda20ce78 -PlannedVersion "$env:VERSION+$env:BUILD" -OutputDirectory $work
+          Copy-Item -LiteralPath (Join-Path $work "ocf-preview_$($env:VERSION)_windows-x64-setup.exe") -Destination (Join-Path $work 'candidate.exe')
+          Copy-Item packaging/test/desktop-regular-locale/probe.ps1,packaging/test/desktop-regular-locale/accessibility.cs -Destination $work
+      - name: Test real portable and Setup language selectors and corrupt payload
+        shell: pwsh
+        run: |
+          & packaging/test/desktop-regular-locale/windows-host.ps1 -Work (Join-Path $env:RUNNER_TEMP 'ocf-native-locale')
+      - name: Clean only fixture files
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-native-locale') -Recurse -Force -ErrorAction SilentlyContinue
