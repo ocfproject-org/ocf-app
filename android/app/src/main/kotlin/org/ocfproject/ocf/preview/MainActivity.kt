@@ -324,6 +324,12 @@ class MainActivity : FlutterActivity() {
                         result,
                     )
                     "diagnosticsOsRelease" -> result.success(android.os.Build.VERSION.RELEASE)
+                    "diagnosticsExitHistory" -> {
+                        executor.execute {
+                            val history = DiagnosticExitHistory.read(applicationContext)
+                            runOnUiThread { result.success(history) }
+                        }
+                    }
                     "diagnosticsDeviceModel" -> result.success(
                         listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
                             .filter { it.isNotBlank() }

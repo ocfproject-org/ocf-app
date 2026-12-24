@@ -1781,5 +1781,8 @@
   "tourPlayBody": "Explore gravações oficiais ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.",
   "tourLibraryBody": "Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Reaproveite gravações em sessões personalizadas ou afirmações. Os áudios importados e as gravações ficam neste dispositivo.",
   "tourCreateBody": "Monte uma sequência com blocos reutilizáveis, ruído de fundo opcional, sons de transição, transições entre bases e blocos silenciosos com duração fixa. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.",
-  "tourSettingsBody": "Escolha a aparência ou o idioma do app se estiver disponível. Gerencie downloads, lembretes, backups e exportações. As versões Preview do GitHub podem verificar atualizações em Sobre o OCF; as instalações de uma loja são atualizadas por ela."
+  "tourSettingsBody": "Escolha a aparência ou o idioma do app se estiver disponível. Gerencie downloads, lembretes, backups e exportações. As versões Preview do GitHub podem verificar atualizações em Sobre o OCF; as instalações de uma loja são atualizadas por ela.",
+  "diagAndroidExitInfo": "No Android 11 ou posterior, a revisão de um relatório pode incluir os encerramentos recentes do OCF registados pelo sistema. O histórico do sistema é independente do registo da aplicação e pode ser anterior a esta compilação. Não inclui dados de rastreio em bruto.",
+  "diagAndroidExitHeading": "Encerramentos recentes da aplicação registados pelo Android (podem ser anteriores a esta compilação):",
+  "diagAndroidExitNone": "Não foram registados encerramentos recentes da aplicação que correspondam."
 }

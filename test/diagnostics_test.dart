@@ -87,6 +87,41 @@ void main() {
     },
   );
 
+  test('Android exit summaries allow only bounded app-only fields', () {
+    expect(
+      summarizeAndroidExitHistory([
+        {
+          'code': 'native-crash',
+          'ageMinutes': 2,
+          'signal': 11,
+          'description': 'private file path or raw trace',
+        },
+        {'code': 'unknown private exception', 'ageMinutes': 2},
+        {'code': 'anr', 'ageMinutes': -1},
+        {'code': 'low-memory', 'ageMinutes': 10081},
+        {'code': 'managed-crash', 'ageMinutes': 5, 'signal': 11},
+        {'code': 'signaled', 'ageMinutes': 5, 'signal': 65},
+        {'code': 'anr', 'ageMinutes': 3},
+        {'code': 'low-memory', 'ageMinutes': 4},
+        {'code': 'managed-crash', 'ageMinutes': 5},
+      ]),
+      [
+        'native-crash; age-min=2; signal=11',
+        'anr; age-min=3',
+        'low-memory; age-min=4',
+      ],
+    );
+    expect(summarizeAndroidExitHistory([]), isEmpty);
+    expect(
+      summarizeAndroidExitHistory([
+        null,
+        'raw report',
+        {'code': 'anr'},
+      ]),
+      isEmpty,
+    );
+  });
+
   for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
     testWidgets('localized diagnostics remain review-only at 200%: $locale', (
       tester,
@@ -94,6 +129,7 @@ void main() {
       final copied = <String>[];
       final launched = <Uri>[];
       var modelReads = 0;
+      var exitReads = 0;
       await tester.binding.setSurfaceSize(const Size(420, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.runAsync(() async {
@@ -129,6 +165,17 @@ void main() {
                 modelReads++;
                 return 'Synthetic device';
               },
+              readExitHistory: () async {
+                exitReads++;
+                return [
+                  {
+                    'code': 'native-crash',
+                    'ageMinutes': 6,
+                    'signal': 11,
+                    'description': 'private trace',
+                  },
+                ];
+              },
             ),
           ),
         );
@@ -141,6 +188,7 @@ void main() {
       await tester.pumpAndSettle();
       final copy = await AppLocalizations.delegate.load(locale);
       expect(find.widgetWithText(AppBar, copy.diagTitle), findsOneWidget);
+      expect(exitReads, 0);
       await _show(tester, copy.diagReview);
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(FilledButton, copy.diagReview));
@@ -154,6 +202,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, copy.diagReview), findsOneWidget);
       expect(modelReads, 0);
+      expect(exitReads, 1);
       expect(launched, isEmpty);
       expect(copied, isEmpty);
       await _show(tester, copy.diagReportText);
@@ -168,6 +217,9 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final report = tester.widget<SelectableText>(reportWidget).data!;
+      expect(report, contains(copy.diagAndroidExitHeading));
+      expect(report, contains('native-crash; age-min=6; signal=11'));
+      expect(report, isNot(contains('private trace')));
       expect(
         report,
         contains(
@@ -526,8 +578,22 @@ Future<void> _openAndWait(
 
 Future<void> _show(WidgetTester tester, String label) async {
   final target = find.text(label);
-  for (var i = 0; i < 30 && target.hitTestable().evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(ListView), const Offset(0, -120));
+  // The longer reviewed report can occupy the entire viewport at 200%.
+  // Advance the actual list scroll position rather than dragging over its
+  // selectable text (which may consume a test gesture as text selection).
+  final position = tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position;
+  for (var i = 0; i < 60 && target.hitTestable().evaluate().isEmpty; i++) {
+    final next = (position.pixels + 120).clamp(0.0, position.maxScrollExtent);
+    if (next == position.pixels) {
+      // A previous user action may still have a snackbar covering the last
+      // buttons. Let its real timeout expire, then require the hit test.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      break;
+    }
+    position.jumpTo(next);
     await tester.pumpAndSettle();
   }
   expect(target.hitTestable(), findsOneWidget);

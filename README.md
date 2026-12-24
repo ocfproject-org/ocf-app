@@ -155,7 +155,7 @@ Completed-listen counts start on in new local libraries. They count complete ori
 
 ## Privacy and licenses
 
-The app does not require an account or send diagnostic reports automatically. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. The optional Eyes Open feature fetches its verified preset catalog on first open if it is not already cached. Personal media and settings are kept on the device unless you export or share them.
+The app does not require an account or send diagnostic reports automatically. On Android 11 or later, a user-reviewed issue report can include up to three recent system-reported abnormal exits of OCF only (reason, approximate age, and signal when applicable). It does not include raw traces or other apps; nothing is sent without the user choosing to share. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. The optional Eyes Open feature fetches its verified preset catalog on first open if it is not already cached. Personal media and settings are kept on the device unless you export or share them.
 
 App source and original synthetic fixtures are Apache-2.0. See the [license](LICENSE) and [third-party notices](native/third_party/README.md). Official OCF audio is distributed separately under its own terms.
 

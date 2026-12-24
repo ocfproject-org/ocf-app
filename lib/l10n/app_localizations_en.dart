@@ -6557,4 +6557,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'On Android 11 or later, reviewing a report can include recent system-reported exits of OCF only. The system history is separate from the app log and may predate this build. No raw traces are included.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Android-reported recent app exits (may predate this build):';
+
+  @override
+  String get diagAndroidExitNone => 'No matching recent app exits recorded.';
 }

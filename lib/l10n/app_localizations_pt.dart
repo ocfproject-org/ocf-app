@@ -6671,6 +6671,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Escolha a aparência ou o idioma do app se estiver disponível. Gerencie downloads, lembretes, backups e exportações. As versões Preview do GitHub podem verificar atualizações em Sobre o OCF; as instalações de uma loja são atualizadas por ela.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'No Android 11 ou posterior, a revisão de um relatório pode incluir os encerramentos recentes do OCF registados pelo sistema. O histórico do sistema é independente do registo da aplicação e pode ser anterior a esta compilação. Não inclui dados de rastreio em bruto.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Encerramentos recentes da aplicação registados pelo Android (podem ser anteriores a esta compilação):';
+
+  @override
+  String get diagAndroidExitNone =>
+      'Não foram registados encerramentos recentes da aplicação que correspondam.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6994,4 +7006,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'No Android 11 ou posterior, a revisão de um relatório pode incluir os encerramentos recentes do OCF registrados pelo sistema. O histórico do sistema é independente do registro do aplicativo e pode ser anterior a esta compilação. Não inclui rastros brutos.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Encerramentos recentes do aplicativo registrados pelo Android (podem ser anteriores a esta compilação):';
+
+  @override
+  String get diagAndroidExitNone =>
+      'Não foram registrados encerramentos recentes do aplicativo correspondentes.';
 }

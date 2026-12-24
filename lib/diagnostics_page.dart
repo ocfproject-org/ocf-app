@@ -27,6 +27,7 @@ class DiagnosticsPage extends StatefulWidget {
     this.launch = _launchExternal,
     this.copy = _copyText,
     this.readDevice = _readDevice,
+    this.readExitHistory,
     this.pickScreenshot,
     this.shareOnDevice,
   });
@@ -37,6 +38,7 @@ class DiagnosticsPage extends StatefulWidget {
   final Future<bool> Function(Uri) launch;
   final Future<void> Function(String) copy;
   final Future<String?> Function() readDevice;
+  final Future<List<Object?>?> Function()? readExitHistory;
   final Future<Uint8List?> Function()? pickScreenshot;
   final Future<bool> Function(String, Uint8List?)? shareOnDevice;
 
@@ -73,6 +75,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
             widget.version,
             widget.buildNumber,
             entries.take(8),
+            widget.readExitHistory ??
+                (Platform.isAndroid ? _readAndroidExitHistory : null),
           ),
           launch: widget.launch,
           copy: widget.copy,
@@ -115,6 +119,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(copy.diagIntro),
+                  if (Platform.isAndroid || widget.readExitHistory != null)
+                    Text(copy.diagAndroidExitInfo),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -175,6 +181,57 @@ Future<bool> _shareOnAndroid(String report, Uint8List? screenshot) async =>
     }) ??
     false;
 
+Future<List<Object?>?> _readAndroidExitHistory() =>
+    _deviceChannel.invokeListMethod<Object?>('diagnosticsExitHistory');
+
+/// Fail closed on anything outside the fixed app-only process exit schema.
+/// Report numeric relative age, not raw timestamps, traces or descriptions.
+List<String> summarizeAndroidExitHistory(List<Object?> values) {
+  const codes = {
+    'managed-crash',
+    'native-crash',
+    'anr',
+    'low-memory',
+    'signaled',
+    'initialization-failure',
+    'resource-limit',
+  };
+  final summaries = <String>[];
+  for (final value in values.take(16)) {
+    if (value is! Map) continue;
+    final code = value['code'];
+    final age = value['ageMinutes'];
+    final signal = value['signal'];
+    if (code is! String ||
+        !codes.contains(code) ||
+        age is! int ||
+        age < 0 ||
+        age > 10080 ||
+        (signal != null &&
+            (signal is! int ||
+                signal < 1 ||
+                signal > 64 ||
+                (code != 'native-crash' && code != 'signaled'))))
+      continue;
+    summaries.add(
+      '$code; age-min=$age${signal == null ? '' : '; signal=$signal'}',
+    );
+    if (summaries.length == 3) break;
+  }
+  return summaries;
+}
+
+Future<List<String>?> _reviewedExitHistory(
+  Future<List<Object?>?> Function() read,
+) async {
+  try {
+    final values = await read().timeout(const Duration(seconds: 2));
+    return values == null ? null : summarizeAndroidExitHistory(values);
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<String?> _readDevice() async {
   if (!Platform.isAndroid) return null;
   return _deviceChannel.invokeMethod<String>('diagnosticsDeviceModel');
@@ -217,6 +274,7 @@ Future<String> _makeReport(
   String? version,
   String? buildNumber,
   Iterable<DiagnosticEntry> entries,
+  Future<List<Object?>?> Function()? readExitHistory,
 ) async {
   String known(String? value, RegExp format) =>
       value != null && value.length <= 48 && format.hasMatch(value)
@@ -236,6 +294,9 @@ Future<String> _makeReport(
     RegExp(r'^\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)?(?:\+\d+)?$'),
   );
   final build = known(buildNumber, RegExp(r'^[0-9]{1,12}$'));
+  final exits = readExitHistory == null
+      ? null
+      : await _reviewedExitHistory(readExitHistory);
   return [
     copy.maintenanceDiagWhatHappened,
     '',
@@ -249,6 +310,16 @@ Future<String> _makeReport(
     copy.maintenanceDiagRecent,
     if (entries.isEmpty) copy.maintenanceDiagNoEvents,
     for (final entry in entries) '- ${entry.summary}',
+    if (readExitHistory != null) ...[
+      '',
+      copy.diagAndroidExitHeading,
+      if (exits == null)
+        copy.maintenanceDiagNotRecorded
+      else if (exits.isEmpty)
+        copy.diagAndroidExitNone
+      else
+        for (final exit in exits) '- $exit',
+    ],
   ].join('\n');
 }
 

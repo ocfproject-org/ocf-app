@@ -3709,5 +3709,8 @@
   "tourPlayBody": "Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.",
   "tourLibraryBody": "Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.",
   "tourCreateBody": "Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.",
-  "tourSettingsBody": "Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store."
+  "tourSettingsBody": "Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.",
+  "diagAndroidExitInfo": "On Android 11 or later, reviewing a report can include recent system-reported exits of OCF only. The system history is separate from the app log and may predate this build. No raw traces are included.",
+  "diagAndroidExitHeading": "Android-reported recent app exits (may predate this build):",
+  "diagAndroidExitNone": "No matching recent app exits recorded."
 }

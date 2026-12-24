@@ -6707,4 +6707,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Elige la apariencia o el idioma de la app si está disponible. Gestiona descargas, recordatorios, copias de seguridad y exportaciones. Las versiones Preview de GitHub pueden buscar actualizaciones en Acerca de OCF; las instaladas desde una tienda se actualizan allí.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'En Android 11 o posterior, al revisar un informe se pueden incluir los cierres recientes de OCF registrados por el sistema. El historial del sistema es independiente del registro de la aplicación y puede ser anterior a esta compilación. No se incluyen trazas sin procesar.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Cierres recientes de la aplicación registrados por Android (pueden ser anteriores a esta compilación):';
+
+  @override
+  String get diagAndroidExitNone =>
+      'No hay cierres recientes de la aplicación que coincidan.';
 }
