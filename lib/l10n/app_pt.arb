@@ -1648,5 +1648,11 @@
   "reminderCustomNameLabel": "Nome do teste",
   "reminderCustomPromptLabel": "O que testar",
   "reminderCustomUse": "Usar este teste",
-  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste."
+  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste.",
+  "backupPrepareSpaceLow": "Não há espaço livre suficiente para preparar este backup. Libere espaço e tente novamente.",
+  "backupSelectedSpaceLimit": "Os arquivos selecionados do backup excedem o limite de espaço para preparação.",
+  "backupPrepareSpaceUnavailable": "Não foi possível verificar o espaço para preparar este backup.",
+  "backupPrepareSelectedSpaceUnavailable": "Não foi possível verificar o espaço para preparar os itens selecionados do backup.",
+  "backupRestoreSpaceUnavailable": "Não foi possível verificar o espaço para restaurar este backup. Tente restaurar novamente a partir desta revisão.",
+  "backupRestoreSpaceRetry": "Não há espaço livre suficiente para restaurar. Libere pelo menos {extraMiB} MiB e tente restaurar novamente a partir desta revisão. Não é necessário abrir o backup novamente."
 }

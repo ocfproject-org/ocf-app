@@ -3468,5 +3468,18 @@
         "type": "String"
       }
     }
+  },
+  "backupPrepareSpaceLow": "Not enough free space to prepare this backup. Free up space and try again.",
+  "backupSelectedSpaceLimit": "The selected backup files exceed the staging limit.",
+  "backupPrepareSpaceUnavailable": "Could not check space to prepare this backup.",
+  "backupPrepareSelectedSpaceUnavailable": "Could not check space to prepare the selected backup items.",
+  "backupRestoreSpaceUnavailable": "Could not check space to restore this backup. Try this review again.",
+  "backupRestoreSpaceRetry": "Not enough free space to restore. Free at least {extraMiB} MiB, then retry this review. You do not need to open the backup again.",
+  "@backupRestoreSpaceRetry": {
+    "placeholders": {
+      "extraMiB": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -8,9 +8,10 @@ import 'native_backup_import.dart';
 import 'native_backup_ready_receipt.dart';
 import 'native_backup_selection.dart';
 import 'native_backup_selective_stage.dart';
+import 'native_backup_space.dart';
 import 'portable_store_access.dart';
 
-enum NativeBackupPreparationFailure { cancelled, busy, invalid, unavailable }
+enum NativeBackupPreparationFailure { cancelled, busy, invalid, unavailable, space }
 
 /// Owns one restore preparation and its review independently of any route.
 /// Retained mode can reopen a verified stage. It never applies data.
@@ -29,6 +30,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
   String? _reviewName;
   String? _failure;
   NativeBackupPreparationFailure? _failureKind;
+  NativeBackupSpaceException? _spaceFailure;
 
   bool get running => _running;
   bool get cancelling => _running && _cancelled;
@@ -38,6 +40,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
   String? get reviewName => _reviewName;
   String? get failure => _failure;
   NativeBackupPreparationFailure? get failureKind => _failureKind;
+  NativeBackupSpaceException? get spaceFailure => _spaceFailure;
   bool get pending => _pending;
 
   void _publish() {
@@ -68,6 +71,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
 
   Future<void> prepareForward({
     required Future<Uint8List> Function(int maximum) readNext,
+    int? maxStagedBytes,
     String? name,
     Future<void> Function()? notifyWhenReady,
     required Future<Directory> Function() workParent,
@@ -77,6 +81,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
       workParent,
       (work, onStage, _) => prepareNativeRestoreForward(
         readNext: readNext,
+        maxStagedBytes: maxStagedBytes,
         target: target,
         workParent: work,
         cancelled: cancelled,
@@ -228,6 +233,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _pending = false;
     _failure = null;
     _failureKind = null;
+    _spaceFailure = null;
     _publish();
   }
 
@@ -252,6 +258,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _phase = initialPhase;
     _failure = null;
     _failureKind = null;
+    _spaceFailure = null;
     _publish();
     try {
       final review = await prepare(() => _closed || _cancelled, (event) {
@@ -274,9 +281,11 @@ final class NativeBackupPreparation extends ChangeNotifier {
       _failureKind = switch (error) {
         NativeBackupCancelled() => NativeBackupPreparationFailure.cancelled,
         PortableStoreBusy() => NativeBackupPreparationFailure.busy,
+        NativeBackupSpaceException() => NativeBackupPreparationFailure.space,
         FormatException() => NativeBackupPreparationFailure.invalid,
         _ => NativeBackupPreparationFailure.unavailable,
       };
+      _spaceFailure = error is NativeBackupSpaceException ? error : null;
       _failure = switch (error) {
         NativeBackupCancelled() => 'Backup operation cancelled.',
         PortableStoreBusy() =>
@@ -317,6 +326,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _reviewName = null;
     _failure = null;
     _failureKind = null;
+    _spaceFailure = null;
     _publish();
     return review;
   }

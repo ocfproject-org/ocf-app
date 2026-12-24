@@ -6076,4 +6076,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Enter a short name and a one-line instruction for your check.';
+  @override
+  String get backupPrepareSpaceLow =>
+      'Not enough free space to prepare this backup. Free up space and try again.';
+
+  @override
+  String get backupSelectedSpaceLimit =>
+      'The selected backup files exceed the staging limit.';
+
+  @override
+  String get backupPrepareSpaceUnavailable =>
+      'Could not check space to prepare this backup.';
+
+  @override
+  String get backupPrepareSelectedSpaceUnavailable =>
+      'Could not check space to prepare the selected backup items.';
+
+  @override
+  String get backupRestoreSpaceUnavailable =>
+      'Could not check space to restore this backup. Try this review again.';
+
+  @override
+  String backupRestoreSpaceRetry(int extraMiB) {
+    return 'Not enough free space to restore. Free at least $extraMiB MiB, then retry this review. You do not need to open the backup again.';
+  }
+
 }

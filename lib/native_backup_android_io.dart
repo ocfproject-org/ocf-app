@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'native_backup_export.dart';
 import 'native_backup_inventory.dart';
+import 'native_backup_space.dart';
 
 /// Android's document picker owns the external URI. Dart only receives
 /// a verified save receipt or a disposable private copy of a selected file.
@@ -23,6 +24,22 @@ final class AndroidNativeBackupDocuments {
 
   Directory get exportWorkParent =>
       Directory('${root.path}/native-backup/exports');
+
+  Future<int> availableRestoreBytes() async {
+    try {
+      final bytes = await channel.invokeMethod<int>(
+        'nativeBackupRestoreAvailableBytes',
+      );
+      if (bytes == null || bytes < 0) {
+        throw const NativeBackupSpaceException.reviewUnavailable();
+      }
+      return bytes;
+    } on PlatformException {
+      throw const NativeBackupSpaceException.reviewUnavailable();
+    } on MissingPluginException {
+      throw const NativeBackupSpaceException.reviewUnavailable();
+    }
+  }
 
   Future<({File file, String name})?> pick() async {
     final row = await channel.invokeMapMethod<String, Object?>(
@@ -74,18 +91,13 @@ final class AndroidNativeBackupDocuments {
       throw const FormatException('Choose an OCF app backup (.ocfbackup).');
     }
     final budget = row['maxStagedBytes'];
-    if (selective && (budget is! int || budget < 1 || budget > _maxBytes)) {
+    if (budget is! int || budget < 1 || budget > _maxBytes) {
       await channel.invokeMethod<void>('closeNativeBackupStream', {'id': id});
-      throw const FormatException(
-        'Could not check space to prepare the selected backup items.',
-      );
+      throw selective
+          ? const NativeBackupSpaceException.selectedUnavailable()
+          : const NativeBackupSpaceException.intakeUnavailable();
     }
-    return AndroidBackupStream._(
-      channel,
-      id,
-      name! as String,
-      selective ? budget as int : null,
-    );
+    return AndroidBackupStream._(channel, id, name! as String, budget);
   }
 
   Future<AndroidBackupDestination?> chooseDestination(String name) async {
@@ -173,7 +185,7 @@ final class AndroidBackupStream {
   final MethodChannel _channel;
   final String _id;
   final String name;
-  final int? maxStagedBytes;
+  final int maxStagedBytes;
   bool _closed = false;
   bool _atEnd = false;
   bool _reopened = false;

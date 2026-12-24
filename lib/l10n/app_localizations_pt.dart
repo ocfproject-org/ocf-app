@@ -6172,6 +6172,31 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+  @override
+  String get backupPrepareSpaceLow =>
+      'Não há espaço livre suficiente para preparar este backup. Libere espaço e tente novamente.';
+
+  @override
+  String get backupSelectedSpaceLimit =>
+      'Os arquivos selecionados do backup excedem o limite de espaço para preparação.';
+
+  @override
+  String get backupPrepareSpaceUnavailable =>
+      'Não foi possível verificar o espaço para preparar este backup.';
+
+  @override
+  String get backupPrepareSelectedSpaceUnavailable =>
+      'Não foi possível verificar o espaço para preparar os itens selecionados do backup.';
+
+  @override
+  String get backupRestoreSpaceUnavailable =>
+      'Não foi possível verificar o espaço para restaurar este backup. Tente restaurar novamente a partir desta revisão.';
+
+  @override
+  String backupRestoreSpaceRetry(int extraMiB) {
+    return 'Não há espaço livre suficiente para restaurar. Libere pelo menos $extraMiB MiB e tente restaurar novamente a partir desta revisão. Não é necessário abrir o backup novamente.';
+  }
+
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
