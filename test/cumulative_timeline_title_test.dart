@@ -11,6 +11,7 @@ import 'package:ocf_preview/l10n/timeline_options_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/morning_sessions.dart';
+import 'package:ocf_preview/saved_sessions_page.dart';
 import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -132,6 +133,7 @@ void main() {
         addTearDown(() => root.deleteSync(recursive: true));
         final library = syntheticLibrary(root);
         final bed = library.bed;
+        final originalAudio = File(library.pathOf(bed)).readAsBytesSync();
         final shelf = MorningSessionStore(library);
         final copy = await AppLocalizations.delegate.load(locale);
         final options = TimelineOptionsCopy(locale.toLanguageTag());
@@ -227,6 +229,158 @@ void main() {
         );
         final reopened = await tester.runAsync(() => shelf.load(first.id));
         expect(reopened!.title, expected);
+        final oldRecipe = File(
+          '${root.path}/session-packs/${first.id}/session.json',
+        );
+        final originalRecipe = oldRecipe.readAsBytesSync();
+        expect(sha256.convert(originalRecipe).toString(), first.id);
+        await tester.runAsync(() => shelf.pin(first.id));
+
+        // Reopen the stored title in a different language through the actual
+        // Saved Sessions page. The locale only changes the controls, never the
+        // title or the content-addressed recipe that the user already saved.
+        final alternate = locale.languageCode == 'pt'
+            ? const Locale('es')
+            : const Locale('pt', 'BR');
+        final otherCopy = await AppLocalizations.delegate.load(alternate);
+        await tester.runAsync(
+          () => tester.pumpWidget(
+            host(
+              alternate,
+              Builder(
+                builder: (context) => SavedSessionsPage(
+                  load: shelf.list,
+                  play: (_) async => fail('Editing should not play'),
+                  canEdit: shelf.canEditNamedTimeline,
+                  canDelete: shelf.canDeleteLocalSession,
+                  edit: (id) async {
+                    final loaded = await shelf.load(id);
+                    if (!context.mounted) return;
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => TimelinePage(
+                          library: library,
+                          media: [bed],
+                          starter: loaded.recipe!.timeline,
+                          editingNamedSession: true,
+                          saveNamedSession: (selection) async {
+                            await shelf.replaceNamedTimeline(
+                              id,
+                              selection.timeline,
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  delete: shelf.deleteLocalSession,
+                ),
+              ),
+            ),
+          ),
+        );
+        final row = find.widgetWithText(ListTile, expected);
+        await waitFor(tester, row);
+        expect(oldRecipe.readAsBytesSync(), orderedEquals(originalRecipe));
+        expect(await tester.runAsync(shelf.pinnedIds), {first.id});
+
+        Future<void> manage(Finder item, String action) async {
+          final menu = find.descendant(
+            of: item,
+            matching: find.byTooltip(otherCopy.savedSessionsManage),
+          );
+          await tester.ensureVisible(menu);
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          await tester.runAsync(() => tester.tap(find.text(action)));
+          await tester.pump();
+        }
+
+        await manage(row, otherCopy.savedSessionsEdit);
+        final title = find.widgetWithText(TextField, otherCopy.timelineName);
+        await waitFor(
+          tester,
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is TextField &&
+                widget.enabled == true &&
+                widget.controller?.text == expected,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(title).controller!.text, expected);
+        expect(oldRecipe.readAsBytesSync(), orderedEquals(originalRecipe));
+        final rename = locale.languageCode == 'en'
+            ? 'Manual title Ω'
+            : 'My timeline';
+        await tester.ensureVisible(title);
+        await tester.enterText(title, rename);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => tester.tap(find.text(otherCopy.savedMixSave)),
+        );
+        await waitFor(tester, find.text(otherCopy.timelineUpdated));
+        final back = MaterialLocalizations.of(
+          tester.element(find.byType(AppBar)),
+        ).backButtonTooltip;
+        await tester.runAsync(() => tester.tap(find.byTooltip(back)));
+        await tester.pump(const Duration(milliseconds: 400));
+        final renamed = find.widgetWithText(ListTile, rename);
+        await waitFor(tester, renamed);
+
+        final record = (await tester.runAsync(shelf.list))!.single;
+        expect(record.title, rename);
+        expect(record.id, isNot(first.id));
+        expect(
+          record.recipe!.timeline!.blocks.single.toJson(),
+          first.recipe!.timeline!.blocks.single.toJson(),
+        );
+        final newRecipe = File(
+          '${root.path}/session-packs/${record.id}/session.json',
+        );
+        final renamedBytes = newRecipe.readAsBytesSync();
+        expect(sha256.convert(renamedBytes).toString(), record.id);
+        expect(oldRecipe.existsSync(), isFalse);
+        expect(await tester.runAsync(shelf.pinnedIds), {record.id});
+        expect(
+          File(library.pathOf(bed)).readAsBytesSync(),
+          orderedEquals(originalAudio),
+        );
+
+        // Cancel is deliberately separate from the confirmed delete. Neither
+        // action should touch the shared sound bed or create a working draft.
+        await manage(renamed, otherCopy.savedSessionsDelete);
+        final confirm = find.widgetWithText(
+          FilledButton,
+          otherCopy.savedSessionsDelete,
+        );
+        await waitFor(tester, confirm);
+        final cancel = MaterialLocalizations.of(
+          tester.element(find.byType(AlertDialog)),
+        ).cancelButtonLabel;
+        await tester.tap(find.widgetWithText(TextButton, cancel));
+        await tester.pumpAndSettle();
+        expect(newRecipe.readAsBytesSync(), orderedEquals(renamedBytes));
+        expect(await tester.runAsync(shelf.pinnedIds), {record.id});
+        expect(renamed, findsOneWidget);
+
+        await manage(renamed, otherCopy.savedSessionsDelete);
+        await waitFor(tester, confirm);
+        await tester.runAsync(() => tester.tap(confirm));
+        await tester.pump(const Duration(milliseconds: 400));
+        await waitFor(tester, find.text(otherCopy.savedSessionsEmpty));
+        expect(await tester.runAsync(shelf.list), isEmpty);
+        expect(await tester.runAsync(shelf.pinnedIds), isEmpty);
+        expect(newRecipe.existsSync(), isFalse);
+        expect(
+          File('${root.path}/session-timeline.json').existsSync(),
+          isFalse,
+        );
+        final finalAudio = File(library.pathOf(bed)).readAsBytesSync();
+        expect(finalAudio, orderedEquals(originalAudio));
+        expect(sha256.convert(finalAudio).toString(), bed.sha256);
+        expect(tester.takeException(), isNull);
       },
     );
   }

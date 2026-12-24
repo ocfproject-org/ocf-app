@@ -128,6 +128,39 @@ source checks, or an older private Preview install with locale release
 readiness. Exhaustive product review must also add newly discovered states to
 the audit, not infer their absence from a lexical scan.
 
+## Independently qualify one installer
+
+When one OS or installer is waiting for a device or signing credential,
+assess an independently verified candidate without claiming that a sibling
+passed. Use an exact clean source checkout and keep the reviewed snapshot,
+manifest, evidence JSON and actual package outside it:
+
+```sh
+python3 tool/audit_locale_surfaces.py target --target linux-deb-x64 \
+  --package "$VERIFIED_DEB" --source-commit "$SOURCE_COMMIT" \
+  --baseline "$REVIEWED_BASELINE_JSON" --artifacts "$EXPECTED_ARTIFACTS_JSON" \
+  --evidence "$EVIDENCE_JSON"
+```
+
+Use the same schema 1 independent artifact manifest and schema 2 evidence
+as the strict release command. The manifest may list the selected installer
+alone or additionally list sibling installers. The check compares the
+actual file's SHA-256 to the selected manifest row and checks every
+applicable site in the untrimmed reviewed source inventory for that
+installer and EN/ES/PT-BR. Widget evidence must name a tracked test in
+that source checkout. It requires actual `passed` evidence for
+first-run, language persistence, Browse, Preparation Learning and Help in
+each locale; `not-available` with an observed reason is allowed only for
+other individual unsupported sites. The exact package digest, source SHA,
+run and device still apply to all those rows. Use the separately reviewed
+package-format/signing/compatibility verifier before requesting this audit.
+
+The result names only the chosen installer. No absent or failed sibling
+qualifies, and passing one package does not satisfy `release`'s all-platform
+gate. Neither command publishes, signs, or independently confirms the
+truth of human-provided installed evidence. Release approval and native
+acceptance remain separate.
+
 ## Historical cues and My Morning regression fixtures
 
 The normal app tests include the older valid website-export command-ID

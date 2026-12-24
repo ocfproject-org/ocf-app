@@ -556,6 +556,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('full-screen wake follows foreground and actual playback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    expect(calls, isEmpty);
+    await open(tester, full: true);
+
+    void expectFullScreenState(bool active) {
+      expect(find.byType(LabsProjectMViewer), findsOneWidget);
+      expect(last('state')?.arguments, {
+        'id': 71,
+        'animate': active,
+        'keepScreenOn': active,
+      });
+      expect(enabled.last, active);
+    }
+
+    try {
+      expectFullScreenState(true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expectFullScreenState(false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expectFullScreenState(true);
+
+      // Parent playback state, not a visualizer control, determines whether
+      // full-screen rendering may keep the display awake.
+      await tester.pumpWidget(app(playing: false));
+      expectFullScreenState(false);
+      await tester.pumpWidget(app());
+      expectFullScreenState(true);
+
+      // Resuming the app must not reacquire the display while audio is stopped.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expectFullScreenState(false);
+      await tester.pumpWidget(app(playing: false));
+      expectFullScreenState(false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expectFullScreenState(false);
+      await tester.pumpWidget(app());
+      expectFullScreenState(true);
+      expect(calls.where((call) => call.method == 'open'), hasLength(1));
+      expect(taps, 1);
+      expect(disposals, 0);
+      expect(tester.takeException(), isNull);
+    } finally {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
   testWidgets('downloaded pack never inherits built-in animation or rotation', (
     tester,
   ) async {
@@ -840,11 +895,32 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(find.byTooltip('Exit full screen').hitTestable(), findsOneWidget);
       expect(find.text('Reduce Motion is on'), findsOneWidget);
+      expect(find.byTooltip('Pause visuals'), findsNothing);
+      expect(find.byTooltip('Resume visuals'), findsNothing);
       expect(last('state')?.arguments, {
         'id': 71,
         'animate': false,
         'keepScreenOn': true,
       });
+      try {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        expect(last('state')?.arguments, {
+          'id': 71,
+          'animate': false,
+          'keepScreenOn': false,
+        });
+      } finally {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+      }
+      expect(last('state')?.arguments, {
+        'id': 71,
+        'animate': false,
+        'keepScreenOn': true,
+      });
+      expect(find.byTooltip('Pause visuals'), findsNothing);
+      expect(find.byTooltip('Resume visuals'), findsNothing);
       await tap(tester, find.byTooltip('Automatic preset rotation'));
       await tap(tester, find.text('Every 30 seconds'));
       await tester.pump(const Duration(seconds: 31));
