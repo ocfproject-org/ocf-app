@@ -108,3 +108,7 @@ or audio-device check. Older exact replays and renderer-free diagnostics
 retain their original capabilities.
 
 <img src="screenshots/linux-visual-source-278.png" alt="Actual Alpha.278 Linux Now Playing showing the five available visual source choices" width="760">
+
+<img src="screenshots/linux-measured-layer-picker.png" alt="Actual isolated Linux measured-layer candidate offering two measured carrier pairs for the released Focus 11 older preset" width="760">
+
+The measured-layer candidate was also exercised against the official checksum-verified Focus 11 older FLAC, with the existing paced-null test backend and a disposable profile. The actual chooser showed two distinct measurements and explicitly selected one; see the [README screenshots](../README.md#visualizer-android-preview). This is local runtime QA, not distributed-package or physical-device proof.

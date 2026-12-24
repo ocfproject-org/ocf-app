@@ -109,6 +109,10 @@ Linux source selector: actual Alpha.278 Debian package on Pop!_OS 24.04 in a cle
 
 Measured fallback: actual API 36 x86-64 disposable Android candidate, 1080×1920, using the compiled measured-layer Dart code and unchanged Alpha.278 native engine. The native tap remained in its waiting state in this emulator. The screenshot verifies the independent fallback, not a selected measured layer or a distributed release.
 
+<img src="docs/screenshots/linux-measured-layer-picker.png" alt="Actual Linux candidate showing two distinct measured layer choices for the released Focus 11 older Farfield bed" width="450"> <img src="docs/screenshots/linux-measured-layer-selected.png" alt="Actual Linux candidate following the explicitly selected 7.40 Hz stereo layer while Quick Play continues" width="450">
+
+Measured layers: actual Linux candidate running the checksum-verified released Focus 11 older FLAC via the official Quick Play catalog, using the existing paced-null native test backend. Both distinct carrier pairs appeared; the chosen 7.40 Hz layer remained selected on a subsequent measurement. This demonstrates the candidate UI and audio-analysis path in isolated QA, not a physical audio-device check.
+
 ### Android Preview app updates
 
 <img src="docs/screenshots/android-preview-app-update-settings.png" alt="Android Preview About screen shows separate switches for automatic checks and update notices, both off" width="300"> <img src="docs/screenshots/android-preview-app-update-available.png" alt="Android Preview shows notes for the exact version, a link to release history, and Open GitHub release" width="300">
