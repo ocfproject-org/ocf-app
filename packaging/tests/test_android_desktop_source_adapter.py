@@ -25,11 +25,13 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                 return subprocess.check_output(["git", "-C", str(repo), *args])
 
             git("init", "-q")
-            (repo / "CHANGELOG.md").write_bytes(b"original")
+            (repo / "CHANGELOG.md").write_bytes(b"original\n")
+            (repo / "canonical.txt").write_bytes(b"one\ntwo\n")
             git("add", ".")
             git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                 "commit", "-qm", "fixture")
             source = git("rev-parse", "HEAD").decode().strip()
+            git("config", "core.autocrlf", "true")
             notes = outer / "frozen.md"
             notes.write_bytes(b"frozen")
             sha = hashlib.sha256(b"frozen").hexdigest()
@@ -68,6 +70,7 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "fixture teardown"):
                     with ADAPTER.staged_source(*args) as (staged, env):
                         self.assertEqual((staged / "CHANGELOG.md").read_bytes(), b"frozen")
+                        self.assertEqual((staged / "canonical.txt").read_bytes(), b"one\ntwo\n")
                         self.assertEqual((staged / "fixture-receipt").read_text(), source)
                         self.assertEqual(env["OCF_DESKTOP_LOCALE_REVISION"], source)
                         self.assertEqual(env["OCF_FROZEN_CHANGELOG_SHA256"], sha)
@@ -75,7 +78,7 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                         self.assertFalse((staged / ".git").exists())
                         raise RuntimeError("fixture teardown")
             self.assertFalse(staged.exists())
-            self.assertEqual((repo / "CHANGELOG.md").read_bytes(), b"original")
+            self.assertEqual((repo / "CHANGELOG.md").read_bytes(), b"original\n")
             self.assertEqual(git("status", "--porcelain"), b"")
 
     def test_linux_staged_flags_fail_before_invoking_flutter(self):

@@ -41,7 +41,8 @@ def staged_source(repo, scratch, source, channel, version, build, notes, notes_s
         archive, payload = root / "source", root / "payload"
         archive.mkdir()
         with tempfile.TemporaryFile() as tar:
-            subprocess.run(["git", "-C", str(repo), "archive", source], stdout=tar, check=True)
+            subprocess.run(["git", "-C", str(repo), "-c", "core.autocrlf=false",
+                            "-c", "core.eol=lf", "archive", source], stdout=tar, check=True)
             tar.seek(0)
             with tarfile.open(fileobj=tar) as unpack:
                 unpack.extractall(archive, filter="data")

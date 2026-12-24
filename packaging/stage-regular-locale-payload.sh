@@ -66,7 +66,7 @@ git -C "$scratch/canonicalgit" archive "${pins[1]}" assets/personal/en-US.json a
 # one disposable detached worktree instead of an additional source archive;
 # the same source tree serves all ordinary text projections below.
 git -C "$scratch/coregit" worktree add --quiet --detach "$scratch/core" "${pins[2]}"
-git -C "$root" archive "$source_sha" | tar -xf - -C "$scratch/source"
+git -C "$root" -c core.autocrlf=false -c core.eol=lf archive "$source_sha" | tar -xf - -C "$scratch/source"
 proj="$scratch/projection/tool"
 cp "$scratch/app/assets/practice/morning-cues.json" "$scratch/morning-cues.json"
 export PYTHONPATH="$scratch/core/scripts"
@@ -75,6 +75,18 @@ export PYTHONPATH="$scratch/core/scripts"
 # name is retained only at its pinned source revision; no private build.
 "$python_bin" "$proj/project-private-browse-cues.py" "$scratch/core" \
   "$scratch/source/assets/catalog/function-guides.json" "$scratch/browse"
+# The pinned Browse producer writes text using the platform's default newline.
+# Canonicalize only those generated JSON file line endings, then require the
+# original reviewed byte hashes below. Do not alter cue text or guide identity.
+"$python_bin" - "$scratch/browse" <<'PYTHON'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+for locale in ("es", "pt-BR"):
+    path = root / f"browse-cues-{locale}.json"
+    raw = path.read_bytes()
+    path.write_bytes(raw.replace(b"\r\n", b"\n"))
+PYTHON
 "$python_bin" "$proj/project-private-personal-receipts.py" "$scratch"
 "$python_bin" "$proj/project-private-morning-receipts.py" "$scratch"
 "$python_bin" "$proj/project-private-preparation-receipts.py"
