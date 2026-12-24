@@ -98,18 +98,18 @@ function Invoke-Named($App,[string[]]$Names,[switch]$Menu) {
     }
     throw "Exact control unavailable: $($Names -join ' / ')"
 }
-function Confirm-Locale($App,[string]$Home,[string]$Settings) {
-    Wait-Text $App $Home
+function Confirm-Locale($App,[string]$HomeCaption,[string]$Settings) {
+    Wait-Text $App $HomeCaption
     Wait-Text $App $Settings
 }
-function Choose-Language($App,[string]$Nav,[string[]]$Picker,[string]$Option,[string]$Home,[string]$Settings) {
+function Choose-Language($App,[string]$Nav,[string[]]$Picker,[string]$Option,[string]$HomeCaption,[string]$Settings) {
     Invoke-Named $App @($Nav)
     Wait-Text $App $Picker[0]
     Invoke-Named $App $Picker
     Wait-Text $App $Option
     Invoke-Named $App @($Option) -Menu
-    Confirm-Locale $App $Home $Settings
-    Write-Output "Actual Settings selection confirmed: $Home / $Settings."
+    Confirm-Locale $App $HomeCaption $Settings
+    Write-Output "Actual Settings selection confirmed: $HomeCaption / $Settings."
 }
 function Verify-Intact([string]$Path,[string]$Label) {
     $app = $null
