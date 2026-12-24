@@ -49,18 +49,27 @@ python3 packaging/render-github-prerelease-notes.py --previous "$previous" \
 python3 packaging/render-github-prerelease-notes.py --previous "$previous" \
     --source "$source" --version "$version" --bundled > "$out/bundled-changelog.md"
 package="ocf-preview_${version}_linux_amd64.deb"
-(
-    # This checkout has been verified clean. Keep the overlay local to the build,
-    # and restore the committed history even if Flutter fails.
-    original=$(mktemp "$out/.original-changelog.XXXXXX")
-    cp -p -- CHANGELOG.md "$original"
-    trap 'mv -f -- "$original" CHANGELOG.md' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    cp -- "$out/bundled-changelog.md" CHANGELOG.md
-    OCF_LINUX_PREVIEW_VERSION="$version+$linux_build" \
-        bash packaging/build-linux-preview.sh "$out/$package"
-)
+if [[ "${OCF_ORDINARY_DESKTOP_LOCALES:-0}" == 1 ]]; then
+    [[ "${OCF_BUNDLED_SHA256:-}" =~ ^[a-f0-9]{64}$ ]]
+    python3 packaging/with-ordinary-desktop-source.py --repo "$PWD" --scratch "$out" \
+        --source "$source" --channel github-linux-deb --version "$version" --build "$linux_build" \
+        --notes "$out/bundled-changelog.md" --notes-sha "$OCF_BUNDLED_SHA256" -- \
+        bash packaging/build-linux-preview.sh "$out/$package" --staged-locale-source
+else
+    [[ "${OCF_ORDINARY_DESKTOP_LOCALES:-0}" == 0 ]]
+    (
+        # This checkout has been verified clean. Keep the overlay local to the build,
+        # and restore the committed history even if Flutter fails.
+        original=$(mktemp "$out/.original-changelog.XXXXXX")
+        cp -p -- CHANGELOG.md "$original"
+        trap 'mv -f -- "$original" CHANGELOG.md' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        cp -- "$out/bundled-changelog.md" CHANGELOG.md
+        OCF_LINUX_PREVIEW_VERSION="$version+$linux_build" \
+            bash packaging/build-linux-preview.sh "$out/$package"
+    )
+fi
 dpkg-deb --fsys-tarfile "$out/$package" | tar -xOf - \
     ./usr/lib/ocf-preview/data/flutter_assets/CHANGELOG.md | cmp - "$out/bundled-changelog.md"
 expected=$(printf '%s~%s-1' "${version%%-*}" "${version#*-}")

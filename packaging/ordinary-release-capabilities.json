@@ -1,5 +1,6 @@
 {
   "schema": 1,
   "android_regular_locale_renderer": "es-pt-BR-measured-v1",
-  "linux_renderer": "measured-v1"
+  "linux_renderer": "measured-v1",
+  "desktop_regular_locale": "es-pt-BR-v1"
 }
