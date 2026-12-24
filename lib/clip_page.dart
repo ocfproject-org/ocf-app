@@ -225,7 +225,7 @@ class _ClipPageState extends State<ClipPage> {
       _stopPreview();
       await preparePlayback(
         title: widget.source.title,
-        subtitle: 'Trim preview',
+        subtitle: ocfStrings(context).sessionUiTrimPreview,
       );
       if (!mounted) return;
       widget.engine.playFileExcerpt(widget.source.path, from, to);
