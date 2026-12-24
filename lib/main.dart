@@ -2453,13 +2453,22 @@ class _ListeningPageState extends State<ListeningPage>
   void _receiveReminderAction(String action) {
     final destination = PracticeReaderDestination.fromAction(action);
     final restore = action == NativeReminderPlatform.restoreReviewAction;
-    if (destination == null && action != 'dream' && !restore) return;
+    final completed = NativeReminderPlatform.backupCompletionFromAction(action);
+    if (destination == null &&
+        action != 'dream' &&
+        !restore &&
+        completed == null) {
+      return;
+    }
     _pendingReminderAction = action;
     if (!mounted || _library == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _pendingReminderAction != action) return;
       _pendingReminderAction = null;
-      if (restore) {
+      if (completed != null) {
+        _lastNativeBackupSave = completed;
+        unawaited(_openNativeBackup());
+      } else if (restore) {
         unawaited(NativeReminderPlatform.clearRestoreReviewReady());
         unawaited(_openNativeBackup());
       } else if (destination == null) {

@@ -429,15 +429,17 @@ internal class OcfReminders(private val context: Context) {
     }
 
     fun postBackupSaved(name: String, provider: String?) {
-        if (!enabled()) return
+        if (!enabled() || !validBackupName(name) || (provider != null && !validBackupProvider(provider))) return
         val text = OcfNotificationText.forApp(context)
         val title = text.getString(R.string.ocf_backup_complete_title)
         val destination = provider ?: text.getString(R.string.ocf_backup_selected_location)
         val detail = text.getString(R.string.ocf_backup_complete_location, name, destination)
         val open = Intent(context, MainActivity::class.java)
             .setAction(OPEN)
-            .setData(Uri.parse("ocf-reminder://tap/restore-review"))
-            .putExtra(EXTRA_ACTION, RESTORE_ACTION)
+            .setData(Uri.parse("ocf-reminder://tap/backup-complete"))
+            .putExtra(EXTRA_ACTION, BACKUP_COMPLETE_ACTION)
+            .putExtra(EXTRA_BACKUP_NAME, name)
+            .apply { if (provider != null) putExtra(EXTRA_BACKUP_PROVIDER, provider) }
             .putExtra(EXTRA_TOKEN, routeToken())
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context, BACKUP_COMPLETE_ID, open,
@@ -471,6 +473,13 @@ internal class OcfReminders(private val context: Context) {
             .build())
     }
 
+    private fun validBackupName(value: String) =
+        value.length in 1..255 && value.endsWith(".ocfbackup", ignoreCase = true) &&
+            value.none { it.isISOControl() || it == '/' || it == '\\' }
+
+    private fun validBackupProvider(value: String) =
+        value.isNotBlank() && value.length <= 100 && value.none { it.isISOControl() }
+
     fun clearRestoreReviewReady() = notifications.cancel(RESTORE_ID)
 
     private fun routeToken(): String {
@@ -486,12 +495,25 @@ internal class OcfReminders(private val context: Context) {
         return try {
             val token = store.getString(ROUTE_TOKEN, null) ?: return null
             if (intent.getStringExtra(EXTRA_TOKEN) != token) return null
-            val action = intent.getStringExtra(EXTRA_ACTION)?.takeIf {
+            val requested = intent.getStringExtra(EXTRA_ACTION)
+            val action = if (requested == BACKUP_COMPLETE_ACTION && intent.data?.path == "/backup-complete") {
+                // A verified save's immutable, token-protected PendingIntent outlives
+                // the Flutter process. Carry only the checked display name and safe
+                // provider label; never a document URI, path, or access grant.
+                val name = intent.getStringExtra(EXTRA_BACKUP_NAME)
+                val provider = intent.getStringExtra(EXTRA_BACKUP_PROVIDER)
+                if (name == null || !validBackupName(name) ||
+                    (intent.hasExtra(EXTRA_BACKUP_PROVIDER) && (provider == null || !validBackupProvider(provider)))) null
+                else BACKUP_COMPLETE_ACTION + ":" + JSONObject()
+                    .put("name", name).put("location", provider ?: JSONObject.NULL).toString()
+            } else requested?.takeIf {
                 OcfReminderPlan.actions.contains(it) ||
                     (it == RESTORE_ACTION && intent.data?.path == "/restore-review")
             }
             intent.removeExtra(EXTRA_ACTION)
             intent.removeExtra(EXTRA_TOKEN)
+            intent.removeExtra(EXTRA_BACKUP_NAME)
+            intent.removeExtra(EXTRA_BACKUP_PROVIDER)
             action
         } catch (_: RuntimeException) {
             // The launcher activity may receive external intents. Ignore invalid extras.
@@ -512,6 +534,9 @@ internal class OcfReminders(private val context: Context) {
         private const val BACKUP_COMPLETE_CHANNEL = "ocf-backup-complete-v1"
         private const val RESTORE_CHANNEL = "ocf-backup-review-v1"
         private const val RESTORE_ACTION = "restore-review"
+        private const val BACKUP_COMPLETE_ACTION = "backup-complete"
+        private const val EXTRA_BACKUP_NAME = "ocfBackupName"
+        private const val EXTRA_BACKUP_PROVIDER = "ocfBackupProvider"
         internal fun previewResource(tone: String?) =
             tone?.takeIf { it in OcfReminderPlan.gentleTones }?.let(tones::get)
 
