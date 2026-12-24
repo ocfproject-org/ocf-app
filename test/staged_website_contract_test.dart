@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/official.dart';
@@ -42,7 +45,53 @@ class _StagedClient implements HttpClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+Object? _canonicalJson(Object? value) => switch (value) {
+  final Map<String, dynamic> fields => {
+    for (final key in fields.keys.toList()..sort())
+      key: _canonicalJson(fields[key]),
+  },
+  final List<dynamic> rows => rows.map(_canonicalJson).toList(),
+  _ => value,
+};
+
+Future<String> _stagedDigest(_StagedClient client, String filename) async {
+  final url = Uri.https('ocfproject.org', '/$filename');
+  final request = await client.getUrl(url);
+  request.followRedirects = false;
+  final response = await request.close();
+  expect(response.statusCode, HttpStatus.ok, reason: filename);
+  return (await sha256.bind(response).single).toString();
+}
+
 void main() {
+  test('localization preserves the pinned English projection for all 59 guides', () async {
+    // Public baseline 8b39cfaa31b1fae8091d419cf847b359f2d6a79f,
+    // assets/catalog/function-guides.json, canonicalized via sorted JSON
+    // keys and compact UTF-8. Refresh the receipt against a separately reviewed
+    // English baseline when intentionally updating English source/site pins.
+    final projection = jsonDecode(
+      await File('assets/catalog/function-guides.json').readAsString(),
+    ) as Map<String, dynamic>;
+    final guides = projection['guides'] as Map<String, dynamic>;
+    expect(guides, hasLength(59));
+    final ids = <String>{};
+    for (final guide in guides.values.cast<Map<String, dynamic>>()) {
+      for (final command
+          in (guide['commands'] as List).cast<Map<String, dynamic>>()) {
+        final id = command.remove('command_id');
+        expect(id, matches(r'^OCF-CMD-[A-Z]{3}-[0-9]{3}-[A-Z0-9-]+$'));
+        expect(ids.add(id as String), isTrue, reason: id);
+      }
+    }
+    expect(
+      sha256
+          .convert(utf8.encode(jsonEncode(_canonicalJson(projection))))
+          .toString(),
+      '5de8051922f18df782dd15241b39ef93922440d5378cff9d6ecc392b75c0481e',
+      reason: 'Apart from additive command IDs, the complete English projection must match the reviewed baseline.',
+    );
+  });
+
   final address = Platform.environment['OCF_STAGED_WEBSITE_URL'];
   test(
     'current production readers accept the staged website contracts',
@@ -64,6 +113,18 @@ void main() {
         await root.delete(recursive: true);
       });
 
+      // This staged compatibility run targets the English snapshot bundled in
+      // the candidate, not arbitrary future releases. Refresh the bundle with
+      // a reviewed public-site snapshot when testing a newer English release.
+      for (final filename in ['catalog.json', 'documentation-index.json']) {
+        final bundled = File('assets/catalog/$filename');
+        final digest = await sha256.bind(bundled.openRead()).single;
+        expect(
+          await _stagedDigest(client, filename),
+          digest.toString(),
+          reason: filename,
+        );
+      }
       final catalog = await official.refreshCatalog(root);
       final guides = await official.refreshGuides(root);
       final ready = OfficialFunctionGuides.read(
