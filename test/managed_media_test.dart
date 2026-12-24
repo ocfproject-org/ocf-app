@@ -3,11 +3,49 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('macOS managed picker keeps scope through the awaited operation', () async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final events = <String>[];
+    Map<String, String>? response;
+    messenger.setMockMethodCallHandler(ManagedLibrary.macAudioImportChannel, (call) async {
+      events.add(call.method);
+      if (call.method == 'pickAudio') return response;
+      expect(call.method, 'releaseAudio');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(ManagedLibrary.macAudioImportChannel, null));
+    final library = ManagedLibrary(Directory.systemTemp);
+    expect(await library.withMacOSPickedAudio<String>((_, __) async => fail('cancelled')), isNull);
+    expect(events, ['pickAudio']);
+    events.clear();
+    response = {'path': '/selected/fixture.wav', 'name': 'fixture.wav'};
+    final result = await library.withMacOSPickedAudio<String>((file, title) async {
+      expect(file.path, '/selected/fixture.wav');
+      expect(title, 'fixture.wav');
+      await Future<void>.delayed(Duration.zero);
+      expect(events, ['pickAudio']);
+      return 'managed';
+    });
+    expect(result, 'managed');
+    expect(events, ['pickAudio', 'releaseAudio']);
+    events.clear();
+    await expectLater(library.withMacOSPickedAudio<String>((_, __) async {
+      throw StateError('fixture copy failed');
+    }), throwsStateError);
+    expect(events, ['pickAudio', 'releaseAudio']);
+    events.clear();
+    response = {'path': 'relative.wav', 'name': 'relative.wav'};
+    await expectLater(library.withMacOSPickedAudio<String>((_, __) async => fail('invalid path')), throwsFormatException);
+    expect(events, ['pickAudio', 'releaseAudio']);
+  });
   test('recognizes ordinary and redirected absolute Windows AppData paths', () {
     expect(
       windowsAppDataDirectory(r'C:\Users\Mike\AppData\Local'),

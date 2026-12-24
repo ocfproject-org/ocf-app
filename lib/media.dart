@@ -405,6 +405,7 @@ class ManagedLibrary {
       if (picked == null) return null;
       return withAndroidIntakeAudio(picked, use);
     }
+    if (Platform.isMacOS) return withMacOSPickedAudio(use);
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
         XTypeGroup(label: 'Audio', extensions: formats.toList()),
@@ -412,6 +413,31 @@ class ManagedLibrary {
     );
     if (picked == null) return null;
     return use(File(picked.path), picked.name);
+  }
+
+  // Keep the user-selected security scope alive only for managed import.
+  // Quick Play has a different lease and remains separately gated on macOS.
+  static const macAudioImportChannel = MethodChannel(
+    'org.ocfproject.ocf.preview/macos-audio-import',
+  );
+
+  Future<T?> withMacOSPickedAudio<T>(
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    final picked = await macAudioImportChannel.invokeMapMethod<String, String>(
+      'pickAudio',
+    );
+    if (picked == null) return null;
+    try {
+      final path = picked['path'];
+      final name = picked['name'];
+      if (path == null || !path.startsWith('/') || name == null || name.isEmpty) {
+        throw const FormatException('The selected audio file could not be opened.');
+      }
+      return await use(File(path), name);
+    } finally {
+      await macAudioImportChannel.invokeMethod<void>('releaseAudio');
+    }
   }
 
   // Resolve Android's app-data aliases before checking containment. Only a
