@@ -99,7 +99,11 @@ Quick Play and preset picker: signed Alpha.277 Preview on API 36. Download-progr
 
 <img src="docs/screenshots/visualizer-fullscreen-android.png" alt="An original MilkDrop preset fills the Android screen with application controls and system bars hidden" width="300"> <img src="docs/screenshots/labs-milkdrop-gallery-android.png" alt="Cached original MilkDrop preset gallery, available offline" width="300">
 
-All Visualizer screenshots are actual signed Alpha.277 Preview on a clean API 36 emulator, with a synthetic WAV. Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
+The Android Visualizer screenshots are actual signed Alpha.277 Preview on a clean API 36 emulator, with a synthetic WAV.
+
+<img src="docs/screenshots/linux-visual-source-278.png" alt="Actual Linux Alpha.278 Visualizer source selector offering Audio, Independent signal, Focus profile reference, Measured stereo and Smooth flow" width="760">
+
+Linux source selector: actual Alpha.278 Debian package on Pop!_OS 24.04 in a clean isolated 1280×720 session, synthetic WAV and null audio output. Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
 
 ### Android Preview app updates
 
