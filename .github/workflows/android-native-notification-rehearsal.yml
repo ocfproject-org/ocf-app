@@ -1,0 +1,131 @@
+name: Android native notification locales (no publication)
+on:
+  push:
+    branches: ['qa/android-native-notification-locales-20261224']
+permissions:
+  contents: read
+env:
+  CI: 'true'
+  OCF_CONVENTIONAL_NOTES: '1'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  SOURCE: ${{ github.sha }}
+  PREVIOUS: 09adb7264f33f71c7c6c3682cf8851c1bdc65c7c
+  VERSION: 0.1.0-alpha.274
+  BUILD: '274'
+jobs:
+  native-notifications:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/android-native-notification-locales-20261224'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        format: [aab, preview-arm64, preview-x64]
+    env:
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned locale projector dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f packaging/ordinary-release-capabilities.json ]] &&
+             grep -Fq 'prepare_joint_payload()' .github/workflows/app-release-candidates.yml; then
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-measured-v1"' packaging/ordinary-release-capabilities.json >/dev/null
+            test -f packaging/stage-regular-locale-payload.sh
+            python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
+            "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+            echo "$RUNNER_TEMP/ocf-regular-python/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Verify exact compiled notification resources in ordinary unsigned package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          scratch=$(mktemp -d "$RUNNER_TEMP/ocf-native-notifications.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          work="$scratch/app"
+          stage="$scratch/renderer"
+          payload="$scratch/locale"
+          mkdir "$work"
+          git -c core.autocrlf=false archive "$SOURCE" | tar -xf - -C "$work"
+          python3 packaging/render-github-prerelease-notes.py --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled --output "$scratch/bundled.md"
+          cp "$scratch/bundled.md" "$work/CHANGELOG.md"
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
+          case "$FORMAT" in
+            aab)
+              bash "$work/packaging/stage-android-projectm.sh" "$stage" arm64-x64 --fetch --measured-regular
+              bash packaging/stage-regular-locale-payload.sh "$SOURCE" play "$VERSION" "$BUILD" "$payload"
+              OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
+                bash "$work/packaging/rehearse-play-aab.sh" "$work" --experimental-visualizer-stage "$stage" --regular-locale-payload "$payload" --source-revision "$SOURCE"
+              file="$work/build/app/outputs/bundle/release/app-release.aab"
+              member=base/assets/flutter_assets/CHANGELOG.md
+              ;;
+            preview-arm64|preview-x64)
+              abi=arm64
+              if [[ "$FORMAT" == preview-x64 ]]; then abi=x64; fi
+              bash "$work/packaging/stage-android-projectm.sh" "$stage" "$abi" --fetch --measured-regular
+              bash packaging/stage-regular-locale-payload.sh "$SOURCE" github-preview "$VERSION" "$((2000 + 10#$BUILD))" "$payload"
+              bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" "$abi" \
+                --github-direct-signing-input --experimental-visual-sources --regular-locale-payload "$payload" --source-revision "$SOURCE"
+              file="$work/build/app/outputs/flutter-apk/app-release.apk"
+              member=assets/flutter_assets/CHANGELOG.md
+              ;;
+            *) exit 2 ;;
+          esac
+          # The normal helpers already check the compiled resource tables,
+          # locale split configuration, package/version and lack of a signature.
+          unzip -p "$file" "$member" | cmp - "$scratch/bundled.md"
+          sha256sum "$file" "$payload/assets/locale-package/receipt.json"
+          echo "Verified unsigned test package $FORMAT; no binary retained or signed."
+          git diff --exit-code

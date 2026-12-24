@@ -21,15 +21,34 @@ import org.ocfproject.ocf.preview.OcfNotificationLocale.Choice;
 
 /** Gives notification copy its own configuration without changing app state. */
 final class OcfNotificationText {
-    // Keep both sets English-only until Flutter selection and native resources
-    // are approved together. Draft strings are not packaged.
-    private static final Set<Choice> APPROVED = EnumSet.of(Choice.DEVICE, Choice.ENGLISH);
-    private static final Set<Choice> COMPLETE = EnumSet.of(Choice.ENGLISH);
+    private static Boolean regularAdmission;
 
     private OcfNotificationText() {}
 
+    private static synchronized boolean isAdmitted(Context context) {
+        if (regularAdmission == null) regularAdmission = AndroidRegularLocaleAdmission.isAdmitted(context);
+        return regularAdmission;
+    }
+
+    private static Context localized(Context context, Locale locale) {
+        Configuration configuration = new Configuration(context.getResources().getConfiguration());
+        configuration.setLocale(locale);
+        return context.createConfigurationContext(configuration);
+    }
+
     static Context forApp(Context context) {
-        return resolve(context, APPROVED, COMPLETE);
+        if (BuildConfig.OCF_REGULAR_LOCALE_CHANNEL.isEmpty()) return context;
+        if (!isAdmitted(context)) return localized(context, Locale.ENGLISH);
+        Set<Choice> complete = EnumSet.of(Choice.ENGLISH);
+        for (Choice choice : Arrays.asList(Choice.SPANISH, Choice.BRAZILIAN_PORTUGUESE)) {
+            Context qualified = localized(context, choice.locale);
+            int marker = qualified.getResources().getIdentifier(
+                    "ocf_native_notification_locale", "string", context.getPackageName());
+            if (marker != 0 && choice.locale.toLanguageTag().equals(qualified.getString(marker))) {
+                complete.add(choice);
+            }
+        }
+        return resolve(context, EnumSet.allOf(Choice.class), complete);
     }
 
     static Context resolve(Context context, Set<Choice> approved, Set<Choice> complete) {

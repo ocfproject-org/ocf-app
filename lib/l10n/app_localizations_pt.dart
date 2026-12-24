@@ -280,7 +280,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'O espanhol e o português do Brasil incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original.';
+      'O espanhol e o português do Brasil incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original. Nas versões do Android com notificações localizadas, as mensagens de reprodução e lembretes integrados seguem o idioma do aplicativo, com o inglês como alternativa. Seus próprios textos não mudam.';
 
   @override
   String get languageLoadError =>

@@ -83,6 +83,8 @@ if [[ -n $locale_payload ]]; then
     "$PWD" "$locale_payload" --channel play --app-revision "$locale_revision" \
     --version-name "$version_name" --version-code "$version_code")
   [[ $locale_digest =~ ^[0-9a-f]{64}$ ]]
+  PYTHONDONTWRITEBYTECODE=1 python3 packaging/stage-android-notification-copy.py \
+    "$PWD" play "$locale_revision" "$version_name" "$version_code" "$locale_digest"
   locale_args=("-Pocf-regular-locale-channel=play"
     "-Pocf-regular-locale-receipt-sha256=$locale_digest"
     "-Pocf-regular-locale-app-revision=$locale_revision")

@@ -17,6 +17,9 @@ internal object AndroidRegularLocaleAdmission {
     private const val receipt = "flutter_assets/assets/locale-package/receipt.json"
     private const val maxBytes = 16 * 1024
 
+    @JvmStatic
+    fun isAdmitted(context: Context): Boolean = read(context) != null
+
     @Suppress("DEPRECATION")
     fun read(context: Context): Map<String, String>? {
         val channel = BuildConfig.OCF_REGULAR_LOCALE_CHANNEL

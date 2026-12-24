@@ -56,9 +56,24 @@ done
 
 # Preview's existing APK verifier checks package, version, label and updater
 # permission before this helper. Play uses the actual built bundle manifest.
+if [[ $format == apk ]]; then
+  "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$archive" > "$scratch/native-resources.txt"
+  if ! python3 "$root/packaging/check-android-notification-resources.py" "$root" apk "$scratch/native-resources.txt"; then
+    # Preserve the focused compiled table in the failure log, not the binary.
+    grep -A 5 -E "(string|plurals)/ocf_" "$scratch/native-resources.txt" || true
+    exit 1
+  fi
+fi
 if [[ $format == aab ]]; then
   bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
   test -n "$bundletool_cp"
+  java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump resources "--bundle=$archive" > "$scratch/native-resources.txt"
+  java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump config "--bundle=$archive" > "$scratch/bundle-config.json"
+  if ! python3 "$root/packaging/check-android-notification-resources.py" "$root" aab "$scratch/native-resources.txt" "$scratch/bundle-config.json"; then
+    # Preserve the focused compiled table in the failure log, not the binary.
+    grep -A 5 -E "(string|plurals)/ocf_" "$scratch/native-resources.txt" || true
+    exit 1
+  fi
   java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump manifest "--bundle=$archive" > "$scratch/manifest.xml"
   python3 "$root/packaging/check-android-installer-manifest.py" --channel play "$scratch/manifest.xml"
   python3 - "$scratch/manifest.xml" "$version" "$code" <<'PY'

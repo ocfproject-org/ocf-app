@@ -121,6 +121,14 @@
     ],
     "capture": "Existing Alpha.147 Linux screenshots of the function detail and Create entry screens; they remain navigation references for reading a guide and building a personal session, not captures of the new Android language picker or translated content. Capture the verified Android release in English, Spanish and Brazilian Portuguese before delivery."
   },
+  "feature-android-native-notification-locales.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/android-preview-app-update-settings.png"
+    ],
+    "capture": "Existing signed Alpha.222 Android Settings About screenshot is a navigation reference only. It does not show the app language choices or localized system notifications. Compiled resources passed in unsigned ARM64 Preview and Play rehearsals; installed notification language and genuine notification screenshots remain pending."
+  },
   "feature-translation-report.txt": {
     "name": "Report a translation problem",
     "help_id": "app-language",
