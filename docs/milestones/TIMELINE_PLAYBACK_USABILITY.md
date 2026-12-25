@@ -1,0 +1,60 @@
+# Timeline and playback usability: community request tracker
+
+**Status:** separate draft workstream, not a shipped feature. Keep French and
+existing release gates moving independently. All six requests stay in this
+tracking PR until their corresponding implementation and tests are verified.
+
+| Requested improvement | Acceptance |
+| --- | --- |
+| Optional end-of-timeline fade | Set an explicit final fade and duration in timeline settings, off by default for existing behavior. Actual natural end fades the requested interval on the native audio clock without extending the timeline. Live and FLAC render match; retain cap/stop/pause, learned-completion, stereo and explicit waking/sleep semantics. |
+| Slow stereo sweeping pink noise | Add optional clearly named slow left/right stereo movement to pink noise, independent of Focus sweeps and other bed/narration lanes. Available wherever background noise is offered (Quick Play/mix/timeline), saved/restored and reflected in export. Preserve existing noise choices/indexes, linked gain, channel calibration and stereo; no change to signal beds or unsupported Focus metadata. |
+| Better nature backgrounds | Await the user's source links. Review exact licensing/redistribution, attribution, seamless looping, stereo, level, size and offline cache before adopting new rain/ocean/other natural ambience. Keep existing choices until an authorized verified replacement/addition is ready. Do not bundle unlicensed recordings or fetch protected music. |
+| Favourites entry on main Play/Listen screen | One obvious Favourites destination from the main Play screen, showing both official recordings and saved custom timelines. The user can add/remove a favourite from the relevant details/save route and open it quickly. Keep stable official recording identity and custom timeline identity separate, preserve old favorites and saved drafts; local-only, restart and backup/import behavior verified. |
+| Default loop and source-duration guidance | Make Loop the bed if it ends early the default for newly authored bed-backed blocks, not a forced change to existing/imported explicit false settings. Show verified playable source/excerpt length and when a hold exceeds the source; distinguish source-free block, finite source, slice/offset and loop. Keep intentional non-looping choices, voice timing and native behavior unchanged. |
+| Separate reusable block content from timeline placements | Define/edit stable reusable block content (bed, selected recordings, voices, relative positions, internal mix settings). Each timeline occurrence controls its own duration and interaction with adjacent blocks, including joins/fades, transition cue and optional supported Focus sweep. One F10 block can be placed twice with different hold lengths; editing the block's content updates intentional shared uses only, while changing one occurrence's duration/edge settings never changes another. Explicit duplicate/copy and safe independent edits; preserve legacy timelines and imports. |
+
+## Implementation sequence and guardrails
+
+1. Audit current native timeline clock and final fade. The current compiled Dart
+   plan computes a stop/fade for an early session limit; a natural completion
+   must not be relabelled as capped merely to obtain a fade. Add a versioned
+   optional end fade, preserve natural-completion learning and compare actual
+   native live/FLAC output. Do not swallow an ending/return cue silently.
+2. Apply the loop default only at creation; expose the actual available source
+   duration and guidance. Do not rewrite persisted explicit choices.
+3. Design reusable definitions and per-occurrence/edge settings. Retain exact
+   existing window/offset, voices, fades, exit signals, stereo sweeps, ambience,
+   limits and endings; new schema/capability must be explicit. Legacy version
+   reads preserve exact playback rather than silently upgrading, flattening,
+   deduplicating or changing block duration. Use transactional save/restore,
+   bounded validation, stable identities, and deliberate migration. The
+   independent custom-function/Focus journey roadmap consumes existing or
+   future verified timeline semantics; avoid conflicting edits or premature
+   coupling.
+4. Implement optional procedural pink-noise stereo movement with a documented
+   slow period and equal-power or otherwise bounded smooth stereo pan; no
+   abrupt changes/phase-cancelling fake stereo or gain jumps. Use the existing
+   native audio/clock path, pause/resume and offline export, keeping the bed
+   and voices independent. Validate actual PCM through native synthetic tests.
+   New serialized options must fail closed in older readers, not be mistaken
+   for rain/ocean or an existing noise color. New natural-sound source assets
+   remain a separate licensed review after links arrive.
+5. Build a unified Favourites collection from existing official recording
+   favorite data and stable saved-timeline IDs; no separate contradictory
+   favorite store for official recordings. Deliberate add/remove, reorder or
+   clear only within that collection. Resolve an imported/renamed/deleted
+   saved timeline safely; never change an unrelated current draft or
+   auto-download/autoplay. Reuse existing official route and timeline review
+   route. Backups preserve status/local privacy, including imported website
+   favorites; stale references surface a clear recovery/removal choice.
+6. Localize every newly surfaced label, help/error and info-box for all
+   supported locales, including French when that branch is integrated. Keep
+   English behavior/wording outside the requested changes unchanged. Update
+   README, actual screenshots, Help and release notes only against verified
+   usable routes. Test on real packaged Android and desktop targets where
+   possible, retain normal protected merges, CI and release/rollback gates.
+
+This tracking branch and related focused source drafts do not authorize an
+unverified release, changes to a user library, an asset redistribution decision,
+or a store submission. Use only synthetic test media and existing permitted
+project assets; keep all audio generation independent of official recordings.
