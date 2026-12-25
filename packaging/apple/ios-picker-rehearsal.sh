@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# Simulator-only native UI probe, no real hardware, credentials or publication.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == ocfproject-org/ocf-app &&
+   "${GITHUB_REF:-}" == refs/heads/qa/apple-ios-native-picker-20261225 &&
+   "${RUNNER_OS:-}" == macOS ]]
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+tmp=$(mktemp -d "$RUNNER_TEMP/ocf-ios-picker.XXXXXX")
+udid=
+id=org.ocfproject.ocfPreview
+fixture_id=org.ocfproject.qaFixture
+cleanup() {
+  if [[ -n "$udid" ]]; then
+    xcrun simctl terminate "$udid" "$id" >/dev/null 2>&1 || true
+    xcrun simctl uninstall "$udid" "$fixture_id" >/dev/null 2>&1 || true
+    xcrun simctl uninstall "$udid" "$id" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$tmp/flutter"
+test "$(git -C "$tmp/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+export PATH="$tmp/flutter/bin:$PATH"
+mkdir "$tmp/source"
+git archive "$GITHUB_SHA" | tar -xf - -C "$tmp/source"
+cd "$tmp/source"
+flutter pub get --enforce-lockfile
+flutter build ios --debug --simulator --no-codesign --no-pub --build-name=0.1.0 --build-number=9009
+standard="$PWD/build/ios/iphonesimulator/Runner.app"
+test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$standard/Info.plist")" = "$id"
+udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+xcrun simctl boot "$udid"
+xcrun simctl bootstatus "$udid" -b
+# Build our own separate, empty fixture supplier. Only that test fixture app,
+# not OCF, exposes Documents to Files.
+provider="$tmp/Fixture.app"
+mkdir "$provider"
+xcrun --sdk iphonesimulator swiftc -parse-as-library -target "$(uname -m)-apple-ios15.0-simulator" \
+    -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit \
+    packaging/apple/ios_fixture_provider.swift -o "$provider/Fixture"
+python3 - "$provider/Info.plist" "$fixture_id" <<'PY'
+import plistlib,sys
+with open(sys.argv[1],"wb") as f:
+    plistlib.dump({"CFBundleIdentifier":sys.argv[2],"CFBundleExecutable":"Fixture",
+        "CFBundleName":"OCF QA Fixture","CFBundleDisplayName":"OCF QA Fixture",
+        "CFBundlePackageType":"APPL","CFBundleShortVersionString":"1.0","CFBundleVersion":"1",
+        "LSRequiresIPhoneOS":True,"MinimumOSVersion":"15.0","CFBundleSupportedPlatforms":["iPhoneSimulator"],
+        "UIDeviceFamily":[1,2],"UIFileSharingEnabled":True,"LSSupportsOpeningDocumentsInPlace":True},f)
+PY
+codesign --force --sign - "$provider"
+xcrun simctl install "$udid" "$provider"
+xcrun simctl launch "$udid" "$fixture_id"
+fixture_data=$(xcrun simctl get_app_container "$udid" "$fixture_id" data)
+mkdir -p "$fixture_data/Documents"
+fixture="$fixture_data/Documents/ocf-native-picker-acceptance.wav"
+python3 - "$fixture" <<'PY'
+import sys,wave
+with wave.open("assets/starter/stereo-check-left.wav","rb") as src:
+    channels,width,rate,_,comp,desc=src.getparams()
+    assert channels==2 and rate>0 and comp=="NONE"
+    payload=src.readframes(src.getnframes())
+frames=24*rate
+needed=frames*channels*width
+with wave.open(sys.argv[1],"wb") as out:
+    out.setparams((channels,width,rate,frames,comp,desc))
+    out.writeframes((payload*(needed//len(payload)+1))[:needed])
+PY
+fixture_sha=$(shasum -a 256 "$fixture" | cut -d' ' -f1)
+xcrun simctl terminate "$udid" "$fixture_id"
+# Only the disposable test project adds a UI test target. Ordinary app code
+# remains unchanged. Use the exact original standard app at the test plan path.
+cp packaging/apple/ios_native_picker_probe.swift ios/RunnerTests/RunnerTests.swift
+python3 - <<'PY'
+from pathlib import Path
+import re
+p=Path("ios/Runner.xcodeproj/project.pbxproj")
+s=p.read_text()
+assert s.count("com.apple.product-type.bundle.unit-test")==1
+s=s.replace("com.apple.product-type.bundle.unit-test","com.apple.product-type.bundle.ui-testing")
+s,n=re.subn(r'^([ \t]*)TEST_HOST = .*?;$',r'\1TEST_TARGET_NAME = Runner;',s,flags=re.M)
+assert n==3
+s,n=re.subn(r'^[ \t]*BUNDLE_LOADER = .*?;\n','',s,flags=re.M)
+assert n==3
+p.write_text(s)
+PY
+xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+  -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$tmp/derived" \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build-for-testing
+app="$tmp/derived/Build/Products/Debug-iphonesimulator/Runner.app"
+test -d "$app"
+mv "$app" "$tmp/test-build-only.app"
+ditto "$standard" "$app"
+python3 - "$standard" "$app" <<'PY'
+from pathlib import Path
+import hashlib,os,stat,sys
+def rows(root):
+    result={}
+    for folder,dirs,files in os.walk(root,followlinks=False):
+        for name in dirs+files:
+            p=Path(folder)/name; key=str(p.relative_to(root)); mode=p.lstat().st_mode
+            if stat.S_ISLNK(mode): result[key]=(mode,os.readlink(p))
+            elif stat.S_ISREG(mode): result[key]=(mode,hashlib.sha256(p.read_bytes()).hexdigest())
+            else: result[key]=(mode,)
+    return result
+a,b=map(lambda p:rows(Path(p)),sys.argv[1:])
+assert a==b, "Standard Simulator app changed"
+print("OCF_IOS_UNCHANGED_STANDARD_APP",len(a))
+PY
+# No real hardware capture. Enforce denied simulated microphone permission
+# before the test. Failure to apply it aborts before touching Record.
+xcrun simctl install "$udid" "$app"
+xcrun simctl privacy "$udid" revoke microphone "$id"
+run() {
+  local method=$1
+  xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+    -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$tmp/derived" \
+    -parallel-testing-enabled NO -only-testing:"RunnerTests/AppleNativePickerProbe/$method" \
+    -resultBundlePath "$tmp/$method.xcresult" test-without-building
+}
+status=0
+if run testManagedPickerCancelThenImport; then
+  test "$(shasum -a 256 "$fixture" | cut -d' ' -f1)" = "$fixture_sha"
+data=$(xcrun simctl get_app_container "$udid" "$id" data)
+library="$data/Library/Application Support/$id"
+python3 - "$library" "$fixture_sha" <<'PY'
+from pathlib import Path
+import hashlib,json,sys
+root=Path(sys.argv[1])
+sha=sys.argv[2]
+f=root/"media"/(sha+".wav")
+assert f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==sha
+meta=json.loads(Path(str(f)+".json").read_text())
+assert meta["title"]=="ocf-native-picker-acceptance.wav"
+assert meta["role"]=="signalBed"
+assert abs(meta["seconds"]-24)<0.1
+intake=root/"apple-intake"
+assert not list(intake.glob("ocf-*.wav")), "Private intake should be consumed"
+print("OCF_IOS_VERIFIED_MANAGED_BYTES_ROLE_DURATION_PASS")
+PY
+rm "$fixture"
+test ! -e "$fixture"
+  run testColdRetainedAndPlayingAfterExternalSourceRemoved || status=1
+else
+  status=1
+  echo "Native picker did not pass; cold playback not attempted."
+fi
+xcrun simctl privacy "$udid" revoke microphone "$id"
+run testExplicitMicrophoneDenialKeepsPlaybackAvailable || status=1
+data=$(xcrun simctl get_app_container "$udid" "$id" data)
+library="$data/Library/Application Support/$id"
+test ! -e "$library/recording-drafts"
+[[ "$status" == 0 ]] || exit "$status"
+printf 'Native Simulator file picker Cancel, exact managed import, cold source-absent playback and explicit denied microphone proof.\n' >> "$GITHUB_STEP_SUMMARY"
