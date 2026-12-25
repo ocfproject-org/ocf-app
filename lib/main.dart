@@ -2865,25 +2865,6 @@ class _ListeningPageState extends State<ListeningPage>
           ),
           const SizedBox(height: 20),
           Text(l10n.playTabPaths),
-          const SizedBox(height: 16),
-          Text(
-            l10n.personalPractice,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          OutlinedButton.icon(
-            onPressed: browsable
-                ? () => _openPractice(PracticeReaderDestination.affirmations)
-                : null,
-            icon: const Icon(Icons.notes_outlined),
-            label: Text(l10n.affirmations),
-          ),
-          OutlinedButton.icon(
-            onPressed: browsable
-                ? () => _openPractice(PracticeReaderDestination.morning)
-                : null,
-            icon: const Icon(Icons.wb_sunny_outlined),
-            label: Text(l10n.myMorning),
-          ),
           if (_showWelcome) ...[
             const SizedBox(height: 20),
             Card(
@@ -2914,6 +2895,25 @@ class _ListeningPageState extends State<ListeningPage>
               ),
             ),
           ],
+          const SizedBox(height: 16),
+          Text(
+            l10n.personalPractice,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.affirmations)
+                : null,
+            icon: const Icon(Icons.notes_outlined),
+            label: Text(l10n.affirmations),
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.morning)
+                : null,
+            icon: const Icon(Icons.wb_sunny_outlined),
+            label: Text(l10n.myMorning),
+          ),
           OutlinedButton.icon(
             onPressed: _library != null
                 ? () => _openPractice(PracticeReaderDestination.reality)

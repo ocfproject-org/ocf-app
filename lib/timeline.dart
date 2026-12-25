@@ -642,7 +642,8 @@ class SessionTimeline {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasEndFade = data.containsKey('endFadeFrames');
-    if ((version == 11 && !hasEndFade) || (version < 11 && hasEndFade)) {
+    if ((version == 11 && !hasEndFade) ||
+        (version != 11 && version != 12 && version != 13 && hasEndFade)) {
       throw const FormatException('Invalid timeline end fade format.');
     }
     final hasBedTransition = data.containsKey('bedTransitionFrames');

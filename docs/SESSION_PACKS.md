@@ -32,7 +32,7 @@ without extending blocks or simulating a timer. Earlier time limits keep their
 existing timer fade. Explicit waking signals, Focus sweeps and transition
 sounds must finish before the chosen fade; add room or shorten it if they
 overlap. The option persists through timeline save, media replacement and
-compact export.
+compact export. When combined with sweeping pink or field recordings, the nested timeline uses v12 or v13 respectively; the end-fade field is still explicit and the outer recipe requires both capabilities. Readers reject mismatched background/schema or omitted required capabilities.
 
 A slow stereo-sweeping pink background carries
 `ocf.background.stereo-sweeping-pink.v1`. Its stored name is `sweepingPink`,

@@ -4806,7 +4806,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Escolha ruído rosa, marrom ou branco, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar. Apenas o fundo se move suavemente da esquerda para a direita e volta em 20 segundos; o áudio principal mantém seu equilíbrio estéreo. Ajuste o volume do fundo ou escolha Sem fundo para ouvir apenas o seu áudio. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças.';
+      'Escolha ruído rosa, marrom ou branco, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar. Apenas o ruído rosa com varredura se move suavemente da esquerda para a direita e volta em 20 segundos; o áudio principal mantém seu equilíbrio estéreo. Ajuste o volume do fundo ou escolha Sem som de fundo para ouvir apenas o seu áudio. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Escolha quando a reprodução termina';
@@ -5487,7 +5487,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças.';
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.';
 
   @override
   String get helpTimelineClock =>
@@ -6670,7 +6670,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore gravações oficiais ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.';
+      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.';
 
   @override
   String get tourLibraryBody =>
@@ -6678,7 +6678,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Monte uma sequência com blocos reutilizáveis, sons de fundo opcionais (ruído, chuva ou ondas do mar), sons de transição, transições entre bases e blocos silenciosos com duração fixa. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
+      'Monte uma sequência com blocos reutilizáveis, sons de fundo opcionais, sons de transição, transições entre bases, fade final opcional e blocos silenciosos com duração fixa. As bases dos novos blocos se repetem por padrão. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
 
   @override
   String get tourSettingsBody =>
@@ -6754,6 +6754,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get segBedCompactExceeds =>
       'A espera excede o áudio compacto incluído. Restaure a base completa ou reduza a espera se necessário.';
+
+  @override
+  String get helpPlayFavorites =>
+      'Em Ouvir, abra Favoritas para ver juntas as gravações oficiais e as sequências personalizadas salvas. Use o coração na gravação oficial ou em Criar → Sessões salvas para adicionar ou remover uma favorita. Ao abrir uma favorita, você confere os detalhes; a reprodução não começa e a sequência em edição não muda. As favoritas ficam no dispositivo e seguem as categorias de backup correspondentes.';
+
+  @override
+  String get helpTimelineEndFade =>
+      'O fade no final da sequência reduz suavemente toda a mistura no final natural. Limites antecipados mantêm o fade existente. Deixe espaço depois dos sinais de despertar, das varreduras Focus e dos sons de transição. As bases dos novos blocos se repetem por padrão; o editor mostra a duração incluída e a disponível a partir do início selecionado, para você decidir se deve repetir ou deixar a base terminar. As opções salvas não mudam.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

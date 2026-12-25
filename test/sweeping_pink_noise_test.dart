@@ -21,7 +21,7 @@ import 'package:ocf_preview/timeline_native_plan.dart';
 import 'package:ocf_preview/timeline_page.dart';
 
 const _capability = 'ocf.background.stereo-sweeping-pink.v1';
-const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR'), Locale('fr')];
 final _hold = SessionSegment(
   title: 'Hold',
   voices: [],
@@ -227,6 +227,62 @@ void main() {
     }
   });
 
+  test('end fade combines with v12/v13 backgrounds, explicit capabilities and backup', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-community-combined-');
+    addTearDown(() => root.delete(recursive: true));
+    const fadeCap = 'ocf.timeline.end-fade.v1';
+    const fieldCap = 'ocf.background.field-recordings.v1';
+    for (final background in [
+      TimelineBackground.sweepingPink,
+      TimelineBackground.rainFieldV1,
+      TimelineBackground.oceanFieldV1,
+      TimelineBackground.seaFieldV1,
+    ]) {
+      final timeline = SessionTimeline(
+        title: background.name, blocks: [_hold, _hold],
+        background: background, bedTransitionFrames: timelineRate,
+        endFadeFrames: 2 * timelineRate,
+      );
+      final json = timeline.toJson();
+      final sweeping = background == TimelineBackground.sweepingPink;
+      final version = sweeping ? 12 : 13;
+      expect(json['schemaVersion'], version);
+      expect(SessionTimeline.fromJson(json).toJson(), json);
+      expect(json['endFadeFrames'], 2 * timelineRate);
+      for (final wrong in [9, 10, 11, sweeping ? 13 : 12]) {
+        expect(() => SessionTimeline.fromJson({...json, 'schemaVersion': wrong}), throwsFormatException);
+      }
+      for (final malformed in [null, 0, 1.5, timelineRate - 1]) {
+        expect(() => SessionTimeline.fromJson({...json, 'endFadeFrames': malformed}), throwsFormatException);
+      }
+      final pack = PackRecipe(timeline.title, MixDraft()..noise = null, [], {}, {}, timeline).encode();
+      final caps = (pack['requiredCapabilities'] as List).cast<String>();
+      expect(caps, containsAll([fadeCap, sweeping ? _capability : fieldCap]));
+      expect(PackRecipe.decode(pack).timeline!.toJson(), json);
+      for (final missing in [fadeCap, sweeping ? _capability : fieldCap]) {
+        expect(() => PackRecipe.decode({...pack, 'requiredCapabilities': caps.where((c) => c != missing).toList()}), throwsFormatException);
+      }
+      final source = await Directory('${root.path}/source-${background.name}').create();
+      final target = await Directory('${root.path}/target-${background.name}').create();
+      final work = await Directory('${root.path}/work-${background.name}').create();
+      await TimelineStore(source).write(timeline, []);
+      final plan = await buildNativeTimelinePlan(timeline, ManagedLibrary(source), []);
+      expect(plan.stop, 0);
+      expect(plan.endFadeFrames, 2 * timelineRate);
+      expect(plan.mixFlags, sweeping ? 4 : 0);
+      expect(plan.ambiencePath == null, sweeping);
+      final backup = await prepareNativeBackup(source: source, workParent: work);
+      try {
+        final restore = await prepareNativeRestore(archive: backup.file, target: target, workParent: work);
+        try {
+          expect(restore.unresolvedMedia, 0);
+          await restore.apply();
+          expect((await TimelineStore(target).read()).timeline.toJson(), json);
+        } finally { await restore.dispose(); }
+      } finally { await backup.dispose(); }
+    }
+  });
+
   for (final locale in _locales) {
     for (final selected in [
       QuickBackground.sweepingPink,
@@ -336,7 +392,9 @@ void main() {
             DropdownButtonFormField<int>,
             copy.timelineBackgroundLabel,
           );
-          Future<void> mount() async {
+          final endFade = find.byWidgetPredicate((w) =>
+            w is DropdownMenu<int> && (w.label as Text?)?.data == copy.timelineEndFadeLabel);
+          Future<void> mount({required int expectedFade, bool chooseFade = false}) async {
             await tester.pumpWidget(
               _host(locale, TimelinePage(library: library, media: const [])),
             );
@@ -346,10 +404,22 @@ void main() {
                   save.evaluate().isNotEmpty &&
                   tester.widget<OutlinedButton>(save).onPressed != null,
             );
+            // The end-fade menu sits above Optional timeline sounds; choose
+            // it before expanding the lower controls. A lazily built list
+            // may recycle the upper menu once scrolled to a background.
+            if (endFade.evaluate().isEmpty) {
+              await tester.scrollUntilVisible(endFade, 200,
+                scrollable: find.byType(Scrollable).first);
+            }
+            expect(tester.widget<DropdownMenu<int>>(endFade).initialSelection, expectedFade);
+            if (chooseFade) {
+              await _tap(tester, endFade);
+              await _tap(tester, find.text(copy.timelineBedTransitionDuration(5)).hitTestable().last);
+            }
             await _tap(tester, find.text(copy.timelineOptionalSounds));
           }
 
-          await mount();
+          await mount(expectedFade: 0, chooseFade: true);
           expect(tester.state<FormFieldState<int>>(noise).value, -1);
           await _tap(tester, noise);
           await _tap(
@@ -372,12 +442,13 @@ void main() {
             saved.toJson()['schemaVersion'],
             selected == QuickBackground.sweepingPink ? 12 : 13,
           );
+          expect(saved.endFadeFrames, 5 * timelineRate);
           expect(
             saved.blocks.map((b) => b.toJson()),
             before.blocks.map((b) => b.toJson()),
           );
           await tester.pumpWidget(const SizedBox());
-          await mount();
+          await mount(expectedFade: 5 * timelineRate);
           expect(
             tester.state<FormFieldState<int>>(noise).value,
             TimelineBackground.values.byName(selected.name).index,
@@ -469,6 +540,24 @@ void main() {
     final sweeping = await export('sweeping', plan.mixFlags);
     expect(await export('repeat', plan.mixFlags), sweeping);
     expect(await export('pink', 0x12), isNot(sweeping));
+    final faded = File('${root.path}/sweeping-faded.flac');
+    final fadeMarks = <(int, int)>[];
+    engine.playTimeline(plan.blocks, 0, 0, mixFlags: plan.mixFlags,
+      bedTransitionFrames: plan.bedTransitionFrames, endFadeFrames: 2 * timelineRate);
+    expect(engine.state, PlaybackState.playing);
+    engine.pause();
+    expect(engine.state, PlaybackState.paused);
+    engine.resume();
+    engine.stop();
+    expect(await NativeFlacExport().render(
+      blocks: plan.blocks, sweeps: plan.sweeps, waking: null, stop: 0, fade: 0,
+      mixFlags: plan.mixFlags, bedTransitionFrames: plan.bedTransitionFrames,
+      endFadeFrames: 2 * timelineRate, path: faded.path, title: 'Identical',
+      cover: cover, onProgress: (written,total) => fadeMarks.add((written,total)),
+    ), isTrue);
+    expect(fadeMarks.last, (24 * timelineRate, 24 * timelineRate));
+    expect(await faded.readAsBytes(), isNot(sweeping));
+
   }, skip: Platform.environment['OCF_FADE_PACED_NULL'] != '1');
   test(
     'actual bundled nature assets match credit provenance and legacy hashes',
@@ -617,6 +706,24 @@ void main() {
         ascii.decode((await output.readAsBytes()).take(4).toList()),
         'fLaC',
       );
+      // Same real FFI input with the optional v7 natural ending, no
+      // simulated stop/deadline. Separate v6 result above remains covered.
+      final fadeFrames = 2 * timelineRate;
+      engine.playTimeline(
+        plan.blocks, 0, 0, mixFlags: plan.mixFlags,
+        ambiencePath: path, endFadeFrames: fadeFrames,
+      );
+      pauseResume();
+      final faded = File('${root.path}/${quick.name}-fade.flac');
+      final fadeMarks = <(int, int)>[];
+      expect(await NativeFlacExport().render(
+        blocks: plan.blocks, sweeps: plan.sweeps, waking: null,
+        stop: 0, fade: 0, mixFlags: plan.mixFlags, ambiencePath: path,
+        endFadeFrames: fadeFrames, path: faded.path, title: quick.name,
+        cover: cover, onProgress: (written,total) => fadeMarks.add((written,total)),
+      ), isTrue);
+      expect(fadeMarks.last, (24 * timelineRate, 24 * timelineRate));
+      expect(await faded.readAsBytes(), isNot(await output.readAsBytes()));
     }
   }, skip: Platform.environment['OCF_FADE_PACED_NULL'] != '1');
 }

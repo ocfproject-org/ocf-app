@@ -4834,7 +4834,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Elige ruido rosa, marrón o blanco, ruido rosa con barrido estéreo lento, lluvia u oleaje. Solo el fondo se desplaza suavemente de izquierda a derecha y vuelve en 20 segundos; el audio principal conserva su balance estéreo. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias.';
+      'Elige ruido rosa, marrón o blanco, ruido rosa con barrido estéreo lento, lluvia u oleaje. Solo el ruido rosa con barrido se desplaza suavemente de izquierda a derecha y vuelve en 20 segundos; el audio principal conserva su balance estéreo. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.';
 
   @override
   String get helpQuickPlayTimerTitle =>
@@ -5519,7 +5519,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.';
 
   @override
   String get helpTimelineClock =>
@@ -6706,7 +6706,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora grabaciones oficiales o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
+      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
 
   @override
   String get tourLibraryBody =>
@@ -6714,7 +6714,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Crea una secuencia con bloques reutilizables, sonidos de fondo opcionales (ruido, lluvia u oleaje), sonidos de transición, fundidos entre bases y bloques en silencio con duración fija. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
+      'Crea una secuencia con bloques reutilizables, sonidos de fondo opcionales, sonidos de transición, fundidos entre bases, un fundido final opcional y bloques en silencio con duración fija. Las bases de los bloques nuevos se repiten de forma predeterminada. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
 
   @override
   String get tourSettingsBody =>
@@ -6790,4 +6790,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get segBedCompactExceeds =>
       'La espera supera el audio compacto incluido. Restaura la base completa o acorta la espera si es necesario.';
+
+  @override
+  String get helpPlayFavorites =>
+      'En Escuchar, abre Favoritas para ver juntas las grabaciones oficiales y las secuencias personalizadas guardadas. Usa el corazón en la grabación oficial o en Crear → Sesiones guardadas para añadir o quitar una favorita. Al abrir una favorita, revisas sus detalles; no se inicia la reproducción ni se modifica la secuencia de trabajo. Las favoritas se quedan en el dispositivo y se incluyen en las categorías de copia de seguridad correspondientes.';
+
+  @override
+  String get helpTimelineEndFade =>
+      'El fundido al final de la secuencia atenúa suavemente toda la mezcla en su final natural. Los límites anticipados conservan su fundido existente. Deja espacio después de las señales de despertar, los barridos Focus y los sonidos de transición. Las bases de los bloques nuevos se repiten de forma predeterminada; el editor muestra la duración incluida y la disponible desde el inicio seleccionado, para que decidas si repetir o dejar que termine la base. Las opciones guardadas no cambian.';
 }

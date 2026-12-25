@@ -4860,7 +4860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Choisissez un bruit rose, brun ou blanc, la pluie ou le ressac de l’océan. Ajustez le volume du fond sonore, ou choisissez Sans fond sonore pour entendre uniquement votre audio.';
+      'Choisissez un bruit rose, brun ou blanc, un bruit rose à balayage stéréo lent, la pluie ou le ressac de l’océan. Seul le bruit rose à balayage se déplace doucement de gauche à droite et revient en 20 secondes ; votre audio principal conserve son équilibre stéréo. Ajustez le volume du fond sonore, ou choisissez Sans fond sonore pour entendre uniquement votre audio. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Choisir quand la lecture s’arrête';
@@ -4906,10 +4906,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get quickPinkNoise => 'Bruit rose';
 
   @override
+  String get quickSweepingPinkNoise => 'Bruit rose à balayage stéréo lent';
+
+  @override
   String get quickBrownNoise => 'Bruit brun';
 
   @override
   String get quickWhiteNoise => 'Bruit blanc';
+
+  @override
+  String get quickRainField => 'Pluie (enregistrement de terrain, stéréo)';
+
+  @override
+  String get quickOceanField => 'Océan (enregistrement de terrain, stéréo)';
+
+  @override
+  String get quickSeaField => 'Mer (enregistrement de terrain, mono)';
 
   @override
   String get quickRain => 'Pluie';
@@ -5537,7 +5549,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. La voix, les balayages Focus et la fin restent inchangés.';
+      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
 
   @override
   String get helpTimelineClock =>
@@ -6715,7 +6727,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Parcourez les enregistrements officiels ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard.';
+      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard.';
 
   @override
   String get tourLibraryBody =>
@@ -6723,7 +6735,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Construisez une chronologie avec des blocs réutilisables, des fonds sonores facultatifs (bruit, pluie ou ressac de l’océan), des sons de transition, des fondus entre fonds sonores et des blocs silencieux à durée définie. Ou essayez un modèle de fonction personnelle et enregistrez une fois les parties communes pour les réutiliser.';
+      'Construisez une chronologie avec des blocs réutilisables, des fonds sonores facultatifs, des sons de transition, des fondus entre fonds sonores, un fondu final facultatif et des blocs silencieux à durée définie. Les fonds sonores des nouveaux blocs sont répétés par défaut. Ou essayez un modèle de fonction personnelle et enregistrez une fois les parties communes pour les réutiliser.';
 
   @override
   String get tourSettingsBody =>
@@ -6751,4 +6763,60 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Les diagnostics ont été désactivés. Ce rapport n’est plus disponible.';
+
+  @override
+  String get timelineEndFadeLabel => 'Fondu en fin de chronologie';
+
+  @override
+  String get timelineEndFadeOff => 'Désactivé (fin actuelle)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Atténue le mixage complet à sa fin naturelle. Les limites de durée anticipées conservent leur fondu actuel. Laissez suffisamment de temps après les signaux de réveil, les balayages Focus et les sons de transition.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'Le fondu final doit durer entre 1 et 300 secondes.';
+
+  @override
+  String get timelineEndFadeLong =>
+      'Le fondu final dépasse la durée de la chronologie.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'Le fondu final chevauche un signal de réveil ou un balayage Focus. Raccourcissez le fondu ou ajoutez un bloc après.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'Le fondu final chevauche un son de transition. Raccourcissez le fondu ou ajoutez un bloc après.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Durée incluse du fond sonore : $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Durée disponible depuis le début sélectionné : $duration';
+  }
+
+  @override
+  String get segBedHoldLoops =>
+      'La durée du bloc dépasse celle du fond sonore. Il sera répété.';
+
+  @override
+  String get segBedHoldEnds =>
+      'La durée du bloc dépasse celle du fond sonore. Il se terminera plus tôt.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'La durée du bloc dépasse l’extrait audio inclus. Restaurez le fond sonore complet ou raccourcissez le bloc si nécessaire.';
+
+  @override
+  String get helpPlayFavorites =>
+      'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels et vos chronologies personnalisées enregistrées. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
+
+  @override
+  String get helpTimelineEndFade =>
+      'Le fondu en fin de chronologie atténue doucement le mixage complet à sa fin naturelle. Les limites de durée anticipées conservent leur fondu actuel. Laissez suffisamment de temps après les signaux de réveil, les balayages Focus et les sons de transition. Les fonds sonores des nouveaux blocs sont répétés par défaut ; l’éditeur affiche leur durée incluse et la durée disponible depuis le début sélectionné pour vous aider à choisir la répétition ou la fin du fond sonore. Les choix enregistrés restent inchangés.';
 }

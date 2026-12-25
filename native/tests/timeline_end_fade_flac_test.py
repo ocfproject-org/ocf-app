@@ -37,16 +37,16 @@ def main():
         block = Block(None, frames, c.cast(voices, c.c_void_p),
                       1, 0, 0, 0, 0, 0)
 
-        def decoded(name, end_fade, stop=0, cap_fade=0):
+        def decoded(name, end_fade, stop=0, cap_fade=0, flag=2, ambience=None):
             destination = root / f"{name}.flac"
             progress = []
             def report(done, total, _):
                 progress.append((done, total))
                 return 1
-            # Existing pink ambience lane, independently of synthetic voice.
+            # Background lane is separate from the synthetic voice.
             assert render(c.byref(block), 1, None, 0, stop, cap_fade, None, 0,
                 bytes(destination), b"Synthetic", cover, len(cover), Progress(report),
-                None, 0, 2, None, end_fade) == 0
+                None, 0, flag, bytes(ambience) if ambience else None, end_fade) == 0
             assert progress[-1] == (stop or frames, stop or frames)
             return subprocess.check_output(["flac", "-d", "--silent", "-c",
                 "--force-raw-format", "--endian=little", "--sign=signed", str(destination)])
@@ -65,6 +65,30 @@ def main():
                 assert abs(after - before*gain) <= 3
         assert faded[-6:] == b"\0"*6
         assert decoded("cap-old", 0, frames//2, 700) == decoded("cap-new", fade, frames//2, 700)
+        # Joint feature acceptance: v7 natural fade with the v12 generated
+        # sweep and each v13 field recording. Independently decode 24-bit
+        # output; the prefix and complete linked stereo fade must still match.
+        assets = Path(__file__).resolve().parents[2] / "assets" / "ambience"
+        for name, flag, path in [
+            ("sweeping-pink", 4, None),
+            ("rain-field", 0, assets / "rain-field-v1.flac"),
+            ("ocean-field", 0, assets / "ocean-field-v1.flac"),
+            ("sea-field", 0, assets / "sea-field-v1.flac"),
+        ]:
+            before = decoded(name + "-baseline", 0, flag=flag, ambience=path)
+            after = decoded(name + "-faded", fade, flag=flag, ambience=path)
+            assert len(before) == len(after) == frames * 6
+            assert before[:(frames-fade)*6] == after[:(frames-fade)*6]
+            for frame in range(frames-fade, frames):
+                x = (frames - 1 - frame) / (fade - 1)
+                gain = x*x*(3 - 2*x)
+                for channel in range(2):
+                    offset = frame*6 + channel*3
+                    first = int.from_bytes(before[offset:offset+3], "little", signed=True)
+                    last = int.from_bytes(after[offset:offset+3], "little", signed=True)
+                    assert abs(last - first*gain) <= 3, (name, frame, channel)
+            assert after[-6:] == b"\0"*6
+            print("Decoded v7 combined end fade and", name, "verified")
         waking = (C1Window * 1)(C1Window(frames-200, frames))
         rejected = root / "overlap.flac"
         assert render(c.byref(block), 1, None, 0, 0, 0, waking, 1,

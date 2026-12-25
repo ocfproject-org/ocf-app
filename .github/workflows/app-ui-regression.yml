@@ -72,6 +72,13 @@ jobs:
           g++ -std=c++17 -O2 -pthread native/tests/timeline_end_fade_test.cpp -ldl -lm -o "$out/end-fade-test"
           timeout 30 "$out/end-fade-test" "$out"
           OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/timeline_bed_transition_test.dart test/timeline_end_fade_test.dart test/sweeping_pink_noise_test.dart
+      - name: Verify Play favorites via native routes
+        run: |
+          set -euo pipefail
+          fixture=$(mktemp -d /tmp/ocf-favorites-native.XXXXXX)
+          trap 'rm -rf -- "$fixture"' EXIT
+          mkdir -p "$fixture/data" "$fixture/config"
+          OCF_VERIFY_FAVORITES_ROUTE=1 XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config" LD_LIBRARY_PATH="$RUNNER_TEMP/ocf-engine-paced-test" flutter test --no-pub --concurrency=1 --reporter expanded test/play_favorites_native_route_test.dart
       - name: Run shared unit and widget tests
         env:
           OCF_TEST_NATIVE_LAYOUT: '1'

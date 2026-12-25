@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayBackground.
   ///
   /// In en, this message translates to:
-  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the background pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Licenses.'**
+  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpQuickPlayBackground;
 
   /// No description provided for @helpQuickPlayTimerTitle.
@@ -9069,7 +9069,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Licenses.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -10947,7 +10947,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
+  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.
@@ -10959,7 +10959,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'Build a timeline with reusable blocks, optional background sounds (noise, rain or ocean surf), transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.'**
+  /// **'Build a timeline with reusable blocks, optional background sounds, transition sounds, bed fades, an optional end fade, and timed silent blocks. New bed-backed blocks loop by default. Or try a Personal Function template and record shared parts once to reuse them.'**
   String get tourCreateBody;
 
   /// No description provided for @tourSettingsBody.
@@ -11075,6 +11075,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.'**
   String get segBedCompactExceeds;
+
+  /// No description provided for @helpPlayFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.'**
+  String get helpPlayFavorites;
+
+  /// No description provided for @helpTimelineEndFade.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged.'**
+  String get helpTimelineEndFade;
 }
 
 class _AppLocalizationsDelegate

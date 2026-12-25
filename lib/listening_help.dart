@@ -143,7 +143,7 @@ List<HelpArticle> _allAppGuides(
   AppLocalizations copy, {
   bool regularLocaleAvailable = false,
 }) => [
-  _localNativeGuide(copy, _appGuides.first),
+  _startGuide(copy),
   if (regularLocaleAvailable)
     _nativeGuide('app-language', copy.languageLabel, [
       _nativeSection('personal-practice', copy.helpTopicPractice, [
@@ -190,12 +190,28 @@ List<HelpArticle> _allAppGuides(
           _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
+            copy.helpTimelineEndFade,
           ]),
         ],
       )
     else
       article,
 ];
+
+HelpArticle _startGuide(AppLocalizations copy) {
+  final article = _localNativeGuide(copy, _appGuides.first);
+  return (
+    id: article.id,
+    title: article.title,
+    uri: article.uri,
+    sections: [
+      ...article.sections,
+      _nativeSection('play-favorites', copy.browseFavorites, [
+        copy.helpPlayFavorites,
+      ]),
+    ],
+  );
+}
 
 /// Complete native article registry for regression checks and contextual help.
 List<HelpArticle> appHelpGuides(AppLocalizations copy) => _allAppGuides(copy);

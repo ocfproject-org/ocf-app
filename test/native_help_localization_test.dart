@@ -151,14 +151,19 @@ void main() {
         expect(localized.title, isNot(en.title), reason: en.id);
         expect(
           registry[en.id]!.sections.keys,
-          unorderedEquals(en.sections.where((section) => section.id != 'timeline-sounds').map((section) => section.id)),
+          unorderedEquals(en.sections.where((section) => section.id != 'timeline-sounds' && section.id != 'play-favorites').map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
           final original = en.sections[i];
           final section = localized.sections[i];
           if (original.id == 'timeline-sounds') {
             expect(section.title, variant.copy.timelineOptionalSounds);
-            expect(section.blocks.map((block) => block.text), [variant.copy.helpTimelineSounds, variant.copy.helpTimelineClock]);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpTimelineSounds, variant.copy.helpTimelineClock, variant.copy.helpTimelineEndFade]);
+            continue;
+          }
+          if (original.id == 'play-favorites') {
+            expect(section.title, variant.copy.browseFavorites);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites]);
             continue;
           }
           expect(section.id, original.id, reason: en.id);

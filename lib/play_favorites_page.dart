@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'local_official_catalog.dart';
+import 'listening_help.dart';
 import 'morning_sessions.dart';
 import 'official.dart';
 import 'web_backup_store.dart';
@@ -96,7 +97,10 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     return Scaffold(
-      appBar: AppBar(title: Text(copy.browseFavorites)),
+      appBar: AppBar(
+        title: Text(copy.browseFavorites),
+        actions: const [AppHelpButton(AppHelpTopic.listen)],
+      ),
       body: FutureBuilder<PlayFavoritesSnapshot>(
         future: _snapshot,
         builder: (context, snapshot) {

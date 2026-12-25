@@ -25,7 +25,7 @@ Future<void> _wait(WidgetTester tester, bool Function() condition) async {
 }
 
 void main() {
-  for (final locale in [const Locale('en'), const Locale('es'), const Locale('pt','BR')]) {
+  for (final locale in [const Locale('en'), const Locale('es'), const Locale('pt','BR'), const Locale('fr')]) {
     testWidgets('natural end fade UI persists and is optional ($locale)', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(600, 1800);

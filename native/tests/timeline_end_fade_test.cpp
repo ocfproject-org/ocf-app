@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
   const ocf_timeline_block block{nullptr, frames, voice, 1, 0, 0};
   const ocf::TimelineStream::OptionalMix mix{
     ocf::NoiseKind::pink, ocf::TimelineStream::TransitionCue::none, {}};
-  auto collect = [&](uint64_t end_fade, uint64_t stop, uint64_t timer_fade) {
+  auto collect = [&](const ocf::TimelineStream::OptionalMix& settings, uint64_t end_fade, uint64_t stop, uint64_t timer_fade) {
     std::vector<ocf::Stereo> data;
     auto sink = [&](const ocf::Stereo* src, uint32_t n, uint64_t first, uint64_t total) {
       assert(first == data.size());
@@ -31,12 +31,12 @@ int main(int argc, char** argv) {
       return MA_SUCCESS;
     };
     assert(ocf::render_timeline_pcm(&block, 1, nullptr, 0, stop, timer_fade,
-        nullptr, 1.f, sink, [] { return false; }, nullptr, 0, std::nullopt, mix,
+        nullptr, 1.f, sink, [] { return false; }, nullptr, 0, std::nullopt, settings,
         end_fade) == MA_SUCCESS);
     return data;
   };
-  const auto baseline = collect(0, 0, 0);
-  const auto faded = collect(fade, 0, 0);
+  const auto baseline = collect(mix, 0, 0, 0);
+  const auto faded = collect(mix, fade, 0, 0);
   assert(baseline.size() == frames && faded.size() == frames);
   for (std::size_t n = 0; n < frames; ++n) {
     const auto remaining = frames - 1 - n;
@@ -46,8 +46,8 @@ int main(int argc, char** argv) {
     assert(std::abs(faded[n].right - baseline[n].right*gain) < 0.000001f);
   }
   assert(faded.back().left == 0.f && faded.back().right == 0.f);
-  const auto capped = collect(fade, frames/2, 700);
-  const auto original_cap = collect(0, frames/2, 700);
+  const auto capped = collect(mix, fade, frames/2, 700);
+  const auto original_cap = collect(mix, 0, frames/2, 700);
   assert(capped.size() == original_cap.size());
   for (std::size_t n = 0; n < capped.size(); ++n) {
     assert(capped[n].left == original_cap[n].left);
@@ -82,6 +82,39 @@ int main(int argc, char** argv) {
     last = chunk[n-1];
   }
   assert(last.left == 0.f && last.right == 0.f);
+  // Verify the combined v7 capability against the production live stream
+  // for the sweeping noise and the actual separate field recordings.
+  const std::array<ocf::TimelineStream::OptionalMix, 4> cases{{
+      {ocf::NoiseKind::sweeping_pink, ocf::TimelineStream::TransitionCue::none, {}},
+      {std::nullopt, ocf::TimelineStream::TransitionCue::none, "assets/ambience/rain-field-v1.flac"},
+      {std::nullopt, ocf::TimelineStream::TransitionCue::none, "assets/ambience/ocean-field-v1.flac"},
+      {std::nullopt, ocf::TimelineStream::TransitionCue::none, "assets/ambience/sea-field-v1.flac"},
+  }};
+  for (const auto& settings : cases) {
+    const auto before = collect(settings, 0, 0, 0);
+    const auto after = collect(settings, fade, 0, 0);
+    assert(before.size() == frames && after.size() == frames);
+    for (uint64_t i = 0; i < frames; ++i) {
+      const auto x = static_cast<float>(std::min(frames - 1 - i, fade - 1)) / (fade - 1);
+      const auto gain = x*x*(3.f-2.f*x);
+      assert(std::abs(after[i].left - before[i].left*gain) < .000001f);
+      assert(std::abs(after[i].right - before[i].right*gain) < .000001f);
+    }
+    auto session = ocf::open_timeline_mix(&block, 1, result, nullptr, 0, 0,
+        nullptr, false, nullptr, 0, std::nullopt, settings, fade);
+    assert(session && result == MA_SUCCESS && session->length() == frames);
+    for (uint64_t offset = 0; offset < frames;) {
+      const auto n = session->read(chunk.data(), std::min<uint64_t>(chunk.size(), frames-offset));
+      assert(session->error() == MA_SUCCESS);
+      if (!n) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
+      for (uint32_t j = 0; j < n; ++j) {
+        assert(chunk[j].left == after[offset+j].left);
+        assert(chunk[j].right == after[offset+j].right);
+      }
+      offset += n;
+    }
+    assert(after.back().left == 0.f && after.back().right == 0.f);
+  }
   const ocf_timeline_c1_window waking{frames-200, frames};
   assert(!ocf::open_timeline_mix(&block, 1, result, nullptr, 0, 0, nullptr,
       false, &waking, 1, std::nullopt, mix, fade));
