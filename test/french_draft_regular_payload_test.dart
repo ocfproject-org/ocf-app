@@ -31,10 +31,9 @@ void main() {
   test('private exact three-locale fixture resolves and rejects missing French bytes', () async {
     final path = Platform.environment['OCF_FRENCH_RUNTIME_FIXTURE']!;
     final files = <String, Uint8List>{
-      for (final name in [
-        ...regularEnglishAssets.keys,
-        ...regularLocalizedAssets.keys,
-      ])
+      for (final name in regularEnglishAssets.keys)
+        name: File(name).readAsBytesSync(),
+      for (final name in regularLocalizedAssets.keys)
         name: File('$path/$name').readAsBytesSync(),
     };
     const revision = 'ae98066d23b273a841223ca1f882956f60494270';
