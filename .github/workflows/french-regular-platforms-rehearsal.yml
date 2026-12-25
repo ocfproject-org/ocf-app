@@ -1,0 +1,141 @@
+name: French regular Windows and Apple package rehearsal (no publishing)
+on:
+  push:
+    branches: ['qa/french-regular-platforms-20261225']
+permissions:
+  contents: read
+env:
+  PRODUCT: 5996dd14e4ba8b51f919e617b3d60055b03894bc
+  VERSION: 0.1.0-alpha.9004
+  BUILD: '9004'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  PYTHONDONTWRITEBYTECODE: '1'
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Prepare pinned projector dependencies
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/locale-python"
+          "$RUNNER_TEMP/locale-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          echo "$RUNNER_TEMP/locale-python/bin" >> "$GITHUB_PATH"
+      - name: Stage exact three-locale text and both Apple native-channel receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$PRODUCT" HEAD
+          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/french-regular-platforms-rehearsal.yml packaging/test/french-apple-startup-witness.py packaging/test/french-windows-locales/accessibility.cs packaging/test/french-windows-locales/probe.ps1 packaging/test/french-windows-locales/windows-host.ps1 packaging/test/rehearse-french-apple-locales.sh | sort)"
+          git worktree add --detach "$RUNNER_TEMP/exact-product" "$PRODUCT"
+          cd "$RUNNER_TEMP/exact-product"
+          python3 -m unittest discover -s packaging/tests -p 'test_apple_regular_locale.py'
+          python3 -m unittest discover -s packaging/tests -p 'test_android_regular_locale_payload.py'
+          bash packaging/stage-regular-locale-payload.sh "$PRODUCT" github-linux-deb 0.1.0-alpha.9004 32002 "$RUNNER_TEMP/paired-linux"
+          mkdir "$RUNNER_TEMP/paired-apple"
+          for channel in apple-macos-preview apple-ios-preview; do
+            python3 packaging/regular-locale-payload.py --channel "$channel" --app-revision "$PRODUCT" --version-name "$VERSION" --version-code "$BUILD" stage --app-root "$PWD" --source-root "$RUNNER_TEMP/paired-linux" --output "$RUNNER_TEMP/paired-apple/$channel"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: paired-apple
+          path: ${{ runner.temp }}/paired-apple
+          retention-days: 1
+  native:
+    needs: stage
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-apple
+          path: ${{ runner.temp }}/paired-apple
+      - name: Pinned Flutter and Xcode
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Actual local macOS preview, four-language and invalid receipts
+        env:
+          CHANNEL: apple-macos-preview
+        run: bash packaging/test/rehearse-french-apple-locales.sh
+      - name: Actual iOS Simulator preview, four-language and invalid receipts
+        if: always() && !cancelled()
+        env:
+          CHANNEL: apple-ios-preview
+        run: bash packaging/test/rehearse-french-apple-locales.sh
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Pinned Flutter and public projection environment
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependencies unavailable.' }
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') { throw 'Flutter pin mismatch.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build and independently verify the exact unsigned French portable candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $product = Join-Path $env:RUNNER_TEMP 'exact-product'
+          git worktree add --detach $product $env:PRODUCT
+          if ($LASTEXITCODE -ne 0) { throw 'Exact product unavailable.' }
+          Set-Location $product
+          $out = Join-Path $env:RUNNER_TEMP 'fr-windows'
+          $null = New-Item -ItemType Directory $out
+          $notes = Join-Path $out 'bundled-changelog.md'
+          python -c "import pathlib,subprocess,sys; pathlib.Path(sys.argv[1]).write_bytes(subprocess.check_output(['git','show','HEAD:CHANGELOG.md'])+b'\n## 0.1.0-alpha.9005 - private synthetic French QA (not a release)\n\n- Exact Windows locale admission rehearsal.\n')" "$notes"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact private notes unavailable.' }
+          $sha = (Get-FileHash -LiteralPath $notes).Hash.ToLowerInvariant()
+          python packaging/with-ordinary-desktop-source.py --repo "$product" --scratch "$env:RUNNER_TEMP" --source $env:PRODUCT --channel github-windows-preview --version 0.1.0-alpha.9005 --build 32003 --notes "$notes" --notes-sha $sha -- pwsh -NoProfile -NonInteractive -File packaging/build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "0.1.0-alpha.9005+32003" -SmokeLaunch -SmokeNativeAudio -StagedLocaleSource
+          if ($LASTEXITCODE -ne 0) { throw 'Staged Windows build failed.' }
+          $package = Join-Path $out 'ocf-preview_0.1.0-alpha.9005_windows-x64.zip'
+          python packaging/verify-desktop-locale-package.py "$package" windows $env:PRODUCT 0.1.0-alpha.9005 32003 "$notes" | Tee-Object (Join-Path $out 'verification.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Independent package verification failed.' }
+          $fixture = Join-Path $env:RUNNER_TEMP 'fr-windows-runtime'
+          $null = New-Item -ItemType Directory $fixture
+          Copy-Item -LiteralPath $package -Destination (Join-Path $fixture 'candidate.zip')
+          (Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant() | Set-Content -Encoding utf8NoBOM (Join-Path $fixture 'candidate.sha256')
+          '0.1.0-alpha.9005+32003' | Set-Content -Encoding utf8NoBOM (Join-Path $fixture 'candidate.version')
+          foreach ($name in @('probe.ps1', 'accessibility.cs')) {
+            Copy-Item -LiteralPath (Join-Path "$env:GITHUB_WORKSPACE/packaging/test/french-windows-locales" $name) -Destination $fixture
+          }
+      - name: Actual French portable Settings and corrupt-receipt acceptance
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE/packaging/test/french-windows-locales/windows-host.ps1" -Work "$env:RUNNER_TEMP/fr-windows-runtime"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: french-windows-rehearsal-receipt
+          path: ${{ runner.temp }}/fr-windows/verification.json
+          retention-days: 2
