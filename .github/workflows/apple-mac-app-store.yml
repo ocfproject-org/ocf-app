@@ -52,7 +52,10 @@ jobs:
           [[ "$REQUEST_UPLOAD" != true || "$ENABLE_UPLOAD" == true ]]
           bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
       - name: Hold before access to Mac App Store credentials
-        run: python3 packaging/apple/production-readiness.py macos
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/production-readiness.py macos
+          python3 packaging/apple/mac-app-store-readiness.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-mac-store-public-stage
@@ -98,6 +101,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$OCF_REVIEWED_SHA"
           python3 packaging/apple/production-readiness.py macos
+          python3 packaging/apple/mac-app-store-readiness.py
           python3 packaging/apple/release.py config
           xcode=$(xcodebuild -version)
           grep -Fxq 'Xcode 26.5' <<< "$xcode"

@@ -7,6 +7,8 @@ import plistlib
 import tempfile
 import unittest
 import sys
+import subprocess
+import os
 
 APPLE = Path(__file__).resolve().parents[1]
 REPO = APPLE.parents[1]
@@ -189,6 +191,14 @@ class MacStoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mac.check_package_tree(app, root / "expanded")
 
+    def test_store_specific_hold_cannot_be_lifted_by_flags(self):
+        result = subprocess.run([sys.executable, str(APPLE / "mac-app-store-readiness.py")],
+                                capture_output=True, check=False,
+                                env={**os.environ, "APPLE_MAC_APP_STORE_SIGNING_ENABLED":"true",
+                                     "APPLE_MAC_APP_STORE_UPLOAD_ENABLED":"true"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"held", result.stderr)
+
     def test_workflow_hard_gate_separate_from_existing_channels(self):
         workflow = (REPO / ".github/workflows/apple-mac-app-store.yml").read_text()
         self.assertIn("environment: apple-testflight", workflow)
@@ -198,6 +208,9 @@ class MacStoreTests(unittest.TestCase):
         self.assertIn("needs: production-payload", workflow)
         hold = workflow.index("production-readiness.py macos")
         self.assertLess(hold, workflow.index("candidate:"))
+        self.assertLess(workflow.index("mac-app-store-readiness.py"), workflow.index("candidate:"))
+        signing = (APPLE / "mac-app-store-signing.sh").read_text()
+        self.assertIn("python3 packaging/apple/mac-app-store-readiness.py", signing)
         self.assertLess(hold, workflow.index("secrets."))
         for secret in ("APPLE_DISTRIBUTION_P12_BASE64", "APPLE_DISTRIBUTION_P12_PASSWORD",
                        "APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64",

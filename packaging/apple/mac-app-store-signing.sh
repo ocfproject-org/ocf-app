@@ -16,6 +16,7 @@ helper=packaging/apple/mac-app-store-release.py
 [[ ! -L "$root" && ! -L "$work" && ! -L "$profiles" ]] || die 'Unexpected state directory symlink.'
 gate() {
   python3 packaging/apple/production-readiness.py macos
+  python3 packaging/apple/mac-app-store-readiness.py
   python3 packaging/apple/release.py config
   [[ "${OCF_MAC_STORE_SIGNING_ENABLED:-}" == true &&
      "$(git rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]] || die 'Signing not enabled or source not reviewed.'
