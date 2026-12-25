@@ -7,9 +7,11 @@ repo=$(git rev-parse --show-toplevel)
 source_tmp=$(mktemp -d "$RUNNER_TEMP/ocf-apple-locale.XXXXXX")
 sim=''
 pid=''
+fixture_checkout=''
 cleanup() {
   if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   if [[ -n $sim ]]; then xcrun simctl terminate "$sim" org.ocfproject.ocfPreview 2>/dev/null || true; xcrun simctl shutdown "$sim" || true; fi
+  if [[ -n $fixture_checkout ]]; then git -C "$repo" worktree remove --force "$fixture_checkout"; fi
   rm -rf -- "$source_tmp"
 }
 trap cleanup EXIT
@@ -22,7 +24,18 @@ python3 packaging/prepare-apple-regular-locale.py "$PWD" "$payload"
 export OCF_REGULAR_LOCALE_FIXTURES="$payload"
 flutter pub get --enforce-lockfile
 if [[ $CHANNEL == apple-macos-preview ]]; then
-  flutter test --no-pub --reporter expanded test/regular_locale_admission_test.dart
+  # The real reader tests independently verify the receipt revision against
+  # git rev-parse HEAD. A source archive intentionally has no Git metadata;
+  # run those tests in an exact detached checkout, leaving the native package
+  # preparation / runtime witness in the disposable archive above.
+  fixture_checkout="$source_tmp/fixture-checkout"
+  git -C "$repo" worktree add --detach "$fixture_checkout" "$PRODUCT"
+  (
+    cd "$fixture_checkout"
+    [[ $(git rev-parse HEAD) == "$PRODUCT" ]]
+    flutter pub get --enforce-lockfile
+    flutter test --no-pub --reporter expanded test/regular_locale_admission_test.dart
+  )
 else
   sim=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
   xcrun simctl boot "$sim"
