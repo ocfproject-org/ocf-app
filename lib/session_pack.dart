@@ -18,6 +18,8 @@ import 'portable_store_access.dart';
 
 const _timelineCapability = 'ocf.timeline.v1';
 const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
+const _ambienceCapability = 'ocf.timeline.bundled-ambience.v1';
+const _mixAmbienceCapability = 'ocf.mix.bundled-ambience.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
 const _originCapability = 'ocf.timeline.official-template.v1';
 const _blockExitCapability = 'ocf.timeline.block-exit.v1';
@@ -30,6 +32,8 @@ const _capabilities = {
   'ocf.mix.v1',
   _timelineCapability,
   _bedTransitionCapability,
+  _ambienceCapability,
+  _mixAmbienceCapability,
   _timelineRangesCapability,
   _sweepCapability,
   _c1Capability,
@@ -66,6 +70,8 @@ class PackRecipe {
     'requiredCapabilities': [
       if (timeline != null) _timelineCapability else 'ocf.mix.v1',
       if (timeline?.bedTransitionFrames != null) _bedTransitionCapability,
+      if (timeline?.background?.isNatural == true) _ambienceCapability,
+      if (timeline == null && mix.noise?.isNatural == true) _mixAmbienceCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
@@ -136,6 +142,10 @@ class PackRecipe {
         required.contains(_bedTransitionCapability)) {
       throw const FormatException('Invalid timeline bed transition capability.');
     }
+    if ((timeline?.background?.isNatural == true) !=
+        required.contains(_ambienceCapability)) {
+      throw const FormatException('Invalid bundled timeline ambience capability.');
+    }
     if ((timeline?.hasBedRanges == true) !=
         required.contains(_timelineRangesCapability)) {
       throw const FormatException('Invalid bed range playback capability.');
@@ -167,6 +177,10 @@ class PackRecipe {
     final draft = timeline == null
         ? MixDraft.decode(mix as Map<String, Object?>)
         : (MixDraft()..noise = null);
+    if ((timeline == null && draft.noise?.isNatural == true) !=
+        required.contains(_mixAmbienceCapability)) {
+      throw const FormatException('Invalid bundled mix ambience capability.');
+    }
     final wanted = timeline?.sources ?? draft.files.whereType<String>().toSet();
     final items = <LocalAudio>[];
     final unique = <String>{};

@@ -41,15 +41,15 @@ void main() {
 
       await tester.pumpWidget(app(false));
       expect(find.textContaining('next custom mix'), findsOneWidget);
-      await activate('Mute Generated noise');
+      await activate('Mute Background sound');
       expect(draft.gain(3), 0);
       expect(draft.gains[3], .35);
       expect(writes, isEmpty);
       await tester.pumpWidget(app(true));
       expect(find.textContaining('playing mix and your draft'), findsOneWidget);
-      await activate('Unmute Generated noise');
+      await activate('Unmute Background sound');
       expect(draft.gain(3), .35);
-      await activate('Mute Generated noise');
+      await activate('Mute Background sound');
       expect(writes, [(3, .35), (3, 0.0)]);
       expect(tester.takeException(), isNull);
     },

@@ -10,7 +10,7 @@ inline std::optional<TimelineStream::OptionalMix> decode_timeline_mix(std::uint3
   if (noise > 3 || cue > 2 || (flags >> 8)) return std::nullopt;
   return TimelineStream::OptionalMix{
       noise ? std::optional<NoiseKind>(static_cast<NoiseKind>(noise - 1)) : std::nullopt,
-      static_cast<TimelineStream::TransitionCue>(cue)};
+      static_cast<TimelineStream::TransitionCue>(cue), {}};
 }
 
 
@@ -20,7 +20,7 @@ inline std::unique_ptr<TimelineStream> open_timeline_mix(
     std::uint64_t stop, const ocf_timeline_c1* waking, bool offline = false,
     const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1,
     std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none}) {
+    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}}) {
   return TimelineStream::open(blocks, count, result, sweeps, sweep_count,
                               stop, waking, true, true, true, offline, window, window_count,
                               bed_transition_frames, mix);
@@ -37,7 +37,7 @@ ma_result render_timeline_pcm(
     float master, Sink&& sink, Cancelled&& cancelled,
     const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1,
     std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none}) {
+    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}}) {
   try {
     if ((stop && stop > TimelineStream::frame_limit) || fade > stop ||
         !std::isfinite(master) || master < 0 || master > 1)

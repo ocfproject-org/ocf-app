@@ -381,6 +381,7 @@ class _SessionPageState extends State<SessionPage> {
         wakingWindows: plan.waking,
         bedTransitionFrames: plan.bedTransitionFrames,
         mixFlags: plan.mixFlags,
+        ambiencePath: plan.ambiencePath,
         stop: plan.stop,
         fade: plan.fade,
         path: staged.path,

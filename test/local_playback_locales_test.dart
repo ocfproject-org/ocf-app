@@ -22,7 +22,7 @@ void main() {
     final words = PlaybackCopy(lookupAppLocalizations(_locales.first));
     expect(words.localPlay, 'Play');
     expect(words.localSleepTimer, 'Sleep timer');
-    expect(words.localNoiseColor, 'Noise color');
+    expect(words.localNoiseColor, 'Sound type');
     expect(
       [
         for (final seconds in [
@@ -160,6 +160,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(copy.quickBrownNoise).last);
         await tester.pumpAndSettle();
+        for (final label in [copy.quickRain, copy.quickOcean]) {
+          await reveal(noise);
+          await tester.tap(noise.hitTestable());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(label).last);
+          await tester.pumpAndSettle();
+          expect(find.text(label), findsWidgets);
+        }
         await reveal(find.text(words.localSleepTimer));
         expect(find.text(words.localOff), findsOneWidget);
         final timer = find.byType(DropdownButtonFormField<int>);

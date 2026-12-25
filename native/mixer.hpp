@@ -99,6 +99,7 @@ class Mixer {
   static constexpr std::size_t file_lanes = 3; // ambience, bed/complete, speech
   static constexpr std::size_t noise_lane = 3;
   static constexpr float lane_headroom = .225f;
+  static constexpr float bundled_ambience_sample_cap = .24f;
 
   SessionClock& transport() noexcept { return transport_; }
   void noise(bool enabled, NoiseKind kind) noexcept {
@@ -112,7 +113,8 @@ class Mixer {
     master_.target(level, ramp);
   }
   void render(Stereo* output, std::uint32_t frames,
-              const std::array<const Stereo*, file_lanes>& files) noexcept {
+              const std::array<const Stereo*, file_lanes>& files,
+              const Stereo* ambience = nullptr) noexcept {
     const auto part = transport_.take(frames);
     for (std::uint32_t i = 0; i < part.frames; ++i) {
       Stereo mix{};
@@ -130,6 +132,14 @@ class Mixer {
         active_gain += g;
         mix.left += noise_left_.sample(noise_kind_) * g;
         mix.right += noise_right_.sample(noise_kind_) * g;
+      } else if (ambience) {
+        // The existing rain/ocean clips are bounded below .24 full scale.
+        // The fourth lane keeps its own level and reserves that known bound.
+        active_gain += bundled_ambience_sample_cap * g;
+        mix.left += std::clamp(safe(ambience[i].left), -bundled_ambience_sample_cap,
+                               bundled_ambience_sample_cap) * g;
+        mix.right += std::clamp(safe(ambience[i].right), -bundled_ambience_sample_cap,
+                                bundled_ambience_sample_cap) * g;
       }
       // No signal-dependent gain: preserve the configured relative lane
       // levels and use headroom only when their combined bound exceeds unity.

@@ -100,7 +100,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildTimeline => 'Build a session timeline';
 
   @override
-  String get playLocal => 'Play local audio or noise';
+  String get playLocal => 'Play local audio or background sound';
 
   @override
   String get buildPersonalFunction => 'Build a Personal Function';
@@ -239,7 +239,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localPlaybackIntro =>
-      'Local audio and stereo noise. No account or connection required.';
+      'Local audio, stereo noise, rain and ocean surf. No account or connection required.';
 
   @override
   String get importingAudio => 'Importing audio…';
@@ -5354,7 +5354,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'With no audio selected, this is a timed silent block.';
 
   @override
-  String get timelineBackgroundLabel => 'Continuous background noise';
+  String get timelineBackgroundLabel => 'Continuous background sound';
 
   @override
   String get timelineBackgroundOff => 'None';
@@ -5394,14 +5394,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineMixEngineUnsupported =>
-      'This audio engine does not support silent blocks, background noise, or transition sounds.';
+      'This audio engine does not support silent blocks, background sounds, or transition sounds.';
 
   @override
   String get timelineOptionalSounds => 'Optional timeline sounds';
 
   @override
   String get helpTimelineSounds =>
-      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.';
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.';
 
   @override
   String get helpTimelineClock =>
@@ -6383,7 +6383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixUiSpoken => 'Spoken clip';
 
   @override
-  String get mixUiGenerated => 'Generated noise';
+  String get mixUiGenerated => 'Background sound';
 
   @override
   String get mixUiSource => 'Audio source';
@@ -6445,7 +6445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixUiInstructions =>
-      'Add files above and choose a source for each layer. Complete recordings are not split into stems.';
+      'Add files above and choose a source for each layer. The background sound layer can play noise, rain or ocean surf without replacing your other layers. Complete recordings are not split into stems.';
 
   @override
   String get mixUiNextMix =>
@@ -6552,7 +6552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.';
+      'Build a timeline with reusable blocks, optional background sounds (noise, rain or ocean surf), transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.';
 
   @override
   String get tourSettingsBody =>

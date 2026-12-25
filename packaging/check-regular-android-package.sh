@@ -52,6 +52,9 @@ nm="$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/ll
 for engine in "$scratch/"*.so; do
   symbols=$("$nm" --dynamic --defined-only "$engine")
   grep -E '[[:space:]]T[[:space:]]ocf_play_timeline_effects_v5$' <<<"$symbols"
+  grep -E '[[:space:]]T[[:space:]]ocf_play_timeline_effects_v6$' <<<"$symbols"
+  grep -E '[[:space:]]T[[:space:]]ocf_render_timeline_flac_v6$' <<<"$symbols"
+  grep -E '[[:space:]]T[[:space:]]ocf_play_mix_ambience$' <<<"$symbols"
 done
 
 # Preview's existing APK verifier checks package, version, label and updater

@@ -30,7 +30,7 @@ class PlaybackCopy {
   String get localSleepTimer =>
       _pick('Sleep timer', 'Temporizador de sueño', 'Temporizador de sono');
   String get localNoiseColor =>
-      _pick('Noise color', 'Color del ruido', 'Cor do ruído');
+      _pick('Sound type', 'Tipo de sonido', 'Tipo de som');
 
   /// Preserve the setup's exact timer choices and any imported durations.
   String localTimerChoice(int seconds) => switch (seconds) {
@@ -260,12 +260,15 @@ class PlaybackCopy {
     'Tone track' => _pick(kind, 'Pista de tonos', 'Faixa de tons'),
     'Voice' => _pick(kind, 'Voz', 'Voz'),
     'Noise' => _pick(kind, 'Ruido', 'Ruído'),
+    'Ambience' => _pick(kind, 'Ambiente', 'Ambiente'),
     _ => kind,
   };
   String noiseSource(String name) => switch (name) {
     'pink' => _pick('pink noise', core.quickPinkNoise, core.quickPinkNoise),
     'brown' => _pick('brown noise', core.quickBrownNoise, core.quickBrownNoise),
     'white' => _pick('white noise', core.quickWhiteNoise, core.quickWhiteNoise),
+    'rain' => core.quickRain,
+    'ocean' => core.quickOcean,
     _ => '$name noise',
   };
   String get mutedSuffix => _pick(' (muted)', ' (silenciado)', ' (silenciado)');

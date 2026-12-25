@@ -2,6 +2,7 @@
 import 'engine.dart';
 import 'focus_sweeps.dart';
 import 'media.dart';
+import 'quick_play_ambience.dart';
 import 'timeline.dart';
 
 typedef NativeTimelinePlan = ({
@@ -13,6 +14,7 @@ typedef NativeTimelinePlan = ({
   int fade,
   int? bedTransitionFrames,
   int mixFlags,
+  String? ambiencePath,
 });
 
 /// Eligibility only. The native engine must also confirm uninterrupted
@@ -42,6 +44,14 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     library.root,
     timeline.resolveSweeps(durations),
   );
+  final asset = switch (timeline.background) {
+    TimelineBackground.rain => rainAmbienceAsset,
+    TimelineBackground.ocean => oceanAmbienceAsset,
+    _ => null,
+  };
+  final ambiencePath = asset == null
+      ? null
+      : await quickPlayAmbiencePath(library.root, asset);
   final total = durations.fold<int>(0, (sum, length) => sum + length);
   // A longer cap must still play as a natural ending. Zero means no cap.
   final stop = timeline.limitFrames < total ? timeline.limitFrames : 0;
@@ -73,7 +83,8 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     stop: stop,
     fade: stop <= timelineRate ? stop : timelineRate,
     bedTransitionFrames: timeline.bedTransitionFrames,
-    mixFlags: ((timeline.background?.index ?? -1) + 1) |
+    ambiencePath: ambiencePath,
+    mixFlags: (ambiencePath == null ? (timeline.background?.index ?? -1) + 1 : 0) |
         (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

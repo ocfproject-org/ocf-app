@@ -36,6 +36,10 @@ class TimelineStream {
   // Live and offline-export timelines share a fixed session-wide gain
   // budget. Only the final shared stereo overshoot guard uses sample peaks.
   static constexpr float live_mix_peak = 1.f;
+  // The existing rain/ocean assets peak below .24. Quick Play's default
+  // layer gain is .25; reserve the complete authored .06 peak bound.
+  static constexpr float ambience_gain = .25f;
+  static constexpr float ambience_sample_cap = Mixer::bundled_ambience_sample_cap;
   static constexpr std::uint64_t blend_min = rate / 8;
   static constexpr std::uint64_t taper_max = rate / 3;
   static constexpr std::uint64_t natural_fade = 4ull * rate;
@@ -45,6 +49,7 @@ class TimelineStream {
   struct OptionalMix {
     std::optional<NoiseKind> noise;
     TransitionCue cue;
+    std::string ambience;
   };
 
   struct Plan;
@@ -69,10 +74,11 @@ class TimelineStream {
                                               const ocf_timeline_c1_window* windows = nullptr,
                                               std::size_t window_count = 1,
                                               std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-                                              OptionalMix mix = {std::nullopt, TransitionCue::none}) {
+                                              OptionalMix mix = {std::nullopt, TransitionCue::none, {}}) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
-        sweep_count >= count || (sweep_count && !sweeps)) return {};
+        sweep_count >= count || (sweep_count && !sweeps) ||
+        (mix.noise && !mix.ambience.empty())) return {};
     if (bed_transition_frames &&
         (!live_timeline_mix || *bed_transition_frames < minimum_requested_blend ||
          *bed_transition_frames > maximum_requested_blend)) return {};
@@ -301,7 +307,7 @@ class TimelineStream {
     bool live_mix = false;
     float live_scale = 1.f;
     float cue_scale = 1.f; // Only bounds unusually dense overlapping transition cues.
-    OptionalMix mix{std::nullopt, TransitionCue::none};
+    OptionalMix mix{std::nullopt, TransitionCue::none, {}};
     std::vector<std::uint64_t> transition_starts;
   };
 
@@ -322,6 +328,21 @@ class TimelineStream {
         p->noise_left_.sample(color);
         p->noise_right_.sample(color);
       }
+    }
+    if (!p->plan_->mix.ambience.empty()) {
+      p->ambience_ = std::make_unique<Decoder>();
+      result = p->ambience_->open(p->plan_->mix.ambience, p->lengths_);
+      if (result != MA_SUCCESS) return {};
+      ma_uint32 input_rate = 0, channels = 0;
+      result = ma_data_source_get_data_format(p->ambience_->file.pBackend,
+          nullptr, &channels, &input_rate, nullptr, 0);
+      if (result != MA_SUCCESS) return {};
+      if (input_rate != rate || channels != 2) {
+        result = MA_FORMAT_NOT_SUPPORTED;
+        return {};
+      }
+      result = p->ambience_->position(frame % p->ambience_->length);
+      if (result != MA_SUCCESS) return {};
     }
     p->frame_ = frame;
     while (p->frame_ >= p->plan_->blocks[p->index_].frames) {
@@ -395,7 +416,8 @@ class TimelineStream {
     }
 
     ma_result mix(Stereo* dest, std::uint32_t count, float gain, bool loop,
-                  std::array<float, batch * 2>& scratch, bool authored = false) noexcept {
+                  std::array<float, batch * 2>& scratch, bool authored = false,
+                  bool continuous_ambience = false) noexcept {
       for (std::uint32_t i = 0; i < count;) {
         if (at == length) {
           if (!loop) return MA_SUCCESS;
@@ -414,9 +436,9 @@ class TimelineStream {
         if (got != requested && (requested - got > 1 || at + requested != length))
           return MA_INVALID_FILE;
         for (std::uint32_t j = 0; j < got; ++j) {
-          const auto fraction = authored ? 1.f : original_frames
+          const auto fraction = (authored || continuous_ambience) ? 1.f : original_frames
               ? edge(window_start + at + j, original_frames) : edge(at + j, length);
-          const float cap = authored ? .10f : 1.f;
+          const float cap = continuous_ambience ? ambience_sample_cap : authored ? .10f : 1.f;
           dest[i + j].left += std::clamp(safe(scratch[2*j]), -cap, cap) * gain * fraction;
           dest[i + j].right += std::clamp(safe(scratch[2*j+1]), -cap, cap) * gain * fraction;
         }
@@ -687,6 +709,7 @@ class TimelineStream {
     double reserve = !plan_->sweeps.empty() ? .10 :
                      !plan_->waking.empty() ? .05 : 0.;
     if (plan_->mix.noise) reserve += .055;
+    if (!plan_->mix.ambience.empty()) reserve += ambience_gain * ambience_sample_cap;
     if (plan_->mix.cue != TransitionCue::none) {
       const auto span = static_cast<std::uint64_t>(
           (plan_->mix.cue == TransitionCue::gong ? .7 : .38) * rate);
@@ -736,9 +759,24 @@ class TimelineStream {
     done_.store(true, std::memory_order_release);
   }
 
-  void mix_optional(std::uint32_t count) noexcept {
+  ma_result mix_optional(std::uint32_t count) noexcept {
     const auto& mix = plan_->mix;
-    if (!mix.noise && mix.cue == TransitionCue::none) return;
+    if (!mix.noise && !ambience_ && mix.cue == TransitionCue::none) return MA_SUCCESS;
+    if (ambience_) {
+      // One session-wide decoder, not restarted at blocks. Existing circular
+      // ambience assets need no loop-edge taper; only the timeline edges fade.
+      std::fill_n(bed_mix_.data(), count, Stereo{});
+      const auto code = ambience_->mix(bed_mix_.data(), count, ambience_gain,
+                                      true, raw_, false, true);
+      if (code != MA_SUCCESS) return code;
+      for (std::uint32_t j = 0; j < count; ++j) {
+        const auto frame = global_frame_ + j;
+        const auto edge = std::min({1.f, frame / (rate * .15f),
+            (plan_->limit - std::min(frame, plan_->limit)) / (rate * .15f)});
+        buffer_[j].left += edge * bed_mix_[j].left;
+        buffer_[j].right += edge * bed_mix_[j].right;
+      }
+    }
     if (mix.noise) {
       for (std::uint32_t j = 0; j < count; ++j) {
         const auto frame = global_frame_ + j;
@@ -786,6 +824,7 @@ class TimelineStream {
         }
       }
     }
+    return MA_SUCCESS;
   }
 
   void produce_once() {
@@ -870,7 +909,8 @@ class TimelineStream {
     const auto sweep_result = mix_sweep(count);
     if (sweep_result != MA_SUCCESS) return finish(sweep_result);
     mix_waking(count);
-    mix_optional(count);
+    const auto optional_result = mix_optional(count);
+    if (optional_result != MA_SUCCESS) return finish(optional_result);
     if (plan_->live_mix) {
       // The static budget handles normal playback. Guard only numerical
       // overshoot or a malformed extreme sum; never normalize quiet samples.
@@ -907,7 +947,7 @@ class TimelineStream {
   const PlanPtr plan_;
   std::unordered_map<std::string, std::uint64_t> lengths_;
   std::unique_ptr<Prepared> active_, next_;
-  std::unique_ptr<Decoder> sweep_, outgoing_, incoming_;
+  std::unique_ptr<Decoder> sweep_, outgoing_, incoming_, ambience_;
   std::size_t sweep_index_ = 0;
   std::uint64_t global_frame_ = 0, opened_at_ = 0;
   Noise noise_left_{0xd8372309}, noise_right_{0x74a2bf19};

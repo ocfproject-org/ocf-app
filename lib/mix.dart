@@ -31,7 +31,7 @@ class MixDraft {
   double gain(int i) => muted[i] ? 0 : gains[i];
 
   Map<String, Object?> encode() => {
-    'schemaVersion': 1,
+    'schemaVersion': noise?.isNatural == true ? 2 : 1,
     'sources': files,
     'levels': gains,
     'muted': muted,
@@ -46,7 +46,8 @@ class MixDraft {
   };
 
   factory MixDraft.decode(Map<String, Object?> data) {
-    if (data['schemaVersion'] != 1) {
+    final version = data['schemaVersion'];
+    if (version != 1 && version != 2) {
       throw const FormatException('This mix format is not supported.');
     }
     final sources = data['sources'];
@@ -96,6 +97,9 @@ class MixDraft {
     d.muted.setAll(0, muted.cast<bool>());
     d.repeats.setAll(0, repeats.cast<bool>());
     d.noise = noise == null ? null : NoiseColor.values.byName(noise as String);
+    if ((version == 2) != (d.noise?.isNatural == true)) {
+      throw const FormatException('Invalid bundled mix background format.');
+    }
     d.offset = (data['speechOffsetSeconds']! as num).toDouble();
     d.gap = (data['speechGapSeconds']! as num).toDouble();
     d.timer = timer;

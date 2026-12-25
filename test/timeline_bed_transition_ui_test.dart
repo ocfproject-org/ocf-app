@@ -169,6 +169,22 @@ void main() {
         await expandSounds();
         expect(tester.state<FormFieldState<int>>(noise).value, 1);
         expect(tester.state<FormFieldState<int>>(cue).value, 1);
+        for (final (label, expected) in [
+          (copy.quickRain, TimelineBackground.rain),
+          (copy.quickOcean, TimelineBackground.ocean),
+        ]) {
+          await select(label, from: noise);
+          final saved = await saveAndRead();
+          expect(saved.background, expected);
+          expect(saved.transitionCue, TimelineTransitionCue.gong);
+          expect(saved.toJson()['schemaVersion'], 10);
+          await tester.pumpWidget(const SizedBox());
+          await mount();
+          await expandSounds();
+          expect(tester.state<FormFieldState<int>>(noise).value, expected.index);
+        }
+        await select(copy.timelineBackgroundOff, from: noise);
+        expect((await saveAndRead()).background, isNull);
         expect(tester.takeException(), isNull);
       },
     );

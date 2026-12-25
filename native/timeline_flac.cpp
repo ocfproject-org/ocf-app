@@ -144,7 +144,7 @@ static int render_timeline_flac(const ocf_timeline_block* blocks, uint32_t count
                              ocf_export_progress progress, void* context,
                              const ocf_timeline_c1_window* window, uint32_t window_count = 1,
                              std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-                             ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none}) {
+                             ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none, {}}) {
   try {
     if (!destination || !*destination || !title || !*title ||
         std::strlen(title) > 4096 || !valid_png_header(png, png_size))
@@ -284,6 +284,27 @@ int ocf_render_timeline_flac_v5(
                              nullptr, destination, title, png, png_size, progress, context,
                              windows, window_count,
                              bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt, *mix);
+}
+
+int ocf_render_timeline_flac_v6(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context, uint64_t bed_transition_frames,
+    uint32_t mix_flags, const char* ambience) {
+  auto mix = ocf::decode_timeline_mix(mix_flags);
+  if (!mix || mix->noise || !ambience || !*ambience ||
+      (windows == nullptr) != (window_count == 0) ||
+      (bed_transition_frames && (bed_transition_frames < ocf::TimelineStream::minimum_requested_blend ||
+      bed_transition_frames > ocf::TimelineStream::maximum_requested_blend))) return MA_INVALID_ARGS;
+  try {
+    mix->ambience = ambience;
+    return render_timeline_flac(blocks, count, sweeps, sweep_count, stop, fade,
+        nullptr, destination, title, png, png_size, progress, context,
+        windows, window_count,
+        bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt, *mix);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
 }
 
 struct ocf_export_cancel {

@@ -138,7 +138,7 @@ void main() {
     final cover = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
     );
-    Future<File> render(String name, int? transition, {int flags = 0, List<NativeTimelineBlock>? content}) async {
+    Future<File> render(String name, int? transition, {int flags = 0, List<NativeTimelineBlock>? content, String? ambience}) async {
       final output = File('${exportRoot.path}/$name.flac');
       final marks = <(int, int)>[];
       expect(
@@ -150,6 +150,7 @@ void main() {
           fade: 0,
           bedTransitionFrames: transition,
           mixFlags: flags,
+          ambiencePath: ambience,
           path: output.path,
           title: 'Same title',
           cover: cover,
@@ -177,6 +178,49 @@ void main() {
     final withMix = await render('noise-and-cue', null, flags: 0x11, content: holds);
     expect(await quiet.readAsBytes(), isNot(await withMix.readAsBytes()));
     expect(ascii.decode((await withMix.readAsBytes()).take(4).toList()), 'fLaC');
+    final rain = '$root/assets/ambience/rain.flac';
+    final ocean = '$root/assets/ambience/ocean-surf.flac';
+    final rainExport = await render('rain', null, content: holds, ambience: rain);
+    final oceanExport = await render('ocean', null, content: holds, ambience: ocean);
+    expect(await rainExport.readAsBytes(), isNot(await quiet.readAsBytes()));
+    expect(await oceanExport.readAsBytes(), isNot(await rainExport.readAsBytes()));
+    for (final ambience in [rain, ocean]) {
+      engine.playTimeline(holds, 0, 0, ambiencePath: ambience);
+      for (var i = 0; i < 100 && engine.timelineElapsed <= 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(engine.timelineElapsed, greaterThan(0));
+      engine.pause();
+      final paused = engine.timelineElapsed;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(engine.timelineElapsed, paused);
+      engine.resume();
+      engine.stop();
+    }
+    for (final (kind, ambience) in [(NoiseColor.rain, rain), (NoiseColor.ocean, ocean)]) {
+      // All three existing audio lanes coexist with the natural fourth lane.
+      engine.playMix(
+        files: [rain, ocean, rain],
+        gains: [.15, .2, .3, .5],
+        noise: kind,
+        ambiencePath: ambience,
+        loopMask: 7,
+        stopAfter: 4,
+        fade: 1,
+        speechOffset: 0,
+        speechLength: 12,
+        speechGap: 0,
+        ambienceCrossfade: 0,
+      );
+      expect(engine.state, PlaybackState.playing);
+      engine.setGain(3, .25);
+      engine.pause();
+      expect(engine.state, PlaybackState.paused);
+      engine.resume();
+      expect(engine.state, PlaybackState.playing);
+      engine.stop();
+      expect(engine.state, PlaybackState.stopped);
+    }
     engine.playTimeline(holds, 0, 0, mixFlags: 0x11);
     for (var i = 0; i < 100 && engine.timelineElapsed <= 0; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));

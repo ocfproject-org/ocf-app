@@ -1,0 +1,1 @@
+Choose offline rain or ocean surf in local playback, custom and saved mixes, and timeline backgrounds, as well as Quick Play. Mixes retain independent levels and mute. Timelines retain continuous sound across blocks, in FLAC export, and when saved or restored.

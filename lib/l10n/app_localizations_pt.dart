@@ -100,7 +100,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get buildTimeline => 'Montar uma linha do tempo para a sessão';
 
   @override
-  String get playLocal => 'Reproduzir áudio local ou ruído';
+  String get playLocal => 'Reproduzir áudio local ou som de fundo';
 
   @override
   String get buildPersonalFunction => 'Criar uma função pessoal';
@@ -242,7 +242,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get localPlaybackIntro =>
-      'Áudio local e ruído estéreo. Não é preciso ter conta nem conexão.';
+      'Áudio local, ruído estéreo, chuva e ondas do mar. Não é preciso ter conta nem conexão.';
 
   @override
   String get importingAudio => 'Importando áudio…';
@@ -5428,7 +5428,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Sem áudio selecionado, este bloco fica em silêncio pelo tempo definido.';
 
   @override
-  String get timelineBackgroundLabel => 'Ruído de fundo contínuo';
+  String get timelineBackgroundLabel => 'Som de fundo contínuo';
 
   @override
   String get timelineBackgroundOff => 'Nenhum';
@@ -5468,14 +5468,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get timelineMixEngineUnsupported =>
-      'Este mecanismo de áudio não oferece suporte a blocos silenciosos, ruído de fundo ou sons de transição.';
+      'Este mecanismo de áudio não oferece suporte a blocos silenciosos, sons de fundo ou sons de transição.';
 
   @override
   String get timelineOptionalSounds => 'Sons opcionais da sequência';
 
   @override
   String get helpTimelineSounds =>
-      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam.';
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam.';
 
   @override
   String get helpTimelineClock =>
@@ -6496,7 +6496,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixUiSpoken => 'Clipe de voz';
 
   @override
-  String get mixUiGenerated => 'Ruído gerado';
+  String get mixUiGenerated => 'Som de fundo';
 
   @override
   String get mixUiSource => 'Fonte de áudio';
@@ -6559,7 +6559,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mixUiInstructions =>
-      'Adicione arquivos acima e escolha uma fonte para cada camada. Gravações completas não são separadas em faixas.';
+      'Adicione arquivos acima e escolha uma fonte para cada camada. A camada de som de fundo pode reproduzir ruído, chuva ou ondas do mar sem substituir as outras camadas. Gravações completas não são separadas em faixas.';
 
   @override
   String get mixUiNextMix =>
@@ -6666,7 +6666,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Monte uma sequência com blocos reutilizáveis, ruído de fundo opcional, sons de transição, transições entre bases e blocos silenciosos com duração fixa. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
+      'Monte uma sequência com blocos reutilizáveis, sons de fundo opcionais (ruído, chuva ou ondas do mar), sons de transição, transições entre bases e blocos silenciosos com duração fixa. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
 
   @override
   String get tourSettingsBody =>

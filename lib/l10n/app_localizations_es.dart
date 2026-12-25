@@ -100,7 +100,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get buildTimeline => 'Crear una línea de tiempo para la sesión';
 
   @override
-  String get playLocal => 'Reproducir audio local o ruido';
+  String get playLocal => 'Reproducir audio local o sonido de fondo';
 
   @override
   String get buildPersonalFunction => 'Crear una función personal';
@@ -242,7 +242,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get localPlaybackIntro =>
-      'Audio local y ruido estéreo. No necesitas una cuenta ni conexión.';
+      'Audio local, ruido estéreo, lluvia y oleaje. No necesitas una cuenta ni conexión.';
 
   @override
   String get importingAudio => 'Importando audio…';
@@ -5460,7 +5460,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sin audio seleccionado, este bloque queda en silencio durante el tiempo indicado.';
 
   @override
-  String get timelineBackgroundLabel => 'Ruido de fondo continuo';
+  String get timelineBackgroundLabel => 'Sonido de fondo continuo';
 
   @override
   String get timelineBackgroundOff => 'Ninguno';
@@ -5500,14 +5500,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timelineMixEngineUnsupported =>
-      'Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.';
+      'Este motor de audio no admite bloques silenciosos, sonidos de fondo ni sonidos de transición.';
 
   @override
   String get timelineOptionalSounds => 'Sonidos opcionales de la secuencia';
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
 
   @override
   String get helpTimelineClock =>
@@ -6531,7 +6531,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mixUiSpoken => 'Clip de voz';
 
   @override
-  String get mixUiGenerated => 'Ruido generado';
+  String get mixUiGenerated => 'Sonido de fondo';
 
   @override
   String get mixUiSource => 'Fuente de audio';
@@ -6595,7 +6595,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mixUiInstructions =>
-      'Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas.';
+      'Añade archivos arriba y elige una fuente para cada capa. La capa de sonido de fondo puede reproducir ruido, lluvia u oleaje sin sustituir las otras capas. Las grabaciones completas no se separan en pistas.';
 
   @override
   String get mixUiNextMix =>
@@ -6702,7 +6702,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Crea una secuencia con bloques reutilizables, ruido de fondo opcional, sonidos de transición, fundidos entre bases y bloques en silencio con duración fija. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
+      'Crea una secuencia con bloques reutilizables, sonidos de fondo opcionales (ruido, lluvia u oleaje), sonidos de transición, fundidos entre bases y bloques en silencio con duración fija. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
 
   @override
   String get tourSettingsBody =>
