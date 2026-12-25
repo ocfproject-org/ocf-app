@@ -1,0 +1,2 @@
+/* Microphone purpose: localized system permission prompt. */
+"NSMicrophoneUsageDescription" = "OCF utilise le microphone uniquement lorsque vous choisissez Enregistrer pour créer un enregistrement vocal personnel local. Il reste sur cet appareil, sauf si vous choisissez de le partager.";

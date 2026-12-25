@@ -8,6 +8,87 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('macOS managed picker keeps scope through the awaited operation', () async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final events = <String>[];
+    Map<String, String>? response;
+    messenger.setMockMethodCallHandler(ManagedLibrary.macAudioImportChannel, (call) async {
+      events.add(call.method);
+      if (call.method == 'pickAudio') return response;
+      expect(call.method, 'releaseAudio');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(ManagedLibrary.macAudioImportChannel, null));
+    final library = ManagedLibrary(Directory.systemTemp);
+    expect(await library.withMacOSPickedAudio<String>((_, __) async => fail('cancelled')), isNull);
+    expect(events, ['pickAudio']);
+    events.clear();
+    response = {'path': '/selected/fixture.wav', 'name': 'fixture.wav'};
+    final result = await library.withMacOSPickedAudio<String>((file, title) async {
+      expect(file.path, '/selected/fixture.wav');
+      expect(title, 'fixture.wav');
+      await Future<void>.delayed(Duration.zero);
+      expect(events, ['pickAudio']);
+      return 'managed';
+    });
+    expect(result, 'managed');
+    expect(events, ['pickAudio', 'releaseAudio']);
+    events.clear();
+    await expectLater(library.withMacOSPickedAudio<String>((_, __) async {
+      throw StateError('fixture copy failed');
+    }), throwsStateError);
+    expect(events, ['pickAudio', 'releaseAudio']);
+    events.clear();
+    response = {'path': 'relative.wav', 'name': 'relative.wav'};
+    await expectLater(library.withMacOSPickedAudio<String>((_, __) async => fail('invalid path')), throwsFormatException);
+    expect(events, ['pickAudio', 'releaseAudio']);
+  });
+  test('iOS provider intake stays private and always removes only its owned file', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-ios-intake-test-');
+    addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
+    final intake = await Directory('${root.path}/apple-intake').create();
+    final source = await File('${root.path}/external.wav').writeAsBytes([1,2,3]);
+    const name = 'ocf-12345678-1234-1234-1234-123456789abc.wav';
+    final staged = File('${intake.path}/$name');
+    await staged.writeAsBytes([1,2,3]);
+    final result = await library.withIOSIntakeAudio<String>(
+      {'path': staged.path, 'name': 'selected.wav'}, (file, title) async {
+        expect(title, 'selected.wav');
+        expect(await file.readAsBytes(), [1,2,3]);
+        expect(await staged.exists(), isTrue);
+        return 'committed';
+      },
+    );
+    expect(result, 'committed');
+    expect(await staged.exists(), isFalse);
+    await staged.writeAsBytes([1,2,3]);
+    await expectLater(library.withIOSIntakeAudio<String>(
+      {'path': staged.path, 'name': 'selected.wav'}, (_, __) async => throw StateError('copy failed'),
+    ), throwsStateError);
+    expect(await staged.exists(), isFalse);
+    final outside = await File('${root.path}/$name').writeAsBytes([4,5,6]);
+    await expectLater(library.withIOSIntakeAudio<String>(
+      {'path': outside.path, 'name': 'selected.wav'}, (_, __) async => fail('outside scope'),
+    ), throwsFormatException);
+    final link = await Link(staged.path).create(source.path);
+    await expectLater(library.withIOSIntakeAudio<String>(
+      {'path': link.path, 'name': 'selected.wav'}, (_, __) async => fail('symbolic link'),
+    ), throwsFormatException);
+    await library.recoverAbandonedIOSIntake();
+    expect(await source.readAsBytes(), [1,2,3]);
+    expect(await outside.readAsBytes(), [4,5,6]);
+    expect(await link.exists(), isTrue);
+    await link.delete();
+    await staged.writeAsBytes([7]);
+    final unrelated = await File('${intake.path}/keep.txt').writeAsString('unrelated');
+    await library.recoverAbandonedIOSIntake();
+    expect(await staged.exists(), isFalse);
+    expect(await unrelated.readAsString(), 'unrelated');
+  });
+
   test('recognizes ordinary and redirected absolute Windows AppData paths', () {
     expect(
       windowsAppDataDirectory(r'C:\Users\Mike\AppData\Local'),

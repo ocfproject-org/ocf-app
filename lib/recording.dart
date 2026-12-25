@@ -56,7 +56,22 @@ class RecordingPage extends StatefulWidget {
   State<RecordingPage> createState() => _RecordingPageState();
 }
 
-class _RecordingPageState extends State<RecordingPage> {
+class _RecordingPageState extends State<RecordingPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isIOS || Platform.isMacOS) {
+      WidgetsBinding.instance.addObserver(this);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // An Apple recording never silently resumes after an interruption.
+    if (_recording && state != AppLifecycleState.resumed) _stop();
+  }
+
   AppLocalizations get _copy => ocfStrings(context);
 
   late final NativeRecorder _recorder = NativeRecorder();
@@ -127,7 +142,7 @@ class _RecordingPageState extends State<RecordingPage> {
     });
     Directory? folder;
     try {
-      if (Platform.isAndroid &&
+      if ((Platform.isAndroid || Platform.isIOS || Platform.isMacOS) &&
           await ManagedLibrary.channel.invokeMethod<bool>(
                 'requestMicrophone',
               ) !=
@@ -136,11 +151,14 @@ class _RecordingPageState extends State<RecordingPage> {
         return;
       }
       if (!mounted) return;
+      if ((Platform.isIOS || Platform.isMacOS) &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
       final root = await Directory(
         '${widget.library.root.path}/recording-drafts',
       ).create(recursive: true);
       folder = await root.createTemp('take-');
-      if (!mounted) {
+      if (!mounted || ((Platform.isIOS || Platform.isMacOS) &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)) {
         await folder.delete();
         return;
       }
@@ -372,6 +390,7 @@ class _RecordingPageState extends State<RecordingPage> {
 
   @override
   void dispose() {
+    if (Platform.isIOS || Platform.isMacOS) WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     if (_audition) widget.engine.stop();
     if (_recording) {

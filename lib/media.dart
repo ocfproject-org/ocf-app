@@ -197,6 +197,7 @@ class ManagedLibrary {
     if (Platform.isAndroid) {
       await library.recoverAbandonedQuickPlayFiles();
     }
+    if (Platform.isIOS) await library.recoverAbandonedIOSIntake();
     await ImportRemovalJournal.recoverAtStartup(library.root);
     await AudioSwapJournal.recoverStartup(library.root);
     return library;
@@ -405,6 +406,12 @@ class ManagedLibrary {
       if (picked == null) return null;
       return withAndroidIntakeAudio(picked, use);
     }
+    if (Platform.isMacOS) return withMacOSPickedAudio(use);
+    if (Platform.isIOS) {
+      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      if (picked == null) return null;
+      return withIOSIntakeAudio(picked, use);
+    }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
         XTypeGroup(label: 'Audio', extensions: formats.toList()),
@@ -412,6 +419,84 @@ class ManagedLibrary {
     );
     if (picked == null) return null;
     return use(File(picked.path), picked.name);
+  }
+
+  // Keep the user-selected security scope alive only for managed import.
+  // Quick Play has a different lease and remains separately gated on macOS.
+  static const macAudioImportChannel = MethodChannel(
+    'org.ocfproject.ocf.preview/macos-audio-import',
+  );
+
+  Future<T?> withMacOSPickedAudio<T>(
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    final picked = await macAudioImportChannel.invokeMapMethod<String, String>(
+      'pickAudio',
+    );
+    if (picked == null) return null;
+    try {
+      final path = picked['path'];
+      final name = picked['name'];
+      if (path == null || !path.startsWith('/') || name == null || name.isEmpty) {
+        throw const FormatException('The selected audio file could not be opened.');
+      }
+      return await use(File(path), name);
+    } finally {
+      await macAudioImportChannel.invokeMethod<void>('releaseAudio');
+    }
+  }
+
+  static final _iosIntakeName = RegExp(
+    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3)$',
+  );
+
+  Directory get _iosIntake => Directory('${root.path}/apple-intake');
+
+  // An iOS Files provider grant is closed by native code before Dart receives
+  // the bounded app-owned copy. Only a regular file directly in that intake
+  // is eligible for use or deletion.
+  Future<T?> withIOSIntakeAudio<T>(
+    Map<String, String> picked,
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    const invalid = FormatException('The selected audio file could not be opened.');
+    final path = picked['path'];
+    final title = picked['name'];
+    if (path == null || !path.startsWith('/') ||
+        path.split('/').any((part) => part == '.' || part == '..') ||
+        title == null || title.isEmpty) throw invalid;
+    final incoming = File(path);
+    final name = incoming.uri.pathSegments.last;
+    if (!_iosIntakeName.hasMatch(name) || _extension(title) != _extension(name) ||
+        await FileSystemEntity.type(_iosIntake.path, followLinks: false) !=
+            FileSystemEntityType.directory) throw invalid;
+    final canonical = await _iosIntake.resolveSymbolicLinks();
+    if (await incoming.parent.resolveSymbolicLinks() != canonical) throw invalid;
+    final staged = File('$canonical/$name');
+    if (await FileSystemEntity.type(staged.path, followLinks: false) !=
+        FileSystemEntityType.file) throw invalid;
+    try {
+      final bytes = await staged.length();
+      if (bytes <= 0 || bytes > maxBytes) throw invalid;
+      return await use(staged, title);
+    } finally {
+      if (await FileSystemEntity.type(staged.path, followLinks: false) ==
+          FileSystemEntityType.file) await staged.delete();
+    }
+  }
+
+  // A killed process cannot run its Dart disposer. Clean only our private
+  // randomly named regular intake files before a new picker is available.
+  Future<void> recoverAbandonedIOSIntake() async {
+    try {
+      if (await FileSystemEntity.type(_iosIntake.path, followLinks: false) !=
+          FileSystemEntityType.directory) return;
+      await for (final entry in _iosIntake.list(followLinks: false)) {
+        if (entry is File && _iosIntakeName.hasMatch(entry.uri.pathSegments.last)) {
+          try { await entry.delete(); } on FileSystemException { /* Retry next launch. */ }
+        }
+      }
+    } on FileSystemException { /* Preserve normal library startup. */ }
   }
 
   // Resolve Android's app-data aliases before checking containment. Only a
@@ -567,7 +652,7 @@ class ManagedLibrary {
   }
 
   Future<LocalAudio?> pickAndImport(MediaRole role) => withPickedAudio(
-    (file, name) => Platform.isAndroid
+    (file, name) => (Platform.isAndroid || Platform.isIOS)
         ? _commit(file, name, role)
         : importFile(file, name, role),
   );
