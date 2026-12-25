@@ -426,6 +426,17 @@ class OfficialFunctionGuidePage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              if (id == null && regularBadge != null)
+                TranslationReportEntry(
+                  scope: TranslationReviewScope.forView(
+                    locale: uiTag,
+                    resolvedLocale: uiTag,
+                    provisional: true,
+                    contextId: 'function-guide-index',
+                    surface: TranslationSurface.guideIndex,
+                  ),
+                  showLabel: false,
+                ),
               if (guide != null) ...[
                 Text(regularGuide?.description ?? localized?.guide.description ?? guide.description),
                 if (uiLanguage != 'en' && regularGuide == null)

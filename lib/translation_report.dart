@@ -21,9 +21,11 @@ Future<void> _copy(String text) => Clipboard.setData(ClipboardData(text: text));
 /// Fixed public surface IDs distinguish different text for the same function.
 enum TranslationSurface {
   guide('function-guide'),
+  guideIndex('function-guide-index'),
   readingScript('reading-script'),
   preparationScript('preparation-script'),
-  help('app-language-help');
+  help('app-language-help'),
+  helpDirectory('listening-help');
 
   const TranslationSurface(this.id);
   final String id;
@@ -57,6 +59,8 @@ class TranslationReviewScope {
         _functionId.hasMatch(contextId),
       TranslationSurface.preparationScript => contextId == 'preparation-learning',
       TranslationSurface.help => contextId == 'app-language',
+      TranslationSurface.guideIndex => contextId == 'function-guide-index',
+      TranslationSurface.helpDirectory => contextId == 'listening-help',
     };
     if (!valid) return null;
     return TranslationReviewScope._(locale, contextId, surface);
