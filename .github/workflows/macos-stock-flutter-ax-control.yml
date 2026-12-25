@@ -1,0 +1,109 @@
+name: macOS stock Flutter accessibility control (diagnostic only)
+on:
+  push:
+    branches: ['qa/macos-stock-flutter-ax-control-20261225']
+permissions:
+  contents: read
+concurrency:
+  group: macos-stock-flutter-ax-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  control:
+    name: Distinguish visible stock Flutter frame from enabled AX controls
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/macos-stock-flutter-ax-control-20261225'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build isolated stock Flutter Release and separate UI test target
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          test "$(xcodebuild -version | tail -1)" = "Build version 17F42"
+          tmp=$(mktemp -d "$RUNNER_TEMP/ocf-stock-flutter-ax.XXXXXX")
+          trap 'rm -rf -- "$tmp"' EXIT
+          cp packaging/apple/macos_stock_flutter_ax_control.swift "$tmp/probe.swift"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$tmp/flutter"
+          test "$(git -C "$tmp/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$tmp/flutter/bin:$PATH"
+          flutter create --no-pub --platforms=macos --org org.ocfproject.qa --project-name ocf_ax_control "$tmp/control"
+          cd "$tmp/control"
+          cat > lib/main.dart <<'DART'
+          import 'package:flutter/material.dart';
+          void main() => runApp(const MaterialApp(home: Control()));
+          class Control extends StatefulWidget {
+            const Control({super.key});
+            @override
+            State<Control> createState() => _ControlState();
+          }
+          class _ControlState extends State<Control> {
+            bool clicked = false;
+            @override
+            Widget build(BuildContext context) => Scaffold(
+              backgroundColor: const Color(0xff1365ba),
+              body: Center(child: ElevatedButton(
+                onPressed: () => setState(() => clicked = true),
+                child: Text(clicked ? 'OCF Stock AX Clicked' : 'OCF Stock AX Button'),
+              )),
+            );
+          }
+          DART
+          flutter pub get
+          flutter build macos --release --config-only --no-pub
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/standard-derived" \
+            "CONFIGURATION_BUILD_DIR=$tmp/standard-products" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+          cp "$tmp/probe.swift" macos/RunnerTests/RunnerTests.swift
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('macos/Runner.xcodeproj/project.pbxproj')
+          s = p.read_text()
+          assert s.count('com.apple.product-type.bundle.unit-test') == 1
+          s = s.replace('com.apple.product-type.bundle.unit-test', 'com.apple.product-type.bundle.ui-testing')
+          s, n = re.subn(r'^([ \t]*)TEST_HOST = .*?;$', r'\1TEST_TARGET_NAME = Runner;', s, flags=re.M)
+          assert n == 3
+          s, n = re.subn(r'^[ \t]*BUNDLE_LOADER = .*?;\n', '', s, flags=re.M)
+          assert n == 3
+          p.write_text(s)
+          PY
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/derived" \
+            "CONFIGURATION_BUILD_DIR=$tmp/products" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build-for-testing
+          app="$tmp/products/ocf_ax_control.app"
+          standard="$tmp/standard-products/ocf_ax_control.app"
+          test -d "$app" && test -d "$standard"
+          mv "$app" "$tmp/test-build-only.app"
+          ditto "$standard" "$app"
+          diff -qr "$standard" "$app"
+          codesign --verify --deep --strict "$app"
+          codesign --display --verbose=4 "$app" 2>"$tmp/signature.txt"
+          grep -Fx 'Signature=adhoc' "$tmp/signature.txt"
+          codesign --display --entitlements - --xml "$app" | plutil -convert xml1 -o "$tmp/entitlements.plist" -
+          /usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' "$tmp/entitlements.plist" | grep -Fx true
+          shopt -s nullglob
+          plans=("$tmp/derived"/Build/Products/*.xctestrun)
+          test "${#plans[@]}" -eq 1
+          result=0
+          xcodebuild test-without-building -xctestrun "${plans[0]}" \
+            -destination "platform=macOS,arch=$(uname -m)" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 150 || result=$?
+          codesign --verify --deep --strict "$app"
+          diff -qr "$standard" "$app"
+          exit "$result"
