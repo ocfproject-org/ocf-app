@@ -100,6 +100,11 @@ for a second function, only its unique parts need to be spoken again. Keep
 assembly and voice content local, and do not substitute a proprietary
 transcript or guessed wording for the OCF source.
 
+A separate [Focus journey starter roadmap](CUSTOM_FUNCTION_TEMPLATES.md#unguided-focus-journey-starter)
+will build editable progressions from adjustable guided preparation and timed
+unguided holds, without requiring manual assembly of every block. It uses the
+existing timeline and supported bed/transition registry, not assumed profiles.
+
 ## Local timeline checkpoint
 
 Create → Build a session timeline edits independent, named block recipes. Pick
