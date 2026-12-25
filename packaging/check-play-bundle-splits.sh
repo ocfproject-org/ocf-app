@@ -25,8 +25,9 @@ else
   command=("$java" -cp "$BUNDLETOOL_CLASSPATH" com.android.tools.build.bundletool.BundleToolMain)
 fi
 printf '%s  %s\n' "$sha256" "$bundle" | sha256sum -c
-printf 'bundletool: '
-"${command[@]}" version
+bundletool_version=$("${command[@]}" version)
+printf 'bundletool: %s\n' "$bundletool_version"
+[[ $bundletool_version == 1.18.3 ]] || { echo 'Expected bundletool 1.18.3.' >&2; exit 1; }
 umask 077
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -37,17 +38,45 @@ test_password=disposable
   -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=OCF Disposable Split Test'
 cert=$("$keytool" -exportcert -keystore "$scratch/test.p12" \
   -storepass "$test_password" -alias ocf-disposable | sha256sum | cut -d' ' -f1)
-for abi in arm64-v8a x86_64; do
-  spec="$scratch/$abi.json"
-  printf '{"supportedAbis":["%s"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":36}\n' "$abi" >"$spec"
-  "${command[@]}" build-apks "--bundle=$bundle" "--output=$scratch/$abi.apks" \
+
+build_for() {
+  local abi=$1 sdk=$2 case_id="api$2-$1"
+  local spec="$scratch/$case_id.json"
+  printf '{"supportedAbis":["%s"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":%s}\n' "$abi" "$sdk" >"$spec"
+  "${command[@]}" build-apks "--bundle=$bundle" "--output=$scratch/$case_id.apks" \
     "--device-spec=$spec" "--ks=$scratch/test.p12" --ks-key-alias=ocf-disposable \
     "--ks-pass=pass:$test_password" "--key-pass=pass:$test_password" "--aapt2=$tools/aapt2"
-  "${command[@]}" extract-apks "--apks=$scratch/$abi.apks" \
-    "--output-dir=$scratch/$abi" "--device-spec=$spec"
-  mapfile -d '' -t apks < <(find "$scratch/$abi" -type f -name '*.apk' -print0 | sort -z)
-  python3 "$scripts/check-android-delivery.py" --build-tools "$tools" \
-    --package org.ocfproject.ocf --version-code "$version_code" --cert-sha256 "$cert" \
-    --abi "$abi" "${apks[@]}"
+}
+
+for sdk in 24 36; do
+  for abi in arm64-v8a x86_64; do
+    case_id="api$sdk-$abi"
+    printf 'Checking %s\n' "$case_id"
+    build_for "$abi" "$sdk"
+    "${command[@]}" extract-apks "--apks=$scratch/$case_id.apks" \
+      "--output-dir=$scratch/$case_id" "--device-spec=$scratch/$case_id.json"
+    mapfile -d '' -t apks < <(find "$scratch/$case_id" -type f -name '*.apk' -print0 | sort -z)
+    python3 "$scripts/check-android-delivery.py" --build-tools "$tools" \
+      --package org.ocfproject.ocf --version-code "$version_code" --cert-sha256 "$cert" \
+      --abi "$abi" "${apks[@]}"
+  done
 done
-printf 'Both synthetic API 36 split sets passed. No device, Play delivery or release key tested.\n'
+
+expect_incompatible() {
+  local abi=$1 sdk=$2 expected=$3
+  local error="$scratch/api$sdk-$abi.log"
+  if build_for "$abi" "$sdk" >"$error" 2>&1; then
+    printf 'Unexpectedly accepted API %s with ABI %s.\n' "$sdk" "$abi" >&2
+    return 1
+  fi
+  if ! grep -Fq -- "IncompatibleDeviceException: $expected" "$error"; then
+    cat "$error" >&2
+    printf 'Unexpected error for API %s with ABI %s.\n' "$sdk" "$abi" >&2
+    return 1
+  fi
+  printf 'Expected rejection: API %s with ABI %s.\n' "$sdk" "$abi"
+}
+
+expect_incompatible arm64-v8a 23 'SDK version (23) of the device is not supported.'
+expect_incompatible armeabi-v7a 24 "The app doesn't support ABI architectures of the device."
+printf 'Synthetic API 24 and 36 split sets passed; API 23 and ARMv7 correctly rejected. No install, Play delivery, or release key tested.\n'
