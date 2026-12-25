@@ -43,13 +43,31 @@ void main() {
   });
   tearDown(() => scratch.delete(recursive: true));
 
-  Future<String> importCopy(String title, {bool useImporter = false}) async {
+  Future<String> importCopy(
+    String title, {
+    bool useImporter = false,
+    bool asTimeline = false,
+  }) async {
     final document = PackRecipe(
       title,
-      MixDraft()..files[2] = voice.key,
+      asTimeline
+          ? (MixDraft()..noise = null)
+          : (MixDraft()..files[2] = voice.key),
       [voice],
       {voice.key},
       {},
+      asTimeline
+          ? SessionTimeline(
+              title: title,
+              blocks: [
+                SessionSegment(
+                  title: 'Synthetic voice',
+                  voices: [SegmentVoice(voice.key, 0, .8)],
+                  fixedFrames: timelineRate,
+                ),
+              ],
+            )
+          : null,
     );
     final manifest = await File('${scratch.path}/$title.json')
         .writeAsString(jsonEncode(document.encode()));
@@ -73,6 +91,36 @@ void main() {
     }
     return id;
   }
+
+  test(
+    'removing an imported timeline clears only its favorite and pin references',
+    () async {
+      final id = await importCopy('Imported timeline', asTimeline: true);
+      await shelf.favorite(id, true);
+      await shelf.pin(id);
+      final other = await shelf.saveTimeline(
+        SessionTimeline(
+          title: 'Other',
+          blocks: [
+            SessionSegment(
+              title: 'Silent',
+              voices: const [],
+              fixedFrames: timelineRate,
+            ),
+          ],
+        ),
+      );
+      await shelf.favorite(other.id, true);
+      await shelf.pin(other.id);
+      final original = File('${scratch.path}/Imported timeline.zip');
+      final bytes = await original.readAsBytes();
+      await remover.remove(id, openMix: {});
+      expect(await shelf.favoriteIds(), {other.id});
+      expect(await shelf.pinnedIds(), {other.id});
+      expect(await original.readAsBytes(), bytes);
+      expect((await shelf.list()).single.id, other.id);
+    },
+  );
 
   test(
     'whole copy, not original or another pin, with actual app importer',

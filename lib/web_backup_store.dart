@@ -97,6 +97,7 @@ class WebBackupStore {
       );
     }
     nativeMorningAffirmations(value);
+    nativeTimelineFavorites(value);
     nativePersonalLearnedIds(value);
     return (bytes: bytes, state: value);
   }
@@ -518,27 +519,82 @@ class WebBackupStore {
 
   Future<List<String>> morningPins() async => nativeMorningPins(await load());
 
-  Future<void> replaceMorningPin(String oldId, String newId) async {
-    nativeMorningPins({
-      'nativeMorningPins': [newId],
+  Future<List<String>> timelineFavorites() async =>
+      nativeTimelineFavorites(await load());
+
+  Future<void> setTimelineFavorite(String id, bool favorite) async {
+    nativeTimelineFavorites({
+      'nativeTimelineFavorites': [id],
     });
     await _apply(null, (current) {
-      final original = nativeMorningPins(current);
-      if (!original.contains(oldId)) {
-        return (
-          state: current,
-          counts: (added: 0, duplicates: 0, conflicts: 0),
-        );
+      final ids = nativeTimelineFavorites(current).toSet();
+      if (favorite) {
+        ids.add(id);
+      } else {
+        ids.remove(id);
       }
-      final ids = {
-        for (final id in original)
-          if (id != newId) id == oldId ? newId : id,
-      };
-      return (
-        state: {...current, 'nativeMorningPins': ids.toList()},
-        counts: (added: 0, duplicates: 0, conflicts: 0),
-      );
+      final next = {...current}..remove('nativeTimelineFavorites');
+      if (ids.isNotEmpty) next['nativeTimelineFavorites'] = ids.toList();
+      WebBackup.fromNativeLibrary(next);
+      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
     });
+  }
+
+  /// Replacement first commits the new content-addressed recipe, then moves
+  /// both kinds of shortcut in one serialized transaction before retiring old.
+  Future<void> replaceSavedSessionReferences(String oldId, String newId) async {
+    nativeMorningPins({
+      'nativeMorningPins': [oldId, newId].toSet().toList(),
+    });
+    if (oldId == newId) return;
+    await _apply(null, (current) {
+      final next = {...current};
+      for (final (key, original) in [
+        ('nativeMorningPins', nativeMorningPins(current)),
+        ('nativeTimelineFavorites', nativeTimelineFavorites(current)),
+      ]) {
+        if (!original.contains(oldId)) continue;
+        final ids = {
+          for (final id in original)
+            if (id != newId) id == oldId ? newId : id,
+        };
+        next[key] = ids.toList();
+      }
+      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+    });
+  }
+
+  /// The same settings write removes both references when a saved recipe is
+  /// deliberately deleted. Imported-copy journal recovery has an exclusive lease.
+  Future<void> removeSavedSessionReferences(
+    String id, {
+    bool exclusive = false,
+  }) async {
+    nativeMorningPins({
+      'nativeMorningPins': [id],
+    });
+    ({JsonObject state, ImportCounts counts}) update(JsonObject current) {
+      final next = {...current};
+      for (final (key, original) in [
+        ('nativeMorningPins', nativeMorningPins(current)),
+        ('nativeTimelineFavorites', nativeTimelineFavorites(current)),
+      ]) {
+        if (!original.contains(id)) continue;
+        final ids = original.where((value) => value != id).toList();
+        next.remove(key);
+        if (ids.isNotEmpty) next[key] = ids;
+      }
+      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+    }
+
+    if (exclusive) {
+      await PortableStoreAccess.writeWithExclusiveLease(
+        root,
+        () => _write(null, update),
+      );
+    } else {
+      await _apply(null, update);
+    }
   }
 
   /// Only reorder the exact pin list that was shown to the user. Pinning,
@@ -576,9 +632,6 @@ class WebBackupStore {
 
   Future<void> setMorningPin(String id, bool pinned) =>
       _setMorningPin(id, pinned, exclusive: false);
-
-  Future<void> removeMorningPinWithExclusiveLease(String id) =>
-      _setMorningPin(id, false, exclusive: true);
 
   Future<void> _setMorningPin(
     String id,
@@ -774,6 +827,21 @@ _mergeImport(JsonObject current, WebBackup backup, {required bool replace}) {
     }
   }
   if (pins.isNotEmpty) state = {...state, 'nativeMorningPins': pins.toList()};
+  final timelineFavorites = nativeTimelineFavorites(state).toSet();
+  for (final id in nativeTimelineFavorites(incoming)) {
+    if (timelineFavorites.contains(id)) {
+      duplicates++;
+    } else if (timelineFavorites.length >= maxNativeTimelineFavorites) {
+      conflicts++;
+    } else {
+      timelineFavorites.add(id);
+      added++;
+    }
+  }
+  if (timelineFavorites.isNotEmpty) {
+    state = {...state, 'nativeTimelineFavorites': timelineFavorites.toList()};
+  }
+
   final practices = _mergePracticeEvents(state, incoming);
   state = practices.state;
   added += practices.counts.added;

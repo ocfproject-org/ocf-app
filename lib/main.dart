@@ -46,6 +46,7 @@ import 'saved_bed_replacement.dart';
 import 'saved_bed_replacement_page.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
+import 'play_favorites_page.dart';
 import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
@@ -1859,6 +1860,8 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'create/saved-sessions'),
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
+          favoriteIds: shelf.favoriteIds,
+          setFavorite: shelf.favorite,
           play: (id) => _playMorningSession(shelf, id),
           canEdit: shelf.canDeleteLocalSession,
           canDelete: shelf.canDeleteLocalSession,
@@ -2258,7 +2261,65 @@ class _ListeningPageState extends State<ListeningPage>
   late final _officialSaveDownload = OfficialSaveDownload(
     onCompleted: _showDownloadCompleted,
   );
-  void _official({String? from}) {
+  Future<void> _openPlayFavorites() async {
+    final library = _library;
+    if (library == null || !mounted) return;
+    final shelf = MorningSessionStore(library);
+    final settings = WebBackupStore(library.root);
+    final copy = ocfStrings(context);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'play/favorites'),
+        builder: (_) => PlayFavoritesPage(
+          load: () => loadPlayFavorites(shelf),
+          openOfficial: (subject) =>
+              _official(from: copy.browseFavorites, favoriteSubject: subject),
+          openTimeline: (id) => _reviewFavoriteTimeline(shelf, id),
+          removeOfficial: (subject) =>
+              settings.setBrowseFlag(subject, 'favorite', false),
+          removeTimeline: (id) => shelf.favorite(id, false),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reviewFavoriteTimeline(
+    MorningSessionStore shelf,
+    String id,
+  ) async {
+    final canEdit = await shelf.canDeleteLocalSession(id);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FavoriteTimelineReviewPage(
+          load: () => shelf.load(id),
+          play: () async {
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(ocfStrings(context).detailPlaybackActive);
+            }
+            final saved = await shelf.load(id);
+            final timeline = saved.recipe?.timeline;
+            if (timeline == null || !saved.playable) {
+              throw FormatException(
+                saved.unavailableReason ?? 'This saved session is missing.',
+              );
+            }
+            if (!mounted) return;
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(ocfStrings(context).detailPlaybackActive);
+            }
+            await _startCustomTimeline((
+              timeline: timeline,
+              artwork: saved.artwork,
+            ));
+          },
+          edit: canEdit ? () => _editReferencedSession(shelf, id) : null,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _official({String? from, String? favoriteSubject}) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null) return;
@@ -2276,16 +2337,17 @@ class _ListeningPageState extends State<ListeningPage>
         onCustomize: (template) =>
             unawaited(_personalFunction(template: template)),
         parentLabel: from ?? _tabLabels(context)[_tab],
+        favoriteSubject: favoriteSubject,
         playbackActive: _activePlayback,
         transportFooter: _miniPlayer(),
       ),
     );
     _officialRoute = route;
-    unawaited(
-      Navigator.of(context).push(route).whenComplete(() {
-        if (identical(_officialRoute, route)) _officialRoute = null;
-      }),
-    );
+    try {
+      await Navigator.of(context).push(route);
+    } finally {
+      if (identical(_officialRoute, route)) _officialRoute = null;
+    }
   }
 
   Future<void> _sessions() async {
@@ -2788,6 +2850,11 @@ class _ListeningPageState extends State<ListeningPage>
             onPressed: browsable ? _official : null,
             icon: const Icon(Icons.library_music_outlined),
             label: Text(l10n.browseOfficial),
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable ? _openPlayFavorites : null,
+            icon: const Icon(Icons.favorite_border),
+            label: Text(l10n.browseFavorites),
           ),
           OutlinedButton.icon(
             onPressed: ready && !active && !_preparing && !_importing
