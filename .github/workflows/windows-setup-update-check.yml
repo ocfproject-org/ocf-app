@@ -6,6 +6,7 @@ on:
       - '.github/workflows/windows-setup-update-check.yml'
       - 'lib/windows_setup_update*.dart'
       - 'test/windows_setup_update_test.dart'
+      - 'test/windows_setup_transport_test.dart'
       - 'windows/runner/**'
       - 'packaging/test/windows-setup-cleanup/**'
 
@@ -38,7 +39,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "ocf-setup-update-profile"
           New-Item -ItemType Directory -Path $env:LOCALAPPDATA -Force | Out-Null
-          flutter test --no-pub --dart-define=OCF_APP_VERSION=0.1.0-alpha.245 test/windows_setup_update_test.dart
+          flutter test --no-pub --dart-define=OCF_APP_VERSION=0.1.0-alpha.245 test/windows_setup_update_test.dart test/windows_setup_transport_test.dart
           if ($LASTEXITCODE -ne 0) { throw 'Windows update tests failed.' }
           flutter build windows --release --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Windows compile failed.' }
