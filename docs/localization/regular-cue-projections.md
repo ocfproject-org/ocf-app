@@ -34,7 +34,7 @@ trap 'rm -rf -- "$d"' EXIT
 bash packaging/stage-regular-locale-payload.sh "$(git rev-parse HEAD)" \
   github-linux-deb 0.1.0-alpha.900021 900021 "$d/payload"
 OCF_REGULAR_LOCALE_FIXTURES="$d/payload" \
-  flutter test test/regular_locale_admission_test.dart
+  flutter test test/regular_locale_admission_test.dart test/morning_locale_presentation_test.dart
 ```
 
 Ordinary widget tests verify the actual Function reader displays its complete

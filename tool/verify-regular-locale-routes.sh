@@ -30,4 +30,4 @@ export FLUTTER_SUPPRESS_ANALYTICS=true
 cmake -S native -B "$scratch/native" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "$scratch/native" --target ocf_engine --parallel 2
 export LD_LIBRARY_PATH="$scratch/native"
-"${OCF_FLUTTER:-flutter}" test --no-pub --concurrency=1 --reporter expanded test/regular_locale_routes_test.dart
+"${OCF_FLUTTER:-flutter}" test --no-pub --concurrency=1 --reporter expanded test/regular_locale_routes_test.dart test/morning_locale_presentation_test.dart

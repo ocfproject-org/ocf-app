@@ -1,0 +1,1 @@
+Restore translation feedback actions for the Function Guide index and Listening Help directory in admitted Spanish and Brazilian Portuguese. The Help action stays hidden when its translation cannot be loaded. Reports remain explicit, local drafts.

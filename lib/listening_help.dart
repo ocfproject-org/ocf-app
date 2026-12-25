@@ -823,6 +823,16 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                   onChanged: (value) => setState(() => query = value),
                 ),
                 if (!searching) ...[
+                  if (widget.regularLocaleAvailable && help.locale != null)
+                    TranslationReportEntry(
+                      scope: TranslationReviewScope.forView(
+                        locale: Localizations.localeOf(context).toLanguageTag(),
+                        resolvedLocale: help.locale,
+                        provisional: true,
+                        contextId: 'listening-help',
+                        surface: TranslationSurface.helpDirectory,
+                      ),
+                    ),
                   for (final article in appGuides)
                     ListTile(
                       title: Text(article.title),
