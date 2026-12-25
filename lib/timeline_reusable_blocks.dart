@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+
 import 'timeline.dart';
 import 'media.dart';
 
-/// Separate editable arrangement. A future editor must explicitly persist this
-/// envelope; [compile] never silently drops unsupported join settings.
+/// Separate editable arrangement. The linked editor explicitly persists this
+/// envelope; compile never silently drops unsupported join settings.
 const reusableTimelineFormat = 'org.ocf.timeline-placements';
 const reusableTimelineSchemaVersion = 1;
 
@@ -295,7 +297,8 @@ class ReusableTimeline {
   }) : definitions = List.unmodifiable(definitions),
        placements = List.unmodifiable(placements),
        joins = List.unmodifiable(joins) {
-    if (settings.blocks.isNotEmpty ||
+    if (settings.arrangement != null ||
+        settings.blocks.isNotEmpty ||
         definitions.length > timelineMaxBlocks ||
         placements.length > timelineMaxBlocks ||
         joins.length > timelineMaxBlocks - 1 ||
@@ -382,8 +385,15 @@ class ReusableTimeline {
         row['schemaVersion'] != reusableTimelineSchemaVersion) {
       throw const FormatException('Unsupported reusable timeline format.');
     }
+    final settings = _object(row['settings']);
+    if (settings['schemaVersion'] == 14 ||
+        settings.containsKey('arrangement')) {
+      throw const FormatException(
+        'Nested linked timeline envelopes are invalid.',
+      );
+    }
     return ReusableTimeline(
-      settings: SessionTimeline.fromJson(_object(row['settings'])),
+      settings: SessionTimeline.fromJson(settings),
       definitions: _rows(
         row['definitions'],
         timelineMaxBlocks,
@@ -495,55 +505,143 @@ class ReusableTimeline {
     ],
   );
 
-  /// Compile exactly to the existing native-timeline schema. Per-edge cues
-  /// and bed-transition settings are retained by this model, but the current
-  /// engine can only play a global choice. Heterogeneous edges fail closed
-  /// until an edge-aware native path is supplied; do not flatten.
-  SessionTimeline compile(Map<String, LocalAudio> library) {
+  Set<String> get definitionSources => {
+    for (final definition in definitions) ...definition._content.sources,
+  };
+
+  ReusableTimeline withSettings(SessionTimeline edited) => ReusableTimeline(
+    settings: edited,
+    definitions: definitions,
+    placements: placements,
+    joins: joins,
+  );
+
+  ReusableTimeline addDefinition(ReusableBlockDefinition definition) =>
+      _copy(definitions: [...definitions, definition]);
+
+  ReusableTimeline addPlacement(TimelinePlacement placement) =>
+      _copy(placements: [...placements, placement]);
+
+  ReusableTimeline removeUnusedDefinition(String id) {
+    if (placements.any((p) => p.definitionId == id)) {
+      throw const FormatException(
+        'Remove linked occurrences before deleting this definition.',
+      );
+    }
+    return _copy(definitions: definitions.where((d) => d.id != id).toList());
+  }
+
+  ({ReusableTimeline timeline, List<TimelinePlacementJoin> removedJoins})
+  removePlacement(String id) {
+    if (!placements.any((p) => p.id == id)) {
+      throw const FormatException('Missing reusable block occurrence.');
+    }
+    final ordered = placements.where((p) => p.id != id).toList();
+    final adjacent = _adjacent(ordered);
+    return (
+      timeline: _copy(
+        placements: ordered,
+        joins: [
+          for (final j in joins)
+            if (adjacent.contains(j.key)) j,
+        ],
+      ),
+      removedJoins: List.unmodifiable(
+        joins.where((j) => !adjacent.contains(j.key)),
+      ),
+    );
+  }
+
+  ReusableTimeline withoutJoin(String fromId, String toId) =>
+      _copy(joins: joins.where((j) => j.key != (fromId, toId)).toList());
+
+  /// Resolve stable adjacent IDs into a complete ordered array for ABI v8.
+  /// A missing edge explicitly inherits the current global preference.
+  List<({int? bedTransitionFrames, TimelineTransitionCue? cue})>
+  get resolvedJoins {
     final edgeMap = {for (final join in joins) join.key: join};
-    final definitionsById = {
+    return List.unmodifiable([
+      for (var i = 0; i + 1 < placements.length; i++)
+        (() {
+          final edge = edgeMap[(placements[i].id, placements[i + 1].id)];
+          return (
+            cue: edge == null
+                ? settings.transitionCue
+                : edge.resolveCue(settings.transitionCue),
+            bedTransitionFrames: edge == null
+                ? settings.bedTransitionFrames
+                : edge.resolveFade(settings.bedTransitionFrames),
+          );
+        })(),
+    ]);
+  }
+
+  List<SessionSegment> materializeBlocks() {
+    final edges = {for (final join in joins) join.key: join};
+    final byId = {
       for (final definition in definitions) definition.id: definition,
     };
-    final blocks = <SessionSegment>[];
-    final cues = <TimelineTransitionCue?>{}, fades = <int?>{};
-    for (var i = 0; i < placements.length; i++) {
-      final placement = placements[i];
-      final edge = i + 1 < placements.length
-          ? edgeMap[(placement.id, placements[i + 1].id)]
-          : null;
-      if (i + 1 < placements.length) {
-        cues.add(
-          edge == null
-              ? settings.transitionCue
-              : edge.resolveCue(settings.transitionCue),
-        );
-        fades.add(
-          edge == null
-              ? settings.bedTransitionFrames
-              : edge.resolveFade(settings.bedTransitionFrames),
+    return [
+      for (var i = 0; i < placements.length; i++)
+        byId[placements[i].definitionId]!.materialize(
+          placements[i],
+          sweep:
+              i + 1 < placements.length &&
+              (edges[(placements[i].id, placements[i + 1].id)]?.sweep ?? false),
+        ),
+    ];
+  }
+
+  /// Shared content-changing operations (e.g. replacement, bulk levels)
+  /// cannot quietly split equal-linked uses. Require explicit clone first.
+  ReusableTimeline replaceMaterializedContent(List<SessionSegment> blocks) {
+    if (blocks.length != placements.length) {
+      throw const FormatException('Linked occurrence count changed.');
+    }
+    final edits = <String, ReusableBlockDefinition>{};
+    for (var i = 0; i < blocks.length; i++) {
+      final id = placements[i].definitionId;
+      final definition = ReusableBlockDefinition.fromSegment(id, blocks[i]);
+      final prior = edits[id];
+      if (prior != null &&
+          jsonEncode(prior.toJson()) != jsonEncode(definition.toJson())) {
+        throw const FormatException(
+          'Linked occurrences require one shared content edit or an explicit independent copy.',
         );
       }
-      blocks.add(
-        definitionsById[placement.definitionId]!.materialize(
-          placement,
-          sweep: edge?.sweep ?? false,
-        ),
-      );
+      edits[id] = definition;
     }
-    if (cues.length > 1 || fades.length > 1) {
-      throw const FormatException(
-        'Different per-join sounds or fades require an edge-aware playback engine.',
-      );
-    }
-    final timeline = _copyTimeline(
-      settings,
-      blocks,
-      cue: cues.isEmpty ? settings.transitionCue : cues.single,
-      fade: fades.isEmpty ? settings.bedTransitionFrames : fades.single,
-    );
+    return _copy(definitions: [for (final d in definitions) edits[d.id] ?? d]);
+  }
+
+  /// Keep the editable arrangement in the v14 timeline. Bounds, exact media,
+  /// voice lengths, wake/sleep and sweep rules remain the current authorities.
+  SessionTimeline compile(Map<String, LocalAudio> library) {
+    final timeline = SessionTimeline.fromArrangement(this);
     final durations = timeline.resolveDurations(library);
     timeline.resolveSweeps(durations);
     timeline.resolveWakingWindows(durations);
     return timeline;
+  }
+
+  /// For regression or an explicit one-way conversion of uniform joins only.
+  /// This is never invoked implicitly by saving, sharing or playback.
+  SessionTimeline legacySnapshot(Map<String, LocalAudio> library) {
+    final cues = resolvedJoins.map((j) => j.cue).toSet();
+    final fades = resolvedJoins.map((j) => j.bedTransitionFrames).toSet();
+    if (cues.length > 1 || fades.length > 1) {
+      throw const FormatException(
+        'Different joins cannot be represented by the legacy snapshot format.',
+      );
+    }
+    final snapshot = _copyTimeline(
+      settings,
+      materializeBlocks(),
+      cue: cues.isEmpty ? settings.transitionCue : cues.single,
+      fade: fades.isEmpty ? settings.bedTransitionFrames : fades.single,
+    );
+    snapshot.resolveDurations(library);
+    snapshot.resolveSweeps(snapshot.resolveDurations(library));
+    return snapshot;
   }
 }

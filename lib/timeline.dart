@@ -8,6 +8,7 @@ import 'media.dart';
 import 'session_artwork.dart';
 import 'template_origin.dart';
 import 'portable_store_access.dart';
+import 'timeline_reusable_blocks.dart';
 
 const timelineRate = 48000;
 const timelineMaxFrames = 86400 * timelineRate;
@@ -372,7 +373,8 @@ class SessionTimeline {
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
-       limitFrames = _frames(limitFrames) {
+       limitFrames = _frames(limitFrames),
+       arrangement = null {
     if (bedTransitionFrames != null) _bedTransition(bedTransitionFrames);
     if (endFadeFrames != null) _endFade(endFadeFrames);
     final personalId = personalFunctionId;
@@ -402,6 +404,25 @@ class SessionTimeline {
     }
   }
 
+  /// An explicitly converted editable arrangement, persisted separately
+  /// from legacy snapshot timelines. Playback always gets exact materialized
+  /// blocks from its definitions and stable placement IDs.
+  SessionTimeline.fromArrangement(ReusableTimeline graph)
+      : arrangement = graph,
+        title = graph.settings.title,
+        blocks = List.unmodifiable(graph.materializeBlocks()),
+        limitFrames = graph.settings.limitFrames,
+        ending = graph.settings.ending,
+        wakingMarkers = graph.settings.wakingMarkers,
+        wakingTailFrames = graph.settings.wakingTailFrames,
+        templateOrigin = graph.settings.templateOrigin,
+        personalFunctionId = graph.settings.personalFunctionId,
+        bedTransitionFrames = graph.settings.bedTransitionFrames,
+        endFadeFrames = graph.settings.endFadeFrames,
+        background = graph.settings.background,
+        transitionCue = graph.settings.transitionCue;
+
+  final ReusableTimeline? arrangement;
   final String title;
   final List<SessionSegment> blocks;
   final int limitFrames;
@@ -435,7 +456,10 @@ class SessionTimeline {
   bool get _usesV10 => (background?.isNatural ?? false) && !_usesV13;
   bool get _usesV9 =>
       background != null || transitionCue != null || hasSourceFreeBlocks;
-  Set<String> get sources => {for (final block in blocks) ...block.sources};
+  Set<String> get sources => {
+    for (final block in blocks) ...block.sources,
+    ...?arrangement?.definitionSources,
+  };
 
   List<int> resolveDurations(Map<String, LocalAudio> library) {
     final durations = [
@@ -456,19 +480,20 @@ class SessionTimeline {
             'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.',
           );
         }
-        if (transitionCue != null) {
-          // The native planner checks the actual onset as well. A bed join
-          // may start the cue earlier than the nominal block boundary.
-          final span = transitionCue == TimelineTransitionCue.gong
+        // The native planner checks the actual onset as well. A bed join
+        // may start the cue earlier than the nominal block boundary.
+        final joins = arrangement?.resolvedJoins;
+        var boundary = 0;
+        for (var i=0; i+1<durations.length; i++) {
+          boundary += durations[i];
+          final cue = joins == null ? transitionCue : joins[i].cue;
+          if (cue == null) continue;
+          final span = cue == TimelineTransitionCue.gong
               ? timelineRate * 7 ~/ 10 : timelineRate * 38 ~/ 100;
-          var boundary = 0;
-          for (final duration in durations.take(durations.length - 1)) {
-            boundary += duration;
-            if (boundary + span > start) {
-              throw const FormatException(
-                'End fade overlaps a transition sound. Shorten the fade or add a later block.',
-              );
-            }
+          if (boundary + span > start) {
+            throw const FormatException(
+              'End fade overlaps a transition sound. Shorten the fade or add a later block.',
+            );
           }
         }
       }
@@ -626,6 +651,17 @@ class SessionTimeline {
 
   factory SessionTimeline.fromJson(Map<String, Object?> data) {
     final version = data['schemaVersion'];
+    if (version == 14) {
+      if (data.length != 2 || !data.containsKey('arrangement')) {
+        throw const FormatException('Invalid linked timeline envelope.');
+      }
+      return SessionTimeline.fromArrangement(
+        ReusableTimeline.fromJson(_object(data['arrangement'])),
+      );
+    }
+    if (data.containsKey('arrangement')) {
+      throw const FormatException('Linked timelines require timeline format 14.');
+    }
     if (version != 1 &&
         version != 2 &&
         version != 3 &&
@@ -772,7 +808,10 @@ class SessionTimeline {
     return timeline;
   }
 
-  Map<String, Object?> toJson() => {
+  Map<String, Object?> toJson() => arrangement != null ? {
+    'schemaVersion': 14,
+    'arrangement': arrangement!.toJson(),
+  } : {
     'schemaVersion': _usesV13
         ? 13
         : _usesV12

@@ -13,6 +13,7 @@ typedef NativeTimelinePlan = ({
   int stop,
   int fade,
   int? endFadeFrames,
+  List<NativeTimelineJoin> joins,
   int? bedTransitionFrames,
   int mixFlags,
   String? ambiencePath,
@@ -60,6 +61,7 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
   // A longer cap must still play as a natural ending. Zero means no cap.
   final stop = timeline.limitFrames < total ? timeline.limitFrames : 0;
   String path(String key) => library.pathOf(catalog[key]!);
+  final resolvedJoins = timeline.arrangement?.resolvedJoins;
   return (
     blocks: [
       for (final (i, block) in timeline.blocks.indexed)
@@ -87,6 +89,10 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     stop: stop,
     fade: stop <= timelineRate ? stop : timelineRate,
     endFadeFrames: timeline.endFadeFrames,
+    joins: <NativeTimelineJoin>[
+      if (resolvedJoins != null) for (final join in resolvedJoins)
+        (bedTransitionFrames: join.bedTransitionFrames ?? 0, cue: (join.cue?.index ?? -1) + 1),
+    ],
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
     mixFlags: (timeline.background?.nativeMixFlag ?? 0) |

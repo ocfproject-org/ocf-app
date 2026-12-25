@@ -192,6 +192,11 @@ List<HelpArticle> _allAppGuides(
             copy.helpTimelineClock,
             copy.helpTimelineEndFade,
           ]),
+          _nativeSection('linked-timeline', copy.timelineLinkedEditor, [
+            copy.helpLinkedTimeline,
+            copy.timelineLinkedHelp,
+            copy.timelineEndFadeHelp,
+          ]),
         ],
       )
     else

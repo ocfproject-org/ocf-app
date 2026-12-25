@@ -46,6 +46,14 @@ use the same frame position and noise stream, including across timed empty
 blocks. This is an optional background sound, not a Focus sweep or a signal
 profile.
 
+A deliberately converted linked timeline uses nested schema v14 and the
+required `ocf.timeline.reusable-placements.v1` capability. Its editable
+definitions, occurrence IDs, occurrence timing, ordered joins and separate
+settings survive export/import without flattening to repeated blocks. Older
+apps reject this required capability. Per-edge transitions use native v8;
+other timelines retain their existing versioned interfaces. The v14 envelope retains a v1–13 settings object and every applicable required capability, including end fade, sweeping pink and field recordings. See the
+[linked timeline guide](timeline-reusable-placement-model.md).
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an

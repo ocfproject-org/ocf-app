@@ -300,6 +300,8 @@ if mode in ('all', 'ambience'):
         ]:
             recipe = dict(schemaVersion=version, title=title, blocks=blocks, limitFrames=0,
                           background=kind)
+            if version == 13:
+                recipe['endFadeFrames'] = 2 * rate
             store.write_text(json.dumps(dict(schemaVersion=1, timeline=recipe, presets=[])))
             with (root / 'app.log').open('ab') as log:
                 app = start(label, None)
@@ -339,6 +341,9 @@ if mode in ('all', 'ambience'):
             stereo = False
             for i in range(n):
                 fade = min(1., i/(rate*.15), (n-i)/(rate*.15))
+                if version == 13:
+                    x = min(1., (n - 1 - i)/(2*rate - 1))
+                    fade *= x*x*(3 - 2*x)
                 for ch in (0, 1):
                     pos = (i*2 + ch)
                     source_pos = i*channels + min(ch, channels-1)

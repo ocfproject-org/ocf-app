@@ -3781,5 +3781,59 @@
   "segBedHoldEnds": "La durée du bloc dépasse celle du fond sonore. Il se terminera plus tôt.",
   "segBedCompactExceeds": "La durée du bloc dépasse l’extrait audio inclus. Restaurez le fond sonore complet ou raccourcissez le bloc si nécessaire.",
   "helpPlayFavorites": "Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels et vos chronologies personnalisées enregistrées. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.",
-  "helpTimelineEndFade": "Le fondu en fin de chronologie atténue doucement le mixage complet à sa fin naturelle. Les limites de durée anticipées conservent leur fondu actuel. Laissez suffisamment de temps après les signaux de réveil, les balayages Focus et les sons de transition. Les fonds sonores des nouveaux blocs sont répétés par défaut ; l’éditeur affiche leur durée incluse et la durée disponible depuis le début sélectionné pour vous aider à choisir la répétition ou la fin du fond sonore. Les choix enregistrés restent inchangés."
+  "helpTimelineEndFade": "Le fondu en fin de chronologie atténue doucement le mixage complet à sa fin naturelle. Les limites de durée anticipées conservent leur fondu actuel. Laissez suffisamment de temps après les signaux de réveil, les balayages Focus et les sons de transition. Les fonds sonores des nouveaux blocs sont répétés par défaut ; l’éditeur affiche leur durée incluse et la durée disponible depuis le début sélectionné pour vous aider à choisir la répétition ou la fin du fond sonore. Les choix enregistrés restent inchangés.",
+  "timelineLinkedEditor": "Éditeur de blocs liés",
+  "timelineLinkedConvertHelp": "Convertir cette chronologie en définitions et occurrences liées ? Les blocs existants restent indépendants ; ajoutez vous-même les occurrences liées. Rien n’est enregistré tant que vous n’enregistrez pas la chronologie.",
+  "timelineLinkedContinue": "Continuer",
+  "timelineLinkedActive": "Le mode lié est actif. Modifiez le contenu, la durée des occurrences et les transitions dans l’éditeur de blocs liés.",
+  "timelineLinkedEditContent": "Modifier le contenu partagé",
+  "timelineLinkedSharedEdit": "Cette définition a {count} utilisations liées. Modifier son contenu les change toutes ; créez une copie indépendante pour ne modifier qu’une utilisation.",
+  "@timelineLinkedSharedEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedCopyPreset": "Copier une définition de bloc enregistrée",
+  "timelineLinkedOrderChange": "Modification de l’ordre de lecture",
+  "timelineLinkedRemoveJoins": "Cette modification supprime {count} transitions dont les occurrences ne sont plus voisines. Elles ne sont pas transférées automatiquement vers une autre paire.",
+  "@timelineLinkedRemoveJoins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedKeep": "Conserver la disposition liée",
+  "timelineLinkedHelp": "Les définitions contiennent le contenu. Chaque occurrence liée possède sa propre durée et son propre signal de sortie ; chaque paire voisine possède sa propre transition, son fondu et son balayage Focus.",
+  "timelineLinkedDefinitions": "Définitions des blocs",
+  "timelineLinkedNewDefinition": "Nouvelle définition réutilisable",
+  "timelineLinkedUses": "Utilisations liées : {count}",
+  "@timelineLinkedUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedAddOccurrence": "Ajouter une occurrence liée",
+  "timelineLinkedDeleteDefinition": "Supprimer la définition inutilisée",
+  "timelineLinkedEditTiming": "Modifier la durée de l’occurrence",
+  "timelineLinkedClone": "Créer une copie indépendante",
+  "timelineLinkedJoinTo": "Transition vers {title}",
+  "@timelineLinkedJoinTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineLinkedEditJoin": "Modifier la transition",
+  "timelineLinkedInherit": "Utiliser le réglage de la chronologie",
+  "timelineLinkedExplicitFade": "Durée de fondu spécifique",
+  "timelineLinkedFadeRange": "De 0,25 à 10 secondes. Auto utilise le comportement de transition actuel.",
+  "helpLinkedTimeline": "Ouvrez l’éditeur de blocs liés dans Créer → Chronologie. Les blocs existants restent indépendants après la conversion. Ajoutez des occurrences liées pour réutiliser le contenu à des durées différentes et créez une copie indépendante avant de modifier une seule utilisation. Une transition s’applique uniquement à sa paire de blocs voisins dans l’ordre de lecture ; un changement d’ordre peut la supprimer après confirmation. Les nouveaux blocs avec fond sonore le répètent par défaut ; les choix enregistrés restent inchangés. Enregistrez la chronologie pour conserver sa disposition ou exportez une session portable ; les anciennes versions de l’application ne peuvent pas lire les dispositions liées.",
+  "timelineLinkedKeepTiming": "Conserver la durée",
+  "timelineLinkedKeepJoin": "Conserver la transition"
 }

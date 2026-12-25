@@ -1817,6 +1817,7 @@ class _ListeningPageState extends State<ListeningPage>
         mixFlags: plan.mixFlags,
         ambiencePath: plan.ambiencePath,
         endFadeFrames: plan.endFadeFrames,
+        joins: plan.joins,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,

@@ -133,6 +133,20 @@ OCF_API int ocf_play_timeline_effects_v7(ocf_engine* e, const ocf_timeline_block
                                         const ocf_timeline_c1_window* windows, uint32_t window_count,
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
     uint64_t final_fade_frames);
+// Full ordered boundary array (one entry per adjacent pair); zero fade means
+// Auto, cue 0/1/2 means none/chime/gong. Null + count zero preserves the
+// preceding global semantics. Position is resolved by the caller from stable
+// placement IDs before crossing this versioned ABI.
+typedef struct ocf_timeline_join {
+  uint64_t bed_transition_frames;
+  uint32_t cue;
+} ocf_timeline_join;
+OCF_API int ocf_play_timeline_effects_v8(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count,
+    uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
+    uint64_t final_fade_frames, const ocf_timeline_join* joins, uint32_t join_count);
 // Offline export uses a fresh staging path, canonical PNG cover and 48 kHz
 // stereo timeline frames. Never overwrites the destination; removes partial
 // output on error/cancel. Callback runs on the caller's thread, nonzero to
@@ -185,6 +199,14 @@ OCF_API int ocf_render_timeline_flac_v7(
     ocf_export_progress progress, void* context,
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
     uint64_t final_fade_frames);
+OCF_API int ocf_render_timeline_flac_v8(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context,
+    uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
+    uint64_t final_fade_frames, const ocf_timeline_join* joins, uint32_t join_count);
 // The caller owns this token until the render worker exits. Cancellation may
 // be requested from a separate thread, including an app's UI isolate.
 typedef struct ocf_export_cancel ocf_export_cancel;

@@ -6819,4 +6819,97 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get helpTimelineEndFade =>
       'Le fondu en fin de chronologie atténue doucement le mixage complet à sa fin naturelle. Les limites de durée anticipées conservent leur fondu actuel. Laissez suffisamment de temps après les signaux de réveil, les balayages Focus et les sons de transition. Les fonds sonores des nouveaux blocs sont répétés par défaut ; l’éditeur affiche leur durée incluse et la durée disponible depuis le début sélectionné pour vous aider à choisir la répétition ou la fin du fond sonore. Les choix enregistrés restent inchangés.';
+
+  @override
+  String get timelineLinkedEditor => 'Éditeur de blocs liés';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      'Convertir cette chronologie en définitions et occurrences liées ? Les blocs existants restent indépendants ; ajoutez vous-même les occurrences liées. Rien n’est enregistré tant que vous n’enregistrez pas la chronologie.';
+
+  @override
+  String get timelineLinkedContinue => 'Continuer';
+
+  @override
+  String get timelineLinkedActive =>
+      'Le mode lié est actif. Modifiez le contenu, la durée des occurrences et les transitions dans l’éditeur de blocs liés.';
+
+  @override
+  String get timelineLinkedEditContent => 'Modifier le contenu partagé';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'Cette définition a $count utilisations liées. Modifier son contenu les change toutes ; créez une copie indépendante pour ne modifier qu’une utilisation.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset =>
+      'Copier une définition de bloc enregistrée';
+
+  @override
+  String get timelineLinkedOrderChange => 'Modification de l’ordre de lecture';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'Cette modification supprime $count transitions dont les occurrences ne sont plus voisines. Elles ne sont pas transférées automatiquement vers une autre paire.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Conserver la disposition liée';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Les définitions contiennent le contenu. Chaque occurrence liée possède sa propre durée et son propre signal de sortie ; chaque paire voisine possède sa propre transition, son fondu et son balayage Focus.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Définitions des blocs';
+
+  @override
+  String get timelineLinkedNewDefinition => 'Nouvelle définition réutilisable';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Utilisations liées : $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Ajouter une occurrence liée';
+
+  @override
+  String get timelineLinkedDeleteDefinition =>
+      'Supprimer la définition inutilisée';
+
+  @override
+  String get timelineLinkedEditTiming => 'Modifier la durée de l’occurrence';
+
+  @override
+  String get timelineLinkedClone => 'Créer une copie indépendante';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Transition vers $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Modifier la transition';
+
+  @override
+  String get timelineLinkedInherit => 'Utiliser le réglage de la chronologie';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Durée de fondu spécifique';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      'De 0,25 à 10 secondes. Auto utilise le comportement de transition actuel.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Ouvrez l’éditeur de blocs liés dans Créer → Chronologie. Les blocs existants restent indépendants après la conversion. Ajoutez des occurrences liées pour réutiliser le contenu à des durées différentes et créez une copie indépendante avant de modifier une seule utilisation. Une transition s’applique uniquement à sa paire de blocs voisins dans l’ordre de lecture ; un changement d’ordre peut la supprimer après confirmation. Les nouveaux blocs avec fond sonore le répètent par défaut ; les choix enregistrés restent inchangés. Enregistrez la chronologie pour conserver sa disposition ou exportez une session portable ; les anciennes versions de l’application ne peuvent pas lire les dispositions liées.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Conserver la durée';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Conserver la transition';
 }

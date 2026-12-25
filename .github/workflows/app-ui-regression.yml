@@ -53,6 +53,11 @@ jobs:
       - name: Verify native playback recovery after audio focus loss and output changes
         run: |
           set -euo pipefail
+          # Require an independent decoder for the exact FLAC PCM witness.
+          if ! command -v flac >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y flac
+          fi
           # Compile this test separately. Normal layout tests still use the real engine above.
           out="$RUNNER_TEMP/ocf-engine-paced-test"
           cmake -S native -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -71,7 +76,10 @@ jobs:
           "$out/mixer-test"
           g++ -std=c++17 -O2 -pthread native/tests/timeline_end_fade_test.cpp -ldl -lm -o "$out/end-fade-test"
           timeout 30 "$out/end-fade-test" "$out"
-          OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/timeline_bed_transition_test.dart test/timeline_end_fade_test.dart test/sweeping_pink_noise_test.dart
+          g++ -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_placement_join_test.cpp -ldl -lm -o "$out/placement-test"
+          timeout 90 "$out/placement-test" "$out"
+          python3 native/tests/timeline_placement_flac_test.py "$out/libocf_engine.so" "$out"
+          OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/timeline_bed_transition_test.dart test/timeline_end_fade_test.dart test/sweeping_pink_noise_test.dart test/timeline_linked_native_test.dart
       - name: Verify Play favorites via native routes
         run: |
           set -euo pipefail

@@ -19,6 +19,7 @@ import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_native_plan.dart';
 import 'package:ocf_preview/timeline_page.dart';
+import 'package:ocf_preview/timeline_reusable_blocks.dart';
 
 const _capability = 'ocf.background.stereo-sweeping-pink.v1';
 const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR'), Locale('fr')];
@@ -271,13 +272,36 @@ void main() {
       expect(plan.endFadeFrames, 2 * timelineRate);
       expect(plan.mixFlags, sweeping ? 4 : 0);
       expect(plan.ambiencePath == null, sweeping);
+      final graph = ReusableTimeline.fromLegacy(timeline).withJoin(
+        TimelinePlacementJoin(fromId: 'placement-1', toId: 'placement-2',
+          cue: PlacementCue.chime, fade: PlacementFade.duration, fadeFrames: 2 * timelineRate),
+      );
+      final linked = graph.compile({});
+      final linkedJson = linked.toJson();
+      expect(linkedJson['schemaVersion'], 14);
+      expect(graph.settings.toJson()['schemaVersion'], version);
+      expect(SessionTimeline.fromJson(linkedJson).toJson(), linkedJson);
+      final linkedPack = PackRecipe(linked.title, MixDraft()..noise = null, [], {}, {}, linked).encode();
+      final allCaps = (linkedPack['requiredCapabilities'] as List).cast<String>();
+      const placementCap = 'ocf.timeline.reusable-placements.v1';
+      expect(allCaps, containsAll([fadeCap, sweeping ? _capability : fieldCap, placementCap]));
+      expect(PackRecipe.decode(linkedPack).timeline!.toJson(), linkedJson);
+      for (final missing in [placementCap, fadeCap, sweeping ? _capability : fieldCap]) {
+        expect(() => PackRecipe.decode({...linkedPack, 'requiredCapabilities': allCaps.where((c) => c != missing).toList()}), throwsFormatException);
+      }
+      final linkedPlan = await buildNativeTimelinePlan(linked, ManagedLibrary(source), []);
+      expect(linkedPlan.joins, [(bedTransitionFrames: 2 * timelineRate, cue: 1)]);
+      expect(linkedPlan.mixFlags & 15, sweeping ? 4 : 0);
+      expect(linkedPlan.ambiencePath == null, sweeping);
+      expect(linkedPlan.endFadeFrames, 2 * timelineRate);
+      await TimelineStore(source).write(linked, []);
       final backup = await prepareNativeBackup(source: source, workParent: work);
       try {
         final restore = await prepareNativeRestore(archive: backup.file, target: target, workParent: work);
         try {
           expect(restore.unresolvedMedia, 0);
           await restore.apply();
-          expect((await TimelineStore(target).read()).timeline.toJson(), json);
+          expect((await TimelineStore(target).read()).timeline.toJson(), linkedJson);
         } finally { await restore.dispose(); }
       } finally { await backup.dispose(); }
     }

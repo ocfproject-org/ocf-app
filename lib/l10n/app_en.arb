@@ -3747,5 +3747,59 @@
   "segBedHoldEnds": "The hold exceeds the bed. The bed will end early.",
   "segBedCompactExceeds": "This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.",
   "helpPlayFavorites": "On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.",
-  "helpTimelineEndFade": "End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged."
+  "helpTimelineEndFade": "End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged.",
+  "timelineLinkedEditor": "Linked block editor",
+  "timelineLinkedConvertHelp": "Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.",
+  "timelineLinkedContinue": "Continue",
+  "timelineLinkedActive": "Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.",
+  "timelineLinkedEditContent": "Edit shared content",
+  "timelineLinkedSharedEdit": "This definition has {count} linked uses. Editing its content changes all of them; make an independent copy to edit only one.",
+  "@timelineLinkedSharedEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedCopyPreset": "Copy saved block definition",
+  "timelineLinkedOrderChange": "Changing the play order",
+  "timelineLinkedRemoveJoins": "This change removes {count} joins whose placements are no longer adjacent. They will not move to another pair automatically.",
+  "@timelineLinkedRemoveJoins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedKeep": "Keep linked arrangement",
+  "timelineLinkedHelp": "Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.",
+  "timelineLinkedDefinitions": "Block definitions",
+  "timelineLinkedNewDefinition": "New reusable definition",
+  "timelineLinkedUses": "Linked uses: {count}",
+  "@timelineLinkedUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedAddOccurrence": "Add linked occurrence",
+  "timelineLinkedDeleteDefinition": "Delete unused definition",
+  "timelineLinkedEditTiming": "Edit occurrence timing",
+  "timelineLinkedClone": "Make independent copy",
+  "timelineLinkedJoinTo": "Join to {title}",
+  "@timelineLinkedJoinTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineLinkedEditJoin": "Edit join",
+  "timelineLinkedInherit": "Use timeline default",
+  "timelineLinkedExplicitFade": "Specific fade length",
+  "timelineLinkedFadeRange": "0.25 to 10 seconds. Auto uses the existing join behavior.",
+  "helpLinkedTimeline": "Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.",
+  "timelineLinkedKeepTiming": "Keep timing",
+  "timelineLinkedKeepJoin": "Keep join"
 }

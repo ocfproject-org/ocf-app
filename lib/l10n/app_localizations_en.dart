@@ -6645,4 +6645,95 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helpTimelineEndFade =>
       'End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged.';
+
+  @override
+  String get timelineLinkedEditor => 'Linked block editor';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      'Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.';
+
+  @override
+  String get timelineLinkedContinue => 'Continue';
+
+  @override
+  String get timelineLinkedActive =>
+      'Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.';
+
+  @override
+  String get timelineLinkedEditContent => 'Edit shared content';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'This definition has $count linked uses. Editing its content changes all of them; make an independent copy to edit only one.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copy saved block definition';
+
+  @override
+  String get timelineLinkedOrderChange => 'Changing the play order';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'This change removes $count joins whose placements are no longer adjacent. They will not move to another pair automatically.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Keep linked arrangement';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Block definitions';
+
+  @override
+  String get timelineLinkedNewDefinition => 'New reusable definition';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Linked uses: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Add linked occurrence';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Delete unused definition';
+
+  @override
+  String get timelineLinkedEditTiming => 'Edit occurrence timing';
+
+  @override
+  String get timelineLinkedClone => 'Make independent copy';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Join to $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Edit join';
+
+  @override
+  String get timelineLinkedInherit => 'Use timeline default';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Specific fade length';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      '0.25 to 10 seconds. Auto uses the existing join behavior.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Keep timing';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Keep join';
 }
