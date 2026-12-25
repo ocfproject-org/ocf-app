@@ -34,3 +34,24 @@ four-language website route and interaction acceptance, accurate real
 screenshots, final changelog, signature/rollback and verified publication.
 Do not sign or deliver a Google Play build until the whole French release
 scope is verified. No translated recordings or Play Console submission.
+
+
+Exact private packaged QA after read-along accessibility correction
+(`5996dd14e4ba8b51f919e617b3d60055b03894bc`): marked Linux DEB
+with 25 localized/5 unchanged English assets, full native package integrity,
+actual French selection and cold restart in a clean isolated profile passed;
+Android x64 unsigned package, compiled notification and measured engine checks
+passed. Incorrect disposable Android signer correctly exposed only English
+and device language in a real emulator. No production signature was used.
+Actual Windows and Apple-channel native acceptance, official Android signer,
+final release-version parity and publishing gates remain separate.
+
+The French user-facing release fragments and screenshot are based on that
+actual private package, not an announcement that an older public release
+supports French. Localized release-history entries bind exact English source
+paragraphs and fingerprints. The prepared next entry is conditional on
+Alpha.283 remaining the preceding public App release (Alpha.284 candidate);
+re-render the actual frozen release notes and confirm all three translated
+packs match the actual assigned version before publishing. If release order
+changes, regenerate the version-specific receipt without altering the
+canonical English source or claiming a mismatched translation.

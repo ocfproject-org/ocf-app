@@ -42,6 +42,23 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not in the exact English source"):
                 verifier.validate(source, translations, locale, ["0.1.0-alpha.999"])
 
+    def test_prepared_french_release_entry_binds_to_exact_feature_fragments(self):
+        # The next version is conditional on Alpha.283 remaining the preceding
+        # public App release. Replan and repin before publication if main moves.
+        version = "0.1.0-alpha.284"
+        feature = (ROOT / "release-notes/fragments/feature-french-provisional-practice.txt").read_text(
+            encoding="utf-8").strip()
+        fix = (ROOT / "release-notes/fragments/fix-guided-recording-source-language.txt").read_text(
+            encoding="utf-8").strip()
+        bundled = chr(10).join([
+            f"## {version} — public prerelease", "", "Test release.", "",
+            "New features", "", f"- {feature}", "", "Fixes", "", f"- {fix}", "",
+        ])
+        source = verifier.parse_release_notes(bundled)
+        for locale in verifier.SUPPORTED:
+            with self.subTest(locale=locale):
+                verifier.validate(source, pack(locale), locale, [version])
+
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
         source = verifier.parse_release_notes(BUNDLED)
         for locale in verifier.SUPPORTED:

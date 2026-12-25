@@ -2,6 +2,381 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.284": {
+      "source_sha256": "c5ac42bf99bcc2547a2a54f5241da9695ec317c5759fac7e9e2cea09f8316838",
+      "title": "0.1.0-alpha.284 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Los paquetes de idioma aptos y verificados incluyen menús, guías completas, guiones de grabación personal, Aprendizaje de preparación, frases de activación, afirmaciones y Mi mañana provisionales en francés. Las notificaciones compatibles de Android siguen el idioma de la aplicación; las grabaciones originales conservan su propio idioma.",
+        "Correcciones",
+        "• La lectura durante la grabación guiada indica el idioma conocido del guion a las tecnologías de asistencia, conservando los controles de la aplicación y los textos personales originales."
+      ]
+    },
+    "0.1.0-alpha.283": {
+      "source_sha256": "6a6b171588fc7f41f1ff971d847471d5a8325a82950f710bbb8adfc42352ce3e",
+      "title": "0.1.0-alpha.283 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Se han restaurado las acciones para informar de problemas de traducción en el índice de la guía de funciones y el directorio de Ayuda para escuchar en las versiones con español y portugués de Brasil admitidos. La acción de Ayuda permanece oculta cuando no se puede cargar su traducción. Los informes siguen siendo borradores locales que el usuario debe preparar explícitamente."
+      ]
+    },
+    "0.1.0-alpha.282": {
+      "source_sha256": "b2b47f5b734a871220f5406fbdbe825f83be6279edf3f73c128be709b92584dc",
+      "title": "0.1.0-alpha.282 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.281": {
+      "source_sha256": "a0005f446e5a1e9842a7e17c57333dfc3a736c321dcab7e0d5ae6ded4c8bae44",
+      "title": "0.1.0-alpha.281 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Elige lluvia u oleaje sin conexión en la reproducción local, las mezclas personalizadas y guardadas, y los fondos de la línea de tiempo, además de en Reproducción rápida. Las mezclas conservan los niveles independientes y el control para silenciar. Las líneas de tiempo conservan el sonido continuo entre bloques, al exportar en FLAC y al guardar o restaurar."
+      ]
+    },
+    "0.1.0-alpha.280": {
+      "source_sha256": "07aefba6598ecaf50441890a86334c9b3e9f31bb3f4bc0a3e680d9aee334a889",
+      "title": "0.1.0-alpha.280 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.279": {
+      "source_sha256": "2f1e560c1f55e0b7a717d7bca1b92d22d07416d07918b9ad77e22e71f46d2b39",
+      "title": "0.1.0-alpha.279 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Los diagnósticos están desactivados de forma predeterminada y requieren autorización explícita. En Android 11 o posterior, los informes revisados pueden incluir cierres anómalos recientes de OCF desde la autorización, únicamente con el motivo, el tiempo aproximado transcurrido y la señal. No se envía nada automáticamente.",
+        "• Se han actualizado la guía del Visualizador de Linux y la captura de pantalla de la función actual para reflejar las cinco fuentes visuales que ya están disponibles en los paquetes DEB verificados de GitHub.",
+        "• El estéreo medido permite seleccionar una capa medida diferenciada en fondos Focus de varias capas y mantiene las imágenes en movimiento con una señal alternativa independiente, identificada explícitamente, cuando la señal elegida no es fiable o no está disponible. La reproducción de audio no cambia."
+      ]
+    },
+    "0.1.0-alpha.278": {
+      "source_sha256": "5ffcc4db009fb99b881b5738c24165c7c6f1412fca132ddce915b4db81189ff8",
+      "title": "0.1.0-alpha.278 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Se han actualizado las descripciones de las funciones, el Recorrido breve, la Ayuda sin conexión y las capturas de pantalla de las versiones localizadas actuales, el actualizador verificado de Android, los controles de la línea de tiempo, las notificaciones de copia de seguridad y las opciones de fuentes del Visualizador.",
+        "• Se ha corregido el bloqueo de Flujo suave y que la señal visual independiente permaneciera en una fase fija durante la reproducción de mezclas o bucles sin duración definida. Ahora las imágenes utilizan un reloj alternativo de renderizado activo sin cambiar la reproducción."
+      ]
+    },
+    "0.1.0-alpha.277": {
+      "source_sha256": "6adc94e8f9ba2c21bca36d16986e8ffdf13a0cfdb7297316b0929f950de6179a",
+      "title": "0.1.0-alpha.277 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Los paquetes identificados de Android Preview y Play, con recursos verificados de idioma para las notificaciones nativas, admiten mensajes integrados de reproducción y recordatorios en español y portugués de Brasil según el idioma elegido en la aplicación. Se conservan la alternativa en inglés y los textos personales.",
+        "Correcciones",
+        "• Se ha corregido la apertura de los detalles de la copia de seguridad guardada desde una notificación de finalización de Android después de reiniciar la aplicación.",
+        "Actualizaciones de idioma",
+        "• Las versiones Preview de Linux y Windows incluyen texto y frases de activación provisionales en español y portugués de Brasil para la práctica personal. Las grabaciones oficiales conservan su idioma original."
+      ]
+    },
+    "0.1.0-alpha.276": {
+      "source_sha256": "f6a7d12f384cce3c279c5dc8ee823ce3f7757e400a67ce0187a4210b474d0217",
+      "title": "0.1.0-alpha.276 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Se ha corregido la apertura de los detalles de la copia de seguridad guardada desde una notificación de finalización de Android después de reiniciar la aplicación.",
+        "Actualizaciones de idioma",
+        "• Las versiones Preview de Linux y Windows incluyen texto y frases de activación provisionales en español y portugués de Brasil para la práctica personal. Las grabaciones oficiales conservan su idioma original."
+      ]
+    },
+    "0.1.0-alpha.275": {
+      "source_sha256": "e1140c71bcbf769c553775e296ffa22e9ca29237826a67160ee7b69c954b75b2",
+      "title": "0.1.0-alpha.275 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• Las versiones Preview de Linux y Windows incluyen texto y frases de activación provisionales en español y portugués de Brasil para la práctica personal. Las grabaciones oficiales conservan su idioma original."
+      ]
+    },
+    "0.1.0-alpha.274": {
+      "source_sha256": "018b8a464ae3325139bbd97198236305d0e30076a1a251d7a231e5499c4338d1",
+      "title": "0.1.0-alpha.274 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.273": {
+      "source_sha256": "cfc11cbbae1a011bf3a9e2ec3450178aecd96dd22e984505d5e57a85ab441172",
+      "title": "0.1.0-alpha.273 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• El Recorrido breve y los datos de compilación copiados desde Acerca de OCF ahora siguen el idioma de la aplicación. Los errores de la mezcla de trabajo se actualizan al cambiar de idioma, y los selectores de audio local utilizan las mismas etiquetas traducidas que el editor de mezclas.",
+        "• Si Android no autoriza a Preview a instalar actualizaciones, guarda el APK verificado en Descargas y abre Descargas para instalarlo manualmente. Android sigue controlando la instalación y su confirmación.",
+        "Instalación y actualizaciones",
+        "• Los archivos de entrada de compilación de GitHub Preview y Google Play incluyen texto provisional verificado en español y portugués de Brasil y fuentes experimentales opcionales del Visualizador. Las compilaciones habituales de Linux incluyen el Visualizador medido opcional."
+      ]
+    },
+    "0.1.0-alpha.272": {
+      "source_sha256": "da82a1ce7057b2ce8dcae6ace6eaf9b81a2d0c46b4e478b4cc3496b73f461255",
+      "title": "0.1.0-alpha.272 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Si Android no autoriza a Preview a instalar actualizaciones, guarda el APK verificado en Descargas y abre Descargas para instalarlo manualmente. Android sigue controlando la instalación y su confirmación.",
+        "Instalación y actualizaciones",
+        "• Los archivos de entrada de compilación de GitHub Preview y Google Play incluyen texto provisional verificado en español y portugués de Brasil y fuentes experimentales opcionales del Visualizador. Las compilaciones habituales de Linux incluyen el Visualizador medido opcional."
+      ]
+    },
+    "0.1.0-alpha.271": {
+      "source_sha256": "f7caac95f89714eedb818921815b95cc45c430b9a603f4f94f3a35d177ccf703",
+      "title": "0.1.0-alpha.271 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Los archivos de entrada de compilación de GitHub Preview y Google Play incluyen texto provisional verificado en español y portugués de Brasil y fuentes experimentales opcionales del Visualizador. Las compilaciones habituales de Linux incluyen el Visualizador medido opcional."
+      ]
+    },
+    "0.1.0-alpha.270": {
+      "source_sha256": "c2c7e75738b68b62eb1934d751875fb60c8afd0ed0ebf478f49797f3b5a57dc9",
+      "title": "0.1.0-alpha.270 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Comportamiento ya publicado, documentado aquí como corrección del historial de versiones: la navegación con teclado ahora permite acceder a Idioma, Apariencia y Formato de las grabaciones oficiales en ventanas pequeñas de Ajustes."
+      ]
+    },
+    "0.1.0-alpha.269": {
+      "source_sha256": "5e2b05321e309ce28573a49976c38bb311d15fe611882b56c20656e8852647dd",
+      "title": "0.1.0-alpha.269 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• El progreso de las descargas activas de Android ahora sigue el idioma seleccionado en la aplicación sin reiniciar ni perder el progreso de los preajustes de Reproducción rápida, las grabaciones individuales o las ediciones completas.",
+        "• Los nombres de las nuevas grabaciones de Función personal y Voz compartida siguen el idioma del guion admitido, mientras que la reproducción oficial mantiene el título localizado de la función e identifica claramente las grabaciones en inglés.",
+        "Actualizaciones de idioma",
+        "• En las versiones que ofrecen español y portugués de Brasil, el Recorrido breve, la Ayuda para escuchar sin conexión, las guías de referencia con búsqueda, la información de la aplicación, la política de privacidad y el historial de versiones incluido ahora utilizan el idioma seleccionado. Las grabaciones oficiales siguen en inglés.",
+        "• La importación y exportación de sesiones, la gestión de las mezclas guardadas y los controles de capas ahora siguen el español o el portugués de Brasil, conservando los títulos de sesiones existentes, los identificadores de los archivos multimedia y los datos de audio portátiles."
+      ]
+    },
+    "0.1.0-alpha.268": {
+      "source_sha256": "554b44d85514a15ab48a61419034ad64e697913f17a72d32489455f5cf597aae",
+      "title": "0.1.0-alpha.268 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.267": {
+      "source_sha256": "6e5ac8f740ce64ca9c9714328123cf1f8b512da596aa5948b921d58a77dfaa95",
+      "title": "0.1.0-alpha.267 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• La restauración de copias de seguridad en Android comprueba el espacio disponible antes de preparar y aplicar los datos. Libera espacio y vuelve a intentar la misma revisión verificada sin reabrir la copia de seguridad."
+      ]
+    },
+    "0.1.0-alpha.266": {
+      "source_sha256": "7bff3f919439de242dddbeb2b1d5ef49f6f090d4b0da6d61cca63aecc13f85b1",
+      "title": "0.1.0-alpha.266 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.265": {
+      "source_sha256": "78e81ee1dca9710bd7b74ed1ca6d6b757fbfb427d34690238ac9626ff96ee631",
+      "title": "0.1.0-alpha.265 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Evita que el último audio de la cola y su fundido se interrumpan antes de tiempo al terminar un temporizador de sueño relativo o una grabación. La reproducción sigue finalizando en el momento solicitado, y Detener sigue actuando inmediatamente."
+      ]
+    },
+    "0.1.0-alpha.264": {
+      "source_sha256": "3296dccf1f13bc4d685ff8ffde6157c37ce918ee866844ef1a3060e662133381",
+      "title": "0.1.0-alpha.264 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• Los avisos de almacenamiento y audio nativo durante el inicio, los errores de selección del Recorrido breve y los errores al guardar el progreso de funciones aprendidas ahora siguen el español o el portugués de Brasil al seleccionarlos en las versiones que los ofrecen.",
+        "• Se han localizado el editor de Prueba de realidad personalizada, sus mensajes de validación y las etiquetas de accesibilidad de navegación en español y portugués de Brasil, conservando los textos existentes en inglés y los personales.",
+        "• Se han traducido las etiquetas de categorías de afirmaciones, la validación de práctica y rutinas, y los mensajes relativos a grabaciones guardadas pero no fijadas en español y portugués de Brasil. Los textos personales y los identificadores guardados no cambian.",
+        "• Los formularios de la línea de tiempo, las opciones de bloques guardados, los controles de nivel y los mensajes de validación siguen el español o el portugués de Brasil, conservando los nombres de sesiones existentes y las referencias de audio."
+      ]
+    },
+    "0.1.0-alpha.263": {
+      "source_sha256": "c59d77daea8d6061e52f3b92d5ec978c93b535beae8f158e969f1f9a7bd56b39",
+      "title": "0.1.0-alpha.263 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• Los avisos de almacenamiento y audio nativo durante el inicio, los errores de selección del Recorrido breve y los errores al guardar el progreso de funciones aprendidas ahora siguen el español o el portugués de Brasil al seleccionarlos en las versiones que los ofrecen.",
+        "• Se han traducido las etiquetas de categorías de afirmaciones, la validación de práctica y rutinas, y los mensajes relativos a grabaciones guardadas pero no fijadas en español y portugués de Brasil. Los textos personales y los identificadores guardados no cambian.",
+        "• Los formularios de la línea de tiempo, las opciones de bloques guardados, los controles de nivel y los mensajes de validación siguen el español o el portugués de Brasil, conservando los nombres de sesiones existentes y las referencias de audio."
+      ]
+    },
+    "0.1.0-alpha.262": {
+      "source_sha256": "4e74dca1acf59ffeb9b05145c286f8f349b976a000bed3739469156d12fc2131",
+      "title": "0.1.0-alpha.262 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.261": {
+      "source_sha256": "d3da12cc1f3dd83b0f7592574bd4faf651523b310d948d6a5df876fff95a3a21",
+      "title": "0.1.0-alpha.261 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.260": {
+      "source_sha256": "91c97a2b81b9e02ab40e342c40447bef1622535c23db4e280de037d5c624caaa",
+      "title": "0.1.0-alpha.260 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• El español y el portugués de Brasil ahora abarcan las preferencias guardadas de copias de seguridad del sitio web, los encabezados y borradores de informes de diagnóstico, y los mensajes de error de almacenamiento. Los mensajes existentes en inglés, los identificadores de eventos técnicos y los datos de las copias de seguridad no cambian."
+      ]
+    },
+    "0.1.0-alpha.259": {
+      "source_sha256": "7160d1b3c80591771872c2589ef06c54b6cbcb82901eb4bb5a304b781d51ee9f",
+      "title": "0.1.0-alpha.259 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• Los errores de revisión de copias de seguridad nativas ahora se muestran en español y portugués de Brasil, incluidos los archivos dañados y la preparación de restauración conservada. Los mensajes existentes en inglés y los datos de las copias de seguridad no cambian."
+      ]
+    },
+    "0.1.0-alpha.258": {
+      "source_sha256": "c9cb2db7961640c0ef361bd19c91fdfb914ce09787cacf54b21dbc0423764ec0",
+      "title": "0.1.0-alpha.258 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Reproduce un solo archivo a su volumen original decodificado cuando el control deslizante de la aplicación está al 100 %. Reproducción rápida, las mezclas personalizadas y las exportaciones de líneas de tiempo ahora reservan solo el margen necesario para sus fuentes configuradas, conservan los niveles de pista elegidos y evitan el recorte de señal."
+      ]
+    },
+    "0.1.0-alpha.257": {
+      "source_sha256": "cd45ca27e2550c90a5a6848378e5f7ac19b12559504b738f2cec7388e7221c8a",
+      "title": "0.1.0-alpha.257 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.256": {
+      "source_sha256": "5ab31d1ef7548b0aeb9c703cf5c6f54bf426bec0c7a9c262ff87e7bbf5c73063",
+      "title": "0.1.0-alpha.256 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.255": {
+      "source_sha256": "d84d998f570bd66cb443ae86a696ee09ecff8b6a696b376366ad7500e46e6430",
+      "title": "0.1.0-alpha.255 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.254": {
+      "source_sha256": "e2278dab7777ef14993fe5f9379694c4ba68cffea1886765b980f9a908f7b10e",
+      "title": "0.1.0-alpha.254 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.253": {
+      "source_sha256": "bbacf821772a840bce27efa301394b2016538d083902a42fa537bbba28878c8e",
+      "title": "0.1.0-alpha.253 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Actualizaciones de idioma",
+        "• Se han traducido las opciones de temporizador y ruido de Reproducción local, la ayuda de volumen y su accesibilidad, y los controles de reproducción en español y portugués de Brasil. Los valores del temporizador y los textos en inglés no cambian.",
+        "• Se han traducido los controles y estados de Smart Play, las etiquetas de preajustes de Reproducción rápida y los detalles de reproducción cuando se habilita el español o el portugués de Brasil. El audio original y los textos existentes en inglés no cambian."
+      ]
+    },
+    "0.1.0-alpha.252": {
+      "source_sha256": "02bc959efb776ca02d3865d414f3dcecf88dd37e3a57a0d38a5551e253d6da89",
+      "title": "0.1.0-alpha.252 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.251": {
+      "source_sha256": "1398ebd8db020efd7229cf65ab9a1a1360d3508cb92d483565a86f41701bc5a1",
+      "title": "0.1.0-alpha.251 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.250": {
+      "source_sha256": "4c1882bee37605b646f42faf028a4bfb1ac93880ab3f49c43c73b47ea95623b5",
+      "title": "0.1.0-alpha.250 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.249": {
+      "source_sha256": "ed7991016d0fa20c93c94d0fb736bc69101dbf95d4ab32e3462005293d202abd",
+      "title": "0.1.0-alpha.249 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.248": {
+      "source_sha256": "8b410b2da26a71cb2c944b079b3db6ea3dffd667c29c52047589efd5aaff247c",
+      "title": "0.1.0-alpha.248 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Las compilaciones experimentales del Visualizador pueden habilitar explícitamente una fuente visual independiente y silenciosa y un flujo suave que sigue la posición de reproducción. La fuente Audio predeterminada y la reproducción audible no cambian.",
+        "• Las versiones de Android con el paquete de idioma verificado ofrecen guías, Aprendizaje de preparación, frases de activación, afirmaciones y guiones de Función personal provisionales en español y portugués de Brasil. Mi mañana conserva los textos personales y las frases históricas originales; el audio oficial no cambia.",
+        "• Se ha añadido compatibilidad de compilación experimental del Visualizador, con activación explícita, para las versiones normales de Android Preview y Play; el comportamiento estándar de la versión no cambia.",
+        "• Se han preparado paquetes de texto provisionales, vinculados a la versión y de activación voluntaria, en español y portugués de Brasil para las versiones preliminares de macOS e iOS. La aceptación nativa y en instalaciones reales sigue pendiente; el comportamiento público existente en Apple no cambia.",
+        "• Se han añadido paquetes de texto provisionales, vinculados a la versión, en español y portugués de Brasil para las compilaciones aptas de Linux y Windows; el audio de las grabaciones no traducidas sigue en inglés.",
+        "• Se ha añadido la admisión explícita de fuentes experimentales del Visualizador para las compilaciones de Linux con el renderizador ProjectM fijado; los valores predeterminados de las versiones normales no cambian.",
+        "• Añade ruido de fondo continuo o una campanilla suave o un gong entre bloques de la línea de tiempo. Crea bloques silenciosos cronometrados y consulta el Inicio, el Fin y la Duración de cada bloque. La reproducción y las exportaciones FLAC utilizan la misma mezcla.",
+        "• Las guías provisionales, los guiones de lectura y la Ayuda de Idioma de la aplicación en español y portugués de Brasil ahora ofrecen una plantilla de corrección de traducciones que se puede revisar para enviar por correo electrónico, compartir en Discord o copiar. No se envía nada automáticamente.",
+        "• Las instalaciones directas de Windows pueden buscar una actualización y abrir explícitamente una descarga verificada, con un cuadro de diálogo que puede cerrarse mientras Windows responde.",
+        "Correcciones",
+        "• Los cuadros de diálogo de actualización de Android Preview ahora muestran las notas de las versiones que solo contienen mantenimiento en lugar de indicar que no están disponibles.",
+        "• Antes de iniciar la reproducción, OCF advierte únicamente cuando el sistema operativo informa de un efecto de audio espacial o mono activo; los estados desconocidos y la reanudación no se interrumpen.",
+        "• Linux mantiene la reproducción de audio si la configuración opcional del Visualizador encuentra un error nativo recuperable, en lugar de cerrar inesperadamente la aplicación.",
+        "• Se ha completado la descripción de la captura de pantalla de Ayuda en español y portugués de Brasil para el cuadro de diálogo de actualización de Android Preview.",
+        "• Al elegir un fondo MSS oficial numerado ahora se conserva su nivel Focus y un barrido estéreo compatible habilitado previamente, en lugar de borrar el ajuste de Focus.",
+        "Instalación y actualizaciones",
+        "• Si Android bloquea una actualización de OCF Preview, abre directamente los ajustes de instalación del sistema, vuelve a OCF e intenta de nuevo la descarga verificada cuando estés listo. Android sigue pidiendo que confirmes la instalación."
+      ]
+    },
     "0.1.0-alpha.245": {
       "source_sha256": "0f19a3f4e9a3e9bb942a3087278b697bcca7871f0a3fef762876a3a83a86397b",
       "title": "0.1.0-alpha.245 — prelanzamiento público",

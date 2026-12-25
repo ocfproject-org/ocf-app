@@ -2,6 +2,17 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.284": {
+      "source_sha256": "c5ac42bf99bcc2547a2a54f5241da9695ec317c5759fac7e9e2cea09f8316838",
+      "title": "0.1.0-alpha.284 — préversion publique",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Les versions admissibles dotées d’un pack linguistique vérifié incluent des menus, guides complets, scripts d’enregistrement personnel, l’Apprentissage de la préparation, des commandes, des affirmations et Ma routine du matin en français provisoire. Les notifications Android prises en charge suivent la langue de l’application ; les enregistrements d’origine conservent leur langue.",
+        "Corrections",
+        "• La lecture du texte pendant l’enregistrement guidé indique la langue connue du script aux technologies d’assistance, tout en conservant la langue des commandes de l’application et le texte personnel d’origine."
+      ]
+    },
     "0.1.0-alpha.283": {
       "source_sha256": "6a6b171588fc7f41f1ff971d847471d5a8325a82950f710bbb8adfc42352ce3e",
       "title": "0.1.0-alpha.283 — préversion publique",
