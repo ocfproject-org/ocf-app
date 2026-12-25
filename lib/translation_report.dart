@@ -51,7 +51,7 @@ class TranslationReviewScope {
   }) {
     if (!provisional ||
         locale != resolvedLocale ||
-        (locale != 'es' && locale != 'pt-BR')) {
+        (locale != 'es' && locale != 'pt-BR' && locale != 'fr')) {
       return null;
     }
     final valid = switch (surface) {

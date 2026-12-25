@@ -59,6 +59,7 @@ final _guideRevision = RegExp(r'^[a-f0-9]{40}$');
     'en' || 'en-US' || 'en_US' => 'en-US',
     'es' => 'es',
     'pt-BR' || 'pt_BR' => 'pt-BR',
+    'fr' => 'fr',
     _ => null,
   };
   final commit = guide['commit'];

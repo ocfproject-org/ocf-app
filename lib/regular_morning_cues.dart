@@ -22,13 +22,13 @@ List<MorningCueChoice> projectRegularMorningCues(
   JsonObject saved,
 ) {
   final pin = regularLocalizedAssets['assets/practice/morning-cues-$locale.json'];
-  final prefix = const {'es': 'Activa', 'pt-BR': 'Ative'}[locale];
+  final prefix = const {'es': 'Activa', 'pt-BR': 'Ative', 'fr': 'Active'}[locale];
   if (pin == null || prefix == null || _sha(english) != morningEnglishSha || _sha(draft) != pin) _reject();
   final baseline = jsonDecode(english) as JsonObject;
   final pack = jsonDecode(draft) as JsonObject;
   if (pack['schema'] != 'ocf-private-morning-cue-preview/v1' ||
       pack['status'] != 'provisional' || pack['locale'] != locale ||
-      pack['app_revision'] != regularLocaleProvenance['app_canonical'] || pack['core_revision'] != regularLocaleProvenance['core'] ||
+      pack['app_revision'] != regularLocaleProvenance['app_canonical'] || pack['core_revision'] != regularLocaleCoreRevision(locale) ||
       pack['canonical_guide_source'] != _guideSource ||
       pack['english_asset_sha256'] != morningEnglishSha ||
       pack['official_originals_localized'] != false) _reject();
@@ -62,7 +62,7 @@ List<MorningCueChoice> projectRegularMorningCues(
     subjects[id] = {
       'title': title,
       'guide': {
-        'commit': regularLocaleProvenance['core'],
+        'commit': regularLocaleCoreRevision(locale),
         'locale': locale,
         'snapshot': snapshot,
         'fingerprint': backupDigest(snapshot),
@@ -83,6 +83,11 @@ List<MorningCueChoice> projectRegularMorningCues(
     ('es', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Comando corroborado en el archivo · Inglés',
     ('pt-BR', 'Original Human Plus · Project-recorded') => 'Human Plus original · Gravado pelo projeto · Inglês',
     ('pt-BR', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Comando confirmado no arquivo · Inglês',
+    ('fr', 'OCF · current guide') => 'OCF · guide actuel',
+    ('fr', 'OCF · learned guide') => 'OCF · guide appris',
+    ('fr', 'OCF · favorite function') => 'OCF · fonction favorite',
+    ('fr', 'Original Human Plus · Project-recorded') => 'Human Plus original · Consigné par le projet · Anglais',
+    ('fr', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Commande corroborée par les archives · Anglais',
     _ => source,
   };
   return [

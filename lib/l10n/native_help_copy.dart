@@ -501,4 +501,250 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
       },
     ),
   },
+  'fr': {
+    'app-start': (
+      title: "Commencer dans l’application",
+      sections: {
+        'first-listen': (
+          title: "Choisir votre premier enregistrement",
+          paragraphs: [
+            "Ouvrez {{playTab}} → {{browseOfficial}}. Recherchez {{preparationTitle}}, ouvrez les détails de l’enregistrement et touchez Lire. Commencez par cette séance avant d’apprendre une fonction, sauf indication contraire de son guide.",
+            "Ouvrez les détails d’une fonction pour consulter sa description, ses consignes et ses méthodes de pratique. À faire et Favori vous aident à la retrouver. L’écoute complète d’un enregistrement officiel marque cette édition exacte comme apprise, y compris avec la Lecture intelligente. Démarrer, arrêter plus tôt ou ignorer des passages non écoutés ne la marque pas. Vous pouvez aussi la marquer ou la démarquer vous-même.",
+            "Avant de lire, utilisez le test stéréo dans {{settingsTab}}, ou le conseil stéréo de Lecture s’il s’affiche encore. Utilisez un casque ou des écouteurs stéréo, gardez un volume confortable et écoutez dans un lieu où vous pouvez prêter attention à l’enregistrement.",
+          ],
+        ),
+      },
+    ),
+    'app-smart-play': (
+      title: "Utiliser la Lecture intelligente dans l’application",
+      sections: {
+        'choose-guidance': (
+          title: "Modifier le guidage d’une séance",
+          paragraphs: [
+            "Ouvrez {{playTab}} → {{browseOfficial}}, choisissez une séance, puis ouvrez les paramètres de Lecture intelligente dans les détails de l’enregistrement. S’ils n’apparaissent pas, vérifiez l’édition. Seuls les enregistrements compatibles proposent la Lecture intelligente ; {{preparationTitle}} et les anciennes éditions utilisent l’original.",
+            "Modifiez une ou plusieurs sections disponibles et touchez Lire avec ces choix. Laissez une section sur Original pour la conserver sans changement. Activez Mémoriser ces choix pour cette séance avant de lire si vous souhaitez que l’application les conserve.",
+            "Utiliser comme réglage par défaut de l’application démarre les prochaines séances de Lecture intelligente avec les mêmes choix lorsqu’ils sont disponibles. Les choix enregistrés pour un enregistrement précis sont prioritaires. Consultez ou effacez le réglage par défaut dans {{settingsTab}} → Lecture intelligente par défaut. Cela ne change pas le bouton Lire original et ne télécharge rien automatiquement.",
+            "L’application prépare la modification sur votre appareil et télécharge l’audio requis lors de la première lecture. Pour entendre l’enregistrement non modifié, revenez aux détails et touchez Lire. Conserver hors ligne sauvegarde l’enregistrement original, non une modification complète de Lecture intelligente.",
+          ],
+        ),
+        'website-choices': (
+          title: "Utiliser les choix enregistrés sur le site",
+          paragraphs: [
+            "Dans l’application, ouvrez {{settingsTab}} → Importer une sauvegarde du site et vérifiez le fichier avant l’importation. Dans l’écran de Lecture intelligente de l’enregistrement correspondant, choisissez Utiliser les choix importés pour cette séance ou Utiliser le réglage par défaut du site importé, si ces options sont affichées. Vérifiez les choix, puis touchez Lire avec ces choix.",
+          ],
+        ),
+      },
+    ),
+    'app-offline': (
+      title: "Conserver un enregistrement pour l’écoute hors ligne",
+      sections: {
+        'keep-offline': (
+          title: "Enregistrer un enregistrement original",
+          paragraphs: [
+            "Avec une connexion, ouvrez les détails de l’enregistrement et touchez Conserver hors ligne. Lorsque l’application confirme l’enregistrement, utilisez Lire. Lire la dernière édition dans la liste est un démarrage rapide, non une demande de copie permanente.",
+            "Vous pouvez quitter l’écran pendant la sauvegarde. Sur Android, développez la notification de téléchargement pour voir les fichiers actifs et leur progression si les notifications sont activées. Si Android arrête l’application ou si la connexion est interrompue, rouvrez le même enregistrement et réessayez. L’application réutilise les fichiers vérifiés et reprend les téléchargements partiels si le serveur le permet.",
+            "La Bibliothèque contient l’audio que vous ajoutez ou enregistrez. Conserver hors ligne ne crée pas de copie modifiable et ne télécharge pas une édition entière.",
+          ],
+        ),
+        'offline-edition': (
+          title: "Télécharger une édition",
+          paragraphs: [
+            "Ouvrez {{playTab}} → {{browseOfficial}} → Éditions hors ligne. Choisissez un format d’enregistrement. Conservez les fonds Focus partagés si vous souhaitez créer des séances personnalisées hors ligne, ou désactivez-les pour un téléchargement plus petit destiné à la lecture seule. La Lecture intelligente est facultative.",
+            "Vous pouvez quitter l’écran puis revenir au même téléchargement en cours. Pour l’arrêter momentanément, touchez Mettre le téléchargement en pause. Rouvrez la même édition et le même format et choisissez Reprendre ou réparer l’édition ; OCF conserve les fichiers déjà vérifiés.",
+            "Choisissez une autre édition ou un autre format et touchez Mettre le téléchargement en file pour attendre après la demande actuelle. Résolvez toute erreur et réessayez la demande actuelle avant que la file ne continue. Le redémarrage d’OCF efface les demandes en attente, mais conserve les fichiers vérifiés et le point de reprise de l’édition en cours.",
+          ],
+        ),
+      },
+    ),
+    'app-create': (
+      title: "Créer une séance personnalisée",
+      sections: {
+        'timeline': (
+          title: "Créer un mixage ou une chronologie",
+          paragraphs: [
+            "Ouvrez Créer → Créer un mixage personnalisé pour superposer des pistes audio, ou Créer → Créer une chronologie de séance pour ordonner les blocs. Ajoutez votre propre audio depuis la Bibliothèque ou choisissez un fond Focus officiel dans un bloc modifiable. Dans un mixage personnalisé, choisissez un bruit, la pluie ou le bruit des vagues dans Son de fond et ajustez son niveau propre sans remplacer les trois autres couches.",
+            "Certains détails d’enregistrements officiels proposent Créer une copie modifiable. Cette option ouvre un modèle personnalisé distinct ; l’enregistrement original reste inchangé. Pour des modifications ponctuelles du guidage d’un enregistrement compatible, utilisez les paramètres de Lecture intelligente.",
+            "Laissez un nouveau bloc de chronologie sans nom pour lui attribuer le prochain numéro de bloc disponible, ou saisissez votre propre nom. Depuis la Bibliothèque, remplacez un fond sonore dans toute la chronologie en cours en une seule étape. Réinitialisez uniquement la chronologie de travail pour recommencer sans supprimer les séances enregistrées, les blocs réutilisables ni les enregistrements.",
+          ],
+        ),
+      },
+    ),
+    'app-player': (
+      title: "Lecture et minuteries",
+      sections: {
+        'transport': (
+          title: "Contrôler l’audio en cours",
+          paragraphs: [
+            "Lecture en cours affiche l’audio actuel. Pause conserve votre position ; Reprendre poursuit la lecture. Arrêter termine la séance. Si un enregistrement dispose d’une chronologie unique navigable, faites glisser le curseur de position pour vous déplacer dans celle-ci.",
+            "Dans Créer → Lire un audio local ou un son de fond, choisissez un enregistrement ou un bruit stéréo, de la pluie ou des vagues et définissez une minuterie de sommeil avant de commencer. La minuterie en pause ne décompte pas le temps ; elle reprend après Reprendre. Le mini-lecteur garde les commandes de base accessibles pendant la navigation.",
+          ],
+        ),
+        'visualizer': (
+          title: "Utiliser le Visualiseur facultatif",
+          paragraphs: [
+            "Si votre version affiche Visualiseur dans Lecture en cours, vous pouvez l’ouvrir pendant la lecture de n’importe quel audio. Les effets visuels sont facultatifs. Avant la première utilisation, lisez l’avertissement concernant les flashs et les mouvements, puis choisissez de démarrer ou non. Fermer le Visualiseur laisse l’audio en cours de lecture.",
+            "Après votre choix de démarrer, Original MilkDrop se télécharge une seule fois et peut être utilisé hors ligne lorsque le pack est prêt. Choisissez un préréglage ou définissez un intervalle de rotation dans la galerie. Touchez le visuel en plein écran pour réafficher les commandes, ou revenez en arrière pour retourner à Lecture en cours.",
+            "Lorsque Source visuelle est disponible, Audio suit le signal de lecture. Signal indépendant anime MilkDrop sans suivre l’audio, tandis que Flux fluide utilise sa propre animation. Référence de profil Focus est une référence lente sélectionnée manuellement, non synchronisée en phase avec le fond sonore. Stéréo mesurée est expérimentale : elle suit automatiquement une paire fiable ou permet de choisir une couche mesurée si plusieurs paires distinctes sont disponibles. Lorsqu’aucune couche sélectionnée fiable n’est présente, elle utilise un mouvement visuel indépendant identifié comme tel. Ces choix affectent uniquement les visuels, pas l’audio.",
+          ],
+        ),
+      },
+    ),
+    'app-stereo': (
+      title: "Vérifier vos écouteurs",
+      sections: {
+        'left-right': (
+          title: "Tester les deux canaux avant l’écoute",
+          paragraphs: [
+            "Utilisez un volume confortable et portez un casque ou des écouteurs stéréo. Touchez Écouter le son gauche, puis Écouter le son droit. Chaque son ne doit être audible que du côté indiqué.",
+            "Si les deux côtés émettent chaque son, vérifiez le réglage audio mono de votre appareil. Si les côtés sont inversés, vérifiez comment vous portez vos écouteurs. Le test est facultatif et ne démarre pas de séance d’écoute.",
+          ],
+        ),
+      },
+    ),
+    'app-library': (
+      title: "Gérer votre Bibliothèque",
+      sections: {
+        'audio-files': (
+          title: "Ajouter l’audio que vous possédez déjà",
+          paragraphs: [
+            "Utilisez Ajouter WAV, FLAC ou MP3 pour copier un fichier dans la Bibliothèque de l’application. Ouvrir un audio à découper permet de créer un extrait sans conserver la totalité du fichier source dans la Bibliothèque.",
+            "Utilisez votre audio dans un mixage ou une chronologie sous Créer. Pour une copie complète de vos données de pratique locales, utilisez {{settingsTab}} → Sauvegarde et restauration de l’application.",
+          ],
+        ),
+      },
+    ),
+    'app-trim': (
+      title: "Découper l’audio sans modifier l’original",
+      sections: {
+        'select-a-range': (
+          title: "Choisir et préécouter une plage",
+          paragraphs: [
+            "Faites glisser les marqueurs de début et de fin ou utilisez les temps précis. Touchez le graphique pour déplacer la tête de lecture. Zoomez puis faites glisser horizontalement pour vous déplacer sans bouger les marqueurs de coupe.",
+            "Utilisez Préécouter la sélection avant d’enregistrer. Enregistrez un extrait dans la Bibliothèque ou exportez un WAV pour ne conserver que la plage sélectionnée. Le fichier original reste inchangé.",
+          ],
+        ),
+      },
+    ),
+    'app-voices': (
+      title: "Enregistrer et réutiliser l’audio parlé",
+      sections: {
+        'voice-takes': (
+          title: "Enregistrer une fois et réutiliser les prises adaptées",
+          paragraphs: [
+            "Ouvrez Créer → Enregistrer un extrait parlé pour préparer de l’audio destiné à un mixage. Arrêtez et préécoutez votre brouillon avant de l’enregistrer ; rejetez-le si vous souhaitez une autre prise.",
+            "Ouvrez Créer → {{sharedVoice}} pour enregistrer les consignes communes à l’avance ou reprendre là où vous vous êtes arrêté. Vous pouvez vous arrêter à tout moment et les prises acceptées restent disponibles. {{buildPersonalFunction}} vous guide également dans les consignes. Les prises partagées acceptées peuvent être réutilisées lorsque la même consigne est proposée. Les formulations propres à chaque fonction restent distinctes.",
+            "Après avoir enregistré une prise guidée, ouvrez les {{settingsTab}} de voix facultatifs. La réduction des bruits graves et l’égalisation du volume de la prise agissent séparément. Écoutez la version sélectionnée jusqu’au bout avant de l’accepter. L’application conserve l’original dans la Bibliothèque si vous acceptez une copie ajustée.",
+            "Terminer une Fonction personnelle compatible construite à partir d’un modèle d’enregistrement peut marquer la fonction sous-jacente comme apprise. Cela fonctionne aussi pour une Fonction personnelle complète enregistrée ; cela ne compte pas comme lecture d’un enregistrement officiel.",
+          ],
+        ),
+      },
+    ),
+    'app-practice': (
+      title: "Utiliser Affirmations et Mon matin",
+      sections: {
+        'morning-routine': (
+          title: "Choisir ce que vous souhaitez garder à portée de main",
+          paragraphs: [
+            "Ouvrez {{playTab}} → Affirmations pour trouver une phrase, l’ajouter aux favoris ou créer la vôtre. Mon matin peut afficher les affirmations et les consignes choisies dans l’ordre que vous préférez.",
+            "Épinglez uniquement les pistes enregistrées que vous souhaitez dans Mon matin. Chacune se lit lorsque vous la touchez ; l’application ne lit pas automatiquement toute la liste. Désépingler une piste ne supprime pas la séance enregistrée.",
+          ],
+        ),
+      },
+    ),
+    'app-reminders': (
+      title: "Configurer les rappels de pratique",
+      sections: {
+        'reminder-controls': (
+          title: "Choisir quand les rappels sont utiles",
+          paragraphs: [
+            "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique. Activez uniquement les rappels souhaités et autorisez les notifications si Android le demande. Utilisez les commandes de planification pour définir les moments de réception possibles.",
+            "Un rappel ne démarre pas l’audio. Désactivez un rappel dont vous ne voulez plus. Les réglages et les horaires restent locaux.",
+          ],
+        ),
+        'bedtime-cues': (
+          title: "Utiliser une consigne sonore douce pendant une plage de coucher",
+          paragraphs: [
+            "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique → Signaux au coucher. Activez-les uniquement si vous souhaitez recevoir des notifications pendant la plage choisie. Choisissez un intervalle, un maximum par nuit, et un carillon doux ou une cloche douce. Préécoutez d’abord le son.",
+            "Vous pouvez associer le son à un test comme le Totem personnel. Le premier signal ne survient pas avant un intervalle complet après l’ouverture de la plage. Android peut le retarder ou l’ignorer ; le volume des notifications et Ne pas déranger continuent de s’appliquer. Il s’agit d’une plage horaire, non d’une détection du sommeil ou du sommeil paradoxal.",
+            "Pour arrêter les futurs signaux, désactivez Signaux au coucher et enregistrez. Cette fonction est distincte des tests de réalité diurnes et du son de rêve ponctuel.",
+          ],
+        ),
+      },
+    ),
+    'app-reality': (
+      title: "Pratiquer un test de réalité",
+      sections: {
+        'reminder-practice': (
+          title: "Choisir un test et le faire réellement",
+          paragraphs: [
+            "Un test de réalité est une courte pause pour envisager que vous pourriez rêver. Arrêtez-vous, observez votre environnement et faites un test plutôt que de simplement ignorer le rappel.",
+            "Par exemple, lisez une courte ligne, détournez le regard puis relisez-la ; ou réfléchissez à la manière dont vous êtes arrivé là où vous êtes. Faites-le uniquement lorsqu’il est possible de faire une pause sans danger.",
+            "Sur Android, ouvrez {{playTab}} → {{realityChecks}} → Choisir le test et les rappels. Sélectionnez un type de test, lisez l’aperçu de notification, puis définissez l’horaire et enregistrez. Le rappel affichera l’instruction choisie. Les notifications sont facultatives ; les fiches de pratique fonctionnent sans elles.",
+          ],
+        ),
+        'check-combinations': (
+          title: "Combiner plusieurs tests dans un rappel",
+          paragraphs: [
+            "Sur Android, ouvrez {{playTab}} → {{realityChecks}} → Choisir le test et les rappels. Sélectionnez plusieurs tests à afficher ensemble, ou tirez au hasard deux ou trois tests de votre sélection pour chaque rappel. Développez la notification pour voir la liste.",
+            "Utilisez Ajouter un test personnalisé pour rédiger votre propre nom et instruction, puis enregistrez vos rappels. Le texte reste sur cet appareil. Si Android masque les détails de notification sur votre écran verrouillé, seul Test de réalité s’affiche.",
+          ],
+        ),
+        'odd-moments': (
+          title: "Faire des moments inhabituels un signal",
+          paragraphs: [
+            "Lorsque quelque chose vous semble étrange, faites une pause et un test, même si vous êtes sûr d’être éveillé. Un rappel est une autre occasion de pratiquer ; le but est de vous rappeler le test sans lui. Recherchez un résultat inattendu plutôt que de supposer qu’un seul test prouve quoi que ce soit.",
+          ],
+        ),
+        'mental-flight': (
+          title: "Un toit comme signal mental",
+          paragraphs: [
+            "Lorsque vous remarquez un toit ou un plafond, restez au sol et imaginez flotter vers lui. Ce n’est qu’un exercice mental : ne sautez pas, ne grimpez pas et ne vous approchez pas d’un bord. Répéter cet exercice peut vous aider à vous souvenir du même test dans un rêve.",
+          ],
+        ),
+        'nightmares': (
+          title: "Lorsqu’un cauchemar semble familier",
+          paragraphs: [
+            "Un cauchemar récurrent ou une scène impossible peut vous inviter à vous demander si vous rêvez. Si vous devenez lucide et vous sentez prêt, essayez de changer un petit détail ou d’imaginer un lieu plus calme. Vous n’avez pas à rester dans une scène effrayante et le fait de vous en apercevoir ne garantit pas le contrôle.",
+          ],
+        ),
+      },
+    ),
+    'app-session-files': (
+      title: "Choisir le bon export de séance",
+      sections: {
+        'export-types': (
+          title: "Recette, ZIP ou audio final",
+          paragraphs: [
+            "Exportez la recette JSON pour les instructions de la chronologie ou du mixage. Exportez la séance en ZIP pour transférer la recette et l’audio sélectionné vers une autre copie de l’application. Vérifiez ce que vous incluez.",
+            "Exporter l’audio combiné produit un unique FLAC pour l’écoute, non une séance modifiable. Pour les réglages de l’application et les autres données de pratique locales, utilisez plutôt Sauvegarde et restauration de l’application.",
+          ],
+        ),
+      },
+    ),
+    'app-backup': (
+      title: "Sauvegarder ou restaurer les données de l’application",
+      sections: {
+        'safe-restore': (
+          title: "Vérifier avant de restaurer",
+          paragraphs: [
+            "Touchez {{backupPrepare}} et vérifiez les éléments à inclure. Sélectionnez {{backupChooseDestination}} avant la préparation. OCF prépare, enregistre et vérifie le fichier à cet emplacement sans ouvrir un second sélecteur, puis vous indique où il a été enregistré. Gardez le fichier privé, car il peut contenir vos propres réglages et enregistrements.",
+            "Sur Android, si les notifications sont autorisées, une notification silencieuse de fin ouvre les détails de la sauvegarde vérifiée, même après le redémarrage d’OCF. Le nom du fichier et le fournisseur restent masqués sur un écran de verrouillage privé. Une notification bloquée ou désactivée n’empêche pas l’enregistrement.",
+            "Choisissez {{backupAllPortable}} pour restaurer les éléments épinglés dans {{myMorning}} à partir d’une sauvegarde complète. Vérifiez ce qui entrera dans la Bibliothèque avant de confirmer. Si une sauvegarde ancienne a restauré uniquement l’audio, choisissez cet enregistrement vocal dans {{recAffirmations}} et enregistrez-le avec l’épinglage dans {{myMorning}} activé.",
+          ],
+        ),
+      },
+    ),
+    'app-website-backup': (
+      title: "Transférer les réglages du site vers l’application",
+      sections: {
+        'website-import': (
+          title: "Importer sans remplacer les données de l’application",
+          paragraphs: [
+            "Exportez depuis Préférences → Sauvegarde du site sur le site web. Dans l’application, ouvrez {{settingsTab}} → Importer une sauvegarde du site, choisissez le fichier et vérifiez son contenu avant de confirmer.",
+            "Cette fonction concerne les réglages du site et les éléments enregistrés, non les enregistrements natifs ni l’audio de séances personnalisées. Utilisez Sauvegarde et restauration de l’application pour transférer les données de l’application.",
+          ],
+        ),
+      },
+    ),
+  },
 };

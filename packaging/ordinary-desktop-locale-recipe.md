@@ -1,6 +1,6 @@
 # Regular desktop locale payloads
 
-Each ordinary main-push release builds the full provisional Spanish and Brazilian Portuguese text payload for the independently verified Linux DEB and Windows portable ZIP. The pinned Core and Audio projection generates all 17 localized resources and checks the five canonical English files without changing English. The staged checkout is an exact Git archive with LF byte preservation and the frozen bundled changelog. Native locale receipt and package identity are checked before and after compilation and again by the independent artifact verifier.
+Each ordinary main-push release builds the full provisional Spanish, Brazilian Portuguese and French text payload for the independently verified Linux DEB and Windows portable ZIP. The pinned Core and Audio projection generates all 25 localized resources and checks the five canonical English files without changing English. The staged checkout is an exact Git archive with LF byte preservation and the frozen bundled changelog. Native locale receipt and package identity are checked before and after compilation and again by the independent artifact verifier.
 
 Windows Setup consumes only the verified same-run portable ZIP; its standard-account install/upgrade checks and separate append-only publication remain intact. A failing platform cannot hold back independently verified artifacts. Exact historical manual replays retain their original package path, and the dedicated desktop rehearsal cannot tag, publish, sign Android, or submit to a store.
 

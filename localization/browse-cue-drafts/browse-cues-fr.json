@@ -1,0 +1,423 @@
+{
+  "functions": {
+    "OCF-AUT-001": [
+      {
+        "command_id": "OCF-CMD-AUT-001-PRIMARY",
+        "cue": "Active l’automatisation"
+      }
+    ],
+    "OCF-BOD-001": [
+      {
+        "command_id": "OCF-CMD-BOD-001-PRIMARY",
+        "cue": "Active le flux cérébral"
+      }
+    ],
+    "OCF-BOD-002": [
+      {
+        "command_id": "OCF-CMD-BOD-002-PRIMARY",
+        "cue": "Active la circulation"
+      }
+    ],
+    "OCF-BOD-003": [
+      {
+        "command_id": "OCF-CMD-BOD-003-PRIMARY",
+        "cue": "Active le confort"
+      }
+    ],
+    "OCF-BOD-004": [
+      {
+        "command_id": "OCF-CMD-BOD-004-PRIMARY",
+        "cue": "Active la détoxification"
+      }
+    ],
+    "OCF-BOD-005": [
+      {
+        "command_id": "OCF-CMD-BOD-005-PRIMARY",
+        "cue": "Active la satiété"
+      }
+    ],
+    "OCF-BOD-006": [
+      {
+        "command_id": "OCF-CMD-BOD-006-PRIMARY",
+        "cue": "Active l’harmonie du cœur"
+      }
+    ],
+    "OCF-BOD-007": [
+      {
+        "command_id": "OCF-CMD-BOD-007-PRIMARY",
+        "cue": "Active l’équilibre de la pression artérielle"
+      }
+    ],
+    "OCF-BOD-008": [
+      {
+        "command_id": "OCF-CMD-BOD-008-PRIMARY",
+        "cue": "Active la préparation immunitaire"
+      }
+    ],
+    "OCF-BOD-009": [
+      {
+        "command_id": "OCF-CMD-BOD-009-PRIMARY",
+        "cue": "Active une meilleure respiration"
+      }
+    ],
+    "OCF-BOD-010": [
+      {
+        "command_id": "OCF-CMD-BOD-010-PRIMARY",
+        "cue": "Active plus d’énergie alimentaire"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-010-FOOD-LESS",
+        "cue": "Active moins de rétention alimentaire"
+      }
+    ],
+    "OCF-BOD-011": [
+      {
+        "command_id": "OCF-CMD-BOD-011-PRIMARY",
+        "cue": "Active l’équilibre hormonal"
+      }
+    ],
+    "OCF-BOD-012": [
+      {
+        "command_id": "OCF-CMD-BOD-012-PRIMARY",
+        "cue": "Active plus d’excitation sexuelle"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-012-SEX-LESS",
+        "cue": "Active moins d’excitation sexuelle"
+      }
+    ],
+    "OCF-BOD-013": [
+      {
+        "command_id": "OCF-CMD-BOD-013-PRIMARY",
+        "cue": "Active la mise au point du corps"
+      }
+    ],
+    "OCF-BOD-014": [
+      {
+        "command_id": "OCF-CMD-BOD-014-PRIMARY",
+        "cue": "Active la régénération"
+      }
+    ],
+    "OCF-BOD-015": [
+      {
+        "command_id": "OCF-CMD-BOD-015-PRIMARY",
+        "cue": "Active l’engourdissement"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-015-LEGACY-02",
+        "cue": "Active la libération de l’engourdissement"
+      }
+    ],
+    "OCF-COG-001": [
+      {
+        "command_id": "OCF-CMD-COG-001-PRIMARY",
+        "cue": "Active l’accès à l’information"
+      }
+    ],
+    "OCF-COG-002": [
+      {
+        "command_id": "OCF-CMD-COG-002-PRIMARY",
+        "cue": "Active le calcul"
+      }
+    ],
+    "OCF-COG-003": [
+      {
+        "command_id": "OCF-CMD-COG-003-PRIMARY",
+        "cue": "Active l’ouverture de la contemplation"
+      },
+      {
+        "command_id": "OCF-CMD-COG-003-CLOSED",
+        "cue": "Active la fermeture de la contemplation"
+      }
+    ],
+    "OCF-COG-004": [
+      {
+        "command_id": "OCF-CMD-COG-004-PRIMARY",
+        "cue": "Active l’inscription en mémoire"
+      },
+      {
+        "command_id": "OCF-CMD-COG-004-RECALL",
+        "cue": "Active le rappel"
+      }
+    ],
+    "OCF-COG-005": [
+      {
+        "command_id": "OCF-CMD-COG-005-PRIMARY",
+        "cue": "Active l’exploration des options"
+      }
+    ],
+    "OCF-COG-006": [
+      {
+        "command_id": "OCF-CMD-COG-006-PRIMARY",
+        "cue": "Active le rappel"
+      }
+    ],
+    "OCF-COG-007": [
+      {
+        "command_id": "OCF-CMD-COG-007-PRIMARY",
+        "cue": "Active la pensée rapide"
+      }
+    ],
+    "OCF-COM-001": [
+      {
+        "command_id": "OCF-CMD-COM-001-PRIMARY",
+        "cue": "Active l’expression orale"
+      }
+    ],
+    "OCF-EMG-001": [
+      {
+        "command_id": "OCF-CMD-EMG-001-PRIMARY",
+        "cue": "Active la réponse aux blessures"
+      }
+    ],
+    "OCF-EMG-002": [
+      {
+        "command_id": "OCF-CMD-EMG-002-PRIMARY",
+        "cue": "Active l’élimination des toxiques"
+      }
+    ],
+    "OCF-EMO-001": [
+      {
+        "command_id": "OCF-CMD-EMO-001-PRIMARY",
+        "cue": "Active le lâcher-prise"
+      }
+    ],
+    "OCF-EMO-002": [
+      {
+        "command_id": "OCF-CMD-EMO-002-PRIMARY",
+        "cue": "Active le délestage"
+      }
+    ],
+    "OCF-EMO-003": [
+      {
+        "command_id": "OCF-CMD-EMO-003-PRIMARY",
+        "cue": "Active l’empathie"
+      }
+    ],
+    "OCF-EXP-001": [
+      {
+        "command_id": "OCF-CMD-EXP-001-PRIMARY",
+        "cue": "Active la manifestation"
+      }
+    ],
+    "OCF-EXP-002": [
+      {
+        "command_id": "OCF-CMD-EXP-002-PRIMARY",
+        "cue": "Active l’isolation"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-002-CANCEL",
+        "cue": "Active l’annulation de l’ajustement"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-002-RELEASE",
+        "cue": "Active la suspension de l’isolation"
+      }
+    ],
+    "OCF-EXP-003": [
+      {
+        "command_id": "OCF-CMD-EXP-003-PRIMARY",
+        "cue": "Active la dissolution"
+      }
+    ],
+    "OCF-EXP-005": [
+      {
+        "command_id": "OCF-CMD-EXP-005-PRIMARY",
+        "cue": "Active la zone dégagée"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-005-OBSERVE",
+        "cue": "Active la zone dégagée, observation"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-005-SUSPEND",
+        "cue": "Active la zone dégagée, suspension"
+      }
+    ],
+    "OCF-EXP-006": [
+      {
+        "command_id": "OCF-CMD-EXP-006-PRIMARY",
+        "cue": "Active l’intuition"
+      }
+    ],
+    "OCF-EXP-007": [
+      {
+        "command_id": "OCF-CMD-EXP-007-PRIMARY",
+        "cue": "Active le gonflement"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-007-DEFLATE",
+        "cue": "Active le dégonflement"
+      }
+    ],
+    "OCF-FND-001": [
+      {
+        "command_id": "OCF-CMD-FND-001-PRIMARY",
+        "cue": "Active l’énergie M"
+      },
+      {
+        "command_id": "OCF-CMD-FND-001-ACCESS-CLOSE",
+        "cue": "active, la libération, de l’accès, Onze"
+      }
+    ],
+    "OCF-FND-002": [
+      {
+        "command_id": "OCF-CMD-FND-002-PRIMARY",
+        "cue": "Active la concentration"
+      }
+    ],
+    "OCF-FND-003": [
+      {
+        "command_id": "OCF-CMD-FND-003-PRIMARY",
+        "cue": "Active la recharge"
+      }
+    ],
+    "OCF-FND-004": [
+      {
+        "command_id": "OCF-CMD-FND-004-PRIMARY",
+        "cue": "Active la détente"
+      }
+    ],
+    "OCF-FND-005": [
+      {
+        "command_id": "OCF-CMD-FND-005-PRIMARY",
+        "cue": "Active la réinitialisation"
+      }
+    ],
+    "OCF-FND-006": [
+      {
+        "command_id": "OCF-CMD-FND-006-PRIMARY",
+        "cue": "Active la libération"
+      }
+    ],
+    "OCF-LIF-001": [
+      {
+        "command_id": "OCF-CMD-LIF-001-PRIMARY",
+        "cue": "Active la libération de cette habitude"
+      }
+    ],
+    "OCF-PRF-001": [
+      {
+        "command_id": "OCF-CMD-PRF-001-PRIMARY",
+        "cue": "Active l’action immédiate"
+      }
+    ],
+    "OCF-PRF-002": [
+      {
+        "command_id": "OCF-CMD-PRF-002-PRIMARY",
+        "cue": "Active la puissance intérieure"
+      }
+    ],
+    "OCF-PRF-003": [
+      {
+        "command_id": "OCF-CMD-PRF-003-PRIMARY",
+        "cue": "Active la coordination"
+      }
+    ],
+    "OCF-PRF-004": [
+      {
+        "command_id": "OCF-CMD-PRF-004-PRIMARY",
+        "cue": "Active le pas léger"
+      }
+    ],
+    "OCF-PRF-005": [
+      {
+        "command_id": "OCF-CMD-PRF-005-PRIMARY",
+        "cue": "Active cette journée"
+      }
+    ],
+    "OCF-PRF-006": [
+      {
+        "command_id": "OCF-CMD-PRF-006-PRIMARY",
+        "cue": "Active la force et la rapidité"
+      }
+    ],
+    "OCF-SEN-001": [
+      {
+        "command_id": "OCF-CMD-SEN-001-PRIMARY",
+        "cue": "Active l’augmentation de la conscience auditive"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-001-HEAR-LESS",
+        "cue": "Active la diminution de la conscience auditive"
+      }
+    ],
+    "OCF-SEN-002": [
+      {
+        "command_id": "OCF-CMD-SEN-002-PRIMARY",
+        "cue": "Active une vision plus claire"
+      }
+    ],
+    "OCF-SEN-003": [
+      {
+        "command_id": "OCF-CMD-SEN-003-PRIMARY",
+        "cue": "Active l’augmentation de la perception olfactive"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-003-SMELL-LESS",
+        "cue": "Active la diminution de la perception olfactive"
+      }
+    ],
+    "OCF-SEN-004": [
+      {
+        "command_id": "OCF-CMD-SEN-004-PRIMARY",
+        "cue": "Active l’augmentation de la perception gustative"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-004-TASTE-LESS",
+        "cue": "Active la diminution de la perception gustative"
+      }
+    ],
+    "OCF-SEN-005": [
+      {
+        "command_id": "OCF-CMD-SEN-005-PRIMARY",
+        "cue": "Active l’augmentation de la perception tactile"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-005-TOUCH-LESS",
+        "cue": "Active la diminution de la perception tactile"
+      }
+    ],
+    "OCF-SLP-001": [
+      {
+        "command_id": "OCF-CMD-SLP-001-PRIMARY",
+        "cue": "Active le sommeil réparateur"
+      }
+    ],
+    "OCF-SLP-002": [
+      {
+        "command_id": "OCF-CMD-SLP-002-PRIMARY",
+        "cue": "Active le sommeil"
+      }
+    ],
+    "OCF-SLP-003": [
+      {
+        "command_id": "OCF-CMD-SLP-003-PRIMARY",
+        "cue": "Active le rêve"
+      }
+    ],
+    "OCF-SLP-004": [
+      {
+        "command_id": "OCF-CMD-SLP-004-PRIMARY",
+        "cue": "Active la compréhension par le sommeil"
+      }
+    ],
+    "OCF-SLP-005": [
+      {
+        "command_id": "OCF-CMD-SLP-005-PRIMARY",
+        "cue": "Active le sommeil facile"
+      }
+    ],
+    "OCF-SLP-006": [
+      {
+        "command_id": "OCF-CMD-SLP-006-PRIMARY",
+        "cue": "Active l’éveil"
+      }
+    ]
+  },
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "locale": "fr",
+  "schema_version": 1,
+  "source_revision": "848b1abd0f5f9f36e91ce0fdfc9eeeefaf8deeb0",
+  "status": "translation-draft"
+}

@@ -91,7 +91,7 @@ void main() {
       };
       final files = {
         morningEnglishPath: english,
-        for (final tag in ['es', 'pt-BR'])
+        for (final tag in ['es', 'pt-BR', 'fr'])
           'assets/practice/morning-cues-$tag.json': File(
             '$fixture/assets/practice/morning-cues-$tag.json',
           ).readAsStringSync(),
@@ -116,6 +116,7 @@ void main() {
       for (final (locale, group, suffix) in [
         (const Locale('es'), 'OCF · guía actual', 'Inglés'),
         (const Locale('pt', 'BR'), 'OCF · guia atual', 'Inglês'),
+        (const Locale('fr'), 'OCF · guide actuel', 'Anglais'),
       ]) {
         final tag = locale.toLanguageTag();
         final rows = await loadRegularMorningCues(

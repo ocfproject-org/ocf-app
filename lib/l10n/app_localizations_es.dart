@@ -281,7 +281,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'El español y el portugués de Brasil incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original. En las versiones de Android con notificaciones localizadas, los mensajes de reproducción y recordatorios integrados siguen el idioma de la aplicación, con el inglés como alternativa. Tus propios textos no cambian. Al usar español o portugués de Brasil, puedes informar de un problema de traducción desde el índice de la guía de funciones, una guía o un guion traducidos, o la ayuda para escuchar. No se envía nada automáticamente.';
+      'El español, el portugués de Brasil y el francés incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original. En las versiones de Android con notificaciones localizadas, los mensajes de reproducción y recordatorios integrados siguen el idioma de la aplicación, con el inglés como alternativa. Tus propios textos no cambian. Al usar español, portugués de Brasil o francés, puedes informar de un problema de traducción desde el índice de la guía de funciones, una guía o un guion traducidos, o la ayuda para escuchar. No se envía nada automáticamente.';
 
   @override
   String get languageLoadError =>

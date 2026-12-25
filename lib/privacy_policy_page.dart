@@ -21,6 +21,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
     final asset = switch (ocfStrings(context).localeName.replaceAll('_', '-')) {
       'es' => 'assets/legal/android-privacy-es.md',
       'pt-BR' => 'assets/legal/android-privacy-pt-BR.md',
+      'fr' => 'assets/legal/android-privacy-fr.md',
       _ => 'assets/legal/android-privacy.md',
     };
     if (_currentAsset != asset) {

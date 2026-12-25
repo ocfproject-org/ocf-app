@@ -277,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish or Brazilian Portuguese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
+      'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
 
   @override
   String get languageLoadError => 'Could not read the saved app language.';

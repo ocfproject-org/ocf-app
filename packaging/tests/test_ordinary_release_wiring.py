@@ -56,9 +56,9 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
     def test_source_policy_admits_exact_verified_desktop_locales(self):
         policy = json.loads((PACKAGING / "ordinary-release-capabilities.json").read_text())
         self.assertEqual(policy, {"schema": 1,
-                                  "android_regular_locale_renderer": "es-pt-BR-measured-v1",
+                                  "android_regular_locale_renderer": "es-pt-BR-fr-measured-v2",
                                   "linux_renderer": "measured-v1",
-                                  "desktop_regular_locale": "es-pt-BR-v1"})
+                                  "desktop_regular_locale": "es-pt-BR-fr-v2"})
 
     def test_changed_workflow_shell_blocks_parse(self):
         text = proposed_workflow()

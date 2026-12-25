@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
 import 'app_localizations_pt.dart';
 
 // ignore_for_file: type=lint
@@ -98,6 +99,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
+    Locale('fr'),
     Locale('pt'),
     Locale('pt', 'BR'),
   ];
@@ -601,7 +603,7 @@ abstract class AppLocalizations {
   /// No description provided for @regularLanguageHelp.
   ///
   /// In en, this message translates to:
-  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish or Brazilian Portuguese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
+  /// **'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
   String get regularLanguageHelp;
 
   /// No description provided for @languageLoadError.
@@ -10990,7 +10992,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'pt'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -11015,6 +11017,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'es':
       return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
     case 'pt':
       return AppLocalizationsPt();
   }

@@ -41,6 +41,7 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
   @override
   Widget build(BuildContext context) {
     final spanish = widget.locale == 'es';
+    final french = widget.locale == 'fr';
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: FutureBuilder<String>(
@@ -50,10 +51,10 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
             return ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                Text(spanish ? 'No se pudo abrir el guion localizado.' : 'Não foi possível abrir o roteiro localizado.'),
+                Text(spanish ? 'No se pudo abrir el guion localizado.' : french ? 'Impossible d’ouvrir le texte guidé localisé.' : 'Não foi possível abrir o roteiro localizado.'),
                 TextButton(
                   onPressed: () => setState(() => _transcript = _read()),
-                  child: Text(spanish ? 'Volver a intentar' : 'Tentar novamente'),
+                  child: Text(spanish ? 'Volver a intentar' : french ? 'Réessayer' : 'Tentar novamente'),
                 ),
               ],
             );
@@ -66,7 +67,7 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
             children: [
               Text(spanish
                   ? 'Guion completo provisional, sin marcas de tiempo. La grabación oficial y su transcripción de edición siguen en inglés.'
-                  : 'Roteiro completo provisório, sem marcações de tempo. A gravação oficial e a transcrição da edição continuam em inglês.'),
+                  : french ? 'Texte guidé complet provisoire, sans repères temporels. L’enregistrement officiel et sa transcription d’édition restent en anglais.' : 'Roteiro completo provisório, sem marcações de tempo. A gravação oficial e a transcrição da edição continuam em inglês.'),
               TranslationReportEntry(
                 scope: TranslationReviewScope.forView(
                   locale: widget.locale,

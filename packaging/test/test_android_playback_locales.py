@@ -27,8 +27,8 @@ class AndroidPlaybackLocales(unittest.TestCase):
             "ocf_playback_resume": "Resume",
             "ocf_playback_stop": "Stop",
         })
-        self.assertEqual({item.stem for item in DRAFT.glob("*.xml")}, {"es", "pt-BR"})
-        for tag, arb in (("es", "es"), ("pt-BR", "pt")):
+        self.assertEqual({item.stem for item in DRAFT.glob("*.xml")}, {"es", "pt-BR", "fr"})
+        for tag, arb in (("es", "es"), ("pt-BR", "pt"), ("fr", "fr")):
             with self.subTest(tag=tag):
                 translation = resources(DRAFT / f"{tag}.xml")
                 strings = json.loads((ROOT / f"lib/l10n/app_{arb}.arb").read_text())

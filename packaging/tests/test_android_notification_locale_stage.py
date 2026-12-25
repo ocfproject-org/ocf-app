@@ -12,7 +12,7 @@ gate = stage["gate"]
 checker = runpy.run_path(str(ROOT / "packaging/check-android-notification-resources.py"))
 
 class NativeNotificationStageTests(unittest.TestCase):
-    def test_exact_pair_for_both_ordinary_channels_and_no_partial_stage(self):
+    def test_exact_three_locales_for_both_ordinary_channels_and_no_partial_stage(self):
         for channel, code in (("github-preview", 2007), ("play", 9)):
             with self.subTest(channel=channel), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
@@ -45,9 +45,9 @@ class NativeNotificationStageTests(unittest.TestCase):
                     stage["stage"](root, *identity, digest, pins=pins)
                 (root / ".git").rmdir()
                 self.assertFalse(output.exists())
-                self.assertEqual(len(stage["stage"](root, *identity, digest, pins=pins)), 8)
+                self.assertEqual(len(stage["stage"](root, *identity, digest, pins=pins)), 11)
                 res = output / "res"
-                self.assertEqual({p.name for p in res.iterdir()}, {"values", "values-es", "values-pt-rBR", "raw"})
+                self.assertEqual({p.name for p in res.iterdir()}, {"values", "values-es", "values-pt-rBR", "values-fr", "raw"})
                 keep = ET.parse(res / "raw/ocf_native_notification_locale_keep.xml").getroot()
                 self.assertEqual(
                     set(keep.attrib["{http://schemas.android.com/tools}keep"].split(",")),
@@ -64,15 +64,17 @@ class NativeNotificationStageTests(unittest.TestCase):
 
     def test_compiled_resources_and_play_language_split_rejected_when_incomplete(self):
         rows = sorted(checker["ids"](ROOT))
-        apk = "\n".join(f"resource 0x{i:08x} {kind}/{name}\n  () x\n  (es) x\n  (pt-rBR) x"
+        apk = "\n".join(f"resource 0x{i:08x} {kind}/{name}\n  () x\n  (es) x\n  (pt-rBR) x\n  (fr) x"
                         for i, (kind, name) in enumerate(rows))
-        aab = "\n".join(f'0x{i:08x} - {kind}/{name}\n\t(default)\n\tlocale: "es"\n\tlocale: "pt-BR"'
+        aab = "\n".join(f'0x{i:08x} - {kind}/{name}\n\t(default)\n\tlocale: "es"\n\tlocale: "pt-BR"\n\tlocale: "fr"'
                         for i, (kind, name) in enumerate(rows))
         config = {"optimizations": {"splitsConfig": {"splitDimension": [{"value": "LANGUAGE", "negate": True}]}}}
         checker["verify"](ROOT, "apk", apk)
         checker["verify"](ROOT, "aab", aab, config)
         with self.assertRaises(ValueError):
-            checker["verify"](ROOT, "apk", apk.replace("(es)", "(fr)", 1))
+            checker["verify"](ROOT, "apk", apk.replace("(es)", "(it)", 1))
+        with self.assertRaises(ValueError):
+            checker["verify"](ROOT, "apk", apk.replace("(fr)", "(it)", 1))
         config["optimizations"]["splitsConfig"]["splitDimension"][0]["negate"] = False
         with self.assertRaises(ValueError):
             checker["verify"](ROOT, "aab", aab, config)

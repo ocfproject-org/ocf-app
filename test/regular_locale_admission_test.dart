@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/historical_morning_display.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/listening_help.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/regular_function_transcript.dart';
@@ -74,7 +75,7 @@ class _Fixture {
       files['assets/personal/provisional/$tag.json'] = jsonEncode({
         'schema': 'ocf-app-personal-script-draft/v1',
         'locale': tag,
-        'core_revision': regularLocaleProvenance['core'],
+        'core_revision': regularLocaleCoreRevision(tag),
         'status': 'provisional',
         'production_authorized': false,
         'official_audio_available': false,
@@ -173,7 +174,7 @@ void main() {
         await bundle.loadString('assets/personal/en-US.json'),
       );
       final original = timing.functions.first;
-      for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
         final tag = locale.toLanguageTag();
         final catalog = await loadPracticeCatalog(locale: locale, bundle: bundle);
         expect(catalog.lines.map((line) => line['id']), en.lines.map((line) => line['id']));
@@ -189,7 +190,7 @@ void main() {
           bundle: bundle,
           receipts: {
             tag: (sha256: fixture.localized['assets/personal/provisional/$tag.json']!,
-                  coreRevision: regularLocaleProvenance['core']!),
+                  coreRevision: regularLocaleCoreRevision(tag)),
           },
         ).load(tag);
         final localized = plan.matchTiming(timing, requestedId: original.id);
@@ -305,7 +306,7 @@ void main() {
         originalCatalogSha256: '27e7d4bc369e98f9f9d7cc3c3be5db8cee52463c3c7966921ee53e2e3e1dc0fb',
         originals: original,
       );
-      expect(presentation(row)?.text, startsWith(tag == 'es' ? 'Activa: ' : 'Ative: '));
+      expect(presentation(row)?.text, startsWith(const {'es': 'Activa: ', 'pt-BR': 'Ative: ', 'fr': 'Active : '}[tag]!));
       expect(presentation(row)?.label, contains(row['text']));
       expect(presentation({...row, 'text': 'my changed text'}), isNull);
       expect(presentation({'kind': 'custom', 'text': row['text']}), isNull);
@@ -313,7 +314,7 @@ void main() {
     }
   });
 
-  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('en')]) {
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale('en')]) {
     final tag = locale.toLanguageTag();
     final copy = lookupAppLocalizations(locale);
 
@@ -435,7 +436,7 @@ void main() {
           bundle: bundle,
           receipts: {
             tag: (sha256: fixture.localized['assets/personal/provisional/$tag.json']!,
-                  coreRevision: regularLocaleProvenance['core']!),
+                  coreRevision: regularLocaleCoreRevision(tag)),
           },
         );
         final report = find.text(copy.translationReportReport);
@@ -518,8 +519,8 @@ void main() {
         },
       );
       expect(content, isNotNull);
-      expect(content!.languageChoices, hasLength(4));
-      for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+      expect(content!.languageChoices, OcfLanguage.values);
+      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
         expect((await content.practice(locale)).lines, hasLength(783));
         final tag = locale.toLanguageTag();
         final draft = await content.transcript(tag);
@@ -546,7 +547,7 @@ void main() {
   // this reader consumes the actual ordinary staging receipt and exact assets.
   // Native identity is injected only for the source fixture; no installed
   // package or physical audio is asserted by this widget test.
-  for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
     final tag = locale.toLanguageTag();
     testWidgets('actual staged Function reader renders the complete script: $tag', (t) async {
       final path = directory!;

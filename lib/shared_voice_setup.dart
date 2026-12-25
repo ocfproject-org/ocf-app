@@ -152,6 +152,7 @@ String _sharedVoiceRecordingName(PersonalPromptRow prompt, int number) {
   final copy = switch (prompt.locale) {
     'es' => lookupAppLocalizations(const Locale('es')),
     'pt-BR' => lookupAppLocalizations(const Locale('pt', 'BR')),
+    'fr' => lookupAppLocalizations(const Locale('fr')),
     _ => null,
   };
   return copy == null

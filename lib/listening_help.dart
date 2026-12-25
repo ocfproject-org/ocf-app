@@ -204,6 +204,7 @@ String? _helpLocale(AppLocalizations copy) =>
     switch (copy.localeName.replaceAll('_', '-')) {
       'es' => 'es',
       'pt-BR' => 'pt-BR',
+      'fr' => 'fr',
       _ => null,
     };
 
@@ -597,7 +598,8 @@ final class ListeningHelp {
     Iterable<HelpArticle>? within,
   }) {
     String normalize(String input) {
-      final lower = input.toLowerCase();
+      final inputLower = input.toLowerCase();
+      final lower = locale == "fr" ? inputLower.replaceAll("œ", "oe").replaceAll("æ", "ae") : inputLower;
       if (locale == null) return lower;
       return lower
           .replaceAllMapped(

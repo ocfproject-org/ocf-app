@@ -37,6 +37,12 @@ const _category = {
     'experimental': 'Experimental', 'foundation': 'Fundamentos', 'lifestyle': 'Estilo de vida',
     'performance': 'Desempenho', 'sensory': 'Sensorial', 'sleep': 'Sono',
   },
+  'fr': {
+    'automation': 'Automatisation', 'body': 'Corps', 'cognition': 'Cognition',
+    'communication': 'Communication', 'emergency': 'Urgence', 'emotion': 'Émotion',
+    'experimental': 'Expérimental', 'foundation': 'Fondations', 'lifestyle': 'Mode de vie',
+    'performance': 'Performance', 'sensory': 'Sensoriel', 'sleep': 'Sommeil',
+  },
 };
 typedef _Preparation = ({String title, String category, String transcript});
 final _prepPins = {
@@ -77,6 +83,7 @@ class RegularGuidePreview {
     return switch (locale) {
       'es' => 'Completa el Aprendizaje de preparación antes de usar cualquier función de OCF. Solo quienes ya hayan aprendido con la pista oficial de preparación de Human Plus pueden omitirlo.',
       'pt-BR' => 'Conclua o Aprendizado de preparação antes de usar qualquer função do OCF. Apenas quem já aprendeu com a faixa oficial de preparação do Human Plus pode pular essa etapa.',
+      'fr' => 'Terminez l’apprentissage de la préparation avant d’utiliser une fonction OCF. Seules les personnes ayant déjà appris l’exercice de préparation officiel Human Plus peuvent passer cette étape.',
       _ => null,
     };
   }
@@ -86,6 +93,7 @@ class RegularGuidePreview {
   String? badge(String locale) => !_packs.containsKey(locale) ? null : switch(locale) {
     'es' => 'Traducción provisional',
     'pt-BR' => 'Tradução provisória',
+    'fr' => 'Traduction provisoire',
     _ => null,
   };
 
@@ -155,7 +163,7 @@ class RegularGuidePreview {
                        'title', 'category', 'transcript'}) ||
           prep['schema_version'] != 1 || prep['locale'] != locale ||
           prep['status'] != 'provisional' || prep['recording_id'] != 'preparation-learning' ||
-          prep['source_commit'] != regularLocaleProvenance['core']) _reject();
+          prep['source_commit'] != regularLocaleCoreRevision(locale)) _reject();
       final preparation = (
         title: _text(prep['title'], 256),
         category: _text(prep['category'], 256),
@@ -163,7 +171,7 @@ class RegularGuidePreview {
       );
       final titles=await exact(locale,pin.index);
       final browse=await exact('browse-cues-$locale',pin.browse);
-      if (browse['source_revision'] != regularLocaleProvenance['core'] ||
+      if (browse['source_revision'] != regularLocaleCoreRevision(locale) ||
           browse['guide_sha256'] != _detailSha) _reject();
       final cueRows = _map(browse['functions']);
       if (!_keys(cueRows, canonical.keys.toSet())) _reject();

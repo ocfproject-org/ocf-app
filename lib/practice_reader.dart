@@ -59,6 +59,7 @@ Future<PracticeCatalog> loadPracticeCatalog({
   final tag = switch (locale) {
     Locale(languageCode: 'es') => 'es',
     Locale(languageCode: 'pt', countryCode: 'BR') => 'pt-BR',
+    Locale(languageCode: 'fr') => 'fr',
     _ => null,
   };
   if (tag == null) return canonical;

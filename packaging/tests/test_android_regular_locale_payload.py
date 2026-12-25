@@ -54,15 +54,15 @@ class RegularLocalePayloadTest(unittest.TestCase):
     def test_actual_existing_english_and_guide_pins(self):
         pins = GATE["load_pins"]()
         self.assertEqual(len(pins["english"]), 5)
-        self.assertEqual(len(pins["localized"]), 17)
-        self.assertEqual(len(pins["locale_order"]), 2)
+        self.assertEqual(len(pins["localized"]), 25)
+        self.assertEqual(len(pins["locale_order"]), 3)
         GATE["verified_bytes"](ROOT, pins["english"])
         existing = {
             path: digest for path, digest in pins["localized"].items()
             if path.startswith("assets/catalog/function-locales-draft/") and
             "browse-cues-" not in path
         }
-        self.assertEqual(len(existing), 6)
+        self.assertEqual(len(existing), 9)
         GATE["verified_bytes"](ROOT, existing)
 
     def test_regular_preview_apk_and_play_aab_and_base_apk(self):
@@ -91,7 +91,7 @@ class RegularLocalePayloadTest(unittest.TestCase):
                 other = "github-linux-deb" if channel == "github-windows-preview" else "github-windows-preview"
                 with self.assertRaises(ValueError):
                     GATE["verify_desktop_tree"](root, self.receipt(other, "0.1.0-alpha.248", 248))
-                unexpected = root / "assets/practice/affirmations-fr.json"
+                unexpected = root / "assets/practice/affirmations-de.json"
                 unexpected.write_bytes(b"unexpected")
                 with self.assertRaises(ValueError):
                     GATE["verify_desktop_tree"](root, expected)
@@ -135,7 +135,7 @@ class RegularLocalePayloadTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check(files, [(prefix + marker, b"x", False, True, 1)])
                 with self.assertRaises(ValueError):
-                    check(files, [(prefix + "assets/practice/affirmations-fr.json",
+                    check(files, [(prefix + "assets/practice/affirmations-de.json",
                                    b"x", False, True, 1)])
                 with self.assertRaises(ValueError):
                     check(files, [(prefix + "assets/../unsafe.json",
@@ -167,7 +167,7 @@ class RegularLocalePayloadTest(unittest.TestCase):
             members[key] = b"wrong revision"
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.check(members, self.preview)
-        for path in ("assets/practice/affirmations-fr.json",
+        for path in ("assets/practice/affirmations-de.json",
                      "assets/catalog/function-locales-draft/en-US.json",
                      "assets/personal/provisional/pt-PT.json"):
             members = self.members(self.preview, "apk")

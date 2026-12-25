@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Assert each compiled notification resource has all three language configurations."""
+"""Assert each compiled notification resource has all four language configurations."""
 import json
 from pathlib import Path
 import re
@@ -39,7 +39,7 @@ def verify(root, format, text, config=None):
         elif value is not None and key:
             seen[key].add(value)
     for key in wanted:
-        if seen.get(key) != {"default", "es", "pt-BR"}:
+        if seen.get(key) != {"default", "es", "pt-BR", "fr"}:
             raise ValueError(f"Missing or unexpected native resource configurations: {key} {seen.get(key)}")
     if format == "aab":
         rows = config["optimizations"]["splitsConfig"]["splitDimension"]

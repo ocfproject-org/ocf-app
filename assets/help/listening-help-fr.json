@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "source": "5c609991662703d66c94926c52c1affa0eaee374",
+  "locale": "fr",
+  "articles": {
+    "start": {
+      "title": "Commencer ici",
+      "sections": {
+        "what-ocf-is": {
+          "title": "Qu’est-ce qu’OCF ?",
+          "blocks": [
+            [
+              "Open Consciousness Functions (OCF) est un projet de séances audio guidées à code source ouvert. Ses fonctions actuelles vous aident à explorer une pratique ciblée pendant une session guidée, puis à utiliser la commande apprise et ses instructions au quotidien. Des méditations guidées autonomes et des séries liées entre elles sont également prévues."
+            ],
+            [
+              "Comment fonctionne OCF explique l’accompagnement, les commandes et le son stéréo. Consultez les deux parcours de pratique ci-dessous ou vérifiez vos canaux audio gauche et droit avant d’écouter.",
+              "Comment fonctionne OCF",
+              "Consultez les deux parcours de pratique ci-dessous",
+              "vérifiez vos canaux audio gauche et droit"
+            ]
+          ]
+        },
+        "preparation-learning": {
+          "title": "{{preparationTitle}}",
+          "blocks": [
+            [
+              "Terminez l’{{preparationTitle}} avant d’utiliser une fonction OCF. Seules les personnes ayant déjà appris avec la piste de préparation officielle de Human Plus peuvent passer cette étape. L’{{preparationTitle}} est une session d’introduction distincte, et non l’une des 59 fiches de fonctions. Son édition publiée et sa transcription correspondante figurent sur sa page lorsqu’elles sont présentes dans le catalogue de versions vérifiées.",
+              "{{preparationTitle}}"
+            ]
+          ]
+        },
+        "choose-one-practice": {
+          "title": "Choisir une pratique",
+          "blocks": [
+            [
+              "Choisissez une fonction qui correspond à ce que vous souhaitez explorer. Lisez son guide, puis écoutez dans un lieu où vous pouvez consacrer votre attention à la session. N’écoutez pas en conduisant, en utilisant des machines ou en faisant quoi que ce soit d’autre qui nécessite votre attention."
+            ]
+          ]
+        },
+        "a-suggested-way-to-explore": {
+          "title": "Une façon proposée d’explorer",
+          "blocks": [
+            [
+              "Ces cinq fonctions peuvent constituer des points de départ accessibles :"
+            ],
+            [
+              "1. Détente — OCF-FND-004 — une introduction douce à la relaxation guidée et à la structure de l’écoute OCF.",
+              "Détente — OCF-FND-004"
+            ],
+            [
+              "2. Concentration — OCF-FND-002 — une pratique guidée axée sur l’attention, qui permet de se familiariser avec ses commandes documentées.",
+              "Concentration — OCF-FND-002"
+            ],
+            [
+              "3. Inscription en mémoire — OCF-COG-004 — une pratique permettant de saisir des informations ou expériences choisies que vous souhaitez retenir.",
+              "Inscription en mémoire — OCF-COG-004"
+            ],
+            [
+              "4. Rappel — OCF-COG-006 — une pratique permettant de se remémorer des connaissances acquises ou des souvenirs.",
+              "Rappel — OCF-COG-006"
+            ],
+            [
+              "5. Penser vite — OCF-COG-007 — une pratique axée sur la réflexion, à explorer en suivant ses propres instructions documentées.",
+              "Penser vite — OCF-COG-007"
+            ],
+            [
+              "Vous pouvez explorer ces fonctions dans n’importe quel ordre ; la liste est une suggestion facultative pour la découverte, et non un ordre obligatoire. Le fait de lire un guide ne signifie pas qu’un enregistrement audio est disponible."
+            ],
+            [
+              "Pour des séquences facultatives organisées autour de l’apprentissage, de la vie quotidienne, du repos et de la réflexion, explorez les enchaînements de fonctions.",
+              "Enchaînements de fonctions"
+            ]
+          ]
+        },
+        "learn-the-cues-then-choose": {
+          "title": "Apprendre les commandes, puis choisir",
+          "blocks": [
+            [
+              "La référence rapide répertorie les commandes actuelles. Une commande permet d’identifier une instruction ; elle ne remplace pas les étapes documentées. Parcourez toutes les fonctions par catégorie canonique, ou consultez le guide d’écoute et les réglages audio de votre appareil.",
+              "référence rapide",
+              "toutes les fonctions",
+              "guide d’écoute",
+              "réglages audio de votre appareil"
+            ]
+          ]
+        },
+        "after-listening": {
+          "title": "Après l’écoute",
+          "blocks": [
+            [
+              "Aucun compte rendu ni calendrier universel n’est obligatoire. Utilisez uniquement les instructions documentées de la fonction et arrêtez si vous ressentez une gêne. OCF ne remplace pas les soins de santé, le diagnostic, le traitement ou les secours d’urgence."
+            ]
+          ]
+        }
+      }
+    },
+    "how-it-works": {
+      "title": "Comment fonctionne OCF",
+      "sections": {
+        "guided-practice-then-everyday-use": {
+          "title": "Pratique guidée, puis utilisation quotidienne",
+          "blocks": [
+            [
+              "Les fonctions OCF donnent à une pratique ciblée un nom, une session d’apprentissage guidée et une courte commande. Choisissez un objectif qui compte pour vous, apprenez la pratique, puis utilisez la procédure enseignée au quotidien. Par exemple, vous pourriez explorer Concentration avant de travailler sur du matériel d’étude, ou Détente lorsque vous souhaitez vous apaiser."
+            ]
+          ]
+        },
+        "cues-are-like-human-hotkeys": {
+          "title": "Les commandes sont comme des raccourcis mentaux",
+          "blocks": [
+            [
+              "Dans la session guidée, vous pratiquez une fonction et l’associez à une courte phrase. Cette association s’appelle l’ancrage. Si la commande ne vous semble pas encore ancrée, réécoutez la session guidée. Répétez-la selon vos besoins, plutôt que de viser un nombre déterminé d’écoutes. Une fois que la commande fonctionne pour vous, il n’est plus nécessaire de réécouter l’entraînement."
+            ],
+            [
+              "Au quotidien, pensez ou dites silencieusement la phrase comme elle vous a été enseignée, puis laissez à l’état familier le temps de revenir. Vous n’avez pas à répéter l’exercice guidé ni à vous rappeler toutes ses étapes."
+            ],
+            [
+              "Par exemple, une fois que vous avez appris Détente, utilisez Active la détente comme cela vous a été enseigné, puis accordez-vous un moment pour vous apaiser. Cela n’a pas besoin de se produire immédiatement. Laissez-le se produire sans vérifier si cela fonctionne.",
+              "Détente"
+            ],
+            [
+              "Une fonction peut enseigner une manière brève d’utiliser sa commande ou une commande distincte pour y mettre fin. Le guide de la fonction vous donne ces détails. Dans certains enregistrements, la partie de repos plus silencieuse répète un enseignement que vous avez déjà entendu."
+            ],
+            [
+              "Commencer ici présente le parcours d’apprentissage. Une fois familiarisé, utilisez la Référence rapide pour retrouver une commande ou explorez les Enchaînements de fonctions pour des exemples facultatifs.",
+              "Commencer ici",
+              "Référence rapide",
+              "Enchaînements de fonctions"
+            ]
+          ]
+        },
+        "use-a-learned-cue-before-you-meditate": {
+          "title": "Utiliser une commande apprise avant de méditer",
+          "blocks": [
+            [
+              "Avant de toucher Lire ou de commencer une méditation non guidée, vous pouvez utiliser une commande que vous connaissez déjà pour faciliter l’entrée dans la session. Essayez Active la détente pour commencer à vous apaiser, Active la concentration pour porter votre attention sur la pratique, ou Active la puissance intérieure pour puiser dans votre confiance et votre détermination.",
+              "Active la détente",
+              "Active la concentration",
+              "Active la puissance intérieure"
+            ],
+            [
+              "Choisissez ce qui correspond à la manière dont vous souhaitez commencer. Ce sont des options, et non une routine en trois étapes. Utilisez chaque commande comme elle vous a été enseignée et accordez-lui un moment, plutôt que d’attendre une sensation particulière avant de commencer."
+            ]
+          ]
+        },
+        "what-the-stereo-audio-does": {
+          "title": "Ce que fait l’audio stéréo",
+          "blocks": [
+            [
+              "Un enregistrement OCF peut associer des instructions parlées, des couches de fond sonore et des tonalités qui changent lorsque la session passe de l’installation à la pratique puis au retour. La voix vous indique quoi faire. Le son peut vous donner un élément stable à écouter et marquer une transition. Chaîne de production audio OCF · Conception sonore OCF",
+              "Chaîne de production audio OCF",
+              "Conception sonore OCF"
+            ],
+            [
+              "Un battement binaural peut ressembler à une pulsation douce lorsque vous entendez deux hauteurs légèrement différentes, une dans chaque oreille. Les tonalités sont distinctes dans l’enregistrement ; vous percevez le rythme lorsque vous les écoutez ensemble. Utilisez le test stéréo pour vous assurer que chaque oreille reçoit son propre canal.",
+              "test stéréo"
+            ],
+            [
+              "La modulation d’amplitude est différente. Il s’agit d’une hausse et d’une baisse du volume du son lui-même, comme si l’on montait et baissait le volume à un rythme régulier. Un enregistrement peut utiliser l’une ou l’autre technique, ou les deux. Conception sonore OCF",
+              "Conception sonore OCF"
+            ],
+            [
+              "La narration vous indique quand la session passe à un autre niveau Focus. Vous n’avez pas besoin de distinguer un changement dans les tonalités de fond pour suivre la session."
+            ]
+          ]
+        },
+        "what-a-typical-function-session-looks-like": {
+          "title": "À quoi ressemble une session de fonction typique ?",
+          "blocks": [
+            [
+              "1. Installez-vous confortablement. Configurez votre audio stéréo et écoutez l’introduction. Le guide vous indique ce que vous allez pratiquer."
+            ],
+            [
+              "2. Préparez-vous. Mettez les distractions de côté avec la Boîte de transmutation et détendez-vous. Selon l’enregistrement ou votre choix de Lecture intelligente, vous pourrez ensuite entendre l’Accordage résonant, la Boule d’énergie et une affirmation, dans cet ordre lorsqu’ils sont présents."
+            ],
+            [
+              "3. Installez-vous en Focus 10. La narration vous guide vers une partie détendue mais attentive de la session."
+            ],
+            [
+              "4. Apprenez la fonction en Focus 11. Suivez l’exercice et apprenez à utiliser sa commande. La session peut répéter l’enseignement pour que vous puissiez le pratiquer à nouveau."
+            ],
+            [
+              "5. Reposez-vous et terminez. Certaines sessions répètent les instructions plus doucement dans une partie de repos en Focus 20. La fin détermine si vous êtes guidé vers l’état de veille ou invité à rester endormi."
+            ],
+            [
+              "Tous les enregistrements n’utilisent pas toutes ces étapes. Pour un exemple concret, ouvrez Détente et lisez son guide ou sa transcription. La leçon de la Boule d’énergie est un exemple comportant un exercice guidé prolongé. Consultez le Glossaire et la FAQ pour les définitions et la chaîne de production des sessions OCF pour la documentation source.",
+              "Détente",
+              "Leçon de la Boule d’énergie",
+              "Glossaire et FAQ",
+              "Chaîne de production des sessions OCF"
+            ]
+          ]
+        },
+        "open-to-inspection": {
+          "title": "Ouvert à l’examen",
+          "blocks": [
+            [
+              "Le projet publie les ressources de ses fonctions, ses outils de production et sa documentation. Vous pouvez consulter la chaîne de production audio, l’index des fonds sonores et le modèle de conception sonore. Ces documents de développement peuvent devancer les enregistrements publiés ; les guides et téléchargements du site restent liés à leurs versions publiées.",
+              "chaîne de production audio",
+              "index des fonds sonores",
+              "modèle de conception sonore"
+            ]
+          ]
+        },
+        "beyond-functions": {
+          "title": "Au-delà des fonctions",
+          "blocks": [
+            [
+              "Des méditations guidées autonomes et des séries liées entre elles sont prévues comme d’autres façons d’explorer OCF. Elles ne sont pas encore répertoriées comme enregistrements disponibles. Contrairement à une session d’apprentissage d’une fonction, une méditation générale n’a pas nécessairement à enseigner une commande réutilisable ; ses propres instructions vous expliqueront comment y participer."
+            ],
+            [
+              "Impliquez-vous pour contribuer à façonner ces futurs parcours.",
+              "Participer"
+            ]
+          ]
+        }
+      }
+    },
+    "glossary": {
+      "title": "Glossaire et FAQ",
+      "sections": {
+        "": {
+          "title": "",
+          "blocks": [
+            [
+              "Recherchez un terme que vous avez entendu dans un enregistrement ou accédez aux questions fréquentes. Pour l’ordre des étapes, consultez À quoi ressemble une session de fonction typique ?",
+              "questions fréquentes",
+              "À quoi ressemble une session de fonction typique ?"
+            ]
+          ]
+        },
+        "getting-ready": {
+          "title": "Se préparer",
+          "blocks": []
+        },
+        "preparation-learning": {
+          "title": "{{preparationTitle}}",
+          "blocks": [
+            [
+              "L’enregistrement de départ qui enseigne les étapes et les commandes utilisées dans les sessions de fonctions OCF. Apprenez-le avant de commencer une fonction, à moins d’avoir déjà appris la préparation officielle de Human Plus. {{preparationTitle}} · Commencer ici",
+              "{{preparationTitle}}",
+              "Commencer ici"
+            ]
+          ]
+        },
+        "transmutation-box": {
+          "title": "Boîte de transmutation",
+          "blocks": [
+            [
+              "Imaginez une boîte, ou pensez simplement à un endroit où mettre les distractions de côté pour cette session. Vous pourrez y revenir plus tard. L’exercice connexe de Monroe s’appelle Energy Conversion Box (boîte de conversion de l’énergie). {{preparationTitle}} OCF · Monroe Institute : Energy Conversion Box",
+              "{{preparationTitle}} OCF",
+              "Monroe Institute : Energy Conversion Box"
+            ],
+            [
+              "Imaginez que vous placez vos clés, votre portefeuille, votre téléphone ou votre téléphone professionnel dans la boîte. Vous pouvez aussi y mettre ce qui vous préoccupe : des tensions au travail, une pensée limitante, ou même le croquemitaine. Vous n’avez pas besoin de voir une image. Un mot, un symbole ou simplement l’idée de mettre cela de côté convient à l’exercice."
+            ],
+            [
+              "Pendant l’étape de la boîte, même lors d’un rappel bref, vous pouvez utiliser comme elle vous a été enseignée une commande que vous connaissez déjà : Active le lâcher-prise pour une émotion indésirable, ou Active le délestage pour une pensée distrayante ou un schéma récurrent. La boîte reste l’idée de mettre cela de côté pour le moment.",
+              "Active le lâcher-prise",
+              "Active le délestage"
+            ]
+          ]
+        },
+        "relaxation": {
+          "title": "Relaxation",
+          "blocks": [
+            [
+              "Une étape guidée pour apaiser votre corps et votre attention. Le narrateur peut vous guider pour détendre votre corps ou vous proposer un rappel plus court d’une commande que vous avez déjà apprise. {{preparationTitle}} OCF · Choix de Lecture intelligente",
+              "{{preparationTitle}} OCF",
+              "Choix de Lecture intelligente"
+            ]
+          ]
+        },
+        "resonant-tuning": {
+          "title": "Accordage résonant",
+          "blocks": [
+            [
+              "Un exercice facultatif de respiration et de son. Dans une version guidée, suivez le rythme du narrateur et fredonnez ou émettez doucement un son en expirant. Certains enregistrements l’omettent. Essayez-le dans la session OCF Boule d’énergie · Monroe Institute : article gratuit sur l’accordage résonant",
+              "Essayez-le dans la session OCF Boule d’énergie",
+              "Monroe Institute : article gratuit sur l’accordage résonant"
+            ]
+          ]
+        },
+        "energy-ball": {
+          "title": "Boule d’énergie",
+          "blocks": [
+            [
+              "Imaginez ou ressentez une boule autour de vous ou d’un espace choisi. Vous pouvez vous entraîner à la faire grandir, à lui donner les qualités de votre choix et à la ramener en vous. La session dédiée à la Boule d’énergie enseigne l’exercice ainsi que ses commandes Active le gonflement et Active le dégonflement. La pratique connexe de Monroe s’appelle REBAL, abréviation de Resonant Energy Balloon (ballon d’énergie résonante). Guide OCF de la Boule d’énergie · Monroe Institute : pratique REBAL",
+              "Guide OCF de la Boule d’énergie",
+              "Monroe Institute : pratique REBAL"
+            ],
+            [
+              "Conseil adapté à l’aphantasie : pensez à la Boule d’énergie comme tournant si vite qu’elle en devient invisible. Aucune image nécessaire. Ancrez l’idée dans la sensation d’être énergisé ou revigoré, si cela vous aide."
+            ],
+            [
+              "Si vous aimez visualiser, attribuez à la boule des couleurs vives, de la lumière ou des traînées montrant ses mouvements. Vous pouvez utiliser des images, des sensations ou les deux."
+            ]
+          ]
+        },
+        "affirmation": {
+          "title": "Affirmation",
+          "blocks": [
+            [
+              "Une phrase que vous répétez silencieusement pour définir votre intention de pratique. Un enregistrement peut la prononcer en entier, vous rappeler de la dire vous-même ou l’omettre. Choix d’accompagnement de la Lecture intelligente · Affirmations OCF",
+              "Choix d’accompagnement de la Lecture intelligente",
+              "Affirmations OCF"
+            ]
+          ]
+        },
+        "focus-levels-and-session-terms": {
+          "title": "Niveaux Focus et termes de session",
+          "blocks": []
+        },
+        "focus-levels": {
+          "title": "Niveaux Focus",
+          "blocks": [
+            [
+              "Libellés que le narrateur utilise pour vous indiquer quoi faire à différents moments d’une session. Un numéro identifie une étape de l’accompagnement. Ce n’est ni une fréquence en hertz ni une mesure d’EEG. Conception sonore OCF et étapes Focus",
+              "Conception sonore OCF et étapes Focus"
+            ]
+          ]
+        },
+        "focus-10": {
+          "title": "Focus 10",
+          "blocks": [
+            [
+              "Le moment où vous laissez votre corps se détendre tout en restant suffisamment conscient pour suivre les instructions. Vous pouvez entendre cet état décrit comme « esprit éveillé, corps endormi ». On ne vous demande pas de vous endormir ici. Monroe Institute : Mind Awake, Body Asleep · {{preparationTitle}} OCF",
+              "Monroe Institute : esprit éveillé, corps endormi",
+              "{{preparationTitle}} OCF"
+            ]
+          ]
+        },
+        "focus-11": {
+          "title": "Focus 11",
+          "blocks": [
+            [
+              "Dans OCF, la partie d’une session de fonction pendant laquelle vous apprenez et répétez la fonction. Les instructions d’accès vous guident pour entrer dans cette partie de la session et en sortir. Guide OCF de la Boule d’énergie · Conception des sessions OCF",
+              "Guide OCF de la Boule d’énergie",
+              "Conception des sessions OCF"
+            ]
+          ]
+        },
+        "focus-20": {
+          "title": "Focus 20",
+          "blocks": [
+            [
+              "Une étape orientée vers le sommeil utilisée dans certains enregistrements OCF. La voix peut devenir plus douce et répéter des instructions que vous avez déjà entendues. Un enregistrement peut inclure Focus 20 et tout de même vous guider vers l’état de veille à la fin. Chaîne de production audio OCF : fins de session",
+              "Chaîne de production audio OCF : fins de session"
+            ]
+          ]
+        },
+        "cue": {
+          "title": "Commande",
+          "blocks": [
+            [
+              "Une courte phrase que vous associez à une pratique en l’apprenant, comme un raccourci mental. Répétez la session guidée si la commande ne vous semble pas encore ancrée. Une fois qu’elle fonctionne pour vous, pensez-la ou dites-la silencieusement comme elle vous a été enseignée et laissez à l’état familier le temps de revenir. Vous n’avez plus besoin de l’enregistrement d’apprentissage pour l’utiliser. Fonctionnement des commandes · Référence rapide",
+              "Fonctionnement des commandes",
+              "Référence rapide"
+            ]
+          ]
+        },
+        "waking-return-and-sleep-ending": {
+          "title": "Retour à l’état de veille et fin de sommeil",
+          "blocks": [
+            [
+              "Un retour à l’état de veille vous ramène à l’état d’éveil ordinaire, parfois appelé C1, au moyen d’un décompte ou d’une instruction plus courte. Une fin de sommeil laisse la possibilité de s’assoupir au lieu d’inclure une séquence de réveil. Ces termes décrivent la manière dont un enregistrement se termine, et non la présence éventuelle d’une partie silencieuse plus tôt. Chaîne de production audio OCF : fins de session",
+              "Chaîne de production audio OCF : fins de session"
+            ]
+          ]
+        },
+        "common-questions": {
+          "title": "Questions fréquentes",
+          "blocks": []
+        },
+        "where-should-i-start": {
+          "title": "Par où commencer ?",
+          "blocks": [
+            [
+              "Vérifiez les canaux gauche et droit, puis suivez Commencer ici. Après avoir appris la préparation, choisissez une fonction et suivez sa piste guidée plutôt que d’essayer d’apprendre de nombreuses commandes à la fois. Test stéréo",
+              "Commencer ici",
+              "Test stéréo"
+            ]
+          ]
+        },
+        "do-i-need-to-see-a-mental-picture": {
+          "title": "Dois-je voir une image mentale ?",
+          "blocks": [
+            [
+              "Non. Les instructions d’OCF sont délibérément formulées en tenant compte de l’aphantasie, afin que vous puissiez les suivre sans voir d’image mentale. Utilisez des images vives si vous les aimez, ou travaillez avec l’idée, une sensation ou un mélange des deux. Consultez l’exemple de la Boule d’énergie pour quelques façons d’essayer. Suivez les mots de la piste de la manière qui vous convient. Guide OCF de la Boule d’énergie",
+              "Exemple de la Boule d’énergie",
+              "Guide OCF de la Boule d’énergie"
+            ]
+          ]
+        },
+        "do-i-have-to-say-the-cue-out-loud": {
+          "title": "Dois-je prononcer la commande à voix haute ?",
+          "blocks": [
+            [
+              "Non. Pensez-la ou dites-la silencieusement dans votre esprit lorsque les instructions de la fonction le demandent. Entendre le narrateur la prononcer n’est pas la même chose que choisir de l’utiliser. Comment fonctionne OCF · Exemple : commandes de la Boule d’énergie",
+              "Comment fonctionne OCF",
+              "Exemple : commandes de la Boule d’énergie"
+            ]
+          ]
+        },
+        "why-did-the-voice-get-quiet": {
+          "title": "Pourquoi la voix est-elle devenue plus douce ?",
+          "blocks": [
+            [
+              "Certains enregistrements réduisent le niveau de la narration lorsqu’ils répètent l’enseignement précédent dans la partie de repos. Vous n’avez pas besoin de monter le volume uniquement pour suivre cette répétition. Consultez Session de fonction typique et le Guide d’écoute.",
+              "Session de fonction typique",
+              "Guide d’écoute"
+            ]
+          ]
+        },
+        "why-should-i-use-stereo-headphones-or-earbuds": {
+          "title": "Pourquoi utiliser un casque ou des écouteurs stéréo ?",
+          "blocks": [
+            [
+              "Ils maintiennent les tonalités gauche et droite séparées. C’est de cette façon que le battement binaural est présenté. Utilisez Test audio pour entendre chaque côté séparément, ou lisez Ce que fait l’audio stéréo pour l’explication.",
+              "Test audio",
+              "Ce que fait l’audio stéréo"
+            ]
+          ]
+        },
+        "can-i-shorten-or-skip-a-preparation-step": {
+          "title": "Puis-je raccourcir ou sauter une étape de préparation ?",
+          "blocks": [
+            [
+              "Dans les enregistrements admissibles, utilisez la roue dentée à côté du lecteur pour voir quelles sections vous pouvez modifier. Choisissez Enregistrement d’origine pour écouter la version inchangée. Instructions et FAQ de la Lecture intelligente",
+              "Instructions et FAQ de la Lecture intelligente"
+            ]
+          ]
+        }
+      }
+    },
+    "smart-play": {
+      "title": "Lecture intelligente sur le site web",
+      "sections": {
+        "smart-play": {
+          "title": "Lecture intelligente",
+          "blocks": [
+            [
+              "La Lecture intelligente permet de modifier des parties d’une session sans modifier l’enregistrement d’origine. Elle est facultative. Le lecteur démarre avec Enregistrement d’origine, sauf si vous avez enregistré un autre choix."
+            ],
+            [
+              "1. Ouvrez un enregistrement admissible de l’édition 0.3.0 depuis Parcourir et écouter ou depuis la section Écouter et télécharger d’un guide de fonction.",
+              "Parcourir et écouter"
+            ],
+            [
+              "2. Ouvrez les réglages de Lecture intelligente, la roue dentée à côté de la barre de lecture. Choisissez Accompagnement complet, Accompagnement court ou Personnalisé pour sélectionner les instructions section par section. Seules les options disponibles pour cet enregistrement sont proposées. Les sections inchangées utilisent l’enregistrement d’origine."
+            ],
+            [
+              "3. Choisissez Pour cette lecture uniquement, Mémoriser pour cette session ou Définir par défaut pour toutes les sessions. Sélectionnez Appliquer. Si vous modifiez l’audio, la lecture redémarre en pause ; sélectionnez Lire lorsque vous êtes prêt."
+            ],
+            [
+              "Lorsque vos choix modifient l’audio, des signets de Lecture intelligente apparaissent sous le lecteur. Ouvrez-les pour vous placer juste avant une section modifiée. Choisissez Enregistrement d’origine dans le menu de la roue dentée pour revenir en arrière. Vérifiez ou réinitialisez votre réglage par défaut dans Préférences → Réglages de Lecture intelligente. Pour exporter ou importer ces choix, utilisez Préférences → Sauvegarde du site. Un choix enregistré pour une session est prioritaire jusqu’à ce que vous sélectionniez Utiliser le réglage par défaut du site pour cette session dans les réglages du lecteur et l’appliquiez. Les choix enregistrés restent dans ce navigateur."
+            ]
+          ]
+        },
+        "common-questions": {
+          "title": "Questions fréquentes",
+          "blocks": []
+        },
+        "how-do-i-move-my-settings-to-another-browser": {
+          "title": "Comment transférer mes réglages vers un autre navigateur ?",
+          "blocks": [
+            [
+              "Ouvrez Préférences → Sauvegarde du site et choisissez Exporter la sauvegarde du site. Par défaut, un fichier comprend vos préférences de site et audio, les réglages de Lecture intelligente et les éléments enregistrés. Décochez tout ce que vous souhaitez exclure. Une sauvegarde contenant des éléments enregistrés peut comprendre des affirmations personnelles et des commandes de Ma routine du matin ; gardez-la donc privée."
+            ],
+            [
+              "Dans l’autre navigateur, ouvrez Sauvegarde du site, sélectionnez le fichier et vérifiez son contenu avant de confirmer. Les importations fusionnent les éléments enregistrés avec ceux déjà présents. Les anciens fichiers JSON de réglages du site, de Lecture intelligente et d’éléments enregistrés fonctionnent encore ici. Si vous choisissez une seule catégorie pour l’exportation, le fichier utilise son format d’origine, qui fonctionne également avec les versions antérieures de l’application pouvant importer cette catégorie. Le site n’envoie pas les fichiers de sauvegarde."
+            ]
+          ]
+        },
+        "why-don-t-i-see-smart-play-settings-or-all-the-choices": {
+          "title": "Pourquoi ne vois-je pas les réglages de Lecture intelligente ou tous les choix ?",
+          "blocks": [
+            [
+              "La roue dentée est disponible pour les enregistrements de fonctions compatibles de l’édition 0.3.0. L’{{preparationTitle}} et les éditions antérieures utilisent uniquement Enregistrement d’origine. Si vous ne voyez pas la roue dentée, vérifiez l’Édition audio dans Préférences et ouvrez le lecteur de la session souhaitée. Toutes les sessions ne proposent pas les mêmes modifications. Si votre navigateur ne peut pas charger la Lecture intelligente, vous pouvez toujours lire l’Enregistrement d’origine."
+            ]
+          ]
+        },
+        "does-smart-play-change-the-files-i-download": {
+          "title": "La Lecture intelligente modifie-t-elle les fichiers que je télécharge ?",
+          "blocks": [
+            [
+              "Non. Les téléchargements continuent de fournir le fichier MP3 ou FLAC d’origine. Une modification de Lecture intelligente est jouée dans le lecteur du site sous la forme d’un seul flux FLAC ; les sélections modifiées ne sont pas des téléchargements séparés. Les transcriptions publiées et les sous-titres synchronisés correspondent à l’enregistrement d’origine ; les sous-titres synchronisés ne sont donc pas affichés lorsqu’une modification est active."
+            ]
+          ]
+        },
+        "what-if-a-smart-play-selection-doesn-t-play": {
+          "title": "Que faire si une sélection de Lecture intelligente ne se lit pas ?",
+          "blocks": [
+            [
+              "Ouvrez les réglages de Lecture intelligente, choisissez Enregistrement d’origine et appliquez ce choix pour écouter sans les modifications. Vous pouvez également télécharger l’enregistrement d’origine depuis la section Écouter et télécharger de la session."
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

@@ -57,7 +57,7 @@ void main() {
   // These checked-in canonical guide/history files are available in ordinary CI.
   // The complete generated personal/affirmation/Morning pair is intentionally
   // supplied separately by the exact regular locale staging helper.
-  test('all pinned guide and historical cue identities stay complete in both locales', () async {
+  test('all pinned guide and historical cue identities stay complete in three locales', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys)
@@ -105,7 +105,7 @@ void main() {
       );
       for (final row in historical) {
         final displayed = resolve(row.row)!;
-        expect(displayed.text, startsWith(locale == 'es' ? 'Activa: ' : 'Ative: '));
+        expect(displayed.text, startsWith(switch(locale) { 'es' => 'Activa: ', 'pt-BR' => 'Ative: ', 'fr' => 'Active : ', _ => throw StateError(locale), }));
         expect(displayed.label, contains(row.row['text']));
         expect(resolve({...row.row, 'text': 'custom'}), isNull);
       }
@@ -116,7 +116,7 @@ void main() {
     }
   });
 
-  testWidgets('ordinary admitted Settings routes both offline locales then unchanged English', (t) async {
+  testWidgets('ordinary admitted Settings routes three offline locales then unchanged English', (t) async {
     final source = Platform.environment['OCF_ROUTE_SOURCE'];
     final fixtureRoot = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
     final profile = Platform.environment['XDG_DATA_HOME'];
@@ -450,10 +450,18 @@ void main() {
       await t.pump(const Duration(milliseconds:650));
       // Exercise the ordinary Browse recording detail, not only the guide
       // index. The full function script is separate from edition transcripts.
-      final recording = find.widgetWithText(ListTile, title).first;
-      await tap(recording);
+      final browseSearch = find.byWidgetPredicate((w) =>
+          w is TextField && w.decoration?.labelText == copy.browseSearch);
+      await reveal(browseSearch);
+      await t.enterText(browseSearch, id);
+      t.testTextInput.hide();
+      await settle();
+      final recordings = find.widgetWithText(ListTile, title);
+      await until('exact Browse recording after ID search '+locale,
+          () => recordings.evaluate().isNotEmpty);
+      await tap(recordings.first);
       final fullRead = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português');
+          ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português');
       if (foreign) {
         final draft = (await t.runAsync(() => loader.load(locale)))!;
         expect(draft.functions.keys.toSet(), timing.functions.map((p) => p.id).toSet());
@@ -495,7 +503,7 @@ void main() {
         final prepRow = find.widgetWithText(ListTile, prep.title);
         await tap(prepRow.first);
         final read = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion en español' : 'Ler o roteiro em português');
+          ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português');
         await until('preparation script route '+locale, () => read.evaluate().isNotEmpty);
         await tap(read);
         final script = find.byWidgetPredicate((w) =>
@@ -519,6 +527,10 @@ void main() {
     await verifyPlan('pt-BR');
     await verifyGuide('pt-BR');
     await verifyPractice('pt-BR',const Locale('pt','BR'));
+    await switchLanguage(OcfLanguage.french,'Français (provisoire)');
+    await verifyPlan('fr');
+    await verifyGuide('fr');
+    await verifyPractice('fr',const Locale('fr'));
     await switchLanguage(OcfLanguage.english,'English');
     await verifyPlan('en-US');
     await verifyPractice('en-US',const Locale('en'));

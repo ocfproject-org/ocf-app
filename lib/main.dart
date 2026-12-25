@@ -3003,6 +3003,7 @@ class _ListeningPageState extends State<ListeningPage>
                         OcfLanguage.english => 'English',
                         OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
                         OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
+                        OcfLanguage.french => 'Français (provisoire)',
                       },
                   },
                 ),
