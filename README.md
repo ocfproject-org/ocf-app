@@ -81,6 +81,10 @@ Android Preview Alpha.277 offers the same locale choices and uses the selected l
 
 <img src="docs/screenshots/settings-language-android-277.png" alt="Android Preview App language dropdown with device language, English, Spanish and Brazilian Portuguese" width="300"> <img src="docs/screenshots/settings-spanish-android-277.png" alt="Android Settings in Spanish with app language set to Español" width="300">
 
+Eligible packages containing the independently verified French text payload add Français (provisoire) to the app-language picker. All official audio keeps its original recording language. The example below is from the actual isolated packaged French rehearsal, not a claim that an older public release has French.
+
+<img src="docs/screenshots/listen-french-linux-rehearsal.png" alt="OCF Listen home and side navigation in provisional French, after reopening the private Linux test package" width="375">
+
 The localized correction form prepares a reference template without sending anything.
 
 <img src="docs/screenshots/translation-report-android-277.png" alt="Spanish translation-report template with language, reference, app version and optional copy or draft actions" width="300">

@@ -143,6 +143,14 @@
     ],
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator at 1080×1920. Actual Spanish app Settings and localized native silent backup completion notification from a verified synthetic save. Playback and reminder notifications separately verified in installed runtime tests."
   },
+  "feature-french-provisional-practice.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/listen-french-linux-rehearsal.png"
+    ],
+    "capture": "Actual isolated Linux marked package, synthetic QA version 0.1.0-alpha.900025+32001, exact product 5996dd14e4ba8b51f919e617b3d60055b03894bc. Clean profile, verified five-option selector and French home after cold persistence; no distributed installer or physical-screen claim."
+  },
   "feature-translation-report.txt": {
     "name": "Report a translation problem",
     "help_id": "app-language",

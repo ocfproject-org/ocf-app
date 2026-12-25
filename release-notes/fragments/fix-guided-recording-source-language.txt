@@ -1,0 +1,1 @@
+Guided recording read-along exposes the known script language to assistive technology while preserving the app controls and original personal wording.
