@@ -6912,4 +6912,481 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineLinkedKeepJoin => 'Conserver la transition';
+
+  @override
+  String get fjFocus => 'Focus';
+
+  @override
+  String get fjInvalidFields => 'Corrigez d’abord les champs signalés.';
+
+  @override
+  String get fjLocalBed => 'Fond audio personnel';
+
+  @override
+  String get fjOperationFailed =>
+      'Impossible de terminer cette opération du parcours.';
+
+  @override
+  String get fjPreparationFailed =>
+      'Impossible de préparer cette étape. Sélectionnez ou enregistrez une narration locale.';
+
+  @override
+  String get fjInvalidTime => 'Saisissez une durée valide en secondes.';
+
+  @override
+  String get fjChoose => 'Choisir';
+
+  @override
+  String get fjPreparationChoice => 'Choix de préparation';
+
+  @override
+  String get fjPreparationMode => 'Mode de préparation';
+
+  @override
+  String get fjGuided => 'Narration guidée';
+
+  @override
+  String get fjSilent => 'Intervalle silencieux';
+
+  @override
+  String get fjResolveShared => 'Configurer la narration partagée exacte';
+
+  @override
+  String get fjSharedUnavailable =>
+      'Aucune source partagée admise pour cette option et cette langue. Sélectionnez ou enregistrez une narration locale.';
+
+  @override
+  String get fjRecordLocal => 'Enregistrer une narration locale';
+
+  @override
+  String get fjNeedsNarration =>
+      'Sélectionnez ou enregistrez une narration pour cette étape.';
+
+  @override
+  String get fjMissingNarration => 'La narration sélectionnée est manquante';
+
+  @override
+  String get fjLocalNarration =>
+      'Sélectionner ou remplacer une narration locale';
+
+  @override
+  String get fjGuidedDuration => 'Durée en secondes (vide : suit la narration)';
+
+  @override
+  String get fjDurationSeconds => 'Durée en secondes';
+
+  @override
+  String get fjNotSaved => 'non enregistré localement';
+
+  @override
+  String get fjUnavailableBed => 'Le fond sélectionné est indisponible';
+
+  @override
+  String get fjMoveEarlier => 'Déplacer plus tôt';
+
+  @override
+  String get fjMoveLater => 'Déplacer plus tard';
+
+  @override
+  String get fjRemoveHold => 'Supprimer le maintien';
+
+  @override
+  String get fjLevel => 'Niveau Focus';
+
+  @override
+  String get fjSleep20 =>
+      'Maintien de sommeil Focus 20 explicite ; sans fond Focus ni balayage stéréo.';
+
+  @override
+  String get fjNoCatalogBed =>
+      'Aucun fond vérifié pour ce niveau. Sélectionnez un fond personnel ou changez de niveau.';
+
+  @override
+  String get fjBed => 'Fond ou variante exacts';
+
+  @override
+  String get fjExperimentalAccept => 'Je choisis ce profil expérimental.';
+
+  @override
+  String get fjBedGain => 'Volume du fond';
+
+  @override
+  String get fjSweep => 'Balayage stéréo explicite vers le maintien suivant';
+
+  @override
+  String get fjSweepEligibility =>
+      'Uniquement les niveaux compatibles vérifiés, avec un temps de transition suffisant.';
+
+  @override
+  String get fjHoldSeconds => 'Durée du maintien en secondes';
+
+  @override
+  String get fjLimit =>
+      'Limite globale en secondes (zéro utilise le parcours entier)';
+
+  @override
+  String get fjFade => 'Transition du fond en secondes (vide : automatique)';
+
+  @override
+  String get fjBackground => 'Ambiance de fond';
+
+  @override
+  String get fjNone => 'Aucun';
+
+  @override
+  String get fjTransitionCue => 'Signal au début de la transition';
+
+  @override
+  String get fjEnding => 'Fin';
+
+  @override
+  String get fjEndingUnchanged => 'Sans signal de réveil supplémentaire';
+
+  @override
+  String get fjLeaveAsleep => 'Rester endormi';
+
+  @override
+  String get fjWakeC1 => 'Réveil avec C1';
+
+  @override
+  String get fjWakingSeconds => 'Durée du signal de réveil en secondes';
+
+  @override
+  String get fjTitle => 'Créer un parcours Focus';
+
+  @override
+  String get fjName => 'Nom du parcours';
+
+  @override
+  String get fjNameRequired => 'Saisissez un nom pour le parcours.';
+
+  @override
+  String get fjPreparation => 'Préparation';
+
+  @override
+  String get fjPreparationHelp =>
+      'La préparation guidée complète est le choix initial. Sélectionnez une narration réelle ou personnalisez explicitement chaque étape.';
+
+  @override
+  String get fjProgression => 'Progression Focus sans guide';
+
+  @override
+  String get fjTarget => 'Niveau Focus cible';
+
+  @override
+  String get fjUseProgression => 'Utiliser la progression suggérée';
+
+  @override
+  String get fjAddHold => 'Ajouter un maintien';
+
+  @override
+  String get fjCustomLevel => 'Niveau de maintien personnalisé (1–99)';
+
+  @override
+  String get fjAddCustomHold => 'Ajouter un maintien personnalisé';
+
+  @override
+  String get fjSaveDraft => 'Enregistrer le brouillon modifiable';
+
+  @override
+  String get fjReview => 'Vérifier le parcours';
+
+  @override
+  String get fjReviewReady => 'La chronologie vérifiée est prête.';
+
+  @override
+  String get fjSecondsUnit => 's';
+
+  @override
+  String get fjTotal => 'Durée de lecture';
+
+  @override
+  String get fjContinue => 'Continuer avec la chronologie vérifiée';
+
+  @override
+  String get fjPartBodyComfort => 'S’installer';
+
+  @override
+  String get fjPartPreparation => 'Boîte de transmutation';
+
+  @override
+  String get fjPartRelaxation => 'Relaxation';
+
+  @override
+  String get fjPartResonantTuning => 'Accord résonant';
+
+  @override
+  String get fjPartEnergyBall => 'REBAL / Boule d’énergie';
+
+  @override
+  String get fjPartFocusTen => 'Entrée en Focus 10';
+
+  @override
+  String get fjOptionFull => 'Complète';
+
+  @override
+  String get fjOptionShort => 'Abrégée';
+
+  @override
+  String get fjOptionReminder => 'Rappel';
+
+  @override
+  String get fjOptionOff => 'Omettre';
+
+  @override
+  String get fjBackgroundWhite => 'Bruit blanc';
+
+  @override
+  String get fjBackgroundPink => 'Bruit rose';
+
+  @override
+  String get fjBackgroundBrown => 'Bruit brun';
+
+  @override
+  String get fjBackgroundRain => 'Pluie';
+
+  @override
+  String get fjBackgroundOcean => 'Océan';
+
+  @override
+  String get fjCueChime => 'Carillon';
+
+  @override
+  String get fjCueGong => 'Gong';
+
+  @override
+  String get fjJourneysTitle => 'Parcours Focus';
+
+  @override
+  String get fjNewJourney => 'Nouveau parcours Focus';
+
+  @override
+  String get fjImportJourney => 'Importer un parcours modifiable';
+
+  @override
+  String get fjExportJourney => 'Exporter la recette modifiable';
+
+  @override
+  String get fjRemoveJourney => 'Supprimer le parcours enregistré';
+
+  @override
+  String get fjConfirmRemove =>
+      'Supprimer uniquement ce brouillon modifiable ? Son audio et ses chronologies enregistrées seront conservés.';
+
+  @override
+  String get fjEmptyJourneys =>
+      'Aucun parcours Focus modifiable enregistré pour le moment.';
+
+  @override
+  String get fjSaveImported => 'Enregistrer le brouillon importé';
+
+  @override
+  String get fjImportReview =>
+      'Vérifiez la préparation importée et l’ordre Focus. L’audio local doit être disponible et vérifié avant la vérification ou la lecture.';
+
+  @override
+  String get fjLocalReferencesOnly =>
+      'Le JSON modifiable ne contient que les choix et les références audio. Il n’inclut pas d’audio et ne lance pas la lecture.';
+
+  @override
+  String get fjSaved => 'Parcours modifiable enregistré.';
+
+  @override
+  String get fjExported => 'Recette modifiable exportée.';
+
+  @override
+  String get fjCancelled => 'Opération annulée.';
+
+  @override
+  String get fjInvalidRecipe =>
+      'Impossible de lire ou d’enregistrer cette recette de parcours modifiable.';
+
+  @override
+  String get fjSourceVerificationFailed =>
+      'Une source audio manque ou a changé. Restaurez la source locale exacte avant de continuer.';
+
+  @override
+  String get fjSharedChoiceUnavailable =>
+      'Les prises partagées exactes ne sont pas prêtes. Enregistrez les textes manquants ou sélectionnez une narration locale.';
+
+  @override
+  String get fjReviewInvalid =>
+      'Vérifiez l’audio local, les prises partagées exactes, les durées, transitions et la fin avant la vérification.';
+
+  @override
+  String fjMissingBed(int level) {
+    return 'Sélectionnez le fond Focus $level exact avant de lire. Aucun fond de remplacement n’est utilisé.';
+  }
+
+  @override
+  String fjMissingNarrationFor(String part) {
+    return 'Sélectionnez ou enregistrez une narration réelle pour $part, ou choisissez explicitement le silence ou l’omission.';
+  }
+
+  @override
+  String get fjFileType => 'Recette de parcours Focus OCF';
+
+  @override
+  String get fjCueAllJoins =>
+      'Le signal choisi retentit aux jonctions de la chronologie, y compris la préparation.';
+
+  @override
+  String get cfTitle => 'Créer une fonction OCF personnalisée';
+
+  @override
+  String get cfShelf => 'Fonctions OCF personnalisées';
+
+  @override
+  String get cfNew => 'Nouvelle fonction personnalisée';
+
+  @override
+  String get cfImport => 'Importer une recette de fonction';
+
+  @override
+  String get cfExport => 'Exporter la recette de fonction';
+
+  @override
+  String get cfEmpty => 'Aucune fonction personnalisée enregistrée.';
+
+  @override
+  String get cfCommunity =>
+      'Fonction personnalisée ou communautaire, non officielle d’OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'La recette contient vos mots et signaux exacts, pas les enregistrements, les chemins locaux ni le statut d’apprentissage officiel. Vérifiez-la avant de la partager.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'Le modèle de départ exact pour la langue ou la révision de ce texte est indisponible. Vous pouvez vérifier ou exporter la recette textuelle ; l’enregistrement reste indisponible.';
+
+  @override
+  String get cfSaveRevision => 'Enregistrer séparément cette nouvelle révision';
+
+  @override
+  String get cfAlreadySaved => 'Cette révision exacte est déjà enregistrée.';
+
+  @override
+  String get cfRevisionNotice =>
+      'Cette fonction possède une autre révision enregistrée. Enregistrer celle-ci conserve les précédentes.';
+
+  @override
+  String get cfRecipeSaved => 'Recette de fonction enregistrée.';
+
+  @override
+  String get cfRecipeExported => 'Recette de fonction exportée.';
+
+  @override
+  String get cfFileType => 'Recette JSON de fonction OCF personnalisée';
+
+  @override
+  String get cfEdit => 'Modifier le texte de la fonction';
+
+  @override
+  String get cfPrepare =>
+      'Préparer les enregistrements de la fonction personnalisée';
+
+  @override
+  String get cfReview => 'Vérifier la fonction';
+
+  @override
+  String get cfName => 'Nom de la fonction';
+
+  @override
+  String get cfDescription => 'Description (facultative)';
+
+  @override
+  String get cfCues => 'Signaux de la fonction';
+
+  @override
+  String get cfAddCue => 'Ajouter un signal';
+
+  @override
+  String get cfRemoveCue => 'Supprimer le signal';
+
+  @override
+  String get cfCueRole => 'But ou rôle du signal';
+
+  @override
+  String get cfDisplayCue => 'Signal affiché';
+
+  @override
+  String get cfSpokenCue => 'Signal prononcé';
+
+  @override
+  String get cfPronunciation => 'Prononciation (facultative)';
+
+  @override
+  String get cfUsedIn => 'Utilisé dans ces sections';
+
+  @override
+  String get cfOrderedSections => 'Blocs de séance par défaut, dans l’ordre';
+
+  @override
+  String get cfSave => 'Enregistrer la recette de fonction';
+
+  @override
+  String get cfInvalidDraft =>
+      'Vérifiez le nom, les trois textes et les champs et références des signaux.';
+
+  @override
+  String get cfFileFailed =>
+      'Impossible d’ouvrir, de vérifier ou d’exporter cette recette de fonction. Les recettes enregistrées n’ont pas été modifiées.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Enregistrez la recette de fonction vérifiée avant d’enregistrer les différentes parties.';
+
+  @override
+  String get cfInvalidTake =>
+      'Enregistrement manquant ou impossible à vérifier';
+
+  @override
+  String get cfRefresh => 'Actualiser les enregistrements';
+
+  @override
+  String get cfSaveFailed =>
+      'Impossible d’enregistrer la révision de la fonction.';
+
+  @override
+  String get cfReadOnly => 'Vérifier le texte de la recette';
+
+  @override
+  String get cfScriptLanguage => 'Langue du texte';
+
+  @override
+  String get cfImportReview =>
+      'Vérifiez le texte exact, la révision source et les signaux avant d’enregistrer. L’importation ne démarre jamais la lecture.';
+
+  @override
+  String get cfPreparationDefault => 'Utiliser la préparation guidée standard';
+
+  @override
+  String get cfPreparationCustom =>
+      'Personnaliser la préparation de cette séance';
+
+  @override
+  String get cfPreparationHelp =>
+      'Les changements remplacent la préparation par défaut sans la répéter. L’ouverture, le corps et la clôture restent inchangés.';
+
+  @override
+  String get cfPrepReview => 'Vérifier la préparation';
+
+  @override
+  String get cfPrepReady => 'La préparation vérifiée est prête.';
+
+  @override
+  String get cfPrepUse => 'Utiliser la préparation vérifiée';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'Ce choix concerne uniquement la séance assemblée ; la recette textuelle partagée conserve le modèle standard. Gardez l’entrée en Focus 10 guidée.';
+
+  @override
+  String get cfHelpTemplates =>
+      'Dans Créer, choisissez Créer une fonction OCF personnalisée pour fournir un nom, une ouverture, un corps, une clôture et des signaux. Vérifiez les blocs par défaut, enregistrez la recette textuelle et enregistrez les mots nécessaires. Les textes partagés peuvent réutiliser les prises exactes acceptées. Préparez le guidage standard ou personnalisez-le explicitement pour la séance assemblée, choisissez des fonds sonores locaux Focus 10 et 11 et une fin, puis vérifiez la chronologie. Les fonctions personnalisées sont indépendantes de l’apprentissage officiel. Exportez ou importez la recette textuelle vérifiée depuis la collection de fonctions personnalisées ; l’audio et la séance assemblée utilisent des options d’exportation distinctes.';
+
+  @override
+  String get fjHelpTemplates =>
+      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
 }

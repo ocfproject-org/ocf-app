@@ -197,6 +197,12 @@ List<HelpArticle> _allAppGuides(
             copy.timelineLinkedHelp,
             copy.timelineEndFadeHelp,
           ]),
+          _nativeSection('custom-function-templates', copy.cfShelf, [
+            copy.cfHelpTemplates,
+          ]),
+          _nativeSection('focus-journey-templates', copy.fjJourneysTitle, [
+            copy.fjHelpTemplates,
+          ]),
         ],
       )
     else
