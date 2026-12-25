@@ -61,7 +61,15 @@ jobs:
           python3 -c 'import struct, sys, wave; w = wave.open(sys.argv[1], "wb"); w.setparams((2, 2, 48000, 0, "NONE", "")); w.writeframes(struct.pack("<hh", 1000, -1000) * 48000); w.close()' "$out/focus.wav"
           g++ -std=c++17 -O2 -pthread -DOCF_TEST_PACED_NULL_AUDIO native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
           ulimit -c 0
-          timeout 25 "$out/track-test" "$out/focus.wav"
+          timeout 25 "$out/track-test"
+          # Verify the real existing ambience asset samples without a device;
+          # the FFI test then uses the paced-null engine for pause/resume and
+          # live/export parity, apart from the ordinary widget regression.
+          g++ -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_ambience_test.cpp -ldl -lm -o "$out/ambience-test"
+          timeout 45 "$out/ambience-test" assets/ambience/rain.flac assets/ambience/ocean-surf.flac
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread native/tests/mixer_test.cpp -o "$out/mixer-test"
+          "$out/mixer-test"
+          OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --reporter expanded test/timeline_bed_transition_test.dart "$out/focus.wav"
       - name: Run shared unit and widget tests
         env:
           OCF_TEST_NATIVE_LAYOUT: '1'

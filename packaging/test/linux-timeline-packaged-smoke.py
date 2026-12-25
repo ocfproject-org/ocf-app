@@ -18,7 +18,7 @@ from gi.repository import GLib
 
 root = Path(sys.argv[1])
 mode = sys.argv[3] if len(sys.argv) > 3 else 'all'
-assert mode in ('all', 'timeline', 'quick')
+assert mode in ('all', 'timeline', 'ambience', 'quick')
 store = root / 'data/ocf-preview/session-timeline.json'
 args = ['xdotool']
 rate = 48000
@@ -155,7 +155,7 @@ def save_flac_via_gtk(filename):
     until(lambda: active_save_dialog() is None)
     print(f'GTK confirmed save of named file {filename}.', flush=True)
 
-def start():
+def start(background_label="White noise", cue_label="Gentle chime"):
     proc = subprocess.Popen([sys.argv[2], '--safe-graphics'],
                             stdout=log, stderr=subprocess.STDOUT)
     try:
@@ -166,8 +166,9 @@ def start():
         find('In 0:00 · Out 0:04 · 0:04 long')
         find('In 0:04 · Out 0:08 · 0:04 long')
         click('Optional timeline sounds')
-        find('White noise')
-        find('Gentle chime')
+        find(background_label)
+        if cue_label is not None:
+            find(cue_label)
     except BaseException:
         stop(proc)
         raise
@@ -281,6 +282,72 @@ if mode in ('all', 'timeline'):
     during = amplitude(4*rate+960, 4096, 523.25)
     assert during > .015 and during > 3 * before, (before, during)
     print(f'FLAC 8s stereo: noise in both silent blocks; chime matched 523.25 Hz at join ({before:.4f}→{during:.4f}); recipe preserved.')
+
+if mode in ('all', 'ambience'):
+    # Read only the exact extracted package's existing bundled ambience.
+    # Retain the previous synthetic fixture for the independent Quick Play test.
+    prior = store.read_bytes() if store.exists() else None
+    store.parent.mkdir(parents=True, exist_ok=True)
+    export_dir.mkdir(exist_ok=True)
+    original_recipe = recipe
+    try:
+        for kind, label, filename in [('rain', 'Rain', 'rain.flac'),
+                                       ('ocean', 'Ocean surf', 'ocean-surf.flac')]:
+            recipe = dict(schemaVersion=10, title=title, blocks=blocks, limitFrames=0,
+                          background=kind)
+            store.write_text(json.dumps(dict(schemaVersion=1, timeline=recipe, presets=[])))
+            with (root / 'app.log').open('ab') as log:
+                app = start(label, None)
+                try:
+                    click('Play timeline')
+                    find('Pause')
+                    find('Custom timeline · ' + label)
+                    assert subprocess.check_output(['pactl', 'list', 'short', 'sink-inputs'], text=True).strip()
+                    click('Pause')
+                    find('Resume')
+                    click('Resume')
+                    find('Pause')
+                finally:
+                    stop(app)
+                preserved()
+                app = start(label, None)
+                try:
+                    click('Export timeline or choose cover')
+                    click('Export combined audio (FLAC)')
+                    output = export_dir / f'synthetic-{kind}-timeline.flac'
+                    assert not output.exists()
+                    save_flac_via_gtk(output.name)
+                    find('FLAC audio saved.')
+                    assert output.is_file()
+                finally:
+                    stop(app)
+                preserved()
+            asset = root / 'extracted/usr/lib/ocf-preview/data/flutter_assets/assets/ambience' / filename
+            def decode(path):
+                return subprocess.check_output(['flac', '--decode', '--silent', '--stdout',
+                    '--force-raw-format', '--endian=little', '--sign=signed', str(path)])
+            raw = decode(asset)
+            rendered = decode(output)
+            assert len(raw) >= 8 * rate * 4 and len(rendered) == 8 * rate * 6
+            n = 8 * rate
+            peak_error = 0.
+            stereo = False
+            for i in range(n):
+                fade = min(1., i/(rate*.15), (n-i)/(rate*.15))
+                for ch in (0, 1):
+                    pos = (i*2 + ch)
+                    expected = int.from_bytes(raw[pos*2:pos*2+2], 'little', signed=True) / 32768 * .25 * fade
+                    actual = int.from_bytes(rendered[pos*3:pos*3+3], 'little', signed=True) / 8388608
+                    peak_error = max(peak_error, abs(expected - actual))
+                stereo |= rendered[i*6:i*6+3] != rendered[i*6+3:i*6+6]
+            assert stereo and peak_error <= 2 / 8388608, (kind, peak_error)
+            print(f'Actual packaged {label}: v10 selection, playback, pause/resume, cold export and stereo sample parity (max error {peak_error:.9f}).', flush=True)
+    finally:
+        recipe = original_recipe
+        if prior is None:
+            store.unlink(missing_ok=True)
+        else:
+            store.write_bytes(prior)
 
 if mode in ('all', 'quick'):
     # A/B test the real installed Quick Play route against PulseAudio's own

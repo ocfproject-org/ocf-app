@@ -55,7 +55,9 @@ class CustomPresentation {
           if (resolved[i] case final audio?)
             description(i, labels[i], (_) => audio.title),
         if (mix.noise case final noise?)
-          description(3, 'Noise', (copy) => copy?.noiseSource(noise.name) ?? '${noise.name} noise'),
+          description(3, noise.isNatural ? 'Ambience' : 'Noise',
+              (copy) => copy?.noiseSource(noise.name) ??
+                  (noise.isNatural ? noise.name : '${noise.name} noise')),
       ]),
       timerSeconds,
     );

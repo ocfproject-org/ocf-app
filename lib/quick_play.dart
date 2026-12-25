@@ -10,6 +10,7 @@ import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
+import 'quick_play_ambience.dart';
 
 enum QuickBackground {
   none,
@@ -39,8 +40,8 @@ enum QuickBackground {
   };
 
   String? get asset => switch (this) {
-    QuickBackground.rain => 'assets/ambience/rain.flac',
-    QuickBackground.ocean => 'assets/ambience/ocean-surf.flac',
+    QuickBackground.rain => rainAmbienceAsset,
+    QuickBackground.ocean => oceanAmbienceAsset,
     _ => null,
   };
 }

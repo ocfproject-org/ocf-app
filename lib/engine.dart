@@ -159,10 +159,15 @@ enum PlaybackState { stopped, playing, paused, expired, failed }
 
 final class TimelineMixUnsupported extends FormatException {
   const TimelineMixUnsupported()
-      : super('This audio engine does not support silent blocks, background noise, or transition sounds.');
+      : super('This audio engine does not support silent blocks, background sounds, or transition sounds.');
 }
 
-enum NoiseColor { white, pink, brown }
+// Stored names and the first three ABI indices are stable. Natural sounds
+// use a bundled file in the same configurable lane, never a noise generator.
+enum NoiseColor {
+  white, pink, brown, rain, ocean;
+  bool get isNatural => this == rain || this == ocean;
+}
 
 /// The native audio callback, not this binding, owns the session clock.
 final class NativeEngine {
@@ -300,6 +305,7 @@ final class NativeEngine {
   );
 
   void playNoise(NoiseColor color, double seconds, double fade) {
+    if (color.isNatural) throw ArgumentError.value(color, 'color');
     _check(_play(_ptr, color.index, seconds, fade));
   }
 
@@ -491,7 +497,15 @@ final class NativeEngine {
     required double speechGap,
     required double ambienceCrossfade,
     DateTime? endAt,
+    String? ambiencePath,
   }) {
+    if ((noise?.isNatural == true) != (ambiencePath != null) ||
+        (ambiencePath != null && endAt != null)) {
+      throw const FormatException('Invalid bundled mix background.');
+    }
+    if (ambiencePath != null && !_lib.providesSymbol('ocf_play_mix_ambience')) {
+      throw const TimelineMixUnsupported();
+    }
     // A wall deadline follows the system clock even while paused. A positive
     // stopAfter can end playback sooner. Ordinary mixes keep the pause-aware
     // audio timer when endAt is null.
@@ -509,7 +523,7 @@ final class NativeEngine {
       for (var i = 0; i < 4; i++) {
         config.gains[i] = gains[i];
       }
-      config.noise = noise?.index ?? -1;
+      config.noise = noise?.isNatural == true ? -1 : noise?.index ?? -1;
       config.loopMask = loopMask;
       config.stopAfter = stopAfter;
       config.fade = fade;
@@ -517,7 +531,13 @@ final class NativeEngine {
       config.speechLength = speechLength;
       config.speechGap = speechGap;
       config.ambienceCrossfade = ambienceCrossfade;
-      if (endAt == null) {
+      if (ambiencePath != null) {
+        final playAmbience = _lib.lookupFunction<
+          Int32 Function(Pointer<_Engine>, Pointer<_Mix>, Pointer<Utf8>),
+          int Function(Pointer<_Engine>, Pointer<_Mix>, Pointer<Utf8>)
+        >('ocf_play_mix_ambience');
+        _check(playAmbience(_ptr, ptr, ambiencePath.toNativeUtf8(allocator: arena)));
+      } else if (endAt == null) {
         _check(play(_ptr, ptr));
       } else {
         final playUntil = _lib
@@ -539,8 +559,13 @@ final class NativeEngine {
     List<NativeTimelineC1> wakingWindows = const [],
     int? bedTransitionFrames,
     int mixFlags = 0,
+    String? ambiencePath,
   }) {
     final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+    final needsV6 = ambiencePath != null;
+    if (needsV6 && !_lib.providesSymbol('ocf_play_timeline_effects_v6')) {
+      throw const TimelineMixUnsupported();
+    }
     if (needsV5 && !_lib.providesSymbol('ocf_play_timeline_effects_v5')) {
       throw const TimelineMixUnsupported();
     }
@@ -634,9 +659,25 @@ final class NativeEngine {
             )
           >('ocf_play_timeline_effects_v5')
         : null;
+    final playWithAmbience = needsV6
+        ? _lib.lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
+                Double, Double, Pointer<_TimelineSweep>, Uint32,
+                Pointer<_TimelineC1>, Uint32, Uint64, Uint32, Pointer<Utf8>),
+            int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, int,
+                double, double, Pointer<_TimelineSweep>, int,
+                Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>)
+          >('ocf_play_timeline_effects_v6')
+        : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = needsV5
+      final code = needsV6
+          ? playWithAmbience!(
+              _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
+              waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
+              ambiencePath.toNativeUtf8(allocator: arena),
+            )
+          : needsV5
           ? playWithMix!(
               _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
               waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
@@ -988,6 +1029,19 @@ typedef _RenderFlacMixDart = int Function(
   int,
 );
 
+typedef _RenderFlacAmbienceNative = Int32 Function(
+  Pointer<_TimelineBlock>, Uint32, Pointer<_TimelineSweep>, Uint32,
+  Uint64, Uint64, Pointer<_TimelineC1>, Uint32, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, Uint32, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  Uint64, Uint32, Pointer<Utf8>,
+);
+typedef _RenderFlacAmbienceDart = int Function(
+  Pointer<_TimelineBlock>, int, Pointer<_TimelineSweep>, int,
+  int, int, Pointer<_TimelineC1>, int, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, int, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  int, int, Pointer<Utf8>,
+);
+
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
     _token = _lib
@@ -1053,6 +1107,7 @@ final class NativeFlacExport {
     required int fade,
     int? bedTransitionFrames,
     int mixFlags = 0,
+    String? ambiencePath,
     required String path,
     required String title,
     required Uint8List cover,
@@ -1063,6 +1118,9 @@ final class NativeFlacExport {
     final port = ReceivePort();
     try {
       final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+      if (ambiencePath != null && !_lib.providesSymbol('ocf_render_timeline_flac_v6')) {
+        throw const TimelineMixUnsupported();
+      }
       if (needsV5 && !_lib.providesSymbol('ocf_render_timeline_flac_v5')) {
         throw const TimelineMixUnsupported();
       }
@@ -1083,6 +1141,7 @@ final class NativeFlacExport {
           fade: fade,
           bedTransitionFrames: bedTransitionFrames,
           mixFlags: mixFlags,
+          ambiencePath: ambiencePath,
           needsV5: needsV5,
           path: path,
           title: title,
@@ -1129,6 +1188,7 @@ typedef _FlacWork = ({
   int fade,
   int? bedTransitionFrames,
   int mixFlags,
+  String? ambiencePath,
   bool needsV5,
   String path,
   String title,
@@ -1160,6 +1220,11 @@ void _renderFlac(_FlacWork job) {
           'ocf_render_timeline_flac_v5',
         )
       : null;
+  final renderWithAmbience = job.ambiencePath != null
+      ? lib.lookupFunction<_RenderFlacAmbienceNative, _RenderFlacAmbienceDart>(
+          'ocf_render_timeline_flac_v6',
+        )
+      : null;
   final token = Pointer<Void>.fromAddress(job.token);
   final cover = job.cover.materialize().asUint8List();
   final interval = Stopwatch()..start();
@@ -1185,7 +1250,15 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return job.needsV5
+      return renderWithAmbience != null
+          ? renderWithAmbience(
+              config, job.blocks.length, effects, job.sweeps.length, job.stop,
+              job.fade, waking, job.waking.length,
+              job.path.toNativeUtf8(allocator: arena), job.title.toNativeUtf8(allocator: arena),
+              art, cover.length, progress.nativeFunction, token, bedTransitionFrames ?? 0,
+              job.mixFlags, job.ambiencePath!.toNativeUtf8(allocator: arena),
+            )
+          : job.needsV5
           ? renderWithMix!(
               config, job.blocks.length, effects, job.sweeps.length, job.stop,
               job.fade, waking, job.waking.length,

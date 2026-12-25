@@ -43,3 +43,5 @@ timeout 45 "$out/timeline_bed_join_test" "$out/test.wav" "$out/join-second.flac"
 timeout 45 "$out/timeline_render_test" "$out/test.wav" "$out/join-second.flac" assets/focus/focus-up.flac
 "$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_join_duration_test.cpp -ldl -lm -o "$out/timeline_join_duration_test"
 timeout 45 "$out/timeline_join_duration_test" assets/focus/focus-{up,down}.flac
+"$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_ambience_test.cpp -ldl -lm -o "$out/timeline_ambience_test"
+timeout 45 "$out/timeline_ambience_test" assets/ambience/rain.flac assets/ambience/ocean-surf.flac

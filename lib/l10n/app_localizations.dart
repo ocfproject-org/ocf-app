@@ -273,7 +273,7 @@ abstract class AppLocalizations {
   /// No description provided for @playLocal.
   ///
   /// In en, this message translates to:
-  /// **'Play local audio or noise'**
+  /// **'Play local audio or background sound'**
   String get playLocal;
 
   /// No description provided for @buildPersonalFunction.
@@ -529,7 +529,7 @@ abstract class AppLocalizations {
   /// No description provided for @localPlaybackIntro.
   ///
   /// In en, this message translates to:
-  /// **'Local audio and stereo noise. No account or connection required.'**
+  /// **'Local audio, stereo noise, rain and ocean surf. No account or connection required.'**
   String get localPlaybackIntro;
 
   /// No description provided for @importingAudio.
@@ -8959,7 +8959,7 @@ abstract class AppLocalizations {
   /// No description provided for @timelineBackgroundLabel.
   ///
   /// In en, this message translates to:
-  /// **'Continuous background noise'**
+  /// **'Continuous background sound'**
   String get timelineBackgroundLabel;
 
   /// No description provided for @timelineBackgroundOff.
@@ -9031,7 +9031,7 @@ abstract class AppLocalizations {
   /// No description provided for @timelineMixEngineUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'This audio engine does not support silent blocks, background noise, or transition sounds.'**
+  /// **'This audio engine does not support silent blocks, background sounds, or transition sounds.'**
   String get timelineMixEngineUnsupported;
 
   /// No description provided for @timelineOptionalSounds.
@@ -9043,7 +9043,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -10663,7 +10663,7 @@ abstract class AppLocalizations {
   /// No description provided for @mixUiGenerated.
   ///
   /// In en, this message translates to:
-  /// **'Generated noise'**
+  /// **'Background sound'**
   String get mixUiGenerated;
 
   /// No description provided for @mixUiSource.
@@ -10765,7 +10765,7 @@ abstract class AppLocalizations {
   /// No description provided for @mixUiInstructions.
   ///
   /// In en, this message translates to:
-  /// **'Add files above and choose a source for each layer. Complete recordings are not split into stems.'**
+  /// **'Add files above and choose a source for each layer. The background sound layer can play noise, rain or ocean surf without replacing your other layers. Complete recordings are not split into stems.'**
   String get mixUiInstructions;
 
   /// No description provided for @mixUiNextMix.
@@ -10933,7 +10933,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.'**
+  /// **'Build a timeline with reusable blocks, optional background sounds (noise, rain or ocean surf), transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.'**
   String get tourCreateBody;
 
   /// No description provided for @tourSettingsBody.

@@ -813,6 +813,8 @@ class _TimelinePageState extends State<TimelinePage> {
                   DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineBackgroundWhite)),
                   DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineBackgroundPink)),
                   DropdownMenuItem(value: 2, child: Text(transitionCopy.timelineBackgroundBrown)),
+                  DropdownMenuItem(value: 3, child: Text(transitionCopy.quickRain)),
+                  DropdownMenuItem(value: 4, child: Text(transitionCopy.quickOcean)),
                 ],
                 onChanged: !enabled ? null : (value) {
                   if (value != null) setState(() => _background = value < 0 ? null : TimelineBackground.values[value]);

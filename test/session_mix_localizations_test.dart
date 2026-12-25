@@ -287,7 +287,7 @@ void main() {
         await tester.pumpAndSettle();
         final noise = find.widgetWithText(InputDecorator, copy.mixUiGenerated);
         await _tap(tester, noise);
-        await _tap(tester, find.text(copy.mixUiWhite).last);
+        await _tap(tester, find.text(copy.quickRain).last);
         await _tap(tester, find.text(copy.savedMixSave));
         final row = find.widgetWithText(ListTile, 'Edited mix Ω');
         await _await(tester, row);
@@ -298,7 +298,7 @@ void main() {
               .recipe!
               .mix
               .noise,
-          NoiseColor.white,
+          NoiseColor.rain,
         );
         expect(original.noise, NoiseColor.pink);
 

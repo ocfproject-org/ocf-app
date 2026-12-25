@@ -4,6 +4,17 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
+import 'engine.dart';
+
+const rainAmbienceAsset = 'assets/ambience/rain.flac';
+const oceanAmbienceAsset = 'assets/ambience/ocean-surf.flac';
+
+String? mixAmbienceAsset(NoiseColor? sound) => switch (sound) {
+  NoiseColor.rain => rainAmbienceAsset,
+  NoiseColor.ocean => oceanAmbienceAsset,
+  _ => null,
+};
+
 /// Materialize only a bundled ambience clip in the app cache. It never
 /// becomes a personal recording or a portable backup dependency.
 Future<String> quickPlayAmbiencePath(
@@ -12,8 +23,8 @@ Future<String> quickPlayAmbiencePath(
   AssetBundle? bundle,
 }) async {
   final filename = switch (asset) {
-    'assets/ambience/rain.flac' => 'rain.flac',
-    'assets/ambience/ocean-surf.flac' => 'ocean-surf.flac',
+    rainAmbienceAsset => 'rain.flac',
+    oceanAmbienceAsset => 'ocean-surf.flac',
     _ => throw ArgumentError.value(asset, 'asset'),
   };
   final data = await (bundle ?? rootBundle).load(asset);

@@ -62,7 +62,7 @@ else
   result=1
 fi
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
-for mode in timeline quick; do
+for mode in timeline ambience quick; do
   if timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
     /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
     /usr/bin/python3 "$1" "$2" "$3" "$4"

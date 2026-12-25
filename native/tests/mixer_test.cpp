@@ -88,6 +88,26 @@ int main() {
   for (const auto frame : result)
     assert(frame.left == .99f && frame.right == -.73f);
 
+  // Natural ambience occupies lane 3 without sacrificing the three file
+  // lanes; its independent gain and stereo balance remain intact.
+  Mixer ambient;
+  ambient.master(1.f, 0);
+  ambient.gain(0, .2f, 0);
+  ambient.gain(1, .2f, 0);
+  ambient.gain(2, .2f, 0);
+  ambient.gain(3, .5f, 0);
+  left.fill({.5f, 0.f}); right.fill({0.f, .5f}); speech.fill({.1f, .1f});
+  std::array<Stereo, 8> rain; rain.fill({.2f, -.1f});
+  ambient.transport().start();
+  ambient.render(result.data(), result.size(), {left.data(), right.data(), speech.data()}, rain.data());
+  for (const auto frame : result) {
+    assert(std::abs(frame.left - .22f) < 1e-6f);
+    assert(std::abs(frame.right - .07f) < 1e-6f);
+  }
+  ambient.gain(3, 0.f, 0);
+  ambient.render(result.data(), result.size(), {left.data(), right.data(), speech.data()}, rain.data());
+  for (const auto frame : result)
+    assert(std::abs(frame.left - .12f) < 1e-6f && std::abs(frame.right - .12f) < 1e-6f);
   // Full recordings should retain decoded samples at 100%, including
   // asymmetric channels and nearly full-scale peaks.
   Mixer original;

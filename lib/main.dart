@@ -451,7 +451,7 @@ class _ListeningPageState extends State<ListeningPage>
             title: _playingTitle,
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
-            background: _playingQuickBackground,
+            background: _playingBackground,
             focusBed: _playingQuickFocusBed,
           )
         : null;
@@ -550,7 +550,7 @@ class _ListeningPageState extends State<ListeningPage>
   bool _playingOfficial = false;
   bool _playingOfficialLocalizedTitle = false;
   DateTime? _quickPlaybackEnd;
-  QuickBackground _playingQuickBackground = QuickBackground.none;
+  QuickBackground _playingBackground = QuickBackground.none;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -563,7 +563,7 @@ class _ListeningPageState extends State<ListeningPage>
   void _clearArtwork() {
     _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
-    _playingQuickBackground = QuickBackground.none;
+    _playingBackground = QuickBackground.none;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1701,7 +1701,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingOfficial = false;
       _playingTitle = selected.title;
       _playingMode = 'Quick Play';
-      _playingQuickBackground = selection.background;
+      _playingBackground = selection.background;
       _playingQuickFocusBed = selection.focusBed;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
@@ -1784,10 +1784,19 @@ class _ListeningPageState extends State<ListeningPage>
           : 'Custom · based on ${chosen.templateOrigin!.label}';
       if (!mounted || !await playbackEffects.allow(context)) return;
       if (!mounted) return;
-      final words = PlaybackCopy(ocfStrings(context));
+      final copy = ocfStrings(context);
+      final words = PlaybackCopy(copy);
+      final background = switch (chosen.background) {
+        TimelineBackground.white => QuickBackground.white,
+        TimelineBackground.pink => QuickBackground.pink,
+        TimelineBackground.brown => QuickBackground.brown,
+        TimelineBackground.rain => QuickBackground.rain,
+        TimelineBackground.ocean => QuickBackground.ocean,
+        null => QuickBackground.none,
+      };
       final token = await preparePlayback(
         title: chosen.title,
-        subtitle: words.playbackMode(mode),
+        subtitle: background.appendTo(words.playbackMode(mode), copy),
       );
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1799,6 +1808,7 @@ class _ListeningPageState extends State<ListeningPage>
         wakingWindows: plan.waking,
         bedTransitionFrames: plan.bedTransitionFrames,
         mixFlags: plan.mixFlags,
+        ambiencePath: plan.ambiencePath,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,
@@ -1808,6 +1818,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingOfficial = false;
       _playingTitle = chosen.title;
       _playingMode = mode;
+      _playingBackground = background;
       final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
       _playingArtwork = selection.artwork;
@@ -1937,6 +1948,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      final asset = mixAmbienceAsset(mix.noise);
+      final ambience = asset == null ? null : await quickPlayAmbiencePath(library.root, asset);
       if (!mounted || !await playbackEffects.allow(context)) return;
       if (!mounted) return;
       final token = await preparePlayback(
@@ -1954,6 +1967,7 @@ class _ListeningPageState extends State<ListeningPage>
         selectionTitle: recipe.title,
         selectionMedia: media,
         selectionArtwork: saved.artwork,
+        ambiencePath: ambience,
       );
       _playingOfficial = false;
       _playingTitle = recipe.title;
@@ -2112,6 +2126,7 @@ class _ListeningPageState extends State<ListeningPage>
     String? selectionTitle,
     List<LocalAudio>? selectionMedia,
     Uint8List? selectionArtwork,
+    String? ambiencePath,
   }) {
     final mix = selection ?? _mix;
     final seconds = selection?.timer ?? _seconds;
@@ -2149,6 +2164,7 @@ class _ListeningPageState extends State<ListeningPage>
       files: inputs,
       gains: List.generate(4, mix.gain),
       noise: mix.noise,
+      ambiencePath: ambiencePath,
       loopMask: mix.loopMask,
       stopAfter: seconds.toDouble(),
       fade: fade,
@@ -3161,10 +3177,15 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final resuming = requestedFrom == PlaybackState.paused;
-      final words = PlaybackCopy(ocfStrings(context));
+      final copy = ocfStrings(context);
+      final words = PlaybackCopy(copy);
+      final natural = _useMix ? _mix.noise : source == null ? _noise : null;
+      final asset = resuming ? null : mixAmbienceAsset(natural);
+      final ambience = asset == null ? null : await quickPlayAmbiencePath(_library!.root, asset);
+      if (!mounted || engine.state != requestedFrom) return;
       final title = _useMix
           ? _packTitle
-          : source?.title ?? words.generatedNoise;
+          : source?.title ?? (_noise.isNatural ? words.noiseSource(_noise.name) : words.generatedNoise);
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
         return;
@@ -3189,7 +3210,7 @@ class _ListeningPageState extends State<ListeningPage>
               ? (_seconds < 3 ? _seconds.toDouble() : 3.0)
               : 0.0;
           if (_useMix) {
-            _playMix(engine, fade);
+            _playMix(engine, fade, ambiencePath: ambience);
             _showSystemCover(token);
           } else if (source != null) {
             engine.playRecording(
@@ -3197,6 +3218,20 @@ class _ListeningPageState extends State<ListeningPage>
               _repeat,
               _seconds.toDouble(),
               fade,
+            );
+          } else if (ambience != null) {
+            engine.playMix(
+              files: [null, null, null],
+              gains: [0, 0, 0, .85],
+              noise: _noise,
+              ambiencePath: ambience,
+              loopMask: 0,
+              stopAfter: _seconds.toDouble(),
+              fade: fade,
+              speechOffset: 0,
+              speechLength: 0,
+              speechGap: 0,
+              ambienceCrossfade: 0,
             );
           } else {
             engine.playNoise(_noise, _seconds.toDouble(), fade);
@@ -3342,7 +3377,7 @@ class _ListeningPageState extends State<ListeningPage>
         title: _playingQuickFocusBed
                 ?.displaySelectionTitle(l10n, _playingTitle) ??
             _playingTitle,
-        mode: _playingQuickBackground.appendTo(modeWithRecordingLanguage, l10n),
+        mode: _playingBackground.appendTo(modeWithRecordingLanguage, l10n),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: custom?.layersFor(l10n) ?? const [],
@@ -3646,6 +3681,8 @@ class _ListeningPageState extends State<ListeningPage>
                                         NoiseColor.white => l10n.quickWhiteNoise,
                                         NoiseColor.pink => l10n.quickPinkNoise,
                                         NoiseColor.brown => l10n.quickBrownNoise,
+                                        NoiseColor.rain => l10n.quickRain,
+                                        NoiseColor.ocean => l10n.quickOcean,
                                       }),
                                     ),
                                   )
