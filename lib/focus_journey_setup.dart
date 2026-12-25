@@ -1,0 +1,807 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:material_ui/material_ui.dart';
+
+import 'focus_journey.dart';
+import 'media.dart';
+import 'settings_dropdown.dart';
+import 'template_preparation.dart';
+import 'timeline.dart';
+
+typedef JourneyCopy = String Function(String key, String fallback);
+
+/// Standalone creation/review surface. The parent supplies the actual local
+/// media, localized copy and save/continue handlers. No download, playback,
+/// global Smart Play settings or working timeline is modified by this page.
+class FocusJourneySetupPage extends StatefulWidget {
+  const FocusJourneySetupPage({
+    super.key,
+    required this.initial,
+    required this.catalog,
+    required this.library,
+    this.shared,
+    this.copy,
+    this.validationCopy,
+    this.onSaveDraft,
+    this.onContinue,
+  });
+
+  final FocusJourneyDraft initial;
+  final FocusJourneyBedCatalog catalog;
+  final Map<String, LocalAudio> library;
+  final SharedPreparationBindings? shared;
+  final JourneyCopy? copy;
+  final String Function(String message)? validationCopy;
+  final ValueChanged<FocusJourneyDraft>? onSaveDraft;
+  final ValueChanged<FocusJourneyCompilation>? onContinue;
+
+  @override
+  State<FocusJourneySetupPage> createState() => _FocusJourneySetupPageState();
+}
+
+class _HoldRow {
+  _HoldRow(this.id, this.hold);
+  final int id;
+  FocusJourneyHold hold;
+}
+
+class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
+  final _form = GlobalKey<FormState>();
+  late String _title;
+  late PreparationPlan _prep;
+  late List<_HoldRow> _holds;
+  int _nextId = 0;
+  int? _customLevel;
+  late int _target, _limit;
+  late TimelineEnding _ending;
+  int? _waking, _fade;
+  TimelineBackground? _background;
+  TimelineTransitionCue? _cue;
+  FocusJourneyCompilation? _review;
+  String? _error;
+
+  String _s(String key, String fallback) =>
+      widget.copy?.call(key, fallback) ?? fallback;
+  String _focus(int level) => '${_s('focus', 'Focus')} $level';
+  String _part(PreparationPart part) => _s('part.${part.id}', part.label);
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = widget.initial;
+    _title = draft.title;
+    _prep = draft.preparation;
+    _holds = [for (final hold in draft.holds) _HoldRow(_nextId++, hold)];
+    _target = _holds.last.hold.level;
+    _limit = draft.limitFrames;
+    _ending = draft.ending;
+    _waking = draft.wakingTailFrames;
+    _fade = draft.bedTransitionFrames;
+    _background = draft.background;
+    _cue = draft.transitionCue;
+  }
+
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _review = null;
+    _error = null;
+  });
+
+  FocusJourneyDraft _draft() => FocusJourneyDraft(
+    title: _title,
+    preparation: _prep,
+    holds: _holds.map((row) => row.hold).toList(),
+    limitFrames: _limit,
+    ending: _ending,
+    wakingTailFrames: _waking,
+    bedTransitionFrames: _fade,
+    background: _background,
+    transitionCue: _cue,
+  );
+
+  void _submit({required bool review}) {
+    if (!_form.currentState!.validate()) {
+      setState(() {
+        _review = null;
+        _error = _s('invalidFields', 'Correct the highlighted fields first.');
+      });
+      return;
+    }
+    try {
+      final draft = _draft();
+      if (!review) {
+        widget.onSaveDraft?.call(draft);
+        return;
+      }
+      final result = draft.compile(
+        catalog: widget.catalog,
+        library: widget.library,
+        shared: widget.shared,
+        preparationLabel: _part,
+        focusLabel: _focus,
+        bedLabel: (level, pinned, origin) => origin == JourneyBedOrigin.local
+            ? '${_focus(level)} · ${_s('localBed', 'User-owned bed')}'
+            : pinned?.preset == null
+            ? _focus(level)
+            : _s('preset.${pinned!.preset!.id}', pinned.preset!.title),
+      );
+      setState(() {
+        _error = null;
+        _review = result;
+      });
+    } on FormatException catch (error) {
+      setState(() {
+        _review = null;
+        final message = error.message.toString();
+        _error = widget.validationCopy?.call(message) ?? message;
+      });
+    }
+  }
+
+  String _seconds(int? value) => value == null
+      ? ''
+      : (value / timelineRate)
+            .toStringAsFixed(6)
+            .replaceFirst(RegExp(r'\.?0+$'), '');
+
+  int? _parseSeconds(String raw, {bool optional = false, int min = 2}) {
+    if (optional && raw.trim().isEmpty) return null;
+    final seconds = double.tryParse(raw.trim());
+    if (seconds == null) throw const FormatException('Invalid seconds.');
+    final result = timelineFramesForSeconds(seconds);
+    if (result < min) throw const FormatException('Invalid seconds.');
+    return result;
+  }
+
+  Widget _duration({
+    required String field,
+    required String label,
+    required int? frames,
+    required ValueChanged<int?> changed,
+    bool optional = false,
+    int min = 2,
+    int max = timelineMaxFrames,
+  }) => TextFormField(
+    key: ValueKey(field),
+    initialValue: _seconds(frames),
+    decoration: InputDecoration(labelText: label),
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    validator: (raw) {
+      try {
+        final value = _parseSeconds(raw ?? '', optional: optional, min: min);
+        if (value != null && value > max)
+          throw const FormatException('Invalid seconds.');
+        return null;
+      } on FormatException {
+        return _s('invalidTime', 'Enter a valid duration in seconds.');
+      }
+    },
+    onChanged: (raw) {
+      try {
+        final value = _parseSeconds(raw, optional: optional, min: min);
+        if (value != null && value > max)
+          throw const FormatException('Invalid seconds.');
+        _change(() => changed(value));
+      } on FormatException {
+        // Keep the invalid draft field visible and fail the form on submit.
+        _change(() {});
+      }
+    },
+  );
+
+  Widget _select<T>({
+    required String id,
+    required String label,
+    required Map<T, String> choices,
+    required T? value,
+    required ValueChanged<T?> selected,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label),
+      SettingsDropdown<T>(
+        key: ValueKey(id),
+        options: choices,
+        value: value != null && choices.containsKey(value) ? value : null,
+        hint: Text(_s('choose', 'Choose')),
+        onChanged: selected,
+      ),
+    ],
+  );
+
+  String _option(PreparationOption option) =>
+      _s('option.${option.name}', switch (option) {
+        PreparationOption.full => 'Full',
+        PreparationOption.short => 'Short',
+        PreparationOption.reminder => 'Reminder',
+        PreparationOption.off => 'Omit',
+      });
+
+  Widget _preparation(PreparationStep step) {
+    void update(PreparationStep replacement) =>
+        _change(() => _prep = _prep.withStep(replacement));
+    final id = step.part.id;
+    final localChoices = <String, String>{
+      for (final audio in widget.library.values)
+        if (audio.role == MediaRole.narration) audio.key: audio.title,
+    };
+    return Card(
+      key: ValueKey('prep-card-$id'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _part(step.part),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            _select(
+              id: 'prep-option-$id',
+              label: _s('preparationChoice', 'Preparation choice'),
+              choices: {
+                for (final option in step.part.options) option: _option(option),
+              },
+              value: step.option,
+              selected: (option) {
+                if (option == null || option == step.option) return;
+                update(
+                  PreparationStep(
+                    part: step.part,
+                    option: option,
+                    mode: option == PreparationOption.off
+                        ? PreparationMode.omitted
+                        : PreparationMode.guided,
+                  ),
+                );
+              },
+            ),
+            if (step.mode != PreparationMode.omitted) ...[
+              _select(
+                id: 'prep-mode-$id',
+                label: _s('preparationMode', 'Preparation mode'),
+                choices: {
+                  PreparationMode.guided: _s('guided', 'Guided narration'),
+                  PreparationMode.silent: _s('silent', 'Silent interval'),
+                },
+                value: step.mode,
+                selected: (mode) {
+                  if (mode == null || mode == step.mode) return;
+                  update(
+                    PreparationStep(
+                      part: step.part,
+                      option: step.option,
+                      mode: mode,
+                      durationFrames: mode == PreparationMode.silent
+                          ? 30 * timelineRate
+                          : null,
+                    ),
+                  );
+                },
+              ),
+              if (step.mode == PreparationMode.guided) ...[
+                if (step.clips.isEmpty)
+                  Text(
+                    _s(
+                      'needsNarration',
+                      'Choose or record narration for this component.',
+                    ),
+                  )
+                else
+                  for (final clip in step.clips)
+                    Text(
+                      widget.library[clip.audioKey]?.title ??
+                          _s(
+                            'missingNarration',
+                            'Selected narration is missing',
+                          ),
+                    ),
+                _select(
+                  id: 'prep-clip-$id',
+                  label: _s(
+                    'localNarration',
+                    'Select or replace local narration',
+                  ),
+                  choices: localChoices,
+                  value: step.clips.length == 1
+                      ? step.clips.single.audioKey
+                      : null,
+                  selected: (key) {
+                    if (key == null) return;
+                    update(
+                      PreparationStep(
+                        part: step.part,
+                        option: step.option,
+                        mode: step.mode,
+                        durationFrames: step.durationFrames,
+                        clips: [PreparationClip(audioKey: key)],
+                      ),
+                    );
+                  },
+                ),
+              ],
+              _duration(
+                field:
+                    'prep-duration-$id-${step.option.name}-${step.mode.name}',
+                label: step.mode == PreparationMode.guided
+                    ? _s(
+                        'guidedDuration',
+                        'Duration in seconds (blank follows narration)',
+                      )
+                    : _s('durationSeconds', 'Duration in seconds'),
+                frames: step.durationFrames,
+                optional: step.mode == PreparationMode.guided,
+                changed: (frames) {
+                  _prep = _prep.withStep(
+                    PreparationStep(
+                      part: step.part,
+                      option: step.option,
+                      mode: step.mode,
+                      durationFrames: frames,
+                      clips: step.clips,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  FocusJourneyHold _hold(
+    FocusJourneyHold original, {
+    int? duration,
+    bool? sweep,
+    double? gain,
+  }) => FocusJourneyHold(
+    level: original.level,
+    durationFrames: duration ?? original.durationFrames,
+    bed: original.bed,
+    bedGain: gain ?? original.bedGain,
+    sweepToNext: sweep ?? original.sweepToNext,
+  );
+
+  Widget _holdCard(int index, _HoldRow row) {
+    final hold = row.hold;
+    final id = row.id;
+    final bedKeys = <String, String>{
+      for (final bed in widget.catalog.choicesFor(hold.level))
+        'catalog:${bed.key}':
+            (bed.preset == null
+                ? '${_focus(bed.level)} · Farfield'
+                : '${_s('preset.${bed.preset!.id}', bed.preset!.title)} · Farfield') +
+            (widget.library.containsKey(bed.key)
+                ? ''
+                : ' · ${_s('notSaved', 'not saved locally')}'),
+      for (final audio in widget.library.values)
+        if (const {
+          MediaRole.signalBed,
+          MediaRole.ambience,
+        }.contains(audio.role))
+          'local:${audio.key}':
+              '${_s('localBed', 'User-owned bed')}: ${audio.title}',
+    };
+    final selected = hold.bed == null
+        ? null
+        : '${hold.bed!.origin.name}:${hold.bed!.audioKey}';
+    if (selected != null && !bedKeys.containsKey(selected)) {
+      bedKeys[selected] = _s('unavailableBed', 'Selected bed is unavailable');
+    }
+    final levels = <int>{
+      ...widget.catalog.availableLevels,
+      18,
+      20,
+      hold.level,
+    }.toList()..sort();
+    final experimental =
+        widget.catalog
+            .choicesFor(hold.level)
+            .where((bed) => bed.key == hold.bed?.audioKey)
+            .any(FocusJourneyBedCatalog.isExperimental) &&
+        hold.bed?.origin == JourneyBedOrigin.catalog;
+    return Card(
+      key: ValueKey('hold-card-$id'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('${index + 1}. ${_focus(hold.level)}')),
+                IconButton(
+                  tooltip: _s('moveEarlier', 'Move earlier'),
+                  onPressed: index == 0
+                      ? null
+                      : () => _change(() {
+                          _holds.removeAt(index);
+                          _holds.insert(index - 1, row);
+                        }),
+                  icon: const Icon(Icons.arrow_upward),
+                ),
+                IconButton(
+                  tooltip: _s('moveLater', 'Move later'),
+                  onPressed: index == _holds.length - 1
+                      ? null
+                      : () => _change(() {
+                          _holds.removeAt(index);
+                          _holds.insert(index + 1, row);
+                        }),
+                  icon: const Icon(Icons.arrow_downward),
+                ),
+                IconButton(
+                  tooltip: _s('removeHold', 'Remove hold'),
+                  onPressed: _holds.length == 1
+                      ? null
+                      : () => _change(() => _holds.removeAt(index)),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            _select(
+              id: 'hold-level-$id',
+              label: _s('level', 'Focus level'),
+              choices: {for (final level in levels) level: _focus(level)},
+              value: hold.level,
+              selected: (level) {
+                if (level == null || level == hold.level) return;
+                _change(
+                  () => row.hold = FocusJourneyHold(
+                    level: level,
+                    durationFrames: hold.durationFrames,
+                    bed: widget.catalog.preferred(level),
+                    bedGain: hold.bedGain,
+                  ),
+                );
+              },
+            ),
+            if (hold.level == 20)
+              Text(
+                _s(
+                  'sleep20',
+                  'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.',
+                ),
+              )
+            else ...[
+              if (widget.catalog.choicesFor(hold.level).isEmpty)
+                Text(
+                  _s(
+                    'noCatalogBed',
+                    'No pinned bed for this level. Select a user-owned bed or change the level.',
+                  ),
+                ),
+              _select(
+                id: 'hold-bed-$id',
+                label: _s('bed', 'Exact bed or variant'),
+                choices: bedKeys,
+                value: selected,
+                selected: (value) {
+                  if (value == null || value == selected) return;
+                  final split = value.indexOf(':');
+                  _change(
+                    () => row.hold = FocusJourneyHold(
+                      level: hold.level,
+                      durationFrames: hold.durationFrames,
+                      bed: JourneyBedReference(
+                        audioKey: value.substring(split + 1),
+                        origin: JourneyBedOrigin.values.byName(
+                          value.substring(0, split),
+                        ),
+                      ),
+                      bedGain: hold.bedGain,
+                    ),
+                  );
+                },
+              ),
+              if (experimental)
+                CheckboxListTile(
+                  title: Text(
+                    _s(
+                      'experimentalAccept',
+                      'I choose this experimental profile.',
+                    ),
+                  ),
+                  value: hold.bed!.acknowledgeExperimental,
+                  onChanged: (value) => _change(
+                    () => row.hold = FocusJourneyHold(
+                      level: hold.level,
+                      durationFrames: hold.durationFrames,
+                      bed: JourneyBedReference(
+                        audioKey: hold.bed!.audioKey,
+                        origin: hold.bed!.origin,
+                        acknowledgeExperimental: value == true,
+                      ),
+                      bedGain: hold.bedGain,
+                    ),
+                  ),
+                ),
+              Text(_s('bedGain', 'Bed volume')),
+              Slider(
+                value: hold.bedGain,
+                onChanged: (value) =>
+                    _change(() => row.hold = _hold(hold, gain: value)),
+                divisions: 100,
+                label: '${(hold.bedGain * 100).round()}%',
+              ),
+              CheckboxListTile(
+                title: Text(_s('sweep', 'Explicit stereo sweep to next hold')),
+                subtitle: Text(
+                  _s(
+                    'sweepEligibility',
+                    'Only verified compatible levels, with sufficient transition time.',
+                  ),
+                ),
+                value: hold.sweepToNext,
+                onChanged: (value) =>
+                    _change(() => row.hold = _hold(hold, sweep: value == true)),
+              ),
+            ],
+            _duration(
+              field: 'hold-duration-$id',
+              label: _s('holdSeconds', 'Hold duration in seconds'),
+              frames: hold.durationFrames,
+              changed: (frames) =>
+                  row.hold = _hold(row.hold, duration: frames!),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _settings() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _duration(
+        field: 'journey-limit',
+        label: _s('limit', 'Overall limit in seconds (zero uses full journey)'),
+        frames: _limit,
+        min: 0,
+        changed: (frames) => _limit = frames!,
+      ),
+      _duration(
+        field: 'journey-fade',
+        label: _s('fade', 'Bed transition seconds (blank uses Auto)'),
+        frames: _fade,
+        optional: true,
+        min: timelineBedTransitionMinFrames,
+        max: timelineBedTransitionMaxFrames,
+        changed: (frames) => _fade = frames,
+      ),
+      _select(
+        id: 'journey-background',
+        label: _s('background', 'Background ambience'),
+        choices: {
+          'none': _s('none', 'None'),
+          for (final value in TimelineBackground.values)
+            value.name: _s('background.${value.name}', value.name),
+        },
+        value: _background?.name ?? 'none',
+        selected: (value) => _change(
+          () => _background = value == null || value == 'none'
+              ? null
+              : TimelineBackground.values.byName(value),
+        ),
+      ),
+      _select(
+        id: 'journey-cue',
+        label: _s('transitionCue', 'Transition onset cue'),
+        choices: {
+          'none': _s('none', 'None'),
+          for (final value in TimelineTransitionCue.values)
+            value.name: _s('cue.${value.name}', value.name),
+        },
+        value: _cue?.name ?? 'none',
+        selected: (value) => _change(
+          () => _cue = value == null || value == 'none'
+              ? null
+              : TimelineTransitionCue.values.byName(value),
+        ),
+      ),
+      _select(
+        id: 'journey-ending',
+        label: _s('ending', 'Ending'),
+        choices: {
+          TimelineEnding.unchanged: _s(
+            'endingUnchanged',
+            'No added waking signal',
+          ),
+          TimelineEnding.leaveAsleep: _s('leaveAsleep', 'Leave asleep'),
+          TimelineEnding.wakingC1: _s('wakeC1', 'Wake with C1'),
+        },
+        value: _ending,
+        selected: (ending) {
+          if (ending == null) return;
+          _change(() {
+            _ending = ending;
+            _waking = ending == TimelineEnding.wakingC1
+                ? 30 * timelineRate
+                : null;
+          });
+        },
+      ),
+      if (_ending == TimelineEnding.wakingC1)
+        _duration(
+          field: 'journey-waking',
+          label: _s('wakingSeconds', 'Waking signal duration in seconds'),
+          frames: _waking,
+          min: timelineRate,
+          changed: (frames) => _waking = frames,
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final targetLevels = <int>{
+      ...widget.catalog.availableLevels,
+      18,
+      20,
+      _target,
+    }.toList()..sort();
+    return Scaffold(
+      appBar: AppBar(title: Text(_s('title', 'Build a Focus journey'))),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const ValueKey('journey-title'),
+                  initialValue: _title,
+                  decoration: InputDecoration(
+                    labelText: _s('name', 'Journey name'),
+                  ),
+                  maxLength: 120,
+                  validator: (raw) => raw == null || raw.trim().isEmpty
+                      ? _s('nameRequired', 'Enter a journey name.')
+                      : null,
+                  onChanged: (value) => _change(() => _title = value),
+                ),
+                Text(
+                  _s('preparation', 'Preparation'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(
+                  _s(
+                    'preparationHelp',
+                    'Full guided preparation is the starting choice. Select actual narration or explicitly customize each component.',
+                  ),
+                ),
+                for (final step in _prep.steps) _preparation(step),
+                Text(
+                  _s('progression', 'Unguided Focus progression'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                _select(
+                  id: 'journey-target',
+                  label: _s('target', 'Target Focus level'),
+                  choices: {
+                    for (final level in targetLevels) level: _focus(level),
+                  },
+                  value: _target,
+                  selected: (value) {
+                    if (value != null) _change(() => _target = value);
+                  },
+                ),
+                OutlinedButton(
+                  onPressed: () => _change(() {
+                    final starter = FocusJourneyDraft.starter(
+                      title: 'Starter',
+                      target: _target,
+                      catalog: widget.catalog,
+                    );
+                    _holds = [
+                      for (final hold in starter.holds)
+                        _HoldRow(_nextId++, hold),
+                    ];
+                    if (_target == 20) {
+                      _ending = TimelineEnding.leaveAsleep;
+                      _waking = null;
+                    }
+                  }),
+                  child: Text(
+                    _s('useProgression', 'Use suggested progression'),
+                  ),
+                ),
+                for (final (i, row) in _holds.indexed) _holdCard(i, row),
+                OutlinedButton(
+                  onPressed:
+                      _holds.length >= timelineMaxBlocks - _prep.steps.length
+                      ? null
+                      : () => _change(
+                          () => _holds.add(
+                            _HoldRow(
+                              _nextId++,
+                              FocusJourneyHold(
+                                level: _target,
+                                durationFrames: 5 * 60 * timelineRate,
+                                bed: widget.catalog.preferred(_target),
+                              ),
+                            ),
+                          ),
+                        ),
+                  child: Text(_s('addHold', 'Add hold')),
+                ),
+                TextField(
+                  key: const ValueKey('custom-hold-level'),
+                  decoration: InputDecoration(
+                    labelText: _s(
+                      'customLevel',
+                      'User-defined hold level (1–99)',
+                    ),
+                  ),
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) => _change(() {
+                    final level = int.tryParse(value.trim());
+                    _customLevel = level != null && level >= 1 && level <= 99
+                        ? level
+                        : null;
+                  }),
+                ),
+                OutlinedButton(
+                  onPressed:
+                      _customLevel == null ||
+                          _holds.length >=
+                              timelineMaxBlocks - _prep.steps.length
+                      ? null
+                      : () => _change(
+                          () => _holds.add(
+                            _HoldRow(
+                              _nextId++,
+                              FocusJourneyHold(
+                                level: _customLevel!,
+                                durationFrames: 5 * 60 * timelineRate,
+                                bed: widget.catalog.preferred(_customLevel!),
+                              ),
+                            ),
+                          ),
+                        ),
+                  child: Text(_s('addCustomHold', 'Add user-defined hold')),
+                ),
+                _settings(),
+                if (widget.onSaveDraft != null)
+                  OutlinedButton(
+                    onPressed: () => _submit(review: false),
+                    child: Text(_s('saveDraft', 'Save editable draft')),
+                  ),
+                FilledButton(
+                  onPressed: () => _submit(review: true),
+                  child: Text(_s('review', 'Review journey')),
+                ),
+                if (_error case final error?)
+                  Semantics(liveRegion: true, child: Text(error)),
+                if (_review case final review?) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _s('reviewReady', 'Reviewed timeline is ready.'),
+                    ),
+                  ),
+                  for (final row in review.intervals)
+                    Text(
+                      '${row.title}: ${_seconds(row.startFrame)} – ${_seconds(row.endFrame)} ${_s('secondsUnit', 's')}',
+                    ),
+                  Text(
+                    '${_s('total', 'Playable duration')}: ${_seconds(review.stopFrame)} ${_s('secondsUnit', 's')}',
+                  ),
+                  if (widget.onContinue != null)
+                    FilledButton(
+                      onPressed: () => widget.onContinue!(review),
+                      child: Text(
+                        _s('continue', 'Continue with reviewed timeline'),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,438 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/focus_journey.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/official_focus_beds.dart';
+import 'package:ocf_preview/session_pack.dart';
+import 'package:ocf_preview/template_preparation.dart';
+import 'package:ocf_preview/timeline.dart';
+
+int frames(num seconds) => timelineFramesForSeconds(seconds.toDouble());
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late FocusJourneyBedCatalog catalog;
+  late Map<String, LocalAudio> media;
+
+  final narration = LocalAudio(
+    'a' * 64,
+    'wav',
+    'Synthetic guide',
+    MediaRole.narration,
+    20,
+    'Private note',
+    '/private/path',
+  );
+  final custom = LocalAudio(
+    'b' * 64,
+    'flac',
+    'User-owned bed',
+    MediaRole.signalBed,
+    60,
+  );
+  final mixed = LocalAudio(
+    'c' * 64,
+    'wav',
+    'Mixed recording',
+    MediaRole.completeRecording,
+    60,
+  );
+
+  setUpAll(() async {
+    final beds = await loadTimelineFocusBeds();
+    catalog = FocusJourneyBedCatalog(beds);
+    // Synthetic metadata, no actual media loading, networking or rendering.
+    media = {
+      for (final bed in beds)
+        bed.key: LocalAudio(
+          bed.sha,
+          'flac',
+          bed.title,
+          MediaRole.signalBed,
+          bed.seconds.toDouble(),
+        ),
+      for (final audio in [narration, custom, mixed]) audio.key: audio,
+    };
+  });
+
+  PreparationPlan guided() => PreparationPlan([
+    for (final part in PreparationPart.values)
+      PreparationStep(
+        part: part,
+        option: PreparationOption.full,
+        mode: PreparationMode.guided,
+        clips: [PreparationClip(audioKey: narration.key)],
+        durationFrames: frames(30),
+      ),
+  ]);
+
+  PreparationPlan omitted() => PreparationPlan([
+    for (final part in PreparationPart.values)
+      PreparationStep(
+        part: part,
+        option: PreparationOption.off,
+        mode: PreparationMode.omitted,
+      ),
+  ]);
+
+  FocusJourneyHold hold(int level, {bool sweep = false, int? duration}) =>
+      FocusJourneyHold(
+        level: level,
+        durationFrames: duration ?? frames(60),
+        bed: catalog.preferred(level),
+        sweepToNext: sweep,
+      );
+
+  test(
+    'uses exact bundled numbered and derivative catalog, not assumed levels',
+    () {
+      expect(catalog.availableLevels, {10, 11, 12, 15, 21});
+      expect(catalog.choicesFor(18), isEmpty);
+      expect(catalog.preferred(18), isNull);
+      expect(catalog.preferred(20), isNull);
+      expect(catalog.choicesFor(11).length, 3);
+      expect(catalog.choicesFor(15).map((b) => b.preset?.id), [
+        null,
+        'focus-15-mss',
+      ]);
+      expect(suggestedFocusProgression(18), [10, 12, 15, 18]);
+    },
+  );
+
+  test(
+    'full default remains guided and unresolved rather than playing silence',
+    () {
+      final draft = FocusJourneyDraft.starter(
+        title: 'Practice',
+        target: 18,
+        catalog: catalog,
+      );
+      expect(
+        draft.preparation.steps.map((s) => s.part),
+        PreparationPart.values,
+      );
+      expect(
+        draft.preparation.steps.every(
+          (s) =>
+              s.option == PreparationOption.full &&
+              s.mode == PreparationMode.guided,
+        ),
+        true,
+      );
+      expect(draft.holds.map((h) => h.level), [10, 12, 15, 18]);
+      expect(draft.holds.last.bed, isNull);
+      expect(
+        () => draft.compile(catalog: catalog, library: media),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('guided narration'),
+          ),
+        ),
+      );
+      final ready = FocusJourneyDraft(
+        title: draft.title,
+        preparation: guided(),
+        holds: draft.holds,
+      );
+      expect(
+        () => ready.compile(catalog: catalog, library: media),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('Focus 18'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test('compiles full guided prep before editable unguided holds and native transitions', () {
+    final draft = FocusJourneyDraft(
+      title: 'My journey',
+      preparation: guided(),
+      holds: [hold(10, sweep: true), hold(12), hold(15), hold(12), hold(10)],
+      ending: TimelineEnding.wakingC1,
+      wakingTailFrames: frames(8),
+      background: TimelineBackground.rain,
+      transitionCue: TimelineTransitionCue.chime,
+      bedTransitionFrames: frames(2),
+      limitFrames: frames(470),
+    );
+    final result = draft.compile(catalog: catalog, library: media);
+    expect(result.timeline.blocks.length, 11);
+    expect(
+      result.timeline.blocks.take(6).every((b) => b.voices.length == 1),
+      true,
+    );
+    expect(result.timeline.blocks.skip(6).map((b) => b.focusLevel), [
+      10,
+      12,
+      15,
+      12,
+      10,
+    ]);
+    expect(
+      result.timeline.blocks
+          .skip(6)
+          .every((b) => b.voices.isEmpty && b.loopBed),
+      true,
+    );
+    expect(result.intervals[6].startFrame, frames(180));
+    expect(result.intervals.last.endFrame, frames(480));
+    expect(result.stopFrame, frames(470));
+    expect(result.sweeps, [(start: frames(210), upward: true)]);
+    expect(result.timeline.resolveWakingWindows(result.durations), [
+      (start: frames(462), end: frames(470)),
+    ]);
+    expect(result.timeline.templateOrigin, isNull);
+    expect(result.timeline.practicedFunctionId, isNull);
+    expect(result.timeline.background, TimelineBackground.rain);
+    expect(result.timeline.transitionCue, TimelineTransitionCue.chime);
+    expect(result.timeline.bedTransitionFrames, frames(2));
+
+    final restored = FocusJourneyDraft.decode(draft.encode());
+    expect(restored.toJson(), draft.toJson());
+    expect(
+      restored.compile(catalog: catalog, library: media).timeline.toJson(),
+      result.timeline.toJson(),
+    );
+
+    final pack = result.playbackRecipe();
+    expect(pack.included, isEmpty);
+    expect(
+      pack.media.every((m) => m.note == null && m.managedPath == null),
+      true,
+    );
+    expect(jsonEncode(pack.encode()), isNot(contains('/private/path')));
+    final imported = PackRecipe.decode(pack.encode());
+    expect(imported.timeline!.toJson(), result.timeline.toJson());
+    expect(imported.timeline!.resolveDurations(media), result.durations);
+    expect(result.playbackRecipe(includedMedia: {narration.key}).included, {
+      narration.key,
+    });
+    expect(
+      () => result.playbackRecipe(includedMedia: {mixed.key}),
+      throwsFormatException,
+    );
+  });
+
+  test('does not substitute missing or wrong-level pinned media', () {
+    final missing = FocusJourneyDraft(
+      title: 'Missing',
+      preparation: omitted(),
+      holds: [hold(12)],
+    );
+    expect(
+      () => missing.compile(catalog: catalog, library: {}),
+      throwsFormatException,
+    );
+    final wrong = FocusJourneyDraft(
+      title: 'Wrong',
+      preparation: omitted(),
+      holds: [
+        FocusJourneyHold(
+          level: 18,
+          durationFrames: frames(60),
+          bed: catalog.preferred(15),
+        ),
+      ],
+    );
+    expect(
+      () => wrong.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+  });
+
+  test('explicit local bed at an unavailable level stays separate from verified sweep metadata', () {
+    final local = FocusJourneyHold(
+      level: 18,
+      durationFrames: frames(90),
+      bed: JourneyBedReference(
+        audioKey: custom.key,
+        origin: JourneyBedOrigin.local,
+      ),
+    );
+    final draft = FocusJourneyDraft(
+      title: 'Local 18',
+      preparation: omitted(),
+      holds: [hold(10), local],
+    );
+    final timeline = draft.compile(catalog: catalog, library: media).timeline;
+    expect(timeline.blocks.last.title, 'Focus 18 · User-selected bed');
+    expect(timeline.blocks.last.bedKey, custom.key);
+    expect(timeline.blocks.last.focusLevel, isNull);
+    expect(timeline.blocks.last.sweepToNext, false);
+    final sweep = FocusJourneyDraft(
+      title: 'Invalid sweep',
+      preparation: omitted(),
+      holds: [hold(10, sweep: true), local],
+    );
+    expect(
+      () => sweep.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+    final badRole = FocusJourneyDraft(
+      title: 'Invalid role',
+      preparation: omitted(),
+      holds: [
+        FocusJourneyHold(
+          level: 18,
+          durationFrames: frames(90),
+          bed: JourneyBedReference(
+            audioKey: mixed.key,
+            origin: JourneyBedOrigin.local,
+          ),
+        ),
+      ],
+    );
+    expect(
+      () => badRole.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+  });
+
+  test('requires acknowledgement of explicit experimental variant and disables its sweep', () {
+    final older = catalog
+        .choicesFor(11)
+        .firstWhere(FocusJourneyBedCatalog.isExperimental);
+    FocusJourneyDraft draft(bool acknowledge, {bool sweep = false}) =>
+        FocusJourneyDraft(
+          title: 'Variant',
+          preparation: omitted(),
+          holds: [
+            FocusJourneyHold(
+              level: 11,
+              durationFrames: frames(60),
+              sweepToNext: sweep,
+              bed: JourneyBedReference(
+                audioKey: older.key,
+                origin: JourneyBedOrigin.catalog,
+                acknowledgeExperimental: acknowledge,
+              ),
+            ),
+            hold(12),
+          ],
+        );
+    expect(
+      () => draft(false).compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+    final compiled = draft(true).compile(catalog: catalog, library: media);
+    expect(compiled.timeline.blocks.first.bedKey, older.key);
+    expect(compiled.timeline.blocks.first.focusLevel, isNull);
+    expect(
+      () => draft(true, sweep: true).compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+  });
+
+  test('Focus 20 is an explicit sleep hold without inferred bed or sweep', () {
+    final sleep = FocusJourneyHold(level: 20, durationFrames: frames(60));
+    final draft = FocusJourneyDraft(
+      title: 'Sleep',
+      preparation: omitted(),
+      holds: [hold(10), sleep],
+      ending: TimelineEnding.leaveAsleep,
+    );
+    final timeline = draft.compile(catalog: catalog, library: media).timeline;
+    expect(timeline.blocks.last.focusLevel, 20);
+    expect(timeline.blocks.last.isSourceFree, true);
+    expect(timeline.ending, TimelineEnding.leaveAsleep);
+    expect(
+      () => FocusJourneyHold(
+        level: 20,
+        durationFrames: frames(60),
+        bed: catalog.preferred(10),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => FocusJourneyHold(
+        level: 20,
+        durationFrames: frames(60),
+        sweepToNext: true,
+      ),
+      throwsFormatException,
+    );
+    final invalid = FocusJourneyDraft(
+      title: 'Wake',
+      preparation: omitted(),
+      holds: [hold(10), sleep],
+      ending: TimelineEnding.wakingC1,
+      wakingTailFrames: frames(5),
+    );
+    expect(
+      () => invalid.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+  });
+
+  test('respects existing timeline sweep and overall cap validation', () {
+    final invalid = FocusJourneyDraft(
+      title: 'Short sweep',
+      preparation: omitted(),
+      holds: [
+        hold(10, sweep: true, duration: frames(10)),
+        hold(12),
+      ],
+    );
+    expect(
+      () => invalid.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+    final cap = FocusJourneyDraft(
+      title: 'Short cap',
+      preparation: guided(),
+      holds: [hold(10), hold(12)],
+      limitFrames: frames(190),
+    );
+    expect(
+      () => cap.compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'strict editable recipe rejects future format and arbitrary metadata',
+    () {
+      final draft = FocusJourneyDraft.starter(
+        title: 'Practice',
+        target: 12,
+        catalog: catalog,
+      );
+      expect(
+        () =>
+            FocusJourneyDraft.fromJson({...draft.toJson(), 'schemaVersion': 2}),
+        throwsFormatException,
+      );
+      expect(
+        () => FocusJourneyDraft.fromJson({
+          ...draft.toJson(),
+          'script': 'untrusted',
+        }),
+        throwsFormatException,
+      );
+      final holds = (draft.toJson()['holds'] as List)
+          .cast<Map<String, Object?>>();
+      final bed = (holds.first['bed']! as Map<String, Object?>);
+      expect(
+        () => FocusJourneyDraft.fromJson({
+          ...draft.toJson(),
+          'holds': [
+            {
+              ...holds.first,
+              'bed': {...bed, 'audioKey': '/some/path'},
+            },
+            ...holds.skip(1),
+          ],
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+}
