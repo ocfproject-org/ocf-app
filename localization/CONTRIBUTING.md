@@ -1,10 +1,14 @@
 # Contribute translations
 
+**New to translating?** Start with [Help translate the OCF app](TRANSLATION_GUIDE.md): report even a single word without coding, copy an AI-assisted correction prompt, and find the correct source repository and files. This page covers the technical worksheets and review process.
+
 English (`en-US`) is the source. The first review queues are Spanish
 (`es`, neutral wording) and Brazilian Portuguese (`pt-BR`). The
 [locale plan](locale-plan.json) reserves other tags, including right-to-left
-ones. A reservation or draft is not support and does not appear in the app
-language picker or in store claims.
+ones. A reservation or draft is not support. Only correctly marked and verified
+packages may offer provisional language choices; completing a draft does not
+by itself add it to the app language picker or store claims. French is still
+in development.
 
 1. Open a translation-only PR. You can draft by hand or in bulk. For
    function indexes, start from the target draft in
@@ -19,8 +23,10 @@ language picker or in store claims.
    For a **provisional localized script**, translate the entire spoken and
    display cue in the core locale YAML using the locale's documented
    prefix and the same command ID. Do not add new health or safety claims.
-3. A native speaker of the target variety must review the actual text
-   against the pinned English source. For cue instructions, check mode
+3. To claim reviewed status, a native speaker of the target variety must
+   review the actual text against the pinned English source. Provisional
+   text can advance after the existing technical checks without optional
+   wording feedback; it must remain visibly provisional. For cue instructions, check mode
    differences, ordering, and negative instructions. Record the review
    date, attribution, and the exact revision covered. A draft author or an
    automated check does not stand in for this review.
@@ -35,7 +41,8 @@ language picker or in store claims.
 Run `flutter test test/function_guide_locales_test.dart test/bundled_function_guide_locales_test.dart`
 with the project-pinned Flutter SDK to validate draft identity, exact-source
 checks, fallback and cue preservation. Verify the live UI separately at
-narrow widths and 200% text. Do not add draft assets to Flutter's bundle.
+narrow widths and 200% text. Do not manually add draft assets to Flutter's
+bundle; the ordinary provisional locale package has a separate staging gate.
 
 For cue prose, generate a draft worksheet with
 `python3 localization/export_cue_worksheet.py es` (or `pt-BR`).
@@ -103,7 +110,7 @@ A display-language switch must not rewrite the phrase taught by an existing
 English recording, nor change its learned identity. Keep a localized cue's
 own language, exact text, and source version explicit. The English fixture
 for Nutricia Weight management still uses the Food Less command, not Food
-More. A translated phrase must keep the same intended mode. This draft PR
+More. A translated phrase must keep the same intended mode. A draft change alone
 does not enable a new spoken cue or claim a translated recording exists.
 
 Core per-locale function resources are the authoring source. Use the
@@ -135,9 +142,9 @@ needs work. For example, Spanish Nutricia Weight management is
 an existing English Nutricia recording can correctly display its **Plus Food
 Less** cue even though the Spanish script draft teaches a different phrase.
 
-A future opt-in feedback link should open an issue draft for the user to
-review and submit. Prefill only those public identifiers, never personal
-recordings, logs, local paths, or practice history. Keep reports about
+The admitted app's correction form prepares a public-reference report for
+review and sharing (see the [README](../README.md)). Prefill only public
+identifiers, never personal recordings, logs, local paths, or practice history. Keep reports about
 official audio in the audio repository and app bugs in the app repository.
 
 A localized personal-function template is not an official audio edition.
@@ -146,8 +153,9 @@ language and mode, sees the complete provisional script, records takes
 locally, hears those takes with the session bed, and reopens and exports
 the saved session. Show an explicit English fallback when a translation
 is missing and do not fill missing speech from another language. Keep
-the current recording language and learned cue intact. No automatic
-localized-template picker is included in this PR.
+the current recording language and learned cue intact. A complete localized
+template is available only through the admitted build and exact source/asset
+acceptance gates.
 
 
 ### Complete provisional text packages for ordinary Android builds
