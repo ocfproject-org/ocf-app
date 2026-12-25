@@ -6742,6 +6742,87 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get segBedCompactExceeds =>
       'A espera excede o áudio compacto incluído. Restaure a base completa ou reduza a espera se necessário.';
+
+  @override
+  String get timelineLinkedEditor => 'Editor de blocos vinculados';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      'Converter esta sequência em definições e posições vinculadas? Os blocos existentes permanecem independentes; adicione usos vinculados de forma explícita. Nada é salvo até salvar a sequência.';
+
+  @override
+  String get timelineLinkedContinue => 'Continuar';
+
+  @override
+  String get timelineLinkedActive =>
+      'O modo vinculado está ativo. Edite o conteúdo, os tempos de cada posição e as junções no editor de blocos vinculados.';
+
+  @override
+  String get timelineLinkedEditContent => 'Editar conteúdo compartilhado';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'Esta definição tem $count usos vinculados. Editar seu conteúdo altera todos; faça uma cópia independente para editar apenas um.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copiar definição de bloco salvo';
+
+  @override
+  String get timelineLinkedOrderChange => 'Alterar a ordem de reprodução';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'Esta alteração remove $count junções cujas posições não são mais adjacentes. Elas não serão transferidas automaticamente para outro par.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Manter arranjo vinculado';
+
+  @override
+  String get timelineLinkedHelp =>
+      'As definições contêm o conteúdo. Cada posição vinculada tem sua duração e sinal de saída; cada par adjacente tem sua transição, fade e varredura Focus.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Definições de blocos';
+
+  @override
+  String get timelineLinkedNewDefinition => 'Nova definição reutilizável';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Usos vinculados: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Adicionar posição vinculada';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Excluir definição sem uso';
+
+  @override
+  String get timelineLinkedEditTiming => 'Editar duração da posição';
+
+  @override
+  String get timelineLinkedClone => 'Fazer cópia independente';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Junção com $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Editar junção';
+
+  @override
+  String get timelineLinkedInherit => 'Usar padrão da sequência';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Duração específica do fade';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      'De 0,25 a 10 segundos. Auto usa o comportamento de junção existente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/session_pack.dart';
+import 'package:ocf_preview/native_backup_export.dart';
+import 'package:ocf_preview/native_backup_import.dart';
+import 'package:ocf_preview/timeline_native_plan.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/media.dart';
@@ -87,6 +94,7 @@ ReusableTimeline fixture() => ReusableTimeline(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('same stable F10 definition has two independent durations and a single ordered upward edge', () {
     final graph = fixture();
     final timeline = graph.compile(library);
@@ -245,7 +253,8 @@ void main() {
     );
     final graph = ReusableTimeline.fromLegacy(legacy);
     expect(graph.placements.map((p) => p.definitionId).toSet().length, 3);
-    expect(graph.compile(library).toJson(), legacy.toJson());
+    expect(graph.legacySnapshot(library).toJson(), legacy.toJson());
+    expect(graph.compile(library).toJson()['schemaVersion'], 14);
     final changed = graph.replaceDefinition(
       ReusableBlockDefinition.fromSegment(
         graph.placements.first.definitionId,
@@ -256,7 +265,7 @@ void main() {
     expect(legacy.blocks[0].bedGain, .6);
   });
 
-  test('strict graph rejects invalid identities, dangling references, stale joins and unsupported engine settings', () {
+  test('strict graph rejects invalid identities, dangling references and stale joins; v8 preserves heterogeneous settings', () {
     final graph = fixture();
     final raw = graph.toJson();
     final stale = TimelinePlacementJoin(
@@ -315,7 +324,11 @@ void main() {
     final round = ReusableTimeline.fromJson(heterogeneous.toJson());
     expect(round.joins.single.cue, PlacementCue.gong);
     expect(round.joins.single.fadeFrames, 2 * timelineRate);
-    expect(() => round.compile(library), throwsFormatException);
+    expect(round.compile(library).arrangement!.resolvedJoins, [
+      (cue: TimelineTransitionCue.gong, bedTransitionFrames: 2 * timelineRate),
+      (cue: null, bedTransitionFrames: null),
+    ]);
+    expect(() => round.legacySnapshot(library), throwsFormatException);
     final uniform = round.withJoin(
       TimelinePlacementJoin(
         fromId: 'middle',
@@ -325,7 +338,139 @@ void main() {
         fadeFrames: 2 * timelineRate,
       ),
     );
-    expect(uniform.compile(library).transitionCue, TimelineTransitionCue.gong);
-    expect(uniform.compile(library).bedTransitionFrames, 2 * timelineRate);
+    expect(
+      uniform.legacySnapshot(library).transitionCue,
+      TimelineTransitionCue.gong,
+    );
+    expect(
+      uniform.legacySnapshot(library).bedTransitionFrames,
+      2 * timelineRate,
+    );
+  });
+
+  test('v14 graph survives working store, pack, full backup and exact ordered native plan', () async {
+    final dir = await Directory.systemTemp.createTemp('ocf-linked-store-');
+    addTearDown(() => dir.delete(recursive: true));
+    final graph = fixture()
+        .withJoin(
+          TimelinePlacementJoin(
+            fromId: 'first',
+            toId: 'middle',
+            sweep: true,
+            cue: PlacementCue.chime,
+            fade: PlacementFade.duration,
+            fadeFrames: 2 * timelineRate,
+          ),
+        )
+        .withJoin(
+          TimelinePlacementJoin(
+            fromId: 'middle',
+            toId: 'last',
+            cue: PlacementCue.gong,
+            fade: PlacementFade.duration,
+            fadeFrames: timelineRate ~/ 4,
+          ),
+        );
+    final timeline = graph.compile(library);
+    final store = TimelineStore(dir);
+    await store.write(timeline, []);
+    final reopened = (await store.read()).timeline;
+    expect(reopened.toJson(), timeline.toJson());
+    expect(reopened.arrangement!.placements.map((p) => p.id), [
+      'first',
+      'middle',
+      'last',
+    ]);
+    final plan = await buildNativeTimelinePlan(
+      reopened,
+      ManagedLibrary(dir),
+      library.values,
+    );
+    expect(plan.joins, [
+      (bedTransitionFrames: 2 * timelineRate, cue: 1),
+      (bedTransitionFrames: timelineRate ~/ 4, cue: 2),
+    ]);
+    expect(plan.durations, [45, 8, 12].map((s) => s * timelineRate));
+    expect(plan.sweeps.single.start, 15 * timelineRate);
+    final pack = PackRecipe(
+      timeline.title,
+      MixDraft()..noise = null,
+      [f10, f12],
+      {},
+      {},
+      timeline,
+    ).encode();
+    expect(
+      pack['requiredCapabilities'],
+      contains('ocf.timeline.reusable-placements.v1'),
+    );
+    expect(PackRecipe.decode(pack).timeline!.toJson(), timeline.toJson());
+    expect(
+      () => PackRecipe.decode({
+        ...pack,
+        'requiredCapabilities': (pack['requiredCapabilities'] as List)
+            .where((c) => c != 'ocf.timeline.reusable-placements.v1')
+            .toList(),
+      }),
+      throwsFormatException,
+    );
+    for (final bad in [
+      {...timeline.toJson(), 'schemaVersion': 11},
+      {...timeline.toJson(), 'blocks': []},
+      {
+        'schemaVersion': 14,
+        'arrangement': {...graph.toJson(), 'settings': timeline.toJson()},
+      },
+    ]) {
+      expect(() => SessionTimeline.fromJson(bad), throwsFormatException);
+    }
+    // Backup roundtrip with source-free linked content, no external fixture.
+    final source = await Directory('${dir.path}/source').create();
+    final target = await Directory('${dir.path}/target').create();
+    final work = await Directory('${dir.path}/work').create();
+    final hold = SessionSegment(
+      title: 'Silent',
+      voices: [],
+      fixedFrames: timelineRate,
+    );
+    final silent = ReusableTimeline(
+      settings: SessionTimeline(title: 'Silent linked', blocks: []),
+      definitions: [ReusableBlockDefinition.fromSegment('hold', hold)],
+      placements: [
+        TimelinePlacement(
+          id: 'p1',
+          definitionId: 'hold',
+          fixedFrames: timelineRate,
+        ),
+        TimelinePlacement(
+          id: 'p2',
+          definitionId: 'hold',
+          fixedFrames: 2 * timelineRate,
+        ),
+      ],
+      joins: [
+        TimelinePlacementJoin(
+          fromId: 'p1',
+          toId: 'p2',
+          cue: PlacementCue.chime,
+        ),
+      ],
+    );
+    final arranged = silent.compile({});
+    await TimelineStore(source).write(arranged, []);
+    final backup = await prepareNativeBackup(source: source, workParent: work);
+    addTearDown(backup.dispose);
+    final prepared = await prepareNativeRestore(
+      archive: backup.file,
+      target: target,
+      workParent: work,
+    );
+    addTearDown(prepared.dispose);
+    expect(prepared.unresolvedMedia, 0);
+    await prepared.apply();
+    expect(
+      (await TimelineStore(target).read()).timeline.toJson(),
+      arranged.toJson(),
+    );
   });
 }

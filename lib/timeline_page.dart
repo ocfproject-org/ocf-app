@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,9 @@ import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
 import 'listening_help.dart';
+import 'timeline_reusable_blocks.dart';
+
+part 'timeline_linked_editor.dart';
 
 String _time(int frames) {
   final seconds = frames ~/ timelineRate;
@@ -128,6 +132,7 @@ class _TimelinePageState extends State<TimelinePage> {
   TimelineEnding _ending = TimelineEnding.unchanged;
   int? _bedTransitionFrames;
   int? _endFadeFrames;
+  ReusableTimeline? _arrangement;
   TimelineBackground? _background;
   TimelineTransitionCue? _transitionCue;
   final _blocks = <SessionSegment>[];
@@ -186,6 +191,7 @@ class _TimelinePageState extends State<TimelinePage> {
           _lastWord.text = _seconds(markers.lastWord);
         }
         _blocks.addAll(timeline.blocks);
+        _arrangement = timeline.arrangement;
         _presets.addAll(data.presets);
         _artwork = widget.starter != null
             ? widget.starterArtwork
@@ -225,11 +231,13 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  SessionTimeline _document({bool creatingNamed = false}) => SessionTimeline(
+  SessionTimeline _document({bool creatingNamed = false}) {
+    final graph = _arrangement;
+    final settings = SessionTimeline(
     templateOrigin: _templateOrigin,
     personalFunctionId: _personalFunctionId,
     title: creatingNamed ? _title.text : _workingTitle,
-    blocks: _blocks,
+    blocks: graph == null ? _blocks : [],
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
     bedTransitionFrames: _bedTransitionFrames,
@@ -246,7 +254,10 @@ class _TimelinePageState extends State<TimelinePage> {
             closer: _parseTime(_closer.text),
             lastWord: _parseTime(_lastWord.text),
           ),
-  );
+    );
+    return graph == null ? settings
+        : SessionTimeline.fromArrangement(graph.withSettings(settings));
+  }
 
   Future<void> _saveNamed() async {
     final save = widget.saveNamedSession;
@@ -377,7 +388,48 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
+  Future<void> _editLinked() async {
+    try {
+      final current = _document();
+      final graph = current.arrangement ?? ReusableTimeline.fromLegacy(current);
+      final copy = ocfStrings(context);
+      if (_arrangement == null) {
+        final accepted = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(copy.timelineLinkedEditor),
+            content: Text(copy.timelineLinkedConvertHelp),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(copy.cancel)),
+              FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(copy.timelineLinkedContinue)),
+            ],
+          ),
+        );
+        if (!mounted || accepted != true) return;
+      }
+      final updated = await Navigator.of(context).push<ReusableTimeline>(
+        MaterialPageRoute(builder: (_) => _LinkedEditorPage(
+          initial: graph, library: widget.library, media: _media, presets: _presets,
+          focusDownloads: widget.focusDownloads, loadFocusBeds: widget.loadFocusBeds,
+          saveFocusBed: widget.saveFocusBed,
+        )),
+      );
+      if (!mounted || updated == null) return;
+      setState(() {
+        _arrangement = updated;
+        _blocks..clear()..addAll(updated.materializeBlocks());
+        _status = null;
+      });
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _status = _errorCopy(e.message));
+    }
+  }
+
   Future<void> _edit({int? inTimeline, int? inLibrary}) async {
+    if (_arrangement != null && inTimeline != null) {
+      await _editLinked();
+      return;
+    }
     final initial = inTimeline != null
         ? _blocks[inTimeline]
         : inLibrary != null
@@ -552,6 +604,9 @@ class _TimelinePageState extends State<TimelinePage> {
           voice: levels.voice,
         );
       }
+      if (_arrangement case final graph?) {
+        _arrangement = graph.replaceMaterializedContent(_blocks);
+      }
       _status = (copy) => widget.editingNamedSession
           ? copy.timelineLevelsNamed
           : copy.timelineLevelsWorking;
@@ -609,6 +664,8 @@ class _TimelinePageState extends State<TimelinePage> {
         _personalFunctionId = null;
         _ending = TimelineEnding.unchanged;
         _bedTransitionFrames = null;
+        _endFadeFrames = null;
+        _arrangement = null;
         _background = null;
         _transitionCue = null;
         _importPreview = false;
@@ -937,6 +994,12 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
           const SizedBox(height: 20),
           Text(optionCopy.timelineOrder, style: Theme.of(context).textTheme.titleLarge),
+          OutlinedButton.icon(
+            onPressed: enabled ? _editLinked : null,
+            icon: const Icon(Icons.link),
+            label: Text(optionCopy.timelineLinkedEditor),
+          ),
+          if (_arrangement != null) Text(optionCopy.timelineLinkedActive),
           if (_blocks.any((b) => _hasSeparateBed(b) || b.voices.isNotEmpty))
             OutlinedButton.icon(
               onPressed: enabled ? _bulkLevels : null,
@@ -967,6 +1030,7 @@ class _TimelinePageState extends State<TimelinePage> {
                       Text(
                         'Focus $level${block.sweepToNext ? ' · ${ocfStrings(context).segSweep}' : ''}',
                       ),
+                    if (_arrangement == null)
                     Wrap(
                       children: [
                         IconButton(
@@ -1015,6 +1079,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 ),
               ),
             ),
+          if (_arrangement == null) ...[
           const SizedBox(height: 18),
           Text(
             optionCopy.timelineReusable,
@@ -1090,6 +1155,7 @@ class _TimelinePageState extends State<TimelinePage> {
                   ],
                 ),
               ),
+          ],
         ],
       ),
     );
@@ -1118,8 +1184,10 @@ class _SegmentEditor extends StatefulWidget {
     required this.loadFocusBeds,
     required this.saveFocusBed,
     this.initial,
+    this.contentOnly = false,
   });
 
+  final bool contentOnly;
   final ManagedLibrary library;
   final Map<String, LocalAudio> media;
   final SessionSegment? initial;
@@ -1195,8 +1263,8 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       final block = SessionSegment(
         title: title,
         focusLevel: _focus == 0 ? null : _focus,
-        sweepToNext: _sweep,
-        exitSignalFrames: _exit ? _parseTime(_exitDuration.text) : null,
+        sweepToNext: !widget.contentOnly && _sweep,
+        exitSignalFrames: !widget.contentOnly && _exit ? _parseTime(_exitDuration.text) : null,
         bedKey: _bed,
         loopBed: _bed != null && _repeat,
         bedGain: _bedGain,
@@ -1221,10 +1289,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               voice.gain,
             ),
         ],
-        fixedFrames: _fit ? null : _parseTime(_duration.text),
-        tailFrames: _fit ? _parseTime(_tail.text) : 0,
+        fixedFrames: widget.contentOnly ? 2 : _fit ? null : _parseTime(_duration.text),
+        tailFrames: !widget.contentOnly && _fit ? _parseTime(_tail.text) : 0,
       );
-      block.resolveFrames(widget.media);
+      if (!widget.contentOnly) block.resolveFrames(widget.media);
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
       setState(() => _error = (copy) => _blockError(copy, e.message, title) ?? copy.segSaveFailed);
@@ -1277,7 +1345,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     return [
       Text(copy.segBedMeasuredLength(_blockClock(measured))),
       Text(copy.segBedRemainingLength(_blockClock(available))),
-      if (hold > available && available > 0)
+      if (!widget.contentOnly && hold > available && available > 0)
         Text(compact
             ? copy.segBedCompactExceeds
             : _repeat ? copy.segBedHoldLoops : copy.segBedHoldEnds),
@@ -1383,7 +1451,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 if (_focus == 0 || _focus == 20) _sweep = false;
               }),
             ),
-            if (_focus != 0 && _focus != 20)
+            if (!widget.contentOnly && _focus != 0 && _focus != 20)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(copy.segSweep),
@@ -1391,6 +1459,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 value: _sweep,
                 onChanged: (value) => setState(() => _sweep = value),
               ),
+            if (!widget.contentOnly)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(copy.segExit),
@@ -1398,7 +1467,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               value: _exit,
               onChanged: (value) => setState(() => _exit = value),
             ),
-            if (_exit)
+            if (!widget.contentOnly && _exit)
               TextField(
                 controller: _exitDuration,
                 decoration: InputDecoration(
@@ -1450,6 +1519,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   : () => setState(() => _voices.add(_VoiceDraft())),
               child: Text(copy.segAddVoice),
             ),
+            if (!widget.contentOnly) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(copy.segFit),
@@ -1471,6 +1541,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: copy.segLength),
               ),
+            ],
             const SizedBox(height: 16),
             if (_error != null)
               Semantics(liveRegion: true, child: Text(_error!(copy))),

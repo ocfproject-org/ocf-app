@@ -383,9 +383,13 @@ class ReplaceAudioReferences {
       );
     }
     try {
-      final updated = SessionTimeline(
+      final replacementBlocks = [for (final row in swaps) row.block];
+      final graph = timeline.arrangement;
+      final updated = graph != null
+          ? SessionTimeline.fromArrangement(graph.replaceMaterializedContent(replacementBlocks))
+          : SessionTimeline(
         title: timeline.title,
-        blocks: [for (final row in swaps) row.block],
+        blocks: replacementBlocks,
         limitFrames: timeline.limitFrames,
         ending: timeline.ending,
         wakingMarkers: timeline.wakingMarkers,

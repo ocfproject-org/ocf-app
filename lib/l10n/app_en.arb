@@ -3741,5 +3741,56 @@
   },
   "segBedHoldLoops": "The hold exceeds the bed. It will loop.",
   "segBedHoldEnds": "The hold exceeds the bed. The bed will end early.",
-  "segBedCompactExceeds": "This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed."
+  "segBedCompactExceeds": "This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.",
+  "timelineLinkedEditor": "Linked block editor",
+  "timelineLinkedConvertHelp": "Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.",
+  "timelineLinkedContinue": "Continue",
+  "timelineLinkedActive": "Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.",
+  "timelineLinkedEditContent": "Edit shared content",
+  "timelineLinkedSharedEdit": "This definition has {count} linked uses. Editing its content changes all of them; make an independent copy to edit only one.",
+  "@timelineLinkedSharedEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedCopyPreset": "Copy saved block definition",
+  "timelineLinkedOrderChange": "Changing the play order",
+  "timelineLinkedRemoveJoins": "This change removes {count} joins whose placements are no longer adjacent. They will not move to another pair automatically.",
+  "@timelineLinkedRemoveJoins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedKeep": "Keep linked arrangement",
+  "timelineLinkedHelp": "Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.",
+  "timelineLinkedDefinitions": "Block definitions",
+  "timelineLinkedNewDefinition": "New reusable definition",
+  "timelineLinkedUses": "Linked uses: {count}",
+  "@timelineLinkedUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedAddOccurrence": "Add linked occurrence",
+  "timelineLinkedDeleteDefinition": "Delete unused definition",
+  "timelineLinkedEditTiming": "Edit occurrence timing",
+  "timelineLinkedClone": "Make independent copy",
+  "timelineLinkedJoinTo": "Join to {title}",
+  "@timelineLinkedJoinTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineLinkedEditJoin": "Edit join",
+  "timelineLinkedInherit": "Use timeline default",
+  "timelineLinkedExplicitFade": "Specific fade length",
+  "timelineLinkedFadeRange": "0.25 to 10 seconds. Auto uses the existing join behavior."
 }

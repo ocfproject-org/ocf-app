@@ -19,6 +19,7 @@ import 'portable_store_access.dart';
 const _timelineCapability = 'ocf.timeline.v1';
 const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
 const _endFadeCapability = 'ocf.timeline.end-fade.v1';
+const _reusablePlacementsCapability = 'ocf.timeline.reusable-placements.v1';
 const _ambienceCapability = 'ocf.timeline.bundled-ambience.v1';
 const _mixAmbienceCapability = 'ocf.mix.bundled-ambience.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
@@ -34,6 +35,7 @@ const _capabilities = {
   _timelineCapability,
   _bedTransitionCapability,
   _endFadeCapability,
+  _reusablePlacementsCapability,
   _ambienceCapability,
   _mixAmbienceCapability,
   _timelineRangesCapability,
@@ -73,6 +75,7 @@ class PackRecipe {
       if (timeline != null) _timelineCapability else 'ocf.mix.v1',
       if (timeline?.bedTransitionFrames != null) _bedTransitionCapability,
       if (timeline?.endFadeFrames != null) _endFadeCapability,
+      if (timeline?.arrangement != null) _reusablePlacementsCapability,
       if (timeline?.background?.isNatural == true) _ambienceCapability,
       if (timeline == null && mix.noise?.isNatural == true) _mixAmbienceCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
@@ -144,6 +147,9 @@ class PackRecipe {
     if ((timeline?.bedTransitionFrames != null) !=
         required.contains(_bedTransitionCapability)) {
       throw const FormatException('Invalid timeline bed transition capability.');
+    }
+    if ((timeline?.arrangement != null) != required.contains(_reusablePlacementsCapability)) {
+      throw const FormatException('Invalid linked timeline placement capability.');
     }
     if ((timeline?.endFadeFrames != null) != required.contains(_endFadeCapability)) {
       throw const FormatException('Invalid timeline end fade capability.');
@@ -392,6 +398,9 @@ class SessionPack {
   ) async {
     const maxClip = 512 * 1024 * 1024;
     final timeline = full.timeline!;
+    // Shared definitions may need distinct windows at different occurrences.
+    // Do not flatten them into snapshots merely to make a smaller archive.
+    if (timeline.arrangement != null) return null;
     final media = {for (final item in full.media) item.key: item};
     final durations = timeline.resolveDurations(media);
     final coverage = planTimelineBedCoverage(timeline, media);

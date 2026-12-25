@@ -6625,4 +6625,85 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get segBedCompactExceeds =>
       'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.';
+
+  @override
+  String get timelineLinkedEditor => 'Linked block editor';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      'Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.';
+
+  @override
+  String get timelineLinkedContinue => 'Continue';
+
+  @override
+  String get timelineLinkedActive =>
+      'Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.';
+
+  @override
+  String get timelineLinkedEditContent => 'Edit shared content';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'This definition has $count linked uses. Editing its content changes all of them; make an independent copy to edit only one.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copy saved block definition';
+
+  @override
+  String get timelineLinkedOrderChange => 'Changing the play order';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'This change removes $count joins whose placements are no longer adjacent. They will not move to another pair automatically.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Keep linked arrangement';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Block definitions';
+
+  @override
+  String get timelineLinkedNewDefinition => 'New reusable definition';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Linked uses: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Add linked occurrence';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Delete unused definition';
+
+  @override
+  String get timelineLinkedEditTiming => 'Edit occurrence timing';
+
+  @override
+  String get timelineLinkedClone => 'Make independent copy';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Join to $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Edit join';
+
+  @override
+  String get timelineLinkedInherit => 'Use timeline default';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Specific fade length';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      '0.25 to 10 seconds. Auto uses the existing join behavior.';
 }

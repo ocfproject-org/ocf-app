@@ -11049,6 +11049,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.'**
   String get segBedCompactExceeds;
+
+  /// No description provided for @timelineLinkedEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked block editor'**
+  String get timelineLinkedEditor;
+
+  /// No description provided for @timelineLinkedConvertHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.'**
+  String get timelineLinkedConvertHelp;
+
+  /// No description provided for @timelineLinkedContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get timelineLinkedContinue;
+
+  /// No description provided for @timelineLinkedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.'**
+  String get timelineLinkedActive;
+
+  /// No description provided for @timelineLinkedEditContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shared content'**
+  String get timelineLinkedEditContent;
+
+  /// No description provided for @timelineLinkedSharedEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'This definition has {count} linked uses. Editing its content changes all of them; make an independent copy to edit only one.'**
+  String timelineLinkedSharedEdit(int count);
+
+  /// No description provided for @timelineLinkedCopyPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy saved block definition'**
+  String get timelineLinkedCopyPreset;
+
+  /// No description provided for @timelineLinkedOrderChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the play order'**
+  String get timelineLinkedOrderChange;
+
+  /// No description provided for @timelineLinkedRemoveJoins.
+  ///
+  /// In en, this message translates to:
+  /// **'This change removes {count} joins whose placements are no longer adjacent. They will not move to another pair automatically.'**
+  String timelineLinkedRemoveJoins(int count);
+
+  /// No description provided for @timelineLinkedKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep linked arrangement'**
+  String get timelineLinkedKeep;
+
+  /// No description provided for @timelineLinkedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.'**
+  String get timelineLinkedHelp;
+
+  /// No description provided for @timelineLinkedDefinitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Block definitions'**
+  String get timelineLinkedDefinitions;
+
+  /// No description provided for @timelineLinkedNewDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'New reusable definition'**
+  String get timelineLinkedNewDefinition;
+
+  /// No description provided for @timelineLinkedUses.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked uses: {count}'**
+  String timelineLinkedUses(int count);
+
+  /// No description provided for @timelineLinkedAddOccurrence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add linked occurrence'**
+  String get timelineLinkedAddOccurrence;
+
+  /// No description provided for @timelineLinkedDeleteDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unused definition'**
+  String get timelineLinkedDeleteDefinition;
+
+  /// No description provided for @timelineLinkedEditTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit occurrence timing'**
+  String get timelineLinkedEditTiming;
+
+  /// No description provided for @timelineLinkedClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Make independent copy'**
+  String get timelineLinkedClone;
+
+  /// No description provided for @timelineLinkedJoinTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Join to {title}'**
+  String timelineLinkedJoinTo(String title);
+
+  /// No description provided for @timelineLinkedEditJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit join'**
+  String get timelineLinkedEditJoin;
+
+  /// No description provided for @timelineLinkedInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'Use timeline default'**
+  String get timelineLinkedInherit;
+
+  /// No description provided for @timelineLinkedExplicitFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific fade length'**
+  String get timelineLinkedExplicitFade;
+
+  /// No description provided for @timelineLinkedFadeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'0.25 to 10 seconds. Auto uses the existing join behavior.'**
+  String get timelineLinkedFadeRange;
 }
 
 class _AppLocalizationsDelegate

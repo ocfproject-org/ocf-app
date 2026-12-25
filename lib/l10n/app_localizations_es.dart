@@ -6778,4 +6778,86 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get segBedCompactExceeds =>
       'La espera supera el audio compacto incluido. Restaura la base completa o acorta la espera si es necesario.';
+
+  @override
+  String get timelineLinkedEditor => 'Editor de bloques vinculados';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      '¿Convertir esta secuencia en definiciones y posiciones vinculadas? Los bloques existentes quedan independientes; añade usos vinculados de forma explícita. Nada se guarda hasta guardar la secuencia.';
+
+  @override
+  String get timelineLinkedContinue => 'Continuar';
+
+  @override
+  String get timelineLinkedActive =>
+      'El modo vinculado está activo. Edita el contenido, los tiempos de cada posición y las uniones en el editor de bloques vinculados.';
+
+  @override
+  String get timelineLinkedEditContent => 'Editar contenido compartido';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'Esta definición tiene $count usos vinculados. Editar su contenido cambia todos; crea una copia independiente para editar solo uno.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copiar definición de bloque guardado';
+
+  @override
+  String get timelineLinkedOrderChange => 'Cambiar el orden de reproducción';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'Este cambio elimina $count uniones cuyas posiciones ya no son adyacentes. No se moverán automáticamente a otro par.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Conservar distribución vinculada';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Las definiciones contienen el contenido. Cada posición vinculada tiene su duración y señal de salida; cada par adyacente tiene su transición, fundido y barrido Focus.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Definiciones de bloques';
+
+  @override
+  String get timelineLinkedNewDefinition => 'Nueva definición reutilizable';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Usos vinculados: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Añadir posición vinculada';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Eliminar definición sin uso';
+
+  @override
+  String get timelineLinkedEditTiming => 'Editar duración de la posición';
+
+  @override
+  String get timelineLinkedClone => 'Crear copia independiente';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Unión con $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Editar unión';
+
+  @override
+  String get timelineLinkedInherit =>
+      'Usar valor predeterminado de la secuencia';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Duración específica del fundido';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      'De 0,25 a 10 segundos. Auto utiliza el comportamiento de unión existente.';
 }
