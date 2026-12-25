@@ -13,6 +13,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
   private var pendingAudioPicker: FlutterResult?
+  private var portableKind: ApplePortableKind?
+  private var pendingPortableExport: FlutterResult?
   private var audioImportInProgress = false
   private var pendingRecipe: FlutterResult?
   private var recipeLimit = 0
@@ -72,8 +74,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   // The Files picker grants temporary read access to exactly one selected
   // document. Coordinate and copy it into app-private intake before returning
   // to Dart. No provider path or security-scoped bookmark is retained.
-  private func pickAudio(_ result: @escaping FlutterResult) {
-    guard pendingAudioPicker == nil, pendingRecipe == nil, !audioImportInProgress else {
+  private func pickAudio(_ result: @escaping FlutterResult, kind: ApplePortableKind? = nil) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil, !audioImportInProgress else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil))
       return
     }
@@ -81,14 +83,16 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
       return
     }
-    let types = ["wav", "flac", "mp3"].compactMap { UTType(filenameExtension: $0) }
-    guard types.count == 3 else {
+    let extensions = kind?.extensions ?? ["wav", "flac", "mp3"]
+    let types = extensions.compactMap { UTType(filenameExtension: $0) }
+    guard types.count == extensions.count else {
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
       return
     }
     let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
     picker.allowsMultipleSelection = false
     picker.delegate = self
+    portableKind = kind
     pendingAudioPicker = result
     presenter.present(picker, animated: true)
   }
@@ -110,7 +114,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       guard call.method == "pickRecipeJson" || call.method == "saveRecipeJson" else {
         result(FlutterMethodNotImplemented); return
       }
-      guard self.pendingAudioPicker == nil, self.pendingRecipe == nil,
+      guard self.pendingAudioPicker == nil, self.pendingRecipe == nil, self.pendingPortableExport == nil,
             !self.audioImportInProgress, let presenter = self.activePresenter(),
             let args = call.arguments as? [String: Any] else {
         result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
@@ -199,6 +203,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if let callback = pendingPortableExport { pendingPortableExport = nil; callback(false); return }
     if let callback = pendingRecipe {
       let exporting = recipeExportDirectory != nil
       pendingRecipe = nil
@@ -208,10 +213,12 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     }
     let callback = pendingAudioPicker
     pendingAudioPicker = nil
+    portableKind = nil
     callback?(nil)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    if let callback = pendingPortableExport { pendingPortableExport = nil; callback(urls.count == 1); return }
     if let callback = pendingRecipe {
       pendingRecipe = nil
       if recipeExportDirectory != nil {
@@ -232,6 +239,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     }
     guard let callback = pendingAudioPicker else { return }
     pendingAudioPicker = nil
+    let kind = portableKind
+    portableKind = nil
     guard urls.count == 1, let url = urls.first, url.isFileURL else {
       callback(nil)
       return
@@ -240,7 +249,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     DispatchQueue.global(qos: .userInitiated).async {
       let response: Any
       do {
-        response = try self.stageSelectedAudio(url)
+        if let kind { response = try ApplePortableTransfer.stage(url, root: self.appDataRoot(), kind: kind) }
+        else { response = try self.stageSelectedAudio(url) }
       } catch {
         response = FlutterError(code: "picker_read_failed", message: nil, details: nil)
       }
@@ -299,6 +309,24 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     return ["path": target.path, "name": url.lastPathComponent]
   }
 
+  private func exportPortable(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+          !audioImportInProgress, let presenter = activePresenter(),
+          let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+      result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+    }
+    do {
+      let source = try ApplePortableTransfer.validatedExport(path, root: appDataRoot())
+      let picker = UIDocumentPickerViewController(forExporting: [source], asCopy: true)
+      picker.delegate = self
+      picker.allowsMultipleSelection = false
+      pendingPortableExport = result
+      presenter.present(picker, animated: true)
+    } catch {
+      result(FlutterError(code: "export_failed", message: nil, details: nil))
+    }
+  }
+
   private func appDataRoot() throws -> URL {
     guard let bundleID = Bundle.main.bundleIdentifier,
           bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
@@ -340,6 +368,9 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
         return
       }
       if call.method == "pickAudio" { self.pickAudio(result); return }
+      if call.method == "pickSession" { self.pickAudio(result, kind: .session); return }
+      if call.method == "pickArtwork" { self.pickAudio(result, kind: .artwork); return }
+      if call.method == "saveSession" { self.exportPortable(call, result: result); return }
       if call.method == "detectedPlaybackEffects" {
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
         let spatial = outputs.contains { $0.isSpatialAudioEnabled }

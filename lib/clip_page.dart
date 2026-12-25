@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'clip_graph.dart';
 import 'desktop_file_selector.dart';
+import 'apple_portable_files.dart';
 import 'engine.dart';
 import 'export_filename.dart';
 import 'export_location.dart';
@@ -60,12 +61,14 @@ class ClipPage extends StatefulWidget {
     required this.source,
     required this.engine,
     this.trimCopy = false,
+    this.appleFiles,
   });
 
   final ManagedLibrary library;
   final ClipSource source;
   final NativeEngine engine;
   final bool trimCopy;
+  final ApplePortableFiles? appleFiles;
 
   @override
   State<ClipPage> createState() => _ClipPageState();
@@ -74,6 +77,9 @@ class ClipPage extends StatefulWidget {
 enum _ClipAction { library, export }
 
 class _ClipPageState extends State<ClipPage> {
+  ApplePortableFiles? get _appleFiles => widget.appleFiles ??
+      (ApplePortableFiles.available ? ApplePortableFiles(widget.library.root) : null);
+
   final _from = TextEditingController(text: '0');
   late final _to = TextEditingController(
     text: widget.source.seconds.toStringAsFixed(6),
@@ -316,7 +322,7 @@ class _ClipPageState extends State<ClipPage> {
       String? destination;
       final exporting = action == _ClipAction.export;
       final filename = exporting ? clipWavFilename(title) : 'excerpt.wav';
-      if (exporting && !Platform.isAndroid) {
+      if (exporting && !Platform.isAndroid && _appleFiles == null) {
         final initial = await ExportLocation(widget.library.root)
             .desktopInitial(createDefault: true);
         if (!mounted) return;
@@ -360,7 +366,9 @@ class _ClipPageState extends State<ClipPage> {
       if (!mounted) return;
       if (exporting) {
         final bool saved;
-        if (Platform.isAndroid) {
+        if (_appleFiles != null) {
+          saved = await _appleFiles!.save(File(toPath));
+        } else if (Platform.isAndroid) {
           saved =
               await ManagedLibrary.channel.invokeMethod<bool>('saveSession', {
                 'path': toPath,

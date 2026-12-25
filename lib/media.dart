@@ -8,6 +8,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 
 import 'desktop_file_selector.dart';
+import 'apple_portable_files.dart';
 import 'desktop_data_root.dart';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
@@ -199,6 +200,7 @@ class ManagedLibrary {
       await library.recoverAbandonedQuickPlayFiles();
     }
     if (Platform.isIOS) await library.recoverAbandonedIOSIntake();
+    if (ApplePortableFiles.available) await ApplePortableFiles(library.root).recoverAbandoned();
     await ImportRemovalJournal.recoverAtStartup(library.root);
     await AudioSwapJournal.recoverStartup(library.root);
     return library;

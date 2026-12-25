@@ -33,9 +33,23 @@ atomic replacement and temporary scope. Its app sandbox needs **user-selected
 read-write** solely for the explicit Save panel; this subsumes the earlier
 read-only grant but does not grant broad directories or bookmarks. Import
 still only returns a recipe to the existing review UI, no implicit save or
-execution. Native picker/Open/Save tests are pending. General session ZIP,
-timeline/FLAC/clip export, backup transfers and persistent directory selection
-still require their respective Apple workstreams.
+execution. Native picker/Open/Save tests are pending. The session/clip transfer workstream uses bounded private staging for JSON
+(128 KiB), ZIP (2 GiB) and cover image (8 MiB) imports; actual Session parser,
+review, artwork normalization and explicit acceptance are unchanged. The app
+owns only a temporary private copy; canceled reviews and cold startup clean
+only generated intake and export work directories. For generated session
+JSON/ZIP, FLAC and WAV clip exports (max 32 GiB, covers 24-hour stereo
+timeline), Apple accepts a verified private pack stage path only. iOS Files
+exports the existing private file as a system-managed copy; completion is not
+a destination digest guarantee without actual native end-to-end evidence.
+macOS coordinates the selected Save location, copies through the Foundation
+same-volume item replacement directory and verifies byte count and SHA-256
+before and after publish. Audio exports do not overwrite an existing Mac
+destination; JSON/ZIP may atomically replace only a destination explicitly
+confirmed in the system dialog. No persistent provider paths or bookmarks.
+Actual Apple Open/Save and exported bytes still require native acceptance.
+Native backup, website backup, official export and persistent user-selected
+directory handling remain distinct workstreams.
 
 ## Microphone and permissions
 

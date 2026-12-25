@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00A /* PortableTransfer.swift */; };
 		F185E13A2F27000D00A0B004 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B003 /* InfoPlist.strings */; };
 		F185E13A2F27000D00A0B001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
@@ -44,6 +45,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F185E13A2F27000D00A0B00A /* PortableTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/PortableTransfer.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B008 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B007 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B006 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -127,6 +129,7 @@
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
 				F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */,
+				F185E13A2F27000D00A0B00A /* PortableTransfer.swift */,
 				F185E13A2F27000D00A0B003 /* InfoPlist.strings */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
@@ -311,6 +314,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
+				F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

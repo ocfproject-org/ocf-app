@@ -230,13 +230,88 @@ class MainFlutterWindow: NSWindow {
     guard completed else { throw invalid }
   }
 
+  private func pickPortable(_ kind: ApplePortableKind, result: @escaping FlutterResult) {
+    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = kind.extensions.compactMap { UTType(filenameExtension: $0) }
+    guard panel.allowedContentTypes.count == kind.extensions.count else {
+      result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+    }
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = false
+    panel.resolvesAliases = false
+    recipePickerOpen = true
+    panel.beginSheetModal(for: self) { response in
+      guard response == .OK, let url = panel.url, url.isFileURL else {
+        self.recipePickerOpen = false; result(nil); return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let response: Any
+        do { response = try ApplePortableTransfer.stage(url, root: self.appDataRoot(), kind: kind) }
+        catch { response = FlutterError(code: "picker_read_failed", message: nil, details: nil) }
+        DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+      }
+    }
+  }
+
+  private func exportPortable(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil,
+          let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    let source: URL
+    do { source = try ApplePortableTransfer.validatedExport(path, root: appDataRoot()) }
+    catch { result(FlutterError(code: "export_failed", message: nil, details: nil)); return }
+    guard let type = UTType(filenameExtension: source.pathExtension) else {
+      result(FlutterError(code: "export_failed", message: nil, details: nil)); return
+    }
+    let panel = NSSavePanel()
+    panel.allowedContentTypes = [type]
+    panel.nameFieldStringValue = source.lastPathComponent
+    panel.canCreateDirectories = true
+    let replace = ["json", "zip"].contains(source.pathExtension.lowercased())
+    recipePickerOpen = true
+    panel.beginSheetModal(for: self) { response in
+      guard response == .OK, let url = panel.url, url.isFileURL else {
+        self.recipePickerOpen = false; result(false); return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let response: Any
+        do { try ApplePortableTransfer.save(source, to: url, replace: replace); response = true }
+        catch { response = FlutterError(code: "export_failed", message: nil, details: nil) }
+        DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+      }
+    }
+  }
+
+  private func appDataRoot() throws -> URL {
+    guard let bundleID = Bundle.main.bundleIdentifier,
+          bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
+                         options: .regularExpression) != nil else { throw CocoaError(.fileReadUnknown) }
+    let manager = FileManager.default
+    let support = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                  appropriateFor: nil, create: true)
+    let root = support.appendingPathComponent(bundleID, isDirectory: true)
+    try manager.createDirectory(at: root, withIntermediateDirectories: true)
+    let values = try root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+    guard values.isDirectory == true && values.isSymbolicLink == false else { throw CocoaError(.fileReadUnknown) }
+    return root
+  }
+
   // Keep this channel aligned with the Android/Dart appData contract. Do not
   // read Downloads, Documents, or any previous installation's data here.
   private func registerAppDataChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: "org.ocfproject.ocf.preview/files", binaryMessenger: messenger
     )
-    channel.setMethodCallHandler { call, result in
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterError(code: "app_data_unavailable", message: nil, details: nil)); return }
+      if call.method == "pickSession" { self.pickPortable(.session, result: result); return }
+      if call.method == "pickArtwork" { self.pickPortable(.artwork, result: result); return }
+      if call.method == "saveSession" { self.exportPortable(call, result: result); return }
       if call.method == "requestMicrophone" {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: result(true)
@@ -254,27 +329,7 @@ class MainFlutterWindow: NSWindow {
         return
       }
       do {
-        guard let bundleID = Bundle.main.bundleIdentifier,
-              bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
-                             options: .regularExpression) != nil else {
-          result(FlutterError(code: "app_data_unavailable",
-                              message: "Could not locate app-private storage.", details: nil))
-          return
-        }
-        let manager = FileManager.default
-        let support = try manager.url(
-          for: .applicationSupportDirectory, in: .userDomainMask,
-          appropriateFor: nil, create: true
-        )
-        let root = support.appendingPathComponent(bundleID, isDirectory: true)
-        try manager.createDirectory(at: root, withIntermediateDirectories: true)
-        let values = try root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard values.isDirectory == true && values.isSymbolicLink == false else {
-          result(FlutterError(code: "app_data_unavailable",
-                              message: "App-private storage is not a directory.", details: nil))
-          return
-        }
-        result(root.path)
+        result(try self.appDataRoot().path)
       } catch {
         result(FlutterError(code: "app_data_unavailable",
                             message: "Could not open app-private storage.", details: nil))
