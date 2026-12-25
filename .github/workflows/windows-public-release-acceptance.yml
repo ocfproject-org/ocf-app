@@ -1,0 +1,36 @@
+name: Public Alpha.283 Windows release acceptance (no publication)
+on:
+  push:
+    branches: ['qa/windows-public-alpha283-acceptance-20261225']
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/windows-public-alpha283-acceptance-20261225'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [upgrade-locale, copy-handoff]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve pinned public .279 and .283 assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCF_QA_MODE: ${{ matrix.mode }}
+        run: |
+          & packaging/test/windows-public-release-acceptance/fetch.ps1 -Work (Join-Path $env:RUNNER_TEMP 'ocf-public-windows-qa') -Mode $env:OCF_QA_MODE
+      - name: Run exact public Windows acceptance under disposable standard account
+        shell: pwsh
+        env:
+          OCF_QA_MODE: ${{ matrix.mode }}
+        run: |
+          & packaging/test/windows-public-release-acceptance/host.ps1 -Work (Join-Path $env:RUNNER_TEMP 'ocf-public-windows-qa') -Mode $env:OCF_QA_MODE
+      - name: Clean only fixture files
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-public-windows-qa') -Recurse -Force -ErrorAction SilentlyContinue
