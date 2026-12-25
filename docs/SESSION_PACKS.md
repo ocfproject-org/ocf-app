@@ -43,3 +43,11 @@ committed in one directory rename. Existing local audio is never replaced by an
 import. Identical package bytes are deduplicated; existing local media wins when
 the same key occurs in a pack. Packaging does not copy system permissions,
 credentials, original external paths, or redirect URLs.
+
+Field-recording ambience (Mix schema 4 / Timeline schema 13) uses stable
+`rainFieldV1`, `oceanFieldV1` and `seaFieldV1` selections and requires
+`ocf.background.field-recordings.v1` in addition to the existing bundled
+ambience capability. Missing, extraneous or mismatched capabilities are
+rejected; no field recording silently replaces the original synthetic
+rain or ocean. Credits and source fingerprints are in
+[assets/ambience/FIELD_RECORDINGS.md](../assets/ambience/FIELD_RECORDINGS.md).

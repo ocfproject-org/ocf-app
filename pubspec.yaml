@@ -51,4 +51,8 @@ flutter:
     - assets/focus/farfield-presets.json
     - assets/ambience/rain.flac
     - assets/ambience/ocean-surf.flac
+    - assets/ambience/rain-field-v1.flac
+    - assets/ambience/ocean-field-v1.flac
+    - assets/ambience/sea-field-v1.flac
+    - assets/ambience/FIELD_RECORDINGS.md
     - native/third_party/libflac/COPYING.Xiph

@@ -165,15 +165,16 @@ final class TimelineMixUnsupported extends FormatException {
 // Stored names and the first three ABI indices are stable. Natural sounds
 // use a bundled file in the same configurable lane, never a noise generator.
 enum NoiseColor {
-  white, pink, brown, rain, ocean, sweepingPink;
-  bool get isNatural => this == rain || this == ocean;
+  white, pink, brown, rain, ocean, sweepingPink, rainFieldV1, oceanFieldV1, seaFieldV1;
+  bool get isNatural => this == rain || this == ocean || isFieldRecording;
+  bool get isFieldRecording => this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
 
   // The natural-sound UI indices are not native generator codes.
   int get nativeCode => switch (this) {
     white => 0,
     pink => 1,
     brown => 2,
-    rain || ocean => -1,
+    rain || ocean || rainFieldV1 || oceanFieldV1 || seaFieldV1 => -1,
     sweepingPink => 3,
   };
 }

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -12,6 +14,7 @@ import 'package:ocf_preview/mix_panel.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_import.dart';
 import 'package:ocf_preview/quick_play.dart';
+import 'package:ocf_preview/quick_play_ambience.dart';
 import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_native_plan.dart';
@@ -77,6 +80,9 @@ void main() {
       'rain',
       'ocean',
       'sweepingPink',
+      'rainFieldV1',
+      'oceanFieldV1',
+      'seaFieldV1',
     ]);
     expect(NoiseColor.values.map((n) => n.nativeCode).toList(), [
       0,
@@ -85,6 +91,9 @@ void main() {
       -1,
       -1,
       3,
+      -1,
+      -1,
+      -1,
     ]);
     expect(TimelineBackground.values.map((n) => n.nativeMixFlag).toList(), [
       1,
@@ -93,6 +102,9 @@ void main() {
       0,
       0,
       4,
+      0,
+      0,
+      0,
     ]);
     expect(QuickBackground.sweepingPink.noise, NoiseColor.sweepingPink);
     expect(QuickBackground.sweepingPink.asset, isNull);
@@ -216,143 +228,164 @@ void main() {
   });
 
   for (final locale in _locales) {
-    testWidgets(
-      'Quick Play and custom mix surface the real sweeping option: $locale',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(390, 950));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final copy = await AppLocalizations.delegate.load(locale);
-        QuickPlayRequest? result;
-        await tester.pumpWidget(
-          _host(
-            locale,
-            Builder(
-              builder: (context) => TextButton(
-                onPressed: () async {
-                  result = await Navigator.of(context).push<QuickPlayRequest>(
-                    MaterialPageRoute(
-                      builder: (_) => QuickPlayPage(
-                        media: const [],
-                        focusPicker: (choose) => TextButton(
-                          onPressed: () => choose(_bed),
-                          child: const Text('Select synthetic bed'),
+    for (final selected in [
+      QuickBackground.sweepingPink,
+      QuickBackground.rainFieldV1,
+      QuickBackground.oceanFieldV1,
+      QuickBackground.seaFieldV1,
+    ]) {
+      testWidgets(
+        'Quick Play and custom mix surface the real sweeping option: $locale ${selected.name}',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 950));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final copy = await AppLocalizations.delegate.load(locale);
+          QuickPlayRequest? result;
+          await tester.pumpWidget(
+            _host(
+              locale,
+              Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    result = await Navigator.of(context).push<QuickPlayRequest>(
+                      MaterialPageRoute(
+                        builder: (_) => QuickPlayPage(
+                          media: const [],
+                          focusPicker: (choose) => TextButton(
+                            onPressed: () => choose(_bed),
+                            child: const Text('Select synthetic bed'),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-        );
-        await _tap(tester, find.text('Open'));
-        await _tap(tester, find.text('Select synthetic bed'));
-        await _tap(tester, find.text(copy.quickNoBackground));
-        await _tap(
-          tester,
-          find.text(copy.quickSweepingPinkNoise).hitTestable().last,
-        );
-        await _tap(tester, find.text(copy.quickStart));
-        expect(result!.source, _bed);
-        expect(result!.background, QuickBackground.sweepingPink);
-        expect(result!.background.noise!.nativeCode, 3);
-        final draft = MixDraft();
-        await tester.pumpWidget(
-          _host(
-            locale,
-            Scaffold(
-              body: SingleChildScrollView(
-                child: MixPanel(
-                  media: const [],
-                  draft: draft,
-                  active: false,
-                  onSave: null,
+                    );
+                  },
+                  child: const Text('Open'),
                 ),
               ),
             ),
-          ),
-        );
-        final noise = find.widgetWithText(
-          DropdownButtonFormField<int>,
-          copy.mixUiGenerated,
-        );
-        await _tap(tester, noise);
-        await _tap(
-          tester,
-          find.text(copy.quickSweepingPinkNoise).hitTestable().last,
-        );
-        expect(draft.noise, NoiseColor.sweepingPink);
-        expect(draft.encode()['schemaVersion'], 3);
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'Timeline UI saves and reopens the actual sweeping option: $locale',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(360, 1500));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final root = (await tester.runAsync(
-          () => Directory.systemTemp.createTemp('ocf-sweep-ui-'),
-        ))!;
-        addTearDown(() => root.delete(recursive: true));
-        final store = TimelineStore(root);
-        final before = SessionTimeline(
-          title: 'Saved timeline',
-          blocks: [_hold, _hold],
-        );
-        await tester.runAsync(() => store.write(before, []));
-        final library = ManagedLibrary(root);
-        final copy = await AppLocalizations.delegate.load(locale);
-        final save = find.widgetWithText(OutlinedButton, copy.timelineSave);
-        final noise = find.widgetWithText(
-          DropdownButtonFormField<int>,
-          copy.timelineBackgroundLabel,
-        );
-        Future<void> mount() async {
-          await tester.pumpWidget(
-            _host(locale, TimelinePage(library: library, media: const [])),
           );
+          await _tap(tester, find.text('Open'));
+          await _tap(tester, find.text('Select synthetic bed'));
+          await _tap(tester, find.text(copy.quickNoBackground));
+          await _tap(
+            tester,
+            find.text(selected.label(copy)).hitTestable().last,
+          );
+          await _tap(tester, find.text(copy.quickStart));
+          expect(result!.source, _bed);
+          expect(result!.background, selected);
+          if (selected == QuickBackground.sweepingPink) {
+            expect(result!.background.noise!.nativeCode, 3);
+          } else {
+            expect(result!.background.asset, isNotNull);
+            expect(result!.background.noise, isNull);
+          }
+          final draft = MixDraft();
+          await tester.pumpWidget(
+            _host(
+              locale,
+              Scaffold(
+                body: SingleChildScrollView(
+                  child: MixPanel(
+                    media: const [],
+                    draft: draft,
+                    active: false,
+                    onSave: null,
+                  ),
+                ),
+              ),
+            ),
+          );
+          final noise = find.widgetWithText(
+            DropdownButtonFormField<int>,
+            copy.mixUiGenerated,
+          );
+          await _tap(tester, noise);
+          await _tap(
+            tester,
+            find.text(selected.label(copy)).hitTestable().last,
+          );
+          expect(draft.noise, NoiseColor.values.byName(selected.name));
+          expect(
+            draft.encode()['schemaVersion'],
+            selected == QuickBackground.sweepingPink ? 3 : 4,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'Timeline UI saves and reopens the actual sweeping option: $locale ${selected.name}',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(360, 1500));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final root = (await tester.runAsync(
+            () => Directory.systemTemp.createTemp('ocf-sweep-ui-'),
+          ))!;
+          addTearDown(() => root.delete(recursive: true));
+          final store = TimelineStore(root);
+          final before = SessionTimeline(
+            title: 'Saved timeline',
+            blocks: [_hold, _hold],
+          );
+          await tester.runAsync(() => store.write(before, []));
+          final library = ManagedLibrary(root);
+          final copy = await AppLocalizations.delegate.load(locale);
+          final save = find.widgetWithText(OutlinedButton, copy.timelineSave);
+          final noise = find.widgetWithText(
+            DropdownButtonFormField<int>,
+            copy.timelineBackgroundLabel,
+          );
+          Future<void> mount() async {
+            await tester.pumpWidget(
+              _host(locale, TimelinePage(library: library, media: const [])),
+            );
+            await _wait(
+              tester,
+              () =>
+                  save.evaluate().isNotEmpty &&
+                  tester.widget<OutlinedButton>(save).onPressed != null,
+            );
+            await _tap(tester, find.text(copy.timelineOptionalSounds));
+          }
+
+          await mount();
+          expect(tester.state<FormFieldState<int>>(noise).value, -1);
+          await _tap(tester, noise);
+          await _tap(
+            tester,
+            find.text(selected.label(copy)).hitTestable().last,
+          );
+          await tester.ensureVisible(save);
+          await tester.tap(save);
+          await tester.pump();
           await _wait(
             tester,
-            () =>
-                save.evaluate().isNotEmpty &&
-                tester.widget<OutlinedButton>(save).onPressed != null,
+            () => tester.widget<OutlinedButton>(save).onPressed != null,
           );
-          await _tap(tester, find.text(copy.timelineOptionalSounds));
-        }
-
-        await mount();
-        expect(tester.state<FormFieldState<int>>(noise).value, -1);
-        await _tap(tester, noise);
-        await _tap(
-          tester,
-          find.text(copy.quickSweepingPinkNoise).hitTestable().last,
-        );
-        await tester.ensureVisible(save);
-        await tester.tap(save);
-        await tester.pump();
-        await _wait(
-          tester,
-          () => tester.widget<OutlinedButton>(save).onPressed != null,
-        );
-        final saved = (await tester.runAsync(() => store.read()))!.timeline;
-        expect(saved.background, TimelineBackground.sweepingPink);
-        expect(saved.toJson()['schemaVersion'], 12);
-        expect(
-          saved.blocks.map((b) => b.toJson()),
-          before.blocks.map((b) => b.toJson()),
-        );
-        await tester.pumpWidget(const SizedBox());
-        await mount();
-        expect(
-          tester.state<FormFieldState<int>>(noise).value,
-          TimelineBackground.sweepingPink.index,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+          final saved = (await tester.runAsync(() => store.read()))!.timeline;
+          expect(
+            saved.background,
+            TimelineBackground.values.byName(selected.name),
+          );
+          expect(
+            saved.toJson()['schemaVersion'],
+            selected == QuickBackground.sweepingPink ? 12 : 13,
+          );
+          expect(
+            saved.blocks.map((b) => b.toJson()),
+            before.blocks.map((b) => b.toJson()),
+          );
+          await tester.pumpWidget(const SizedBox());
+          await mount();
+          expect(
+            tester.state<FormFieldState<int>>(noise).value,
+            TimelineBackground.values.byName(selected.name).index,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   }
 
   test('paced native engine accepts the new mapping, pauses and exports exact frame count', () async {
@@ -436,5 +469,154 @@ void main() {
     final sweeping = await export('sweeping', plan.mixFlags);
     expect(await export('repeat', plan.mixFlags), sweeping);
     expect(await export('pink', 0x12), isNot(sweeping));
+  }, skip: Platform.environment['OCF_FADE_PACED_NULL'] != '1');
+  test(
+    'actual bundled nature assets match credit provenance and legacy hashes',
+    () async {
+      final credits = await rootBundle.loadString(
+        'assets/ambience/FIELD_RECORDINGS.md',
+      );
+      final rows = jsonDecode(
+        await File('assets/ambience/field-recordings.json').readAsString(),
+      ) as List;
+      expect(rows.length, 3);
+      for (final row in rows.cast<Map<String, dynamic>>()) {
+        final blob = await rootBundle.load('assets/ambience/${row['asset']}');
+        final bytes = blob.buffer.asUint8List(
+          blob.offsetInBytes,
+          blob.lengthInBytes,
+        );
+        expect(bytes.length, row['bytes']);
+        expect(sha256.convert(bytes).toString(), row['sha256']);
+        expect(credits, contains(row['title']));
+        expect(credits, contains(row['source']));
+        expect(credits, contains(row['creator']));
+        expect(credits, contains(row['licenseUrl']));
+        expect(row['truePeakDbfs'], lessThanOrEqualTo(-12.5));
+        expect(
+          (row['seamJumpOverDiffRms'] as List).cast<num>().every((x) => x <= 3),
+          isTrue,
+        );
+      }
+      for (final (asset, hash) in [
+        (
+          rainAmbienceAsset,
+          'df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e',
+        ),
+        (
+          oceanAmbienceAsset,
+          'f3123166636cadee8b5b7b6f7fc9570e415f7db2dba18bce256cc1b75dc264a4',
+        ),
+      ]) {
+        final blob = await rootBundle.load(asset);
+        expect(
+          sha256
+              .convert(
+                blob.buffer.asUint8List(blob.offsetInBytes, blob.lengthInBytes),
+              )
+              .toString(),
+          hash,
+        );
+      }
+    },
+  );
+
+  test('native Quick Play, custom mix, timeline pause/resume and FLAC for every field recording', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-field-native-');
+    addTearDown(() => root.delete(recursive: true));
+    final engine = NativeEngine(independent: true);
+    addTearDown(engine.dispose);
+    final cover = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
+    );
+    final bed = await quickPlayAmbiencePath(root, rainAmbienceAsset);
+    void pauseResume() {
+      expect(engine.state, PlaybackState.playing);
+      engine.pause();
+      expect(engine.state, PlaybackState.paused);
+      engine.resume();
+      engine.stop();
+    }
+
+    for (final quick in QuickBackground.values.where(
+      (x) => x.name.endsWith('FieldV1'),
+    )) {
+      final noise = NoiseColor.values.byName(quick.name);
+      final path = await quickPlayAmbiencePath(root, quick.asset!);
+      expect(mixAmbienceAsset(noise), quick.asset);
+      engine.playMix(
+        files: [bed, path, null],
+        gains: [1, .35, 0, 0],
+        noise: null,
+        loopMask: 3,
+        stopAfter: 4,
+        fade: 0,
+        speechOffset: 0,
+        speechLength: 0,
+        speechGap: 0,
+        ambienceCrossfade: 0,
+      );
+      pauseResume();
+      engine.playMix(
+        files: [null, null, null],
+        gains: [0, 0, 0, .35],
+        noise: noise,
+        ambiencePath: path,
+        loopMask: 0,
+        stopAfter: 4,
+        fade: 0,
+        speechOffset: 0,
+        speechLength: 0,
+        speechGap: 0,
+        ambienceCrossfade: 0,
+      );
+      pauseResume();
+      final timeline = SessionTimeline(
+        title: quick.name,
+        blocks: [_hold, _hold],
+        background: TimelineBackground.values.byName(quick.name),
+      );
+      final plan = await buildNativeTimelinePlan(
+        timeline,
+        ManagedLibrary(root),
+        [],
+      );
+      expect(plan.ambiencePath, path);
+      engine.playTimeline(
+        plan.blocks,
+        0,
+        0,
+        mixFlags: plan.mixFlags,
+        ambiencePath: path,
+      );
+      for (var i = 0; i < 100 && engine.timelineElapsed <= 0; ++i) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(engine.timelineElapsed, greaterThan(0));
+      pauseResume();
+      final output = File('${root.path}/${quick.name}.flac');
+      final marks = <(int, int)>[];
+      expect(
+        await NativeFlacExport().render(
+          blocks: plan.blocks,
+          sweeps: plan.sweeps,
+          waking: null,
+          stop: 0,
+          fade: 0,
+          mixFlags: plan.mixFlags,
+          ambiencePath: path,
+          path: output.path,
+          title: quick.name,
+          cover: cover,
+          onProgress: (written, total) => marks.add((written, total)),
+        ),
+        isTrue,
+      );
+      expect(marks.last, (24 * timelineRate, 24 * timelineRate));
+      expect(
+        ascii.decode((await output.readAsBytes()).take(4).toList()),
+        'fLaC',
+      );
+    }
   }, skip: Platform.environment['OCF_FADE_PACED_NULL'] != '1');
 }

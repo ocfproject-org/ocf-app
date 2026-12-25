@@ -20,6 +20,7 @@ const _timelineCapability = 'ocf.timeline.v1';
 const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
 const _ambienceCapability = 'ocf.timeline.bundled-ambience.v1';
 const _mixAmbienceCapability = 'ocf.mix.bundled-ambience.v1';
+const _fieldRecordingCapability = 'ocf.background.field-recordings.v1';
 const _sweepingPinkCapability = 'ocf.background.stereo-sweeping-pink.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
 const _originCapability = 'ocf.timeline.official-template.v1';
@@ -36,6 +37,7 @@ const _capabilities = {
   _ambienceCapability,
   _mixAmbienceCapability,
   _sweepingPinkCapability,
+  _fieldRecordingCapability,
   _timelineRangesCapability,
   _sweepCapability,
   _c1Capability,
@@ -77,6 +79,8 @@ class PackRecipe {
       if (timeline?.background == TimelineBackground.sweepingPink ||
           (timeline == null && mix.noise == NoiseColor.sweepingPink))
         _sweepingPinkCapability,
+      if (timeline?.background?.isFieldRecording == true ||
+          (timeline == null && mix.noise?.isFieldRecording == true)) _fieldRecordingCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
@@ -190,6 +194,11 @@ class PackRecipe {
             (timeline == null && draft.noise == NoiseColor.sweepingPink)) !=
         required.contains(_sweepingPinkCapability)) {
       throw const FormatException('Invalid stereo-sweeping pink background capability.');
+    }
+    if ((timeline?.background?.isFieldRecording == true ||
+            (timeline == null && draft.noise?.isFieldRecording == true)) !=
+        required.contains(_fieldRecordingCapability)) {
+      throw const FormatException('Invalid field recording background capability.');
     }
     final wanted = timeline?.sources ?? draft.files.whereType<String>().toSet();
     final items = <LocalAudio>[];

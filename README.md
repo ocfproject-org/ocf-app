@@ -224,3 +224,9 @@ The portable ZIP needs the [Microsoft Visual C++ x64 runtime](https://learn.micr
 See the [Apple build and TestFlight guide](docs/milestones/APPLE_TESTFLIGHT.md) for unsigned macOS and iPhone builds, Simulator checks, and signing requirements. Building and Simulator testing do not provision an iPhone or publish an app.
 
 </details>
+
+Optional field-recording backgrounds are available in Quick Play, custom
+mixes and timelines alongside the original synthesized rain and ocean.
+See [field recording credits](assets/ambience/FIELD_RECORDINGS.md) and
+[provenance](assets/ambience/field-recordings.json); credits are also in
+Settings → Licenses.

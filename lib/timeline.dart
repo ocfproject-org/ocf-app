@@ -32,16 +32,17 @@ int _bedTransition(Object? value) {
   return value;
 }
 
-enum TimelineBackground { white, pink, brown, rain, ocean, sweepingPink;
+enum TimelineBackground { white, pink, brown, rain, ocean, sweepingPink, rainFieldV1, oceanFieldV1, seaFieldV1;
 
-  bool get isNatural => this == rain || this == ocean;
+  bool get isNatural => this == rain || this == ocean || isFieldRecording;
+  bool get isFieldRecording => this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
 
   // Low nibble: 0 = no procedural background; bundled files use a separate path.
   int get nativeMixFlag => switch (this) {
     white => 1,
     pink => 2,
     brown => 3,
-    rain || ocean => 0,
+    rain || ocean || rainFieldV1 || oceanFieldV1 || seaFieldV1 => 0,
     sweepingPink => 4,
   };
 }
@@ -416,7 +417,8 @@ class SessionTimeline {
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
   bool get hasSourceFreeBlocks => blocks.any((b) => b.isSourceFree);
   bool get _usesV12 => background == TimelineBackground.sweepingPink;
-  bool get _usesV10 => background?.isNatural ?? false;
+  bool get _usesV13 => background?.isFieldRecording ?? false;
+  bool get _usesV10 => (background?.isNatural ?? false) && !_usesV13;
   bool get _usesV9 =>
       background != null || transitionCue != null || hasSourceFreeBlocks;
   Set<String> get sources => {for (final block in blocks) ...block.sources};
@@ -590,11 +592,11 @@ class SessionTimeline {
         version != 8 &&
         version != 9 &&
         version != 10 &&
-        version != 12) {
+        version != 13 && version != 12) {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasBedTransition = data.containsKey('bedTransitionFrames');
-    if (version != 9 && version != 10 && version != 12 && (version == 8) != hasBedTransition) {
+    if (version != 9 && version != 10 && version != 13 && version != 12 && (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
     final hasBackground = data.containsKey('background');
@@ -607,6 +609,9 @@ class SessionTimeline {
       'rain' => TimelineBackground.rain,
       'ocean' => TimelineBackground.ocean,
       'sweepingPink' => TimelineBackground.sweepingPink,
+      'rainFieldV1' => TimelineBackground.rainFieldV1,
+      'oceanFieldV1' => TimelineBackground.oceanFieldV1,
+      'seaFieldV1' => TimelineBackground.seaFieldV1,
       _ => throw const FormatException('Unknown timeline background.'),
     };
     final transitionCue = switch (data['transitionCue']) {
@@ -630,7 +635,7 @@ class SessionTimeline {
             version != 8 &&
             version != 9 &&
             version != 10 &&
-            version != 12 &&
+            version != 13 && version != 12 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
@@ -640,7 +645,7 @@ class SessionTimeline {
             version != 8 &&
             version != 9 &&
             version != 10 &&
-            version != 12) ||
+            version != 13 && version != 12) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -653,7 +658,7 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 && version != 9 && version != 10 && version != 12 && (version == 7) != hasOrigin) {
+    if (version != 8 && version != 9 && version != 10 && version != 13 && version != 12 && (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
@@ -684,9 +689,10 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
-    if ((version == 12) != timeline._usesV12 ||
+    if ((version == 13) != timeline._usesV13 ||
+        (version == 12) != timeline._usesV12 ||
         (version == 10) != timeline._usesV10 ||
-        ((version == 9 || version == 10 || version == 12) != timeline._usesV9)) {
+        ((version == 9 || version == 10 || version == 12 || version == 13) != timeline._usesV9)) {
       throw const FormatException('Invalid timeline mix settings format.');
     }
     if (version == 1 && timeline.hasBedRanges) {
@@ -699,7 +705,7 @@ class SessionTimeline {
         version != 8 &&
         version != 9 &&
         version != 10 &&
-        version != 12 &&
+        version != 13 && version != 12 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
@@ -707,7 +713,9 @@ class SessionTimeline {
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': _usesV12
+    'schemaVersion': _usesV13
+        ? 13
+        : _usesV12
         ? 12
         : _usesV10
         ? 10

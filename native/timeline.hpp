@@ -337,7 +337,9 @@ class TimelineStream {
       result = ma_data_source_get_data_format(p->ambience_->file.pBackend,
           nullptr, &channels, &input_rate, nullptr, 0);
       if (result != MA_SUCCESS) return {};
-      if (input_rate != rate || channels != 2) {
+      // Bundled field recordings may be genuinely mono; Decoder already
+      // maps the source into the stereo output without synthetic spatialization.
+      if (input_rate != rate || (channels != 1 && channels != 2)) {
         result = MA_FORMAT_NOT_SUPPORTED;
         return {};
       }

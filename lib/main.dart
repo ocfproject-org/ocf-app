@@ -143,6 +143,8 @@ Future<void> main() async {
       'native/third_party/libflac/COPYING.Xiph',
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
+    final nature = await rootBundle.loadString('assets/ambience/FIELD_RECORDINGS.md');
+    yield LicenseEntryWithLineBreaks(const ['Field recordings / CC0'], nature);
   });
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
@@ -1793,6 +1795,9 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.rain => QuickBackground.rain,
         TimelineBackground.ocean => QuickBackground.ocean,
         TimelineBackground.sweepingPink => QuickBackground.sweepingPink,
+        TimelineBackground.rainFieldV1 => QuickBackground.rainFieldV1,
+        TimelineBackground.oceanFieldV1 => QuickBackground.oceanFieldV1,
+        TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
       final token = await preparePlayback(
@@ -3686,6 +3691,9 @@ class _ListeningPageState extends State<ListeningPage>
                                         NoiseColor.rain => l10n.quickRain,
                                         NoiseColor.ocean => l10n.quickOcean,
                                         NoiseColor.sweepingPink => l10n.quickSweepingPinkNoise,
+                                        NoiseColor.rainFieldV1 => l10n.quickRainField,
+                                        NoiseColor.oceanFieldV1 => l10n.quickOceanField,
+                                        NoiseColor.seaFieldV1 => l10n.quickSeaField,
                                       }),
                                     ),
                                   )

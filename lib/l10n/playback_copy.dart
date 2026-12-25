@@ -270,6 +270,9 @@ class PlaybackCopy {
     'white' => _pick('white noise', core.quickWhiteNoise, core.quickWhiteNoise),
     'rain' => core.quickRain,
     'ocean' => core.quickOcean,
+    'rainFieldV1' => core.quickRainField,
+    'oceanFieldV1' => core.quickOceanField,
+    'seaFieldV1' => core.quickSeaField,
     _ => '$name noise',
   };
   String get mutedSuffix => _pick(' (muted)', ' (silenciado)', ' (silenciado)');

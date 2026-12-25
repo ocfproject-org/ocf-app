@@ -84,7 +84,9 @@ void main() {
   test('Quick Play describes the selected layer without changing the source', () {
     final copy = AppLocalizationsEn();
     const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',
-      'Rain', 'Ocean surf', 'Slow stereo-sweeping pink noise'];
+      'Rain', 'Ocean surf', 'Slow stereo-sweeping pink noise',
+      'Rain (field recording, stereo)', 'Ocean (field recording, stereo)',
+      'Sea (field recording, mono)'];
     for (final (background, name) in QuickBackground.values.indexed.map(
       (entry) => (entry.$2, names[entry.$1]),
     )) {

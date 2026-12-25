@@ -47,6 +47,9 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
   final asset = switch (timeline.background) {
     TimelineBackground.rain => rainAmbienceAsset,
     TimelineBackground.ocean => oceanAmbienceAsset,
+    TimelineBackground.rainFieldV1 => rainFieldV1Asset,
+    TimelineBackground.oceanFieldV1 => oceanFieldV1Asset,
+    TimelineBackground.seaFieldV1 => seaFieldV1Asset,
     _ => null,
   };
   final ambiencePath = asset == null

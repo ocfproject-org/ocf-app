@@ -139,6 +139,44 @@ def check_sweeping_pink_export(so, root, render, cover):
     print("Decoded native FLAC v5: sweeping pink matches pink PCM times the exact slow pan, both channels and across the non-aligned join.")
 
 
+def check_field_recording_export(so, root, render, cover):
+    """Compare actual bundled FLAC to export samples at join and loop boundaries."""
+    import json
+    import hashlib
+    assets = Path(__file__).resolve().parents[2] / "assets" / "ambience"
+    rows = json.loads((assets / "field-recordings.json").read_text())
+    v6 = so.ocf_render_timeline_flac_v6
+    v6.argtypes = render.argtypes[:7] + [c.c_uint32] + render.argtypes[7:] + [c.c_uint64,c.c_uint32,c.c_char_p]
+    v6.restype = render.restype
+    r = 48000
+    join = 9*r+173
+    for row in rows:
+        source = assets / row["asset"]
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == row["sha256"]
+        channels = row["channels"]
+        length = row["frames"]
+        total = length + 10000
+        blocks = (Block*2)(Block(None,join,None,0,0,0.,0,0,0),
+            Block(None,total-join,None,0,0,0.,0,0,0))
+        destination = root / source.name
+        assert v6(blocks,2,None,0,total,0,None,0,bytes(destination),b"Field recording",
+            cover,len(cover),Progress(lambda *_:1),None,0,0,bytes(source)) == 0
+        def decode(path):
+            return run("flac","-d","--silent","-c","--force-raw-format",
+                "--endian=little","--sign=signed",str(path))
+        pcm=decode(destination)
+        original=decode(source)
+        assert len(pcm)==total*6 and len(original)==length*channels*2
+        for frame in set(range(0,total,1799)) | {join-1,join,join+1,length-1,length,length+1,total-1}:
+            gain=.25*min(1,frame/(r*.15),(total-frame)/(r*.15))
+            for channel in range(2):
+                offset=(frame%length)*channels*2 + min(channel,channels-1)*2
+                sample=int.from_bytes(original[offset:offset+2],"little",signed=True)
+                actual=int.from_bytes(pcm[6*frame+3*channel:6*frame+3*(channel+1)],"little",signed=True)
+                assert abs(actual-sample*256*gain)<=2, (row["asset"],frame,channel,actual,sample*256*gain)
+        print("Native FLAC v6 field recording PCM verified:",row["asset"])
+
+
 def main():
     so = c.CDLL(str(Path(sys.argv[1]).resolve()))
     render = so.ocf_render_timeline_flac
@@ -249,6 +287,7 @@ def main():
         assert save(root / "missing-parent" / "error.flac") != 0
         check_opening(root, render, cover)
         check_sweeping_pink_export(so, root, render, cover)
+        check_field_recording_export(so, root, render, cover)
     print("Native FLAC: stereo 24-bit PCM, exact frames and PNG, UTF-8 title, "
           "final fade, cancellation cleanup and no overwrite verified.")
 
