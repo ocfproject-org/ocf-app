@@ -2340,6 +2340,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pasta sugerida para exportar sessões como ZIP e JSON. Você ainda pode escolher outra pasta ao salvar. Os arquivos existentes e os dados do aplicativo não serão movidos.';
 
   @override
+  String get storageAppleExportHelp =>
+      'Nos dispositivos Apple, escolha o destino de cada exportação na janela Arquivos ou Salvar do sistema. Seus arquivos existentes e os dados privados do aplicativo não serão movidos.';
+
+  @override
   String get storageChooseExport => 'Escolher pasta de exportação';
 
   @override

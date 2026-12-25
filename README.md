@@ -259,7 +259,7 @@ The portable ZIP needs the [Microsoft Visual C++ x64 runtime](https://learn.micr
 
 ### Apple
 
-See the [Apple build and TestFlight guide](docs/milestones/APPLE_TESTFLIGHT.md) for unsigned macOS and iPhone builds, Simulator checks, and signing requirements. Building and Simulator testing do not provision an iPhone or publish an app.
+See the [Apple build and TestFlight guide](docs/milestones/APPLE_TESTFLIGHT.md) for unsigned macOS and iPhone builds, Simulator checks, and signing requirements. Building and Simulator testing do not provision an iPhone or publish an app. Source-only work and evidence for scoped Apple file transfer, recording, privacy, backup and export parity are tracked in the [Apple native parity rehearsals](docs/milestones/APPLE_NATIVE_PARITY.md); these drafts are not a published Apple distribution.
 
 </details>
 

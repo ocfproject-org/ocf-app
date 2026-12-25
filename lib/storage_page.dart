@@ -17,9 +17,11 @@ class StoragePage extends StatefulWidget {
     super.key,
     required this.root,
     required this.playbackBusy,
+    this.exportLocation,
   });
   final Directory root;
   final bool Function() playbackBusy;
+  final ExportLocation? exportLocation;
 
   @override
   State<StoragePage> createState() => _StoragePageState();
@@ -27,7 +29,7 @@ class StoragePage extends StatefulWidget {
 
 class _StoragePageState extends State<StoragePage> {
   late final _storage = LocalAudioStorage(widget.root);
-  late final _location = ExportLocation(widget.root);
+  late final _location = widget.exportLocation ?? ExportLocation(widget.root);
   StorageUsage? _usage;
   ExportFolder? _folder;
   bool _busy = false;
@@ -275,8 +277,8 @@ class _StoragePageState extends State<StoragePage> {
             ),
             if (folder.unavailable) Text(copy.storageExportUnavailable),
           ],
-          Text(copy.storageExportHelp),
-          OutlinedButton(
+          Text(_location.supportsPersistentFolder ? copy.storageExportHelp : copy.storageAppleExportHelp),
+          if (_location.supportsPersistentFolder) OutlinedButton(
             onPressed: _busy
                 ? null
                 : () => _run(() async {
@@ -284,7 +286,7 @@ class _StoragePageState extends State<StoragePage> {
                   }),
             child: Text(copy.storageChooseExport),
           ),
-          if (_folder?.custom == true)
+          if (_location.supportsPersistentFolder && _folder?.custom == true)
             TextButton(
               onPressed: _busy
                   ? null

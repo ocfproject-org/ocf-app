@@ -18,11 +18,14 @@ typedef ExportFolder = ({
 });
 
 class ExportLocation {
-  const ExportLocation(this.root);
+  const ExportLocation(this.root, {this.systemPickerOnly = false});
+  final bool systemPickerOnly;
   final Directory root;
+  bool get supportsPersistentFolder => !systemPickerOnly && !Platform.isIOS && !Platform.isMacOS;
   File get _config => File('${root.path}/export-location.json');
 
   Directory? get defaultDesktop {
+    if (!supportsPersistentFolder) return null;
     final home =
         Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'];
     if (home == null || home.isEmpty) return null;
@@ -43,6 +46,9 @@ class ExportLocation {
   }
 
   Future<ExportFolder> describe() async {
+    if (!supportsPersistentFolder) {
+      return (label:null, picker:ExportPicker.system, custom:false, unavailable:false);
+    }
     if (Platform.isAndroid) {
       final data = await ManagedLibrary.channel
           .invokeMapMethod<String, Object?>('getExportFolder');
@@ -66,6 +72,7 @@ class ExportLocation {
 
   /// Returns whether a folder was selected. Existing folders are not moved.
   Future<bool> choose() async {
+    if (!supportsPersistentFolder) return false;
     if (Platform.isAndroid) {
       return await ManagedLibrary.channel.invokeMethod<bool>(
             'chooseExportFolder',
@@ -81,6 +88,9 @@ class ExportLocation {
   }
 
   Future<void> setDesktop(String folder) async {
+    if (!supportsPersistentFolder) {
+      throw UnsupportedError('Apple exports use a system-selected destination for each operation.');
+    }
     if (!await Directory(folder).exists() || folder.length > 4096) {
       throw const StorageActionException(
         StorageActionIssue.targetUnavailable,
@@ -112,6 +122,7 @@ class ExportLocation {
   }
 
   Future<String?> desktopInitial({bool createDefault = false}) async {
+    if (!supportsPersistentFolder) return null;
     try {
       final saved = await _customDesktop();
       if (saved != null && await Directory(saved).exists()) return saved;

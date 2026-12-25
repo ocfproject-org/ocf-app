@@ -22,6 +22,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   private var backupOperation = false
   private var pendingBackupOpen: (FlutterResult, Bool)?
   private var pendingBackupSave: (FlutterResult, URL?, Int64, String)?
+  private var pendingOfficialExport: (FlutterResult, URL, [AppleOfficialExportItem])?
 
   private var audioImportInProgress = false
   private var pendingRecipe: FlutterResult?
@@ -42,6 +43,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
     clearStaleRecipeExports()
+    if let root = try? appDataRoot() { AppleOfficialExport.recoverIOSStage(root: root) }
     registerRecipeChannel(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
@@ -259,7 +261,43 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     }
   }
 
+  private func exportOfficial(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+          !backupOperation, !backupBridge.busy, !audioImportInProgress else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    backupOperation = true
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        let root = try self.appDataRoot()
+        let items = try AppleOfficialExport.prepare(call.arguments, root: root)
+        let (stage, links) = try AppleOfficialExport.makeIOSStage(items, root: root)
+        DispatchQueue.main.async {
+          guard let presenter = self.activePresenter() else {
+            try? FileManager.default.removeItem(at: stage)
+            self.backupOperation = false
+            result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+          }
+          let picker = UIDocumentPickerViewController(forExporting: links, asCopy: true)
+          picker.delegate = self
+          self.pendingOfficialExport = (result, stage, items)
+          presenter.present(picker, animated: true)
+        }
+      } catch {
+        DispatchQueue.main.async {
+          self.backupOperation = false
+          result(FlutterError(code: "official_export_source", message: nil, details: nil))
+        }
+      }
+    }
+  }
+
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if let pending = pendingOfficialExport {
+      pendingOfficialExport = nil; backupOperation = false
+      try? FileManager.default.removeItem(at: pending.1)
+      pending.0(nil); return
+    }
     if let pending = pendingBackupOpen {
       pendingBackupOpen = nil; backupOperation = false; pending.0(nil); return
     }
@@ -283,6 +321,16 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    if let pending = pendingOfficialExport {
+      pendingOfficialExport = nil
+      DispatchQueue.global(qos: .userInitiated).async {
+        let receipt = AppleOfficialExport.verifyIOS(urls, items: pending.2,
+          privateRoot: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true))
+        try? FileManager.default.removeItem(at: pending.1)
+        DispatchQueue.main.async { self.backupOperation = false; pending.0(receipt) }
+      }
+      return
+    }
     if let pending = pendingBackupOpen {
       pendingBackupOpen = nil
       guard urls.count == 1, let url = urls.first else { backupOperation = false; pending.0(nil); return }
@@ -465,6 +513,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       if self.backupBridge.handle(call, result: result) { return }
       if call.method == "pickNativeBackupStream" { self.chooseBackup(call, result: result); return }
       if call.method == "saveAppleNativeBackup" { self.saveBackup(call, result: result); return }
+      if call.method == "exportOfflineOfficialAudio" { self.exportOfficial(call, result: result); return }
       if call.method == "pickAudio" { self.pickAudio(result); return }
       if call.method == "pickSession" { self.pickAudio(result, kind: .session); return }
       if call.method == "pickArtwork" { self.pickAudio(result, kind: .artwork); return }

@@ -349,6 +349,43 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
+  private func exportOfficial(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    recipePickerOpen = true
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        let root = try self.appDataRoot()
+        let items = try AppleOfficialExport.prepare(call.arguments, root: root)
+        DispatchQueue.main.async {
+          let panel = NSOpenPanel()
+          panel.canChooseFiles = false
+          panel.canChooseDirectories = true
+          panel.canCreateDirectories = true
+          panel.resolvesAliases = false
+          panel.allowsMultipleSelection = false
+          panel.beginSheetModal(for: self) { response in
+            guard response == .OK, let folder = panel.url, folder.isFileURL else {
+              self.recipePickerOpen = false; result(nil); return
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+              let response: Any
+              do { response = try AppleOfficialExport.copyMac(items, folder: folder, root: root) }
+              catch { response = FlutterError(code: "official_export_destination", message: nil, details: nil) }
+              DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+            }
+          }
+        }
+      } catch {
+        DispatchQueue.main.async {
+          self.recipePickerOpen = false
+          result(FlutterError(code: "official_export_source", message: nil, details: nil))
+        }
+      }
+    }
+  }
+
   private func appDataRoot() throws -> URL {
     guard let bundleID = Bundle.main.bundleIdentifier,
           bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
@@ -374,6 +411,7 @@ class MainFlutterWindow: NSWindow {
       if self.backupBridge.handle(call, result: result) { return }
       if call.method == "pickNativeBackupStream" { self.chooseBackup(call, result: result); return }
       if call.method == "saveAppleNativeBackup" { self.saveBackup(call, result: result); return }
+      if call.method == "exportOfflineOfficialAudio" { self.exportOfficial(call, result: result); return }
       if call.method == "pickSession" { self.pickPortable(.session, result: result); return }
       if call.method == "pickArtwork" { self.pickPortable(.artwork, result: result); return }
       if call.method == "pickWebBackup" { self.pickSmallDocument(result, screenshot: false); return }

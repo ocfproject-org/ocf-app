@@ -2370,6 +2370,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Dossier suggéré pour les exportations de sessions ZIP et JSON. Vous pouvez toujours choisir un autre dossier lors de l’enregistrement. Les fichiers existants et les données de l’application ne sont pas déplacés.';
 
   @override
+  String get storageAppleExportHelp =>
+      'Sur les appareils Apple, choisissez la destination de chaque exportation dans le sélecteur Fichiers ou la boîte de dialogue Enregistrer du système. Vos fichiers existants et les données privées de l’application ne sont pas déplacés.';
+
+  @override
   String get storageChooseExport => 'Choisir le dossier d’exportation';
 
   @override

@@ -75,8 +75,22 @@ do not verify, the app reports an unverified backup and leaves any external
 file untouched. Cancellation removes only private work and is not a verified
 save. Native sparse-stream, destination, capacity, corruption and cancellation
 tests remain required on the actual final code, and physical provider Open/Save
-is still pending. Official export and persistent user-selected directory
-handling remain distinct workstreams.
+is still pending. The official offline-recording copy path independently
+checks only locally pinned originals of the requested encoding (no network,
+no format substitution). Native Apple validates exact managed source path,
+byte count and digest. iOS uses a temporary private hard-link stage with
+readable unique filenames and the explicit Files export-as-copy dialog;
+only external provider files that pass actual read-back digest are reported
+as verified, and incomplete/unverified receipts remain partial. macOS uses a
+single temporary user-selected folder scope, sequential collision-resistant
+names, no overwrite, private same-volume staged copies and exact destination
+digest. No persistent directory/bookmark grant is added. Settings explain the
+Apple per-operation Files/Save selection in four languages and do not expose
+a nonfunctional persistent export folder action; private app data stays in
+the OS-managed sandbox. Other platforms retain their existing default-folder
+behavior. Actual Apple native batch and provider Save acceptance remains
+required. A persistent selected-folder bookmark or moving Apple sandbox
+data would require a distinct reviewed capability, not silently stored paths.
 
 ## Microphone and permissions
 

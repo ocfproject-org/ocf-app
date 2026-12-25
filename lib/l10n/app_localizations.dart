@@ -3756,6 +3756,12 @@ abstract class AppLocalizations {
   /// **'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.'**
   String get storageExportHelp;
 
+  /// No description provided for @storageAppleExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.'**
+  String get storageAppleExportHelp;
+
   /// No description provided for @storageChooseExport.
   ///
   /// In en, this message translates to:

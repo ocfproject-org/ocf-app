@@ -42,6 +42,37 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('Apple system-picker storage information has no persistent folder action in all four languages', (tester) async {
+    final root=Directory.systemTemp.createTempSync('ocf-storage-apple-');
+    addTearDown(()=>root.deleteSync(recursive:true));
+    final desktop=ExportLocation(root);
+    await tester.runAsync(()=>desktop.setDesktop(root.path));
+    final location=ExportLocation(root,systemPickerOnly:true);
+    final config=File('${root.path}/export-location.json');
+    final before=config.readAsStringSync();
+    final description=await tester.runAsync(location.describe);
+    expect(description!.label,isNull);
+    expect(description.custom,isFalse);
+    expect(description.picker,ExportPicker.system);
+    expect(location.defaultDesktop,isNull);
+    expect(await tester.runAsync(location.choose),isFalse);
+    for(final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr')]){
+      final copy=await AppLocalizations.delegate.load(locale);
+      await tester.runAsync(()async{
+        await tester.pumpWidget(MaterialApp(key:ValueKey(locale),locale:locale,
+          supportedLocales:AppLocalizations.supportedLocales,
+          localizationsDelegates:const [AppLocalizations.delegate,...GlobalMaterialLocalizations.delegates],
+          home:StoragePage(root:root,playbackBusy:()=>false,exportLocation:location)));
+        await _idle(tester);
+        await _reveal(tester,find.text(copy.storageAppleExportHelp));
+        expect(find.text(copy.storageChooseExport),findsNothing);
+        expect(find.text(copy.storageResetExport),findsNothing);
+        expect(find.text(copy.storageAppleExportHelp),findsOneWidget);
+      });
+    }
+    expect(config.readAsStringSync(),before);
+  });
+
   testWidgets('paused Focus and recording files survive cleanup and require explicit discard',
       (tester) async {
     final root = Directory.systemTemp.createTempSync('ocf-storage-paused-focus-');

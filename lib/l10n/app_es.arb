@@ -608,6 +608,7 @@
   "storageExportFolder": "Carpeta de exportación de sesiones",
   "storageExportUnavailable": "Esta carpeta no está disponible. Guardar como usará otra ubicación.",
   "storageExportHelp": "Carpeta sugerida para exportar sesiones como ZIP y JSON. Puedes elegir otra carpeta al guardar. Los archivos existentes y los datos de la aplicación no se moverán.",
+  "storageAppleExportHelp": "En los dispositivos Apple, elige el destino de cada exportación en el selector del sistema Archivos o Guardar. Los archivos existentes y los datos privados de la aplicación no se moverán.",
   "storageChooseExport": "Elegir carpeta de exportación",
   "storageResetExport": "Restablecer carpeta de exportación",
   "storageDataFolder": "Carpeta de datos de la aplicación",

@@ -2360,6 +2360,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Carpeta sugerida para exportar sesiones como ZIP y JSON. Puedes elegir otra carpeta al guardar. Los archivos existentes y los datos de la aplicación no se moverán.';
 
   @override
+  String get storageAppleExportHelp =>
+      'En los dispositivos Apple, elige el destino de cada exportación en el selector del sistema Archivos o Guardar. Los archivos existentes y los datos privados de la aplicación no se moverán.';
+
+  @override
   String get storageChooseExport => 'Elegir carpeta de exportación';
 
   @override

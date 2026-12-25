@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B010 /* OfficialExport.swift */; };
 		F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00E /* BackupChannel.swift */; };
 		F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00C /* BackupTransfer.swift */; };
 		F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00A /* PortableTransfer.swift */; };
@@ -47,6 +48,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00E /* BackupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupChannel.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00C /* BackupTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupTransfer.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00A /* PortableTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/PortableTransfer.swift"; sourceTree = SOURCE_ROOT; };
@@ -136,6 +138,7 @@
 				F185E13A2F27000D00A0B00A /* PortableTransfer.swift */,
 				F185E13A2F27000D00A0B00C /* BackupTransfer.swift */,
 				F185E13A2F27000D00A0B00E /* BackupChannel.swift */,
+				F185E13A2F27000D00A0B010 /* OfficialExport.swift */,
 				F185E13A2F27000D00A0B003 /* InfoPlist.strings */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
@@ -323,6 +326,7 @@
 				F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */,
 				F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */,
 				F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */,
+				F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

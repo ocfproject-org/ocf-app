@@ -2314,6 +2314,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
 
   @override
+  String get storageAppleExportHelp =>
+      'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.';
+
+  @override
   String get storageChooseExport => 'Choose export folder';
 
   @override

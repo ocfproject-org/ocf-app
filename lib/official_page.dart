@@ -611,7 +611,7 @@ class _OfficialPageState extends State<OfficialPage> {
   }
 
   bool get _canCopyOffline =>
-      Platform.isAndroid || Platform.isLinux || Platform.isWindows;
+      Platform.isAndroid || Platform.isLinux || Platform.isWindows || Platform.isIOS || Platform.isMacOS;
 
   Future<OfficialAudioExportResult?> _copyRecordings(
     List<OfficialAudio> assets,
