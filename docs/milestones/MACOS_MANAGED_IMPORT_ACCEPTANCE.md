@@ -70,8 +70,18 @@ attempt uses the ordinary CI shell that created the synthetic source to
 move only that source between separately completed XCTest invocations.
 It verifies managed bytes/metadata before and after the move and retains
 the cold-launch/playback clock gate. Neither app nor XCTest sandbox/trust
-settings change. OCR failure diagnostics retain only known-label booleans,
-coarse color bins and line counts. The native AX gate remains independent. The narrow content focus
+settings change. The [third exact attempt](https://github.com/ocfproject-org/ocf-app/actions/runs/51853690834/job/160312210620)
+passed the first real Cancel/Open import test, verified the actual managed bytes
+and SHA/format, moved the source through the shell, and passed cold Library
+retention in a separate fresh app. The combined title/role sidecar assertion
+then required diagnosis; a static wait for the retained filename after
+entering the real Local playback setup also hit the compact window's fold.
+The next test independently prints only synthetic title-match and allowlisted
+role metadata, requires the Signal bed badge, discriminates the focus change
+from all other neighboring role choices before Return, and uses normal
+keyboard traversal to bring the selected source into view before Play.
+OCR failure diagnostics retain only known-label booleans, coarse color bins
+and line counts. The native AX gate remains independent. The narrow content focus
 crop is independently verified by the actual Dart keyboard route regression:
 prior contiguous role rows must not trigger its focus threshold, and Return
 must reach the intended Signal bed choice.

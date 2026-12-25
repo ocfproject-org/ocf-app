@@ -107,7 +107,7 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
                 }
             }
         }
-        let known = ["OCF Preview", "Listen", "Browse official recordings", "Quick Play", "Library", "Create", "Settings", "My Morning", "Take quick tour", "Local playback", "Add WAV, FLAC, or MP3"]
+        let known = ["OCF Preview", "Listen", "Browse official recordings", "Quick Play", "Library", "Create", "Settings", "My Morning", "Take quick tour", "Local playback", "Add WAV, FLAC, or MP3", "Ambience", "Narration", "Affirmation", "Signal bed", "Complete recording"]
         let matches = known.filter { hasRenderedWords(shot, $0) }
         let dominant = count > 0 ? Double(bins.values.max() ?? 0) / Double(count) : 0
         print("OCF_MAC_RENDER_DIAGNOSTIC size=\(w)x\(h) samples=\(count) colorBins=\(bins.count) dominantFraction=\(dominant) ocfLight=\(light) ocfDark=\(dark) lineCount=\(shot.lines.count) known=\(matches)")
@@ -187,51 +187,74 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
     }
 
     private func keyboardActivate(_ app: XCUIApplication, _ label: String, zone: Zone,
-                                  maxTabs: Int = 32) throws {
+                                  maxTabs: Int = 32, competitors: [String] = []) throws {
         // Never select a predicted position. Require a uniquely recognized
         // actual visible label and a stable rendered focus change near it.
+        // For a role dialog with contiguous choices, also require that the
+        // target's own patch changes more than every other role's patch.
+        let labels = [label] + competitors
         var initial: Rendered? = nil
         for _ in 0...maxTabs {
             let shot = try render(app)
-            if boxes(shot, label, zone: zone).count == 1 { initial = shot; break }
+            if labels.allSatisfy({ boxes(shot, $0, zone: zone).count == 1 }) { initial = shot; break }
             tab(app)
         }
         let first = try XCTUnwrap(initial, "Unique rendered control missing: \(label)")
-        let whereAt = try XCTUnwrap(boxes(first, label, zone: zone).first)
+        var locations: [String: CGRect] = [:]
+        var samples: [String: [[UInt8]]] = [:]
+        for name in labels {
+            let rect = try XCTUnwrap(boxes(first, name, zone: zone).first)
+            locations[name] = rect
+            samples[name] = [try patch(first, label: rect, zone: zone)]
+        }
         // Among three distinct Tab positions, two unfocused appearances
-        // should agree. Choose the closest pair; reject unstable content.
-        var samples: [[UInt8]] = [try patch(first, label: whereAt, zone: zone)]
+        // should agree. Choose the closest pair for every role independently.
         for _ in 0..<2 {
             tab(app)
             let shot = try render(app)
-            let rect = try XCTUnwrap(boxes(shot, label, zone: zone).first, "Target scrolled out during focus baseline: \(label)")
-            XCTAssertEqual(boxes(shot, label, zone: zone).count, 1)
-            XCTAssertLessThan(abs(rect.midX - whereAt.midX) + abs(rect.midY - whereAt.midY), 0.015)
-            samples.append(try patch(shot, label: rect, zone: zone))
+            for name in labels {
+                let rect = try XCTUnwrap(boxes(shot, name, zone: zone).first, "Target scrolled out during focus baseline: \(name)")
+                XCTAssertEqual(boxes(shot, name, zone: zone).count, 1)
+                let whereAt = locations[name]!
+                XCTAssertLessThan(abs(rect.midX - whereAt.midX) + abs(rect.midY - whereAt.midY), 0.015)
+                samples[name]!.append(try patch(shot, label: rect, zone: zone))
+            }
         }
         let pairs = [(0,1), (0,2), (1,2)]
-        let pair = try XCTUnwrap(pairs.min { difference(samples[$0.0], samples[$0.1]) < difference(samples[$1.0], samples[$1.1]) })
-        let stable = difference(samples[pair.0], samples[pair.1])
-        XCTAssertLessThan(stable, 0.01, "No stable unfocused rendered baseline for \(label)")
-        let baseline = samples[pair.0]
+        var baselines: [String: [UInt8]] = [:]
+        for name in labels {
+            let frames = samples[name]!
+            let pair = try XCTUnwrap(pairs.min { difference(frames[$0.0], frames[$0.1]) < difference(frames[$1.0], frames[$1.1]) })
+            XCTAssertLessThan(difference(frames[pair.0], frames[pair.1]), 0.01, "No stable unfocused rendered baseline for \(name)")
+            baselines[name] = frames[pair.0]
+        }
+        func patches(_ shot: Rendered) throws -> [String: [UInt8]]? {
+            var current: [String: [UInt8]] = [:]
+            for name in labels {
+                guard boxes(shot, name, zone: zone).count == 1,
+                      let rect = boxes(shot, name, zone: zone).first else { return nil }
+                let whereAt = locations[name]!
+                guard abs(rect.midX - whereAt.midX) + abs(rect.midY - whereAt.midY) < 0.015 else { return nil }
+                current[name] = try patch(shot, label: rect, zone: zone)
+            }
+            return current
+        }
+        func decisive(_ current: [String: [UInt8]]) -> (Bool, Double, Double) {
+            let delta = difference(baselines[label]!, current[label]!)
+            let rival = competitors.map { difference(baselines[$0]!, current[$0]!) }.max() ?? 0
+            return (delta >= 0.025 && (competitors.isEmpty || (delta >= 0.15 && delta >= rival + 0.10)), delta, rival)
+        }
         for _ in 0...maxTabs {
-            let shot = try render(app)
-            if boxes(shot, label, zone: zone).count == 1,
-               let rect = boxes(shot, label, zone: zone).first,
-               abs(rect.midX - whereAt.midX) + abs(rect.midY - whereAt.midY) < 0.015 {
-                let candidate = try patch(shot, label: rect, zone: zone)
-                let delta = difference(baseline, candidate)
-                if delta >= 0.025 {
+            if let current = try patches(render(app)) {
+                let (focused, delta, rival) = decisive(current)
+                if focused {
                     // Require that the observed change has settled, not a
                     // transition animation. Exact expected destination is
                     // asserted by the caller after ordinary Return.
                     RunLoop.current.run(until: Date().addingTimeInterval(0.15))
-                    let proof = try render(app)
-                    if boxes(proof, label, zone: zone).count == 1,
-                       let proofRect = boxes(proof, label, zone: zone).first,
-                       abs(proofRect.midX - whereAt.midX) + abs(proofRect.midY - whereAt.midY) < 0.015,
-                       difference(candidate, try patch(proof, label: proofRect, zone: zone)) < 0.01 {
-                        print("OCF_MAC_KEYBOARD_FOCUS_PASS label=\(label) changed=\(delta)")
+                    if let proof = try patches(render(app)), decisive(proof).0,
+                       labels.allSatisfy({ difference(current[$0]!, proof[$0]!) < 0.01 }) {
+                        print("OCF_MAC_KEYBOARD_FOCUS_PASS label=\(label) changed=\(delta) rival=\(rival)")
                         app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
                         return
                     }
@@ -239,8 +262,22 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
             }
             tab(app)
         }
-        XCTFail("No visible keyboard focus witness for \(label)")
+        XCTFail("No decisive visible keyboard focus witness for \(label)")
         throw NSError(domain: "OCFRenderedControl", code: 2)
+    }
+
+    private func revealWithTabs(_ app: XCUIApplication, label: String, screen: String) throws {
+        // The stored source selector is below the initial compact-window
+        // fold. Traverse normal focus order without activating controls and
+        // require the actual selected source text to become visible.
+        for _ in 0...32 {
+            let shot = try render(app)
+            if hasRenderedWords(shot, screen) && hasRenderedWords(shot, label) { return }
+            tab(app)
+        }
+        reportRenderedState(try render(app))
+        XCTFail("Stored source could not be revealed by keyboard: \(label)")
+        throw NSError(domain: "OCFRenderedControl", code: 3)
     }
 
     private func library(_ app: XCUIApplication) throws {
@@ -252,8 +289,9 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
 
     private func openPicker(_ app: XCUIApplication) throws -> XCUIElement {
         try keyboardActivate(app, "Add WAV, FLAC, or MP3", zone: .content)
-        _ = try waitRendered(app, labels: ["What kind of audio is this?", "Signal bed"])
-        try keyboardActivate(app, "Signal bed", zone: .content)
+        let otherRoles = ["Ambience", "Narration", "Affirmation", "Complete recording"]
+        _ = try waitRendered(app, labels: ["What kind of audio is this?", "Signal bed"] + otherRoles)
+        try keyboardActivate(app, "Signal bed", zone: .content, competitors: otherRoles)
         // This is the ordinary operating system Open sheet, not an OCR
         // substitute for an absent native system accessibility control.
         let sheet = app.windows.firstMatch.sheets.firstMatch
@@ -265,7 +303,9 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
 
     private func playCold(_ app: XCUIApplication) throws {
         try keyboardActivate(app, title, zone: .content)
-        _ = try waitRendered(app, labels: ["Local playback", title])
+        _ = try waitRendered(app, labels: ["Local playback"])
+        try revealWithTabs(app, label: title, screen: "Local playback")
+        print("OCF_MAC_KEYBOARD_COLD_SOURCE_SELECTED_PASS")
         try keyboardActivate(app, "Play", zone: .content)
         _ = try waitRendered(app, labels: ["Now playing", "Playing", title])
         let deadline = Date().addingTimeInterval(14)
@@ -273,7 +313,7 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         var observed: [Int] = []
         while Date() < deadline {
             let shot = try render(app)
-            if !boxes(shot, "Playing", zone: .anywhere).isEmpty && !boxes(shot, title, zone: .anywhere).isEmpty {
+            if hasRenderedWords(shot, "Playing") && hasRenderedWords(shot, title) {
                 let times = shot.lines.flatMap { line -> [Int] in
                     let text = line.0 as NSString
                     return clock.matches(in: line.0, range: NSRange(location: 0, length: text.length)).compactMap {
@@ -317,7 +357,7 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         let open = selected.buttons["Open"]
         XCTAssertTrue(open.waitForExistence(timeout: 10) && open.isEnabled && open.isHittable)
         open.click()
-        _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3"])
+        _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3", "Signal bed"])
         XCTAssertEqual(try Data(contentsOf: source), original)
         print("OCF_MAC_KEYBOARD_IMPORT_PASS")
         // The runner shell owns the external synthetic file. Its normal
@@ -334,7 +374,7 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 25))
         try library(app)
-        _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3"])
+        _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3", "Signal bed"])
         print("OCF_MAC_KEYBOARD_COLD_RETENTION_PASS")
         try playCold(app)
     }

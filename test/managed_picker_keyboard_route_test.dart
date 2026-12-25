@@ -106,7 +106,11 @@ void main() {
         return changed / (a.length ~/ 3);
       }
 
-      Future<void> reach(String label, {bool rail = false}) async {
+      Future<void> reach(
+        String label, {
+        bool rail = false,
+        List<String> competitors = const [],
+      }) async {
         final target = find.text(label);
         expect(target, findsOneWidget);
         final rect = tester.getRect(target);
@@ -117,6 +121,21 @@ void main() {
           (rect.bottom + (rail ? 12 : 3)).clamp(0, 600),
         );
         final baseline = await pixels(region);
+        final otherRegions = <String, Rect>{};
+        final otherBaselines = <String, List<int>>{};
+        for (final rival in competitors) {
+          final rivalText = find.text(rival);
+          expect(rivalText, findsOneWidget);
+          final bounds = tester.getRect(rivalText);
+          final crop = Rect.fromLTRB(
+            (bounds.left - 18).clamp(0, 800),
+            (bounds.top - 3).clamp(0, 600),
+            (bounds.right + 18).clamp(0, 800),
+            (bounds.bottom + 3).clamp(0, 600),
+          );
+          otherRegions[rival] = crop;
+          otherBaselines[rival] = await pixels(crop);
+        }
         for (var i = 0; i < 30; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
@@ -133,6 +152,20 @@ void main() {
               greaterThanOrEqualTo(.025),
               reason: 'Visible focus witness for $label',
             );
+            if (competitors.isNotEmpty) {
+              expect(delta, greaterThanOrEqualTo(.15));
+              for (final rival in competitors) {
+                final otherDelta = difference(
+                  otherBaselines[rival]!,
+                  await pixels(otherRegions[rival]!),
+                );
+                expect(
+                  delta,
+                  greaterThanOrEqualTo(otherDelta + .10),
+                  reason: 'Intended role focus must dominate $rival',
+                );
+              }
+            }
             await tester.sendKeyEvent(LogicalKeyboardKey.enter);
             await tester.pumpAndSettle();
             return;
@@ -150,7 +183,15 @@ void main() {
       expect(find.text('Add WAV, FLAC, or MP3'), findsOneWidget);
       await reach('Add WAV, FLAC, or MP3');
       expect(find.text('What kind of audio is this?'), findsOneWidget);
-      await reach('Signal bed');
+      await reach(
+        'Signal bed',
+        competitors: [
+          'Ambience',
+          'Narration',
+          'Affirmation',
+          'Complete recording',
+        ],
+      );
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

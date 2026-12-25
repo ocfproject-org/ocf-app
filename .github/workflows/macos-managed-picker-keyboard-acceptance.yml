@@ -195,7 +195,11 @@ jobs:
           assert hashlib.sha256(managed.read_bytes()).hexdigest() == digest
           metadata = json.loads(sidecar.read_bytes())
           assert metadata["sha256"] == digest and metadata["format"] == "wav"
-          assert metadata["title"] == "ocf-native-picker-acceptance.wav" and metadata["role"] == "signalBed"
+          title_matches = metadata["title"] == "ocf-native-picker-acceptance.wav"
+          role = metadata["role"] if metadata["role"] in {"ambience", "narration", "affirmation", "signalBed", "completeRecording"} else "invalid"
+          print(f"OCF_MAC_MANAGED_META title_matches={title_matches} role={role}")
+          assert title_matches, "Synthetic source title did not match"
+          assert role == "signalBed", "Imported source role did not match the selected role"
           assert abs(metadata["seconds"] - 24) < .02
           print("OCF_MAC_MANAGED_HASH_ROLE_DURATION_PASS")
           PY
