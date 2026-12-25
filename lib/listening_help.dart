@@ -191,6 +191,12 @@ List<HelpArticle> _allAppGuides(
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
           ]),
+          _nativeSection('custom-function-templates', copy.cfShelf, [
+            copy.cfHelpTemplates,
+          ]),
+          _nativeSection('focus-journey-templates', copy.fjJourneysTitle, [
+            copy.fjHelpTemplates,
+          ]),
         ],
       )
     else

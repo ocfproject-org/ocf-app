@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,12 +9,19 @@ import 'custom_function_recipe.dart';
 import 'custom_function_starter.dart';
 import 'custom_function_store.dart';
 import 'engine.dart';
+import 'focus_journey_shared_preparation.dart';
 import 'media.dart';
 import 'personal_assembly.dart';
 import 'personal_takes.dart';
 import 'portable_store_access.dart';
 import 'recording.dart';
 import 'timeline.dart';
+import 'template_preparation.dart';
+
+// Top-level boundary captures only the path. A closure nested inside the
+// assembly callback can inadvertently capture Flutter's unsendable context.
+Future<double> _nativeDuration(String path) =>
+    Isolate.run(() => NativeEngine.fileDuration(path));
 
 enum CustomFunctionEnding {
   waking,
@@ -51,6 +59,8 @@ class CustomFunctionPractice {
     required this.library,
     required this.starter,
     required this.recipe,
+    this.preparation,
+    this.sharedPreparation,
   }) {
     starter.materialize(recipe);
   }
@@ -58,6 +68,50 @@ class CustomFunctionPractice {
   final ManagedLibrary library;
   final CustomFunctionStarter starter;
   final CustomFunctionRecipe recipe;
+  final PreparationPlan? preparation;
+  final FocusJourneySharedPreparation? sharedPreparation;
+
+  CustomFunctionPractice withPreparation(
+    PreparationPlan plan,
+    FocusJourneySharedPreparation? shared,
+  ) => CustomFunctionPractice(
+    library: library,
+    starter: starter,
+    recipe: recipe,
+    preparation: plan,
+    sharedPreparation: shared,
+  );
+
+  /// Exact local bytes, native decoded lengths and an independent locale
+  /// timing/accepted index must still match when assembling.
+  Future<({List<SessionSegment> blocks, Map<String, LocalAudio> media})?>
+  verifyPreparation({String Function(PreparationPart)? label}) async {
+    final selected = preparation;
+    if (selected == null) return null;
+    final media = <String, LocalAudio>{};
+    for (final step in selected.steps) {
+      for (final clip in step.clips) {
+        if (media.containsKey(clip.audioKey)) continue;
+        final record = await verifyTakeMedia(library.root, clip.audioKey);
+        final path = library.pathOf(record);
+        final measured = await _nativeDuration(path);
+        if (!measured.isFinite || (measured - record.seconds).abs() > .005) {
+          throw const FormatException('Custom preparation duration changed.');
+        }
+        media[record.key] = record.atPath(path);
+      }
+    }
+    final accepted = await _index.entries();
+    final shared = sharedPreparation?.bindings(accepted, media);
+    final blocks = selected.compile(
+      media,
+      shared: shared,
+      requiredGuided: const {PreparationPart.focusTen},
+      label: label,
+    );
+    return (blocks: blocks, media: Map<String, LocalAudio>.unmodifiable(media));
+  }
+
   CustomFunctionRecipeStore get _store =>
       CustomFunctionRecipeStore(library.root);
   PersonalTakeIndex get _index => PersonalTakeIndex(library.root);
@@ -84,6 +138,7 @@ class CustomFunctionPractice {
     recipe,
     playSleep: ending.playSleep,
     leaveAsleep: ending.leavesAsleep,
+    customPreparation: preparation != null,
   );
 
   /// Readiness is derived from the exact prompt identity and independently
@@ -248,6 +303,8 @@ class CustomFunctionPractice {
     required String focus11Key,
     required String Function(String sectionId) sectionTitle,
     bool confirmedSleepCloser = false,
+    String Function(PreparationPart)? preparationTitle,
+    bool verifyNativeDurations = false,
   }) => PortableStoreAccess.read(library.root, () async {
     await requireSaved();
     if (ending.leavesAsleep && !confirmedSleepCloser) {
@@ -274,6 +331,24 @@ class CustomFunctionPractice {
     final takes = {
       for (final entry in readiness.entries) entry.key: entry.value.audio!,
     };
+    final prepared = await verifyPreparation(label: preparationTitle);
+    final allMedia = <String, LocalAudio>{
+      ...?prepared?.media,
+      for (final take in takes.values) take.key: take,
+      focus10.key: focus10,
+      focus11.key: focus11,
+    };
+    if (verifyNativeDurations) {
+      for (final item in allMedia.values) {
+        final path = library.pathOf(item);
+        final measured = await _nativeDuration(path);
+        if (!measured.isFinite || (measured - item.seconds).abs() > .005) {
+          throw const FormatException(
+            'Custom function audio duration changed.',
+          );
+        }
+      }
+    }
     final timeline = assemblePersonalFunction(
       title: recipe.title,
       plan: starter.materialize(recipe),
@@ -284,15 +359,13 @@ class CustomFunctionPractice {
       playSleep: ending.playSleep,
       leaveAsleep: ending.leavesAsleep,
       includePersonalLearning: false,
+      replacementPreparation: prepared?.blocks,
+      replacementMedia: prepared?.media ?? const {},
     );
     return CustomFunctionAssembly._(
       recipe,
       timeline,
-      Map.unmodifiable({
-        for (final take in takes.values) take.key: take,
-        focus10.key: focus10,
-        focus11.key: focus11,
-      }),
+      Map.unmodifiable(allMedia),
     );
   });
 }

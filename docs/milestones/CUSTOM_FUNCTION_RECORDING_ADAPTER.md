@@ -2,9 +2,10 @@
 
 This source-only follow-up to the [recipe foundation](CUSTOM_FUNCTION_RECIPE_FOUNDATION.md)
 connects a complete saved custom function to the existing guided recorder and
-native timeline assembly. It does not change Create navigation or expose a
-new released feature. It does not include the separate adjustable preparation
-model, native device playback verification, or an installed release.
+native timeline assembly. The standalone adapter is now integrated in the separate
+[custom function app integration](CUSTOM_FUNCTION_APP_INTEGRATION.md) draft;
+that draft adds Create navigation and an explicit adjustable preparation.
+Physical native device acceptance and release remain separate.
 
 ## Exact recording, saving and assembly
 

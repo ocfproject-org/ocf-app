@@ -329,6 +329,12 @@ void main() {
         expect((await store.reopen(b.id, b.revision)).title, 'Second');
         // Same exact revision can be imported twice without a second file.
         await store.save(b);
+        final listed = await store.list();
+        expect(listed.map((recipe) => recipe.revision).toSet(), {
+          a.revision,
+          b.revision,
+        });
+        expect((await imported.list()).single.encode(), a.encode());
         expect(
           await Directory('${root.path}/custom-functions/${a.id}')
               .list()
@@ -353,6 +359,7 @@ void main() {
           throwsFormatException,
         );
         await expectLater(store.save(a), throwsFormatException);
+        await expectLater(store.list(), throwsFormatException);
         await expectLater(
           store.reopen('../escape', a.revision),
           throwsFormatException,

@@ -152,6 +152,51 @@ class CustomFunctionRecipeStore {
         return _readFile(file, id, revision);
       });
 
+  /// List every immutable saved revision instead of silently selecting one.
+  /// Incomplete staging folders from an interrupted save are not recipes.
+  Future<List<CustomFunctionRecipe>> list() =>
+      PortableStoreAccess.read(root, () async {
+        if (!await _directory(root, create: false) ||
+            !await _directory(_library, create: false)) {
+          return const [];
+        }
+        final result = <CustomFunctionRecipe>[];
+        var identities = 0;
+        await for (final entry in _library.list(followLinks: false)) {
+          final name = entry.uri.pathSegments.lastWhere(
+            (part) => part.isNotEmpty,
+          );
+          if (name.startsWith('.recipe-stage-') && entry is Directory) continue;
+          if (!isCustomFunctionIdentity(name) ||
+              entry is! Directory ||
+              ++identities > 256) {
+            _invalid();
+          }
+          var count = 0;
+          await for (final file in entry.list(followLinks: false)) {
+            final filename = file.uri.pathSegments.lastWhere(
+              (part) => part.isNotEmpty,
+            );
+            if (file is! File ||
+                !filename.endsWith('.json') ||
+                ++count > _revisionLimit ||
+                result.length >= 4096) {
+              _invalid();
+            }
+            final revision = filename.substring(0, filename.length - 5);
+            if (!isCustomFunctionRevision(revision)) _invalid();
+            result.add(await _readFile(file, name, revision));
+          }
+        }
+        result.sort((a, b) {
+          final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (title != 0) return title;
+          final id = a.id.compareTo(b.id);
+          return id != 0 ? id : a.revision.compareTo(b.revision);
+        });
+        return List.unmodifiable(result);
+      });
+
   /// Saving another revision requires explicit permission after review.
   /// Identical import is a no-op and cannot erase existing revisions.
   Future<void> save(
@@ -170,6 +215,13 @@ class CustomFunctionRecipeStore {
             throw const FormatException(
               'Review the other revision before saving.',
             );
+          }
+          final inventory = await list();
+          if (inventory.length >= 4096 ||
+              (status == CustomFunctionImportStatus.newIdentity &&
+                  inventory.map((r) => r.id).toSet().length >= 256 &&
+                  !inventory.any((r) => r.id == recipe.id))) {
+            _invalid();
           }
           await _directory(_library, create: true);
           final function = _function(recipe.id);

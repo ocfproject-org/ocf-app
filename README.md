@@ -42,6 +42,15 @@ you installed outside this channel.
 
 For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). The [ordinary release capability plan](docs/ORDINARY_RELEASE_CAPABILITIES.md) describes package admission for Android Preview, Play signing inputs and pinned-renderer Linux. Older builds do not gain these options automatically; physical-device and Store rollout validation remain separate.
 
+## Development candidates
+
+The [editable Focus journey](docs/milestones/FOCUS_JOURNEY_FOUNDATION.md) and
+[custom OCF function](docs/milestones/CUSTOM_FUNCTION_APP_INTEGRATION.md)
+draft integrations add reusable preparation and user-authored text recipes.
+They are source-level candidates, not features claimed in the current
+installed screenshots or public release. Device and packaging verification
+must complete before release.
+
 ## Screenshots
 
 The Linux Browse, function detail, Create and language examples below are from the installed Alpha.277 Debian package on Pop!_OS 24.04, in an isolated 1280×720 session. Updated Android screenshots use verified signed Preview builds on a clean API 36 x86-64 emulator. Older captures and development tests are labeled separately.

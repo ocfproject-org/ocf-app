@@ -37,6 +37,10 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.supportsShared,
     this.onResolveShared,
     this.onRecordLocal,
+    this.preparationOnly = false,
+    this.requiredGuided = const {},
+    this.verifyPreparation,
+    this.onContinuePreparation,
   });
 
   final FocusJourneyDraft initial;
@@ -51,6 +55,13 @@ class FocusJourneySetupPage extends StatefulWidget {
   final ResolveJourneyPreparation? onResolveShared;
   final ResolveJourneyPreparation? onRecordLocal;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
+  // The same editor can review only preparation for an independent custom
+  // function. Its dummy journey seed is never used to compile any hold.
+  final bool preparationOnly;
+  final Set<PreparationPart> requiredGuided;
+  final Future<List<SessionSegment>> Function(PreparationPlan)?
+  verifyPreparation;
+  final ValueChanged<PreparationPlan>? onContinuePreparation;
 
   @override
   State<FocusJourneySetupPage> createState() => _FocusJourneySetupPageState();
@@ -75,6 +86,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   TimelineBackground? _background;
   TimelineTransitionCue? _cue;
   FocusJourneyCompilation? _review;
+  List<SessionSegment>? _prepReview;
   String? _error;
   late Map<String, LocalAudio> _library;
   SharedPreparationBindings? _shared;
@@ -108,6 +120,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     change();
     _generation++;
     _review = null;
+    _prepReview = null;
     _error = null;
   });
 
@@ -128,6 +141,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     if (!_form.currentState!.validate()) {
       setState(() {
         _review = null;
+        _prepReview = null;
         _error = _s('invalidFields', 'Correct the highlighted fields first.');
       });
       return;
@@ -137,8 +151,19 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       _busy = true;
       _error = null;
       _review = null;
+      _prepReview = null;
     });
     try {
+      if (widget.preparationOnly) {
+        final verified = widget.verifyPreparation;
+        if (verified == null)
+          throw const FormatException('Missing preparation verifier.');
+        final result = await verified(_prep);
+        if (mounted && generation == _generation) {
+          setState(() => _prepReview = result);
+        }
+        return;
+      }
       final draft = _draft();
       if (!review) {
         await widget.onSaveDraft?.call(draft);
@@ -319,7 +344,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               id: 'prep-option-$id',
               label: _s('preparationChoice', 'Preparation choice'),
               choices: {
-                for (final option in step.part.options) option: _option(option),
+                for (final option in step.part.options)
+                  if (!widget.requiredGuided.contains(step.part) ||
+                      option != PreparationOption.off)
+                    option: _option(option),
               },
               value: step.option,
               selected: (option) {
@@ -341,7 +369,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 label: _s('preparationMode', 'Preparation mode'),
                 choices: {
                   PreparationMode.guided: _s('guided', 'Guided narration'),
-                  PreparationMode.silent: _s('silent', 'Silent interval'),
+                  if (!widget.requiredGuided.contains(step.part))
+                    PreparationMode.silent: _s('silent', 'Silent interval'),
                 },
                 value: step.mode,
                 selected: (mode) {
@@ -767,18 +796,19 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  key: const ValueKey('journey-title'),
-                  initialValue: _title,
-                  decoration: InputDecoration(
-                    labelText: _s('name', 'Journey name'),
+                if (!widget.preparationOnly)
+                  TextFormField(
+                    key: const ValueKey('journey-title'),
+                    initialValue: _title,
+                    decoration: InputDecoration(
+                      labelText: _s('name', 'Journey name'),
+                    ),
+                    maxLength: 120,
+                    validator: (raw) => raw == null || raw.trim().isEmpty
+                        ? _s('nameRequired', 'Enter a journey name.')
+                        : null,
+                    onChanged: (value) => _change(() => _title = value),
                   ),
-                  maxLength: 120,
-                  validator: (raw) => raw == null || raw.trim().isEmpty
-                      ? _s('nameRequired', 'Enter a journey name.')
-                      : null,
-                  onChanged: (value) => _change(() => _title = value),
-                ),
                 Text(
                   _s('preparation', 'Preparation'),
                   style: Theme.of(context).textTheme.titleLarge,
@@ -790,98 +820,100 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   ),
                 ),
                 for (final step in _prep.steps) _preparation(step),
-                Text(
-                  _s('progression', 'Unguided Focus progression'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                _select(
-                  id: 'journey-target',
-                  label: _s('target', 'Target Focus level'),
-                  choices: {
-                    for (final level in targetLevels) level: _focus(level),
-                  },
-                  value: _target,
-                  selected: (value) {
-                    if (value != null) _change(() => _target = value);
-                  },
-                ),
-                OutlinedButton(
-                  onPressed: () => _change(() {
-                    final starter = FocusJourneyDraft.starter(
-                      title: 'Starter',
-                      target: _target,
-                      catalog: widget.catalog,
-                    );
-                    _holds = [
-                      for (final hold in starter.holds)
-                        _HoldRow(_nextId++, hold),
-                    ];
-                    if (_target == 20) {
-                      _ending = TimelineEnding.leaveAsleep;
-                      _waking = null;
-                    }
-                  }),
-                  child: Text(
-                    _s('useProgression', 'Use suggested progression'),
+                if (!widget.preparationOnly) ...[
+                  Text(
+                    _s('progression', 'Unguided Focus progression'),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                ),
-                for (final (i, row) in _holds.indexed) _holdCard(i, row),
-                OutlinedButton(
-                  onPressed:
-                      _holds.length >= timelineMaxBlocks - _prep.steps.length
-                      ? null
-                      : () => _change(
-                          () => _holds.add(
-                            _HoldRow(
-                              _nextId++,
-                              FocusJourneyHold(
-                                level: _target,
-                                durationFrames: 5 * 60 * timelineRate,
-                                bed: widget.catalog.preferred(_target),
-                              ),
-                            ),
-                          ),
-                        ),
-                  child: Text(_s('addHold', 'Add hold')),
-                ),
-                TextField(
-                  key: const ValueKey('custom-hold-level'),
-                  decoration: InputDecoration(
-                    labelText: _s(
-                      'customLevel',
-                      'User-defined hold level (1–99)',
+                  _select(
+                    id: 'journey-target',
+                    label: _s('target', 'Target Focus level'),
+                    choices: {
+                      for (final level in targetLevels) level: _focus(level),
+                    },
+                    value: _target,
+                    selected: (value) {
+                      if (value != null) _change(() => _target = value);
+                    },
+                  ),
+                  OutlinedButton(
+                    onPressed: () => _change(() {
+                      final starter = FocusJourneyDraft.starter(
+                        title: 'Starter',
+                        target: _target,
+                        catalog: widget.catalog,
+                      );
+                      _holds = [
+                        for (final hold in starter.holds)
+                          _HoldRow(_nextId++, hold),
+                      ];
+                      if (_target == 20) {
+                        _ending = TimelineEnding.leaveAsleep;
+                        _waking = null;
+                      }
+                    }),
+                    child: Text(
+                      _s('useProgression', 'Use suggested progression'),
                     ),
                   ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (value) => _change(() {
-                    final level = int.tryParse(value.trim());
-                    _customLevel = level != null && level >= 1 && level <= 99
-                        ? level
-                        : null;
-                  }),
-                ),
-                OutlinedButton(
-                  onPressed:
-                      _customLevel == null ||
-                          _holds.length >=
-                              timelineMaxBlocks - _prep.steps.length
-                      ? null
-                      : () => _change(
-                          () => _holds.add(
-                            _HoldRow(
-                              _nextId++,
-                              FocusJourneyHold(
-                                level: _customLevel!,
-                                durationFrames: 5 * 60 * timelineRate,
-                                bed: widget.catalog.preferred(_customLevel!),
+                  for (final (i, row) in _holds.indexed) _holdCard(i, row),
+                  OutlinedButton(
+                    onPressed:
+                        _holds.length >= timelineMaxBlocks - _prep.steps.length
+                        ? null
+                        : () => _change(
+                            () => _holds.add(
+                              _HoldRow(
+                                _nextId++,
+                                FocusJourneyHold(
+                                  level: _target,
+                                  durationFrames: 5 * 60 * timelineRate,
+                                  bed: widget.catalog.preferred(_target),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                  child: Text(_s('addCustomHold', 'Add user-defined hold')),
-                ),
-                _settings(),
-                if (widget.onSaveDraft != null)
+                    child: Text(_s('addHold', 'Add hold')),
+                  ),
+                  TextField(
+                    key: const ValueKey('custom-hold-level'),
+                    decoration: InputDecoration(
+                      labelText: _s(
+                        'customLevel',
+                        'User-defined hold level (1–99)',
+                      ),
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (value) => _change(() {
+                      final level = int.tryParse(value.trim());
+                      _customLevel = level != null && level >= 1 && level <= 99
+                          ? level
+                          : null;
+                    }),
+                  ),
+                  OutlinedButton(
+                    onPressed:
+                        _customLevel == null ||
+                            _holds.length >=
+                                timelineMaxBlocks - _prep.steps.length
+                        ? null
+                        : () => _change(
+                            () => _holds.add(
+                              _HoldRow(
+                                _nextId++,
+                                FocusJourneyHold(
+                                  level: _customLevel!,
+                                  durationFrames: 5 * 60 * timelineRate,
+                                  bed: widget.catalog.preferred(_customLevel!),
+                                ),
+                              ),
+                            ),
+                          ),
+                    child: Text(_s('addCustomHold', 'Add user-defined hold')),
+                  ),
+                  _settings(),
+                ],
+                if (!widget.preparationOnly && widget.onSaveDraft != null)
                   OutlinedButton(
                     onPressed: _busy ? null : () => _submit(review: false),
                     child: Text(_s('saveDraft', 'Save editable draft')),
@@ -893,6 +925,20 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 if (_busy) const LinearProgressIndicator(),
                 if (_error case final error?)
                   Semantics(liveRegion: true, child: Text(error)),
+                if (_prepReview case final ready?) ...[
+                  Text(_s('reviewReady', 'Reviewed preparation is ready.')),
+                  for (final block in ready)
+                    Text(
+                      '${block.title}: ${_seconds(block.fixedFrames)} ${_s('secondsUnit', 's')}',
+                    ),
+                  if (widget.onContinuePreparation != null)
+                    FilledButton(
+                      onPressed: _busy
+                          ? null
+                          : () => widget.onContinuePreparation!(_prep),
+                      child: Text(_s('continue', 'Use reviewed preparation')),
+                    ),
+                ],
                 if (_review case final review?) ...[
                   Semantics(
                     liveRegion: true,

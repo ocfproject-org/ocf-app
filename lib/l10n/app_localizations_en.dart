@@ -6893,4 +6893,160 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fjCueAllJoins =>
       'The selected cue sounds at timeline block joins, including preparation.';
+
+  @override
+  String get cfTitle => 'Create a custom OCF function';
+
+  @override
+  String get cfShelf => 'Custom OCF functions';
+
+  @override
+  String get cfNew => 'New custom function';
+
+  @override
+  String get cfImport => 'Import function recipe';
+
+  @override
+  String get cfExport => 'Export function recipe';
+
+  @override
+  String get cfEmpty => 'No saved custom functions yet.';
+
+  @override
+  String get cfCommunity => 'Custom/community function, not official OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'A recipe contains your exact wording and cues, not recordings, local paths, or official learning status. Review before sharing.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'The exact starter for this script language or revision is not available. You can review or export the text recipe; recording remains unavailable.';
+
+  @override
+  String get cfSaveRevision => 'Save this new revision separately';
+
+  @override
+  String get cfAlreadySaved => 'This exact revision is already saved.';
+
+  @override
+  String get cfRevisionNotice =>
+      'This function has another saved revision. Saving this one keeps the existing revisions.';
+
+  @override
+  String get cfRecipeSaved => 'Function recipe saved.';
+
+  @override
+  String get cfRecipeExported => 'Function recipe exported.';
+
+  @override
+  String get cfFileType => 'OCF custom function JSON recipe';
+
+  @override
+  String get cfEdit => 'Edit function wording';
+
+  @override
+  String get cfPrepare => 'Prepare custom function recordings';
+
+  @override
+  String get cfReview => 'Review function';
+
+  @override
+  String get cfName => 'Function name';
+
+  @override
+  String get cfDescription => 'Description (optional)';
+
+  @override
+  String get cfCues => 'Function cues';
+
+  @override
+  String get cfAddCue => 'Add cue';
+
+  @override
+  String get cfRemoveCue => 'Remove cue';
+
+  @override
+  String get cfCueRole => 'Cue purpose or role';
+
+  @override
+  String get cfDisplayCue => 'Displayed cue';
+
+  @override
+  String get cfSpokenCue => 'Spoken cue';
+
+  @override
+  String get cfPronunciation => 'Pronunciation (optional)';
+
+  @override
+  String get cfUsedIn => 'Used in these sections';
+
+  @override
+  String get cfOrderedSections => 'Default ordered session blocks';
+
+  @override
+  String get cfSave => 'Save function recipe';
+
+  @override
+  String get cfInvalidDraft =>
+      'Check the name, all three scripts and the cue fields and references.';
+
+  @override
+  String get cfFileFailed =>
+      'Could not open, verify or export this function recipe. Saved recipes were not changed.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Save the reviewed function recipe before recording any parts.';
+
+  @override
+  String get cfInvalidTake => 'Recording missing or could not be verified';
+
+  @override
+  String get cfRefresh => 'Refresh recordings';
+
+  @override
+  String get cfSaveFailed => 'Could not save the function revision.';
+
+  @override
+  String get cfReadOnly => 'Review recipe text';
+
+  @override
+  String get cfScriptLanguage => 'Script language';
+
+  @override
+  String get cfImportReview =>
+      'Review the exact script, source revision and cues before saving. Import never starts playback.';
+
+  @override
+  String get cfPreparationDefault => 'Use the standard guided preparation';
+
+  @override
+  String get cfPreparationCustom =>
+      'Customize preparation for this assembled session';
+
+  @override
+  String get cfPreparationHelp =>
+      'Changes replace, rather than repeat, the default preparation. The opener, body and closer remain unchanged.';
+
+  @override
+  String get cfPrepReview => 'Review preparation';
+
+  @override
+  String get cfPrepReady => 'Verified preparation is ready.';
+
+  @override
+  String get cfPrepUse => 'Use reviewed preparation';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.';
+
+  @override
+  String get cfHelpTemplates =>
+      'In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.';
+
+  @override
+  String get fjHelpTemplates =>
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
 }

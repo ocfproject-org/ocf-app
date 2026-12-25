@@ -11567,6 +11567,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The selected cue sounds at timeline block joins, including preparation.'**
   String get fjCueAllJoins;
+
+  /// No description provided for @cfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a custom OCF function'**
+  String get cfTitle;
+
+  /// No description provided for @cfShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom OCF functions'**
+  String get cfShelf;
+
+  /// No description provided for @cfNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New custom function'**
+  String get cfNew;
+
+  /// No description provided for @cfImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import function recipe'**
+  String get cfImport;
+
+  /// No description provided for @cfExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export function recipe'**
+  String get cfExport;
+
+  /// No description provided for @cfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved custom functions yet.'**
+  String get cfEmpty;
+
+  /// No description provided for @cfCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom/community function, not official OCF.'**
+  String get cfCommunity;
+
+  /// No description provided for @cfTextOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe contains your exact wording and cues, not recordings, local paths, or official learning status. Review before sharing.'**
+  String get cfTextOnly;
+
+  /// No description provided for @cfSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact starter for this script language or revision is not available. You can review or export the text recipe; recording remains unavailable.'**
+  String get cfSourceUnavailable;
+
+  /// No description provided for @cfSaveRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this new revision separately'**
+  String get cfSaveRevision;
+
+  /// No description provided for @cfAlreadySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This exact revision is already saved.'**
+  String get cfAlreadySaved;
+
+  /// No description provided for @cfRevisionNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This function has another saved revision. Saving this one keeps the existing revisions.'**
+  String get cfRevisionNotice;
+
+  /// No description provided for @cfRecipeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Function recipe saved.'**
+  String get cfRecipeSaved;
+
+  /// No description provided for @cfRecipeExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Function recipe exported.'**
+  String get cfRecipeExported;
+
+  /// No description provided for @cfFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF custom function JSON recipe'**
+  String get cfFileType;
+
+  /// No description provided for @cfEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit function wording'**
+  String get cfEdit;
+
+  /// No description provided for @cfPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare custom function recordings'**
+  String get cfPrepare;
+
+  /// No description provided for @cfReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review function'**
+  String get cfReview;
+
+  /// No description provided for @cfName.
+  ///
+  /// In en, this message translates to:
+  /// **'Function name'**
+  String get cfName;
+
+  /// No description provided for @cfDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get cfDescription;
+
+  /// No description provided for @cfCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Function cues'**
+  String get cfCues;
+
+  /// No description provided for @cfAddCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cue'**
+  String get cfAddCue;
+
+  /// No description provided for @cfRemoveCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cue'**
+  String get cfRemoveCue;
+
+  /// No description provided for @cfCueRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue purpose or role'**
+  String get cfCueRole;
+
+  /// No description provided for @cfDisplayCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Displayed cue'**
+  String get cfDisplayCue;
+
+  /// No description provided for @cfSpokenCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken cue'**
+  String get cfSpokenCue;
+
+  /// No description provided for @cfPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation (optional)'**
+  String get cfPronunciation;
+
+  /// No description provided for @cfUsedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in these sections'**
+  String get cfUsedIn;
+
+  /// No description provided for @cfOrderedSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Default ordered session blocks'**
+  String get cfOrderedSections;
+
+  /// No description provided for @cfSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save function recipe'**
+  String get cfSave;
+
+  /// No description provided for @cfInvalidDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name, all three scripts and the cue fields and references.'**
+  String get cfInvalidDraft;
+
+  /// No description provided for @cfFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open, verify or export this function recipe. Saved recipes were not changed.'**
+  String get cfFileFailed;
+
+  /// No description provided for @cfSaveBeforeRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the reviewed function recipe before recording any parts.'**
+  String get cfSaveBeforeRecording;
+
+  /// No description provided for @cfInvalidTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording missing or could not be verified'**
+  String get cfInvalidTake;
+
+  /// No description provided for @cfRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh recordings'**
+  String get cfRefresh;
+
+  /// No description provided for @cfSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the function revision.'**
+  String get cfSaveFailed;
+
+  /// No description provided for @cfReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recipe text'**
+  String get cfReadOnly;
+
+  /// No description provided for @cfScriptLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Script language'**
+  String get cfScriptLanguage;
+
+  /// No description provided for @cfImportReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the exact script, source revision and cues before saving. Import never starts playback.'**
+  String get cfImportReview;
+
+  /// No description provided for @cfPreparationDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the standard guided preparation'**
+  String get cfPreparationDefault;
+
+  /// No description provided for @cfPreparationCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize preparation for this assembled session'**
+  String get cfPreparationCustom;
+
+  /// No description provided for @cfPreparationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes replace, rather than repeat, the default preparation. The opener, body and closer remain unchanged.'**
+  String get cfPreparationHelp;
+
+  /// No description provided for @cfPrepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review preparation'**
+  String get cfPrepReview;
+
+  /// No description provided for @cfPrepReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified preparation is ready.'**
+  String get cfPrepReady;
+
+  /// No description provided for @cfPrepUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use reviewed preparation'**
+  String get cfPrepUse;
+
+  /// No description provided for @cfPrepSessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.'**
+  String get cfPrepSessionOnly;
+
+  /// No description provided for @cfHelpTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.'**
+  String get cfHelpTemplates;
+
+  /// No description provided for @fjHelpTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
+  String get fjHelpTemplates;
 }
 
 class _AppLocalizationsDelegate

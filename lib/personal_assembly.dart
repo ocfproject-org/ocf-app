@@ -23,7 +23,26 @@ SessionTimeline assemblePersonalFunction({
   // Only explicitly independent custom plans may opt out of official learning
   // metadata. The default and official TemplateOrigin behavior are unchanged.
   bool includePersonalLearning = true,
+  // Explicit independent dry guided preparation replacing the standard
+  // sections after the opener, never prepended to the entire function.
+  List<SessionSegment>? replacementPreparation,
+  Map<String, LocalAudio> replacementMedia = const {},
 }) {
+  if (replacementPreparation != null &&
+      (includePersonalLearning ||
+          templateOrigin != null ||
+          premixedPreparation != null ||
+          replacementPreparation.isEmpty ||
+          replacementPreparation.any(
+            (block) =>
+                block.bedKey != null ||
+                block.focusLevel != null ||
+                block.exitSignalFrames != null,
+          ))) {
+    throw const FormatException(
+      'Choose a verified independent preparation for a custom function.',
+    );
+  }
   if (!includePersonalLearning &&
       (templateOrigin != null ||
           RegExp(
@@ -54,6 +73,7 @@ SessionTimeline assemblePersonalFunction({
     },
     playSleep: playSleep,
     leaveAsleep: leaveAsleep,
+    customPreparation: replacementPreparation != null,
     premixed: premixedPreparation == null
         ? null
         : (
@@ -85,9 +105,20 @@ SessionTimeline assemblePersonalFunction({
   String? lastBed;
   var lastOffset = 0;
   var cursor = 0;
+  var insertedPreparation = false;
   for (var i = 0; i < placements.length;) {
     final first = placements[i];
     final section = first.section;
+    if (section == 'open' &&
+        replacementPreparation != null &&
+        !insertedPreparation) {
+      blocks.addAll(replacementPreparation);
+      insertedPreparation = true;
+      // These authored narration/silence blocks deliberately contain no
+      // Focus bed. Restart that bed at the next canonical block.
+      lastBed = null;
+      lastOffset = 0;
+    }
     final isPremixed = section == 'app.premixed-preparation';
     final sleep = PersonalFunctionPlan.sleep.contains(section);
     final eleven = const {'focus11-body', 'close'}.contains(section);
@@ -152,6 +183,9 @@ SessionTimeline assemblePersonalFunction({
     lastOffset = (offset + length) % frames;
     cursor = end;
   }
+  if (replacementPreparation != null && !insertedPreparation) {
+    throw const FormatException('Missing custom preparation placement.');
+  }
   final timeline = SessionTimeline(
     templateOrigin: templateOrigin,
     personalFunctionId: includePersonalLearning && templateOrigin == null
@@ -162,6 +196,7 @@ SessionTimeline assemblePersonalFunction({
     ending: leaveAsleep ? TimelineEnding.leaveAsleep : TimelineEnding.unchanged,
   );
   timeline.resolveDurations({
+    ...replacementMedia,
     for (final take in takes.values) take.key: take,
     focus10.key: focus10,
     focus11.key: focus11,

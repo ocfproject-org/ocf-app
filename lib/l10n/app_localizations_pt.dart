@@ -7010,6 +7010,163 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjCueAllJoins =>
       'O sinal escolhido toca nas junções da linha do tempo, incluindo a preparação.';
+
+  @override
+  String get cfTitle => 'Criar uma função OCF personalizada';
+
+  @override
+  String get cfShelf => 'Funções OCF personalizadas';
+
+  @override
+  String get cfNew => 'Nova função personalizada';
+
+  @override
+  String get cfImport => 'Importar receita de função';
+
+  @override
+  String get cfExport => 'Exportar receita de função';
+
+  @override
+  String get cfEmpty => 'Ainda não há funções personalizadas salvas.';
+
+  @override
+  String get cfCommunity =>
+      'Função personalizada ou comunitária, não oficial do OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'A receita contém suas palavras e comandos exatos, não gravações, caminhos locais nem o estado de aprendizado oficial. Revise antes de compartilhar.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'O modelo inicial exato para o idioma ou a revisão deste roteiro não está disponível. Você pode revisar ou exportar a receita de texto; a gravação permanece indisponível.';
+
+  @override
+  String get cfSaveRevision => 'Salvar esta nova revisão separadamente';
+
+  @override
+  String get cfAlreadySaved => 'Esta revisão exata já está salva.';
+
+  @override
+  String get cfRevisionNotice =>
+      'Esta função tem outra revisão salva. Salvar esta mantém as revisões existentes.';
+
+  @override
+  String get cfRecipeSaved => 'Receita de função salva.';
+
+  @override
+  String get cfRecipeExported => 'Receita de função exportada.';
+
+  @override
+  String get cfFileType => 'Receita JSON de função OCF personalizada';
+
+  @override
+  String get cfEdit => 'Editar o texto da função';
+
+  @override
+  String get cfPrepare => 'Preparar gravações da função personalizada';
+
+  @override
+  String get cfReview => 'Revisar função';
+
+  @override
+  String get cfName => 'Nome da função';
+
+  @override
+  String get cfDescription => 'Descrição (opcional)';
+
+  @override
+  String get cfCues => 'Comandos da função';
+
+  @override
+  String get cfAddCue => 'Adicionar comando';
+
+  @override
+  String get cfRemoveCue => 'Remover comando';
+
+  @override
+  String get cfCueRole => 'Finalidade ou papel do comando';
+
+  @override
+  String get cfDisplayCue => 'Comando exibido';
+
+  @override
+  String get cfSpokenCue => 'Comando falado';
+
+  @override
+  String get cfPronunciation => 'Pronúncia (opcional)';
+
+  @override
+  String get cfUsedIn => 'Usado nestas seções';
+
+  @override
+  String get cfOrderedSections => 'Blocos padrão da sessão em ordem';
+
+  @override
+  String get cfSave => 'Salvar receita de função';
+
+  @override
+  String get cfInvalidDraft =>
+      'Verifique o nome, os três roteiros e os campos e referências dos comandos.';
+
+  @override
+  String get cfFileFailed =>
+      'Não foi possível abrir, verificar ou exportar esta receita de função. As receitas salvas não foram alteradas.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Salve a receita de função revisada antes de gravar qualquer parte.';
+
+  @override
+  String get cfInvalidTake =>
+      'A gravação está faltando ou não pôde ser verificada';
+
+  @override
+  String get cfRefresh => 'Atualizar gravações';
+
+  @override
+  String get cfSaveFailed => 'Não foi possível salvar a revisão da função.';
+
+  @override
+  String get cfReadOnly => 'Revisar o texto da receita';
+
+  @override
+  String get cfScriptLanguage => 'Idioma do roteiro';
+
+  @override
+  String get cfImportReview =>
+      'Revise o roteiro exato, a revisão de origem e os comandos antes de salvar. A importação nunca inicia a reprodução.';
+
+  @override
+  String get cfPreparationDefault => 'Usar a preparação guiada padrão';
+
+  @override
+  String get cfPreparationCustom => 'Personalizar a preparação desta sessão';
+
+  @override
+  String get cfPreparationHelp =>
+      'As alterações substituem, em vez de repetir, a preparação padrão. A abertura, o corpo e o encerramento permanecem inalterados.';
+
+  @override
+  String get cfPrepReview => 'Revisar preparação';
+
+  @override
+  String get cfPrepReady => 'A preparação verificada está pronta.';
+
+  @override
+  String get cfPrepUse => 'Usar a preparação revisada';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'Esta escolha afeta apenas a sessão montada; a receita de texto compartilhada mantém o modelo padrão. Mantenha guiada a entrada em Focus 10.';
+
+  @override
+  String get cfHelpTemplates =>
+      'Em Criar, escolha Criar uma função OCF personalizada para fornecer nome, abertura, corpo, encerramento e comandos. Revise os blocos padrão, salve a receita de texto e grave as palavras necessárias. Os textos compartilhados podem reutilizar gravações exatas aceitas. Prepare a orientação padrão ou personalize-a explicitamente para a sessão montada, escolha sons locais de Focus 10 e 11 e um encerramento, depois revise na linha do tempo. As funções personalizadas são independentes do aprendizado oficial. Exporte ou importe a receita de texto revisada da coleção de funções personalizadas; o áudio e a sessão montada usam opções de exportação separadas.';
+
+  @override
+  String get fjHelpTemplates =>
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -7676,4 +7833,161 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get fjCueAllJoins =>
       'O sinal escolhido toca nas junções da linha do tempo, incluindo a preparação.';
+
+  @override
+  String get cfTitle => 'Criar uma função OCF personalizada';
+
+  @override
+  String get cfShelf => 'Funções OCF personalizadas';
+
+  @override
+  String get cfNew => 'Nova função personalizada';
+
+  @override
+  String get cfImport => 'Importar receita de função';
+
+  @override
+  String get cfExport => 'Exportar receita de função';
+
+  @override
+  String get cfEmpty => 'Ainda não há funções personalizadas salvas.';
+
+  @override
+  String get cfCommunity =>
+      'Função personalizada ou comunitária, não oficial do OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'A receita contém suas palavras e comandos exatos, não gravações, caminhos locais nem o estado de aprendizado oficial. Revise antes de compartilhar.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'O modelo inicial exato para o idioma ou a revisão deste roteiro não está disponível. Você pode revisar ou exportar a receita de texto; a gravação permanece indisponível.';
+
+  @override
+  String get cfSaveRevision => 'Salvar esta nova revisão separadamente';
+
+  @override
+  String get cfAlreadySaved => 'Esta revisão exata já está salva.';
+
+  @override
+  String get cfRevisionNotice =>
+      'Esta função tem outra revisão salva. Salvar esta mantém as revisões existentes.';
+
+  @override
+  String get cfRecipeSaved => 'Receita de função salva.';
+
+  @override
+  String get cfRecipeExported => 'Receita de função exportada.';
+
+  @override
+  String get cfFileType => 'Receita JSON de função OCF personalizada';
+
+  @override
+  String get cfEdit => 'Editar o texto da função';
+
+  @override
+  String get cfPrepare => 'Preparar gravações da função personalizada';
+
+  @override
+  String get cfReview => 'Revisar função';
+
+  @override
+  String get cfName => 'Nome da função';
+
+  @override
+  String get cfDescription => 'Descrição (opcional)';
+
+  @override
+  String get cfCues => 'Comandos da função';
+
+  @override
+  String get cfAddCue => 'Adicionar comando';
+
+  @override
+  String get cfRemoveCue => 'Remover comando';
+
+  @override
+  String get cfCueRole => 'Finalidade ou papel do comando';
+
+  @override
+  String get cfDisplayCue => 'Comando exibido';
+
+  @override
+  String get cfSpokenCue => 'Comando falado';
+
+  @override
+  String get cfPronunciation => 'Pronúncia (opcional)';
+
+  @override
+  String get cfUsedIn => 'Usado nestas seções';
+
+  @override
+  String get cfOrderedSections => 'Blocos padrão da sessão em ordem';
+
+  @override
+  String get cfSave => 'Salvar receita de função';
+
+  @override
+  String get cfInvalidDraft =>
+      'Verifique o nome, os três roteiros e os campos e referências dos comandos.';
+
+  @override
+  String get cfFileFailed =>
+      'Não foi possível abrir, verificar ou exportar esta receita de função. As receitas salvas não foram alteradas.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Salve a receita de função revisada antes de gravar qualquer parte.';
+
+  @override
+  String get cfInvalidTake =>
+      'A gravação está faltando ou não pôde ser verificada';
+
+  @override
+  String get cfRefresh => 'Atualizar gravações';
+
+  @override
+  String get cfSaveFailed => 'Não foi possível salvar a revisão da função.';
+
+  @override
+  String get cfReadOnly => 'Revisar o texto da receita';
+
+  @override
+  String get cfScriptLanguage => 'Idioma do roteiro';
+
+  @override
+  String get cfImportReview =>
+      'Revise o roteiro exato, a revisão de origem e os comandos antes de salvar. A importação nunca inicia a reprodução.';
+
+  @override
+  String get cfPreparationDefault => 'Usar a preparação guiada padrão';
+
+  @override
+  String get cfPreparationCustom => 'Personalizar a preparação desta sessão';
+
+  @override
+  String get cfPreparationHelp =>
+      'As alterações substituem, em vez de repetir, a preparação padrão. A abertura, o corpo e o encerramento permanecem inalterados.';
+
+  @override
+  String get cfPrepReview => 'Revisar preparação';
+
+  @override
+  String get cfPrepReady => 'A preparação verificada está pronta.';
+
+  @override
+  String get cfPrepUse => 'Usar a preparação revisada';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'Esta escolha afeta apenas a sessão montada; a receita de texto compartilhada mantém o modelo padrão. Mantenha guiada a entrada em Focus 10.';
+
+  @override
+  String get cfHelpTemplates =>
+      'Em Criar, escolha Criar uma função OCF personalizada para fornecer nome, abertura, corpo, encerramento e comandos. Revise os blocos padrão, salve a receita de texto e grave as palavras necessárias. Os textos compartilhados podem reutilizar gravações exatas aceitas. Prepare a orientação padrão ou personalize-a explicitamente para a sessão montada, escolha sons locais de Focus 10 e 11 e um encerramento, depois revise na linha do tempo. As funções personalizadas são independentes do aprendizado oficial. Exporte ou importe a receita de texto revisada da coleção de funções personalizadas; o áudio e a sessão montada usam opções de exportação separadas.';
+
+  @override
+  String get fjHelpTemplates =>
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
 }

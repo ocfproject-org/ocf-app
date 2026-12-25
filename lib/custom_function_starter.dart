@@ -186,12 +186,14 @@ class CustomFunctionStarter {
     CustomFunctionRecipe recipe, {
     bool playSleep = true,
     bool leaveAsleep = false,
+    bool customPreparation = false,
   }) {
     if (leaveAsleep && !playSleep) _invalid('leave asleep requires sleep');
     final plan = materialize(recipe);
     final required = plan.requiredPrompts(
       playSleep: playSleep,
       leaveAsleep: leaveAsleep,
+      customPreparation: customPreparation,
     );
     final custom = {
       for (final e in _slotNames.entries)

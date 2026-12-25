@@ -151,7 +151,9 @@ void main() {
         expect(localized.title, isNot(en.title), reason: en.id);
         expect(
           registry[en.id]!.sections.keys,
-          unorderedEquals(en.sections.where((section) => section.id != 'timeline-sounds').map((section) => section.id)),
+          unorderedEquals(en.sections.where((section) => !const {
+            'timeline-sounds', 'custom-function-templates', 'focus-journey-templates',
+          }.contains(section.id)).map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
           final original = en.sections[i];
@@ -159,6 +161,20 @@ void main() {
           if (original.id == 'timeline-sounds') {
             expect(section.title, variant.copy.timelineOptionalSounds);
             expect(section.blocks.map((block) => block.text), [variant.copy.helpTimelineSounds, variant.copy.helpTimelineClock]);
+            continue;
+          }
+          if (original.id == 'custom-function-templates') {
+            expect(section.id, original.id);
+            expect(section.title, variant.copy.cfShelf);
+            expect(section.blocks.single.text, variant.copy.cfHelpTemplates);
+            expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            continue;
+          }
+          if (original.id == 'focus-journey-templates') {
+            expect(section.id, original.id);
+            expect(section.title, variant.copy.fjJourneysTitle);
+            expect(section.blocks.single.text, variant.copy.fjHelpTemplates);
+            expect(section.blocks.single.text, isNot(original.blocks.single.text));
             continue;
           }
           expect(section.id, original.id, reason: en.id);

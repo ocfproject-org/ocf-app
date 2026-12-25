@@ -7068,4 +7068,164 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fjCueAllJoins =>
       'Le signal choisi retentit aux jonctions de la chronologie, y compris la préparation.';
+
+  @override
+  String get cfTitle => 'Créer une fonction OCF personnalisée';
+
+  @override
+  String get cfShelf => 'Fonctions OCF personnalisées';
+
+  @override
+  String get cfNew => 'Nouvelle fonction personnalisée';
+
+  @override
+  String get cfImport => 'Importer une recette de fonction';
+
+  @override
+  String get cfExport => 'Exporter la recette de fonction';
+
+  @override
+  String get cfEmpty => 'Aucune fonction personnalisée enregistrée.';
+
+  @override
+  String get cfCommunity =>
+      'Fonction personnalisée ou communautaire, non officielle d’OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'La recette contient vos mots et signaux exacts, pas les enregistrements, les chemins locaux ni le statut d’apprentissage officiel. Vérifiez-la avant de la partager.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'Le modèle de départ exact pour la langue ou la révision de ce texte est indisponible. Vous pouvez vérifier ou exporter la recette textuelle ; l’enregistrement reste indisponible.';
+
+  @override
+  String get cfSaveRevision => 'Enregistrer séparément cette nouvelle révision';
+
+  @override
+  String get cfAlreadySaved => 'Cette révision exacte est déjà enregistrée.';
+
+  @override
+  String get cfRevisionNotice =>
+      'Cette fonction possède une autre révision enregistrée. Enregistrer celle-ci conserve les précédentes.';
+
+  @override
+  String get cfRecipeSaved => 'Recette de fonction enregistrée.';
+
+  @override
+  String get cfRecipeExported => 'Recette de fonction exportée.';
+
+  @override
+  String get cfFileType => 'Recette JSON de fonction OCF personnalisée';
+
+  @override
+  String get cfEdit => 'Modifier le texte de la fonction';
+
+  @override
+  String get cfPrepare =>
+      'Préparer les enregistrements de la fonction personnalisée';
+
+  @override
+  String get cfReview => 'Vérifier la fonction';
+
+  @override
+  String get cfName => 'Nom de la fonction';
+
+  @override
+  String get cfDescription => 'Description (facultative)';
+
+  @override
+  String get cfCues => 'Signaux de la fonction';
+
+  @override
+  String get cfAddCue => 'Ajouter un signal';
+
+  @override
+  String get cfRemoveCue => 'Supprimer le signal';
+
+  @override
+  String get cfCueRole => 'But ou rôle du signal';
+
+  @override
+  String get cfDisplayCue => 'Signal affiché';
+
+  @override
+  String get cfSpokenCue => 'Signal prononcé';
+
+  @override
+  String get cfPronunciation => 'Prononciation (facultative)';
+
+  @override
+  String get cfUsedIn => 'Utilisé dans ces sections';
+
+  @override
+  String get cfOrderedSections => 'Blocs de séance par défaut, dans l’ordre';
+
+  @override
+  String get cfSave => 'Enregistrer la recette de fonction';
+
+  @override
+  String get cfInvalidDraft =>
+      'Vérifiez le nom, les trois textes et les champs et références des signaux.';
+
+  @override
+  String get cfFileFailed =>
+      'Impossible d’ouvrir, de vérifier ou d’exporter cette recette de fonction. Les recettes enregistrées n’ont pas été modifiées.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Enregistrez la recette de fonction vérifiée avant d’enregistrer les différentes parties.';
+
+  @override
+  String get cfInvalidTake =>
+      'Enregistrement manquant ou impossible à vérifier';
+
+  @override
+  String get cfRefresh => 'Actualiser les enregistrements';
+
+  @override
+  String get cfSaveFailed =>
+      'Impossible d’enregistrer la révision de la fonction.';
+
+  @override
+  String get cfReadOnly => 'Vérifier le texte de la recette';
+
+  @override
+  String get cfScriptLanguage => 'Langue du texte';
+
+  @override
+  String get cfImportReview =>
+      'Vérifiez le texte exact, la révision source et les signaux avant d’enregistrer. L’importation ne démarre jamais la lecture.';
+
+  @override
+  String get cfPreparationDefault => 'Utiliser la préparation guidée standard';
+
+  @override
+  String get cfPreparationCustom =>
+      'Personnaliser la préparation de cette séance';
+
+  @override
+  String get cfPreparationHelp =>
+      'Les changements remplacent la préparation par défaut sans la répéter. L’ouverture, le corps et la clôture restent inchangés.';
+
+  @override
+  String get cfPrepReview => 'Vérifier la préparation';
+
+  @override
+  String get cfPrepReady => 'La préparation vérifiée est prête.';
+
+  @override
+  String get cfPrepUse => 'Utiliser la préparation vérifiée';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'Ce choix concerne uniquement la séance assemblée ; la recette textuelle partagée conserve le modèle standard. Gardez l’entrée en Focus 10 guidée.';
+
+  @override
+  String get cfHelpTemplates =>
+      'Dans Créer, choisissez Créer une fonction OCF personnalisée pour fournir un nom, une ouverture, un corps, une clôture et des signaux. Vérifiez les blocs par défaut, enregistrez la recette textuelle et enregistrez les mots nécessaires. Les textes partagés peuvent réutiliser les prises exactes acceptées. Préparez le guidage standard ou personnalisez-le explicitement pour la séance assemblée, choisissez des fonds sonores locaux Focus 10 et 11 et une fin, puis vérifiez la chronologie. Les fonctions personnalisées sont indépendantes de l’apprentissage officiel. Exportez ou importez la recette textuelle vérifiée depuis la collection de fonctions personnalisées ; l’audio et la séance assemblée utilisent des options d’exportation distinctes.';
+
+  @override
+  String get fjHelpTemplates =>
+      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
 }

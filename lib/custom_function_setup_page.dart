@@ -6,6 +6,9 @@ import 'custom_function_starter.dart';
 import 'custom_function_store.dart';
 import 'engine.dart';
 import 'media.dart';
+import 'official_focus_beds.dart';
+import 'l10n/strings.dart';
+import 'template_preparation.dart';
 
 enum CustomFunctionSetupText {
   pageTitle,
@@ -58,6 +61,13 @@ class CustomFunctionSetupPage extends StatefulWidget {
     required this.readinessLabel,
     required this.onRecord,
     required this.onAssembled,
+    this.nativeEngine,
+    this.editPreparation,
+    this.preparationTitle,
+    this.preparationDefaultLabel,
+    this.preparationCustomLabel,
+    this.preparationHelp,
+    this.focusDownloads,
   });
 
   factory CustomFunctionSetupPage.native({
@@ -69,6 +79,16 @@ class CustomFunctionSetupPage extends StatefulWidget {
     required String Function(String) sectionLabel,
     required String Function(int ready, int total) readinessLabel,
     required Future<void> Function(CustomFunctionAssembly) onAssembled,
+    Future<CustomFunctionPractice?> Function(
+      BuildContext,
+      CustomFunctionPractice,
+    )?
+    editPreparation,
+    String Function(PreparationPart)? preparationTitle,
+    String? preparationDefaultLabel,
+    String? preparationCustomLabel,
+    String? preparationHelp,
+    QuickPresetDownloads? focusDownloads,
   }) => CustomFunctionSetupPage(
     key: key,
     practice: practice,
@@ -77,6 +97,13 @@ class CustomFunctionSetupPage extends StatefulWidget {
     sectionLabel: sectionLabel,
     readinessLabel: readinessLabel,
     onAssembled: onAssembled,
+    nativeEngine: engine,
+    editPreparation: editPreparation,
+    preparationTitle: preparationTitle,
+    preparationDefaultLabel: preparationDefaultLabel,
+    preparationCustomLabel: preparationCustomLabel,
+    preparationHelp: preparationHelp,
+    focusDownloads: focusDownloads,
     onRecord: (context, ending, resource, label) async {
       await practice.openRecorder(
         context,
@@ -95,6 +122,17 @@ class CustomFunctionSetupPage extends StatefulWidget {
   final String Function(int ready, int total) readinessLabel;
   final CustomFunctionRecordAction onRecord;
   final Future<void> Function(CustomFunctionAssembly) onAssembled;
+  final NativeEngine? nativeEngine;
+  final QuickPresetDownloads? focusDownloads;
+  final Future<CustomFunctionPractice?> Function(
+    BuildContext,
+    CustomFunctionPractice,
+  )?
+  editPreparation;
+  final String Function(PreparationPart)? preparationTitle;
+  final String? preparationDefaultLabel,
+      preparationCustomLabel,
+      preparationHelp;
 
   @override
   State<CustomFunctionSetupPage> createState() =>
@@ -102,6 +140,7 @@ class CustomFunctionSetupPage extends StatefulWidget {
 }
 
 class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
+  late CustomFunctionPractice _practice;
   CustomFunctionEnding _ending = CustomFunctionEnding.waking;
   CustomFunctionImportReview? _saveReview;
   Map<String, CustomTakeReadiness> _takes = const {};
@@ -125,6 +164,7 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
   @override
   void initState() {
     super.initState();
+    _practice = widget.practice;
     _load();
   }
 
@@ -136,9 +176,9 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
       _status = null;
     });
     try {
-      final review = await widget.practice.reviewSave();
-      final takes = await widget.practice.readiness(_ending);
-      final beds = await widget.practice.availableBeds();
+      final review = await _practice.reviewSave();
+      final takes = await _practice.readiness(_ending);
+      final beds = await _practice.availableBeds();
       if (!mounted) return;
       setState(() {
         _saveReview = review;
@@ -166,7 +206,7 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     setState(() => _busy = true);
     try {
       // The button explicitly labels saving a different reviewed revision.
-      await widget.practice.saveRecipe(
+      await _practice.saveRecipe(
         allowAnotherRevision:
             reviewed.status == CustomFunctionImportStatus.anotherRevision,
       );
@@ -182,14 +222,25 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     if (_busy || !_saved) return;
     setState(() => _busy = true);
     try {
-      await widget.practice.requireSaved();
+      await _practice.requireSaved();
       if (!mounted) return;
-      await widget.onRecord(
-        context,
-        _ending,
-        resource,
-        widget.promptLabel(take.prompt),
-      );
+      final engine = widget.nativeEngine;
+      if (engine != null) {
+        await _practice.openRecorder(
+          context,
+          engine: engine,
+          ending: _ending,
+          resource: resource,
+          displayLabel: widget.promptLabel(take.prompt),
+        );
+      } else {
+        await widget.onRecord(
+          context,
+          _ending,
+          resource,
+          widget.promptLabel(take.prompt),
+        );
+      }
       if (mounted) await _load();
     } on Exception {
       if (mounted)
@@ -203,12 +254,14 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     if (!_canAssemble) return;
     setState(() => _busy = true);
     try {
-      final result = await widget.practice.assemble(
+      final result = await _practice.assemble(
         ending: _ending,
         focus10Key: _focus10!,
         focus11Key: _focus11!,
         sectionTitle: widget.sectionLabel,
         confirmedSleepCloser: _sleepCloserConfirmed,
+        preparationTitle: widget.preparationTitle,
+        verifyNativeDurations: widget.nativeEngine != null,
       );
       if (mounted) await widget.onAssembled(result);
     } on Exception {
@@ -237,6 +290,52 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
         CustomTakeStatus.invalidMedia =>
           CustomFunctionSetupText.invalidRecording,
       };
+
+  Future<void> _setBedFromPicker(int level, LocalAudio item) async {
+    if (!mounted) return;
+    if (!const {MediaRole.signalBed, MediaRole.ambience}.contains(item.role)) {
+      setState(() => _status = CustomFunctionSetupText.assemblyFailed);
+      return;
+    }
+    setState(() {
+      if (level == 10)
+        _focus10 = item.key;
+      else
+        _focus11 = item.key;
+    });
+    await _load();
+  }
+
+  Future<void> _importBed(int level) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final item = await _practice.library.pickAndImport(MediaRole.signalBed);
+      if (item != null && mounted) await _setBedFromPicker(level, item);
+    } on Exception {
+      if (mounted)
+        setState(() => _status = CustomFunctionSetupText.assemblyFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _bedActions(int level) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OfficialFocusBedButton(
+        library: _practice.library,
+        level: level,
+        enabled: !_busy,
+        quickDownloads: widget.focusDownloads,
+        onSelected: (_, item) => _setBedFromPicker(level, item),
+      ),
+      OutlinedButton(
+        onPressed: _busy ? null : () => _importBed(level),
+        child: Text(ocfStrings(context).pfImportFocus(level)),
+      ),
+    ],
+  );
 
   Widget _pickBed(
     CustomFunctionSetupText label,
@@ -286,18 +385,63 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
           if (_busy) const LinearProgressIndicator(),
           if (_status case final status?)
             Semantics(liveRegion: true, child: Text(_word(status))),
+          if (widget.editPreparation != null) ...[
+            Text(widget.preparationHelp!),
+            OutlinedButton(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      setState(() => _busy = true);
+                      try {
+                        final changed = await widget.editPreparation!(
+                          context,
+                          _practice,
+                        );
+                        if (!mounted) return;
+                        if (changed != null) {
+                          _practice = changed;
+                          await _load();
+                        }
+                      } on Exception {
+                        if (mounted)
+                          setState(
+                            () => _status =
+                                CustomFunctionSetupText.assemblyFailed,
+                          );
+                      } finally {
+                        if (mounted) setState(() => _busy = false);
+                      }
+                    },
+              child: Text(widget.preparationCustomLabel!),
+            ),
+            if (_practice.preparation != null)
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        _practice = widget.practice;
+                        _load();
+                      },
+                child: Text(widget.preparationDefaultLabel!),
+              )
+            else
+              Text(widget.preparationDefaultLabel!),
+          ],
           _pickBed(
             CustomFunctionSetupText.focus10,
             _focus10,
             (value) => setState(() => _focus10 = value),
           ),
+          if (widget.nativeEngine != null) _bedActions(10),
           _pickBed(
             CustomFunctionSetupText.focus11,
             _focus11,
             (value) => setState(() => _focus11 = value),
           ),
+          if (widget.nativeEngine != null) _bedActions(11),
           DropdownButtonFormField<CustomFunctionEnding>(
             key: ValueKey(_ending),
+            isExpanded: true,
             initialValue: _ending,
             decoration: InputDecoration(
               labelText: _word(CustomFunctionSetupText.ending),
@@ -306,7 +450,10 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
               for (final choice in CustomFunctionEnding.values)
                 DropdownMenuItem(
                   value: choice,
-                  child: Text(_word(_endingLabel(choice))),
+                  child: Text(
+                    _word(_endingLabel(choice)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
             ],
             onChanged: _busy
