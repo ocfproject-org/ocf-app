@@ -6860,4 +6860,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineLinkedFadeRange =>
       'De 0,25 a 10 segundos. Auto utiliza el comportamiento de unión existente.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Abre el editor de bloques vinculados en Crear → Secuencia. Los bloques existentes permanecen independientes al convertirlos. Añade usos vinculados para reutilizar contenido con distintas duraciones y crea una copia independiente antes de cambiar un solo uso. Una transición se aplica solo a su par adyacente ordenado; al reordenar se puede eliminar tras confirmarlo. Los bloques nuevos con fondo se repiten por defecto; las opciones guardadas no cambian. Guarda la secuencia para conservar la disposición o exporta una sesión portátil; las versiones anteriores no admiten disposiciones vinculadas.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Conservar duración';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Conservar transición';
 }

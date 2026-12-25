@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'timeline.dart';
 import 'media.dart';
 
-/// Separate editable arrangement. A future editor must explicitly persist this
-/// envelope; [compile] never silently drops unsupported join settings.
+/// Separate editable arrangement. The linked editor explicitly persists this
+/// envelope; compile never silently drops unsupported join settings.
 const reusableTimelineFormat = 'org.ocf.timeline-placements';
 const reusableTimelineSchemaVersion = 1;
 

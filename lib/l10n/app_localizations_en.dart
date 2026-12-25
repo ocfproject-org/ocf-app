@@ -6706,4 +6706,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineLinkedFadeRange =>
       '0.25 to 10 seconds. Auto uses the existing join behavior.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Keep timing';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Keep join';
 }

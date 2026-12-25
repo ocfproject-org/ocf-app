@@ -48,3 +48,6 @@ timeout 45 "$out/timeline_ambience_test" assets/ambience/rain.flac assets/ambien
 
 "$cxx" -std=c++17 -O2 -pthread native/tests/timeline_end_fade_test.cpp -ldl -lm -o "$out/timeline_end_fade_test"
 timeout 30 "$out/timeline_end_fade_test" "$out"
+
+"$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_placement_join_test.cpp -ldl -lm -o "$out/timeline_placement_join_test"
+timeout 90 "$out/timeline_placement_join_test" "$out"

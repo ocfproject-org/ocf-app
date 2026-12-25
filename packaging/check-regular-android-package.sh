@@ -56,6 +56,8 @@ for engine in "$scratch/"*.so; do
   grep -E '[[:space:]]T[[:space:]]ocf_render_timeline_flac_v6$' <<<"$symbols"
   grep -E '[[:space:]]T[[:space:]]ocf_play_timeline_effects_v7$' <<<"$symbols"
   grep -E '[[:space:]]T[[:space:]]ocf_render_timeline_flac_v7$' <<<"$symbols"
+  grep -E '[[:space:]]T[[:space:]]ocf_play_timeline_effects_v8$' <<<"$symbols"
+  grep -E '[[:space:]]T[[:space:]]ocf_render_timeline_flac_v8$' <<<"$symbols"
   grep -E '[[:space:]]T[[:space:]]ocf_play_mix_ambience$' <<<"$symbols"
 done
 

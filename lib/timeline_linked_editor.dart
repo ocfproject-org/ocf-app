@@ -419,13 +419,31 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
                           _definition(_graph.placements[i + 1]).title,
                         ),
                       ),
-                      if (_graph.joins.any(
-                        (j) =>
-                            j.key ==
-                                (placement.id, _graph.placements[i + 1].id) &&
-                            j.sweep,
-                      ))
-                        Text(copy.segSweep),
+                      if (_graph.joins
+                              .where(
+                                (j) =>
+                                    j.key ==
+                                    (placement.id, _graph.placements[i + 1].id),
+                              )
+                              .firstOrNull
+                          case final edge?) ...[
+                        if (edge.sweep) Text(copy.segSweep),
+                        Text(
+                          '${copy.timelineCueLabel}: ${switch (edge.cue) {
+                            PlacementCue.inherit => copy.timelineLinkedInherit,
+                            PlacementCue.none => copy.timelineCueOff,
+                            PlacementCue.chime => copy.timelineCueChime,
+                            PlacementCue.gong => copy.timelineCueGong,
+                          }}',
+                        ),
+                        Text(
+                          '${copy.timelineBedTransitionLabel}: ${switch (edge.fade) {
+                            PlacementFade.inherit => copy.timelineLinkedInherit,
+                            PlacementFade.auto => copy.timelineBedTransitionAuto,
+                            PlacementFade.duration => copy.timelineBedTransitionDuration(edge.fadeFrames! / timelineRate),
+                          }}',
+                        ),
+                      ],
                       OutlinedButton(
                         onPressed: () =>
                             _join(placement, _graph.placements[i + 1]),
@@ -538,7 +556,10 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
               ),
             ),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          FilledButton(onPressed: _save, child: Text(copy.segSave)),
+          FilledButton(
+            onPressed: _save,
+            child: Text(copy.timelineLinkedKeepTiming),
+          ),
         ],
       ),
     );
@@ -574,6 +595,15 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
   void _save() {
     final copy = ocfStrings(context);
     try {
+      final fadeFrames = _fade == PlacementFade.duration
+          ? _parseTime(_duration.text)
+          : null;
+      if (fadeFrames != null &&
+          (fadeFrames < timelineBedTransitionMinFrames ||
+              fadeFrames > timelineBedTransitionMaxFrames)) {
+        setState(() => _error = copy.timelineLinkedFadeRange);
+        return;
+      }
       Navigator.of(context).pop(
         TimelinePlacementJoin(
           fromId: widget.initial.fromId,
@@ -581,9 +611,7 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
           sweep: _sweep,
           cue: _cue,
           fade: _fade,
-          fadeFrames: _fade == PlacementFade.duration
-              ? _parseTime(_duration.text)
-              : null,
+          fadeFrames: fadeFrames,
         ),
       );
     } on FormatException catch (e) {
@@ -612,6 +640,7 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
             onChanged: (v) => setState(() => _sweep = v),
           ),
           DropdownButtonFormField<PlacementCue>(
+            isExpanded: true,
             initialValue: _cue,
             decoration: InputDecoration(labelText: copy.timelineCueLabel),
             items: [
@@ -637,6 +666,7 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
             },
           ),
           DropdownButtonFormField<PlacementFade>(
+            isExpanded: true,
             initialValue: _fade,
             decoration: InputDecoration(
               labelText: copy.timelineBedTransitionLabel,
@@ -668,7 +698,10 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
               ),
             ),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          FilledButton(onPressed: _save, child: Text(copy.segSave)),
+          FilledButton(
+            onPressed: _save,
+            child: Text(copy.timelineLinkedKeepJoin),
+          ),
         ],
       ),
     );

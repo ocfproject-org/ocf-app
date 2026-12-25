@@ -4,9 +4,10 @@
 #include "../timeline_render.hpp"
 #include <cassert>
 #include <iostream>
+#include <fstream>
 #include <string>
 
-constexpr uint64_t rate = 48000, block_frames = 3 * rate, total_frames = block_frames*3;
+constexpr uint64_t rate = 48000, block_frames = 12 * rate, total_frames = block_frames*3;
 using namespace std::chrono_literals;
 
 int main(int argc,char** argv) {
@@ -16,7 +17,7 @@ int main(int argc,char** argv) {
     ma_encoder encoder{};
     const auto config=ma_encoder_config_init(ma_encoding_format_wav,ma_format_f32,2,rate);
     assert(ocf::open_encoder(path.c_str(),&config,&encoder)==MA_SUCCESS);
-    std::vector<ocf::Stereo> frames(6*rate,sample);
+    std::vector<ocf::Stereo> frames(30*rate,sample);
     ma_uint64 written=0;
     assert(ma_encoder_write_pcm_frames(&encoder,frames.data(),frames.size(),&written)==MA_SUCCESS);
     assert(written==frames.size());
@@ -67,6 +68,9 @@ int main(int argc,char** argv) {
       ordinary[i].right!=staggered[i].right)return true;
     return false;
   };
+  // Twelve-second blocks leave both requested fades and the Auto
+  // preference below the quarter-block ceiling. A shorter three-second
+  // fixture would clamp both Auto and the two-second request to 0.75s.
   assert(differs(block_frames-rate,block_frames+rate));
   assert(differs(2*block_frames-rate,2*block_frames+rate));
   assert(!differs(rate/2,rate));
@@ -106,5 +110,19 @@ int main(int argc,char** argv) {
   assert(!ocf::open_timeline_mix(blocks,3,result,nullptr,0,0,nullptr,false,
       nullptr,0,std::nullopt,neutral,0,bad,2));
   assert(result==MA_INVALID_ARGS);
+  // Independent signed 24-bit reference for the public v8 FLAC encoder's
+  // actual decoded output. This captures the already checked live frames.
+  std::ofstream raw(std::string(argv[1])+"/placement-reference.s24le", std::ios::binary);
+  assert(raw);
+  for (const auto& sample : expected) {
+    for (const float v : {sample.left, sample.right}) {
+      const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(v)));
+      const auto quantized = clamped <= -1.0 ? -8388608 : std::llround(clamped * 8388607.0);
+      const auto bits = static_cast<std::uint32_t>(quantized);
+      for (int shift : {0, 8, 16}) raw.put(static_cast<char>((bits >> shift) & 0xff));
+    }
+  }
+  raw.close();
+  assert(raw);
   std::cout<<"Ordered adjacent join PCM: legacy parity, distinct fade, chime-only/gong/none, exact live/export frames and invalid overrides passed.\n";
 }

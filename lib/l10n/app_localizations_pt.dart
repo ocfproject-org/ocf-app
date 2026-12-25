@@ -6823,6 +6823,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineLinkedFadeRange =>
       'De 0,25 a 10 segundos. Auto usa o comportamento de junção existente.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Abra o editor de blocos vinculados em Criar → Sequência. Os blocos existentes permanecem independentes após a conversão. Adicione ocorrências vinculadas para reutilizar o conteúdo com durações diferentes e faça uma cópia independente antes de alterar apenas um uso. A transição se aplica somente ao par adjacente ordenado; ao reordenar, ela pode ser removida após a confirmação. Novos blocos com base sonora repetem por padrão; as escolhas salvas não mudam. Salve a sequência para manter o arranjo ou exporte uma sessão portátil; versões antigas não aceitam arranjos vinculados.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Manter duração';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Manter transição';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

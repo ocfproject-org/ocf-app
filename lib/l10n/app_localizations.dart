@@ -11187,6 +11187,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'0.25 to 10 seconds. Auto uses the existing join behavior.'**
   String get timelineLinkedFadeRange;
+
+  /// No description provided for @helpLinkedTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.'**
+  String get helpLinkedTimeline;
+
+  /// No description provided for @timelineLinkedKeepTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep timing'**
+  String get timelineLinkedKeepTiming;
+
+  /// No description provided for @timelineLinkedKeepJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep join'**
+  String get timelineLinkedKeepJoin;
 }
 
 class _AppLocalizationsDelegate

@@ -34,6 +34,14 @@ sounds must finish before the chosen fade; add room or shorten it if they
 overlap. The option persists through timeline save, media replacement and
 compact export.
 
+A deliberately converted linked timeline uses nested schema v14 and the
+required `ocf.timeline.reusable-placements.v1` capability. Its editable
+definitions, occurrence IDs, occurrence timing, ordered joins and separate
+settings survive export/import without flattening to repeated blocks. Older
+apps reject this required capability. Per-edge transitions use native v8;
+other timelines retain their existing versioned interfaces. See the
+[linked timeline guide](timeline-reusable-placement-model.md).
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an

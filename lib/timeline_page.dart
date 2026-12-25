@@ -597,20 +597,24 @@ class _TimelinePageState extends State<TimelinePage> {
       ),
     );
     if (!mounted || levels == null) return;
-    setState(() {
-      for (var i = 0; i < _blocks.length; i++) {
-        _blocks[i] = _blocks[i].withLevels(
-          bed: _hasSeparateBed(_blocks[i]) ? levels.bed : null,
+    try {
+      final changed = [
+        for (final block in _blocks) block.withLevels(
+          bed: _hasSeparateBed(block) ? levels.bed : null,
           voice: levels.voice,
-        );
-      }
-      if (_arrangement case final graph?) {
-        _arrangement = graph.replaceMaterializedContent(_blocks);
-      }
-      _status = (copy) => widget.editingNamedSession
-          ? copy.timelineLevelsNamed
-          : copy.timelineLevelsWorking;
-    });
+        ),
+      ];
+      final graph = _arrangement?.replaceMaterializedContent(changed);
+      setState(() {
+        _blocks..clear()..addAll(changed);
+        _arrangement = graph;
+        _status = (copy) => widget.editingNamedSession
+            ? copy.timelineLevelsNamed
+            : copy.timelineLevelsWorking;
+      });
+    } on FormatException catch (e) {
+      setState(() => _status = _errorCopy(e.message));
+    }
   }
 
   Future<void> _resetWorking() async {
@@ -1641,6 +1645,8 @@ String _timelineError(
       copy.timelineEndFadeSignalOverlap,
     'End fade overlaps a transition sound. Shorten the fade or add a later block.' =>
       copy.timelineEndFadeTransitionOverlap,
+    'Invalid reusable timeline duration.' => copy.segTimeInvalid,
+    'Invalid reusable timeline join.' => copy.timelineLinkedFadeRange,
     'Invalid Personal Function identity.' => copy.timelineErrorIdentity,
     'Add a block before saving this session.' => copy.timelineNeedBlockNamed,
     'Restore the missing audio before saving this session.' =>

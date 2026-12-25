@@ -416,7 +416,7 @@ void main() {
     );
     for (final bad in [
       {...timeline.toJson(), 'schemaVersion': 11},
-      {...timeline.toJson(), 'blocks': []},
+      {...timeline.toJson(), 'blocks': <Object?>[]},
       {
         'schemaVersion': 14,
         'arrangement': {...graph.toJson(), 'settings': timeline.toJson()},
