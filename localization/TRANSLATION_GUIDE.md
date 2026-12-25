@@ -38,6 +38,8 @@ attach your diagnostic logs, private scripts, or personal media.
 | What you want to correct | Where to start |
 | --- | --- |
 | App menus, buttons, dialogs, errors, accessibility labels, and shared UI | `lib/l10n/app_en.arb` (reference), `app_es.arb`, `app_pt.arb` and `app_pt_BR.arb` in [lib/l10n](../lib/l10n/). Brazilian Portuguese is the target variety; do not imply approval of every Portuguese variant. App-owned copy outside ARB still exists in this directory; inspect its contextual helper and tests. Prefer the ARB workflow for new shared UI. |
+| Offline release history and changelog | [assets/help](../assets/help/) contains `release-notes-es.json`, `release-notes-pt-BR.json` and locale-specific packs as introduced. Use the exact frozen English changelog shipped in the release, not an older checkout's `CHANGELOG.md`, when translating published entries. Preserve version headings, paragraph and bullet order, and the exact source fingerprint. |
+| Android privacy policy and device-help prose | [assets/legal](../assets/legal/) contains exact locale policy files; keep the authorized English policy and its corresponding website policy aligned. The ARBs and their contextual help helpers own other app interface descriptions. A wording correction is not authorization to change privacy practices. |
 | Android playback and reminder notification labels | [localization/android-playback-draft](android-playback-draft/), [localization/android-reminders-draft](android-reminders-draft/). Compare the corresponding English `ocf_playback.xml` and `ocf_reminders.xml` under [android/app/src/main/res/values](../android/app/src/main/res/values/). Preserve resource names, parameters, quantity rules, Android escapes, channel IDs, and notification behavior. The regional resource staging is a build step, not a manual copy into the Gradle source set. |
 | Function titles, descriptions, guide instructions, command/cue wording, and complete Personal Function and shared Preparation scripts | The [Core locale resources](https://github.com/ocfproject-org/open-consciousness-functions/tree/main/locales), keyed by the existing function ID, command ID, and narration resource key. Follow the [Core locale preview instructions](https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/LOCALE_PREVIEW_WORKFLOW.md). Native cue wording is authored there, never mechanically joined to an English prefix. |
 | Native display-only cue instructions, guide supplements and Browse-cue drafts | [assets/catalog/function-locales-draft](../assets/catalog/function-locales-draft/) and [localization/browse-cue-drafts](browse-cue-drafts/). Use the [worksheet and review workflow](CONTRIBUTING.md); keep all IDs, source lines, addresses and order. Where the copy derives from Core, fix the authoritative Core wording first. |
@@ -130,6 +132,27 @@ approval. If uncertain, say so.
    ```sh
    python3 -m unittest discover -s packaging/test -p 'test_android_*_locales.py'
    ```
+
+   For release history, add missing translated entries keyed by the exact
+   version, not by an assumed future version. Obtain the actual frozen English
+   bundled changelog for the released or explicitly planned build. Generate
+   the source fingerprint with the existing
+   [localized note validator](../packaging/check-localized-release-notes.py)
+   and check each affected locale, for example:
+
+   ```sh
+   python3 packaging/check-localized-release-notes.py \
+     --changelog path/to/exact-bundled-changelog.md \
+     --locale es --pack assets/help/release-notes-es.json
+   ```
+
+   To check one exact release, use `--require-version 0.1.0-alpha.N` with its
+   real assigned version. If the source text or release order changes,
+   re-render and rebind the translation to the actual new source; never
+   update the receipt to conceal a mismatch. A real source mismatch uses
+   the labeled English fallback rather than a different version's notes.
+   The [feature documentation and screenshot policy](../docs/FEATURE_COVERAGE.md)
+   also applies to new language UI features and their actual screenshots.
 
    Read the [app test matrix](../docs/APP_TEST_MATRIX.md) for installed, physical
    platform and offline acceptance requirements. Test the actual changed screen,
