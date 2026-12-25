@@ -1,0 +1,94 @@
+name: Private corrected Windows updater runtime proof (no publication)
+on:
+  push:
+    branches: ['qa/windows-updater-identity-runtime-20261225']
+permissions:
+  contents: read
+jobs:
+  windows-runtime:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/windows-updater-identity-runtime-20261225'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      OCF_QA_SOURCE: 73f3185ac491204caa500ecc868d1b2b29122b13
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind exact product draft and pinned public target (metadata only)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD^) -cne $env:OCF_QA_SOURCE) { throw 'Wrong exact product draft source.' }
+          git diff --exit-code $env:OCF_QA_SOURCE HEAD -- lib windows pubspec.yaml pubspec.lock packaging/build-windows-setup.ps1 packaging/windows
+          if ($LASTEXITCODE -ne 0) { throw 'QA descendant changed product or installer source.' }
+          $tag='v0.1.0-alpha.283'
+          $ref=gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" | ConvertFrom-Json
+          if($LASTEXITCODE -ne 0 -or $ref.object.type -cne 'commit' -or $ref.object.sha -cne 'ae98066d23b273a841223ca1f882956f60494270'){throw 'Pinned public tag changed.'}
+          $release=gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
+          if($LASTEXITCODE -ne 0 -or $release.id -ne 497377556 -or $release.draft -or !$release.published_at){throw 'Pinned public release unavailable.'}
+          foreach($pin in @(
+            @{Name='ocf-preview_0.1.0-alpha.283_windows-x64-setup.exe';Id=940934987;Sha='242dab8a70d7157e420660eebe14afd6f2343183304ad8aea3a5ef1d823ccac3';Size=21351157},
+            @{Name='ocf-preview_0.1.0-alpha.283_windows-x64-setup.exe.sha256';Id=940935246;Sha='079d0df970b3db7c34cdb4afd66fc13db500c87bac037a9997aa91e599599474';Size=117})){
+            $a=@($release.assets | Where-Object name -CEQ $pin.Name)
+            if($a.Count -ne 1 -or $a[0].id -ne $pin.Id -or $a[0].size -ne $pin.Size -or $a[0].digest -cne "sha256:$($pin.Sha)" -or $a[0].state -cne 'uploaded' -or $a[0].browser_download_url -cne "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($pin.Name)"){throw 'Pinned target public asset changed.'}
+          }
+          $inventory=gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=10" | ConvertFrom-Json
+          if($LASTEXITCODE -ne 0){throw 'Actual public release inventory unavailable.'}
+          $latest=@($inventory | Where-Object { !$_.draft -and $_.published_at -and $_.tag_name -cmatch '^v0\.1\.0-alpha\.[1-9][0-9]*$' } | Sort-Object {[int]($_.tag_name.Split('.')[-1])} -Descending)[0]
+          if($latest.tag_name -cne $tag){throw 'Exact public offer changed; do not substitute another release.'}
+          Write-Output 'Pinned actual public Alpha.283 target metadata; target installer is not downloaded by host.'
+      - name: Install pinned Flutter in disposable hosted runner
+        shell: pwsh
+        run: |
+          $sdk=Join-Path $env:RUNNER_TEMP 'ocf-private-runtime-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7'){throw 'Unexpected Flutter revision.'}
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Build only private disposable QA A from ordinary exact product source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $work=Join-Path $env:RUNNER_TEMP 'ocf-private-runtime-qa'
+          $null=New-Item -ItemType Directory -Path $work
+          Copy-Item packaging/test/windows-updater-identity-runtime/host.ps1,packaging/test/windows-updater-identity-runtime/probe.ps1,packaging/test/windows-updater-identity-runtime/accessibility.cs -Destination $work
+          # Synthetic ordinal 1 is a disposable fixture from the corrected
+          # exact source, not historical public Alpha.1 or public Alpha.279.
+          $version='0.1.0-alpha.1'; $n=1
+          flutter pub get --enforce-lockfile
+          if($LASTEXITCODE -ne 0){throw 'Fixture Flutter dependencies failed.'}
+          flutter build windows --release --no-pub --target=lib/main.dart "--build-name=$version" "--build-number=$n" "--dart-define=OCF_APP_VERSION=$version" "--dart-define=OCF_APP_BUILD=$n"
+          if($LASTEXITCODE -ne 0){throw 'Private QA A build failed.'}
+          git diff --exit-code $env:OCF_QA_SOURCE HEAD -- lib windows pubspec.yaml pubspec.lock packaging/build-windows-setup.ps1 packaging/windows
+          if($LASTEXITCODE -ne 0){throw 'Checked-in product source no longer equals exact base.'}
+          git diff --exit-code -- lib windows pubspec.yaml pubspec.lock packaging/build-windows-setup.ps1 packaging/windows
+          if($LASTEXITCODE -ne 0){throw 'Private build changed tracked product source.'}
+          $bundle=Join-Path $PWD 'build/windows/x64/runner/Release'
+          $zip=Join-Path $work 'fixture.zip'
+          Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip
+          $zipHash=(Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
+          & packaging/build-windows-setup.ps1 -Zip $zip -ZipSha256 $zipHash -PlannedVersion "$version+$n" -OutputDirectory $work
+          $setup=Join-Path $work "ocf-preview_${version}_windows-x64-setup.exe"
+          $fixture=Join-Path $work 'fixture.exe'
+          Copy-Item -LiteralPath $setup -Destination $fixture
+          $setupHash=(Get-FileHash -LiteralPath $fixture).Hash.ToLowerInvariant()
+          @{kind='private-disposable-qa-not-public-release';source=$env:OCF_QA_SOURCE;version="$version+$n";setup_sha256=$setupHash;zip_sha256=$zipHash} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $work 'fixture-receipt.json') -Encoding utf8NoBOM
+          Write-Output "Private disposable QA A only: exact source $env:OCF_QA_SOURCE, synthetic ordinal $n, not a public release; Setup SHA-256 $setupHash, ZIP SHA-256 $zipHash. No fixture executable uploaded."
+      - name: Verify real public target through private Setup-installed standard-account A
+        shell: pwsh
+        run: |
+          $work=Join-Path $env:RUNNER_TEMP 'ocf-private-runtime-qa'
+          & (Join-Path $work 'host.ps1') -Work $work
+      - name: Delete owned private QA executables and SDK scratch
+        if: always()
+        shell: pwsh
+        run: |
+          foreach($name in @('ocf-private-runtime-flutter','ocf-private-runtime-qa')){
+            Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP $name) -Force -Recurse -ErrorAction SilentlyContinue
+          }
+          Remove-Item -LiteralPath (Join-Path $PWD 'build') -Force -Recurse -ErrorAction SilentlyContinue
