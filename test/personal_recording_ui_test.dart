@@ -55,6 +55,72 @@ void main() {
     expect(selected, 'OCF-EXP-007');
   });
 
+  testWidgets('read-along accessibility follows known wording locale only', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      Future<void> show(Locale? wordingLocale) => tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: GuidedRecordingLayout(
+              wording: 'Texte à lire.',
+              wordingLocale: wordingLocale,
+              controls: const [Text('Recorder controls')],
+            ),
+          ),
+        ),
+      );
+      await show(null);
+      final controlLocale = tester
+          .getSemantics(find.text('Recorder controls'))
+          .getSemanticsData()
+          .locale;
+      final fallbackLocale = tester
+          .getSemantics(find.byType(SelectableText))
+          .getSemanticsData()
+          .locale;
+      expect(fallbackLocale, isNot(const Locale('fr')));
+      for (final locale in const [
+        Locale('en', 'US'),
+        Locale('es'),
+        Locale('pt', 'BR'),
+        Locale('fr'),
+      ]) {
+        await show(locale);
+        expect(
+          tester
+              .getSemantics(find.byType(SelectableText))
+              .getSemanticsData()
+              .locale,
+          locale,
+        );
+        expect(
+          tester
+              .getSemantics(find.text('Recorder controls'))
+              .getSemanticsData()
+              .locale,
+          controlLocale,
+        );
+        expect(
+          tester.widget<SelectableText>(find.byType(SelectableText)).data,
+          'Texte à lire.',
+        );
+      }
+      await show(null);
+      expect(
+        tester
+            .getSemantics(find.byType(SelectableText))
+            .getSemanticsData()
+            .locale,
+        fallbackLocale,
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets('a long script scrolls without moving the recording controls', (
     tester,
   ) async {

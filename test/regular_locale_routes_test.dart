@@ -315,6 +315,14 @@ void main() {
       await tap(find.widgetWithText(FilledButton,copy.pfOpenRecorder));
       final recorder=t.widget<RecordingPage>(find.byType(RecordingPage));
       expect(recorder.guided!.prompt.locale,locale);
+      final expectedWordingLocale = switch (locale) {
+        'en-US' => const Locale('en','US'),
+        'es' => const Locale('es'),
+        'pt-BR' => const Locale('pt','BR'),
+        'fr' => const Locale('fr'),
+        _ => throw StateError('Unexpected recording locale'),
+      };
+      expect(t.widget<GuidedRecordingLayout>(find.byType(GuidedRecordingLayout)).wordingLocale,expectedWordingLocale);
       expect(recorder.guided!.prompt==wanted.identity(),true,reason:'guided identity '+locale);
       await exitRoute(RecordingPage);
       await until('recorder returned to Personal Function '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
@@ -340,6 +348,7 @@ void main() {
         await tap(find.widgetWithText(ListTile,display));
         final shared=t.widget<RecordingPage>(find.byType(RecordingPage));
         expect(shared.guided!.prompt==p.identity(),true,reason:'shared state recorder '+locale);
+        expect(t.widget<GuidedRecordingLayout>(find.byType(GuidedRecordingLayout)).wordingLocale,expectedWordingLocale);
         await exitRoute(RecordingPage);
         await exitRoute(SharedVoiceSetupPage);
       }

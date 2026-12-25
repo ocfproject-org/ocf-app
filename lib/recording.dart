@@ -414,6 +414,13 @@ class _RecordingPageState extends State<RecordingPage> {
         body: guided != null || widget.readingPrompt != null
             ? GuidedRecordingLayout(
                 wording: guided?.wording ?? widget.readingPrompt!,
+                wordingLocale: switch (guided?.prompt.locale) {
+                  'en-US' => const Locale('en', 'US'),
+                  'es' => const Locale('es'),
+                  'pt-BR' => const Locale('pt', 'BR'),
+                  'fr' => const Locale('fr'),
+                  _ => null,
+                },
                 controls: _controls(pinPrimary: true),
                 primary: _guidedPrimary(),
               )
@@ -587,11 +594,13 @@ class GuidedRecordingLayout extends StatefulWidget {
   const GuidedRecordingLayout({
     super.key,
     required this.wording,
+    this.wordingLocale,
     required this.controls,
     this.primary,
   });
 
   final String wording;
+  final Locale? wordingLocale;
   final List<Widget> controls;
   final Widget? primary;
 
@@ -606,6 +615,15 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
   Widget _script(BuildContext context) {
     final theme = Theme.of(context);
     final copy = ocfStrings(context);
+    // Only the known narration wording gets its source language. Controls and
+    // arbitrary user-entered readings retain the surrounding UI language.
+    final wording = SelectableText(
+      widget.wording,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        fontSize: _textSizes[_size],
+        height: 1.45,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -648,13 +666,12 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: SelectableText(
-                  widget.wording,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontSize: _textSizes[_size],
-                    height: 1.45,
-                  ),
-                ),
+                child: widget.wordingLocale == null
+                    ? wording
+                    : Semantics(
+                        localeForSubtree: widget.wordingLocale,
+                        child: wording,
+                      ),
               ),
             ),
           ),
