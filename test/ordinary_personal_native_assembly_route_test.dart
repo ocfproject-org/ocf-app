@@ -409,8 +409,12 @@ void main() {
 
       Future<void> until(String description, bool Function() ready) async {
         await t.runAsync(() async {
-          for (var i = 0; i < 240 && !ready(); i++) {
-            await Future<void>.delayed(const Duration(milliseconds: 25));
+          // The test has 162 managed WAV sidecars. A real directory scan
+          // can enqueue hundreds of asynchronous stat/read completions;
+          // avoid artificially pacing each one at the old 25 ms test tick.
+          final wall = Stopwatch()..start();
+          while (!ready() && wall.elapsed < const Duration(seconds: 20)) {
+            await Future<void>.delayed(const Duration(milliseconds: 3));
             await t.pump(const Duration(milliseconds: 35));
           }
         });
@@ -434,7 +438,10 @@ void main() {
       Future<void> tap(Finder target) async {
         await reveal(target);
         expect(target.hitTestable(), findsOneWidget);
-        await t.tap(target.hitTestable());
+        await t.runAsync(() async {
+          await t.tap(target.hitTestable());
+          await t.pump(const Duration(milliseconds: 40));
+        });
         await settle();
       }
 
@@ -450,7 +457,10 @@ void main() {
       }
 
       Future<void> backFrom(Type page) async {
-        Navigator.of(t.element(find.byType(page))).pop();
+        await t.runAsync(() async {
+          Navigator.of(t.element(find.byType(page))).pop();
+          await t.pump(const Duration(milliseconds: 40));
+        });
         await settle();
       }
 
