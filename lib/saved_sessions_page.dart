@@ -19,6 +19,8 @@ class SavedSessionsPage extends StatefulWidget {
     this.canRemoveImported,
     this.removeImported,
     this.showImportedBlockers,
+    this.favoriteIds,
+    this.setFavorite,
   });
 
   final Future<List<MorningSession>> Function() load;
@@ -29,6 +31,8 @@ class SavedSessionsPage extends StatefulWidget {
   final Future<void> Function(String id) delete;
   final Future<bool> Function(String id)? canRemoveImported;
   final Future<void> Function(String id)? removeImported;
+  final Future<Set<String>> Function()? favoriteIds;
+  final Future<void> Function(String id, bool favorite)? setFavorite;
   final Future<void> Function(String title, ImportedCopyInUse error)?
   showImportedBlockers;
 
@@ -41,6 +45,8 @@ typedef _SavedRow = ({
   bool editable,
   bool deletable,
   bool removableImport,
+  bool favorite,
+  bool favoritesAvailable,
 });
 
 class _SavedSessionsPageState extends State<SavedSessionsPage> {
@@ -54,17 +60,45 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
     _sessions = _load();
   }
 
-  Future<List<_SavedRow>> _load() async => [
-    for (final session in await widget.load())
-      (
-        session: session,
-        editable: await widget.canEdit(session.id),
-        deletable: await widget.canDelete(session.id),
-        removableImport:
-            widget.removeImported != null &&
-            (await widget.canRemoveImported?.call(session.id) ?? false),
-      ),
-  ];
+  Future<List<_SavedRow>> _load() async {
+    Set<String>? favorites;
+    try {
+      favorites = await widget.favoriteIds?.call() ?? const <String>{};
+    } catch (_) {
+      // Damaged optional shortcuts must not make a saved recipe unplayable.
+      // Hide the mutation control rather than guessing an empty selection.
+    }
+    return [
+      for (final session in await widget.load())
+        (
+          session: session,
+          editable: await widget.canEdit(session.id),
+          deletable: await widget.canDelete(session.id),
+          removableImport:
+              widget.removeImported != null &&
+              (await widget.canRemoveImported?.call(session.id) ?? false),
+          favorite: favorites?.contains(session.id) ?? false,
+          favoritesAvailable: favorites != null,
+        ),
+    ];
+  }
+
+  Future<void> _favorite(MorningSession session, bool selected) async {
+    if (_playing || widget.setFavorite == null) return;
+    final copy = ocfStrings(context);
+    setState(() {
+      _playing = true;
+      _error = null;
+    });
+    try {
+      await widget.setFavorite!(session.id, selected);
+      if (mounted) setState(() => _sessions = _load());
+    } catch (_) {
+      if (mounted) setState(() => _error = copy.prFavoriteFailed);
+    } finally {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
 
   Future<void> _manage(String action, MorningSession session) async {
     if (_playing) return;
@@ -193,12 +227,20 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
             children: [
               if (_error case final message?)
                 Semantics(liveRegion: true, child: Text(message)),
+              if (sessions.any((row) => !row.favoritesAvailable))
+                Semantics(liveRegion: true, child: Text(l10n.prFavoriteFailed)),
               Expanded(
                 child: ListView.builder(
                   itemCount: sessions.length,
                   itemBuilder: (context, index) {
-                    final (:session, :editable, :deletable, :removableImport) =
-                        sessions[index];
+                    final (
+                      :session,
+                      :editable,
+                      :deletable,
+                      :removableImport,
+                      :favorite,
+                      :favoritesAvailable,
+                    ) = sessions[index];
                     return ListTile(
                       key: ValueKey(session.id),
                       leading: Icon(
@@ -222,31 +264,52 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
                                   ? l10n.savedSessionsMix
                                   : l10n.savedSessionsProtectedMix)),
                       ),
-                      trailing: PopupMenuButton<String>(
-                        enabled: !_playing,
-                        tooltip: l10n.savedSessionsManage,
-                        onSelected: (action) => _manage(action, session),
-                        itemBuilder: (_) => [
-                          if (editable)
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text(l10n.savedSessionsEdit),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.setFavorite != null &&
+                              favoritesAvailable &&
+                              (session.recipe?.timeline != null || favorite))
+                            IconButton(
+                              tooltip: favorite
+                                  ? l10n.prUnfavorite
+                                  : l10n.prFavorite,
+                              icon: Icon(
+                                favorite
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                              ),
+                              onPressed: _playing
+                                  ? null
+                                  : () => _favorite(session, !favorite),
                             ),
-                          if (deletable)
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(l10n.savedSessionsDelete),
-                            ),
-                          if (removableImport)
-                            PopupMenuItem(
-                              value: 'remove-import',
-                              child: Text(l10n.savedSessionsRemoveImport),
-                            ),
-                          if (!editable && !deletable && !removableImport)
-                            PopupMenuItem(
-                              enabled: false,
-                              child: Text(l10n.savedSessionsProtected),
-                            ),
+                          PopupMenuButton<String>(
+                            enabled: !_playing,
+                            tooltip: l10n.savedSessionsManage,
+                            onSelected: (action) => _manage(action, session),
+                            itemBuilder: (_) => [
+                              if (editable)
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text(l10n.savedSessionsEdit),
+                                ),
+                              if (deletable)
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(l10n.savedSessionsDelete),
+                                ),
+                              if (removableImport)
+                                PopupMenuItem(
+                                  value: 'remove-import',
+                                  child: Text(l10n.savedSessionsRemoveImport),
+                                ),
+                              if (!editable && !deletable && !removableImport)
+                                PopupMenuItem(
+                                  enabled: false,
+                                  child: Text(l10n.savedSessionsProtected),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                       enabled: !_playing,

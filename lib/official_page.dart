@@ -14,6 +14,7 @@ import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
+import 'local_official_catalog.dart';
 import 'official_save_download.dart';
 import 'official_audio_export.dart';
 import 'official_audio_preference.dart';
@@ -51,6 +52,7 @@ class OfficialPage extends StatefulWidget {
     required this.onStarted,
     this.onPresented,
     this.parentLabel = 'Play',
+    this.favoriteSubject,
     this.onCustomize,
     this.playbackActive,
     this.transportFooter,
@@ -64,6 +66,7 @@ class OfficialPage extends StatefulWidget {
   final ManagedLibrary library;
   final NativeEngine engine;
   final String parentLabel;
+  final String? favoriteSubject;
   final OfficialPlaybackStarted onStarted;
   final OfficialPlaybackPresented? onPresented;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
@@ -211,6 +214,7 @@ class _OfficialPageState extends State<OfficialPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.favoriteSubject != null) _filter = OfficialBrowseFilter.favorite;
     unawaited(_restore());
     _downloadRevision = widget.offlineDownload?.completedRevision ?? 0;
     _queueState = (widget.offlineDownload?.busy ?? false, widget.offlineDownload?.waitingCount ?? 0);
@@ -456,59 +460,27 @@ class _OfficialPageState extends State<OfficialPage> {
     _learnedLabels = _learning?.labelsFor(catalog) ?? const {};
   }
 
-  Future<List<OfficialAudio>> _mergeSavedEditions(
-    List<OfficialAudio> current,
-  ) async {
-    try {
-      final saved = await OfflineEditionStore(widget.library.root)
-          .savedRecordings();
-      final byAsset = {for (final item in current) item.assetId: item};
-      for (final item in saved) {
-        byAsset.putIfAbsent(item.assetId, () => item);
-      }
-      return byAsset.values.toList()..sort((a, b) {
-        final v1 = a.edition.split('.').map(int.tryParse).toList();
-        final v2 = b.edition.split('.').map(int.tryParse).toList();
-        for (var i = 0; i < 3; i++) {
-          final order = (v2.elementAtOrNull(i) ?? 0).compareTo(
-            v1.elementAtOrNull(i) ?? 0,
-          );
-          if (order != 0) return order;
-        }
-        return a.assetId.compareTo(b.assetId);
-      });
-    } catch (_) {
-      return current;
-    }
-  }
-
   Future<void> _restore() async {
-    var catalog = <OfficialAudio>[];
-    try {
-      catalog = await OfficialTransfer.cachedCatalog(widget.library.root);
-    } catch (_) {
-      // A bad local cache does not hide the bundled list.
-    }
-    if (catalog.length <= 1) {
-      try {
-        final data = await rootBundle.load('assets/catalog/catalog.json');
-        catalog = await OfficialAudio.browseInBackground(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        );
-      } catch (_) {
-        // Keep any independently cached legacy entry and offer Refresh.
+    final catalog = await loadLocalOfficialCatalog(widget.library.root);
+    if (!mounted) return;
+    setState(() {
+      _loadingCatalog = false;
+      if (_transfer == null && _catalog.isEmpty) {
+        _replaceCatalog(catalog);
+        if (catalog.isEmpty)
+          _status = (l10n) => l10n.officialStatusMissingCatalog;
       }
-    }
-    catalog = await _mergeSavedEditions(catalog);
-    if (mounted) {
-      setState(() {
-        _loadingCatalog = false;
-        if (_transfer == null && _catalog.isEmpty) {
-          _replaceCatalog(catalog);
-          if (catalog.isEmpty)
-            _status = (l10n) => l10n.officialStatusMissingCatalog;
-        }
-      });
+    });
+    final subject = widget.favoriteSubject;
+    if (subject != null && _offer == null) {
+      final match = _catalog
+          .where(
+            (row) =>
+                (row.isPreparation ? 'preparation:ocf' : row.functionId) ==
+                subject,
+          )
+          .firstOrNull;
+      if (match != null) await _choose(match);
     }
   }
 
@@ -584,7 +556,7 @@ class _OfficialPageState extends State<OfficialPage> {
             _status = null;
           });
       } else {
-        final result = await _mergeSavedEditions(
+        final result = await mergeLocalSavedEditions(root,
           await transfer.refreshCatalog(root),
         );
         if (mounted) {

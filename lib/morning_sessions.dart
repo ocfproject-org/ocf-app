@@ -154,7 +154,7 @@ final class MorningSessionStore {
       SavedRecipeAccess.write(library.root, () async {
         await _checkPacks();
         final folder = await _localRecipeFolder(id);
-        await _settings.setMorningPin(id, false);
+        await _settings.removeSavedSessionReferences(id);
         // Retire the one validated entry atomically before clearing its
         // verified recipe and optional cover. Never follow a foreign path.
         final retired = await _packs.createTemp('.removed-session-');
@@ -299,7 +299,7 @@ final class MorningSessionStore {
       if (original != null && replaceId != id) {
         // New recipe is durable first. A failed/interrupted rename leaves both
         // recipes and never leaves My Morning pointing at a missing file.
-        await _settings.replaceMorningPin(replaceId!, id);
+        await _settings.replaceSavedSessionReferences(replaceId!, id);
         await _retireReplacedRecipe(original, replaceId);
       }
       return _describe(id, recipe, actual, cover);
@@ -381,6 +381,37 @@ final class MorningSessionStore {
           final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
           return title == 0 ? a.id.compareTo(b.id) : title;
         });
+      });
+
+  Future<Set<String>> favoriteIds() async =>
+      (await _settings.timelineFavorites()).toSet();
+
+  Future<List<MorningSession>> favorites() =>
+      PortableStoreAccess.read(library.root, () async {
+        final ids = await _settings.timelineFavorites();
+        if (ids.isEmpty) return const [];
+        final exists = await _checkPacks();
+        final inventory = exists ? await _inventory() : <String, LocalAudio>{};
+        return [
+          for (final id in ids)
+            exists ? await _lookup(id, inventory) : _unavailable(id),
+        ];
+      });
+
+  /// Only a reviewed saved timeline can become a favorite. A missing audio
+  /// dependency does not erase the link. Unfavoriting a stale reference is safe.
+  Future<void> favorite(String id, bool selected) =>
+      SavedRecipeAccess.write(library.root, () async {
+        if (!savedSessionIdPattern.hasMatch(id)) {
+          throw const FormatException('Invalid saved session ID.');
+        }
+        if (selected &&
+            (!await _checkPacks() ||
+                (await _lookup(id, await _inventory())).recipe?.timeline ==
+                    null)) {
+          throw const FormatException('Restore this session before adding it.');
+        }
+        await _settings.setTimelineFavorite(id, selected);
       });
 
   Future<Set<String>> pinnedIds() async =>
