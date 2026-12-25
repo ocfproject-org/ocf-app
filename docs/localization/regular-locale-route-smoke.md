@@ -36,10 +36,13 @@ feeds the actual exact staged immutable bytes to
 same channel, source, version and digest. It does not pretend to exercise an
 installed package's native marker.
 
-The app enters the real Settings selector with EN → ES → PT-BR → EN in one
+The app enters the real Settings selector with EN → ES → PT-BR → FR → EN in one
 offline profile, verifies the persisted choice and native localized Personal
-editor/recorder prompt identity, shared voice, guide Prose and Preparation
-transcript, 62 modern and 65 historical Morning cue identities and presentation,
+editor/recorder prompt identity, exact source-wording accessibility metadata
+and edit/save/reopen/restore (without assigning unknown edited words a guessed
+language), shared voice, guide prose source attributes and selectable localized
+function script, Preparation transcript, 62 modern and 65 historical Morning cue
+identities and presentation,
 same stable affirmation favorite, stored routine and final English source and
 practice state hash/bytes. All HTTP creation in the UI journey is refused.
 Recording/audio output, physical platform UI, actual installed package

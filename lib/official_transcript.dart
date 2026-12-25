@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
 
@@ -172,7 +173,11 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(audio.title, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              audio.title,
+              style: Theme.of(context).textTheme.titleLarge,
+              locale: narrationLanguage(audio.locale),
+            ),
             Text(
               l10n.detailEditionIdentity(
                 audio.edition,
@@ -188,7 +193,10 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
                 child: Text(l10n.transcriptRetry),
               ),
             ] else if (_text case final text?)
-              SelectableText(text)
+              Semantics(
+                localeForSubtree: narrationLanguage(audio.locale),
+                child: SelectableText(text),
+              )
             else ...[
               if (_downloading)
                 Text('${l10n.transcriptProgress} · ${audio.title}'),

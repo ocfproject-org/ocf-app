@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/narration_language.dart';
 import 'l10n/personal_section_copy.dart';
 import 'l10n/strings.dart';
 import 'navigation_path.dart';
@@ -248,6 +249,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
               label: displayLabel,
               original: prompt.text,
               initial: _words(prompt),
+              wordingLocale: narrationLanguage(prompt.locale),
               variants: variants,
               pinRecorder: widget.locale != null,
             ),
@@ -741,10 +743,12 @@ class _PromptEditor extends StatefulWidget {
     required this.label,
     required this.original,
     required this.initial,
+    required this.wordingLocale,
     required this.variants,
     required this.pinRecorder,
   });
   final String label, original, initial;
+  final Locale? wordingLocale;
   final Map<String, String> variants;
   final bool pinRecorder;
 
@@ -752,8 +756,42 @@ class _PromptEditor extends StatefulWidget {
   State<_PromptEditor> createState() => _PromptEditorState();
 }
 
+/// Attribute only the known source text, not the form's UI-language label,
+/// buttons, or arbitrary edited words whose language has not been declared.
+class _SourceWordingController extends TextEditingController {
+  _SourceWordingController({
+    required String initial,
+    required this.original,
+    required this.sourceLocale,
+  }) : super(text: initial);
+
+  final String original;
+  final Locale? sourceLocale;
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final span = super.buildTextSpan(
+      context: context,
+      style: style,
+      withComposing: withComposing,
+    );
+    // Keep the controller's selection/composing spans and styling intact.
+    return sourceLocale != null && text == original
+        ? TextSpan(locale: sourceLocale, children: [span])
+        : span;
+  }
+}
+
 class _PromptEditorState extends State<_PromptEditor> {
-  late final _input = TextEditingController(text: widget.initial);
+  late final _input = _SourceWordingController(
+    initial: widget.initial,
+    original: widget.original,
+    sourceLocale: widget.wordingLocale,
+  );
   @override
   void dispose() {
     _input.dispose();

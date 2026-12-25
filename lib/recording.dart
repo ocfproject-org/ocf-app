@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/library_copy.dart';
+import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'navigation_path.dart';
@@ -414,13 +415,7 @@ class _RecordingPageState extends State<RecordingPage> {
         body: guided != null || widget.readingPrompt != null
             ? GuidedRecordingLayout(
                 wording: guided?.wording ?? widget.readingPrompt!,
-                wordingLocale: switch (guided?.prompt.locale) {
-                  'en-US' => const Locale('en', 'US'),
-                  'es' => const Locale('es'),
-                  'pt-BR' => const Locale('pt', 'BR'),
-                  'fr' => const Locale('fr'),
-                  _ => null,
-                },
+                wordingLocale: narrationLanguage(guided?.prompt.locale),
                 controls: _controls(pinPrimary: true),
                 primary: _guidedPrimary(),
               )

@@ -43,6 +43,9 @@ void main() {
         .withReviewed('pt-BR', jsonEncode(fixture('pt-BR')));
     final es = seeded.resolve(less, 'es-MX')!;
     final pt = seeded.resolve(less, 'pt-BR')!;
+    expect(seeded.resolveWithLocale(less, 'es-MX'), (text: es, locale: 'es'));
+    expect(seeded.resolveWithLocale(less, 'pt-BR'), (text: pt, locale: 'pt-BR'));
+    expect(seeded.resolveWithLocale(less, 'pt-PT'), isNull);
     expect(es.usage, contains('Plus Food Less'));
     expect(pt.usage, contains('Plus Food Less'));
     expect(es.steps, hasLength(4));
