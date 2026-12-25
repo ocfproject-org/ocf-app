@@ -80,6 +80,15 @@ The next test independently prints only synthetic title-match and allowlisted
 role metadata, requires the Signal bed badge, discriminates the focus change
 from all other neighboring role choices before Return, and uses normal
 keyboard traversal to bring the selected source into view before Play.
+The [fourth exact attempt](https://github.com/ocfproject-org/ocf-app/actions/runs/51856071030/job/160319895947)
+passed the actual native role selection (target focus change 0.9653, all rivals
+zero), Cancel/Open import, both exact managed SHA/title/Signal bed role/24-second
+duration checks, shell source move, and separate cold Library retention.
+Playback navigation still hit a neighboring Add Audio action rather than the
+cold retained row, so the next attempt requires the same competing-control
+focus witness across the visible Library action buttons before activating the
+retained row. Physical playback/AX and a progressing playback clock are still
+separate until they pass.
 OCR failure diagnostics retain only known-label booleans, coarse color bins
 and line counts. The native AX gate remains independent. The narrow content focus
 crop is independently verified by the actual Dart keyboard route regression:

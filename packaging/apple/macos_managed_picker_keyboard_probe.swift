@@ -302,7 +302,13 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
     }
 
     private func playCold(_ app: XCUIApplication) throws {
-        try keyboardActivate(app, title, zone: .content)
+        // The compact Library also has four action buttons. The previous
+        // host proved the retained row but nearby focus incorrectly opened
+        // the Add Audio prompt. Require the same competing-control witness
+        // that already distinguished all actual native role selections.
+        let libraryActions = ["Add WAV, FLAC, or MP3", "Open audio to trim", "Add synthetic stereo reference", "Official OCF audio"]
+        _ = try waitRendered(app, labels: [title] + libraryActions)
+        try keyboardActivate(app, title, zone: .content, competitors: libraryActions)
         _ = try waitRendered(app, labels: ["Local playback"])
         try revealWithTabs(app, label: title, screen: "Local playback")
         print("OCF_MAC_KEYBOARD_COLD_SOURCE_SELECTED_PASS")
