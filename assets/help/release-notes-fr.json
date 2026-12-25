@@ -3,14 +3,21 @@
   "locale": "fr",
   "notes": {
     "0.1.0-alpha.284": {
-      "source_sha256": "c5ac42bf99bcc2547a2a54f5241da9695ec317c5759fac7e9e2cea09f8316838",
+      "source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
       "title": "0.1.0-alpha.284 — préversion publique",
       "blocks": [
         "Version de test.",
         "Nouveautés",
+        "• Choisissez un bruit rose à balayage stéréo lent ou de nouveaux enregistrements de terrain crédités de pluie stéréo, d’océan stéréo et de mer mono partout où les fonds sonores sont disponibles. Les choix existants de pluie et d’océan restent inchangés. Les fonds sonores fonctionnent hors ligne et sont conservés dans les exportations de chronologie.",
+        "• Ouvrez les Favoris directement depuis Lecture pour consulter les enregistrements officiels favoris et les chronologies personnalisées enregistrées. Ajoutez ou retirez un favori avec l’icône de cœur. Les favoris ne démarrent jamais automatiquement la lecture et restent associés aux catégories de sauvegarde pertinentes.",
+        "• Créez une fonction OCF personnalisée à partir de blocs standard réutilisables. Saisissez son nom, son ouverture, son corps, sa clôture et ses signaux ; enregistrez le texte exact, personnalisez la préparation guidée de la séance assemblée et exportez ou importez la recette textuelle modifiable.",
+        "• Créez des parcours Focus modifiables avec une préparation guidée complète et personnalisable et des paliers Focus non guidés dans l’ordre. Choisissez les fonds sonores exacts disponibles ou les vôtres pour les niveaux non pris en charge, enregistrez, exportez ou importez les recettes et choisissez des fonds sonores et un fondu final facultatif.",
         "• Les versions admissibles dotées d’un pack linguistique vérifié incluent des menus, guides complets, scripts d’enregistrement personnel, l’Apprentissage de la préparation, des commandes, des affirmations et Ma routine du matin en français provisoire. Les notifications Android prises en charge suivent la langue de l’application ; les enregistrements d’origine conservent leur langue.",
+        "• Réutilisez les blocs partagés de la chronologie avec des durées indépendantes et des fondus, des signaux de transition et des balayages Focus propres à chaque jonction. Ajoutez un fondu final naturel facultatif ; les nouveaux blocs avec fond sonore se répètent par défaut et indiquent la durée audio disponible. Les choix enregistrés restent inchangés.",
         "Corrections",
-        "• La lecture du texte pendant l’enregistrement guidé indique la langue connue du script aux technologies d’assistance, tout en conservant la langue des commandes de l’application et le texte personnel d’origine."
+        "• La lecture du texte pendant l’enregistrement guidé indique la langue connue du script aux technologies d’assistance, tout en conservant la langue des commandes de l’application et le texte personnel d’origine.",
+        "• Les lecteurs d’écran utilisent la langue connue des guides, des signaux, des transcriptions et des scripts d’enregistrement, sans modifier le texte affiché ni choisir un enregistrement dans une autre langue.",
+        "• Corrige la recherche de mises à jour du programme d’installation Windows lorsque les réponses de GitHub sont compressées. Les octets vérifiés du programme d’installation et de la somme de contrôle restent exacts, et Windows contrôle toujours l’autorisation d’installation."
       ]
     },
     "0.1.0-alpha.283": {

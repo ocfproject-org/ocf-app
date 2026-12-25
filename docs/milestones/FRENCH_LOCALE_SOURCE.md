@@ -49,9 +49,14 @@ final release-version parity and publishing gates remain separate.
 The French user-facing release fragments and screenshot are based on that
 actual private package, not an announcement that an older public release
 supports French. Localized release-history entries bind exact English source
-paragraphs and fingerprints. The prepared next entry is conditional on
-Alpha.283 remaining the preceding public App release (Alpha.284 candidate);
-re-render the actual frozen release notes and confirm all three translated
-packs match the actual assigned version before publishing. If release order
-changes, regenerate the version-specific receipt without altering the
-canonical English source or claiming a mismatched translation.
+paragraphs and fingerprints. In the separate aggregate development draft, the
+prepared next entry includes the exact ordered French, community template,
+accessibility and Windows transport fragments. It is **conditional only** on
+Alpha.283 remaining the preceding public App release and that whole aggregate
+being selected as one release (Alpha.284 candidate). The
+[conditional fragment translation evidence](../../release-notes/conditional-aggregate-locale-draft.json)
+binds each exact English fragment to all three translations and the raw
+182-entry historical suffix checksums. If French ships separately, the
+aggregate conditional entry is not the actual French release note; re-render
+and repin the actual selected source and assigned version before publishing.
+No version is reserved, tagged, signed or published by this preparation.

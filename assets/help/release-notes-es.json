@@ -3,14 +3,21 @@
   "locale": "es",
   "notes": {
     "0.1.0-alpha.284": {
-      "source_sha256": "c5ac42bf99bcc2547a2a54f5241da9695ec317c5759fac7e9e2cea09f8316838",
+      "source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
       "title": "0.1.0-alpha.284 — prelanzamiento público",
       "blocks": [
         "Versión de prueba.",
         "Novedades",
+        "• Elige ruido rosa de barrido estéreo lento o nuevas grabaciones de campo acreditadas de lluvia estéreo, océano estéreo y mar mono donde estén disponibles los sonidos de fondo. Las opciones existentes de lluvia y océano no cambian. Los fondos funcionan sin conexión y se mantienen en las exportaciones de líneas de tiempo.",
+        "• Abre Favoritos directamente desde Reproducir para revisar grabaciones oficiales favoritas y líneas de tiempo personalizadas guardadas. Añade o elimina favoritos con el icono del corazón. Los favoritos nunca inician la reproducción automáticamente y se conservan en las categorías de copia de seguridad correspondientes.",
+        "• Crea una función OCF personalizada a partir de bloques estándar reutilizables. Introduce su nombre, apertura, cuerpo, cierre e indicaciones; graba el texto exacto, personaliza la preparación guiada de la sesión creada y exporta o importa la receta de texto editable.",
+        "• Crea recorridos Focus editables con preparación guiada completa y personalizable y etapas Focus sin guía en orden. Elige los archivos exactos disponibles o los tuyos para niveles no compatibles, guarda, exporta o importa recetas y selecciona sonidos de fondo y un fundido final opcional.",
         "• Los paquetes de idioma aptos y verificados incluyen menús, guías completas, guiones de grabación personal, Aprendizaje de preparación, frases de activación, afirmaciones y Mi mañana provisionales en francés. Las notificaciones compatibles de Android siguen el idioma de la aplicación; las grabaciones originales conservan su propio idioma.",
+        "• Reutiliza bloques compartidos de la línea de tiempo con duraciones independientes y fundidos, señales de transición y barridos Focus para cada unión. Añade un fundido final natural opcional; los nuevos bloques con sonido de fondo se repiten de forma predeterminada y muestran la duración de audio disponible. Las opciones ya guardadas no cambian.",
         "Correcciones",
-        "• La lectura durante la grabación guiada indica el idioma conocido del guion a las tecnologías de asistencia, conservando los controles de la aplicación y los textos personales originales."
+        "• La lectura durante la grabación guiada indica el idioma conocido del guion a las tecnologías de asistencia, conservando los controles de la aplicación y los textos personales originales.",
+        "• Los lectores de pantalla utilizan el idioma conocido de las guías, las indicaciones, las transcripciones y los guiones de grabación sin cambiar el texto en pantalla ni seleccionar una grabación en otro idioma.",
+        "• Corrige la comprobación de actualizaciones del instalador de Windows cuando las respuestas de GitHub están comprimidas. Los bytes verificados del instalador y de la suma de comprobación se mantienen exactos, y Windows sigue controlando la autorización de la instalación."
       ]
     },
     "0.1.0-alpha.283": {

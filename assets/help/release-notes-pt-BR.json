@@ -3,14 +3,21 @@
   "locale": "pt-BR",
   "notes": {
     "0.1.0-alpha.284": {
-      "source_sha256": "c5ac42bf99bcc2547a2a54f5241da9695ec317c5759fac7e9e2cea09f8316838",
+      "source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
       "title": "0.1.0-alpha.284 — pré-lançamento público",
       "blocks": [
         "Versão de teste.",
         "Novidades",
+        "• Escolha ruído rosa de varredura estéreo lenta ou novas gravações de campo creditadas de chuva estéreo, oceano estéreo e mar mono onde houver sons de fundo. As opções existentes de chuva e oceano permanecem inalteradas. Os sons de fundo funcionam offline e são incluídos nas exportações de linhas do tempo.",
+        "• Abra Favoritos diretamente em Reproduzir para revisar gravações oficiais favoritas e linhas do tempo personalizadas salvas. Adicione ou remova favoritos pelo ícone de coração. Os favoritos nunca iniciam a reprodução automaticamente e permanecem nas categorias de backup correspondentes.",
+        "• Crie uma função OCF personalizada a partir de blocos padrão reutilizáveis. Insira nome, abertura, corpo, encerramento e comandos; grave o texto exato, personalize a preparação guiada da sessão montada e exporte ou importe a receita de texto editável.",
+        "• Crie jornadas Focus editáveis com preparação guiada completa e personalizável e etapas Focus sem orientação em sequência. Escolha os sons exatos disponíveis ou os próprios para níveis não compatíveis, salve, exporte ou importe receitas e escolha sons de fundo e um fade final opcional.",
         "• Os pacotes de idiomas verificados e compatíveis incluem menus, guias completos, roteiros de gravação pessoal, Aprendizado de preparação, comandos, afirmações e Minha manhã em francês provisório. As notificações compatíveis do Android seguem o idioma do app; as gravações originais mantêm seu próprio idioma.",
+        "• Reutilize blocos compartilhados da linha do tempo com durações independentes e fades, sinais de transição e varreduras Focus por junção. Adicione um fade final natural opcional; novos blocos com som de fundo repetem por padrão e mostram a duração de áudio disponível. As escolhas salvas permanecem inalteradas.",
         "Correções",
-        "• A leitura acompanhada durante a gravação guiada informa à tecnologia assistiva o idioma conhecido do roteiro, preservando os controles do app e o texto pessoal original."
+        "• A leitura acompanhada durante a gravação guiada informa à tecnologia assistiva o idioma conhecido do roteiro, preservando os controles do app e o texto pessoal original.",
+        "• Os leitores de tela usam o idioma conhecido dos guias, dos comandos, das transcrições e dos roteiros de gravação sem alterar o texto na tela nem escolher uma gravação em outro idioma.",
+        "• Corrige a verificação de atualizações do instalador do Windows quando as respostas do GitHub estão compactadas. Os bytes verificados do instalador e da soma de verificação permanecem exatos, e o Windows continua controlando a autorização da instalação."
       ]
     },
     "0.1.0-alpha.283": {
