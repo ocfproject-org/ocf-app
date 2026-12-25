@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart' show LicenseRegistry;
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/main.dart';
@@ -10,6 +11,7 @@ import 'package:ocf_preview/morning_sessions.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_page.dart';
 import 'package:ocf_preview/play_favorites_page.dart';
+import 'package:ocf_preview/quick_play_ambience.dart';
 import 'package:ocf_preview/saved_sessions_page.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/web_backup_store.dart';
@@ -236,6 +238,38 @@ void main() {
         expect((await tester.runAsync(records.load))!['flags'], isEmpty);
         expect(await tester.runAsync(workingDraft.readAsBytes), workingBytes);
         expect(engine.state, PlaybackState.stopped);
+        // Actual Settings route displays the same bundled notice registered
+        // by production main(), including all three named CC0 creators.
+        LicenseRegistry.addLicense(fieldRecordingCredits);
+        await tester.pageBack();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        await tap(destination('Settings'));
+        final licenses = find.text('Open-source licenses');
+        if (licenses.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(licenses, 250,
+            scrollable: find.byType(Scrollable).first);
+        }
+        await tap(licenses);
+        final credits = find.text('Field recordings / CC0');
+        await waitFor(() => find.byType(ListView).evaluate().isNotEmpty,
+          'actual licenses list');
+        if (credits.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(credits, 200,
+             scrollable: find.byType(Scrollable).first);
+        }
+        await tap(credits);
+        for (final creator in ['richwise', 'Nox_Sound', 'PospecStudio']) {
+          final text = find.textContaining(creator);
+          if (text.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(text, 180,
+              scrollable: find.byType(Scrollable).first);
+          }
+          expect(text, findsAtLeastNWidgets(1));
+        }
+        expect(find.textContaining('CC0 1.0 Universal'), findsAtLeastNWidgets(1));
+        expect(engine.state, PlaybackState.stopped);
+
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));

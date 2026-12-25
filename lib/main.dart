@@ -144,9 +144,8 @@ Future<void> main() async {
       'native/third_party/libflac/COPYING.Xiph',
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
-    final nature = await rootBundle.loadString('assets/ambience/FIELD_RECORDINGS.md');
-    yield LicenseEntryWithLineBreaks(const ['Field recordings / CC0'], nature);
   });
+  LicenseRegistry.addLicense(fieldRecordingCredits);
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
       : Platform.isLinux

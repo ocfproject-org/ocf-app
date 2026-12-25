@@ -80,6 +80,23 @@ void main() {
         'Concluir',
       ],
     ),
+    (
+      Locale('fr'),
+      [
+        'Visite rapide',
+        'Bienvenue dans $ocfAppName',
+        'Commencez par un enregistrement officiel ou créez votre propre session. Aucun compte à créer.',
+        'Écouter',
+        'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard.',
+        'Bibliothèque',
+        'Ajoutez des fichiers WAV, FLAC ou MP3 depuis votre appareil. Réutilisez les enregistrements dans des sessions personnalisées ou des affirmations. Vos fichiers audio importés et vos enregistrements restent sur cet appareil.',
+        'Créer',
+        'Construisez une chronologie avec des blocs réutilisables, des fonds sonores facultatifs, des sons de transition, des fondus entre fonds sonores, un fondu final facultatif et des blocs silencieux à durée définie. Les fonds sonores des nouveaux blocs sont répétés par défaut. Ou essayez un modèle de fonction personnelle et enregistrez une fois les parties communes pour les réutiliser.',
+        'Paramètres',
+        'Choisissez l’apparence ou la langue de l’application si elle est disponible. Gérez les téléchargements audio, les rappels de pratique, les sauvegardes et les exportations de sessions. Les versions Preview de GitHub peuvent vérifier les mises à jour depuis À propos d’OCF ; les installations issues de boutiques d’applications se mettent à jour via leur boutique.',
+        'Terminé',
+      ],
+    ),
   ]) {
     testWidgets('Quick Tour shows every translated section and closes: $locale', (
       tester,
