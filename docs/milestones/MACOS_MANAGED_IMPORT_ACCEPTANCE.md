@@ -55,6 +55,18 @@ verify the retained row opens local playback and its native-backed displayed
 clock advances. The hosted runner separately verifies the exact SHA-256 and
 sidecar inside the real sandbox container, without inspecting unrelated data.
 
+The first exact keyboard run [51851251905](https://github.com/ocfproject-org/ocf-app/actions/runs/51851251905/job/160304384084)
+compiled both standard Release and XCTest, verified the ad hoc entitlement
+dictionary, and opened a foreground window, but the rendered Listen/Browse
+OCR gate timed out before any key action. The next attempt calibrates the
+public CPU Vision route on a known native 24/14-point text image, recognizes
+exact word sequences even when a line wraps, and logs only coarse color bins,
+known-label booleans and line count if the real window cannot establish its
+first screen. The native AX gate remains independent. The narrow content focus
+crop is independently verified by the actual Dart keyboard route regression:
+prior contiguous role rows must not trigger its focus threshold, and Return
+must reach the intended Signal bed choice.
+
 OCR screenshots are processed only on the disposable runner and are not
 saved, printed or uploaded. If a unique control or stable focus witness is
 missing, the test fails, not blindly clicks. This is a separate keyboard and

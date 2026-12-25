@@ -22,22 +22,95 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(String.init).joined()
     }
 
-    private func render(_ app: XCUIApplication) throws -> Rendered {
-        // Only the app's own synthetic disposable window. Do not save, upload
-        // or print captured pixels or raw recognized text.
-        let png = app.windows.firstMatch.screenshot().pngRepresentation
-        let provider = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
-        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(provider, 0, nil))
+    private func recognize(_ image: CGImage) throws -> Rendered {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
         request.usesLanguageCorrection = false
+        // Hosted VMs lack the Apple scaler service. Use the public CPU path
+        // and explicitly admit small ordinary UI text. Neither changes the
+        // app, accessibility policy, or pixels being inspected.
+        request.usesCPUOnly = true
+        request.minimumTextHeight = 0.008
         try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
         let lines = (request.results ?? []).compactMap { observation -> (String, CGRect)? in
             guard let text = observation.topCandidates(1).first else { return nil }
             return (text.string, observation.boundingBox)
         }
         return Rendered(image: image, lines: lines)
+    }
+
+    private func render(_ app: XCUIApplication) throws -> Rendered {
+        // Only the app's own synthetic disposable window. Do not save, upload
+        // or print captured pixels or raw recognized text.
+        let png = app.windows.firstMatch.screenshot().pngRepresentation
+        let provider = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(provider, 0, nil))
+        return try recognize(image)
+    }
+
+    private func wordTokens(_ text: String) -> String {
+        let clean = text.lowercased().unicodeScalars.map { scalar in
+            CharacterSet.alphanumerics.contains(scalar) ? String(scalar) : " "
+        }.joined()
+        return " " + clean.split(whereSeparator: \.isWhitespace).joined(separator: " ") + " "
+    }
+
+    private func hasRenderedWords(_ shot: Rendered, _ label: String) -> Bool {
+        // Exact word sequence, including when Vision joins adjacent labels
+        // onto one line or splits a label across two. A focus action still
+        // requires the unique exact bounding box separately.
+        let all = wordTokens(shot.lines.map { $0.0 }.joined(separator: " "))
+        return all.contains(wordTokens(label))
+    }
+
+    private func calibrateVision() throws {
+        // A known local image drawn with ordinary native system font. This
+        // independent check says only whether the runner's OCR works; it is
+        // never counted as application rendering or interaction evidence.
+        let sample = NSImage(size: NSSize(width: 800, height: 280))
+        sample.lockFocus()
+        NSColor.white.setFill()
+        NSBezierPath(rect: NSRect(x: 0, y: 0, width: 800, height: 280)).fill()
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 24), .foregroundColor: NSColor.black]
+        ("Listen" as NSString).draw(at: NSPoint(x: 40, y: 190), withAttributes: attrs)
+        let small: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black]
+        ("Browse official recordings" as NSString).draw(at: NSPoint(x: 40, y: 145), withAttributes: small)
+        sample.unlockFocus()
+        let tiff = try XCTUnwrap(sample.tiffRepresentation)
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: tiff))
+        let image = try XCTUnwrap(bitmap.cgImage)
+        let shot = try recognize(image)
+        let listen = hasRenderedWords(shot, "Listen")
+        let browse = hasRenderedWords(shot, "Browse official recordings")
+        print("OCF_MAC_VISION_CALIBRATION listen=\(listen) browse14pt=\(browse) lineCount=\(shot.lines.count)")
+        XCTAssertTrue(listen && browse, "Independent CPU Vision calibration failed; app OCR would be inconclusive")
+    }
+
+    private func reportRenderedState(_ shot: Rendered) {
+        // Only fixed, public UI label booleans and coarse pixels. No raw
+        // recognized content or image bytes are written outside this test.
+        let bitmap = NSBitmapImageRep(cgImage: shot.image)
+        let w = bitmap.pixelsWide, h = bitmap.pixelsHigh
+        var bins: [Int: Int] = [:]
+        var count = 0, light = 0, dark = 0
+        if w > 16 && h > 16 {
+            for y in stride(from: h / 8, to: h * 7 / 8, by: max(1, h / 48)) {
+                for x in stride(from: w / 8, to: w * 7 / 8, by: max(1, w / 48)) {
+                    guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                    count += 1
+                    let r = c.redComponent, g = c.greenComponent, b = c.blueComponent
+                    let key = Int(r * 15) * 256 + Int(g * 15) * 16 + Int(b * 15)
+                    bins[key, default: 0] += 1
+                    if abs(r - 247.0/255) < 0.05 && abs(g - 249.0/255) < 0.05 && abs(b - 1) < 0.05 { light += 1 }
+                    if abs(r - 5.0/255) < 0.05 && abs(g - 12.0/255) < 0.05 && abs(b - 33.0/255) < 0.05 { dark += 1 }
+                }
+            }
+        }
+        let known = ["OCF Preview", "Listen", "Browse official recordings", "Quick Play", "Library", "Create", "Settings", "My Morning", "Take quick tour", "Local playback", "Add WAV, FLAC, or MP3"]
+        let matches = known.filter { hasRenderedWords(shot, $0) }
+        let dominant = count > 0 ? Double(bins.values.max() ?? 0) / Double(count) : 0
+        print("OCF_MAC_RENDER_DIAGNOSTIC size=\(w)x\(h) samples=\(count) colorBins=\(bins.count) dominantFraction=\(dominant) ocfLight=\(light) ocfDark=\(dark) lineCount=\(shot.lines.count) known=\(matches)")
     }
 
     private func boxes(_ shot: Rendered, _ label: String, zone: Zone) -> [CGRect] {
@@ -54,11 +127,14 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
 
     private func waitRendered(_ app: XCUIApplication, labels: [String], timeout: TimeInterval = 20) throws -> Rendered {
         let deadline = Date().addingTimeInterval(timeout)
+        var last: Rendered? = nil
         repeat {
             let shot = try render(app)
-            if labels.allSatisfy({ !boxes(shot, $0, zone: .anywhere).isEmpty }) { return shot }
+            last = shot
+            if labels.allSatisfy({ hasRenderedWords(shot, $0) }) { return shot }
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         } while Date() < deadline
+        if let last { reportRenderedState(last) }
         XCTFail("Rendered window did not expose required known labels: \(labels)")
         throw NSError(domain: "OCFRenderedControl", code: 1)
     }
@@ -217,6 +293,7 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
 
     func testManagedImportUsingKeyboardAndNativeSheet() throws {
         continueAfterFailure = false
+        try calibrateVision()
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
         let original = try Data(contentsOf: source)

@@ -117,7 +117,32 @@ jobs:
           # Never re-sign it or substitute the testing build.
           mv "$app" "$tmp/test-build-only.app"
           ditto "$standard" "$app"
-          diff -qr "$standard" "$app"
+          cat > "$tmp/verify_bundle_copy.py" <<'PY'
+          import hashlib, os, stat, sys
+          from pathlib import Path
+          def manifest(root):
+              rows = {}
+              def walk(folder, prefix=Path()):
+                  for child in folder.iterdir():
+                      key = str(prefix / child.name)
+                      info = child.lstat()
+                      mode = stat.S_IMODE(info.st_mode)
+                      if stat.S_ISLNK(info.st_mode):
+                          rows[key] = ("link", mode, os.readlink(child))
+                      elif stat.S_ISDIR(info.st_mode):
+                          rows[key] = ("dir", mode)
+                          walk(child, prefix / child.name)
+                      elif stat.S_ISREG(info.st_mode):
+                          rows[key] = ("file", mode, hashlib.sha256(child.read_bytes()).hexdigest())
+                      else:
+                          raise SystemExit("Nonregular entry in generated app bundle")
+              walk(Path(root))
+              return rows
+          a, b = map(manifest, sys.argv[1:])
+          assert a == b, "Standard Release bundle bytes/modes/symlinks changed"
+          print(f"OCF_MAC_UNCHANGED_RELEASE entries={len(a)}")
+          PY
+          python3 "$tmp/verify_bundle_copy.py" "$standard" "$app"
           plist="$app/Contents/Info.plist"
           name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
           id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
@@ -152,7 +177,7 @@ jobs:
             -maximum-test-execution-time-allowance 360 || test_status=$?
           # Verify the original signed bundle even when the native UI test fails.
           codesign --verify --deep --strict "$app"
-          diff -qr "$standard" "$app"
+          python3 "$tmp/verify_bundle_copy.py" "$standard" "$app"
           if (( test_status != 0 )); then
             exit "$test_status"
           fi
