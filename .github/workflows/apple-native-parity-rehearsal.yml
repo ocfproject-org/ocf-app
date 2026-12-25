@@ -2,7 +2,7 @@ name: Apple native parity rehearsal (credential-free, no publishing)
 
 on:
   push:
-    branches: [feat/apple-native-managed-import-20261225]
+    branches: [qa/apple-native-full-stack-20261225]
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ env:
 
 jobs:
   public-data:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/feat/apple-native-managed-import-20261225'
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-native-full-stack-20261225'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,7 +46,7 @@ jobs:
 
   native:
     needs: public-data
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/feat/apple-native-managed-import-20261225'
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-native-full-stack-20261225'
     strategy:
       fail-fast: false
       matrix:
@@ -73,8 +73,32 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Compile and exercise the shared Foundation transfer boundary
+        if: matrix.platform == 'macos'
+        run: |
+          set -euo pipefail
+          xcrun swiftc -parse-as-library native/apple/PortableTransfer.swift packaging/apple/portable-transfer-guard.swift -o "$RUNNER_TEMP/portable-transfer-guard"
+          "$RUNNER_TEMP/portable-transfer-guard" | tee "$RUNNER_TEMP/portable-transfer-proof"
+          grep -Fx PORTABLE_TRANSFER_FOUNDATION_GUARD_PASS "$RUNNER_TEMP/portable-transfer-proof"
       - name: Rehearse exact native package identity, privacy resources and startup
         env:
           PLATFORM: ${{ matrix.platform }}
         shell: bash
         run: bash packaging/apple/native-parity-rehearsal.sh
+      - name: Require terminal proof receipt (no cleanup exit may mask failure)
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/ocf-apple-native-$PLATFORM.proof"
+          grep -Fx "COMPLETE $GITHUB_SHA $PLATFORM" "$proof"
+          if [[ "$PLATFORM" == ios ]]; then
+            grep -Fx 'PACKAGE apple-ios-production' "$proof"
+            grep -Fx 'PACKAGE apple-ios-preview' "$proof"
+            grep -Fx 'STARTUP apple-ios-preview' "$proof"
+          else
+            grep -Fx 'PACKAGE apple-macos-preview' "$proof"
+            grep -Fx 'PACKAGE apple-macos-production' "$proof"
+            grep -Fx 'STARTUP apple-macos-preview' "$proof"
+            grep -Fx 'STARTUP apple-macos-production' "$proof"
+          fi
