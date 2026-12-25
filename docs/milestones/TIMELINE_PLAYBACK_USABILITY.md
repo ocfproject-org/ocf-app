@@ -83,3 +83,34 @@ only after verifying the actual originals and comparing seam, dynamic range,
 channel independence, reasonable level, offline size and playback/export
 behavior; preserve existing audio until accepted. No access workaround for
 login-gated originals, and no private uploads or personal recordings.
+
+### Preserve previously saved ambience and transition intent
+
+The existing `rain` and `ocean` identifiers resolve original project-owned
+Apache-2.0 procedural loops, not these field recordings. Their exact current
+assets are `rain.flac` (12 s, SHA-256
+`df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e`) and
+`ocean-surf.flac` (20 s, SHA-256
+`f3123166636cadee8b5b7b6f7fc9570e415f7db2dba18bce256cc1b75dc264a4`).
+Legacy recipes name `rain`/`ocean` without source revision: replacing those
+bytes or meanings would change saved/imported sessions without consent. Keep
+both legacy IDs/assets and give each admitted field recording a distinct
+stable, versioned ID and explicit required capability. Offer the higher-quality
+new choice for new sessions; preserve old restores and replay/export exactly.
+Make accessible credits reachable from the ambience picker and About. Derive
+both credits and repository notice from the same verified provenance record.
+An older reader reports an unsupported/missing source, not a silent fallback.
+
+For repeated blocks, key join overrides by ordered adjacent occurrence IDs,
+not shared content definition ID, list position or merely Focus level. Test
+45 s F10 → 8 s F12 → 12 s referencing the same F10 definition, with an upward
+sweep at the first F10→F12 join. Reorder F12 behind the short F10: the old
+join is no longer active; do not silently retarget its sweep. Deliberate
+reassignment must still enforce the existing minimum lead/tail windows.
+Editing a shared definition updates its intended references only; clone one
+occurrence before independent content edits. A shorter placement with a
+voice ending after its hold must fail review; a compact exported bed lacking
+repeatable source samples must fail rather than truncate/stretch/repeat it.
+Legacy identical-looking blocks remain independent immutable snapshots unless
+the user deliberately chooses to share definitions. Test exact old recipe
+restore and live/FLAC parity as well as the new format round-trip.
