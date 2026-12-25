@@ -68,6 +68,10 @@ Actual Linux candidate natural-sound choices in timelines, standalone local play
 
 <img src="docs/screenshots/timeline-natural-backgrounds-linux.png" alt="Timeline continuous background menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/local-natural-backgrounds-linux.png" alt="Local playback sound type menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/mix-natural-backgrounds-linux.png" alt="Custom mix background sound layer menu with Rain and Ocean surf" width="280">
 
+Linked blocks and per-join controls (actual source widgets in a clean synthetic Flutter test profile, not installed-device screenshots):
+
+<img src="docs/screenshots/timeline-linked-editor-widget.png" alt="Linked block editor with one Focus 10 definition used at two independent durations, plus a Focus 12 block and different transition settings" width="390"> <img src="docs/screenshots/timeline-linked-join-widget.png" alt="Edit join with a stereo sweep, gentle chime and specific two-second bed transition fade" width="300">
+
 Earlier Flutter test captures: [four-second bed transition](docs/screenshots/timeline-bed-transition.png), [optional sounds and two timed blocks](docs/screenshots/timeline-optional-sounds.png).
 
 ### App language

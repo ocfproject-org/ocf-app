@@ -95,6 +95,15 @@
     ],
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual four-second fade selected. Older Flutter widget screenshot retained as linked test reference."
   },
+  "feature-timeline-linked-blocks.txt": {
+    "name": "Reuse linked timeline blocks",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/timeline-linked-editor-widget.png",
+      "docs/screenshots/timeline-linked-join-widget.png"
+    ],
+    "capture": "Actual Flutter widget capture from source commit de918ae9ed1cd1d0a63073815a97ba7326540d10 on Pop!_OS, Flutter 3.50.1, isolated English synthetic test profile, app light theme and local Roboto/MaterialIcons fonts. Linked editor at 650×1230 and join at 420×570; not installed or physical-device evidence. Replace/supplement with exact packaged acceptance captures before release."
+  },
   "feature-manual-preview-update-check.txt": {
     "name": "App updates for Android Preview",
     "help_id": "app-preview-updates",

@@ -1,0 +1,1 @@
+Reuse shared timeline blocks with independent lengths and per-join fades, transition cues and Focus sweeps. Add an optional natural end fade; new bed-backed blocks loop by default and show available source duration. Existing saved choices stay unchanged.
