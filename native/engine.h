@@ -33,7 +33,8 @@ OCF_API int ocf_labs_analysis_spectrum(ocf_engine* e, ocf_labs_spectrum* output)
 #endif
 enum { OCF_IDLE, OCF_PLAYING, OCF_PAUSED, OCF_EXPIRED, OCF_FAILED };
 // File lanes: ambience, recorded bed or complete recording, scheduled speech.
-// gains[3] is generic noise. noise_color is -1 for none. File flags use the
+// gains[3] is generic noise. noise_color is -1 for none, 0 white, 1 pink,
+// 2 brown, 3 stereo-sweeping pink. File flags use the
 // corresponding lane bit for whole-source repeat; the speech gap is relative
 // to the end of its measured decoded length.
 typedef struct ocf_mix_config {

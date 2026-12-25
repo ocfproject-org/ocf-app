@@ -44,6 +44,10 @@ class _MixPanelState extends State<MixPanel> {
         NoiseColor.brown => copy.mixUiBrown,
         NoiseColor.rain => copy.quickRain,
         NoiseColor.ocean => copy.quickOcean,
+        NoiseColor.sweepingPink => copy.quickSweepingPinkNoise,
+        NoiseColor.rainFieldV1 => copy.quickRainField,
+        NoiseColor.oceanFieldV1 => copy.quickOceanField,
+        NoiseColor.seaFieldV1 => copy.quickSeaField,
       };
 
   List<LocalAudio> _eligible(int lane) => widget.media

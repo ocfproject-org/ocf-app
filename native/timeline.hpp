@@ -358,7 +358,9 @@ class TimelineStream {
       result = ma_data_source_get_data_format(p->ambience_->file.pBackend,
           nullptr, &channels, &input_rate, nullptr, 0);
       if (result != MA_SUCCESS) return {};
-      if (input_rate != rate || channels != 2) {
+      // Bundled field recordings may be genuinely mono; Decoder already
+      // maps the source into the stereo output without synthetic spatialization.
+      if (input_rate != rate || (channels != 1 && channels != 2)) {
         result = MA_FORMAT_NOT_SUPPORTED;
         return {};
       }
@@ -803,8 +805,9 @@ class TimelineStream {
         const auto frame = global_frame_ + j;
         const auto edge = std::min({1.f, frame / (rate * .15f),
             (plan_->limit - std::min(frame, plan_->limit)) / (rate * .15f)});
-        buffer_[j].left += .055f * edge * noise_left_.sample(*mix.noise);
-        buffer_[j].right += .055f * edge * noise_right_.sample(*mix.noise);
+        const auto sample = sample_stereo_noise(noise_left_, noise_right_, *mix.noise, frame);
+        buffer_[j].left += .055f * edge * sample.left;
+        buffer_[j].right += .055f * edge * sample.right;
       }
     }
     if (mix.cue != TransitionCue::none) {

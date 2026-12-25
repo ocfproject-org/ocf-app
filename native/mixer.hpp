@@ -9,7 +9,8 @@
 
 namespace ocf {
 
-enum class NoiseKind : std::uint8_t { white, pink, brown };
+// Procedural ABI codes 0..2 are stable. Code 3 is not bundled rain.
+enum class NoiseKind : std::uint8_t { white, pink, brown, sweeping_pink };
 
 class Noise {
  public:
@@ -92,6 +93,24 @@ class Gain {
 
 struct Stereo { float left{}, right{}; };
 
+// A 20-second full left/right cycle on the 48 kHz playback clock. The
+// pink filters retain independently seeded channels; bounded square-root
+// gains give constant expected stereo power without touching other lanes.
+// At either extreme both channels remain audible. No Focus signal is made.
+inline Stereo sample_stereo_noise(Noise& left, Noise& right, NoiseKind kind,
+                                  std::uint64_t frame) noexcept {
+  Stereo sample{left.sample(kind), right.sample(kind)};
+  if (kind == NoiseKind::sweeping_pink) {
+    constexpr std::uint64_t period = 20ull * 48000;
+    constexpr double tau = 6.2831853071795864769;
+    const auto pan = .84f * static_cast<float>(std::sin(
+        tau * static_cast<double>(frame % period) / period));
+    sample.left *= std::sqrt(.5f * (1.f - pan));
+    sample.right *= std::sqrt(.5f * (1.f + pan));
+  }
+  return sample;
+}
+
 // All buffers are borrowed from preallocated producer storage for this call.
 // The UI never invokes this on the device thread or supplies per-frame logic.
 class Mixer {
@@ -130,8 +149,10 @@ class Mixer {
       const auto g = levels_[noise_lane].advance();
       if (noise_enabled_) {
         active_gain += g;
-        mix.left += noise_left_.sample(noise_kind_) * g;
-        mix.right += noise_right_.sample(noise_kind_) * g;
+        const auto sample = sample_stereo_noise(noise_left_, noise_right_, noise_kind_,
+                                                part.first + i);
+        mix.left += sample.left * g;
+        mix.right += sample.right * g;
       } else if (ambience) {
         // The existing rain/ocean clips are bounded below .24 full scale.
         // The fourth lane keeps its own level and reserves that known bound.

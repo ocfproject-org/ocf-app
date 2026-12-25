@@ -7,7 +7,7 @@ namespace ocf {
 
 inline std::optional<TimelineStream::OptionalMix> decode_timeline_mix(std::uint32_t flags) {
   const auto noise = flags & 0xfu, cue = (flags >> 4) & 0xfu;
-  if (noise > 3 || cue > 2 || (flags >> 8)) return std::nullopt;
+  if (noise > 4 || cue > 2 || (flags >> 8)) return std::nullopt;
   return TimelineStream::OptionalMix{
       noise ? std::optional<NoiseKind>(static_cast<NoiseKind>(noise - 1)) : std::nullopt,
       static_cast<TimelineStream::TransitionCue>(cue), {}};

@@ -143,6 +143,8 @@ Future<void> main() async {
       'native/third_party/libflac/COPYING.Xiph',
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
+    final nature = await rootBundle.loadString('assets/ambience/FIELD_RECORDINGS.md');
+    yield LicenseEntryWithLineBreaks(const ['Field recordings / CC0'], nature);
   });
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
@@ -1792,6 +1794,10 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.brown => QuickBackground.brown,
         TimelineBackground.rain => QuickBackground.rain,
         TimelineBackground.ocean => QuickBackground.ocean,
+        TimelineBackground.sweepingPink => QuickBackground.sweepingPink,
+        TimelineBackground.rainFieldV1 => QuickBackground.rainFieldV1,
+        TimelineBackground.oceanFieldV1 => QuickBackground.oceanFieldV1,
+        TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
       final token = await preparePlayback(
@@ -3187,7 +3193,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted || engine.state != requestedFrom) return;
       final title = _useMix
           ? _packTitle
-          : source?.title ?? (_noise.isNatural ? words.noiseSource(_noise.name) : words.generatedNoise);
+          : source?.title ?? ((_noise.isNatural || _noise == NoiseColor.sweepingPink)
+              ? words.noiseSource(_noise.name) : words.generatedNoise);
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
         return;
@@ -3685,6 +3692,10 @@ class _ListeningPageState extends State<ListeningPage>
                                         NoiseColor.brown => l10n.quickBrownNoise,
                                         NoiseColor.rain => l10n.quickRain,
                                         NoiseColor.ocean => l10n.quickOcean,
+                                        NoiseColor.sweepingPink => l10n.quickSweepingPinkNoise,
+                                        NoiseColor.rainFieldV1 => l10n.quickRainField,
+                                        NoiseColor.oceanFieldV1 => l10n.quickOceanField,
+                                        NoiseColor.seaFieldV1 => l10n.quickSeaField,
                                       }),
                                     ),
                                   )

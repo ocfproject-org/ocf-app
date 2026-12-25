@@ -48,6 +48,9 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
   final asset = switch (timeline.background) {
     TimelineBackground.rain => rainAmbienceAsset,
     TimelineBackground.ocean => oceanAmbienceAsset,
+    TimelineBackground.rainFieldV1 => rainFieldV1Asset,
+    TimelineBackground.oceanFieldV1 => oceanFieldV1Asset,
+    TimelineBackground.seaFieldV1 => seaFieldV1Asset,
     _ => null,
   };
   final ambiencePath = asset == null
@@ -86,7 +89,7 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     endFadeFrames: timeline.endFadeFrames,
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
-    mixFlags: (ambiencePath == null ? (timeline.background?.index ?? -1) + 1 : 0) |
+    mixFlags: (timeline.background?.nativeMixFlag ?? 0) |
         (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

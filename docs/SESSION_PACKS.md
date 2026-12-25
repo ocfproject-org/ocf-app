@@ -34,9 +34,29 @@ sounds must finish before the chosen fade; add room or shorten it if they
 overlap. The option persists through timeline save, media replacement and
 compact export.
 
+A slow stereo-sweeping pink background carries
+`ocf.background.stereo-sweeping-pink.v1`. Its stored name is `sweepingPink`,
+in nested mix schema version 3 or timeline schema version 12. The older
+white/pink/brown and rain/ocean encodings remain unchanged, and older readers
+reject the new capability instead of substituting a different sound. It is
+procedural and needs no included media. Only the pink-noise lane performs the
+smooth 20-second left/right cycle; other source lanes retain their own stereo
+balance and the existing linked headroom. Timeline playback and FLAC export
+use the same frame position and noise stream, including across timed empty
+blocks. This is an optional background sound, not a Focus sweep or a signal
+profile.
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an
 import. Identical package bytes are deduplicated; existing local media wins when
 the same key occurs in a pack. Packaging does not copy system permissions,
 credentials, original external paths, or redirect URLs.
+
+Field-recording ambience (Mix schema 4 / Timeline schema 13) uses stable
+`rainFieldV1`, `oceanFieldV1` and `seaFieldV1` selections and requires
+`ocf.background.field-recordings.v1` in addition to the existing bundled
+ambience capability. Missing, extraneous or mismatched capabilities are
+rejected; no field recording silently replaces the original synthetic
+rain or ocean. Credits and source fingerprints are in
+[assets/ambience/FIELD_RECORDINGS.md](../assets/ambience/FIELD_RECORDINGS.md).

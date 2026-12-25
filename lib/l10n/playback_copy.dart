@@ -294,10 +294,14 @@ class PlaybackCopy {
   };
   String noiseSource(String name) => switch (name) {
     'pink' => _pick('pink noise', core.quickPinkNoise, core.quickPinkNoise, core.quickPinkNoise),
+    'sweepingPink' => core.quickSweepingPinkNoise,
     'brown' => _pick('brown noise', core.quickBrownNoise, core.quickBrownNoise, core.quickBrownNoise),
     'white' => _pick('white noise', core.quickWhiteNoise, core.quickWhiteNoise, core.quickWhiteNoise),
     'rain' => core.quickRain,
     'ocean' => core.quickOcean,
+    'rainFieldV1' => core.quickRainField,
+    'oceanFieldV1' => core.quickOceanField,
+    'seaFieldV1' => core.quickSeaField,
     _ => '$name noise',
   };
   String get mutedSuffix => _pick(' (muted)', ' (silenciado)', ' (silenciado)', " (muet)");

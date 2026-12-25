@@ -291,9 +291,14 @@ if mode in ('all', 'ambience'):
     export_dir.mkdir(exist_ok=True)
     original_recipe = recipe
     try:
-        for kind, label, filename in [('rain', 'Rain', 'rain.flac'),
-                                       ('ocean', 'Ocean surf', 'ocean-surf.flac')]:
-            recipe = dict(schemaVersion=10, title=title, blocks=blocks, limitFrames=0,
+        for kind, label, filename, channels, version in [
+            ('rain', 'Rain', 'rain.flac', 2, 10),
+            ('ocean', 'Ocean surf', 'ocean-surf.flac', 2, 10),
+            ('rainFieldV1', 'Rain (field recording, stereo)', 'rain-field-v1.flac', 2, 13),
+            ('oceanFieldV1', 'Ocean (field recording, stereo)', 'ocean-field-v1.flac', 2, 13),
+            ('seaFieldV1', 'Sea (field recording, mono)', 'sea-field-v1.flac', 1, 13),
+        ]:
+            recipe = dict(schemaVersion=version, title=title, blocks=blocks, limitFrames=0,
                           background=kind)
             store.write_text(json.dumps(dict(schemaVersion=1, timeline=recipe, presets=[])))
             with (root / 'app.log').open('ab') as log:
@@ -328,7 +333,7 @@ if mode in ('all', 'ambience'):
                     '--force-raw-format', '--endian=little', '--sign=signed', str(path)])
             raw = decode(asset)
             rendered = decode(output)
-            assert len(raw) >= 8 * rate * 4 and len(rendered) == 8 * rate * 6
+            assert len(raw) >= 8 * rate * channels * 2 and len(rendered) == 8 * rate * 6
             n = 8 * rate
             peak_error = 0.
             stereo = False
@@ -336,12 +341,13 @@ if mode in ('all', 'ambience'):
                 fade = min(1., i/(rate*.15), (n-i)/(rate*.15))
                 for ch in (0, 1):
                     pos = (i*2 + ch)
-                    expected = int.from_bytes(raw[pos*2:pos*2+2], 'little', signed=True) / 32768 * .25 * fade
+                    source_pos = i*channels + min(ch, channels-1)
+                    expected = int.from_bytes(raw[source_pos*2:source_pos*2+2], 'little', signed=True) / 32768 * .25 * fade
                     actual = int.from_bytes(rendered[pos*3:pos*3+3], 'little', signed=True) / 8388608
                     peak_error = max(peak_error, abs(expected - actual))
                 stereo |= rendered[i*6:i*6+3] != rendered[i*6+3:i*6+6]
-            assert stereo and peak_error <= 2 / 8388608, (kind, peak_error)
-            print(f'Actual packaged {label}: v10 selection, playback, pause/resume, cold export and stereo sample parity (max error {peak_error:.9f}).', flush=True)
+            assert stereo == (channels == 2) and peak_error <= 2 / 8388608, (kind, peak_error)
+            print(f'Actual packaged {label}: v{version} selection, playback, pause/resume, cold export and channel sample parity (max error {peak_error:.9f}).', flush=True)
     finally:
         recipe = original_recipe
         if prior is None:

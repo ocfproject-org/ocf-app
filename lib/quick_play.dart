@@ -18,7 +18,11 @@ enum QuickBackground {
   brown,
   white,
   rain,
-  ocean;
+  ocean,
+  sweepingPink,
+  rainFieldV1,
+  oceanFieldV1,
+  seaFieldV1;
 
   String label(AppLocalizations copy) => switch (this) {
     QuickBackground.none => copy.quickNoBackground,
@@ -27,6 +31,10 @@ enum QuickBackground {
     QuickBackground.white => copy.quickWhiteNoise,
     QuickBackground.rain => copy.quickRain,
     QuickBackground.ocean => copy.quickOcean,
+    QuickBackground.sweepingPink => copy.quickSweepingPinkNoise,
+    QuickBackground.rainFieldV1 => copy.quickRainField,
+    QuickBackground.oceanFieldV1 => copy.quickOceanField,
+    QuickBackground.seaFieldV1 => copy.quickSeaField,
   };
 
   String appendTo(String title, AppLocalizations copy) =>
@@ -36,12 +44,16 @@ enum QuickBackground {
     QuickBackground.pink => NoiseColor.pink,
     QuickBackground.brown => NoiseColor.brown,
     QuickBackground.white => NoiseColor.white,
+    QuickBackground.sweepingPink => NoiseColor.sweepingPink,
     _ => null,
   };
 
   String? get asset => switch (this) {
     QuickBackground.rain => rainAmbienceAsset,
     QuickBackground.ocean => oceanAmbienceAsset,
+    QuickBackground.rainFieldV1 => rainFieldV1Asset,
+    QuickBackground.oceanFieldV1 => oceanFieldV1Asset,
+    QuickBackground.seaFieldV1 => seaFieldV1Asset,
     _ => null,
   };
 }
