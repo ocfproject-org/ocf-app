@@ -98,7 +98,10 @@ case "${1:-}" in
     done
     xcrun nm -gU "$app/$exe" > "$root/native-symbols.log" 2>&1 ||
       die 'Could not inspect native audio exports.'
-    for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt; do
+    for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt \
+      play_timeline_effects_v6 play_timeline_effects_v7 play_timeline_effects_v8 \
+      render_timeline_flac_v6 render_timeline_flac_v7 render_timeline_flac_v8 \
+      take_whole_timeline_receipt record_start record_finish labs_visual_enable labs_visual_read; do
       grep -Eq " _ocf_${symbol}$" "$root/native-symbols.log" ||
         die 'Required native audio symbol is missing from the device executable.'
     done

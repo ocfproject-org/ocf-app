@@ -65,7 +65,18 @@ jobs:
       inputs.reviewed_sha == github.sha
     environment: apple-notarization
     runs-on: macos-26
-    timeout-minutes: 5
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+      OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      OCF_APPLE_VERSION: '0.1.0'
+      OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+      OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -87,3 +98,38 @@ jobs:
             test "$OCF_NOTARIZATION_ENABLED" = true
           fi
           python3 packaging/apple/production-readiness.py macos
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-macos-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Verify pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OCF_REVIEWED_SHA"
+          xcode=$(xcodebuild -version)
+          grep -Fxq 'Xcode 26.5' <<< "$xcode"
+          grep -Fxq 'Build version 17F42' <<< "$xcode"
+          sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+          test "${sdk_version%%.*}" -ge 26
+          sdk="$RUNNER_TEMP/ocf-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Import only the Developer ID Application identity
+        env:
+          OCF_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_P12_BASE64 }}
+          OCF_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_P12_PASSWORD }}
+        run: bash packaging/apple/macos-signing.sh provision
+      - name: Build and inspect signed universal macOS candidate
+        run: bash packaging/apple/macos-signing.sh build
+      - name: Submit only the exact verified private archive for notarization
+        if: inputs.notarize && vars.APPLE_NOTARIZATION_ENABLED == 'true'
+        env:
+          OCF_NOTARIZATION_REQUESTED: ${{ inputs.notarize }}
+          OCF_NOTARIZATION_ENABLED: ${{ vars.APPLE_NOTARIZATION_ENABLED }}
+          OCF_NOTARY_APPLE_ID: ${{ secrets.APPLE_ID }}
+          OCF_NOTARY_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash packaging/apple/macos-signing.sh notarize
+      - name: Remove all private signing and notarization state
+        if: always()
+        run: bash packaging/apple/macos-signing.sh cleanup

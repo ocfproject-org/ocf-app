@@ -34,14 +34,15 @@ chat, log, or attach credential material. Repository flags
 and `APPLE_NOTARIZATION_ENABLED` remain unset; upload/notarization also requires
 a separate explicit dispatch input. Existing TestFlight provisioning and IPA
 signature verification gates remain intact; public text stage artifacts are not
-signed binaries. The macOS workflow is intentionally **preparation only**: no
-Developer ID signing, notarization, credential access, public artifact or submit
-step is implemented/attempted yet. A reviewed signer implementation must use
-an ephemeral keychain, Developer ID Application identity, hardened runtime,
-signed nested frameworks, exact entitlements, universal arm64/x86_64,
+signed binaries. The macOS workflow and signer are source-prepared but
+explicitly **held and not executed**. They use a dedicated ephemeral keychain
+and a Developer ID Application identity, hardened runtime, Xcode's nested
+framework export, exact reviewed entitlements, universal arm64/x86_64,
 native audio ABI and locale tree verification, secure timestamp, notarytool
 accepted response, stapler validation, and Gatekeeper assessment before any
-private handoff. A Developer ID Installer certificate is not a substitute.
+private handoff. No actual Apple signing, submission, notarization, or
+distribution has been attempted. No signed archive artifact is uploaded.
+A Developer ID Installer certificate is not a substitute.
 
 ## Explicit production hold
 
