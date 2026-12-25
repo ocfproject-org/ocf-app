@@ -159,15 +159,76 @@ function Select-Languages([string]$Path,[string]$Hash,[string]$Version,[string]$
         Write-Output "$Label actual ES/PT-BR Settings and cold persistence passed."
     }finally{Close-Owned $a}
 }
+function Invoke-VerifiedAction($App,[string]$Title,[int]$Steps=48){
+    $App.Refresh()
+    if(![OcfWindowsAccessibility]::RequestForeground($App.MainWindowHandle,[uint32]$App.Id)){throw 'Cannot activate exact owned app window.'}
+    for($i=0;$i -lt $Steps;$i++){
+        if([OcfWindowsAccessibility]::EnterIfFocused($App.MainWindowHandle,[uint32]$App.Id,$Title)){
+            Write-Host "Activated exact focused app control: $Title."
+            return
+        }
+        if(![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle,[uint32]$App.Id,$false,$false)){throw 'Lost verified app-owned keyboard focus.'}
+        Start-Sleep -Milliseconds 160
+    }
+    throw "Exact owned keyboard action unavailable: $Title"
+}
+function Probe-PublicInventory {
+    # A failed UI check is never replaced by this diagnostic. The same disposable
+    # standard account makes one additional unauthenticated read-only GET, so we
+    # can distinguish hosted transport/rate limiting from app behavior. The
+    # response stays in the disposable account, is never printed or fed to OCF.
+    $body=Join-Path $root 'unauthenticated-public-inventory.json'
+    $status=curl.exe --disable --max-time 20 --silent --show-error -H 'Accept: application/vnd.github+json' -A 'Dart/3.14 (dart:io)' --output $body --write-out '%{http_code} %{size_download}' 'https://api.github.com/repos/ocfproject-org/ocf-app/releases?per_page=10'
+    Write-Host "Standard-account unauthenticated public inventory diagnostic: curl exit $LASTEXITCODE; HTTP status/bytes $status."
+    try{
+        if($status -notmatch '^200 [0-9]+$'){return}
+        $rows=@(Get-Content -Raw -LiteralPath $body | ConvertFrom-Json)
+        $release=@($rows | Where-Object tag_name -CEQ 'v0.1.0-alpha.283')
+        $setup=@($release.assets | Where-Object name -CEQ 'ocf-preview_0.1.0-alpha.283_windows-x64-setup.exe')
+        $sidecar=@($release.assets | Where-Object name -CEQ 'ocf-preview_0.1.0-alpha.283_windows-x64-setup.exe.sha256')
+        Write-Host "Public inventory rows $($rows.Count), exact release rows $($release.Count), Setup rows $($setup.Count), sidecar rows $($sidecar.Count)."
+    }catch{Write-Host 'Public inventory diagnostic could not parse JSON; raw response not logged.'}
+}
+function Wait-PublicOffer($App){
+    $until=[DateTime]::UtcNow.AddSeconds(65)
+    do{
+        $App.Refresh()
+        $owner=[uint32]$App.Id
+        $window=$App.MainWindowHandle
+        $errorVisible=[OcfWindowsAccessibility]::ContainsOwnedText($window,$owner,'Could not verify the Windows update')
+        $noneVisible=[OcfWindowsAccessibility]::ContainsOwnedText($window,$owner,'No newer Windows setup is available.')
+        if($errorVisible -or $noneVisible){
+            Write-Host "Actual updater visible result: failure=$errorVisible; no-compatible-offer=$noneVisible."
+            Probe-PublicInventory
+            throw 'Actual public updater did not provide the pinned offer; visible app state retained.'
+        }
+        $versionVisible=[OcfWindowsAccessibility]::ContainsOwnedText($window,$owner,'0.1.0-alpha.283')
+        $notesVisible=[OcfWindowsAccessibility]::ContainsOwnedText($window,$owner,'Restore translation feedback actions for the Function Guide index')
+        $downloadVisible=[OcfWindowsAccessibility]::ContainsOwnedText($window,$owner,'Download setup')
+        if($versionVisible -and $notesVisible -and $downloadVisible){return}
+        Start-Sleep -Milliseconds 220
+    }until([DateTime]::UtcNow -ge $until)
+    $App.Refresh()
+    Write-Host "Actual offer timeout: app-alive=$(!$App.HasExited); exact-version=$versionVisible; exact-notes=$notesVisible; Download=$downloadVisible."
+    Probe-PublicInventory
+    throw 'Actual owned app did not expose the exact public Alpha.283 release offer.'
+}
 function Verify-PublicCopy($App){
     Invoke-Named $App @('Settings')
     Wait-Text $App 'About OCF'
-    Invoke-Named $App @('Check for Windows updates')
-    Wait-Text $App 'Windows update 0.1.0-alpha.283' 60
-    Wait-Text $App 'Restore translation feedback actions for the Function Guide index' 20
+    Wait-Text $App 'Check for Windows updates'
+    Invoke-VerifiedAction $App 'Check for Windows updates'
+    Wait-PublicOffer $App
     Write-Host 'Actual public updater offered exact Alpha.283 and its published release note; no fixture HTTP.'
-    Invoke-Named $App @('Download setup')
-    Wait-Text $App 'This installer is unsigned' 270
+    Invoke-VerifiedAction $App 'Download setup'
+    $until=[DateTime]::UtcNow.AddSeconds(270)
+    do{
+        $App.Refresh()
+        if([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'This installer is unsigned')){break}
+        if([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'Could not verify the Windows update')){throw 'Public release offer was visible but actual stage failed.'}
+        Start-Sleep -Milliseconds 220
+    }until([DateTime]::UtcNow -ge $until)
+    Wait-Text $App 'This installer is unsigned' 1
     $staged=@(Get-ChildItem -LiteralPath $setupStaging -Recurse -File -Filter 'ocf-preview_0.1.0-alpha.283_windows-x64-setup.exe')
     if($staged.Count -ne 1 -or $staged[0].Length -ne 21351157 -or (Get-FileHash -LiteralPath $staged[0].FullName).Hash.ToLowerInvariant() -cne $setupSha){throw 'App-staged bytes do not match exact public .283.'}
     $stagePath=$staged[0].FullName
@@ -176,7 +237,7 @@ function Verify-PublicCopy($App){
     Write-Host 'Actual public .283 staged SHA-256, length and Internet ZoneId 3 verified.'
     Add-Type -AssemblyName System.Windows.Forms
     if([System.Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Clipboard test requires standard-user STA.'}
-    Invoke-Named $App @('Copy installer path')
+    Invoke-VerifiedAction $App 'Copy installer path'
     Wait-Text $App 'Installer path copied.'
     $copied=$null; $until=[DateTime]::UtcNow.AddSeconds(8)
     do{
