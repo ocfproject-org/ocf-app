@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$PRODUCT" HEAD
-          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/french-regular-platforms-rehearsal.yml packaging/test/french-apple-startup-witness.py packaging/test/french-windows-locales/accessibility.cs packaging/test/french-windows-locales/probe.ps1 packaging/test/french-windows-locales/windows-host.ps1 packaging/test/rehearse-french-apple-locales.sh | sort)"
+          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/french-regular-platforms-rehearsal.yml packaging/test/french-apple-startup-witness.py packaging/test/french-windows-locales/accessibility.cs packaging/test/french-windows-locales/probe.ps1 packaging/test/french-windows-locales/windows-host.ps1 packaging/test/rehearse-french-apple-locales.sh packaging/test/rehearse-french-iphoneos.sh | sort)"
           git worktree add --detach "$RUNNER_TEMP/exact-product" "$PRODUCT"
           cd "$RUNNER_TEMP/exact-product"
           python3 -m unittest discover -s packaging/tests -p 'test_apple_regular_locale.py'
@@ -52,7 +52,7 @@ jobs:
   native:
     needs: stage
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -79,6 +79,16 @@ jobs:
         env:
           CHANNEL: apple-ios-preview
         run: bash packaging/test/rehearse-french-apple-locales.sh
+      - name: Compile and verify exact unsigned iPhoneOS device IPA input
+        if: always() && !cancelled()
+        run: bash packaging/test/rehearse-french-iphoneos.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: french-iphoneos-rehearsal-receipt
+          path: ${{ runner.temp }}/french-unsigned-iphoneos-receipt.txt
+          if-no-files-found: error
+          retention-days: 2
   windows:
     runs-on: windows-2025
     timeout-minutes: 65
