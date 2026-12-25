@@ -21,6 +21,7 @@ void main() {
     (Locale('en'), english),
     (Locale('es'), 'Versión de mantenimiento. No hay cambios visibles para los usuarios.'),
     (Locale('pt', 'BR'), 'Versão de manutenção. Não há mudanças visíveis para os usuários.'),
+    (Locale('fr'), 'Version de maintenance. Aucun changement visible dans l’application.'),
   ]) {
     for (final state in ['exact', if (locale.languageCode != 'en') ...[
       'stale', 'malformed', 'missing',
@@ -71,6 +72,7 @@ void main() {
               Locale('en'),
               Locale('es'),
               Locale('pt', 'BR'),
+              Locale('fr'),
             ],
             localizationsDelegates: const [
               AppLocalizations.delegate,
