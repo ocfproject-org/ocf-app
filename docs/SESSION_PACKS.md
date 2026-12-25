@@ -25,6 +25,18 @@ older reader rejects that recipe rather than silently playing it with Auto.
 Choosing Auto keeps the older recipe representation. This setting is
 independent of the looping ambience crossfade or the end-of-session fade.
 
+A slow stereo-sweeping pink background carries
+`ocf.background.stereo-sweeping-pink.v1`. Its stored name is `sweepingPink`,
+in nested mix schema version 3 or timeline schema version 12. The older
+white/pink/brown and rain/ocean encodings remain unchanged, and older readers
+reject the new capability instead of substituting a different sound. It is
+procedural and needs no included media. Only the pink-noise lane performs the
+smooth 20-second left/right cycle; other source lanes retain their own stereo
+balance and the existing linked headroom. Timeline playback and FLAC export
+use the same frame position and noise stream, including across timed empty
+blocks. This is an optional background sound, not a Focus sweep or a signal
+profile.
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an

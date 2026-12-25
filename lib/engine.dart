@@ -165,8 +165,17 @@ final class TimelineMixUnsupported extends FormatException {
 // Stored names and the first three ABI indices are stable. Natural sounds
 // use a bundled file in the same configurable lane, never a noise generator.
 enum NoiseColor {
-  white, pink, brown, rain, ocean;
+  white, pink, brown, rain, ocean, sweepingPink;
   bool get isNatural => this == rain || this == ocean;
+
+  // The natural-sound UI indices are not native generator codes.
+  int get nativeCode => switch (this) {
+    white => 0,
+    pink => 1,
+    brown => 2,
+    rain || ocean => -1,
+    sweepingPink => 3,
+  };
 }
 
 /// The native audio callback, not this binding, owns the session clock.
@@ -306,7 +315,7 @@ final class NativeEngine {
 
   void playNoise(NoiseColor color, double seconds, double fade) {
     if (color.isNatural) throw ArgumentError.value(color, 'color');
-    _check(_play(_ptr, color.index, seconds, fade));
+    _check(_play(_ptr, color.nativeCode, seconds, fade));
   }
 
   void playPracticeFile(String path, int id) => using(
@@ -523,7 +532,7 @@ final class NativeEngine {
       for (var i = 0; i < 4; i++) {
         config.gains[i] = gains[i];
       }
-      config.noise = noise?.isNatural == true ? -1 : noise?.index ?? -1;
+      config.noise = noise?.nativeCode ?? -1;
       config.loopMask = loopMask;
       config.stopAfter = stopAfter;
       config.fade = fade;

@@ -18,7 +18,8 @@ enum QuickBackground {
   brown,
   white,
   rain,
-  ocean;
+  ocean,
+  sweepingPink;
 
   String label(AppLocalizations copy) => switch (this) {
     QuickBackground.none => copy.quickNoBackground,
@@ -27,6 +28,7 @@ enum QuickBackground {
     QuickBackground.white => copy.quickWhiteNoise,
     QuickBackground.rain => copy.quickRain,
     QuickBackground.ocean => copy.quickOcean,
+    QuickBackground.sweepingPink => copy.quickSweepingPinkNoise,
   };
 
   String appendTo(String title, AppLocalizations copy) =>
@@ -36,6 +38,7 @@ enum QuickBackground {
     QuickBackground.pink => NoiseColor.pink,
     QuickBackground.brown => NoiseColor.brown,
     QuickBackground.white => NoiseColor.white,
+    QuickBackground.sweepingPink => NoiseColor.sweepingPink,
     _ => null,
   };
 

@@ -84,7 +84,7 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     fade: stop <= timelineRate ? stop : timelineRate,
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
-    mixFlags: (ambiencePath == null ? (timeline.background?.index ?? -1) + 1 : 0) |
+    mixFlags: (timeline.background?.nativeMixFlag ?? 0) |
         (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

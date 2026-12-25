@@ -7933,7 +7933,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayBackground.
   ///
   /// In en, this message translates to:
-  /// **'Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.'**
+  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the background pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio.'**
   String get helpQuickPlayBackground;
 
   /// No description provided for @helpQuickPlayTimerTitle.
@@ -8013,6 +8013,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pink noise'**
   String get quickPinkNoise;
+
+  /// No description provided for @quickSweepingPinkNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow stereo-sweeping pink noise'**
+  String get quickSweepingPinkNoise;
 
   /// No description provided for @quickBrownNoise.
   ///
@@ -9043,7 +9049,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.

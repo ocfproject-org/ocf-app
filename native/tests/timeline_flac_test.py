@@ -96,6 +96,49 @@ def check_opening(root, render, cover):
     print("Production timeline opening: first 100 ms from frame 960 vs settled bed, L/R:", paths)
 
 
+def check_sweeping_pink_export(so, root, render, cover):
+    """Decode the real FLAC and compare independent pan math to plain pink."""
+    r = 48000
+    total = 21 * r + 19
+    first = 9 * r + 173
+    blocks = (Block * 2)(
+        Block(None, first, None, 0, 0, 0., 0, 0, 0),
+        Block(None, total - first, None, 0, 0, 0., 0, 0, 0),
+    )
+    render_v5 = so.ocf_render_timeline_flac_v5
+    render_v5.argtypes = render.argtypes[:7] + [c.c_uint32] + render.argtypes[7:] + [c.c_uint64, c.c_uint32]
+    render_v5.restype = render.restype
+    result = {}
+    for flag in (2, 4):
+        path = root / f"pink-background-{flag}.flac"
+        seen = []
+        @Progress
+        def follow(pos, count, _):
+            seen.append((pos, count))
+            return 1
+        assert render_v5(blocks, 2, None, 0, 0, 0, None, 0, bytes(path),
+                         b"Pink test", cover, len(cover), follow, None, 0, flag) == 0
+        assert seen[-1] == (total, total)
+        assert int(run("metaflac", "--show-channels", path)) == 2
+        assert int(run("metaflac", "--show-bps", path)) == 24
+        assert int(run("metaflac", "--show-sample-rate", path)) == r
+        result[flag] = run("flac", "-d", "--silent", "-c", "--force-raw-format",
+                           "--endian=little", "--sign=signed", str(path))
+        assert len(result[flag]) == total * 6
+    plain, sweep = result[2], result[4]
+    assert plain != sweep
+    # Include both sides of the deliberately non-aligned block boundary.
+    for frame in sorted(set(range(0, total, 149)) | set(range(first-5, first+6)) |
+                        {total-1}):
+        pan = .84 * math.sin(math.tau * (frame % (20*r)) / (20*r))
+        for channel, gain in enumerate((math.sqrt((1-pan)/2), math.sqrt((1+pan)/2))):
+            offset = 6 * frame + 3 * channel
+            std = int.from_bytes(plain[offset:offset+3], "little", signed=True)
+            actual = int.from_bytes(sweep[offset:offset+3], "little", signed=True)
+            assert abs(actual - std * gain) <= 2, (frame, channel, actual, std * gain)
+    print("Decoded native FLAC v5: sweeping pink matches pink PCM times the exact slow pan, both channels and across the non-aligned join.")
+
+
 def main():
     so = c.CDLL(str(Path(sys.argv[1]).resolve()))
     render = so.ocf_render_timeline_flac
@@ -205,6 +248,7 @@ def main():
         assert save(malformed, draft=bad) != 0 and not malformed.exists()
         assert save(root / "missing-parent" / "error.flac") != 0
         check_opening(root, render, cover)
+        check_sweeping_pink_export(so, root, render, cover)
     print("Native FLAC: stereo 24-bit PCM, exact frames and PNG, UTF-8 title, "
           "final fade, cancellation cleanup and no overwrite verified.")
 

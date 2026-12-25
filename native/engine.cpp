@@ -661,7 +661,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
                     bool direct_recording = false, std::int64_t wall_deadline_ms = 0,
                     const char* ambience = nullptr) {
-  if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 2 ||
+  if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 3 ||
       mix->loop_mask > 7 ||
       (ambience && (!*ambience || mix->noise_color >= 0 || track_single || direct_recording)) ||
       !valid_timer(wall_deadline_ms && mix->stop_after == 0 ? 86400 : mix->stop_after,

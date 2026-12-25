@@ -782,8 +782,9 @@ class TimelineStream {
         const auto frame = global_frame_ + j;
         const auto edge = std::min({1.f, frame / (rate * .15f),
             (plan_->limit - std::min(frame, plan_->limit)) / (rate * .15f)});
-        buffer_[j].left += .055f * edge * noise_left_.sample(*mix.noise);
-        buffer_[j].right += .055f * edge * noise_right_.sample(*mix.noise);
+        const auto sample = sample_stereo_noise(noise_left_, noise_right_, *mix.noise, frame);
+        buffer_[j].left += .055f * edge * sample.left;
+        buffer_[j].right += .055f * edge * sample.right;
       }
     }
     if (mix.cue != TransitionCue::none) {

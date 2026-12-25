@@ -4834,7 +4834,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Elige ruido rosa, marrón o blanco, lluvia u oleaje. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio.';
+      'Elige ruido rosa, marrón o blanco, ruido rosa con barrido estéreo lento, lluvia u oleaje. Solo el fondo se desplaza suavemente de izquierda a derecha y vuelve en 20 segundos; el audio principal conserva su balance estéreo. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio.';
 
   @override
   String get helpQuickPlayTimerTitle =>
@@ -4878,6 +4878,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPinkNoise => 'Ruido rosa';
+
+  @override
+  String get quickSweepingPinkNoise => 'Ruido rosa con barrido estéreo lento';
 
   @override
   String get quickBrownNoise => 'Ruido marrón';
@@ -5507,7 +5510,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
 
   @override
   String get helpTimelineClock =>

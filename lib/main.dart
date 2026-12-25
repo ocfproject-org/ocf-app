@@ -1792,6 +1792,7 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.brown => QuickBackground.brown,
         TimelineBackground.rain => QuickBackground.rain,
         TimelineBackground.ocean => QuickBackground.ocean,
+        TimelineBackground.sweepingPink => QuickBackground.sweepingPink,
         null => QuickBackground.none,
       };
       final token = await preparePlayback(
@@ -3185,7 +3186,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted || engine.state != requestedFrom) return;
       final title = _useMix
           ? _packTitle
-          : source?.title ?? (_noise.isNatural ? words.noiseSource(_noise.name) : words.generatedNoise);
+          : source?.title ?? ((_noise.isNatural || _noise == NoiseColor.sweepingPink)
+              ? words.noiseSource(_noise.name) : words.generatedNoise);
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
         return;
@@ -3683,6 +3685,7 @@ class _ListeningPageState extends State<ListeningPage>
                                         NoiseColor.brown => l10n.quickBrownNoise,
                                         NoiseColor.rain => l10n.quickRain,
                                         NoiseColor.ocean => l10n.quickOcean,
+                                        NoiseColor.sweepingPink => l10n.quickSweepingPinkNoise,
                                       }),
                                     ),
                                   )

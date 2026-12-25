@@ -265,6 +265,7 @@ class PlaybackCopy {
   };
   String noiseSource(String name) => switch (name) {
     'pink' => _pick('pink noise', core.quickPinkNoise, core.quickPinkNoise),
+    'sweepingPink' => core.quickSweepingPinkNoise,
     'brown' => _pick('brown noise', core.quickBrownNoise, core.quickBrownNoise),
     'white' => _pick('white noise', core.quickWhiteNoise, core.quickWhiteNoise),
     'rain' => core.quickRain,

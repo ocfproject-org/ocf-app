@@ -57,7 +57,8 @@ class CustomPresentation {
         if (mix.noise case final noise?)
           description(3, noise.isNatural ? 'Ambience' : 'Noise',
               (copy) => copy?.noiseSource(noise.name) ??
-                  (noise.isNatural ? noise.name : '${noise.name} noise')),
+                  (noise.name == 'sweepingPink' ? 'Slow stereo-sweeping pink noise' :
+                      noise.isNatural ? noise.name : '${noise.name} noise')),
       ]),
       timerSeconds,
     );

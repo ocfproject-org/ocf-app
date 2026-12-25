@@ -20,6 +20,7 @@ const _timelineCapability = 'ocf.timeline.v1';
 const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
 const _ambienceCapability = 'ocf.timeline.bundled-ambience.v1';
 const _mixAmbienceCapability = 'ocf.mix.bundled-ambience.v1';
+const _sweepingPinkCapability = 'ocf.background.stereo-sweeping-pink.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
 const _originCapability = 'ocf.timeline.official-template.v1';
 const _blockExitCapability = 'ocf.timeline.block-exit.v1';
@@ -34,6 +35,7 @@ const _capabilities = {
   _bedTransitionCapability,
   _ambienceCapability,
   _mixAmbienceCapability,
+  _sweepingPinkCapability,
   _timelineRangesCapability,
   _sweepCapability,
   _c1Capability,
@@ -72,6 +74,9 @@ class PackRecipe {
       if (timeline?.bedTransitionFrames != null) _bedTransitionCapability,
       if (timeline?.background?.isNatural == true) _ambienceCapability,
       if (timeline == null && mix.noise?.isNatural == true) _mixAmbienceCapability,
+      if (timeline?.background == TimelineBackground.sweepingPink ||
+          (timeline == null && mix.noise == NoiseColor.sweepingPink))
+        _sweepingPinkCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
@@ -180,6 +185,11 @@ class PackRecipe {
     if ((timeline == null && draft.noise?.isNatural == true) !=
         required.contains(_mixAmbienceCapability)) {
       throw const FormatException('Invalid bundled mix ambience capability.');
+    }
+    if ((timeline?.background == TimelineBackground.sweepingPink ||
+            (timeline == null && draft.noise == NoiseColor.sweepingPink)) !=
+        required.contains(_sweepingPinkCapability)) {
+      throw const FormatException('Invalid stereo-sweeping pink background capability.');
     }
     final wanted = timeline?.sources ?? draft.files.whereType<String>().toSet();
     final items = <LocalAudio>[];
