@@ -157,12 +157,19 @@ class CueProseLocales {
     );
   }
 
-  LocalizedCueProse? resolve(String? commandId, String locale) {
+  LocalizedCueProse? resolve(String? commandId, String locale) =>
+      resolveWithLocale(commandId, locale)?.text;
+
+  /// Expose the actual matched pack locale rather than the requested UI locale.
+  ({LocalizedCueProse text, String locale})? resolveWithLocale(
+    String? commandId,
+    String locale,
+  ) {
     if (commandId == null) return null;
     var tag = normalizeFunctionGuideLocale(locale);
     while (tag != null) {
       final value = _packs[tag]?[commandId];
-      if (value != null) return value;
+      if (value != null) return (text: value, locale: tag);
       final i = tag.lastIndexOf('-');
       tag = i < 0 ? null : tag.substring(0, i);
     }

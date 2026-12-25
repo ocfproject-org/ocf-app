@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show LocaleStringAttribute;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -117,6 +118,7 @@ void main() {
   });
 
   testWidgets('ordinary admitted Settings routes three offline locales then unchanged English', (t) async {
+
     final source = Platform.environment['OCF_ROUTE_SOURCE'];
     final fixtureRoot = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
     final profile = Platform.environment['XDG_DATA_HOME'];
@@ -280,6 +282,36 @@ void main() {
       expect(destination(copy.tabSettings), findsOneWidget);
     }
 
+    Locale scriptLanguage(String locale) => switch (locale) {
+      'en-US' => const Locale('en', 'US'),
+      'es' => const Locale('es'),
+      'pt-BR' => const Locale('pt', 'BR'),
+      'fr' => const Locale('fr'),
+      _ => throw StateError('Unexpected source locale'),
+    };
+    void expectSourceLabel(Finder node, String text, Locale locale) {
+      final label = t.getSemantics(node).getSemanticsData().attributedLabel;
+      expect(label.attributes.whereType<LocaleStringAttribute>().any(
+        (attribute) => attribute.locale == locale &&
+          label.string.substring(attribute.range.start, attribute.range.end) == text,
+      ), isTrue, reason: 'exact $locale source-label attribute');
+    }
+    void expectSourceWording(Finder field, String text, Locale? locale) {
+      final data = t.getSemantics(field).getSemanticsData();
+      final value = data.attributedValue;
+      expect(value.string, text);
+      final attributes = value.attributes.whereType<LocaleStringAttribute>();
+      if (locale == null) {
+        expect(attributes, isEmpty, reason: 'arbitrary edited wording has no declared language');
+      } else {
+        expect(attributes.any((attribute) => attribute.locale == locale &&
+            attribute.range.start == 0 && attribute.range.end == text.length), isTrue,
+            reason: 'known source wording has exact language metadata');
+      }
+      // The actual field label remains localized UI text, never source-tagged.
+      expect(data.attributedLabel.string, contains(copy.pfWords));
+      expect(data.attributedLabel.attributes.whereType<LocaleStringAttribute>(), isEmpty);
+    }
     String? englishEditorHash;
     Future<void> verifyPlan(String locale) async {
       final preExpected=locale=='en-US' ? timing : (await t.runAsync(()=>loader.load(locale)))!.matchTiming(timing);
@@ -312,16 +344,27 @@ void main() {
       } else {
         expect(visible==wanted.text,true,reason:'immutable prompt wording '+locale);
       }
+      final expectedWordingLocale = scriptLanguage(locale);
+      expectSourceWording(fieldNode, visible, expectedWordingLocale);
+      // Exercise the ordinary editor's exact save/reopen/restore path; edited
+      // content is deliberately untagged until the immutable source is restored.
+      final custom = 'QA editable wording – ${locale}';
+      await t.enterText(fieldNode, custom);
+      t.testTextInput.hide();
+      await settle();
+      expectSourceWording(fieldNode, custom, null);
+      await tap(find.widgetWithText(OutlinedButton,copy.pfUseWords));
+      await until('edited wording returned to setup '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
+      await tap(find.widgetWithText(ListTile,copy.pfOpener));
+      await until('reopen edited wording '+locale,()=>fieldNode.evaluate().isNotEmpty);
+      expect(t.widget<TextField>(fieldNode).controller!.text, custom);
+      expectSourceWording(fieldNode, custom, null);
+      await tap(find.widgetWithText(TextButton,copy.pfRestore));
+      expect(t.widget<TextField>(fieldNode).controller!.text, visible);
+      expectSourceWording(fieldNode, visible, expectedWordingLocale);
       await tap(find.widgetWithText(FilledButton,copy.pfOpenRecorder));
       final recorder=t.widget<RecordingPage>(find.byType(RecordingPage));
       expect(recorder.guided!.prompt.locale,locale);
-      final expectedWordingLocale = switch (locale) {
-        'en-US' => const Locale('en','US'),
-        'es' => const Locale('es'),
-        'pt-BR' => const Locale('pt','BR'),
-        'fr' => const Locale('fr'),
-        _ => throw StateError('Unexpected recording locale'),
-      };
       expect(t.widget<GuidedRecordingLayout>(find.byType(GuidedRecordingLayout)).wordingLocale,expectedWordingLocale);
       expect(recorder.guided!.prompt==wanted.identity(),true,reason:'guided identity '+locale);
       await exitRoute(RecordingPage);
@@ -435,10 +478,13 @@ void main() {
       await until('selected actual guide details '+locale,()=>find.byType(OfficialFunctionGuidePage).evaluate().length==1&&
         t.widget<OfficialFunctionGuidePage>(find.byType(OfficialFunctionGuidePage)).id==id);
       expect(find.text(description).evaluate().isNotEmpty,true,reason:'exact rendered guide description '+locale);
+      expectSourceLabel(find.text(description), description, scriptLanguage(locale));
       await reveal(find.text(cue).first);
       expect(find.text(cue).evaluate().isNotEmpty,true,reason:'official guide cue presentation '+locale);
+      expectSourceLabel(find.text(cue).first, cue, scriptLanguage(locale));
       if(usage.isNotEmpty){
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
+        expectSourceLabel(find.text(usage), usage, scriptLanguage(locale));
       }
       if(badge!=null) expect(find.text(badge),findsOneWidget);
       if(foreign && original.duration.isNotEmpty){
@@ -447,6 +493,7 @@ void main() {
         final localized=detail!['/guides/$id/duration/0']!;
         await reveal(find.text(localized));
         expect(find.text(localized).evaluate().isNotEmpty,true,reason:'localized supplemental duration '+locale);
+        expectSourceLabel(find.text(localized), localized, scriptLanguage(locale));
       }
       final details=find.byWidgetPredicate((w)=>w is OfficialFunctionGuidePage&&w.id==id);
       final nav=Navigator.of(t.element(details));
@@ -492,6 +539,8 @@ void main() {
         final fullScript = find.descendant(of: page, matching: find.byWidgetPredicate((w) =>
             w is SelectableText && w.data == text));
         await until('exact full untimed localized script '+locale, () => fullScript.evaluate().isNotEmpty);
+        expect(t.widget<SelectableText>(fullScript).enableInteractiveSelection, isTrue);
+        expect(t.getSemantics(fullScript).getSemanticsData().locale, scriptLanguage(locale));
         Navigator.of(t.element(page)).pop();
         await settle();
       } else {

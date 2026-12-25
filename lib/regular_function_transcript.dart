@@ -2,6 +2,7 @@
 // Only an admitted complete text projection is passed to this reader.
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/narration_language.dart';
 import 'personal_draft_catalog.dart';
 import 'translation_report.dart';
 
@@ -79,7 +80,10 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
                 showLabel: false,
               ),
               const SizedBox(height: 16),
-              SelectableText(snapshot.requireData),
+              Semantics(
+                localeForSubtree: narrationLanguage(widget.locale),
+                child: SelectableText(snapshot.requireData),
+              ),
             ],
           );
         },

@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'personal_draft_catalog.dart';
@@ -118,6 +119,9 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
                       value: candidate,
                       child: Text(
                         catalog.functions[candidate]?.title ?? candidate,
+                        locale: catalog.functions.containsKey(candidate)
+                            ? narrationLanguage(catalog.locale)
+                            : null,
                       ),
                     ),
                 ],
@@ -137,11 +141,15 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
               Text(
                 function.title,
                 style: Theme.of(context).textTheme.titleLarge,
+                locale: narrationLanguage(catalog.locale),
               ),
               for (final event in function.events)
                 ListTile(
                   key: ValueKey(event.id),
-                  title: Text(event.prompt.text),
+                  title: Text(
+                    event.prompt.text,
+                    locale: narrationLanguage(event.prompt.locale),
+                  ),
                   subtitle: Text(
                     data.recordings.contains(
                           data.accepted[event.prompt.identity()]?.audio,

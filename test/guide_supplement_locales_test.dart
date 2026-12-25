@@ -38,6 +38,9 @@ void main() {
         .withReviewed('es', jsonEncode(fixture('es')))
         .withReviewed('pt-BR', jsonEncode(fixture('pt-BR')));
     expect(locales.resolve('es-MX'), hasLength(264));
+    expect(locales.resolveWithLocale('es-MX')?.locale, 'es');
+    expect(locales.resolveWithLocale('pt_BR')?.locale, 'pt-BR');
+    expect(locales.resolveWithLocale('fr'), isNull);
     expect(locales.resolve('pt_BR'), hasLength(264));
     for (final locale in ['en-US', 'pt', 'pt-PT', 'fr', 'es-@@']) {
       expect(locales.resolve(locale), isEmpty);
@@ -150,6 +153,12 @@ void main() {
         }
 
         checkCueSpan(subtitle);
+        final subtitleLabel = tester.getSemantics(subtitle).getSemanticsData().attributedLabel;
+        expect(subtitleLabel.attributes.whereType<LocaleStringAttribute>().any(
+          (attribute) => attribute.locale == locale &&
+            subtitleLabel.string.substring(attribute.range.start, attribute.range.end)
+              .startsWith(' · Fixture:'),
+        ), isTrue, reason: 'reviewed reason uses its own source locale');
         await tester.tap(item);
         await tester.pumpAndSettle();
         final less = find.text('Plus Food Less');
