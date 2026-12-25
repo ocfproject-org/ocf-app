@@ -379,6 +379,13 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
             children: [
               Text(copy.fjImportReview),
               Text(copy.fjLocalReferencesOnly),
+              Text(
+                '${copy.fjBackground}: ${draft.background == null ? copy.fjNone : words.label('background.${draft.background!.name}', '')}',
+              ),
+              if (draft.endFadeFrames case final fade?)
+                Text(
+                  '${copy.timelineEndFadeLabel}: ${(fade / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}',
+                ),
               const SizedBox(height: 8),
               for (final step in draft.preparation.steps)
                 Text(

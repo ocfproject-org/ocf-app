@@ -105,6 +105,13 @@ class FocusJourneyCopy {
       'background.brown' => copy.fjBackgroundBrown,
       'background.rain' => copy.fjBackgroundRain,
       'background.ocean' => copy.fjBackgroundOcean,
+      'background.sweepingPink' => copy.quickSweepingPinkNoise,
+      'background.rainFieldV1' => copy.quickRainField,
+      'background.oceanFieldV1' => copy.quickOceanField,
+      'background.seaFieldV1' => copy.quickSeaField,
+      'endFade' => copy.timelineEndFadeLabel,
+      'endFadeHelp' => copy.timelineEndFadeHelp,
+
       'cue.chime' => copy.fjCueChime,
       'cue.gong' => copy.fjCueGong,
       // Unknown internal IDs never become visible untranslated text.
@@ -113,6 +120,14 @@ class FocusJourneyCopy {
   }
 
   String validation(String message) {
+    if (message.startsWith('End fade must be'))
+      return copy.timelineEndFadeRange;
+    if (message.startsWith('End fade is longer'))
+      return copy.timelineEndFadeLong;
+    if (message.startsWith('End fade overlaps a waking'))
+      return copy.timelineEndFadeSignalOverlap;
+    if (message.startsWith('End fade overlaps a transition'))
+      return copy.timelineEndFadeTransitionOverlap;
     final missingBed = RegExp(
       r'^Choose the exact Focus ([0-9]+) bed before playing',
     ).firstMatch(message);

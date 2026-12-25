@@ -82,7 +82,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   int? _customLevel;
   late int _target, _limit;
   late TimelineEnding _ending;
-  int? _waking, _fade;
+  int? _waking, _fade, _endFade;
   TimelineBackground? _background;
   TimelineTransitionCue? _cue;
   FocusJourneyCompilation? _review;
@@ -110,6 +110,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     _ending = draft.ending;
     _waking = draft.wakingTailFrames;
     _fade = draft.bedTransitionFrames;
+    _endFade = draft.endFadeFrames;
     _background = draft.background;
     _cue = draft.transitionCue;
     _library = widget.library;
@@ -132,6 +133,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     ending: _ending,
     wakingTailFrames: _waking,
     bedTransitionFrames: _fade,
+    endFadeFrames: _endFade,
     background: _background,
     transitionCue: _cue,
   );
@@ -708,6 +710,17 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         max: timelineBedTransitionMaxFrames,
         changed: (frames) => _fade = frames,
       ),
+      _duration(
+        field: 'journey-end-fade',
+        label:
+            '${_s('endFade', 'End-of-timeline fade')} (${_s('secondsUnit', 's')})',
+        frames: _endFade,
+        optional: true,
+        min: timelineRate,
+        max: timelineEndFadeMaxFrames,
+        changed: (frames) => _endFade = frames,
+      ),
+      Text(_s('endFadeHelp', 'Fades the full mix at the natural end.')),
       _select(
         id: 'journey-background',
         label: _s('background', 'Background ambience'),

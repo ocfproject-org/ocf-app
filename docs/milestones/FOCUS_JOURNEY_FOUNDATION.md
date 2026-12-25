@@ -52,6 +52,14 @@ acceptance remain separate release work.
   contain the title, preparation recipe, holds/bed hashes, explicit timing,
   cap, fading, background, transition onset cue and ending choices. It
   neither includes media bytes, private paths/notes nor triggers playback.
+  Version 1 retains the original exact envelope and defaults. New
+  slow stereo-sweeping pink or field recordings and optional end fade use
+  version 2 only when present, with exact ordered required capabilities
+  `ocf.timeline.end-fade.v1`, `ocf.background.stereo-sweeping-pink.v1` or
+  `ocf.background.field-recordings.v1` as applicable. Unknown, duplicate or
+  omitted capability declarations fail closed, including a new selection
+  under the old v1 envelope. Compiled session recipes use the existing
+  native v7/v8 and timeline v11/v12/v13 capability gates.
 - `draft.compile(catalog: ..., library: ..., shared: ...)` validates all
   inputs, then emits a `FocusJourneyCompilation` containing the existing
   `SessionTimeline`, exact durations, ordered in/out intervals, stop frame
@@ -194,7 +202,11 @@ Dynamic key families:
    narration. An unsupported shared variant is not converted to an English
    recording or a guessed excerpt of Smart Play.
 2. Choose a target progression, then review each duration, exact locally saved
-   bed, variant and transition. A requested unsupported Focus level needs
+   bed, variant and transition. Choose a continuous background, including the
+   separately credited field recordings or slow stereo-sweeping pink, and
+   an optional natural end fade in seconds (blank retains the existing
+   ending). These settings carry into the compiled ordinary timeline.
+   A requested unsupported Focus level needs
    an explicitly chosen local bed. It is never automatically replaced.
 3. **Save editable draft** stores the recipe locally without playback. Reopen it
    from the shelf. A saved draft may still have missing audio or preparation.
@@ -239,3 +251,15 @@ For the additional receipt-verified French shared recorder route, supply
 payload directory following [Regular locale payload](REGULAR_LOCALE_PAYLOAD.md).
 The test checks its exact pinned projection digest. Without a staged payload
 that extra test is explicitly skipped, not treated as a locale acceptance.
+
+
+The aggregate route tests save, reopen, export and explicitly reimport a new
+v2 recipe for each of sweeping pink, stereo rain, stereo ocean and mono sea
+in EN, ES, PT-BR and FR respectively. They verify native 48 kHz stereo
+24-bit FLAC frame count and actual field asset hashes. With
+`OCF_FJ_DECODE_FLAC=1` they also independently decode the output and verify
+the whole-mix smoothstep fade against an explicit reference fade, with an
+exact unchanged prefix and zero final stereo samples. The earlier default
+repeated-bed natural shape (up to four seconds, bed only) remains unchanged
+when final fade is omitted; an explicit whole-mix fade replaces it, not a
+second nested envelope.

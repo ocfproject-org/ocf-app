@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -27,6 +28,8 @@ import 'package:ocf_preview/stereo_prompt.dart';
 import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
+import 'package:ocf_preview/timeline_native_plan.dart';
+import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/welcome.dart';
 
 final class _DeniedNetwork extends HttpOverrides {
@@ -70,6 +73,21 @@ final class _TestPicker implements FocusJourneyFiles {
       File('${root.path}/exported-editable.json'),
       draft,
     );
+    return true;
+  }
+}
+
+final class _ExportReimportPicker implements FocusJourneyFiles {
+  _ExportReimportPicker(this.file);
+  final File file;
+  int exports = 0;
+  @override
+  Future<FocusJourneyDraft?> pick(String fileType) =>
+      readFocusJourneyRecipe(file);
+  @override
+  Future<bool> export(FocusJourneyDraft draft, String fileType) async {
+    await writeFocusJourneyRecipe(file, draft);
+    exports++;
     return true;
   }
 }
@@ -461,6 +479,393 @@ void main() {
     },
     skip: !isolated,
   );
+
+  for (final (background, locale) in [
+    (TimelineBackground.sweepingPink, const Locale('en')),
+    (TimelineBackground.rainFieldV1, const Locale('es')),
+    (TimelineBackground.oceanFieldV1, const Locale('pt', 'BR')),
+    (TimelineBackground.seaFieldV1, const Locale('fr')),
+  ]) {
+    testWidgets(
+      'actual Focus journey ${background.name} localized choice, saved v2, export/reimport and native fade FLAC',
+      (t) async {
+        final root = Directory('$fixture/focus-extended-${background.name}')
+          ..createSync(recursive: true);
+        final library = ManagedLibrary(root);
+        final engine = NativeEngine(independent: true);
+        addTearDown(engine.dispose);
+        final copy = lookupAppLocalizations(locale);
+        final words = FocusJourneyCopy(copy);
+        final picker = _ExportReimportPicker(
+          File('${root.path}/portable.json'),
+        );
+        final store = FocusJourneyStore(root);
+        final numbered = OfficialFocusBed.decode(
+          File('assets/focus/official-beds.json').readAsStringSync(),
+        );
+        final catalog = FocusJourneyBedCatalog(numbered);
+        final guideAndBed = (await t.runAsync(
+          () async => (
+            await library.importFile(
+              await _wav(root, 'guide', 123),
+              'Synthetic guide.wav',
+              MediaRole.narration,
+            ),
+            await library.importFile(
+              await _wav(root, 'bed', 230),
+              'Synthetic bed.wav',
+              MediaRole.signalBed,
+            ),
+          ),
+        ))!;
+        final guide = guideAndBed.$1, bed = guideAndBed.$2;
+        final original = FocusJourneyDraft(
+          title: 'Synthetic extended journey',
+          preparation: PreparationPlan([
+            for (final part in PreparationPart.values)
+              PreparationStep(
+                part: part,
+                option: PreparationOption.full,
+                mode: PreparationMode.guided,
+                clips: [PreparationClip(audioKey: guide.key)],
+                durationFrames: 2 * timelineRate,
+              ),
+          ]),
+          holds: [
+            FocusJourneyHold(
+              level: 18,
+              durationFrames: 8 * timelineRate,
+              bed: JourneyBedReference(
+                audioKey: bed.key,
+                origin: JourneyBedOrigin.local,
+              ),
+            ),
+          ],
+        );
+        final saved = (await t.runAsync(() => store.save(original)))!;
+        expect(saved.draft.toJson()['schemaVersion'], 1);
+        final originalBytes = original.encode();
+        await t.binding.setSurfaceSize(const Size(480, 1050));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        await t.runAsync(() async {
+          await t.pumpWidget(
+            _app(
+              FocusJourneyLibraryPage(
+                library: library,
+                engine: engine,
+                locale: locale.toLanguageTag(),
+                files: picker,
+                loadBeds: () async => numbered,
+                loadTiming: () async =>
+                    File('assets/personal/en-US.json').readAsStringSync(),
+              ),
+              locale,
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await _until(
+          t,
+          () => find.text(original.title).evaluate().length == 1,
+          'v1 saved shelf',
+        );
+        await _tap(t, find.text(original.title));
+        await _until(
+          t,
+          () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
+          'actual setup',
+        );
+        expect(
+          t
+              .widget<FocusJourneySetupPage>(find.byType(FocusJourneySetupPage))
+              .initial
+              .encode(),
+          originalBytes,
+        );
+        final name = words.label(
+          'background.${background.name}',
+          'UNTRANSLATED',
+        );
+        final exactLabel = switch (background) {
+          TimelineBackground.sweepingPink => copy.quickSweepingPinkNoise,
+          TimelineBackground.rainFieldV1 => copy.quickRainField,
+          TimelineBackground.oceanFieldV1 => copy.quickOceanField,
+          TimelineBackground.seaFieldV1 => copy.quickSeaField,
+          _ => throw StateError('fixture'),
+        };
+        expect(name, exactLabel);
+        await _tap(t, find.byKey(const ValueKey('journey-background')));
+        await t.tap(find.text(exactLabel).last);
+        await t.pumpAndSettle();
+        final fade = find.byKey(const ValueKey('journey-end-fade'));
+        await t.ensureVisible(fade);
+        await t.enterText(fade, '2');
+        await t.pump();
+        await _tap(t, find.text(copy.fjReview));
+        await _until(
+          t,
+          () => find.text(copy.fjReviewReady).evaluate().isNotEmpty,
+          'native exact source review',
+        );
+        await _tap(t, find.text(copy.fjSaveDraft));
+        await _until(
+          t,
+          () => find.byType(FocusJourneySetupPage).evaluate().isEmpty,
+          'saved v2',
+        );
+        final updated = (await t.runAsync(() => store.load(saved.id)))!.draft;
+        expect(updated.background, background);
+        expect(updated.endFadeFrames, 2 * timelineRate);
+        expect(updated.toJson()['schemaVersion'], 2);
+        expect(
+          updated.requiredCapabilities,
+          contains('ocf.timeline.end-fade.v1'),
+        );
+        expect(updated.preparation.toJson(), original.preparation.toJson());
+        expect(
+          updated.holds.map((h) => h.toJson()),
+          original.holds.map((h) => h.toJson()),
+        );
+        await _tap(t, find.text(original.title));
+        await _until(
+          t,
+          () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
+          'reopened extended choices',
+        );
+        expect(
+          t
+              .widget<FocusJourneySetupPage>(find.byType(FocusJourneySetupPage))
+              .initial
+              .encode(),
+          updated.encode(),
+        );
+        Navigator.of(t.element(find.byType(FocusJourneySetupPage))).pop();
+        await t.pump(const Duration(milliseconds: 450));
+        await _until(
+          t,
+          () =>
+              find.byType(FocusJourneySetupPage).evaluate().isEmpty &&
+              find
+                      .widgetWithText(TextButton, copy.fjExportJourney)
+                      .evaluate()
+                      .length ==
+                  1 &&
+              t
+                      .widget<TextButton>(
+                        find.widgetWithText(TextButton, copy.fjExportJourney),
+                      )
+                      .onPressed !=
+                  null,
+          'shelf reload',
+        );
+        await _tap(t, find.text(copy.fjExportJourney));
+        await _tap(
+          t,
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithText(FilledButton, copy.fjExportJourney),
+          ),
+        );
+        await _until(
+          t,
+          () =>
+              picker.exports == 1 &&
+              find.text(copy.fjExported).evaluate().isNotEmpty,
+          'explicit export',
+        );
+        final exported = (await t.runAsync(
+          () => readFocusJourneyRecipe(picker.file),
+        ))!;
+        expect(exported.encode(), updated.encode());
+        await _tap(t, find.text(copy.fjImportJourney));
+        await _until(
+          t,
+          () => find.text(copy.fjSaveImported).evaluate().isNotEmpty,
+          'review portable',
+        );
+        expect(find.text('${copy.fjBackground}: $exactLabel'), findsOneWidget);
+        expect(find.textContaining(copy.timelineEndFadeLabel), findsOneWidget);
+        await _tap(t, find.text(copy.fjSaveImported));
+        await _until(
+          t,
+          () => find.text(original.title).evaluate().length == 2,
+          'explicit import duplicate review',
+        );
+        final imported = (await t.runAsync(store.list))!
+            .singleWhere((r) => r.id != saved.id)
+            .draft;
+        expect(imported.encode(), exported.encode());
+        final media = {guide.key: guide, bed.key: bed};
+        final compiled = imported.compile(catalog: catalog, library: media);
+        final packed = compiled.playbackRecipe().encode();
+        expect(
+          PackRecipe.decode(packed).timeline!.toJson(),
+          compiled.timeline.toJson(),
+        );
+        final plan = (await t.runAsync(
+          () =>
+              buildNativeTimelinePlan(compiled.timeline, library, media.values),
+        ))!;
+        expect(plan.endFadeFrames, 2 * timelineRate);
+        expect(plan.stop, 0);
+        expect(plan.mixFlags, background.nativeMixFlag);
+        if (background.isFieldRecording) {
+          expect(plan.ambiencePath, isNotNull);
+          final pinned =
+              (jsonDecode(
+                File('assets/ambience/field-recordings.json')
+                    .readAsStringSync(),
+              ) as List).cast<Map<String, dynamic>>().singleWhere(
+                (r) =>
+                    r['asset'] ==
+                    switch (background) {
+                      TimelineBackground.rainFieldV1 => 'rain-field-v1.flac',
+                      TimelineBackground.oceanFieldV1 => 'ocean-field-v1.flac',
+                      TimelineBackground.seaFieldV1 => 'sea-field-v1.flac',
+                      _ => '',
+                    },
+              );
+          expect(
+            await t.runAsync(
+              () => sha256
+                  .bind(File(plan.ambiencePath!).openRead())
+                  .first
+                  .then((d) => d.toString()),
+            ),
+            pinned['sha256'],
+          );
+        } else {
+          expect(plan.ambiencePath, isNull);
+        }
+        engine.playTimeline(
+          plan.blocks,
+          0,
+          0,
+          mixFlags: plan.mixFlags,
+          ambiencePath: plan.ambiencePath,
+          endFadeFrames: plan.endFadeFrames,
+        );
+        expect(engine.state, PlaybackState.playing);
+        engine.pause();
+        expect(engine.state, PlaybackState.paused);
+        engine.resume();
+        engine.stop();
+        final cover = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
+        );
+        final output = File('${root.path}/journey-faded.flac');
+        final total = compiled.stopFrame;
+        Future<void> render(File target, int? endFade) async {
+          final marks = <(int, int)>[];
+          expect(
+            await NativeFlacExport().render(
+              blocks: plan.blocks,
+              sweeps: plan.sweeps,
+              waking: null,
+              stop: plan.stop,
+              fade: plan.fade,
+              mixFlags: plan.mixFlags,
+              ambiencePath: plan.ambiencePath,
+              endFadeFrames: endFade,
+              path: target.path,
+              title: 'Synthetic journey',
+              cover: cover,
+              onProgress: (written, total) => marks.add((written, total)),
+            ),
+            isTrue,
+          );
+          expect(marks.last, (total, total));
+        }
+
+        await t.runAsync(() => render(output, plan.endFadeFrames));
+        final flac = (await t.runAsync(output.readAsBytes))!;
+        expect(ascii.decode(flac.take(4).toList()), 'fLaC');
+        final packedInfo = ByteData.sublistView(flac).getUint64(18, Endian.big);
+        expect(packedInfo >> 44, 48000);
+        expect(((packedInfo >> 41) & 7) + 1, 2);
+        expect(((packedInfo >> 36) & 31) + 1, 24);
+        expect(packedInfo & ((1 << 36) - 1), total);
+        if (Platform.environment['OCF_FJ_DECODE_FLAC'] == '1') {
+          final unfaded = File('${root.path}/journey-unfaded.flac');
+          final reference = File('${root.path}/journey-reference-1s.flac');
+          await t.runAsync(() => render(unfaded, null));
+          await t.runAsync(() => render(reference, timelineRate));
+          Future<Uint8List> decode(File file) async {
+            final result = await Process.run('ffmpeg', [
+              '-nostdin',
+              '-v',
+              'error',
+              '-i',
+              file.path,
+              '-f',
+              's32le',
+              '-acodec',
+              'pcm_s32le',
+              '-',
+            ], stdoutEncoding: null);
+            expect(result.exitCode, 0, reason: result.stderr.toString());
+            return Uint8List.fromList(result.stdout as List<int>);
+          }
+
+          final x = (await t.runAsync(() => decode(output)))!;
+          final legacy = (await t.runAsync(() => decode(unfaded)))!;
+          final y = (await t.runAsync(() => decode(reference)))!;
+          for (final data in [x, legacy, y]) {
+            expect(data.length, total * 8);
+          }
+          // The legacy default shapes only the final repeated bed over
+          // min(4s, half the 8s final hold). Explicit full-mix fade replaces
+          // that behavior. Before either envelope, bytes must still match.
+          final legacyPrefix = (total - 4 * timelineRate) * 8;
+          expect(
+            sha256.convert(Uint8List.sublistView(x, 0, legacyPrefix)),
+            sha256.convert(Uint8List.sublistView(legacy, 0, legacyPrefix)),
+          );
+          // Both explicit renders bypass the legacy bed-only shape; the
+          // two-second envelope must match exactly up to its start.
+          final prefix = (total - plan.endFadeFrames!) * 8;
+          expect(
+            sha256.convert(Uint8List.sublistView(x, 0, prefix)),
+            sha256.convert(Uint8List.sublistView(y, 0, prefix)),
+          );
+          double envelope(int frame, int fade) {
+            if (frame < total - fade) return 1;
+            final u = (total - 1 - frame) / (fade - 1);
+            return u * u * (3 - 2 * u);
+          }
+
+          final dx = ByteData.sublistView(x), dy = ByteData.sublistView(y);
+          for (
+            var frame = total - plan.endFadeFrames!;
+            frame < total;
+            frame++
+          ) {
+            final g1 = envelope(frame, timelineRate);
+            final ratio = g1 == 0
+                ? 0
+                : envelope(frame, plan.endFadeFrames!) / g1;
+            for (var channel = 0; channel < 2; channel++) {
+              final offset = (frame * 2 + channel) * 4;
+              final actual = dx.getInt32(offset, Endian.little);
+              final expected = dy.getInt32(offset, Endian.little) * ratio;
+              // Native mixer float32; PCM is 24bit, decoded into s32.
+              expect(
+                (actual - expected).abs(),
+                lessThanOrEqualTo(3 * 256),
+                reason:
+                    '${background.name}: fade frame $frame channel $channel',
+              );
+            }
+          }
+          expect(dx.getInt32(x.length - 8, Endian.little), 0);
+          expect(dx.getInt32(x.length - 4, Endian.little), 0);
+        }
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump();
+      },
+      skip: !isolated,
+    );
+  }
 
   testWidgets(
     'actual French admitted shared recorder and local recording fallback are reachable without English script',

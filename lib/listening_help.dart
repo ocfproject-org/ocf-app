@@ -202,6 +202,8 @@ List<HelpArticle> _allAppGuides(
           ]),
           _nativeSection('focus-journey-templates', copy.fjJourneysTitle, [
             copy.fjHelpTemplates,
+            '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
+            copy.timelineEndFadeHelp,
           ]),
         ],
       )

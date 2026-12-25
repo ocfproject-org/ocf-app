@@ -195,7 +195,7 @@ void main() {
         create.sections
             .singleWhere((s) => s.id == 'focus-journey-templates')
             .blocks
-            .single
+            .first
             .text,
         c.fjHelpTemplates,
       );

@@ -102,6 +102,114 @@ void main() {
   );
 
   test(
+    'v1 recipe stays exact and v2 gates new ambience and natural end fade',
+    () {
+      final base = FocusJourneyDraft(
+        title: 'Legacy editable',
+        preparation: omitted(),
+        holds: [hold(10, duration: frames(10))],
+        background: TimelineBackground.rain,
+      );
+      final oldJson = base.toJson();
+      expect(oldJson['schemaVersion'], 1);
+      expect(oldJson.containsKey('requiredCapabilities'), isFalse);
+      expect(oldJson.containsKey('endFadeFrames'), isFalse);
+      expect(FocusJourneyDraft.decode(base.encode()).encode(), base.encode());
+      for (final background in [
+        TimelineBackground.sweepingPink,
+        TimelineBackground.rainFieldV1,
+        TimelineBackground.oceanFieldV1,
+        TimelineBackground.seaFieldV1,
+      ]) {
+        final cap = background == TimelineBackground.sweepingPink
+            ? 'ocf.background.stereo-sweeping-pink.v1'
+            : 'ocf.background.field-recordings.v1';
+        expect(
+          () => FocusJourneyDraft.fromJson({
+            ...oldJson,
+            'background': background.name,
+          }),
+          throwsFormatException,
+        );
+        final updated = FocusJourneyDraft(
+          title: base.title,
+          preparation: base.preparation,
+          holds: base.holds,
+          background: background,
+          endFadeFrames: frames(2),
+        );
+        final json = updated.toJson();
+        expect(json['schemaVersion'], 2);
+        expect(json['requiredCapabilities'], ['ocf.timeline.end-fade.v1', cap]);
+        expect(
+          FocusJourneyDraft.decode(updated.encode()).encode(),
+          updated.encode(),
+        );
+        expect(
+          () => FocusJourneyDraft.fromJson({...json, 'schemaVersion': 1}),
+          throwsFormatException,
+        );
+        expect(
+          () => FocusJourneyDraft.fromJson({
+            ...json,
+            'requiredCapabilities': [cap],
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => FocusJourneyDraft.fromJson({
+            ...json,
+            'requiredCapabilities': [...updated.requiredCapabilities, cap],
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => FocusJourneyDraft.fromJson({...json, 'endFadeFrames': null}),
+          throwsFormatException,
+        );
+        final compiled = updated.compile(catalog: catalog, library: media);
+        final packed = compiled.playbackRecipe().encode();
+        expect(
+          packed['requiredCapabilities'],
+          containsAll(['ocf.timeline.end-fade.v1', cap]),
+        );
+        final restored = PackRecipe.decode(packed).timeline!;
+        expect(restored.background, background);
+        expect(restored.endFadeFrames, frames(2));
+        expect(
+          restored.toJson()['schemaVersion'],
+          background.isFieldRecording ? 13 : 12,
+        );
+      }
+      final fadeOnly = FocusJourneyDraft(
+        title: 'Fade',
+        preparation: omitted(),
+        holds: [hold(10, duration: frames(10))],
+        endFadeFrames: frames(2),
+      );
+      expect(fadeOnly.toJson()['requiredCapabilities'], [
+        'ocf.timeline.end-fade.v1',
+      ]);
+      expect(
+        fadeOnly
+            .compile(catalog: catalog, library: media)
+            .timeline
+            .toJson()['schemaVersion'],
+        11,
+      );
+      expect(
+        () => FocusJourneyDraft(
+          title: 'Invalid',
+          preparation: omitted(),
+          holds: [hold(10)],
+          endFadeFrames: 1,
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
     'full default remains guided and unresolved rather than playing silence',
     () {
       final draft = FocusJourneyDraft.starter(

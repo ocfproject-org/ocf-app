@@ -184,8 +184,12 @@ void main() {
           if (original.id == 'focus-journey-templates') {
             expect(section.id, original.id);
             expect(section.title, variant.copy.fjJourneysTitle);
-            expect(section.blocks.single.text, variant.copy.fjHelpTemplates);
-            expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            expect(section.blocks.map((b) => b.text), [
+              variant.copy.fjHelpTemplates,
+              '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
+              variant.copy.timelineEndFadeHelp,
+            ]);
+            expect(section.blocks.first.text, isNot(original.blocks.first.text));
             continue;
           }
           expect(section.id, original.id, reason: en.id);

@@ -265,6 +265,7 @@ class FocusJourneyDraft {
     this.ending = TimelineEnding.unchanged,
     this.wakingTailFrames,
     this.bedTransitionFrames,
+    this.endFadeFrames,
     this.background,
     this.transitionCue,
   }) : title = _title(title),
@@ -283,6 +284,11 @@ class FocusJourneyDraft {
         (bedTransitionFrames! < timelineBedTransitionMinFrames ||
             bedTransitionFrames! > timelineBedTransitionMaxFrames)) {
       _invalid('Bed transition fade must be between 0.25 and 10 seconds.');
+    }
+    if (endFadeFrames != null &&
+        (endFadeFrames! < timelineRate ||
+            endFadeFrames! > timelineEndFadeMaxFrames)) {
+      _invalid('End fade must be between 1 and 300 seconds.');
     }
   }
 
@@ -308,6 +314,12 @@ class FocusJourneyDraft {
   );
 
   factory FocusJourneyDraft.fromJson(Object? value) {
+    if (value is! Map<String, Object?> ||
+        value['schemaVersion'] is! int ||
+        !const {1, 2}.contains(value['schemaVersion'])) {
+      _invalid('Unsupported Focus journey recipe.');
+    }
+    final version = value['schemaVersion'] as int;
     final data = _object(value, {
       'format',
       'schemaVersion',
@@ -320,16 +332,17 @@ class FocusJourneyDraft {
       'bedTransitionFrames',
       'background',
       'transitionCue',
+      if (version == 2) 'requiredCapabilities',
+      if (version == 2 && value.containsKey('endFadeFrames')) 'endFadeFrames',
     });
     final holds = data['holds'];
     if (data['format'] != 'org.ocfproject.focus-journey' ||
-        data['schemaVersion'] != 1 ||
         holds is! List ||
         holds.isEmpty ||
         holds.length > timelineMaxBlocks) {
       _invalid('Unsupported Focus journey recipe.');
     }
-    return FocusJourneyDraft(
+    final result = FocusJourneyDraft(
       title: _title(data['title']),
       preparation: PreparationPlan.fromJson(data['preparation']),
       holds: holds.map(FocusJourneyHold.fromJson).toList(),
@@ -341,6 +354,9 @@ class FocusJourneyDraft {
       bedTransitionFrames: data['bedTransitionFrames'] == null
           ? null
           : _frames(data['bedTransitionFrames'], min: 2),
+      endFadeFrames: data.containsKey('endFadeFrames')
+          ? _frames(data['endFadeFrames'], min: timelineRate)
+          : null,
       background: data['background'] == null
           ? null
           : _enum(TimelineBackground.values, data['background']),
@@ -348,6 +364,22 @@ class FocusJourneyDraft {
           ? null
           : _enum(TimelineTransitionCue.values, data['transitionCue']),
     );
+    // Old v1 envelopes are deliberately unchanged. A new background or
+    // final fade needs the v2 envelope and an exact, ordered capability
+    // declaration. Unknown, duplicate or omitted capabilities fail closed.
+    final expected = result.requiredCapabilities;
+    if ((version == 2) != expected.isNotEmpty) {
+      _invalid('Unsupported Focus journey recipe capability.');
+    }
+    if (version == 2) {
+      final supplied = data['requiredCapabilities'];
+      if (supplied is! List ||
+          supplied.length != expected.length ||
+          !expected.indexed.every((row) => supplied[row.$1] == row.$2)) {
+        _invalid('Unsupported Focus journey recipe capability.');
+      }
+    }
+    return result;
   }
 
   factory FocusJourneyDraft.decode(String raw) {
@@ -362,13 +394,23 @@ class FocusJourneyDraft {
   final List<FocusJourneyHold> holds;
   final int limitFrames;
   final TimelineEnding ending;
-  final int? wakingTailFrames, bedTransitionFrames;
+  final int? wakingTailFrames, bedTransitionFrames, endFadeFrames;
   final TimelineBackground? background;
   final TimelineTransitionCue? transitionCue;
 
+  List<String> get requiredCapabilities => [
+    if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
+    if (background == TimelineBackground.sweepingPink)
+      'ocf.background.stereo-sweeping-pink.v1',
+    if (background?.isFieldRecording == true)
+      'ocf.background.field-recordings.v1',
+  ];
+
   Map<String, Object?> toJson() => {
     'format': 'org.ocfproject.focus-journey',
-    'schemaVersion': 1,
+    'schemaVersion': requiredCapabilities.isEmpty ? 1 : 2,
+    if (requiredCapabilities.isNotEmpty)
+      'requiredCapabilities': requiredCapabilities,
     'title': title,
     'preparation': preparation.toJson(),
     'holds': holds.map((hold) => hold.toJson()).toList(),
@@ -376,6 +418,7 @@ class FocusJourneyDraft {
     'ending': ending.name,
     'wakingTailFrames': wakingTailFrames,
     'bedTransitionFrames': bedTransitionFrames,
+    if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
     'background': background?.name,
     'transitionCue': transitionCue?.name,
   };
@@ -487,6 +530,7 @@ class FocusJourneyDraft {
       ending: ending,
       wakingTailFrames: wakingTailFrames,
       bedTransitionFrames: bedTransitionFrames,
+      endFadeFrames: endFadeFrames,
       background: background,
       transitionCue: transitionCue,
     );
