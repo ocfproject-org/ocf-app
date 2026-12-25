@@ -10977,6 +10977,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics were turned off. This report is no longer available.'**
   String get diagConsentRevoked;
+
+  /// No description provided for @timelineEndFadeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-timeline fade'**
+  String get timelineEndFadeLabel;
+
+  /// No description provided for @timelineEndFadeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (existing ending)'**
+  String get timelineEndFadeOff;
+
+  /// No description provided for @timelineEndFadeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fades the full mix at its natural end. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds.'**
+  String get timelineEndFadeHelp;
+
+  /// No description provided for @timelineEndFadeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade must be between 1 and 300 seconds.'**
+  String get timelineEndFadeRange;
+
+  /// No description provided for @timelineEndFadeLong.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade is longer than the timeline.'**
+  String get timelineEndFadeLong;
+
+  /// No description provided for @timelineEndFadeSignalOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.'**
+  String get timelineEndFadeSignalOverlap;
+
+  /// No description provided for @timelineEndFadeTransitionOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade overlaps a transition sound. Shorten the fade or add a later block.'**
+  String get timelineEndFadeTransitionOverlap;
+
+  /// No description provided for @segBedMeasuredLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Included bed duration: {duration}'**
+  String segBedMeasuredLength(String duration);
+
+  /// No description provided for @segBedRemainingLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from the selected start: {duration}'**
+  String segBedRemainingLength(String duration);
+
+  /// No description provided for @segBedHoldLoops.
+  ///
+  /// In en, this message translates to:
+  /// **'The hold exceeds the bed. It will loop.'**
+  String get segBedHoldLoops;
+
+  /// No description provided for @segBedHoldEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'The hold exceeds the bed. The bed will end early.'**
+  String get segBedHoldEnds;
+
+  /// No description provided for @segBedCompactExceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.'**
+  String get segBedCompactExceeds;
 }
 
 class _AppLocalizationsDelegate

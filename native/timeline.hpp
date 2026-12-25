@@ -43,6 +43,7 @@ class TimelineStream {
   static constexpr std::uint64_t blend_min = rate / 8;
   static constexpr std::uint64_t taper_max = rate / 3;
   static constexpr std::uint64_t natural_fade = 4ull * rate;
+  static constexpr std::uint64_t final_fade_max = 300ull * rate;
   static constexpr std::uint64_t waking_tail = 30ull * rate;
 
   enum class TransitionCue { none, chime, gong };
@@ -74,7 +75,8 @@ class TimelineStream {
                                               const ocf_timeline_c1_window* windows = nullptr,
                                               std::size_t window_count = 1,
                                               std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-                                              OptionalMix mix = {std::nullopt, TransitionCue::none, {}}) {
+                                              OptionalMix mix = {std::nullopt, TransitionCue::none, {}},
+                                              std::uint64_t final_fade = 0) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps) ||
@@ -113,7 +115,12 @@ class TimelineStream {
     const auto limit = stop == 0 ? length : std::min(length, stop);
     plan->limit = limit;
     plan->live_mix = live_timeline_mix;
-    plan->soft_ending = soften_natural_end && limit == length;
+    if (final_fade && (final_fade < rate || final_fade > final_fade_max ||
+                       final_fade > length || !live_timeline_mix)) return {};
+    // An early timer stop preserves the original timer envelope. This
+    // preference only applies to an uninterrupted natural end.
+    plan->final_fade = stop == 0 ? final_fade : 0;
+    plan->soft_ending = soften_natural_end && limit == length && !plan->final_fade;
     plan->joins.resize(count);
     for (std::size_t i = 0; i < sweep_count; ++i) {
       const auto& effect = sweeps[i];
@@ -150,6 +157,12 @@ class TimelineStream {
       }
       plan->waking.push_back(window);
       prior_waking_end = window.end_frame;
+    }
+    if (plan->final_fade) {
+      const auto start = limit - plan->final_fade;
+      // Explicit waking signals and Focus sweeps must remain audible.
+      for (const auto& window : plan->waking) if (window.end_frame > start) return {};
+      for (const auto& sweep : plan->sweeps) if (sweep.start + sweep_frames > start) return {};
     }
     // Validate each source initially. Each seek still reopens and checks
     // the target and next block, without rereading all the earlier audio.
@@ -220,6 +233,13 @@ class TimelineStream {
       boundary += plan->blocks[i].frames;
       const auto onset = boundary - plan->joins[i].early;
       if (onset > 0 && onset < limit) plan->transition_starts.push_back(onset);
+    }
+    if (plan->final_fade && mix.cue != TransitionCue::none) {
+      const auto start = limit - plan->final_fade;
+      const auto span = static_cast<std::uint64_t>(
+          (mix.cue == TransitionCue::gong ? .7 : .38) * rate);
+      for (auto cue : plan->transition_starts)
+        if (cue + span > start) return {};
     }
     if (live_timeline_mix)
       plan->live_scale = stream->session_gain_budget(plan->cue_scale);
@@ -303,6 +323,7 @@ class TimelineStream {
     std::vector<BedJoin> joins;
     std::vector<ocf_timeline_c1_window> waking;
     std::uint64_t limit = 0;
+    std::uint64_t final_fade = 0;
     bool soft_ending = false;
     bool live_mix = false;
     float live_scale = 1.f;
@@ -922,6 +943,21 @@ class TimelineStream {
           sample.left *= gain;
           sample.right *= gain;
         }
+      }
+    }
+    // Apply a shared stereo envelope after the final mix/overshoot guard.
+    // This is indexed by absolute source frames, so chunk size, pauses and
+    // seeks do not restart it, and offline/live use the same audio.
+    if (plan_->final_fade) {
+      const auto start = plan_->limit - plan_->final_fade;
+      for (std::uint32_t j = 0; j < count; ++j) {
+        const auto at = global_frame_ + j;
+        if (at < start) continue;
+        const auto gain = at < plan_->limit
+            ? smooth(plan_->limit - 1 - at, plan_->final_fade - 1)
+            : 0.f;
+        buffer_[j].left *= gain;
+        buffer_[j].right *= gain;
       }
     }
     queue_.push(buffer_.data(), count);

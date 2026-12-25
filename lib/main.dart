@@ -1809,6 +1809,7 @@ class _ListeningPageState extends State<ListeningPage>
         bedTransitionFrames: plan.bedTransitionFrames,
         mixFlags: plan.mixFlags,
         ambiencePath: plan.ambiencePath,
+        endFadeFrames: plan.endFadeFrames,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,

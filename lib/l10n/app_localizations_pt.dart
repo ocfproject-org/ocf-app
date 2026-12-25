@@ -6694,6 +6694,54 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Os diagnósticos foram desativados. Este relatório já não está disponível.';
+
+  @override
+  String get timelineEndFadeLabel => 'Fade no final da sequência';
+
+  @override
+  String get timelineEndFadeOff => 'Desativado (final atual)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Aplica fade à mistura completa no final natural. Limites antecipados mantêm o fade existente. Deixe espaço depois dos sinais de despertar, das varreduras Focus e dos sons de transição.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'O fade final deve durar entre 1 e 300 segundos.';
+
+  @override
+  String get timelineEndFadeLong =>
+      'O fade final é maior que a duração da sequência.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'O fade final se sobrepõe a um sinal de despertar ou uma varredura Focus. Reduza o fade ou adicione um bloco posterior.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'O fade final se sobrepõe a um som de transição. Reduza o fade ou adicione um bloco posterior.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Duração da base incluída: $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Disponível a partir do início selecionado: $duration';
+  }
+
+  @override
+  String get segBedHoldLoops =>
+      'A espera excede a duração da base. Ela será repetida.';
+
+  @override
+  String get segBedHoldEnds =>
+      'A espera excede a duração da base. A base terminará antes.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'A espera excede o áudio compacto incluído. Restaure a base completa ou reduza a espera se necessário.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

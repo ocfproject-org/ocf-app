@@ -127,6 +127,7 @@ class _TimelinePageState extends State<TimelinePage> {
       widget.starter != null || widget.imported != null;
   TimelineEnding _ending = TimelineEnding.unchanged;
   int? _bedTransitionFrames;
+  int? _endFadeFrames;
   TimelineBackground? _background;
   TimelineTransitionCue? _transitionCue;
   final _blocks = <SessionSegment>[];
@@ -171,6 +172,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
         _bedTransitionFrames = timeline.bedTransitionFrames;
+        _endFadeFrames = timeline.endFadeFrames;
         _background = timeline.background;
         _transitionCue = timeline.transitionCue;
         _templateOrigin = timeline.templateOrigin;
@@ -231,6 +233,7 @@ class _TimelinePageState extends State<TimelinePage> {
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
     bedTransitionFrames: _bedTransitionFrames,
+    endFadeFrames: _endFadeFrames,
     background: _background,
     transitionCue: _transitionCue,
     wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
@@ -798,6 +801,33 @@ class _TimelinePageState extends State<TimelinePage> {
             ],
           ),
           Text(transitionCopy.timelineBedTransitionHelp),
+          const SizedBox(height: 12),
+          DropdownMenu<int>(
+            key: ValueKey(('timeline-end-fade', _endFadeFrames)),
+            initialSelection: _endFadeFrames ?? 0,
+            enabled: enabled,
+            label: Text(optionCopy.timelineEndFadeLabel),
+            onSelected: (frames) {
+              if (frames != null) {
+                setState(() => _endFadeFrames = frames == 0 ? null : frames);
+              }
+            },
+            dropdownMenuEntries: [
+              DropdownMenuEntry(value: 0, label: optionCopy.timelineEndFadeOff),
+              for (final frames in ({
+                for (final seconds in [1, 5, 10, 15, 30, 60, 120, 300])
+                  seconds * timelineRate,
+                if (_endFadeFrames case final current?) current,
+              }.toList()..sort()))
+                DropdownMenuEntry(
+                  value: frames,
+                  label: transitionCopy.timelineBedTransitionDuration(
+                    frames / timelineRate,
+                  ),
+                ),
+            ],
+          ),
+          Text(optionCopy.timelineEndFadeHelp),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(transitionCopy.timelineOptionalSounds),
@@ -1123,7 +1153,9 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       _VoiceDraft(voice),
   ];
   late String? _bed = widget.initial?.bedKey;
-  late bool _repeat = widget.initial?.loopBed ?? false;
+  // Defaults apply only when authoring a new block. Existing explicit false
+  // settings remain false, even after selecting a different bed.
+  late bool _repeat = widget.initial?.loopBed ?? true;
   late int _focus = widget.initial?.focusLevel ?? 0;
   late bool _sweep = widget.initial?.sweepToNext ?? false;
   late double _bedGain = widget.initial?.bedGain ?? .65;
@@ -1212,6 +1244,46 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     super.dispose();
   }
 
+  List<Widget> _bedLengthGuidance(AppLocalizations copy) {
+    final audio = widget.media[_bed];
+    if (audio == null) return [];
+    final measured = timelineFramesForSeconds(audio.seconds);
+    var available = measured;
+    try {
+      final offset = _parseTime(_bedOffset.text);
+      available = offset < measured ? measured - offset : 0;
+    } on FormatException {
+      return [Text(copy.segBedMeasuredLength(_blockClock(measured)))];
+    }
+    var hold = 0;
+    try {
+      if (_fit) {
+        for (final voice in _voices) {
+          final clip = widget.media[voice.key];
+          if (clip == null) continue;
+          final end = _parseTime(voice.start.text) + timelineFramesForSeconds(clip.seconds);
+          if (end > hold) hold = end;
+        }
+        hold += _parseTime(_tail.text);
+      } else {
+        hold = _parseTime(_duration.text);
+      }
+    } on FormatException {
+      // A partially edited time is not a resolved hold length.
+      hold = 0;
+    }
+    final compact = _bed == widget.initial?.bedKey &&
+        (widget.initial?.bedOriginalFrames ?? 0) > 0;
+    return [
+      Text(copy.segBedMeasuredLength(_blockClock(measured))),
+      Text(copy.segBedRemainingLength(_blockClock(available))),
+      if (hold > available && available > 0)
+        Text(compact
+            ? copy.segBedCompactExceeds
+            : _repeat ? copy.segBedHoldLoops : copy.segBedHoldEnds),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
@@ -1258,7 +1330,6 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 widget.media[item.key] = item;
                 _bed = item.key;
                 _bedOffset.text = '0';
-                _repeat = true;
                 final level = bed.preset?.relatedFocusLevel ?? bed.level;
                 _focus = selectableFocusLevels.contains(level) ? level : 0;
                 if (_focus == 0 || _focus == 20) _sweep = false;
@@ -1267,6 +1338,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
             if (_bed != null) ...[
               TextField(
                 controller: _bedOffset,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: copy.segBedStart,
                   helperText:
@@ -1283,6 +1355,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 value: _repeat,
                 onChanged: (value) => setState(() => _repeat = value),
               ),
+              ..._bedLengthGuidance(copy),
               _level(
                 copy.segBedVolume,
                 _bedGain,
@@ -1348,6 +1421,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                       ),
                       TextField(
                         controller: voice.start,
+                        onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           labelText: copy.segVoiceStart,
                         ),
@@ -1388,11 +1462,13 @@ class _SegmentEditorState extends State<_SegmentEditor> {
             if (_fit)
               TextField(
                 controller: _tail,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: copy.segTail),
               )
             else
               TextField(
                 controller: _duration,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: copy.segLength),
               ),
             const SizedBox(height: 16),
@@ -1488,6 +1564,12 @@ String _timelineError(
       copy.timelineErrorC1Sweep,
     'The timeline library is too large.' => copy.timelineErrorTooLarge,
     'This timeline item has an invalid format.' => copy.timelineErrorInvalid,
+    'End fade must be between 1 and 300 seconds.' => copy.timelineEndFadeRange,
+    'End fade is longer than the timeline.' => copy.timelineEndFadeLong,
+    'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.' =>
+      copy.timelineEndFadeSignalOverlap,
+    'End fade overlaps a transition sound. Shorten the fade or add a later block.' =>
+      copy.timelineEndFadeTransitionOverlap,
     'Invalid Personal Function identity.' => copy.timelineErrorIdentity,
     'Add a block before saving this session.' => copy.timelineNeedBlockNamed,
     'Restore the missing audio before saving this session.' =>

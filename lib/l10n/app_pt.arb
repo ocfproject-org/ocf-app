@@ -1787,5 +1787,17 @@
   "diagAndroidExitNone": "Não foram registados encerramentos recentes da aplicação que correspondam.",
   "diagEnable": "Ativar diagnósticos",
   "diagConsentFailed": "Não foi possível guardar a preferência de diagnósticos. A recolha está desativada nesta sessão; verifique o armazenamento e tente novamente.",
-  "diagConsentRevoked": "Os diagnósticos foram desativados. Este relatório já não está disponível."
+  "diagConsentRevoked": "Os diagnósticos foram desativados. Este relatório já não está disponível.",
+  "timelineEndFadeLabel": "Fade no final da sequência",
+  "timelineEndFadeOff": "Desativado (final atual)",
+  "timelineEndFadeHelp": "Aplica fade à mistura completa no final natural. Limites antecipados mantêm o fade existente. Deixe espaço depois dos sinais de despertar, das varreduras Focus e dos sons de transição.",
+  "timelineEndFadeRange": "O fade final deve durar entre 1 e 300 segundos.",
+  "timelineEndFadeLong": "O fade final é maior que a duração da sequência.",
+  "timelineEndFadeSignalOverlap": "O fade final se sobrepõe a um sinal de despertar ou uma varredura Focus. Reduza o fade ou adicione um bloco posterior.",
+  "timelineEndFadeTransitionOverlap": "O fade final se sobrepõe a um som de transição. Reduza o fade ou adicione um bloco posterior.",
+  "segBedMeasuredLength": "Duração da base incluída: {duration}",
+  "segBedRemainingLength": "Disponível a partir do início selecionado: {duration}",
+  "segBedHoldLoops": "A espera excede a duração da base. Ela será repetida.",
+  "segBedHoldEnds": "A espera excede a duração da base. A base terminará antes.",
+  "segBedCompactExceeds": "A espera excede o áudio compacto incluído. Restaure a base completa ou reduza a espera se necessário."
 }

@@ -20,6 +20,14 @@ typedef TimelineSweep = ({int start, bool upward});
 const wakingC1Tail = 30 * timelineRate;
 const timelineBedTransitionMinFrames = timelineRate ~/ 4;
 const timelineBedTransitionMaxFrames = 10 * timelineRate;
+const timelineEndFadeMaxFrames = 300 * timelineRate;
+
+int _endFade(Object? value) {
+  if (value is! int || value < timelineRate || value > timelineEndFadeMaxFrames) {
+    throw const FormatException('End fade must be between 1 and 300 seconds.');
+  }
+  return value;
+}
 
 int _bedTransition(Object? value) {
   if (value is! int ||
@@ -347,6 +355,7 @@ class SessionTimeline {
     this.templateOrigin,
     this.personalFunctionId,
     this.bedTransitionFrames,
+    this.endFadeFrames,
     this.background,
     this.transitionCue,
   }) : title = _title(title),
@@ -355,6 +364,7 @@ class SessionTimeline {
        ),
        limitFrames = _frames(limitFrames) {
     if (bedTransitionFrames != null) _bedTransition(bedTransitionFrames);
+    if (endFadeFrames != null) _endFade(endFadeFrames);
     final personalId = personalFunctionId;
     if (personalId != null &&
         (templateOrigin != null ||
@@ -393,6 +403,10 @@ class SessionTimeline {
   /// An explicit maximum for joins between adjacent beds. Null keeps Auto.
   final int? bedTransitionFrames;
 
+  /// Optional shared stereo fade at natural completion. Early time limits
+  /// retain their existing timer fade and do not use this preference.
+  final int? endFadeFrames;
+
   /// Optional mix lanes. Null keeps existing recipes and playback unchanged.
   final TimelineBackground? background;
   final TimelineTransitionCue? transitionCue;
@@ -415,8 +429,38 @@ class SessionTimeline {
     final durations = [
       for (final block in blocks) block.resolveFrames(library),
     ];
-    _frames(durations.fold<int>(0, (int sum, d) => sum + d));
-    resolveWakingWindows(durations);
+    final total = _frames(durations.fold<int>(0, (int sum, d) => sum + d));
+    final windows = resolveWakingWindows(durations);
+    if (endFadeFrames case final fade?) {
+      if (fade > total) {
+        throw const FormatException('End fade is longer than the timeline.');
+      }
+      if (limitFrames == 0 || limitFrames >= total) {
+        final start = total - fade;
+        if (windows.any((window) => window.end > start) ||
+            resolveSweeps(durations).any((sweep) =>
+              sweep.start + focusSweepBefore + focusSweepAfter > start)) {
+          throw const FormatException(
+            'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.',
+          );
+        }
+        if (transitionCue != null) {
+          // The native planner checks the actual onset as well. A bed join
+          // may start the cue earlier than the nominal block boundary.
+          final span = transitionCue == TimelineTransitionCue.gong
+              ? timelineRate * 7 ~/ 10 : timelineRate * 38 ~/ 100;
+          var boundary = 0;
+          for (final duration in durations.take(durations.length - 1)) {
+            boundary += duration;
+            if (boundary + span > start) {
+              throw const FormatException(
+                'End fade overlaps a transition sound. Shorten the fade or add a later block.',
+              );
+            }
+          }
+        }
+      }
+    }
     return durations;
   }
 
@@ -579,11 +623,16 @@ class SessionTimeline {
         version != 7 &&
         version != 8 &&
         version != 9 &&
-        version != 10) {
+        version != 10 &&
+        version != 11) {
       throw const FormatException('This timeline format is not supported.');
     }
+    final hasEndFade = data.containsKey('endFadeFrames');
+    if ((version == 11) != hasEndFade) {
+      throw const FormatException('Invalid timeline end fade format.');
+    }
     final hasBedTransition = data.containsKey('bedTransitionFrames');
-    if (version != 9 && version != 10 && (version == 8) != hasBedTransition) {
+    if (version != 9 && version != 10 && version != 11 && (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
     final hasBackground = data.containsKey('background');
@@ -618,6 +667,7 @@ class SessionTimeline {
             version != 8 &&
             version != 9 &&
             version != 10 &&
+            version != 11 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
@@ -626,7 +676,8 @@ class SessionTimeline {
             version != 7 &&
             version != 8 &&
             version != 9 &&
-            version != 10) ||
+            version != 10 &&
+            version != 11) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -639,13 +690,14 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 && version != 9 && version != 10 && (version == 7) != hasOrigin) {
+    if (version != 8 && version != 9 && version != 10 && version != 11 && (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
       personalFunctionId: personalId as String?,
       background: background,
       transitionCue: transitionCue,
+      endFadeFrames: hasEndFade ? _endFade(data['endFadeFrames']) : null,
       bedTransitionFrames: hasBedTransition
           ? _bedTransition(data['bedTransitionFrames'])
           : null,
@@ -670,8 +722,8 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
-    if ((version == 10) != timeline._usesV10 ||
-        ((version == 9 || version == 10) != timeline._usesV9)) {
+    if (version != 11 && ((version == 10) != timeline._usesV10 ||
+        ((version == 9 || version == 10) != timeline._usesV9))) {
       throw const FormatException('Invalid timeline mix settings format.');
     }
     if (version == 1 && timeline.hasBedRanges) {
@@ -684,6 +736,7 @@ class SessionTimeline {
         version != 8 &&
         version != 9 &&
         version != 10 &&
+        version != 11 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
@@ -691,7 +744,9 @@ class SessionTimeline {
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': _usesV10
+    'schemaVersion': endFadeFrames != null
+        ? 11
+        : _usesV10
         ? 10
         : _usesV9
         ? 9
@@ -714,6 +769,7 @@ class SessionTimeline {
     if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
     if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
     if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
+    if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
     if (background != null) 'background': background!.name,
     if (transitionCue != null) 'transitionCue': transitionCue!.name,
     'blocks': blocks.map((b) => b.toJson()).toList(),

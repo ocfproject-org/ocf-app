@@ -125,6 +125,13 @@ OCF_API int ocf_play_timeline_effects_v6(ocf_engine* e, const ocf_timeline_block
                                         const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                                         const ocf_timeline_c1_window* windows, uint32_t window_count,
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience);
+// Natural-end fade, distinct from any early timer stop; nullable ambience.
+OCF_API int ocf_play_timeline_effects_v7(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count,
+    uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
+    uint64_t final_fade_frames);
 // Offline export uses a fresh staging path, canonical PNG cover and 48 kHz
 // stereo timeline frames. Never overwrites the destination; removes partial
 // output on error/cancel. Callback runs on the caller's thread, nonzero to
@@ -169,6 +176,14 @@ OCF_API int ocf_render_timeline_flac_v6(
     const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
     ocf_export_progress progress, void* context,
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience);
+OCF_API int ocf_render_timeline_flac_v7(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context,
+    uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
+    uint64_t final_fade_frames);
 // The caller owns this token until the render worker exits. Cancellation may
 // be requested from a separate thread, including an app's UI isolate.
 typedef struct ocf_export_cancel ocf_export_cancel;
