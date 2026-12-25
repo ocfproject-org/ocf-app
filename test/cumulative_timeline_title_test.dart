@@ -170,8 +170,21 @@ void main() {
           tester.widget<TextField>(find.widgetWithText(TextField, options.timelineName)).controller!.text,
           expected,
         );
-        final newBlock = find.text(options.timelineNewBlock);
+        final newBlock = find.widgetWithText(OutlinedButton, options.timelineNewBlock);
+        final timelineScroll = find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        );
+        // Translated help text and new timeline options can leave this lazy
+        // ListView child unbuilt. Scroll the actual viewport, then allow a
+        // layout frame before tapping; the bottom action bar must not cover it.
+        if (newBlock.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(newBlock, 240, scrollable: timelineScroll);
+        }
         await tester.ensureVisible(newBlock);
+        await tester.pumpAndSettle();
+        expect(newBlock.hitTestable(), findsOneWidget);
+        expect(tester.getRect(newBlock).bottom,
+            lessThanOrEqualTo(tester.getRect(timelineScroll).bottom));
         await tester.tap(newBlock);
         await tester.pumpAndSettle();
         const name = 'Authored block Ω';
