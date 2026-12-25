@@ -107,6 +107,8 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
     (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
     (TargetPlatform.macOS, 'apple-macos-preview') => 'org.ocfproject.ocfPreview',
     (TargetPlatform.iOS, 'apple-ios-preview') => 'org.ocfproject.ocfPreview',
+    (TargetPlatform.iOS, 'apple-ios-production') => 'org.ocfproject.ocf',
+    (TargetPlatform.macOS, 'apple-macos-production') => 'org.ocfproject.ocf',
     _ => null,
   };
   if (package == null) return null;

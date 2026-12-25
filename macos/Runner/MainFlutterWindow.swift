@@ -5,6 +5,7 @@ import FlutterMacOS
 // Ordinary builds have no locale capability. This is a native build binding,
 // not an assertion of a publisher signature.
 private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
+private let regularProductionLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
@@ -29,8 +30,15 @@ class MainFlutterWindow: NSWindow {
         result(FlutterMethodNotImplemented)
         return
       }
-      guard let mark = regularLocaleBuild,
-            Bundle.main.bundleIdentifier == "org.ocfproject.ocfPreview",
+      guard let package = Bundle.main.bundleIdentifier else {
+        result(nil)
+        return
+      }
+      let production = package == "org.ocfproject.ocf"
+      let preview = package == "org.ocfproject.ocfPreview"
+      guard (production && regularLocaleBuild == nil) ||
+            (preview && regularProductionLocaleBuild == nil),
+            let mark = production ? regularProductionLocaleBuild : regularLocaleBuild,
             (Bundle.main.object(forInfoDictionaryKey: "CFBundlePackageType") as? String) == "APPL",
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) == "0.1.0",
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) == mark.build else {
@@ -38,8 +46,8 @@ class MainFlutterWindow: NSWindow {
         return
       }
       result([
-        "channel": "apple-macos-preview",
-        "package": "org.ocfproject.ocfPreview",
+        "channel": production ? "apple-macos-production" : "apple-macos-preview",
+        "package": package,
         "appRevision": mark.revision,
         "versionName": mark.version,
         "versionCode": mark.build,

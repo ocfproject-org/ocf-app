@@ -148,6 +148,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   LicenseRegistry.addLicense(fieldRecordingCredits);
+  final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
       : Platform.isLinux
@@ -155,13 +157,13 @@ Future<void> main() async {
       : Platform.isWindows
       ? 'github-windows-preview'
       : Platform.isMacOS
-      ? 'apple-macos-preview'
+      ? (appleProduction ? 'apple-macos-production' : 'apple-macos-preview')
       : Platform.isIOS
-      ? 'apple-ios-preview'
+      ? (appleProduction ? 'apple-ios-production' : 'apple-ios-preview')
       : null;
   // Apple unsigned macOS previews and iOS Simulator are intentionally debug
   // builds. They still require a separately marked native package receipt.
-  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+  final applePreview = !appleProduction && (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
   if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {

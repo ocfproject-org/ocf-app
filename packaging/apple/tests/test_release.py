@@ -66,6 +66,10 @@ class ReleaseTest(unittest.TestCase):
         self.assertRaises(ValueError, config, {})
         for name, value in (
                 ("BUNDLE_ID", "org.evil.example"),
+                ("BUNDLE_ID", "org.ocfproject.ocfPreview"),
+                ("BUNDLE_ID", "org.ocfproject.other"),
+                ("VERSION", "0.1.1"),
+                ("BUILD_NUMBER", "10000"),
                 ("BUNDLE_ID", "org.ocfproject.bad\nline"),
                 ("TEAM_ID", "OCF"),
                 ("VERSION", "0.1.0-alpha.85"),

@@ -1,0 +1,89 @@
+name: Prepare macOS Developer ID and notarization candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact approved main commit (40-character SHA)
+        required: true
+        type: string
+      build_number:
+        description: Published Preview alpha number (1-9999)
+        required: true
+        type: string
+      notarize:
+        description: Request notarization, not public distribution
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-notarization-delivery
+  cancel-in-progress: false
+
+jobs:
+  production-payload:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_MACOS_SIGNING_ENABLED == 'true' &&
+      inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage production public text and frozen release history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.reviewed_sha }}
+          BUILD: ${{ inputs.build_number }}
+        run: bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-macos-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hold before access to Developer ID credentials
+        run: python3 packaging/apple/production-readiness.py macos
+
+  candidate:
+    needs: production-payload
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_MACOS_SIGNING_ENABLED == 'true' &&
+      inputs.reviewed_sha == github.sha
+    environment: apple-notarization
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate exact production identity and explicit notarization gate
+        env:
+          OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+          OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          OCF_APPLE_VERSION: '0.1.0'
+          OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+          OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          OCF_NOTARIZATION_REQUESTED: ${{ inputs.notarize }}
+          OCF_NOTARIZATION_ENABLED: ${{ vars.APPLE_NOTARIZATION_ENABLED }}
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/release.py config
+          if [[ "$OCF_NOTARIZATION_REQUESTED" == true ]]; then
+            test "$OCF_NOTARIZATION_ENABLED" = true
+          fi
+          python3 packaging/apple/production-readiness.py macos
