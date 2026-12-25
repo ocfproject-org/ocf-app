@@ -38,6 +38,14 @@ and beds for another device. It does not include the accepted-take index or
 the edited wording metadata. Share a ZIP only if you want to share those
 recorded audio clips.
 
+## Planned custom function templates
+
+The [custom function roadmap](CUSTOM_FUNCTION_TEMPLATES.md) adds a separate,
+versioned starter for user-authored opener, body, closer and cues, with
+editable local recipes and explicit share/import. This planned path will not
+require adding a function to the official catalog, and does not change the
+existing 59 official Personal Function plans.
+
 ## Refresh the bundled catalog
 
 Use a checkout of the upstream commit pinned in
