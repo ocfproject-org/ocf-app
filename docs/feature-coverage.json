@@ -100,9 +100,10 @@
     "help_id": "app-create",
     "screenshots": [
       "docs/screenshots/timeline-linked-editor-widget.png",
-      "docs/screenshots/timeline-linked-join-widget.png"
+      "docs/screenshots/timeline-linked-join-widget.png",
+      "docs/screenshots/community-timeline-fade-widget-light.png"
     ],
-    "capture": "Actual Flutter widget capture from source commit de918ae9ed1cd1d0a63073815a97ba7326540d10 on Pop!_OS, Flutter 3.50.1, isolated English synthetic test profile, app light theme and local Roboto/MaterialIcons fonts. Linked editor at 650×1230 and join at 420×570; not installed or physical-device evidence. Replace/supplement with exact packaged acceptance captures before release."
+    "capture": "Actual Flutter widget capture from source commit de918ae9ed1cd1d0a63073815a97ba7326540d10 on Pop!_OS, Flutter 3.50.1, isolated English synthetic test profile, app light theme and local Roboto/MaterialIcons fonts. Linked editor at 650×1230 and join at 420×570; not installed or physical-device evidence. Replace/supplement with exact packaged acceptance captures before release. Combined source widget 490×1450 showing the selected five-second natural end fade and sweeping-pink background from cca442232bbb285665abb64b616165650b834d90."
   },
   "feature-manual-preview-update-check.txt": {
     "name": "App updates for Android Preview",
@@ -198,5 +199,23 @@
       "docs/screenshots/mix-natural-backgrounds-linux.png"
     ],
     "capture": "Actual Linux release-mode candidate built locally from adc19a0 playback source with the updated Help copy, unmarked renderer, isolated Pop!_OS 24.04 Xvfb 880×1250 synthetic profile. The three real menus expose Rain and Ocean surf; the timeline has a synthetic timed preparation block. Not a signed Android or physical-device capture."
+  },
+  "feature-community-play-favorites.txt": {
+    "name": "Play favorites",
+    "help_id": "app-start",
+    "screenshots": [
+      "docs/screenshots/community-favorites-widget-light.png",
+      "docs/screenshots/community-favorites-widget-dark.png"
+    ],
+    "capture": "Actual source widget capture from cca442232bbb285665abb64b616165650b834d90, Flutter 3.50.1 on Pop!_OS, clean English synthetic local profile and installed Roboto/MaterialIcons plus fallback font. Light and dark appearance tested; not installed-device evidence. Favorites collection at 430×530, native main route verified separately."
+  },
+  "feature-community-backgrounds.txt": {
+    "name": "Play natural background sounds anywhere applicable",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/community-background-menu-widget-dark.png",
+      "docs/screenshots/community-timeline-fade-widget-light.png"
+    ],
+    "capture": "Actual source widget capture from cca442232bbb285665abb64b616165650b834d90, Flutter 3.50.1 on Pop!_OS, clean English synthetic local profile and installed Roboto/MaterialIcons plus fallback font. Light and dark appearance tested; not installed-device evidence. Timeline editor and expanded sound picker at 490×1450; exact new choices and existing synthetic options retained."
   }
 }

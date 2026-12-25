@@ -25,8 +25,4 @@ selective saved-session backup carries only its projected favorites fields,
 not official flags, affirmation favorites, My Morning pins, or working drafts.
 
 New controls reuse existing localized button, title, and error keys, keeping
-English copy and other current locale resources unchanged. Before integrating
-this source into a release, verify the ordinary packaged device journey,
-update final Help/README/screenshot/feature-fragment evidence and all supported
-locale copies against the actual merged UI; no protected merge or release is
-implied by this draft.
+English copy and other current locale resources unchanged. The aggregate source adds an offline Help section, README and honest light/dark source-widget captures. The ordinary packaged and physical-device journeys remain separate acceptance requirements; no protected merge or release is implied by this draft.

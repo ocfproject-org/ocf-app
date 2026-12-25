@@ -22,7 +22,8 @@ you installed outside this channel.
 
 - **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
 
-- **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off. Open **Play → Favorites** to review official recording shortcuts and saved custom timelines together; nothing starts until you choose Play. Use the heart in official recording details or **Create → Saved sessions** to add or remove a favorite.
+- **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
+- **Play favorites.** Open **Play → Favorites** to review official recording shortcuts and saved custom timelines together; nothing starts until you choose Play. Use the heart in official recording details or **Create → Saved sessions** to add or remove a favorite.
 - **Customize eligible official sessions with Smart Play.** Open Smart Play settings from a recording’s details to adjust its supported preparation and playback choices. Save choices for that recording or as the app default for future eligible recordings; individual choices take priority. The original Play button remains available and unchanged.
 - **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Choose an existing Library track, or use **Open an audio file** on Android, Linux or Windows to play a file without adding it to the Library. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Numbered Focus presets are grouped with their variants, including MSS. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have. Keep browsing or play a saved preset while downloads run. A brief on-screen message confirms completion, even if you leave the picker.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers. [Queue editions and resume after a restart](localization/offline-edition-queue.md).
@@ -50,6 +51,11 @@ The Linux Browse, function detail, Create and language examples below are from t
 ### Official recordings
 <img src="docs/screenshots/official-library-linux.png" alt="The OCF official recording library with search, filters, and function cue previews" width="760">
 
+### Play favorites
+Actual source-widget captures in a clean synthetic local profile, not installed-device evidence. The collection combines official recording details and saved timelines without starting playback.
+
+<img src="docs/screenshots/community-favorites-widget-light.png" alt="Favorites lists an official recording and a saved custom timeline with independent remove-favorite actions" width="300"> <img src="docs/screenshots/community-favorites-widget-dark.png" alt="The same Favorites collection in dark appearance" width="300">
+
 ### Function detail
 <img src="docs/screenshots/function-detail-linux.png" alt="Access to Energy function detail with its cue, guidance, Play and Keep offline actions" width="760">
 
@@ -67,6 +73,10 @@ Alpha.277 Android timeline: choose a bed transition fade, optional continuous no
 Actual Linux candidate natural-sound choices in timelines, standalone local playback, and custom mixes (all reuse the bundled Quick Play clips):
 
 <img src="docs/screenshots/timeline-natural-backgrounds-linux.png" alt="Timeline continuous background menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/local-natural-backgrounds-linux.png" alt="Local playback sound type menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/mix-natural-backgrounds-linux.png" alt="Custom mix background sound layer menu with Rain and Ocean surf" width="280">
+
+Community playback controls (actual light and dark source-widget captures; installed-device verification is separate):
+
+<img src="docs/screenshots/community-timeline-fade-widget-light.png" alt="Timeline editor with a five-second natural end fade and slow stereo-sweeping pink noise selected" width="300"> <img src="docs/screenshots/community-background-menu-widget-dark.png" alt="Timeline background picker in dark appearance with the original synthetic and new stereo rain/ocean, mono sea field recordings" width="300">
 
 Linked blocks and per-join controls (actual source widgets in a clean synthetic Flutter test profile, not installed-device screenshots):
 

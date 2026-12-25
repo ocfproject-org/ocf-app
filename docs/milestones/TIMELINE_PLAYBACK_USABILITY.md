@@ -59,13 +59,12 @@ unverified release, changes to a user library, an asset redistribution decision,
 or a store submission. Use only synthetic test media and existing permitted
 project assets; keep all audio generation independent of official recordings.
 
-## Nature-sound candidate provenance (not bundled)
+## Nature-sound provenance and separate bundled choices
 
 The user supplied the first two candidates. Their source pages were checked on
 2026-12-25 and explicitly list CC0. All three are natural sound recordings,
 not music. Original lossless files require a Freesound login; licensing
-metadata is verified but audio quality, seam and processing have not been
-measured from the originals. Do not install a preview or substitute a file.
+metadata was verified. The user later supplied all three original WAVs, and the separate derived assets now retain exact source/derivative hashes, channel identities, peak and seam measurements, transformations and creator credits in [Field recordings](../../assets/ambience/FIELD_RECORDINGS.md). Existing synthetic rain and ocean assets stay byte-identical. The source-draft widget and native playback/export tests do not replace actual package and physical-device acceptance.
 
 | Candidate and creator | Source format and review |
 | --- | --- |
