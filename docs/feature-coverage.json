@@ -217,5 +217,24 @@
       "docs/screenshots/community-timeline-fade-widget-light.png"
     ],
     "capture": "Actual source widget capture from cca442232bbb285665abb64b616165650b834d90, Flutter 3.50.1 on Pop!_OS, clean English synthetic local profile and installed Roboto/MaterialIcons plus fallback font. Light and dark appearance tested; not installed-device evidence. Timeline editor and expanded sound picker at 490×1450; exact new choices and existing synthetic options retained."
+  },
+  "feature-custom-function-templates.txt": {
+    "name": "Create shareable custom OCF functions",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/custom-function-authoring-widget-light.png",
+      "docs/screenshots/custom-function-review-widget-dark.png"
+    ],
+    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic original sample text, light/dark themes and local Roboto/MaterialIcons with fallback. Native Create, exact recorder, reviewed portable export/import and paced-null playback tested separately; not installed-device evidence."
+  },
+  "feature-focus-journey-templates.txt": {
+    "name": "Build editable Focus journeys",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/focus-journey-preparation-widget-light.png",
+      "docs/screenshots/focus-journey-progression-widget-dark.png",
+      "docs/screenshots/focus-journey-sounds-widget-dark.png"
+    ],
+    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Actual v1/v2 choice, native playback and decoded FLAC tests separately exercised EN/ES/PT-BR/FR; not installed-device evidence."
   }
 }

@@ -1,0 +1,1 @@
+Create a custom OCF function from reusable standard blocks. Enter its name, opener, body, closer and cues; record the exact wording, customize guided preparation for the assembled session, and export or import the editable text recipe.
