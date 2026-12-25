@@ -1,0 +1,43 @@
+name: Windows fixed public inventory transport proof (no publication)
+on:
+  push:
+    branches: ['qa/windows-updater-identity-live-20261225']
+permissions:
+  contents: read
+jobs:
+  windows-metadata:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/windows-updater-identity-live-20261225'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind exact product draft and test sources
+        shell: pwsh
+        run: |
+          $base='73f3185ac491204caa500ecc868d1b2b29122b13'
+          if ((git rev-parse HEAD^) -cne $base) { throw 'Wrong exact product draft source.' }
+          git diff --exit-code $base HEAD -- lib/windows_setup_update.dart test/windows_setup_transport_test.dart test/windows_setup_update_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Proof changed product/test files.' }
+      - name: Install pinned Flutter in disposable hosted runner
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'ocf-windows-public-transport-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') { throw 'Unexpected Flutter revision.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Test identity negotiation and actual anonymous public metadata only
+        shell: pwsh
+        env:
+          OCF_VERIFY_PUBLIC_WINDOWS_METADATA: '1'
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
+          flutter test --no-pub --concurrency=1 test/windows_setup_transport_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Live metadata and transport regressions failed.' }
+      - name: Clean only owned hosted SDK scratch
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-windows-public-transport-flutter') -Recurse -Force -ErrorAction SilentlyContinue
