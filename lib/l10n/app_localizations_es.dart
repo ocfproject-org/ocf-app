@@ -6730,4 +6730,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Se desactivaron los diagnósticos. Este informe ya no está disponible.';
+
+  @override
+  String get timelineEndFadeLabel => 'Fundido al final de la secuencia';
+
+  @override
+  String get timelineEndFadeOff => 'Desactivado (final actual)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Atenúa la mezcla completa en su final natural. Los límites anticipados conservan su fundido existente. Deja espacio después de las señales de despertar, los barridos Focus y los sonidos de transición.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'El fundido final debe durar entre 1 y 300 segundos.';
+
+  @override
+  String get timelineEndFadeLong =>
+      'El fundido final supera la duración de la secuencia.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'El fundido final se superpone a una señal de despertar o un barrido Focus. Acorta el fundido o añade un bloque posterior.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'El fundido final se superpone a un sonido de transición. Acorta el fundido o añade un bloque posterior.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Duración de la base incluida: $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Disponible desde el inicio seleccionado: $duration';
+  }
+
+  @override
+  String get segBedHoldLoops =>
+      'La espera supera la duración de la base. Se repetirá.';
+
+  @override
+  String get segBedHoldEnds =>
+      'La espera supera la duración de la base. La base terminará antes.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'La espera supera el audio compacto incluido. Restaura la base completa o acorta la espera si es necesario.';
 }

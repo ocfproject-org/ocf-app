@@ -3715,5 +3715,31 @@
   "diagAndroidExitNone": "No matching recent app exits recorded.",
   "diagEnable": "Enable diagnostics",
   "diagConsentFailed": "Could not save the diagnostics preference. Collection is off in this session; check storage and try again.",
-  "diagConsentRevoked": "Diagnostics were turned off. This report is no longer available."
+  "diagConsentRevoked": "Diagnostics were turned off. This report is no longer available.",
+  "timelineEndFadeLabel": "End-of-timeline fade",
+  "timelineEndFadeOff": "Off (existing ending)",
+  "timelineEndFadeHelp": "Fades the full mix at its natural end. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds.",
+  "timelineEndFadeRange": "End fade must be between 1 and 300 seconds.",
+  "timelineEndFadeLong": "End fade is longer than the timeline.",
+  "timelineEndFadeSignalOverlap": "End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.",
+  "timelineEndFadeTransitionOverlap": "End fade overlaps a transition sound. Shorten the fade or add a later block.",
+  "segBedMeasuredLength": "Included bed duration: {duration}",
+  "@segBedMeasuredLength": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "segBedRemainingLength": "Available from the selected start: {duration}",
+  "@segBedRemainingLength": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "segBedHoldLoops": "The hold exceeds the bed. It will loop.",
+  "segBedHoldEnds": "The hold exceeds the bed. The bed will end early.",
+  "segBedCompactExceeds": "This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed."
 }

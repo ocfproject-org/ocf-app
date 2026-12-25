@@ -560,7 +560,12 @@ final class NativeEngine {
     int? bedTransitionFrames,
     int mixFlags = 0,
     String? ambiencePath,
+    int? endFadeFrames,
   }) {
+    final needsV7 = endFadeFrames != null;
+    if (needsV7 && !_lib.providesSymbol('ocf_play_timeline_effects_v7')) {
+      throw const FormatException('This playback engine does not support a final timeline fade.');
+    }
     final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
     final needsV6 = ambiencePath != null;
     if (needsV6 && !_lib.providesSymbol('ocf_play_timeline_effects_v6')) {
@@ -669,9 +674,26 @@ final class NativeEngine {
                 Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>)
           >('ocf_play_timeline_effects_v6')
         : null;
+    final playWithEndFade = needsV7
+        ? _lib.lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
+                Double, Double, Pointer<_TimelineSweep>, Uint32,
+                Pointer<_TimelineC1>, Uint32, Uint64, Uint32, Pointer<Utf8>, Uint64),
+            int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, int,
+                double, double, Pointer<_TimelineSweep>, int,
+                Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>, int)
+          >('ocf_play_timeline_effects_v7')
+        : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = needsV6
+      final code = needsV7
+          ? playWithEndFade!(
+              _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
+              waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
+              ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              endFadeFrames,
+            )
+          : needsV6
           ? playWithAmbience!(
               _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
               waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
@@ -1042,6 +1064,19 @@ typedef _RenderFlacAmbienceDart = int Function(
   int, int, Pointer<Utf8>,
 );
 
+typedef _RenderFlacEndFadeNative = Int32 Function(
+  Pointer<_TimelineBlock>, Uint32, Pointer<_TimelineSweep>, Uint32,
+  Uint64, Uint64, Pointer<_TimelineC1>, Uint32, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, Uint32, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  Uint64, Uint32, Pointer<Utf8>, Uint64,
+);
+typedef _RenderFlacEndFadeDart = int Function(
+  Pointer<_TimelineBlock>, int, Pointer<_TimelineSweep>, int,
+  int, int, Pointer<_TimelineC1>, int, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, int, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  int, int, Pointer<Utf8>, int,
+);
+
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
     _token = _lib
@@ -1108,6 +1143,7 @@ final class NativeFlacExport {
     int? bedTransitionFrames,
     int mixFlags = 0,
     String? ambiencePath,
+    int? endFadeFrames,
     required String path,
     required String title,
     required Uint8List cover,
@@ -1118,6 +1154,9 @@ final class NativeFlacExport {
     final port = ReceivePort();
     try {
       final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+      if (endFadeFrames != null && !_lib.providesSymbol('ocf_render_timeline_flac_v7')) {
+        throw const FormatException('This audio exporter does not support a final timeline fade.');
+      }
       if (ambiencePath != null && !_lib.providesSymbol('ocf_render_timeline_flac_v6')) {
         throw const TimelineMixUnsupported();
       }
@@ -1142,6 +1181,7 @@ final class NativeFlacExport {
           bedTransitionFrames: bedTransitionFrames,
           mixFlags: mixFlags,
           ambiencePath: ambiencePath,
+          endFadeFrames: endFadeFrames,
           needsV5: needsV5,
           path: path,
           title: title,
@@ -1189,6 +1229,7 @@ typedef _FlacWork = ({
   int? bedTransitionFrames,
   int mixFlags,
   String? ambiencePath,
+  int? endFadeFrames,
   bool needsV5,
   String path,
   String title,
@@ -1225,6 +1266,11 @@ void _renderFlac(_FlacWork job) {
           'ocf_render_timeline_flac_v6',
         )
       : null;
+  final renderWithEndFade = job.endFadeFrames != null
+      ? lib.lookupFunction<_RenderFlacEndFadeNative, _RenderFlacEndFadeDart>(
+          'ocf_render_timeline_flac_v7',
+        )
+      : null;
   final token = Pointer<Void>.fromAddress(job.token);
   final cover = job.cover.materialize().asUint8List();
   final interval = Stopwatch()..start();
@@ -1250,7 +1296,16 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return renderWithAmbience != null
+      return renderWithEndFade != null
+          ? renderWithEndFade(
+              config, job.blocks.length, effects, job.sweeps.length, job.stop,
+              job.fade, waking, job.waking.length,
+              job.path.toNativeUtf8(allocator: arena), job.title.toNativeUtf8(allocator: arena),
+              art, cover.length, progress.nativeFunction, token, bedTransitionFrames ?? 0,
+              job.mixFlags, job.ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              job.endFadeFrames!,
+            )
+          : renderWithAmbience != null
           ? renderWithAmbience(
               config, job.blocks.length, effects, job.sweeps.length, job.stop,
               job.fade, waking, job.waking.length,

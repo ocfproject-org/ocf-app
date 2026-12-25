@@ -12,6 +12,7 @@ typedef NativeTimelinePlan = ({
   List<int> durations,
   int stop,
   int fade,
+  int? endFadeFrames,
   int? bedTransitionFrames,
   int mixFlags,
   String? ambiencePath,
@@ -82,6 +83,7 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     durations: durations,
     stop: stop,
     fade: stop <= timelineRate ? stop : timelineRate,
+    endFadeFrames: timeline.endFadeFrames,
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
     mixFlags: (ambiencePath == null ? (timeline.background?.index ?? -1) + 1 : 0) |

@@ -6579,4 +6579,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Diagnostics were turned off. This report is no longer available.';
+
+  @override
+  String get timelineEndFadeLabel => 'End-of-timeline fade';
+
+  @override
+  String get timelineEndFadeOff => 'Off (existing ending)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Fades the full mix at its natural end. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'End fade must be between 1 and 300 seconds.';
+
+  @override
+  String get timelineEndFadeLong => 'End fade is longer than the timeline.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'End fade overlaps a transition sound. Shorten the fade or add a later block.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Included bed duration: $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Available from the selected start: $duration';
+  }
+
+  @override
+  String get segBedHoldLoops => 'The hold exceeds the bed. It will loop.';
+
+  @override
+  String get segBedHoldEnds =>
+      'The hold exceeds the bed. The bed will end early.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.';
 }

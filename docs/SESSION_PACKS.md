@@ -25,6 +25,15 @@ older reader rejects that recipe rather than silently playing it with Auto.
 Choosing Auto keeps the older recipe representation. This setting is
 independent of the looping ambience crossfade or the end-of-session fade.
 
+An explicitly chosen natural end fade uses
+`ocf.timeline.end-fade.v1` and nested timeline schema v11. Turning it Off keeps
+the old nested format. It fades the complete stereo mix at natural completion,
+without extending blocks or simulating a timer. Earlier time limits keep their
+existing timer fade. Explicit waking signals, Focus sweeps and transition
+sounds must finish before the chosen fade; add room or shorten it if they
+overlap. The option persists through timeline save, media replacement and
+compact export.
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an

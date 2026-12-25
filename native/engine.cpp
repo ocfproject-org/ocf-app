@@ -789,14 +789,15 @@ static int play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks
                        const ocf_timeline_c1* waking,
                        const ocf_timeline_c1_window* window, uint32_t window_count = 1,
                        std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-                       ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none, {}}) {
+                       ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none, {}},
+                       std::uint64_t final_fade = 0) {
   if (!e || !valid_timer(seconds, fade)) return MA_INVALID_ARGS;
   ma_result status = MA_ERROR;
   std::unique_ptr<ocf::TimelineStream> staged;
   try { staged = ocf::open_timeline_mix(
       blocks, count, status, sweeps, sweep_count,
       seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking, false, window, window_count,
-      bed_transition_frames, mix); }
+      bed_transition_frames, mix, final_fade); }
   catch (...) { return MA_OUT_OF_MEMORY; }
   if (!staged) return status;
   std::lock_guard<std::mutex> lock(e->control);
@@ -874,6 +875,24 @@ int ocf_play_timeline_effects_v6(ocf_engine* e, const ocf_timeline_block* blocks
     return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
         nullptr, windows, window_count,
         bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt, *mix);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
+}
+
+int ocf_play_timeline_effects_v7(ocf_engine* e, const ocf_timeline_block* blocks,
+                                 uint32_t count, double seconds, double fade,
+                                 const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                 const ocf_timeline_c1_window* windows, uint32_t window_count,
+                                 uint64_t bed_transition_frames, uint32_t mix_flags,
+                                 const char* ambience, uint64_t final_fade) {
+  auto mix = ocf::decode_timeline_mix(mix_flags);
+  if (!mix || (ambience && (!*ambience || mix->noise)) ||
+      (windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
+  try {
+    if (ambience) mix->ambience = ambience;
+    return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
+        nullptr, windows, window_count,
+        bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt,
+        *mix, final_fade);
   } catch (...) { return MA_OUT_OF_MEMORY; }
 }
 
