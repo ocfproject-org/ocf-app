@@ -759,7 +759,13 @@ void main() {
       );
       await select(copy.tabCreate);
       await tap(find.widgetWithText(OutlinedButton, copy.savedSessionsTitle));
-      for (final title in titles) expect(find.text(title), findsOneWidget);
+      for (final title in titles) {
+        await until(
+          'saved recipe projected after cold reopen: $title',
+          () => find.text(title).evaluate().length == 1,
+        );
+        expect(find.text(title), findsOneWidget);
+      }
       expect(
         (await t.runAsync(MorningSessionStore(library).list))!
             .map((s) => s.id)
