@@ -2,14 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 # Private, unsigned exact Labs package. No release or credential reads.
 set -euo pipefail
-[[ $# == 1 ]] || { echo 'Usage: build-android-visual-labs-rehearsal.sh VERIFIED_RENDERER_STAGE' >&2; exit 2; }
+[[ $# == 1 || ( $# == 3 && $2 == --previous-labs ) ]] || { echo 'Usage: build-android-visual-labs-rehearsal.sh VERIFIED_RENDERER_STAGE [--previous-labs VERIFIED_LABS_9_APK]' >&2; exit 2; }
 : "${ANDROID_HOME:?}" "${FLUTTER_SDK:?}" "${GRADLE_BIN:?}" "${SOURCE_DATE_EPOCH:?}"
 root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 stage=$(realpath -e -- "$1")
+version=0.0.0-labs-rehearsal
+build=1
+platform=android-arm64,android-x64
+abis=(arm64-v8a x86_64)
+previous=
+if [[ $# == 3 ]]; then
+  previous=$(realpath -e -- "$3")
+  read -r version build < <(python3 "$root/packaging/check_android_visual_labs_lineage.py" --historical "$previous")
+  [[ $version == 0.1.0-labs.10 && $build == 5010 ]]
+  platform=android-arm64
+  abis=(arm64-v8a)
+fi
 [[ $(git -C "$FLUTTER_SDK" rev-parse HEAD) = ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
 [[ $("$GRADLE_BIN" --version) == *'Gradle 9.5.0'* ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
-for abi in arm64-v8a x86_64; do
+for abi in "${abis[@]}"; do
   bash "$root/packaging/check-android-measured-engine.sh" "$stage/libs/$abi/libocf_engine.so"
 done
 export OCF_LABS_NATIVE_LIBS="$stage/libs" OCF_PROJECTM_NOTICES="$stage/assets"
@@ -19,11 +31,11 @@ cd "$root"
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --offline --enforce-lockfile
 [[ $(sha256sum pubspec.lock) == "$lock" ]]
-printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=0.0.0-labs-rehearsal\nflutter.versionCode=1\n' "$FLUTTER_SDK" "$ANDROID_HOME" >android/local.properties
+printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_PRIVATE_LABS=true),$(encode OCF_LABS_ORIGINAL_MOTION=true),$(encode OCF_LABS_MEASURED_ANALYSIS=true),$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_VISUAL_PRACTICE_LABS=true)"
 (cd android && "$GRADLE_BIN" --offline --no-daemon --no-build-cache --max-workers=2 \
-  -Pocf-labs-unsigned=true -Pdisable-abi-filtering=true -Ptarget-platform=android-arm64,android-x64 \
+  -Pocf-labs-unsigned=true -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
   "-Pdart-defines=$defines" :app:assembleRelease)
 apk="$root/build/app/outputs/flutter-apk/app-release.apk"
 tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -34,15 +46,15 @@ trap 'rm -rf -- "$verify"' EXIT
 python3 "$root/packaging/check-android-installer-manifest.py" --channel labs "$verify/manifest.xml"
 badging=$("$tools/aapt2" dump badging "$apk")
 grep -Fx "application-label:'OCF Labs'" <<<"$badging"
-grep -F "versionCode='1' versionName='0.0.0-labs-rehearsal'" <<<"$badging"
+grep -F "versionCode='$build' versionName='$version'" <<<"$badging"
 grep -Fx "targetSdkVersion:'36'" <<<"$badging"
 "$tools/zipalign" -c -P 16 4 "$apk"
 if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then echo 'Unexpected signature' >&2; exit 1; fi
-python3 - "$apk" "$stage" "$verify" <<'PY'
+python3 - "$apk" "$stage" "$verify" "${abis[@]}" <<'PY'
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 import re, sys
-apk, stage, out = sys.argv[1:]
+apk, stage, out, *expected_abis = sys.argv[1:]
 expected = {'libapp.so','libflutter.so','libocf_engine.so','libocf_labs_projectm.so','libprojectM-4.so','libc++_shared.so'}
 with ZipFile(apk) as z:
     names = z.namelist()
@@ -58,12 +70,15 @@ with ZipFile(apk) as z:
                 file = Path(out,abi,lib)
                 file.parent.mkdir(exist_ok=True)
                 file.write_bytes(z.read(name))
-    assert set(libs) == {'arm64-v8a','x86_64'} and all(expected <= values for values in libs.values())
+    assert set(libs) == set(expected_abis) and all(expected <= values for values in libs.values())
     for notice in (Path(stage)/'assets/ocf-eyes-open-notices').iterdir():
         assert z.read('assets/ocf-eyes-open-notices/'+notice.name) == notice.read_bytes()
 PY
-for abi in arm64-v8a x86_64; do
+for abi in "${abis[@]}"; do
   bash "$root/packaging/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
 done
 sha256sum "$apk"
+if [[ -n $previous ]]; then
+  python3 "$root/packaging/check_android_visual_labs_lineage.py" --historical "$previous" --unsigned "$apk"
+fi
 echo 'UNSIGNED_PRIVATE_VISUAL_LABS_PASS'

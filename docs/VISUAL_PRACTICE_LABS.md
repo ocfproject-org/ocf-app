@@ -52,3 +52,40 @@ explicit retention/withdrawal, no-image, localized label, save/reload and
 ordinary shell default. This is separate from actual Android install/launch
 and physical device performance evidence. Future integrations must keep
 the public package entry guard and ordinary release gates intact.
+
+## Versioned physical-device candidate: signing hold
+
+The latest delivered private Labs APK is `0.1.0-labs.9` (5009, package
+`org.ocfproject.ocf.labs`, ARM64, SHA-256
+`356e08435c8c96a87cd62a7c6bf2e6697a813da7c98a8632d1c712f661310864`).
+Its APK v2/v3 signer is the same public certificate as the prior Labs .8 and
+public Preview Alpha.283 (`768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c`).
+This is **not a distinct dedicated Labs certificate**. A new independent
+certificate cannot update that installed Labs package in place. Confirm
+scoped historical signer reuse with the owner before any signing. Never sign
+or publish Preview, Google Play or any unrelated package as part of this
+work. Do not remove or weaken either identity guard.
+
+To produce only an unsigned ARM64 candidate `0.1.0-labs.10` (5010), use the
+same build recipe with `--previous-labs VERIFIED_LABS_9_APK`. Its exact base
+APK SHA, package, version, historical signer, monotonic new version, unsigned
+status, native ABI, notices and installer restriction are checked. No signing
+material is read by this recipe. The new version is private to Labs and is
+not a Preview release version. The historical .9 is the latest delivered
+base; a physical phone's currently installed version is not inferred.
+
+After separately authorized signer use, verify the *separate* signed copy
+against both the verified previous APK and original unsigned output using:
+
+```
+python3 packaging/check_android_visual_labs_lineage.py \
+  --historical VERIFIED_LABS_9_APK --unsigned EXACT_UNSIGNED_CANDIDATE \
+  --signed EXACT_SIGNED_COPY
+```
+
+This read-only verifier rejects a mismatched certificate, wrong package,
+version, ABI, direct installer capability, and any changed ZIP payload member.
+Successful signature compatibility is not a physical migration test; actual
+upgrade with existing saved data still needs device acceptance. Keep the
+previous Labs APK available for recovery planning; Android disallows a normal
+version downgrade, so do not promise reinstall rollback without backup.
