@@ -17,6 +17,12 @@ void main() {
       ('es', 'es', true, 'user filename.wav', TranslationSurface.guide),
       ('es', 'es', true, 'OCF-FND-001', TranslationSurface.help),
       ('es', 'es', true, 'preparation-learning', TranslationSurface.guide),
+      ('es', 'es', true, 'listening-help', TranslationSurface.guideIndex),
+      ('es', 'es', true, 'function-guide-index', TranslationSurface.helpDirectory),
+      ('es', null, true, 'listening-help', TranslationSurface.helpDirectory),
+      ('pt-BR', 'es', true, 'function-guide-index', TranslationSurface.guideIndex),
+      ('en', 'en', true, 'listening-help', TranslationSurface.helpDirectory),
+      ('es', 'es', false, 'function-guide-index', TranslationSurface.guideIndex),
     ]) {
       expect(TranslationReviewScope.forView(
         locale: locale,

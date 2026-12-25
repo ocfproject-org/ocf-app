@@ -341,22 +341,55 @@ void main() {
         RegularGuidePreview.load(_Bundle(files), detail));
       expect(regular, isNotNull);
       for (final admitted in [false, true]) {
+        for (final id in <String?>[null, 'OCF-FND-001']) {
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pumpWidget(app(OfficialFunctionGuidePage(
+            content: OfficialFunctionGuides.read(detail, regularGuides: admitted ? regular : null),
+            id: id,
+            preparationId: 'preparation-learning',
+            hasRecording: const {},
+          )));
+          await t.pumpAndSettle();
+          final report = find.text(copy.translationReportReport);
+          if (!admitted || tag == 'en') {
+            expect(report, findsNothing);
+          } else {
+            expect(report, findsOneWidget);
+            await t.tap(report);
+            await t.pumpAndSettle();
+            expect(find.textContaining(id == null ? 'function-guide-index' : 'OCF-FND-001', findRichText: true), findsOneWidget);
+          }
+        }
+      }
+    });
+
+    testWidgets('Help directory report follows actual resolved translation: $tag', (t) async {
+      final raw = File('assets/help/listening-help.json').readAsStringSync();
+      final localized = tag == 'en'
+          ? ''
+          : File('assets/help/listening-help-$tag.json').readAsStringSync();
+      final report = find.text(copy.translationReportReport);
+      for (final (admitted, valid) in [(false, true), (true, false), (true, true)]) {
         await t.pumpWidget(const SizedBox.shrink());
-        await t.pumpWidget(app(OfficialFunctionGuidePage(
-          content: OfficialFunctionGuides.read(detail, regularGuides: admitted ? regular : null),
-          id: 'OCF-FND-001',
-          preparationId: 'preparation-learning',
-          hasRecording: const {},
+        await t.pumpWidget(app(ListeningHelpPage(
+          load: () async => ListeningHelp.parse(raw),
+          loadReference: (_) async => valid ? localized : '{}',
+          regularLocaleAvailable: admitted,
         )));
         await t.pumpAndSettle();
-        final report = find.text(copy.translationReportReport);
-        if (!admitted || tag == 'en') {
+        if (!admitted || !valid || tag == 'en') {
           expect(report, findsNothing);
         } else {
           expect(report, findsOneWidget);
           await t.tap(report);
           await t.pumpAndSettle();
-          expect(find.textContaining('function-guide', findRichText: true), findsOneWidget);
+          expect(find.textContaining('listening-help', findRichText: true), findsOneWidget);
+          await t.tap(find.byType(BackButton));
+          await t.pumpAndSettle();
+          expect(report, findsOneWidget);
+          await t.enterText(find.byType(TextField), 'query');
+          await t.pumpAndSettle();
+          expect(report, findsNothing);
         }
       }
     });
@@ -377,6 +410,7 @@ void main() {
         }
         await t.tap(article);
         await t.pumpAndSettle();
+        expect(find.text(copy.regularLanguageHelp), findsOneWidget);
         final report = find.text(copy.translationReportReport);
         if (tag == 'en') {
           expect(report, findsNothing);
