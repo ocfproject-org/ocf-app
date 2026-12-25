@@ -58,3 +58,28 @@ This tracking branch and related focused source drafts do not authorize an
 unverified release, changes to a user library, an asset redistribution decision,
 or a store submission. Use only synthetic test media and existing permitted
 project assets; keep all audio generation independent of official recordings.
+
+## Nature-sound candidate provenance (not bundled)
+
+The user supplied the first two candidates. Their source pages were checked on
+2026-12-25 and explicitly list CC0. All three are natural sound recordings,
+not music. Original lossless files require a Freesound login; licensing
+metadata is verified but audio quality, seam and processing have not been
+measured from the originals. Do not install a preview or substitute a file.
+
+| Candidate and creator | Source format and review |
+| --- | --- |
+| [Rain Loop 1 — richwise](https://freesound.org/people/richwise/sounds/584945/) | 72.760 s stereo, 48 kHz, 24-bit WAV, CC0; loopable rain field recording. |
+| [sea loop.wav — PospecStudio](https://freesound.org/people/PospecStudio/sounds/621786/) | 49.835 s mono, 44.1 kHz, 16-bit WAV, CC0; ocean around rocks. Do not imply a genuine stereo field. |
+| [Ambiance_Ocean_Praia_dos_Moinhos_Loop_Stereo_02 — Nox_Sound](https://freesound.org/people/Nox_Sound/sounds/829627/) | 58 s stereo, 96 kHz, 24-bit WAV, CC0; alternative ocean candidate, not yet auditioned. |
+
+Regardless of CC0's attribution terms, credit each selected original in the
+app's sound credits/About and the repository's asset/provenance notices:
+exact creator and sound title, public source URL and CC0 license link, original
+file SHA-256, retrieval/check date, final derived asset SHA-256, and an honest
+summary of resampling, level matching, loop repair or other modifications. Keep
+the asset source evidence with the release and identify mono as mono. Choose
+only after verifying the actual originals and comparing seam, dynamic range,
+channel independence, reasonable level, offline size and playback/export
+behavior; preserve existing audio until accepted. No access workaround for
+login-gated originals, and no private uploads or personal recordings.
