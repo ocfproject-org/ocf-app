@@ -81,6 +81,45 @@ void main() {
     expect(lateResult.closes, 1);
   });
 
+  testWidgets('Quick Play file choice returns to previous screen and releases an actual Apple private lease', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 830));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final root = Directory.systemTemp.createTempSync('ocf-apple-quick-ui-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final source = File('${root.path}/external.wav')..writeAsBytesSync([1,2,3]);
+    final library = ManagedLibrary(root);
+    late QuickPlayFileLease lease;
+    await tester.runAsync(() async {
+      lease = await library.quickPlayMacOSScopedFile(source, 'Selected.wav', inspect: (_) async => 4);
+    });
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
+      TextButton(onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
+        MaterialPageRoute(builder: (_) => QuickPlayPage(
+          media: const [], focusPicker: (_) => const SizedBox(),
+          pickExternalAudio: () async => lease,
+        )),), child: const Text('Open Quick Play'),
+      ),
+    )));
+    await tester.tap(find.text('Open Quick Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audio file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open an audio file'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected.wav'), findsOneWidget);
+    expect(File(lease.path).existsSync(), isTrue);
+    await tester.runAsync(() async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      for (var i=0; i<40 && await File(lease.path).exists(); ++i) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await File(lease.path).exists(), isFalse);
+      expect(await source.readAsBytes(), [1,2,3]);
+      expect(await library.list(), isEmpty);
+    });
+  });
+
   test('Quick Play describes the selected layer without changing the source', () {
     final copy = AppLocalizationsEn();
     const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',

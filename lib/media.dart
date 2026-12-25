@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'library_action_issue.dart';
 import 'dart:isolate';
 
@@ -148,10 +149,10 @@ String? windowsAppDataDirectory(String? value) {
 }
 
 /// A single Quick Play selection. A desktop path is read-only and not owned;
-/// Android keeps an app-private picker copy until this lease is closed.
+/// Android and Apple keep app-private picker copies until this lease closes.
 class QuickPlayFileLease {
   QuickPlayFileLease.readOnly(this.audio, this.path) : _owned = null;
-  QuickPlayFileLease._android(this.audio, File owned)
+  QuickPlayFileLease._ownedFile(this.audio, File owned)
     : path = owned.path,
       _owned = owned;
 
@@ -194,7 +195,7 @@ class ManagedLibrary {
 
   static Future<ManagedLibrary> _openAndRecover() async {
     final library = await _open();
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
       await library.recoverAbandonedQuickPlayFiles();
     }
     if (Platform.isIOS) await library.recoverAbandonedIOSIntake();
@@ -547,12 +548,22 @@ class ManagedLibrary {
   }
 
   static bool get quickExternalPickerAvailable =>
-      Platform.isAndroid || Platform.isLinux || Platform.isWindows;
+      Platform.isAndroid || Platform.isLinux || Platform.isWindows ||
+      Platform.isIOS || Platform.isMacOS;
 
   Future<QuickPlayFileLease?> pickQuickPlayFile() async {
     if (Platform.isAndroid) {
       final picked = await channel.invokeMapMethod<String, String>('pickAudio');
       return picked == null ? null : quickPlayAndroidIntake(picked);
+    }
+    if (Platform.isIOS) {
+      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      return picked == null ? null : quickPlayIOSIntake(picked);
+    }
+    if (Platform.isMacOS) {
+      return withMacOSPickedAudio(
+        (file, name) => quickPlayMacOSScopedFile(file, name),
+      );
     }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
@@ -566,7 +577,7 @@ class ManagedLibrary {
   Directory get _quickPlayIntake => Directory('${root.path}/quick-play-intake');
 
   // A prior process might be killed without running its Dart disposers. This
-  // is called once at Android startup before the app can open any picker.
+  // is called once at Android/Apple startup before any native picker opens.
   Future<void> recoverAbandonedQuickPlayFiles() async {
     final intake = _quickPlayIntake;
     try {
@@ -611,7 +622,7 @@ class ManagedLibrary {
       final name = staged.uri.pathSegments.last;
       staged = await staged.rename('${intake.path}/$name');
       final audio = await _quickPlayInspect(staged, title, inspect);
-      return QuickPlayFileLease._android(audio, staged);
+      return QuickPlayFileLease._ownedFile(audio, staged);
     } catch (_) {
       try {
         await staged.delete();
@@ -620,6 +631,82 @@ class ManagedLibrary {
       }
       rethrow;
     }
+  }
+
+  // The iOS provider already returned an owned, bounded app-private copy.
+  // Move it to the separate transient lease folder before ending intake scope.
+  Future<QuickPlayFileLease?> quickPlayIOSIntake(
+    Map<String, String> picked, {
+    Future<double> Function(String)? inspect,
+  }) => withIOSIntakeAudio(picked, (staged, title) async {
+    final extension = _extension(title);
+    final target = await _newQuickPlayFile(extension);
+    try {
+      // The temporary destination was exclusively created by us, and both
+      // paths are in the same app-private root. Never rename a provider path.
+      final moved = await staged.rename(target.path);
+      final audio = await _quickPlayInspect(moved, title, inspect);
+      return QuickPlayFileLease._ownedFile(audio, moved);
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  });
+
+  // macOS's picker security scope must outlive the bounded copy, not the
+  // session. The managed Library is never changed by a Quick Play selection.
+  Future<QuickPlayFileLease> quickPlayMacOSScopedFile(
+    File source, String title, {
+    Future<double> Function(String)? inspect,
+  }) async {
+    final extension = _extension(title);
+    final target = await _newQuickPlayFile(extension);
+    try {
+      var bytes = 0;
+      final writer = target.openWrite();
+      try {
+        await writer.addStream(source.openRead().map((chunk) {
+          bytes += chunk.length;
+          if (bytes > maxBytes) {
+            throw const FileSystemException('Audio files must be at most 4 GiB.');
+          }
+          return chunk;
+        }));
+        await writer.flush();
+      } finally {
+        await writer.close();
+      }
+      final audio = await _quickPlayInspect(target, title, inspect);
+      return QuickPlayFileLease._ownedFile(audio, target);
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  }
+
+  Future<File> _newQuickPlayFile(String extension) async {
+    final intake = _quickPlayIntake;
+    final type = await FileSystemEntity.type(intake.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      await intake.create();
+    } else if (type != FileSystemEntityType.directory) {
+      throw const FileSystemException('Quick Play storage is unavailable.');
+    }
+    final canonical = await intake.resolveSymbolicLinks();
+    final random = Random.secure();
+    final token = List.generate(4, (_) =>
+      random.nextInt(0x100000000).toRadixString(16).padLeft(8, '0')).join();
+    final target = File('$canonical/ocf-$token.$extension');
+    // No accidental overwrite, even on an unpredictable random collision.
+    await target.create(exclusive: true);
+    return target;
+  }
+
+  Future<void> _discardQuickPlayFile(File target) async {
+    try {
+      if (await FileSystemEntity.type(target.path, followLinks: false) ==
+          FileSystemEntityType.file) await target.delete();
+    } on FileSystemException { /* Retry on next cold startup. */ }
   }
 
   Future<QuickPlayFileLease> quickPlayDesktopFile(

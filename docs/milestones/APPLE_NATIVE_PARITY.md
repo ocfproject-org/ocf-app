@@ -19,9 +19,13 @@ the Dart managed importer verifies/commits it. No files or bookmarks outside
 the app are retained. Unconsumed private copies are removed on error or next
 startup. Never delete the selected source.
 
-Quick Play external-file leases, generic file/directory save/open/export,
-timeline and backup file transfer still require their respective Apple
-workstreams; managed import is not all picker parity.
+A separate stacked Quick Play workstream uses the same system-selected audio
+source: iOS renames its owned intake into the transient lease; macOS copies
+under the temporary scope before releasing it. Both retain the private lease
+only while selected/playing, preserve the original and Library, and clean
+late selections, abandoned files and failures. Actual native Quick Play
+acceptance remains pending. Generic file/directory save/open/export, timeline
+and backup file transfer require their respective Apple workstreams.
 
 ## Microphone and permissions
 
