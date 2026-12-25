@@ -3,8 +3,10 @@
 **Draft implementation checkpoint, not a published feature.** This source
 implements independent data models and an actual standalone setup/review
 widget for the [custom function and Focus journey roadmap](CUSTOM_FUNCTION_TEMPLATES.md).
-The Create entry point, persistent custom recipe library, hardware acceptance,
-recorder guidance, and language admission remain separate integration work.
+The draft now includes the Create entry point, persistent editable journey
+shelf, explicit file import/export, existing recorder navigation, and exact
+locale-admitted shared narration. Installed-package and physical-device
+acceptance remain separate release work.
 
 ## Source and integration contract
 
@@ -73,19 +75,21 @@ recorder guidance, and language admission remain separate integration work.
   variants/local custom level, reorder/add/remove, gains, sweep, cap, fade,
   ambience, cue and ending. Save emits an immutable draft; Review invokes
   the actual compiler and displays ordered intervals. Continue emits only
-  the successfully reviewed compilation; the page never mutates a working
-  timeline, persists, downloads or starts playback. Imported preselected
-  exact shared sequences are retained until explicitly replaced with a
-  local narration; guided recording and shared sequence assembly/selection
-  are an explicit next integration dependency, not fabricated fallback.
+  the successfully reviewed compilation; the setup page itself never mutates a
+  working timeline, downloads or starts playback. Its integration adapter
+  stores editable drafts only on Save, and opens the ordinary Timeline editor
+  only after explicit Continue. Imported exact sequences are retained until
+  explicitly replaced. Shared narration is enabled only for independently
+  resolved timing and exact accepted local takes; unsupported variants retain
+  the option to select or record local narration.
   For localization, `JourneyCopy = String Function(String key, String
   fallback)` receives every static displayed label and dynamic label
   prefixes (`part.<id>`, `option.<name>`, `background.<name>`,
   `cue.<name>`, `preset.<id>`); `validationCopy` receives the actual
   validation message for localization. The parent adapter should supply
-  complete EN/ES/PT-BR/FR keys and localized error handling before exposing
-  this route. No existing localization/language gate or Create navigation
-  was changed.
+  complete EN/ES/PT-BR/FR keys and localized error handling. The integrated
+  adapter is `lib/l10n/focus_journey_copy.dart`; language admission is
+  unchanged.
 
 ## Verification boundary
 
@@ -97,13 +101,19 @@ identity validation, no mixed recording substitution, measured clip order and
 timing, user-owned explicit unsupported levels, existing sweep/C1/cap
 boundaries, explicit sleep policy and actual reviewed generation of native
 timeline blocks. No media or public tracks were generated/downloaded.
-No actual native playback, recording UI integration, real-device/persistence
-or published app behavior is asserted at this stage.
+The integrated route suite separately exercises actual Create navigation,
+synthetic verified local narration and bed media, save/reopen, import/export
+review and native playback through a Linux device-free paced-null test engine.
+The staged marked French locale test opens the actual guided recorder using the
+verified French prompt identity and wording; canceling does not create a take.
+No physical microphone/audio-output, installed app, or published release is
+asserted.
 
 Run with the pinned project Flutter:
 ```sh
 flutter test --no-pub --concurrency 1 test/template_preparation_test.dart \
-  test/focus_journey_test.dart test/focus_journey_setup_test.dart
+  test/focus_journey_test.dart test/focus_journey_setup_test.dart \
+  test/focus_journey_store_test.dart test/focus_journey_shared_preparation_test.dart
 ```
 
 ## Localization adapter key inventory
@@ -174,3 +184,58 @@ Dynamic key families:
 - `option.full` (Full), `option.short` (Short), `option.reminder` (Reminder), `option.off` (Omit).
 - `background.white/pink/brown/rain/ocean` and `cue.chime/gong` reuse existing timeline ambience/transition labels.
 - `preset.<pinned-id>` uses the same exact preset identity and original title as the existing catalog. Local user titles are not translated.
+
+
+## Integrated user workflow
+
+1. Open **Create → Build a Focus journey** and choose **New journey**. The
+   default is the complete guided preparation; adjust each component, select
+   shared exact accepted recordings when available, or record/select your own
+   narration. An unsupported shared variant is not converted to an English
+   recording or a guessed excerpt of Smart Play.
+2. Choose a target progression, then review each duration, exact locally saved
+   bed, variant and transition. A requested unsupported Focus level needs
+   an explicitly chosen local bed. It is never automatically replaced.
+3. **Save editable draft** stores the recipe locally without playback. Reopen it
+   from the shelf. A saved draft may still have missing audio or preparation.
+4. Use **Review journey** and **Continue with reviewed timeline** only when
+   requested local audio actually verifies. Continue opens the ordinary
+   timeline editor; start playback there. Save or export the compiled ordinary
+   timeline separately from the editable journey.
+5. Export the editable recipe from the shelf after explicit confirmation; it
+   transfers settings and content keys, not audio bytes. Import first reviews
+   preparation and holds, requires explicit Save, and never starts playback.
+   Re-select missing local audio when necessary. Existing timeline media pack
+   transfer remains separate. Editable recipes are stored independently; this
+   draft does not yet add special recipe backup/restore categories.
+
+Integration files: `lib/focus_journey_library.dart` (shelf, verified media and
+recorder routes), `lib/focus_journey_store.dart` (local immutable drafts),
+`lib/focus_journey_files.dart` (bounded explicit recipe exchange),
+`lib/focus_journey_shared_preparation.dart` (independent exact preparation
+timing and accepted takes), and `lib/main.dart` (Create navigation).
+The REBAL / Energy Ball shared prompt exists but an independently timed
+neutral REBAL sequence is not admitted by the current Personal projection.
+Use explicit local narration for that component. The user may also explicitly
+omit it or choose a silent interval; no default does so.
+
+The paced-null integration route tests run with a disposable data/config root
+and synthetic WAV fixtures:
+
+```sh
+out=$(mktemp -d /tmp/ocf-fj-native.XXXXXXXX)
+mkdir "$out/data" "$out/config"
+cmake -S native -B "$out/native" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+cmake --build "$out/native" --target ocf_engine --parallel 2
+OCF_FJ_NATIVE_FIXTURE="$out" OCF_FJ_PACED_NULL=1 \
+ XDG_DATA_HOME="$out/data" XDG_CONFIG_HOME="$out/config" \
+ LD_LIBRARY_PATH="$out/native" flutter test --no-pub --concurrency=1 \
+ test/focus_journey_routes_test.dart
+```
+
+For the additional receipt-verified French shared recorder route, supply
+`OCF_REGULAR_LOCALE_FIXTURES` with the separately staged ordinary signed-source
+payload directory following [Regular locale payload](REGULAR_LOCALE_PAYLOAD.md).
+The test checks its exact pinned projection digest. Without a staged payload
+that extra test is explicitly skipped, not treated as a locale acceptance.

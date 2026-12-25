@@ -70,6 +70,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread native/tests/mixer_test.cpp -o "$out/mixer-test"
           "$out/mixer-test"
           OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --reporter expanded test/timeline_bed_transition_test.dart
+          fj=$(mktemp -d /tmp/ocf-fj-native.XXXXXXXX)
+          mkdir "$fj/data" "$fj/config"
+          OCF_FJ_NATIVE_FIXTURE="$fj" OCF_FJ_PACED_NULL=1 \
+            XDG_DATA_HOME="$fj/data" XDG_CONFIG_HOME="$fj/config" \
+            LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/focus_journey_routes_test.dart
       - name: Run shared unit and widget tests
         env:
           OCF_TEST_NATIVE_LAYOUT: '1'
