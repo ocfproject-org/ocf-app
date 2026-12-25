@@ -169,32 +169,60 @@ jobs:
           test -x "$app/Contents/MacOS/$name"
           plans=("$tmp/derived"/Build/Products/*.xctestrun)
           test "${#plans[@]}" -eq 1
-          test_status=0
-          xcodebuild test-without-building -xctestrun "${plans[0]}" \
-            -destination "platform=macOS,arch=$(uname -m)" \
-            -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-            -maximum-test-execution-time-allowance 360 || test_status=$?
-          # Verify the original signed bundle even when the native UI test fails.
-          codesign --verify --deep --strict "$app"
-          python3 "$tmp/verify_bundle_copy.py" "$standard" "$app"
-          if (( test_status != 0 )); then
-            exit "$test_status"
-          fi
-          test ! -e "$fixture" && test -f "$moved"
-          test "$(shasum -a 256 "$moved" | cut -d' ' -f1)" = "$fixture_sha"
-          python3 - "$container" "$fixture_sha" "$moved" <<'PY'
+          run_phase() {
+            xcodebuild test-without-building -xctestrun "${plans[0]}" \
+              -destination "platform=macOS,arch=$(uname -m)" \
+              -only-testing:"RunnerTests/ManagedPickerKeyboardProbe/$1" \
+              -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+              -maximum-test-execution-time-allowance 360
+          }
+          verify_unchanged() {
+            codesign --verify --deep --strict "$app"
+            python3 "$tmp/verify_bundle_copy.py" "$standard" "$app"
+          }
+          verify_managed() {
+            python3 - "$container" "$fixture_sha" "$1" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
           base = Path(sys.argv[1]) / "Data/Library/Application Support/org.ocfproject.ocfPreview/media"
           digest = sys.argv[2]
           managed = base / (digest + ".wav")
+          sidecar = Path(str(managed) + ".json")
           assert managed.is_file() and not managed.is_symlink()
+          assert sidecar.is_file() and not sidecar.is_symlink()
           assert managed.read_bytes() == Path(sys.argv[3]).read_bytes()
           assert hashlib.sha256(managed.read_bytes()).hexdigest() == digest
-          metadata = json.loads(Path(str(managed) + ".json").read_bytes())
+          metadata = json.loads(sidecar.read_bytes())
           assert metadata["sha256"] == digest and metadata["format"] == "wav"
           assert metadata["title"] == "ocf-native-picker-acceptance.wav" and metadata["role"] == "signalBed"
           assert abs(metadata["seconds"] - 24) < .02
+          print("OCF_MAC_MANAGED_HASH_ROLE_DURATION_PASS")
           PY
+          }
+          test_status=0
+          run_phase testManagedImportUsingKeyboardAndNativeSheet || test_status=$?
+          verify_unchanged
+          if (( test_status != 0 )); then exit "$test_status"; fi
+          test -f "$fixture" && test ! -L "$fixture" && test ! -e "$moved"
+          test "$(shasum -a 256 "$fixture" | cut -d' ' -f1)" = "$fixture_sha"
+          # A normal shell owns this synthetic fixture and may move it. The
+          # XCTest runner had read access but could not rename it (EPERM).
+          # Do not modify any app/test runner entitlements or trust to do so.
+          managed_status=0
+          verify_managed "$fixture" || managed_status=$?
+          mv -- "$fixture" "$moved"
+          test ! -e "$fixture" && test -f "$moved" && test ! -L "$moved"
+          test "$(shasum -a 256 "$moved" | cut -d' ' -f1)" = "$fixture_sha"
+          printf '%s\n' 'OCF_MAC_RUNNER_OWNED_SOURCE_MOVED_PASS'
+          # The first XCTest invocation terminated the app. A separate test
+          # process launches the identical signed bundle and existing container.
+          test_status=0
+          run_phase testColdRetainedPlaybackAfterSourceMove || test_status=$?
+          verify_unchanged
+          test ! -e "$fixture" && test -f "$moved"
+          test "$(shasum -a 256 "$moved" | cut -d' ' -f1)" = "$fixture_sha"
+          verify_managed "$moved" || managed_status=$?
+          if (( test_status != 0 )); then exit "$test_status"; fi
+          if (( managed_status != 0 )); then exit "$managed_status"; fi
           printf '%s\n' 'Verified actual keyboard route, native Open sheet cancel/select, exact managed bytes after source move/cold reopen, and progressing rendered playback clock in the unchanged ad hoc sandboxed Release. This is a separate keyboard/rendered-state witness; it does not prove native Flutter AX availability, physical hardware or notarized distribution.' >> "$GITHUB_STEP_SUMMARY"

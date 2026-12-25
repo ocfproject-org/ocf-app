@@ -320,13 +320,21 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3"])
         XCTAssertEqual(try Data(contentsOf: source), original)
         print("OCF_MAC_KEYBOARD_IMPORT_PASS")
-        try FileManager.default.moveItem(at: source, to: moved)
-        app.terminate()
+        // The runner shell owns the external synthetic file. Its normal
+        // move between separate XCTest invocations proves source absence
+        // without broadening this XCTest/app sandbox permission.
+    }
+
+    func testColdRetainedPlaybackAfterSourceMove() throws {
+        continueAfterFailure = false
+        try calibrateVision()
+        let app = XCUIApplication(bundleIdentifier: "org.ocfproject.ocfPreview")
         app.launch()
+        defer { app.terminate() }
+        XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 25))
         try library(app)
         _ = try waitRendered(app, labels: [title, "Add WAV, FLAC, or MP3"])
-        XCTAssertEqual(try Data(contentsOf: moved), original)
         print("OCF_MAC_KEYBOARD_COLD_RETENTION_PASS")
         try playCold(app)
     }

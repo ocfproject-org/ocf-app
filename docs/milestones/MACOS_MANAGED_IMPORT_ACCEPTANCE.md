@@ -58,11 +58,20 @@ sidecar inside the real sandbox container, without inspecting unrelated data.
 The first exact keyboard run [51851251905](https://github.com/ocfproject-org/ocf-app/actions/runs/51851251905/job/160304384084)
 compiled both standard Release and XCTest, verified the ad hoc entitlement
 dictionary, and opened a foreground window, but the rendered Listen/Browse
-OCR gate timed out before any key action. The next attempt calibrates the
-public CPU Vision route on a known native 24/14-point text image, recognizes
-exact word sequences even when a line wraps, and logs only coarse color bins,
-known-label booleans and line count if the real window cannot establish its
-first screen. The native AX gate remains independent. The narrow content focus
+OCR gate timed out before any key action. The [second exact attempt](https://github.com/ocfproject-org/ocf-app/actions/runs/51852300261/job/160307761144)
+calibrated the public CPU Vision route on native 24/14-point text, verified
+103 unchanged signed bundle entries, used the actual keyboard to reach the
+Library and Signal bed role, and passed native Open sheet cancellation and
+selection with the imported row visible and exact original bytes unchanged.
+It then failed at the XCTest runner's own attempted external rename with
+`NSCocoaErrorDomain 513` / POSIX `EPERM`. The app's import had already passed;
+this was a test-runner operation, not a failure of the picker. The next
+attempt uses the ordinary CI shell that created the synthetic source to
+move only that source between separately completed XCTest invocations.
+It verifies managed bytes/metadata before and after the move and retains
+the cold-launch/playback clock gate. Neither app nor XCTest sandbox/trust
+settings change. OCR failure diagnostics retain only known-label booleans,
+coarse color bins and line counts. The native AX gate remains independent. The narrow content focus
 crop is independently verified by the actual Dart keyboard route regression:
 prior contiguous role rows must not trigger its focus threshold, and Return
 must reach the intended Signal bed choice.
