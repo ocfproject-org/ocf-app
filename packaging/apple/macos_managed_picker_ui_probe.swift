@@ -6,19 +6,35 @@ final class ManagedPickerNativeProbe: XCTestCase {
     private let source = URL(fileURLWithPath: "/tmp/ocf-native-picker-acceptance.wav")
     private let moved = URL(fileURLWithPath: "/tmp/ocf-native-picker-acceptance.wav.removed")
 
-    private func visible(_ app: XCUIApplication, labels: [String], timeout: TimeInterval = 25) -> XCUIElement? {
+    // Print bounded diagnostics in the Actions log as well as the XCTest
+    // result. The hosted runner is disposable and contains only test data.
+    private func diagnose(_ app: XCUIApplication, labels: [String], matches: [XCUIElement]) {
+        print("OCF_MAC_AX_FAILURE labels=\(labels) candidateCount=\(matches.count) appState=\(app.state.rawValue)")
+        for window in app.windows.allElementsBoundByIndex.prefix(3) {
+            print("OCF_MAC_AX_WINDOW frame=\(window.frame) exists=\(window.exists)")
+        }
+        for candidate in matches.prefix(12) {
+            print("OCF_MAC_AX_CANDIDATE type=\(candidate.elementType.rawValue) label=\(candidate.label.prefix(160)) identifier=\(candidate.identifier.prefix(160)) exists=\(candidate.exists) enabled=\(candidate.isEnabled) hittable=\(candidate.isHittable) frame=\(candidate.frame)")
+        }
+        let description = String(app.debugDescription.prefix(16000))
+        print("OCF_MAC_AX_HIERARCHY_BEGIN\n\(description)\nOCF_MAC_AX_HIERARCHY_END")
+        let hierarchy = XCTAttachment(string: description)
+        hierarchy.name = "Owned runner accessibility hierarchy (bounded)"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
+    }
+
+    private func visible(_ app: XCUIApplication, labels: [String], timeout: TimeInterval = 25, requireAction: Bool = true) -> XCUIElement? {
         let predicate = NSPredicate(format: "label IN %@ OR identifier IN %@", labels, labels)
+        let query = app.descendants(matching: .any).matching(predicate)
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            if let match = app.descendants(matching: .any).matching(predicate).allElementsBoundByIndex.first(where: { $0.exists && $0.isEnabled && $0.isHittable }) {
+            if let match = query.allElementsBoundByIndex.first(where: { $0.exists && (!requireAction || ($0.isEnabled && $0.isHittable)) }) {
                 return match
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         } while Date() < deadline
-        let hierarchy = XCTAttachment(string: app.debugDescription)
-        hierarchy.name = "Owned runner accessibility hierarchy"
-        hierarchy.lifetime = .keepAlways
-        add(hierarchy)
+        diagnose(app, labels: labels, matches: query.allElementsBoundByIndex)
         return nil
     }
 
@@ -28,8 +44,17 @@ final class ManagedPickerNativeProbe: XCTestCase {
     }
 
     private func library(_ app: XCUIApplication) throws {
-        try click(app, labels: ["Library", "Library Tab 2 of 4", "Library\nTab 2 of 4"])
+        // The desktop shell uses a NavigationRail at ordinary window sizes,
+        // not necessarily the mobile four-tab semantics. Prove that the
+        // default Play page loaded before looking up its Library destination.
+        _ = try XCTUnwrap(visible(app, labels: ["Listen"], requireAction: false), "Default Listen heading was not exposed")
+        _ = try XCTUnwrap(visible(app, labels: ["Browse official recordings"]), "Default Play/Browse shell was not ready")
+        print("OCF_MAC_MANAGED_PLAY_SHELL_PASS")
+        try click(app, labels: ["Library", "Library Tab 2 of 4", "Library\nTab 2 of 4", "Library, Tab 2 of 4"])
+        _ = try XCTUnwrap(visible(app, labels: ["Library"], requireAction: false), "Library heading was not exposed")
+        _ = try XCTUnwrap(visible(app, labels: ["Open audio to trim"], requireAction: false), "Library page content was not exposed")
         _ = try XCTUnwrap(visible(app, labels: ["Add WAV, FLAC, or MP3"]), "Library import did not become ready")
+        print("OCF_MAC_MANAGED_LIBRARY_PASS")
     }
 
     private func openPicker(_ app: XCUIApplication) throws {
