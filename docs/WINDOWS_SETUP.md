@@ -32,24 +32,27 @@ identifies installer ownership, not provenance or authorization to update.
 Installing an older OCF executable through Setup does not add new features
 such as in-app updates to that executable.
 
-The Windows rehearsal upgrades the exact historical .238 portable payload,
-wrapped in Setup, to the exact released Alpha.247 ZIP payload, also wrapped in
-Setup. The no-publish hosted rehearsal passed for that immutable pair; the
-current source-only successor retains independent standard-account testing. It runs the Windows application before and after upgrading and verifies
-the installed package files and a synthetic data file through uninstall.
-It does not publish anything or use an owner's Windows profile.
+The historical no-publish rehearsal upgraded the exact Alpha.238 portable
+payload, wrapped in Setup, to the released Alpha.247 ZIP payload, also
+wrapped in Setup. It verified the installed package files, ran the app
+before and after upgrading, and retained a synthetic data file through
+uninstall in an isolated standard-user profile.
 
-Alpha.247 has a public Setup EXE and checksum. Later releases may contain
-only portable ZIPs; use the portable ZIP when Setup and its receipt are not
-listed. The normal desktop release is independent of the proposed Setup
-publication path. The current source-only staging work does not enable it.
+The ordinary main release workflow now builds Setup as a separate candidate
+from the same-run verified Windows ZIP and tests it on a dedicated hosted
+standard account. Once the ordinary desktop release is public, a separate
+append-only promotion checks the exact tag commit, frozen notes, release ID,
+same-run Setup artifact digest, and matching published portable ZIP. It
+appends only the verified Setup EXE and its SHA-256 sidecar; it never replaces
+existing assets. If Setup or its verification fails, the portable ZIP and
+other verified installers remain available.
 
-The intended future release workflow smoke-tests Setup as a separate candidate
-after the same-run Windows ZIP. Only after the ordinary desktop release is
-public would a separate promotion job check the exact tag commit, frozen notes, release ID,
-same-run Setup artifact digest, and the matching published portable ZIP.
-The proposed append-only publisher would add only the verified Setup EXE and
-its sidecar, without replacing anything; its independent negative fixture and
-same-user native updater handoff must be verified before that workflow is
-activated. If Setup or its verification fails, the portable ZIP and other
-installers are unaffected.
+[Alpha.280](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.280)
+includes both the portable ZIP and unsigned per-user Setup with checksums.
+Use the portable ZIP for any older release where Setup and its receipt are
+not listed. The exact public Alpha.279 ZIP and Setup passed the dedicated
+standard-account [language, restart and corrupt-payload test](https://github.com/ocfproject-org/ocf-app/actions/runs/51672200397/job/159727067105).
+That proof does not cover physical Windows hardware or the separate native
+in-app updater handoff. Direct launch and copied-path acceptance remain
+separate from installer publication; OCF does not bypass ordinary Windows
+trust prompts.
