@@ -512,6 +512,7 @@ void main() {
       }
 
       final savedIds = <String>{};
+      final savedByLocale = <String, String>{};
       final titles = <String>[];
       for (final (locale, choice, visibleLocale, label) in cases) {
         if (locale != 'en-US')
@@ -626,6 +627,7 @@ void main() {
         final named = (await t.runAsync(shelf.list))!
             .singleWhere((s) => s.title == title);
         expect(savedIds.add(named.id), isTrue);
+        savedByLocale[locale] = named.id;
         final reopened = (await t.runAsync(
           () => MorningSessionStore(ManagedLibrary(appRoot)).load(named.id),
         ))!;
@@ -669,6 +671,112 @@ void main() {
                 gain: e.gain,
               ),
         ]);
+        // Use the real save-confirmation shortcut. Popping the editor
+        // while its floating notification remains on-screen obscures the
+        // bottom navigation in the synthetic compact viewport.
+        final savedShortcut = find.widgetWithText(
+          SnackBarAction,
+          copy.savedSessionsTitle,
+        );
+        await until(
+          'saved session confirmation shortcut $locale',
+          () => savedShortcut.hitTestable().evaluate().length == 1,
+        );
+        await tap(savedShortcut);
+        final row = find.widgetWithText(ListTile, title);
+        await until(
+          'actual saved timeline reopened $locale',
+          () => row.evaluate().isNotEmpty,
+        );
+        await tap(row);
+        await until(
+          'actual saved timeline native playback $locale',
+          () =>
+              find.byType(NowPlayingPanel).evaluate().length == 1 &&
+              engine.state == PlaybackState.playing &&
+              engine.timelineElapsed > .1,
+        );
+        expect(engine.playbackDuration, 482);
+        final panel = find.byType(NowPlayingPanel);
+        await tap(
+          find.descendant(of: panel, matching: find.byTooltip(copy.clipPause)),
+        );
+        await until(
+          'real pause $locale',
+          () => engine.state == PlaybackState.paused,
+        );
+        final paused = engine.timelineElapsed;
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 125)),
+        );
+        expect(engine.timelineElapsed, paused);
+        await tap(
+          find.descendant(
+            of: panel,
+            matching: find.byTooltip(copy.playerResume),
+          ),
+        );
+        await until(
+          'real resume $locale',
+          () => engine.state == PlaybackState.playing,
+        );
+        await tap(
+          find.descendant(of: panel, matching: find.byTooltip(copy.stop)),
+        );
+        await until(
+          'real stop $locale',
+          () => engine.state == PlaybackState.stopped,
+        );
+        await until(
+          'saved session shelf restored after stopping $locale',
+          () => find.byType(SavedSessionsPage).evaluate().length == 1,
+        );
+        await backFrom(SavedSessionsPage);
+        await until(
+          'assembly timeline restored after shelf $locale',
+          () => find.byType(TimelinePage).evaluate().length == 1,
+        );
+        await backFrom(TimelinePage);
+        expect(
+          (await t.runAsync(shelf.list))!.map((s) => s.id).toSet(),
+          savedIds,
+        );
+        print(
+          'Actual $locale editor → named saved session → reopen → replay: 40 exact accepted takes, 15 blocks, 482 seconds; native playback and stored recipe verified.',
+        );
+      }
+      // Reopen the ordinary app against precisely the same synthetic profile.
+      await t.pumpWidget(const SizedBox());
+      await settle();
+      await t.pumpWidget(app());
+      await until(
+        'fresh French app remembers actual language choice',
+        () => destination(copy.tabSettings).evaluate().isNotEmpty,
+      );
+      expect(
+        t.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+        const Locale('fr'),
+      );
+      await select(copy.tabCreate);
+      await tap(find.widgetWithText(OutlinedButton, copy.savedSessionsTitle));
+      for (final title in titles) expect(find.text(title), findsOneWidget);
+      expect(
+        (await t.runAsync(MorningSessionStore(library).list))!
+            .map((s) => s.id)
+            .toSet(),
+        savedIds,
+      );
+      // Complete all ordinary user journeys and the cold reopen first.
+      // If the UI fails, do not repeat expensive reference exports.
+      for (final (locale, _, _, _) in cases) {
+        final sourcePlan = expected[locale]!;
+        final reopened = (await t.runAsync(
+          () => MorningSessionStore(library).load(savedByLocale[locale]!),
+        ))!;
+        expect(reopened.playable, isTrue);
+        final actual = reopened.recipe!.timeline!;
+        final catalog = (await t.runAsync(library.list))!;
+        final title = reopened.title;
         // The actual app consumes this saved timeline on the native plan.
         // Export one complete source per locale; no repeated reference render.
         final plan = (await t.runAsync(
@@ -720,84 +828,10 @@ void main() {
             player.dispose();
           }
         });
-        await backFrom(TimelinePage);
-        await select(copy.tabCreate);
-        await tap(find.widgetWithText(OutlinedButton, copy.savedSessionsTitle));
-        final row = find.widgetWithText(ListTile, title);
-        await until(
-          'actual saved timeline reopened $locale',
-          () => row.evaluate().isNotEmpty,
-        );
-        await tap(row);
-        await until(
-          'actual saved timeline native playback $locale',
-          () =>
-              find.byType(NowPlayingPanel).evaluate().length == 1 &&
-              engine.state == PlaybackState.playing &&
-              engine.timelineElapsed > .1,
-        );
-        expect(engine.playbackDuration, 482);
-        final panel = find.byType(NowPlayingPanel);
-        await tap(
-          find.descendant(of: panel, matching: find.byTooltip(copy.clipPause)),
-        );
-        await until(
-          'real pause $locale',
-          () => engine.state == PlaybackState.paused,
-        );
-        final paused = engine.timelineElapsed;
-        await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 125)),
-        );
-        expect(engine.timelineElapsed, paused);
-        await tap(
-          find.descendant(
-            of: panel,
-            matching: find.byTooltip(copy.playerResume),
-          ),
-        );
-        await until(
-          'real resume $locale',
-          () => engine.state == PlaybackState.playing,
-        );
-        await tap(
-          find.descendant(of: panel, matching: find.byTooltip(copy.stop)),
-        );
-        await until(
-          'real stop $locale',
-          () => engine.state == PlaybackState.stopped,
-        );
-        if (find.byType(SavedSessionsPage).evaluate().isNotEmpty)
-          await backFrom(SavedSessionsPage);
-        expect(
-          (await t.runAsync(shelf.list))!.map((s) => s.id).toSet(),
-          savedIds,
-        );
         print(
-          'Actual $locale editor → named saved session → reopen → replay: 40 exact accepted takes, 15 blocks, 482 seconds; FLAC independently decoded.',
+          'Actual $locale complete 482-second decoded stereo FLAC and native file replay verified.',
         );
       }
-      // Reopen the ordinary app against precisely the same synthetic profile.
-      await t.pumpWidget(const SizedBox());
-      await settle();
-      await t.pumpWidget(app());
-      await until(
-        'fresh French app remembers actual language choice',
-        () => destination(copy.tabSettings).evaluate().isNotEmpty,
-      );
-      expect(
-        t.widget<MaterialApp>(find.byType(MaterialApp)).locale,
-        const Locale('fr'),
-      );
-      await select(copy.tabCreate);
-      await tap(find.widgetWithText(OutlinedButton, copy.savedSessionsTitle));
-      for (final title in titles) expect(find.text(title), findsOneWidget);
-      expect(
-        (await t.runAsync(MorningSessionStore(library).list))!
-            .map((s) => s.id)
-            .toSet(),
-        savedIds,
-      );
       for (final entry in regularEnglishAssets.entries)
         expect(
           sha256.convert(File(entry.key).readAsBytesSync()).toString(),
