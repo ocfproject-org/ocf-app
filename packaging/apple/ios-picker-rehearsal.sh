@@ -12,12 +12,15 @@ udid=
 id=org.ocfproject.ocfPreview
 fixture_id=org.ocfproject.qaFixture
 cleanup() {
+  rc=$?
+  trap - EXIT
   if [[ -n "$udid" ]]; then
     xcrun simctl terminate "$udid" "$id" >/dev/null 2>&1 || true
     xcrun simctl uninstall "$udid" "$fixture_id" >/dev/null 2>&1 || true
     xcrun simctl uninstall "$udid" "$id" >/dev/null 2>&1 || true
   fi
   rm -rf "$tmp"
+  exit "$rc"
 }
 trap cleanup EXIT
 git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$tmp/flutter"
@@ -153,3 +156,4 @@ library="$data/Library/Application Support/$id"
 test ! -e "$library/recording-drafts"
 [[ "$status" == 0 ]] || exit "$status"
 printf 'Native Simulator file picker Cancel, exact managed import, cold source-absent playback and explicit denied microphone proof.\n' >> "$GITHUB_STEP_SUMMARY"
+printf 'COMPLETE %s iOS native picker, managed bytes, cold playback clock and denied microphone\n' "$GITHUB_SHA" > "$RUNNER_TEMP/ocf-ios-picker.proof"
