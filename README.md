@@ -63,6 +63,10 @@ Alpha.277 Android timeline: choose a bed transition fade, optional continuous no
 
 <img src="docs/screenshots/timeline-silent-block-android-277.png" alt="Timed silent building block with no bed, no voice, exit signal off and 60-second fixed duration" width="300"> <img src="docs/screenshots/timeline-block-clock-android-277.png" alt="Actual play order with automatic block names and separate In, Out and duration times" width="300">
 
+Actual Linux candidate natural-sound choices in timelines, standalone local playback, and custom mixes (all reuse the bundled Quick Play clips):
+
+<img src="docs/screenshots/timeline-natural-backgrounds-linux.png" alt="Timeline continuous background menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/local-natural-backgrounds-linux.png" alt="Local playback sound type menu with Rain and Ocean surf" width="280"> <img src="docs/screenshots/mix-natural-backgrounds-linux.png" alt="Custom mix background sound layer menu with Rain and Ocean surf" width="280">
+
 Earlier Flutter test captures: [four-second bed transition](docs/screenshots/timeline-bed-transition.png), [optional sounds and two timed blocks](docs/screenshots/timeline-optional-sounds.png).
 
 ### App language

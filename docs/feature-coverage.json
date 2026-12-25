@@ -171,5 +171,15 @@
       "docs/screenshots/create-linux.png"
     ],
     "capture": "Installed Linux Alpha.277 DEB (381662d13bbcd121442dc52a96b0904b4f4fef08) on Pop!_OS 24.04, clean isolated 1280×720 session. Shared Linux guide/Create navigation reference only, not Apple captures or a supported Apple multilingual release. Apple installation and distribution are separate. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
+  },
+  "feature-natural-backgrounds-everywhere.txt": {
+    "name": "Play natural background sounds anywhere applicable",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/timeline-natural-backgrounds-linux.png",
+      "docs/screenshots/local-natural-backgrounds-linux.png",
+      "docs/screenshots/mix-natural-backgrounds-linux.png"
+    ],
+    "capture": "Actual Linux release-mode candidate built locally from adc19a0 playback source with the updated Help copy, unmarked renderer, isolated Pop!_OS 24.04 Xvfb 880×1250 synthetic profile. The three real menus expose Rain and Ocean surf; the timeline has a synthetic timed preparation block. Not a signed Android or physical-device capture."
   }
 }

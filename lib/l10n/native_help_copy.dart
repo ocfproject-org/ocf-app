@@ -70,7 +70,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'timeline': (
           title: 'Crea una mezcla o una línea de tiempo',
           paragraphs: [
-            'Abre Crear → Crear una mezcla personalizada para superponer audio, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade tu propio audio desde la Biblioteca o elige una base oficial de Enfoque en un bloque editable.',
+            'Abre Crear → Crear una mezcla personalizada para superponer audio, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade tu propio audio desde la Biblioteca o elige una base oficial de Enfoque en un bloque editable. En una mezcla personalizada, elige ruido, lluvia u oleaje en Sonido de fondo y ajusta su nivel sin sustituir las otras tres capas.',
             'Los detalles de algunas grabaciones oficiales ofrecen Crear una copia editable. Esto abre una plantilla personalizada aparte y no modifica la grabación original. Para cambiar la guía de una sola reproducción compatible, usa los ajustes de Smart Play.',
             'Deja sin nombre un bloque nuevo de la línea de tiempo para asignarle el siguiente número de bloque disponible, o escribe tu propio nombre. Desde la Biblioteca, reemplaza una base de fondo en toda la línea de tiempo de trabajo de una sola vez. Restablece solo la línea de tiempo de trabajo para empezar de nuevo sin borrar sesiones guardadas, bloques reutilizables ni grabaciones.',
           ],
@@ -84,7 +84,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Controla el audio actual',
           paragraphs: [
             'En reproducción muestra el audio actual. Pausar conserva tu posición y Reanudar continúa desde ahí. Detener termina la sesión. Si la grabación tiene una sola línea de tiempo que permite desplazarte, arrastra el control de posición.',
-            'En Crear → Reproducir audio local o ruido, elige un Temporizador de sueño antes de empezar. El tiempo no transcurre mientras está en pausa. Continúa cuando tocas Reanudar. El minirreproductor mantiene disponibles los controles básicos mientras navegas por la app.',
+            'En Crear → Reproducir audio local o sonido de fondo, elige una grabación o un sonido estéreo de ruido, lluvia u oleaje y configura un Temporizador de sueño antes de empezar. El tiempo no transcurre mientras está en pausa. Continúa cuando tocas Reanudar. El minirreproductor mantiene disponibles los controles básicos mientras navegas por la app.',
           ],
         ),
         'visualizer': (
@@ -316,7 +316,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'timeline': (
           title: 'Monte uma mixagem ou linha do tempo',
           paragraphs: [
-            'Abra Criar → Montar uma mixagem personalizada para sobrepor áudios ou Criar → Montar uma linha do tempo de sessão para organizar os blocos. Adicione seu áudio da Biblioteca ou escolha uma base oficial de Foco em um bloco editável.',
+            'Abra Criar → Montar uma mixagem personalizada para sobrepor áudios ou Criar → Montar uma linha do tempo de sessão para organizar os blocos. Adicione seu áudio da Biblioteca ou escolha uma base oficial de Foco em um bloco editável. Em uma mixagem personalizada, escolha ruído, chuva ou ondas do mar em Som de fundo e ajuste o nível sem substituir as outras três camadas.',
             'Os detalhes de algumas gravações oficiais oferecem Montar uma cópia editável. Isso abre um modelo personalizado separado e não muda a gravação original. Para mudar a orientação de uma única reprodução compatível, use os ajustes do Smart Play.',
             'Deixe um novo bloco da linha do tempo sem nome para receber o próximo número de bloco disponível, ou digite um nome próprio. Na Biblioteca, substitua uma base de fundo em toda a linha do tempo de trabalho de uma só vez. Redefina apenas a linha do tempo de trabalho para recomeçar sem apagar sessões salvas, blocos reutilizáveis ou gravações.',
           ],
@@ -330,7 +330,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Controle o áudio atual',
           paragraphs: [
             'Em reprodução mostra o áudio atual. Pausar mantém a posição. Continuar retoma de onde você parou. Parar encerra a sessão. Se a gravação tiver uma única linha do tempo que permita avançar ou voltar, arraste o controle de posição.',
-            'Em Criar → Reproduzir áudio local ou ruído, escolha um Temporizador de sono antes de começar. O tempo não corre enquanto está pausado. A contagem continua após tocar em Continuar. O minirreprodutor mantém os controles básicos disponíveis enquanto você navega.',
+            'Em Criar → Reproduzir áudio local ou som de fundo, escolha uma gravação ou um som estéreo de ruído, chuva ou ondas do mar e defina um Temporizador de sono antes de começar. O tempo não corre enquanto está pausado. A contagem continua após tocar em Continuar. O minirreprodutor mantém os controles básicos disponíveis enquanto você navega.',
           ],
         ),
         'visualizer': (

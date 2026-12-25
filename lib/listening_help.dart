@@ -295,7 +295,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-create', 'Make a custom session', [
     _nativeSection('timeline', 'Build a mix or timeline', [
-      'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block.',
+      'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block. In a custom mix, choose noise, rain or ocean surf in Background sound and adjust its own level without replacing the other three layers.',
       'Some official recording details offer Build an editable copy. This opens a separate custom template; the original recording is unchanged. For one-off changes to an eligible recording’s guidance, use Smart Play settings instead.',
       'Leave a new timeline block unnamed to give it the next available Block number, or enter your own name. From Library, replace a background bed across the working timeline in one step. Reset only the working timeline to start again without deleting saved sessions, reusable blocks, or recordings.',
     ]),
@@ -303,7 +303,7 @@ final _appGuides = [
   _nativeGuide('app-player', 'Playback and timers', [
     _nativeSection('transport', 'Control the current audio', [
       'Now playing shows the current audio. Pause keeps your position; Resume continues. Stop ends the session. Where a recording has a single seekable timeline, drag the position slider to move within it.',
-      'In Create → Play local audio or noise, choose a Sleep timer before you start. A paused timer does not count down; it continues after Resume. The mini-player keeps basic controls available while browsing.',
+      'In Create → Play local audio or background sound, choose a recording or a stereo noise, rain or ocean sound and set a Sleep timer before you start. A paused timer does not count down; it continues after Resume. The mini-player keeps basic controls available while browsing.',
     ]),
     _nativeSection('visualizer', 'Use the optional Visualizer', [
       'If your build shows Visualizer in Now Playing, you can open it while any audio is playing. Visuals are optional. Before the first use, read the flashing-motion notice and choose whether to start. Closing the Visualizer leaves the current audio playing.',
