@@ -20,7 +20,20 @@ SessionTimeline assemblePersonalFunction({
   TemplateOrigin? templateOrigin,
   bool playSleep = true,
   bool leaveAsleep = false,
+  // Only explicitly independent custom plans may opt out of official learning
+  // metadata. The default and official TemplateOrigin behavior are unchanged.
+  bool includePersonalLearning = true,
 }) {
+  if (!includePersonalLearning &&
+      (templateOrigin != null ||
+          RegExp(
+                r'^ocf\.custom\.[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+              ).stringMatch(plan.id) !=
+              plan.id)) {
+    throw const FormatException(
+      'Only a custom function may omit official learning metadata.',
+    );
+  }
   for (final bed in [focus10, focus11]) {
     if (!const [MediaRole.signalBed, MediaRole.ambience].contains(bed.role) ||
         timelineFramesForSeconds(bed.seconds) == 0) {
@@ -141,7 +154,9 @@ SessionTimeline assemblePersonalFunction({
   }
   final timeline = SessionTimeline(
     templateOrigin: templateOrigin,
-    personalFunctionId: templateOrigin == null ? plan.id : null,
+    personalFunctionId: includePersonalLearning && templateOrigin == null
+        ? plan.id
+        : null,
     title: title,
     blocks: blocks,
     ending: leaveAsleep ? TimelineEnding.leaveAsleep : TimelineEnding.unchanged,

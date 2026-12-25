@@ -3,7 +3,14 @@ import 'dart:convert';
 
 import 'custom_function_recipe.dart';
 import 'personal_plan.dart';
+import 'personal_draft_catalog.dart';
 import 'personal_takes.dart';
+
+typedef CustomFunctionRecordingPrompt = ({
+  CustomFunctionSlot? slot,
+  String wording,
+  TakePrompt identity,
+});
 
 Never _invalid(String field) =>
     throw FormatException('Invalid custom function starter: $field.');
@@ -12,7 +19,7 @@ Never _invalid(String field) =>
 /// after replacing only the three unique slot identities. The distinct
 /// Energy Ball preparation profile cannot be substituted as a donor.
 class CustomFunctionStarter {
-  CustomFunctionStarter._(this.ref, this._sections, this._sharedPrompts);
+  CustomFunctionStarter._(this.ref, this._sections, this._sharedRows);
 
   static const sourceSha256 =
       'fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c';
@@ -84,9 +91,7 @@ class CustomFunctionStarter {
     return CustomFunctionStarter._(
       reference,
       normalized,
-      Map.unmodifiable({
-        for (final key in shared) key: catalog.prompts[key]!.identity(),
-      }),
+      Map.unmodifiable({for (final key in shared) key: catalog.prompts[key]!}),
     );
   }
 
@@ -107,29 +112,117 @@ class CustomFunctionStarter {
 
   final CustomFunctionTemplateRef ref;
   final String _sections;
-  final Map<String, TakePrompt> _sharedPrompts;
+  final Map<String, PersonalPromptRow> _sharedRows;
 
-  Set<String> get sharedPromptKeys => Set.unmodifiable(_sharedPrompts.keys);
+  Set<String> get sharedPromptKeys => Set.unmodifiable(_sharedRows.keys);
 
-  /// Exact prompt identities for the default full starter. Caller must
-  /// independently verify each accepted recording's media before reporting
-  /// it ready. A changed custom wording intentionally selects a new identity.
-  Map<String, TakePrompt> requiredTakePrompts(CustomFunctionRecipe recipe) {
+  /// Resolve only an app-owned, receipt-verified localized script projection.
+  /// In production [admittedLoader] must be RegularLocaleContent.personal
+  /// from successful installed-locale admission, not imported recipe metadata.
+  /// The timing catalog is independently verified and never falls back to
+  /// English if a localized source or any of the 58 neutral counterparts fails.
+  static Future<CustomFunctionStarter> fromAdmittedProjection(
+    String source, {
+    required String locale,
+    required PersonalDraftLoader admittedLoader,
+  }) async {
+    if (!const {'es', 'pt-BR', 'fr'}.contains(locale)) {
+      _invalid('unsupported localized starter');
+    }
+    final standard = CustomFunctionStarter.fromBundledCatalog(source);
+    final timing = PersonalFunctionCatalog.decode(source);
+    final receipt = admittedLoader.receipts[locale];
+    if (receipt == null) _invalid('missing admitted locale receipt');
+    final draft = await admittedLoader.load(locale);
+    final localized = draft.matchTiming(timing);
+    final ordinary = timing.functions
+        .where(
+          (plan) =>
+              !plan.sections.contains('guided-practice') &&
+              !plan.sections.contains('resonant-tuning'),
+        )
+        .map((plan) => plan.id)
+        .toSet();
+    final matched = localized.functions.map((plan) => plan.id).toSet();
+    if (ordinary.length != 58 || !matched.containsAll(ordinary)) {
+      _invalid('incomplete localized neutral timing counterparts');
+    }
+    final rows = <String, PersonalPromptRow>{};
+    for (final key in standard.sharedPromptKeys) {
+      final row = localized.prompts[key];
+      if (row == null || row.locale != locale || row.key != key) {
+        _invalid('missing exact localized shared wording');
+      }
+      rows[key] = row;
+    }
+    final reference = CustomFunctionTemplateRef(
+      id: starterId,
+      version: 1,
+      canonicalSourceRevision: receipt.coreRevision,
+      digest: customFunctionDigest(
+        customFunctionCanonicalJson({
+          'neutralTemplateDigest': standard.ref.digest,
+          'personalProjectionSha256': receipt.sha256,
+          'locale': locale,
+          'sharedWording': {
+            for (final entry in rows.entries)
+              entry.key: entry.value.sourceRevision,
+          },
+        }),
+      ),
+      locale: locale,
+    );
+    return CustomFunctionStarter._(
+      reference,
+      standard._sections,
+      Map.unmodifiable(rows),
+    );
+  }
+
+  /// Exact text and prompt identities for the selected ending. The default is
+  /// the full standard shared preparation; the separate preparation-model
+  /// integration must explicitly handle adjusted preparation paths.
+  Map<String, CustomFunctionRecordingPrompt> recordingPrompts(
+    CustomFunctionRecipe recipe, {
+    bool playSleep = true,
+    bool leaveAsleep = false,
+  }) {
+    if (leaveAsleep && !playSleep) _invalid('leave asleep requires sleep');
     final plan = materialize(recipe);
-    return Map.unmodifiable({
-      ..._sharedPrompts,
+    final required = plan.requiredPrompts(
+      playSleep: playSleep,
+      leaveAsleep: leaveAsleep,
+    );
+    final custom = {
       for (final e in _slotNames.entries)
-        plan.slots[e.key]!: personalPrompt(
-          resource: plan.slots[e.key]!,
-          locale: recipe.locale,
-          sourceRevision: recipe
-              .slots[CustomFunctionSlot.values.byName(e.value)]!
-              .wordingSha256,
-          wording:
-              recipe.slots[CustomFunctionSlot.values.byName(e.value)]!.text,
-        ),
+        plan.slots[e.key]!: CustomFunctionSlot.values.byName(e.value),
+    };
+    return Map.unmodifiable({
+      for (final key in required)
+        key: custom.containsKey(key)
+            ? (
+                slot: custom[key],
+                wording: recipe.slots[custom[key]]!.text,
+                identity: personalPrompt(
+                  resource: key,
+                  locale: recipe.locale,
+                  sourceRevision: recipe.slots[custom[key]]!.wordingSha256,
+                  wording: recipe.slots[custom[key]]!.text,
+                ),
+              )
+            : (
+                slot: null,
+                wording: _sharedRows[key]!.text,
+                identity: _sharedRows[key]!.identity(),
+              ),
     });
   }
+
+  Map<String, TakePrompt> requiredTakePrompts(CustomFunctionRecipe recipe) =>
+      Map.unmodifiable({
+        for (final entry in recordingPrompts(recipe).entries)
+          entry.key: entry.value.identity,
+      });
 
   ({int ready, int total}) readiness(
     CustomFunctionRecipe recipe,

@@ -138,3 +138,5 @@ author/review/save/share callback journey with exact take readiness. Full
 production Create wiring, actual recorder/player/export, supported preparation
 settings, locale rollout, backups and cross-platform physical check remain
 separate gates.
+
+The next source-only [recording and assembly adapter](CUSTOM_FUNCTION_RECORDING_ADAPTER.md) adds exact verified recording setup and independent ordinary timeline compilation; it does not by itself expose a released Create route.
