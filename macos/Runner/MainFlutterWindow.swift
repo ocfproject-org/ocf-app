@@ -11,6 +11,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
 class MainFlutterWindow: NSWindow {
   private var audioPickerOpen = false
+  private var recipePickerOpen = false
   private var selectedAudio: URL?
   private var selectedAudioScope = false
 
@@ -25,6 +26,7 @@ class MainFlutterWindow: NSWindow {
     registerRegularLocaleChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     registerAudioImportChannel(messenger: flutterViewController.engine.binaryMessenger)
+    registerRecipeChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
@@ -77,7 +79,7 @@ class MainFlutterWindow: NSWindow {
       }
       switch call.method {
       case "pickAudio":
-        guard !self.audioPickerOpen, self.selectedAudio == nil else {
+        guard !self.audioPickerOpen, !self.recipePickerOpen, self.selectedAudio == nil else {
           result(FlutterError(code: "picker_busy", message: nil, details: nil))
           return
         }
@@ -109,6 +111,123 @@ class MainFlutterWindow: NSWindow {
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  private func registerRecipeChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "org.ocfproject.ocf/apple-recipes", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return }
+      guard call.method == "pickRecipeJson" || call.method == "saveRecipeJson" else {
+        result(FlutterMethodNotImplemented); return
+      }
+      guard !self.audioPickerOpen, self.selectedAudio == nil, !self.recipePickerOpen,
+            let args = call.arguments as? [String: Any] else {
+        result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+      }
+      if call.method == "pickRecipeJson" {
+        guard let limit = args["limit"] as? Int, (1...262144).contains(limit) else {
+          result(FlutterError(code: "invalid_recipe", message: nil, details: nil)); return
+        }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.resolvesAliases = false
+        self.recipePickerOpen = true
+        panel.beginSheetModal(for: self) { response in
+          guard response == .OK, let url = panel.url, url.isFileURL else {
+            self.recipePickerOpen = false; result(nil); return
+          }
+          DispatchQueue.global(qos: .userInitiated).async {
+            let response: Any
+            do { response = FlutterStandardTypedData(bytes: try self.readRecipe(url, limit: limit)) }
+            catch { response = FlutterError(code: "recipe_read_failed", message: nil, details: nil) }
+            DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+          }
+        }
+      } else {
+        guard let name = args["name"] as? String,
+              name.hasSuffix(".json"), !name.hasPrefix("."), name.utf8.count <= 185,
+              name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\:").union(.controlCharacters)) == nil,
+              let typed = args["bytes"] as? FlutterStandardTypedData,
+              (1...262144).contains(typed.data.count) else {
+          result(FlutterError(code: "invalid_recipe", message: nil, details: nil)); return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        self.recipePickerOpen = true
+        panel.beginSheetModal(for: self) { response in
+          guard response == .OK, let url = panel.url, url.isFileURL else {
+            self.recipePickerOpen = false; result(false); return
+          }
+          DispatchQueue.global(qos: .userInitiated).async {
+            let response: Any
+            do { try self.writeRecipe(typed.data, to: url); response = true }
+            catch { response = FlutterError(code: "recipe_write_failed", message: nil, details: nil) }
+            DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+          }
+        }
+      }
+    }
+  }
+
+  private func readRecipe(_ url: URL, limit: Int) throws -> Data {
+    let invalid = CocoaError(.fileReadUnknown)
+    guard url.pathExtension.lowercased() == "json" else { throw invalid }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    var coordinateError: NSError?
+    var readError: Error?
+    var result: Data?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinateError) { readable in
+      do {
+        let info = try readable.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard info.isRegularFile == true, info.isSymbolicLink == false,
+              let length = info.fileSize, (1...limit).contains(length) else { throw invalid }
+        let handle = try FileHandle(forReadingFrom: readable)
+        defer { try? handle.close() }
+        var data = Data()
+        while let chunk = try handle.read(upToCount: min(65536, limit + 1 - data.count)), !chunk.isEmpty {
+          data.append(chunk)
+          guard data.count <= limit else { throw invalid }
+        }
+        guard data.count == length else { throw invalid }
+        result = data
+      } catch { readError = error }
+    }
+    if let error = coordinateError { throw error }
+    if let error = readError { throw error }
+    guard let result else { throw invalid }
+    return result
+  }
+
+  private func writeRecipe(_ data: Data, to url: URL) throws {
+    let invalid = CocoaError(.fileWriteUnknown)
+    guard url.pathExtension.lowercased() == "json" else { throw invalid }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    var coordinateError: NSError?
+    var writeError: Error?
+    var completed = false
+    NSFileCoordinator().coordinate(writingItemAt: url, options: [.forReplacing], error: &coordinateError) { destination in
+      do {
+        guard (try? FileManager.default.destinationOfSymbolicLink(atPath: destination.path)) == nil else { throw invalid }
+        if FileManager.default.fileExists(atPath: destination.path) {
+          let info = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+          guard info.isRegularFile == true, info.isSymbolicLink == false else { throw invalid }
+        }
+        // The Save panel grants only the explicitly chosen destination.
+        // Atomic replacement preserves any old file on failure.
+        try data.write(to: destination, options: .atomic)
+        completed = true
+      } catch { writeError = error }
+    }
+    if let error = coordinateError { throw error }
+    if let error = writeError { throw error }
+    guard completed else { throw invalid }
   }
 
   // Keep this channel aligned with the Android/Dart appData contract. Do not

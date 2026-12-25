@@ -24,8 +24,18 @@ source: iOS renames its owned intake into the transient lease; macOS copies
 under the temporary scope before releasing it. Both retain the private lease
 only while selected/playing, preserve the original and Library, and clean
 late selections, abandoned files and failures. Actual native Quick Play
-acceptance remains pending. Generic file/directory save/open/export, timeline
-and backup file transfer require their respective Apple workstreams.
+acceptance remains pending. The portable custom-function and Focus-journey JSON transfer workstream
+uses a narrow native byte contract (128 KiB and 256 KiB respectively), not
+arbitrary file paths. iOS opens a selected JSON through a scoped coordinated
+read; exports a copy of the generated JSON from a temporary private file.
+macOS opens and saves exactly the file selected in the system dialogs, with
+atomic replacement and temporary scope. Its app sandbox needs **user-selected
+read-write** solely for the explicit Save panel; this subsumes the earlier
+read-only grant but does not grant broad directories or bookmarks. Import
+still only returns a recipe to the existing review UI, no implicit save or
+execution. Native picker/Open/Save tests are pending. General session ZIP,
+timeline/FLAC/clip export, backup transfers and persistent directory selection
+still require their respective Apple workstreams.
 
 ## Microphone and permissions
 

@@ -52,12 +52,12 @@ ENV = {
 
 
 class ReleaseTest(unittest.TestCase):
-    def test_standard_macos_release_sandbox_has_only_outbound_selected_read_only_and_microphone(self):
+    def test_standard_macos_release_sandbox_has_only_outbound_selected_read_write_and_microphone(self):
         runner = REPO / "macos/Runner"
         self.assertEqual(plistlib.loads((runner / "Release.entitlements").read_bytes()), {
             "com.apple.security.app-sandbox": True,
             "com.apple.security.network.client": True,
-            "com.apple.security.files.user-selected.read-only": True,
+            "com.apple.security.files.user-selected.read-write": True,
             "com.apple.security.device.microphone": True,
             "com.apple.security.device.audio-input": True,
         })
@@ -65,7 +65,7 @@ class ReleaseTest(unittest.TestCase):
             "com.apple.security.app-sandbox": True,
             "com.apple.security.cs.allow-jit": True,
             "com.apple.security.network.server": True,
-            "com.apple.security.files.user-selected.read-only": True,
+            "com.apple.security.files.user-selected.read-write": True,
             "com.apple.security.device.microphone": True,
             "com.apple.security.device.audio-input": True,
         })

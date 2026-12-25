@@ -14,6 +14,10 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
   private var pendingAudioPicker: FlutterResult?
   private var audioImportInProgress = false
+  private var pendingRecipe: FlutterResult?
+  private var recipeLimit = 0
+  private var recipeExportDirectory: URL?
+
 
   override func application(
     _ application: UIApplication,
@@ -26,6 +30,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    clearStaleRecipeExports()
+    registerRecipeChannel(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func registerRegularLocaleChannel(messenger: FlutterBinaryMessenger) {
@@ -67,20 +73,11 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   // document. Coordinate and copy it into app-private intake before returning
   // to Dart. No provider path or security-scoped bookmark is retained.
   private func pickAudio(_ result: @escaping FlutterResult) {
-    guard pendingAudioPicker == nil, !audioImportInProgress else {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, !audioImportInProgress else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil))
       return
     }
-    let windows = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .filter { $0.activationState == .foregroundActive }
-      .flatMap { $0.windows }
-    guard var presenter = windows.first(where: { $0.isKeyWindow })?.rootViewController else {
-      result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
-      return
-    }
-    while let next = presenter.presentedViewController { presenter = next }
-    guard !presenter.isBeingDismissed else {
+    guard let presenter = activePresenter() else {
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
       return
     }
@@ -96,13 +93,143 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     presenter.present(picker, animated: true)
   }
 
+  private func activePresenter() -> UIViewController? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .filter { $0.activationState == .foregroundActive }
+      .flatMap { $0.windows }
+    guard var presenter = windows.first(where: { $0.isKeyWindow })?.rootViewController else { return nil }
+    while let next = presenter.presentedViewController { presenter = next }
+    return presenter.isBeingDismissed ? nil : presenter
+  }
+
+  private func registerRecipeChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "org.ocfproject.ocf/apple-recipes", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return }
+      guard call.method == "pickRecipeJson" || call.method == "saveRecipeJson" else {
+        result(FlutterMethodNotImplemented); return
+      }
+      guard self.pendingAudioPicker == nil, self.pendingRecipe == nil,
+            !self.audioImportInProgress, let presenter = self.activePresenter(),
+            let args = call.arguments as? [String: Any] else {
+        result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+      }
+      let picker: UIDocumentPickerViewController
+      if call.method == "pickRecipeJson" {
+        guard let limit = args["limit"] as? Int, (1...262144).contains(limit) else {
+          result(FlutterError(code: "invalid_recipe", message: nil, details: nil)); return
+        }
+        self.recipeLimit = limit
+        picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: false)
+      } else {
+        guard let name = args["name"] as? String,
+              name.hasSuffix(".json"), !name.hasPrefix("."), name.utf8.count <= 185,
+              name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\:").union(.controlCharacters)) == nil,
+              let typed = args["bytes"] as? FlutterStandardTypedData,
+              (1...262144).contains(typed.data.count) else {
+          result(FlutterError(code: "invalid_recipe", message: nil, details: nil)); return
+        }
+        let directory = FileManager.default.temporaryDirectory
+          .appendingPathComponent("ocf-recipe-export-\(UUID().uuidString)", isDirectory: true)
+        do {
+          try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+          let document = directory.appendingPathComponent(name)
+          try typed.data.write(to: document, options: .atomic)
+          self.recipeExportDirectory = directory
+          picker = UIDocumentPickerViewController(forExporting: [document], asCopy: true)
+        } catch {
+          try? FileManager.default.removeItem(at: directory)
+          result(FlutterError(code: "recipe_write_failed", message: nil, details: nil)); return
+        }
+      }
+      picker.allowsMultipleSelection = false
+      picker.delegate = self
+      self.pendingRecipe = result
+      presenter.present(picker, animated: true)
+    }
+  }
+
+  private func clearStaleRecipeExports() {
+    let manager = FileManager.default
+    let temp = manager.temporaryDirectory
+    guard let entries = try? manager.contentsOfDirectory(at: temp, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return }
+    for entry in entries where entry.lastPathComponent.hasPrefix("ocf-recipe-export-") {
+      let suffix = String(entry.lastPathComponent.dropFirst("ocf-recipe-export-".count))
+      guard UUID(uuidString: suffix) != nil,
+            let values = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+            values.isDirectory == true, values.isSymbolicLink == false else { continue }
+      try? manager.removeItem(at: entry)
+    }
+  }
+
+  private func clearRecipeExport() {
+    if let directory = recipeExportDirectory { try? FileManager.default.removeItem(at: directory) }
+    recipeExportDirectory = nil
+  }
+
+  private func readRecipe(_ url: URL, limit: Int) throws -> Data {
+    let invalid = CocoaError(.fileReadUnknown)
+    guard url.isFileURL, url.pathExtension.lowercased() == "json" else { throw invalid }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    var coordinateError: NSError?
+    var readError: Error?
+    var result: Data?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinateError) { readable in
+      do {
+        let info = try readable.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard info.isRegularFile == true, info.isSymbolicLink == false,
+              let length = info.fileSize, (1...limit).contains(length) else { throw invalid }
+        let handle = try FileHandle(forReadingFrom: readable)
+        defer { try? handle.close() }
+        var data = Data()
+        while let chunk = try handle.read(upToCount: min(65536, limit + 1 - data.count)), !chunk.isEmpty {
+          data.append(chunk)
+          guard data.count <= limit else { throw invalid }
+        }
+        guard data.count == length else { throw invalid }
+        result = data
+      } catch { readError = error }
+    }
+    if let error = coordinateError { throw error }
+    if let error = readError { throw error }
+    guard let result else { throw invalid }
+    return result
+  }
+
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if let callback = pendingRecipe {
+      let exporting = recipeExportDirectory != nil
+      pendingRecipe = nil
+      clearRecipeExport()
+      if exporting { callback(false) } else { callback(nil) }
+      return
+    }
     let callback = pendingAudioPicker
     pendingAudioPicker = nil
     callback?(nil)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    if let callback = pendingRecipe {
+      pendingRecipe = nil
+      if recipeExportDirectory != nil {
+        clearRecipeExport()
+        callback(urls.count == 1)
+        return
+      }
+      guard urls.count == 1, let url = urls.first else { callback(nil); return }
+      let limit = recipeLimit
+      audioImportInProgress = true
+      DispatchQueue.global(qos: .userInitiated).async {
+        let response: Any
+        do { response = FlutterStandardTypedData(bytes: try self.readRecipe(url, limit: limit)) }
+        catch { response = FlutterError(code: "recipe_read_failed", message: nil, details: nil) }
+        DispatchQueue.main.async { self.audioImportInProgress = false; callback(response) }
+      }
+      return
+    }
     guard let callback = pendingAudioPicker else { return }
     pendingAudioPicker = nil
     guard urls.count == 1, let url = urls.first, url.isFileURL else {
