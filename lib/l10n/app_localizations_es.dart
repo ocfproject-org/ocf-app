@@ -1928,6 +1928,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El selector de documentos no pudo completar la operación.';
 
   @override
+  String get backupSaveUnverified =>
+      'No se pudo verificar la copia de seguridad guardada. No la uses para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 

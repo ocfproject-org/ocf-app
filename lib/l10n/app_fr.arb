@@ -1151,6 +1151,7 @@
   "backupOperationCancelled": "Opération de sauvegarde annulée.",
   "backupLocalBusy": "Les données locales sont occupées. Terminez l’autre modification et réessayez.",
   "backupPickerFailed": "Le sélecteur de documents n’a pas pu terminer.",
+  "backupSaveUnverified": "La sauvegarde enregistrée n’a pas pu être vérifiée. Ne l’utilisez pas pour migrer.",
   "backupOperationFailed": "Impossible de terminer l’opération de sauvegarde. Vérifiez l’espace de stockage disponible et réessayez.",
   "maintenanceBackupInvalid": "Impossible de vérifier cette sauvegarde. Vérifiez le fichier et examinez-le à nouveau.",
   "backupExportCopying": "Copie des données pour la sauvegarde",

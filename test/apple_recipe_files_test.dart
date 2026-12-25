@@ -36,7 +36,7 @@ void main() {
     channel.setMockMethodCallHandler(AppleRecipeFiles.channel, (call) async {
       calls.add(call);
       if (call.method == 'pickRecipeJson') {
-        return picked == null ? null : Uint8List.fromList(utf8.encode(picked!));
+        return picked == null ? null : Uint8List.fromList(utf8.encode(picked));
       }
       expect(call.method, 'saveRecipeJson');
       return acceptExport;

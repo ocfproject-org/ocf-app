@@ -1942,6 +1942,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le sélecteur de documents n’a pas pu terminer.';
 
   @override
+  String get backupSaveUnverified =>
+      'La sauvegarde enregistrée n’a pas pu être vérifiée. Ne l’utilisez pas pour migrer.';
+
+  @override
   String get backupOperationFailed =>
       'Impossible de terminer l’opération de sauvegarde. Vérifiez l’espace de stockage disponible et réessayez.';
 

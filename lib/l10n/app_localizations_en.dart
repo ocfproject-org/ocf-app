@@ -1901,6 +1901,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPickerFailed => 'The document picker could not finish.';
 
   @override
+  String get backupSaveUnverified =>
+      'The saved backup could not be verified. Do not use it to migrate.';
+
+  @override
   String get backupOperationFailed =>
       'Could not complete the backup operation. Check available storage and try again.';
 

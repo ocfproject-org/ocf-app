@@ -15,6 +15,14 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   private var pendingAudioPicker: FlutterResult?
   private var portableKind: ApplePortableKind?
   private var pendingPortableExport: FlutterResult?
+  private lazy var backupBridge = AppleBackupChannel(root: { [weak self] in
+    guard let self else { throw AppleBackupError.unavailable }
+    return try self.appDataRoot()
+  })
+  private var backupOperation = false
+  private var pendingBackupOpen: (FlutterResult, Bool)?
+  private var pendingBackupSave: (FlutterResult, URL?, Int64, String)?
+
   private var audioImportInProgress = false
   private var pendingRecipe: FlutterResult?
   private var recipeLimit = 0
@@ -76,7 +84,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   // document. Coordinate and copy it into app-private intake before returning
   // to Dart. No provider path or security-scoped bookmark is retained.
   private func pickAudio(_ result: @escaping FlutterResult, kind: ApplePortableKind? = nil) {
-    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil, !audioImportInProgress else {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil, !backupOperation, !backupBridge.busy, !audioImportInProgress else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil))
       return
     }
@@ -115,7 +123,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       guard call.method == "pickRecipeJson" || call.method == "saveRecipeJson" else {
         result(FlutterMethodNotImplemented); return
       }
-      guard self.pendingAudioPicker == nil, self.pendingRecipe == nil, self.pendingPortableExport == nil,
+      guard self.pendingAudioPicker == nil, self.pendingRecipe == nil, self.pendingPortableExport == nil, !self.backupOperation, !self.backupBridge.busy,
             !self.audioImportInProgress, let presenter = self.activePresenter(),
             let args = call.arguments as? [String: Any] else {
         result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
@@ -175,7 +183,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   }
 
   private func pickSmallDocument(_ result: @escaping FlutterResult, screenshot: Bool) {
-    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil, !backupOperation, !backupBridge.busy,
           !audioImportInProgress, let presenter = activePresenter() else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
@@ -194,7 +202,72 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     presenter.present(picker, animated: true)
   }
 
+  private func chooseBackup(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+          !backupOperation, !backupBridge.busy, !audioImportInProgress,
+          let presenter = activePresenter(), let type = UTType(filenameExtension: "ocfbackup") else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    let args = call.arguments as? [String: Any]
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [type], asCopy: false)
+    picker.allowsMultipleSelection = false
+    picker.delegate = self
+    backupOperation = true
+    pendingBackupOpen = (result, args?["selective"] as? Bool == true)
+    presenter.present(picker, animated: true)
+  }
+
+  private func saveBackup(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+          !backupOperation, !backupBridge.busy, !audioImportInProgress,
+          let args = call.arguments as? [String: Any],
+          let name = args["name"] as? String, AppleBackupIntegrity.validName(name),
+          let path = args["path"] as? String, let bytes = args["bytes"] as? Int64,
+          let sha = args["sha256"] as? String else {
+      result(FlutterError(code: "backup_write", message: nil, details: nil)); return
+    }
+    backupOperation = true
+    DispatchQueue.global(qos: .userInitiated).async {
+      var link: URL?
+      do {
+        let source = try AppleBackupIntegrity.verifyPrepared(path, root: self.appDataRoot(), bytes: bytes, sha: sha)
+        // Do not create another potentially 32 GiB staging copy just to
+        // supply the user-facing filename. A same-directory private hard link
+        // has the same verified inode; never overwrite an existing link.
+        let named = source.deletingLastPathComponent().appendingPathComponent(name)
+        if named.path != source.path {
+          try FileManager.default.linkItem(at: source, to: named)
+          link = named
+        }
+        let ownedLink = link
+        DispatchQueue.main.async {
+          guard let presenter = self.activePresenter() else {
+            if let ownedLink { try? FileManager.default.removeItem(at: ownedLink) }
+            self.backupOperation = false
+            result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+          }
+          let picker = UIDocumentPickerViewController(forExporting: [named], asCopy: true)
+          picker.allowsMultipleSelection = false
+          picker.delegate = self
+          self.pendingBackupSave = (result, ownedLink, bytes, sha)
+          presenter.present(picker, animated: true)
+        }
+      } catch {
+        if let link { try? FileManager.default.removeItem(at: link) }
+        DispatchQueue.main.async { self.backupOperation = false; result(AppleBackupChannel.failure(error)) }
+      }
+    }
+  }
+
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if let pending = pendingBackupOpen {
+      pendingBackupOpen = nil; backupOperation = false; pending.0(nil); return
+    }
+    if let pending = pendingBackupSave {
+      pendingBackupSave = nil; backupOperation = false
+      if let link = pending.1 { try? FileManager.default.removeItem(at: link) }
+      pending.0(nil); return
+    }
     if let callback = pendingPortableExport { pendingPortableExport = nil; callback(false); return }
     if let callback = pendingRecipe {
       let exporting = recipeExportDirectory != nil
@@ -210,6 +283,35 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    if let pending = pendingBackupOpen {
+      pendingBackupOpen = nil
+      guard urls.count == 1, let url = urls.first else { backupOperation = false; pending.0(nil); return }
+      backupBridge.open(url, selective: pending.1) { response in
+        self.backupOperation = false
+        pending.0(response)
+      }
+      return
+    }
+    if let pending = pendingBackupSave {
+      pendingBackupSave = nil
+      guard urls.count == 1, let url = urls.first else {
+        if let link = pending.1 { try? FileManager.default.removeItem(at: link) }
+        backupOperation = false; pending.0(nil); return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let response: Any
+        do {
+          // The picker callback alone is not a verified backup. If the
+          // provider does not grant readback, report an unverified save.
+          try AppleBackupIntegrity.requireExternal(url, privateRoot: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true))
+          let name = try AppleBackupIntegrity.verifyDestination(url, bytes: pending.2, sha: pending.3)
+          response = ["name": name, "bytes": pending.2, "sha256": pending.3] as [String: Any]
+        } catch { response = AppleBackupChannel.failure(AppleBackupError.unverified) }
+        if let link = pending.1 { try? FileManager.default.removeItem(at: link) }
+        DispatchQueue.main.async { self.backupOperation = false; pending.0(response) }
+      }
+      return
+    }
     if let callback = pendingPortableExport { pendingPortableExport = nil; callback(urls.count == 1); return }
     if let callback = pendingRecipe {
       pendingRecipe = nil
@@ -303,7 +405,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   }
 
   private func exportPortable(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil, !backupOperation, !backupBridge.busy,
           !audioImportInProgress, let presenter = activePresenter(),
           let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
@@ -360,6 +462,9 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
         }
         return
       }
+      if self.backupBridge.handle(call, result: result) { return }
+      if call.method == "pickNativeBackupStream" { self.chooseBackup(call, result: result); return }
+      if call.method == "saveAppleNativeBackup" { self.saveBackup(call, result: result); return }
       if call.method == "pickAudio" { self.pickAudio(result); return }
       if call.method == "pickSession" { self.pickAudio(result, kind: .session); return }
       if call.method == "pickArtwork" { self.pickAudio(result, kind: .artwork); return }

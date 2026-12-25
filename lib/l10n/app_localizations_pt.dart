@@ -1919,6 +1919,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O seletor de documentos não conseguiu concluir a operação.';
 
   @override
+  String get backupSaveUnverified =>
+      'Não foi possível verificar o backup salvo. Não o use para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
 

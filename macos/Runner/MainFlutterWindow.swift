@@ -12,6 +12,10 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 class MainFlutterWindow: NSWindow {
   private var audioPickerOpen = false
   private var recipePickerOpen = false
+  private lazy var backupBridge = AppleBackupChannel(root: { [weak self] in
+    guard let self else { throw AppleBackupError.unavailable }
+    return try self.appDataRoot()
+  })
   private var selectedAudio: URL?
   private var selectedAudioScope = false
 
@@ -79,7 +83,7 @@ class MainFlutterWindow: NSWindow {
       }
       switch call.method {
       case "pickAudio":
-        guard !self.audioPickerOpen, !self.recipePickerOpen, self.selectedAudio == nil else {
+        guard !self.audioPickerOpen, !self.recipePickerOpen, !self.backupBridge.busy, self.selectedAudio == nil else {
           result(FlutterError(code: "picker_busy", message: nil, details: nil))
           return
         }
@@ -120,7 +124,7 @@ class MainFlutterWindow: NSWindow {
       guard call.method == "pickRecipeJson" || call.method == "saveRecipeJson" else {
         result(FlutterMethodNotImplemented); return
       }
-      guard !self.audioPickerOpen, self.selectedAudio == nil, !self.recipePickerOpen,
+      guard !self.audioPickerOpen, self.selectedAudio == nil, !self.recipePickerOpen, !self.backupBridge.busy,
             let args = call.arguments as? [String: Any] else {
         result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
       }
@@ -175,7 +179,7 @@ class MainFlutterWindow: NSWindow {
   }
 
   private func pickSmallDocument(_ result: @escaping FlutterResult, screenshot: Bool) {
-    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil else {
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
     let limit = screenshot ? 8*1024*1024 : 2*1024*1024 + 16*1024 + 128*1024
@@ -230,7 +234,7 @@ class MainFlutterWindow: NSWindow {
   }
 
   private func pickPortable(_ kind: ApplePortableKind, result: @escaping FlutterResult) {
-    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil else {
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
     let panel = NSOpenPanel()
@@ -257,7 +261,7 @@ class MainFlutterWindow: NSWindow {
   }
 
   private func exportPortable(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil,
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil,
           let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
       result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
@@ -286,6 +290,65 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
+  private func chooseBackup(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil,
+          let type = UTType(filenameExtension: "ocfbackup") else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
+    }
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [type]
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = false
+    panel.resolvesAliases = false
+    let args = call.arguments as? [String: Any]
+    recipePickerOpen = true
+    panel.beginSheetModal(for: self) { response in
+      self.recipePickerOpen = false
+      guard response == .OK, let url = panel.url, url.isFileURL else { result(nil); return }
+      self.backupBridge.open(url, selective: args?["selective"] as? Bool == true, result: result)
+    }
+  }
+
+  private func saveBackup(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard !audioPickerOpen, !recipePickerOpen, !backupBridge.busy, selectedAudio == nil,
+          let args = call.arguments as? [String: Any],
+          let name = args["name"] as? String, AppleBackupIntegrity.validName(name),
+          let path = args["path"] as? String, let bytes = args["bytes"] as? Int64,
+          let sha = args["sha256"] as? String,
+          let type = UTType(filenameExtension: "ocfbackup") else {
+      result(FlutterError(code: "backup_write", message: nil, details: nil)); return
+    }
+    recipePickerOpen = true
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        let source = try AppleBackupIntegrity.verifyPrepared(path, root: self.appDataRoot(), bytes: bytes, sha: sha)
+        DispatchQueue.main.async {
+          let panel = NSSavePanel()
+          panel.allowedContentTypes = [type]
+          panel.nameFieldStringValue = name
+          panel.canCreateDirectories = true
+          panel.beginSheetModal(for: self) { response in
+            guard response == .OK, let destination = panel.url, destination.isFileURL else {
+              self.recipePickerOpen = false; result(nil); return
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+              let response: Any
+              do {
+                try AppleBackupIntegrity.requireExternal(destination, privateRoot: self.appDataRoot())
+                let saved = try AppleBackupIntegrity.saveNew(source, destination: destination, bytes: bytes, sha: sha)
+                response = ["name": saved, "bytes": bytes, "sha256": sha] as [String: Any]
+              } catch { response = AppleBackupChannel.failure(error) }
+              DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+            }
+          }
+        }
+      } catch {
+        DispatchQueue.main.async { self.recipePickerOpen = false; result(AppleBackupChannel.failure(error)) }
+      }
+    }
+  }
+
   private func appDataRoot() throws -> URL {
     guard let bundleID = Bundle.main.bundleIdentifier,
           bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
@@ -308,6 +371,9 @@ class MainFlutterWindow: NSWindow {
     )
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { result(FlutterError(code: "app_data_unavailable", message: nil, details: nil)); return }
+      if self.backupBridge.handle(call, result: result) { return }
+      if call.method == "pickNativeBackupStream" { self.chooseBackup(call, result: result); return }
+      if call.method == "saveAppleNativeBackup" { self.saveBackup(call, result: result); return }
       if call.method == "pickSession" { self.pickPortable(.session, result: result); return }
       if call.method == "pickArtwork" { self.pickPortable(.artwork, result: result); return }
       if call.method == "pickWebBackup" { self.pickSmallDocument(result, screenshot: false); return }

@@ -3108,6 +3108,12 @@ abstract class AppLocalizations {
   /// **'The document picker could not finish.'**
   String get backupPickerFailed;
 
+  /// No description provided for @backupSaveUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved backup could not be verified. Do not use it to migrate.'**
+  String get backupSaveUnverified;
+
   /// No description provided for @backupOperationFailed.
   ///
   /// In en, this message translates to:

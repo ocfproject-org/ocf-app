@@ -500,6 +500,7 @@
   "backupOperationCancelled": "A operação de backup foi cancelada.",
   "backupLocalBusy": "Os dados locais estão em uso. Conclua a outra alteração e tente novamente.",
   "backupPickerFailed": "O seletor de documentos não conseguiu concluir a operação.",
+  "backupSaveUnverified": "Não foi possível verificar o backup salvo. Não o use para migrar.",
   "backupOperationFailed": "Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.",
   "maintenanceBackupInvalid": "Não foi possível verificar este backup. Confira o arquivo e revise-o novamente.",
   "backupExportCopying": "Copiando os dados para o backup",

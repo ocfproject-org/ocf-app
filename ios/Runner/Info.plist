@@ -2,6 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.ocfproject.native-backup</string>
+			<key>UTTypeDescription</key>
+			<string>OCF app backup</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>ocfbackup</string></array>
+			</dict>
+		</dict>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>OCF uses the microphone only when you choose Record to create a local personal voice recording. Your recording stays on this device unless you choose to share it.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

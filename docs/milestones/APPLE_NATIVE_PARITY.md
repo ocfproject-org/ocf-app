@@ -53,9 +53,30 @@ PNG/JPEG (8 MiB) are separate in-memory picker reviews. Selected bytes are
 coordinated, bounded, and never written to an app-side temporary file. Existing
 website merge/review and diagnostic preview/explicit share remain unchanged;
 diagnostics still opt-in, and no screenshot is acquired or shared automatically.
-Actual native picker review is pending. Native full backup (32 GiB streaming),
-official export and persistent user-selected directory handling remain
-distinct workstreams.
+Actual native picker review is pending. The full native backup workstream keeps the existing 32 GiB payload + 2 MiB
+index + fixed header limit. Native Apple document Open returns an opaque
+forward-only provider stream, with one EOF reopen for dependent selective
+review, 64KiB maximum read, scope release before close acknowledgment, no
+whole-archive private intake copy or lasting grant. Foundation file coordination
+keeps the read accessor alive during the consumer operation; the existing
+Dart archive parser verifies every byte, paths, schema and selective reread.
+Real available capacity of the app volume gates full/selected staging,
+snapshot+archive generation and fresh restore confirmation; low space keeps
+review intact when possible. Native source now justifies DiskSpace E174.1 in
+the app manifests; no capacity information is transmitted. Export only accepts
+the exact app-created verified backup workspace and source SHA/size. Mac
+explicit Save cannot replace an existing file and verifies destination SHA/size
+before reporting success. iOS must first prepare privately, then asks Files to
+export a copy of a same-directory hard link under the suggested basename (no
+second 32GiB copy). The system's duplicate-name dialogue remains provider-owned;
+the app does not truncate or delete any selected destination. Callback alone
+is not success: if the selected provider does not allow read-back or bytes
+do not verify, the app reports an unverified backup and leaves any external
+file untouched. Cancellation removes only private work and is not a verified
+save. Native sparse-stream, destination, capacity, corruption and cancellation
+tests remain required on the actual final code, and physical provider Open/Save
+is still pending. Official export and persistent user-selected directory
+handling remain distinct workstreams.
 
 ## Microphone and permissions
 
@@ -68,9 +89,13 @@ least-privilege file/network rules; no screen, system audio, camera, broad
 filesystem or unrelated resource grant. Active Apple recording is finalized
 rather than silently resumed if the app loses foreground. Existing local
 recording verification (nonempty signal, explicit save) remains in force.
-Actual positive capture and interruption acceptance require a validated
-physical device and Mac hardware; tests must never capture user audio
-without their explicit action. No such capture was performed here.
+Actual positive capture and interruption acceptance require validated
+physical device and Mac hardware. Pre-sign native hosted tests, first signed
+verify-only candidate, explicit internal TestFlight upload and real development
+device installation/acceptance are distinct gates; the first internal candidate
+must exist before physical TestFlight testing, and no public availability is
+authorized before actual acceptance. No test may capture user audio without
+their explicit action; no such capture was performed here.
 
 ## Privacy manifest source audit
 
