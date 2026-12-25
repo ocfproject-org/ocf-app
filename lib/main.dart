@@ -74,6 +74,7 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'playback_effects.dart';
 import 'official_focus_beds.dart';
+import 'focus_journey_library.dart';
 import 'quick_play.dart';
 import 'labs_measured_stereo.dart';
 import 'labs_projectm_session.dart';
@@ -2189,6 +2190,33 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  Future<void> _focusJourney() async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || _preparing || _hasPlayback(engine.state)) return;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final timeline = await Navigator.of(context).push<SessionTimeline>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'create/focus-journey'),
+        builder: (_) => FocusJourneyLibraryPage(
+          library: library,
+          engine: engine,
+          locale: locale,
+          draftLoader: widget.personalDraftLoader,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    final media = await library.list();
+    final templateKeys = await _readTemplateKeys(library);
+    if (!mounted) return;
+    setState(() {
+      _media = media;
+      _templateKeys = templateKeys;
+    });
+    if (timeline != null) await _timeline(starter: timeline);
+  }
+
   Future<void> _sharedVoiceSetup() async {
     final library = _library;
     final engine = _engine;
@@ -2918,6 +2946,11 @@ class _ListeningPageState extends State<ListeningPage>
                   })
                 : null,
             child: Text(l10n.playLocal),
+          ),
+          OutlinedButton.icon(
+            onPressed: ready && !_preparing ? _focusJourney : null,
+            icon: const Icon(Icons.route_outlined),
+            label: Text(l10n.fjTitle),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _personalFunction : null,

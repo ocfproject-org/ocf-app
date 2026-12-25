@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'focus_journey.dart';
@@ -8,6 +10,14 @@ import 'template_preparation.dart';
 import 'timeline.dart';
 
 typedef JourneyCopy = String Function(String key, String fallback);
+typedef JourneyPreparationUpdate = ({
+  PreparationStep step,
+  Map<String, LocalAudio> library,
+  SharedPreparationBindings? shared,
+});
+typedef ResolveJourneyPreparation = Future<JourneyPreparationUpdate?> Function(
+  PreparationStep step,
+);
 
 /// Standalone creation/review surface. The parent supplies the actual local
 /// media, localized copy and save/continue handlers. No download, playback,
@@ -23,6 +33,10 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.validationCopy,
     this.onSaveDraft,
     this.onContinue,
+    this.verifyReview,
+    this.supportsShared,
+    this.onResolveShared,
+    this.onRecordLocal,
   });
 
   final FocusJourneyDraft initial;
@@ -31,7 +45,11 @@ class FocusJourneySetupPage extends StatefulWidget {
   final SharedPreparationBindings? shared;
   final JourneyCopy? copy;
   final String Function(String message)? validationCopy;
-  final ValueChanged<FocusJourneyDraft>? onSaveDraft;
+  final FutureOr<void> Function(FocusJourneyDraft)? onSaveDraft;
+  final Future<void> Function(FocusJourneyCompilation)? verifyReview;
+  final bool Function(PreparationSelection)? supportsShared;
+  final ResolveJourneyPreparation? onResolveShared;
+  final ResolveJourneyPreparation? onRecordLocal;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
 
   @override
@@ -58,6 +76,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   TimelineTransitionCue? _cue;
   FocusJourneyCompilation? _review;
   String? _error;
+  late Map<String, LocalAudio> _library;
+  SharedPreparationBindings? _shared;
+  bool _busy = false;
+  int _generation = 0;
 
   String _s(String key, String fallback) =>
       widget.copy?.call(key, fallback) ?? fallback;
@@ -78,10 +100,13 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     _fade = draft.bedTransitionFrames;
     _background = draft.background;
     _cue = draft.transitionCue;
+    _library = widget.library;
+    _shared = widget.shared;
   }
 
   void _change(VoidCallback change) => setState(() {
     change();
+    _generation++;
     _review = null;
     _error = null;
   });
@@ -98,7 +123,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     transitionCue: _cue,
   );
 
-  void _submit({required bool review}) {
+  Future<void> _submit({required bool review}) async {
+    if (_busy) return;
     if (!_form.currentState!.validate()) {
       setState(() {
         _review = null;
@@ -106,16 +132,22 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       });
       return;
     }
+    final generation = _generation;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _review = null;
+    });
     try {
       final draft = _draft();
       if (!review) {
-        widget.onSaveDraft?.call(draft);
+        await widget.onSaveDraft?.call(draft);
         return;
       }
       final result = draft.compile(
         catalog: widget.catalog,
-        library: widget.library,
-        shared: widget.shared,
+        library: _library,
+        shared: _shared,
         preparationLabel: _part,
         focusLabel: _focus,
         bedLabel: (level, pinned, origin) => origin == JourneyBedOrigin.local
@@ -124,16 +156,64 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             ? _focus(level)
             : _s('preset.${pinned!.preset!.id}', pinned.preset!.title),
       );
-      setState(() {
-        _error = null;
-        _review = result;
-      });
+      await widget.verifyReview?.call(result);
+      if (mounted && _generation == generation) {
+        setState(() => _review = result);
+      }
     } on FormatException catch (error) {
-      setState(() {
-        _review = null;
+      if (mounted && _generation == generation) {
         final message = error.message.toString();
-        _error = widget.validationCopy?.call(message) ?? message;
+        setState(
+          () => _error = widget.validationCopy?.call(message) ?? message,
+        );
+      }
+    } catch (_) {
+      if (mounted && _generation == generation) {
+        setState(
+          () => _error = _s(
+            'operationFailed',
+            'Could not complete this journey operation.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resolvePreparation(
+    PreparationStep step,
+    ResolveJourneyPreparation resolver,
+  ) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _review = null;
+      _error = null;
+    });
+    try {
+      final selection = await resolver(step);
+      if (!mounted || selection == null) return;
+      if (selection.step.selection != step.selection ||
+          selection.step.mode != PreparationMode.guided) {
+        throw const FormatException('Invalid preparation source.');
+      }
+      _change(() {
+        _prep = _prep.withStep(selection.step);
+        _library = selection.library;
+        _shared = selection.shared;
       });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = _s(
+            'preparationFailed',
+            'Could not prepare this component. Select or record local narration.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -221,7 +301,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         _change(() => _prep = _prep.withStep(replacement));
     final id = step.part.id;
     final localChoices = <String, String>{
-      for (final audio in widget.library.values)
+      for (final audio in _library.values)
         if (audio.role == MediaRole.narration) audio.key: audio.title,
     };
     return Card(
@@ -279,6 +359,36 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 },
               ),
               if (step.mode == PreparationMode.guided) ...[
+                if (widget.supportsShared?.call(step.selection) == true &&
+                    widget.onResolveShared != null)
+                  OutlinedButton(
+                    key: ValueKey('prep-shared-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () => _resolvePreparation(
+                            step,
+                            widget.onResolveShared!,
+                          ),
+                    child: Text(
+                      _s('resolveShared', 'Set up exact shared narration'),
+                    ),
+                  )
+                else if (widget.supportsShared != null)
+                  Text(
+                    _s(
+                      'sharedUnavailable',
+                      'No admitted shared source for this option and language. Select or record local narration.',
+                    ),
+                  ),
+                if (widget.onRecordLocal != null)
+                  OutlinedButton(
+                    key: ValueKey('prep-record-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () =>
+                              _resolvePreparation(step, widget.onRecordLocal!),
+                    child: Text(_s('recordLocal', 'Record local narration')),
+                  ),
                 if (step.clips.isEmpty)
                   Text(
                     _s(
@@ -289,7 +399,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 else
                   for (final clip in step.clips)
                     Text(
-                      widget.library[clip.audioKey]?.title ??
+                      _library[clip.audioKey]?.title ??
                           _s(
                             'missingNarration',
                             'Selected narration is missing',
@@ -371,10 +481,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             (bed.preset == null
                 ? '${_focus(bed.level)} · Farfield'
                 : '${_s('preset.${bed.preset!.id}', bed.preset!.title)} · Farfield') +
-            (widget.library.containsKey(bed.key)
+            (_library.containsKey(bed.key)
                 ? ''
                 : ' · ${_s('notSaved', 'not saved locally')}'),
-      for (final audio in widget.library.values)
+      for (final audio in _library.values)
         if (const {
           MediaRole.signalBed,
           MediaRole.ambience,
@@ -599,6 +709,13 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               : TimelineTransitionCue.values.byName(value),
         ),
       ),
+      if (_cue != null)
+        Text(
+          _s(
+            'cueAllJoins',
+            'The selected cue sounds at timeline block joins, including preparation.',
+          ),
+        ),
       _select(
         id: 'journey-ending',
         label: _s('ending', 'Ending'),
@@ -766,13 +883,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 _settings(),
                 if (widget.onSaveDraft != null)
                   OutlinedButton(
-                    onPressed: () => _submit(review: false),
+                    onPressed: _busy ? null : () => _submit(review: false),
                     child: Text(_s('saveDraft', 'Save editable draft')),
                   ),
                 FilledButton(
-                  onPressed: () => _submit(review: true),
+                  onPressed: _busy ? null : () => _submit(review: true),
                   child: Text(_s('review', 'Review journey')),
                 ),
+                if (_busy) const LinearProgressIndicator(),
                 if (_error case final error?)
                   Semantics(liveRegion: true, child: Text(error)),
                 if (_review case final review?) ...[
@@ -791,7 +909,9 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   ),
                   if (widget.onContinue != null)
                     FilledButton(
-                      onPressed: () => widget.onContinue!(review),
+                      onPressed: _busy
+                          ? null
+                          : () => widget.onContinue!(review),
                       child: Text(
                         _s('continue', 'Continue with reviewed timeline'),
                       ),

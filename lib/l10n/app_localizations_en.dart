@@ -6579,4 +6579,318 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Diagnostics were turned off. This report is no longer available.';
+
+  @override
+  String get fjFocus => 'Focus';
+
+  @override
+  String get fjInvalidFields => 'Correct the highlighted fields first.';
+
+  @override
+  String get fjLocalBed => 'User-owned bed';
+
+  @override
+  String get fjOperationFailed => 'Could not complete this journey operation.';
+
+  @override
+  String get fjPreparationFailed =>
+      'Could not prepare this component. Select or record local narration.';
+
+  @override
+  String get fjInvalidTime => 'Enter a valid duration in seconds.';
+
+  @override
+  String get fjChoose => 'Choose';
+
+  @override
+  String get fjPreparationChoice => 'Preparation choice';
+
+  @override
+  String get fjPreparationMode => 'Preparation mode';
+
+  @override
+  String get fjGuided => 'Guided narration';
+
+  @override
+  String get fjSilent => 'Silent interval';
+
+  @override
+  String get fjResolveShared => 'Set up exact shared narration';
+
+  @override
+  String get fjSharedUnavailable =>
+      'No admitted shared source for this option and language. Select or record local narration.';
+
+  @override
+  String get fjRecordLocal => 'Record local narration';
+
+  @override
+  String get fjNeedsNarration =>
+      'Choose or record narration for this component.';
+
+  @override
+  String get fjMissingNarration => 'Selected narration is missing';
+
+  @override
+  String get fjLocalNarration => 'Select or replace local narration';
+
+  @override
+  String get fjGuidedDuration =>
+      'Duration in seconds (blank follows narration)';
+
+  @override
+  String get fjDurationSeconds => 'Duration in seconds';
+
+  @override
+  String get fjNotSaved => 'not saved locally';
+
+  @override
+  String get fjUnavailableBed => 'Selected bed is unavailable';
+
+  @override
+  String get fjMoveEarlier => 'Move earlier';
+
+  @override
+  String get fjMoveLater => 'Move later';
+
+  @override
+  String get fjRemoveHold => 'Remove hold';
+
+  @override
+  String get fjLevel => 'Focus level';
+
+  @override
+  String get fjSleep20 =>
+      'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.';
+
+  @override
+  String get fjNoCatalogBed =>
+      'No pinned bed for this level. Select a user-owned bed or change the level.';
+
+  @override
+  String get fjBed => 'Exact bed or variant';
+
+  @override
+  String get fjExperimentalAccept => 'I choose this experimental profile.';
+
+  @override
+  String get fjBedGain => 'Bed volume';
+
+  @override
+  String get fjSweep => 'Explicit stereo sweep to next hold';
+
+  @override
+  String get fjSweepEligibility =>
+      'Only verified compatible levels, with sufficient transition time.';
+
+  @override
+  String get fjHoldSeconds => 'Hold duration in seconds';
+
+  @override
+  String get fjLimit => 'Overall limit in seconds (zero uses full journey)';
+
+  @override
+  String get fjFade => 'Bed transition seconds (blank uses Auto)';
+
+  @override
+  String get fjBackground => 'Background ambience';
+
+  @override
+  String get fjNone => 'None';
+
+  @override
+  String get fjTransitionCue => 'Transition onset cue';
+
+  @override
+  String get fjEnding => 'Ending';
+
+  @override
+  String get fjEndingUnchanged => 'No added waking signal';
+
+  @override
+  String get fjLeaveAsleep => 'Leave asleep';
+
+  @override
+  String get fjWakeC1 => 'Wake with C1';
+
+  @override
+  String get fjWakingSeconds => 'Waking signal duration in seconds';
+
+  @override
+  String get fjTitle => 'Build a Focus journey';
+
+  @override
+  String get fjName => 'Journey name';
+
+  @override
+  String get fjNameRequired => 'Enter a journey name.';
+
+  @override
+  String get fjPreparation => 'Preparation';
+
+  @override
+  String get fjPreparationHelp =>
+      'Full guided preparation is the starting choice. Select actual narration or explicitly customize each component.';
+
+  @override
+  String get fjProgression => 'Unguided Focus progression';
+
+  @override
+  String get fjTarget => 'Target Focus level';
+
+  @override
+  String get fjUseProgression => 'Use suggested progression';
+
+  @override
+  String get fjAddHold => 'Add hold';
+
+  @override
+  String get fjCustomLevel => 'User-defined hold level (1–99)';
+
+  @override
+  String get fjAddCustomHold => 'Add user-defined hold';
+
+  @override
+  String get fjSaveDraft => 'Save editable draft';
+
+  @override
+  String get fjReview => 'Review journey';
+
+  @override
+  String get fjReviewReady => 'Reviewed timeline is ready.';
+
+  @override
+  String get fjSecondsUnit => 's';
+
+  @override
+  String get fjTotal => 'Playable duration';
+
+  @override
+  String get fjContinue => 'Continue with reviewed timeline';
+
+  @override
+  String get fjPartBodyComfort => 'Settle in';
+
+  @override
+  String get fjPartPreparation => 'Transmutation Box';
+
+  @override
+  String get fjPartRelaxation => 'Relaxation';
+
+  @override
+  String get fjPartResonantTuning => 'Resonant Tuning';
+
+  @override
+  String get fjPartEnergyBall => 'REBAL / Energy Ball';
+
+  @override
+  String get fjPartFocusTen => 'Focus 10 entry';
+
+  @override
+  String get fjOptionFull => 'Full';
+
+  @override
+  String get fjOptionShort => 'Short';
+
+  @override
+  String get fjOptionReminder => 'Reminder';
+
+  @override
+  String get fjOptionOff => 'Omit';
+
+  @override
+  String get fjBackgroundWhite => 'White noise';
+
+  @override
+  String get fjBackgroundPink => 'Pink noise';
+
+  @override
+  String get fjBackgroundBrown => 'Brown noise';
+
+  @override
+  String get fjBackgroundRain => 'Rain';
+
+  @override
+  String get fjBackgroundOcean => 'Ocean';
+
+  @override
+  String get fjCueChime => 'Chime';
+
+  @override
+  String get fjCueGong => 'Gong';
+
+  @override
+  String get fjJourneysTitle => 'Focus journeys';
+
+  @override
+  String get fjNewJourney => 'New Focus journey';
+
+  @override
+  String get fjImportJourney => 'Import editable journey';
+
+  @override
+  String get fjExportJourney => 'Export editable recipe';
+
+  @override
+  String get fjRemoveJourney => 'Delete saved journey';
+
+  @override
+  String get fjConfirmRemove =>
+      'Delete only this editable draft? Its audio and saved timelines will remain.';
+
+  @override
+  String get fjEmptyJourneys => 'No editable Focus journeys saved yet.';
+
+  @override
+  String get fjSaveImported => 'Save imported draft';
+
+  @override
+  String get fjImportReview =>
+      'Review the imported preparation and Focus order. Local audio must be available and verified before review or playback.';
+
+  @override
+  String get fjLocalReferencesOnly =>
+      'The editable JSON contains choices and audio references only. It does not include audio or start playback.';
+
+  @override
+  String get fjSaved => 'Editable journey saved.';
+
+  @override
+  String get fjExported => 'Editable recipe exported.';
+
+  @override
+  String get fjCancelled => 'Operation cancelled.';
+
+  @override
+  String get fjInvalidRecipe =>
+      'Could not read or save this editable journey recipe.';
+
+  @override
+  String get fjSourceVerificationFailed =>
+      'An audio source is missing or has changed. Restore the exact local source before continuing.';
+
+  @override
+  String get fjSharedChoiceUnavailable =>
+      'The exact shared takes are not ready. Record the missing prompts or select local narration.';
+
+  @override
+  String get fjReviewInvalid =>
+      'Check the selected local audio, exact shared takes, hold durations, transitions and ending before reviewing.';
+
+  @override
+  String fjMissingBed(int level) {
+    return 'Choose the exact Focus $level bed before playing. No fallback bed is substituted.';
+  }
+
+  @override
+  String fjMissingNarrationFor(String part) {
+    return 'Choose or record actual narration for $part, or explicitly select silence or omit it.';
+  }
+
+  @override
+  String get fjFileType => 'OCF Focus journey recipe';
+
+  @override
+  String get fjCueAllJoins =>
+      'The selected cue sounds at timeline block joins, including preparation.';
 }

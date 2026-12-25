@@ -153,11 +153,23 @@ class PreparationClip {
 
 /// A caller must supply the ordered expected prompt identities from an
 /// independently resolved supported version of the shared preparation.
+/// Independently resolved authored anchors for an exact accepted take set.
+class SharedPreparationTiming {
+  SharedPreparationTiming(List<int> starts, int durationFrames)
+    : starts = List.unmodifiable(starts.map(_frames)),
+      durationFrames = _frames(durationFrames, min: 2);
+  final List<int> starts;
+  final int durationFrames;
+}
+
 class SharedPreparationBindings {
   SharedPreparationBindings({
     required Map<PreparationSelection, List<TakePrompt>> expected,
     required Map<TakePrompt, String> accepted,
-  }) : expected = Map.unmodifiable({
+    Map<PreparationSelection, SharedPreparationTiming> timing = const {},
+    this.requireTiming = false,
+  }) : timing = Map.unmodifiable(timing),
+       expected = Map.unmodifiable({
          for (final entry in expected.entries)
            entry.key: List<TakePrompt>.unmodifiable(entry.value),
        }),
@@ -165,6 +177,8 @@ class SharedPreparationBindings {
 
   final Map<PreparationSelection, List<TakePrompt>> expected;
   final Map<TakePrompt, String> accepted;
+  final Map<PreparationSelection, SharedPreparationTiming> timing;
+  final bool requireTiming;
 }
 
 class PreparationStep {
@@ -184,7 +198,7 @@ class PreparationStep {
         (mode == PreparationMode.omitted && durationFrames != null) ||
         (mode == PreparationMode.silent && durationFrames == null) ||
         (mode != PreparationMode.guided && clips.isNotEmpty) ||
-        clips.length > timelineMaxVoices) {
+        clips.length > 64) {
       _invalid('Invalid preparation choices for ${part.label}.');
     }
     if (clips.any((clip) => clip.sharedPrompt != null) &&
@@ -207,7 +221,7 @@ class PreparationStep {
         PreparationPart.values.where((p) => p.id == data['part']).firstOrNull ??
         _invalid('Unknown preparation component.');
     final clips = data['clips'];
-    if (clips is! List || clips.length > timelineMaxVoices) {
+    if (clips is! List || clips.length > 64) {
       _invalid('Too many preparation clips.');
     }
     return PreparationStep(
@@ -242,15 +256,34 @@ class PreparationStep {
     SharedPreparationBindings? shared,
     String? title,
   }) {
-    final label = title ?? part.label;
-    if (mode == PreparationMode.omitted) return null;
-    if (mode == PreparationMode.silent) {
-      return SessionSegment(
-        title: label,
-        voices: const [],
-        fixedFrames: durationFrames!,
+    final blocks = compileBlocks(library, shared: shared, title: title);
+    if (blocks.length > 1) {
+      _invalid(
+        'Use the complete ordered preparation blocks for ${part.label}.',
       );
     }
+    return blocks.firstOrNull;
+  }
+
+  /// Split long narration sections at the next authored clip anchor. The
+  /// native block voice limit stays unchanged; no clip or pause is truncated.
+  List<SessionSegment> compileBlocks(
+    Map<String, LocalAudio> library, {
+    SharedPreparationBindings? shared,
+    String? title,
+  }) {
+    final label = title ?? part.label;
+    if (mode == PreparationMode.omitted) return const [];
+    if (mode == PreparationMode.silent) {
+      return [
+        SessionSegment(
+          title: label,
+          voices: const [],
+          fixedFrames: durationFrames!,
+        ),
+      ];
+    }
+    SharedPreparationTiming? authored;
     if (clips.isEmpty) {
       _invalid(
         'Choose or record guided narration for $label, or explicitly select silence or omit it.',
@@ -268,6 +301,15 @@ class PreparationStep {
             shared.accepted[expected[i]] != clip.audioKey) {
           _invalid('Restore the exact accepted wording and locale for $label.');
         }
+      }
+      authored = shared.timing[selection];
+      if ((shared.requireTiming && authored == null) ||
+          (authored != null &&
+              (authored.starts.length != clips.length ||
+                  !clips.indexed.every(
+                    (row) => row.$2.startFrame == authored!.starts[row.$1],
+                  )))) {
+        _invalid('Restore the exact shared preparation timing for $label.');
       }
     }
     var end = 0;
@@ -288,17 +330,28 @@ class PreparationStep {
         _invalid('The local narration for $label is too short.');
       end = clip.startFrame + measured;
     }
-    if (durationFrames != null && durationFrames! < end) {
+    final minimum = math.max(end, authored?.durationFrames ?? end);
+    if (durationFrames != null && durationFrames! < minimum) {
       _invalid('Increase the duration for $label to fit its narration.');
     }
-    return SessionSegment(
-      title: label,
-      voices: [
-        for (final clip in clips)
-          SegmentVoice(clip.audioKey, clip.startFrame, 1),
-      ],
-      fixedFrames: _frames(math.max(end, durationFrames ?? end), min: 2),
-    );
+    final total = _frames(math.max(minimum, durationFrames ?? minimum), min: 2);
+    final blocks = <SessionSegment>[];
+    for (var first = 0; first < clips.length; first += timelineMaxVoices) {
+      final next = math.min(clips.length, first + timelineMaxVoices);
+      final start = first == 0 ? 0 : clips[first].startFrame;
+      final stop = next == clips.length ? total : clips[next].startFrame;
+      blocks.add(
+        SessionSegment(
+          title: label,
+          voices: [
+            for (var i = first; i < next; i++)
+              SegmentVoice(clips[i].audioKey, clips[i].startFrame - start, 1),
+          ],
+          fixedFrames: _frames(stop - start, min: 2),
+        ),
+      );
+    }
+    return List.unmodifiable(blocks);
   }
 }
 
@@ -355,12 +408,10 @@ class PreparationPlan {
     String Function(PreparationPart)? label,
   }) => [
     for (final step in steps)
-      if (_compileStep(step, library, shared, requiredGuided, label)
-          case final SessionSegment segment)
-        segment,
+      ..._compileStep(step, library, shared, requiredGuided, label),
   ];
 
-  SessionSegment? _compileStep(
+  List<SessionSegment> _compileStep(
     PreparationStep step,
     Map<String, LocalAudio> library,
     SharedPreparationBindings? shared,
@@ -371,6 +422,10 @@ class PreparationPlan {
         step.mode != PreparationMode.guided) {
       _invalid('This template requires guided ${step.part.label}.');
     }
-    return step.compile(library, shared: shared, title: label?.call(step.part));
+    return step.compileBlocks(
+      library,
+      shared: shared,
+      title: label?.call(step.part),
+    );
   }
 }
