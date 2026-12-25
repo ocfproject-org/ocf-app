@@ -577,7 +577,14 @@ void main() {
         expect(ready, findsOneWidget);
         final review = find.widgetWithText(FilledButton, copy.pfReview);
         await reveal(review);
-        expect(t.widget<FilledButton>(review).onPressed, isNotNull);
+        // Recorder return reloads verified take metadata asynchronously.
+        // Do not treat the temporarily retained 40/40 display as readiness.
+        await until(
+          'verified take metadata reloaded $locale',
+          () =>
+              review.evaluate().length == 1 &&
+              t.widget<FilledButton>(review).onPressed != null,
+        );
         await tap(review);
         await until(
           'actual timeline review $locale',
