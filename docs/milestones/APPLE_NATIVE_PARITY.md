@@ -1,0 +1,88 @@
+# Apple native parity rehearsal (not a release authorization)
+
+This stacked draft keeps the explicit Apple production signing hold. It
+addresses concrete native feature gaps on the same aggregate source as the
+four-language release prep; Android/Linux/Windows are independent.
+
+## Managed local audio
+
+The Library's existing Add audio → role choice invokes the platform's system
+picker. On macOS this reuses the exact product NSOpenPanel implementation from
+[#443](https://github.com/ocfproject-org/ocf-app/pull/443), with only
+user-selected read-only access and a temporary security scope held through the
+managed import. Earlier exact hosted proof confirmed Cancel/Open, audio SHA,
+role and cold retained selection after source removal; playback was not
+established by that keyboard harness. The iOS Files picker selects one WAV,
+FLAC or MP3, coordinates its read, copies a regular non-symbolic file (maximum
+4 GiB) to a random app-private intake file, and closes the provider scope before
+the Dart managed importer verifies/commits it. No files or bookmarks outside
+the app are retained. Unconsumed private copies are removed on error or next
+startup. Never delete the selected source.
+
+Quick Play external-file leases, generic file/directory save/open/export,
+timeline and backup file transfer still require their respective Apple
+workstreams; managed import is not all picker parity.
+
+## Microphone and permissions
+
+Recording consent is requested only after the user chooses the existing Record
+action. A denied/restricted permission returns the existing localized denial
+message and does not stop playback or create a draft. Native usage strings are
+included in English, Spanish, Brazilian Portuguese and French. macOS adds
+only sandbox microphone and hardened-runtime audio input grants, retaining the
+least-privilege file/network rules; no screen, system audio, camera, broad
+filesystem or unrelated resource grant. Active Apple recording is finalized
+rather than silently resumed if the app loses foreground. Existing local
+recording verification (nonempty signal, explicit save) remains in force.
+Actual positive capture and interruption acceptance require a validated
+physical device and Mac hardware; tests must never capture user audio
+without their explicit action. No such capture was performed here.
+
+## Privacy manifest source audit
+
+Apple's [approved reason categories and IDs](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
+and [required reason API policy](https://developer.apple.com/documentation/BundleResources/describing-use-of-required-reason-api)
+were checked. The application-owned privacy manifest has these reasons only:
+
+- File timestamp **C617.1**: app-private metadata, consistency and cache
+  retention, e.g. lib/native_backup_snapshot.dart reads File.stat() and
+  compares snapshot metadata; lib/official.dart removes expired private
+  cache entries by modification time. The engine's file inspection also uses
+  metadata for app-private data.
+- File timestamp **3B52.1**: explicitly selected file metadata. Native iOS
+  stageSelectedAudio checks selected-file size/type before copying, and
+  macOS scoped managed import checks the selected document in the app code.
+- System boot time **35F9.1**: elapsed event timing in local playback/timers.
+  Vendored native/third_party/miniaudio.h uses mach_absolute_time for its
+  Apple timers (local playback), not tracking.
+
+No camera, active-keyboard, defaults, disk-space or other reason is added
+without source evidence. Dart uses own JSON configuration rather than a
+shared-preferences plugin. Locked Apple plugin url_launcher 6.3.3 uses
+url_launcher_ios 6.4.2 and url_launcher_macos 3.2.6; both package their
+own privacy manifests. Flutter's pinned 3.50.1 engine also has its own iOS and
+macOS manifests. The credential-free package rehearsal checks app manifest
+resources and inventories embedded manifests. Actual Xcode archive privacy
+report / required-reason symbol inventory, data-disclosure review (including
+network services and optional export), and SDK signature validation remain
+release requirements. The application-owned manifest is not a substitute
+for a complete Apple privacy disclosure or SDK report.
+
+References: [native document picker](https://developer.apple.com/documentation/UIKit/UIDocumentPickerViewController),
+[macOS selected-file scope](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox),
+[explicit media authorization](https://developer.apple.com/documentation/avfoundation/requesting-authorization-to-capture-and-save-media),
+[App Sandbox microphone](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.microphone)
+and [hardened runtime audio input](https://developer.apple.com/documentation/BundleResources/Entitlements/com.apple.security.device.audio-input).
+
+## Acceptance gates
+
+The isolated read-only hosted workflow uses exact branch SHA, Flutter 3.50.1
+and Xcode 26.5 / 17F42, explicit synthetic alpha9008, official pinned public
+text, no actual publishing or release reservation. It builds an unsigned iOS
+production device bundle, preview Simulator, and both separate ad hoc macOS
+Release identities. It verifies bundle/receipt and permission/privacy resources,
+starts exact macOS/Simulator packages and checks their private data roots,
+without account credentials or uploading any binary. This is not an Apple
+signed-device acceptance. Native iOS Files Open/Cancel/import/cold/clock
+and permission-denial UI are still separately required; a normal packaged
+startup alone does not prove them. Keep the hard production hold.

@@ -49,9 +49,10 @@ A Developer ID Installer certificate is not a substitute.
 `packaging/apple/production-readiness.py` intentionally exits nonzero before
 the credentialed job; a subsequent reviewed PR must replace the hold with
 actual evidence, not a toggle. This is not a claim that all Apple app features
-work. Exact aggregate source still lacks a native iOS/macOS managed-file picker,
-required microphone purpose strings and justified platform entitlements, and
-a reviewed application privacy manifest / required-reason API inventory.
+work. The stacked native parity draft adds the scoped managed import route,
+explicit microphone authorization and source-audited manifests. See
+[Apple native parity](APPLE_NATIVE_PARITY.md). Actual installed acceptance
+and complete Apple privacy/SDK review remain pending.
 Use the least privilege required by the actual implementation; no broad file
 access or speculative privacy declaration. Verify actual native Open, Cancel,
 managed import, playback clock, cold retention and recording/permission-denial

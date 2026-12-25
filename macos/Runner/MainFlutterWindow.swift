@@ -1,5 +1,7 @@
 import Cocoa
+import AVFoundation
 import FlutterMacOS
+import UniformTypeIdentifiers
 
 // Replaced only by the verified payload builder in a disposable source archive.
 // Ordinary builds have no locale capability. This is a native build binding,
@@ -8,6 +10,10 @@ private let regularLocaleBuild: (revision: String, version: String, build: Strin
 private let regularProductionLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
 
 class MainFlutterWindow: NSWindow {
+  private var audioPickerOpen = false
+  private var selectedAudio: URL?
+  private var selectedAudioScope = false
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -17,6 +23,8 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
     registerRegularLocaleChannel(messenger: flutterViewController.engine.binaryMessenger)
+
+    registerAudioImportChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
@@ -56,6 +64,53 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
+  // The system picker grants access only to the file the listener selects.
+  // The Dart caller consumes it immediately; no bookmark is saved.
+  private func registerAudioImportChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "org.ocfproject.ocf.preview/macos-audio-import", binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
+        return
+      }
+      switch call.method {
+      case "pickAudio":
+        guard !self.audioPickerOpen, self.selectedAudio == nil else {
+          result(FlutterError(code: "picker_busy", message: nil, details: nil))
+          return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.resolvesAliases = false
+        panel.allowedContentTypes = ["wav", "flac", "mp3"].compactMap { UTType(filenameExtension: $0) }
+        self.audioPickerOpen = true
+        panel.beginSheetModal(for: self) { response in
+          self.audioPickerOpen = false
+          guard response == .OK, let url = panel.url, url.isFileURL else {
+            result(nil)
+            return
+          }
+          self.selectedAudio = url
+          self.selectedAudioScope = url.startAccessingSecurityScopedResource()
+          result(["path": url.path, "name": url.lastPathComponent])
+        }
+      case "releaseAudio":
+        if self.selectedAudioScope {
+          self.selectedAudio?.stopAccessingSecurityScopedResource()
+        }
+        self.selectedAudioScope = false
+        self.selectedAudio = nil
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
   // Keep this channel aligned with the Android/Dart appData contract. Do not
   // read Downloads, Documents, or any previous installation's data here.
   private func registerAppDataChannel(messenger: FlutterBinaryMessenger) {
@@ -63,6 +118,18 @@ class MainFlutterWindow: NSWindow {
       name: "org.ocfproject.ocf.preview/files", binaryMessenger: messenger
     )
     channel.setMethodCallHandler { call, result in
+      if call.method == "requestMicrophone" {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: result(true)
+        case .notDetermined:
+          AVCaptureDevice.requestAccess(for: .audio) { allowed in
+            DispatchQueue.main.async { result(allowed) }
+          }
+        case .denied, .restricted: result(false)
+        @unknown default: result(false)
+        }
+        return
+      }
       guard call.method == "appData" else {
         result(FlutterMethodNotImplemented)
         return
