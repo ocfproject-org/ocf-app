@@ -79,3 +79,40 @@ jobs:
         env:
           TZ: America/New_York
         run: flutter test --no-pub test/quick_play_test.dart
+
+  measured-visualizer:
+    name: Measured Visualizer regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify locked dependencies
+        run: |
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Verify measured Visualizer estimator, feed and lifecycle
+        run: bash packaging/test/run-measured-visualizer-regressions.sh
+      - name: Check regular marked Visualizer controls and original motion
+        run: |
+          set -euo pipefail
+          flutter test --no-pub --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+            --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_MAIN_PROJECTM_ANDROID=true \
+            --dart-define=OCF_MAIN_PROJECTM_ANALYSIS=true \
+            --dart-define=OCF_TEST_EXPECT_REGULAR_MEASURED=true \
+            test/experimental_visual_source_test.dart test/labs_projectm_viewer_test.dart \
+            test/visual_focus_reference_test.dart test/labs_measured_capability_test.dart
+          flutter test --no-pub --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_MAIN_PROJECTM_LINUX=true \
+            --dart-define=OCF_MAIN_PROJECTM_LINUX_ANALYSIS=true \
+            --dart-define=OCF_TEST_EXPECT_LINUX_MEASURED=true \
+            test/labs_measured_capability_test.dart
