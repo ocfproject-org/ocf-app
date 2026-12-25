@@ -74,7 +74,12 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         // ring is above the label around the icon. A bounded crop measures
         // that actual focus state, and the test sends only Tab/Return.
         let scale = w / 800.0
-        let insetX = max(10, 18 * scale), insetY = max(8, 12 * scale)
+        let insetX = max(10, 18 * scale)
+        // Content choices can be contiguous 36-point dialog rows. A broad
+        // vertical padding would count the neighboring row's focus. The
+        // actual Flutter route regression proves a tight content crop has
+        // no such change before the intended row receives focus.
+        let insetY = zone == .rail ? max(8, 12 * scale) : max(2, 3 * scale)
         let upper = zone == .rail ? 36 * scale : insetY
         let candidate = CGRect(x: label.minX * w - insetX,
                                y: (1 - label.maxY) * h - upper,
