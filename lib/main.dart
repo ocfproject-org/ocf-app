@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         LicenseEntryWithLineBreaks,
         LicenseRegistry,
+        TargetPlatform,
         defaultTargetPlatform,
         kIsWeb,
         kReleaseMode;
@@ -365,6 +366,15 @@ class _OcfPreviewState extends State<OcfPreview> {
           ),
   );
 }
+
+// These routes are implemented on every ordinary native app target.
+// Picker access and restore/save verification remain platform-specific.
+bool portableBackupRoutesAvailable(TargetPlatform platform) => !kIsWeb &&
+    switch (platform) {
+      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.macOS ||
+      TargetPlatform.linux || TargetPlatform.windows => true,
+      _ => false,
+    };
 
 class ListeningPage extends StatefulWidget {
   const ListeningPage({
@@ -3214,12 +3224,12 @@ class _ListeningPageState extends State<ListeningPage>
               store: WebBackupStore(library.root),
               changes: _practiceChanges,
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton(
               onPressed: ready ? _openWebsiteBackup : null,
               child: Text(l10n.importWebsiteBackup),
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton.icon(
               onPressed: _library != null && !_importing && !_preparing
                   ? _openNativeBackup
