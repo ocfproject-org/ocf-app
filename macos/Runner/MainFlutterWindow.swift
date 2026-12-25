@@ -141,7 +141,7 @@ class MainFlutterWindow: NSWindow {
           }
           DispatchQueue.global(qos: .userInitiated).async {
             let response: Any
-            do { response = FlutterStandardTypedData(bytes: try self.readRecipe(url, limit: limit)) }
+            do { response = FlutterStandardTypedData(bytes: try ApplePortableTransfer.readSelectedBytes(url, extensions: ["json"], limit: limit)) }
             catch { response = FlutterError(code: "recipe_read_failed", message: nil, details: nil) }
             DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
           }
@@ -174,34 +174,33 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
-  private func readRecipe(_ url: URL, limit: Int) throws -> Data {
-    let invalid = CocoaError(.fileReadUnknown)
-    guard url.pathExtension.lowercased() == "json" else { throw invalid }
-    let scoped = url.startAccessingSecurityScopedResource()
-    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    var coordinateError: NSError?
-    var readError: Error?
-    var result: Data?
-    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinateError) { readable in
-      do {
-        let info = try readable.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard info.isRegularFile == true, info.isSymbolicLink == false,
-              let length = info.fileSize, (1...limit).contains(length) else { throw invalid }
-        let handle = try FileHandle(forReadingFrom: readable)
-        defer { try? handle.close() }
-        var data = Data()
-        while let chunk = try handle.read(upToCount: min(65536, limit + 1 - data.count)), !chunk.isEmpty {
-          data.append(chunk)
-          guard data.count <= limit else { throw invalid }
-        }
-        guard data.count == length else { throw invalid }
-        result = data
-      } catch { readError = error }
+  private func pickSmallDocument(_ result: @escaping FlutterResult, screenshot: Bool) {
+    guard !audioPickerOpen, !recipePickerOpen, selectedAudio == nil else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
-    if let error = coordinateError { throw error }
-    if let error = readError { throw error }
-    guard let result else { throw invalid }
-    return result
+    let limit = screenshot ? 8*1024*1024 : 2*1024*1024 + 16*1024 + 128*1024
+    let extensions = screenshot ? ["png", "jpg", "jpeg"] : ["json"]
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
+    guard panel.allowedContentTypes.count == extensions.count else {
+      result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+    }
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = false
+    panel.resolvesAliases = false
+    recipePickerOpen = true
+    panel.beginSheetModal(for: self) { response in
+      guard response == .OK, let url = panel.url, url.isFileURL else {
+        self.recipePickerOpen = false; result(nil); return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let response: Any
+        do { response = FlutterStandardTypedData(bytes: try ApplePortableTransfer.readSelectedBytes(url, extensions: extensions, limit: limit)) }
+        catch { response = FlutterError(code: "picker_read_failed", message: nil, details: nil) }
+        DispatchQueue.main.async { self.recipePickerOpen = false; result(response) }
+      }
+    }
   }
 
   private func writeRecipe(_ data: Data, to url: URL) throws {
@@ -311,6 +310,8 @@ class MainFlutterWindow: NSWindow {
       guard let self else { result(FlutterError(code: "app_data_unavailable", message: nil, details: nil)); return }
       if call.method == "pickSession" { self.pickPortable(.session, result: result); return }
       if call.method == "pickArtwork" { self.pickPortable(.artwork, result: result); return }
+      if call.method == "pickWebBackup" { self.pickSmallDocument(result, screenshot: false); return }
+      if call.method == "pickDiagnosticsScreenshot" { self.pickSmallDocument(result, screenshot: true); return }
       if call.method == "saveSession" { self.exportPortable(call, result: result); return }
       if call.method == "requestMicrophone" {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {

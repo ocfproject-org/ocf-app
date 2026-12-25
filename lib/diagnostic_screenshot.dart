@@ -12,14 +12,18 @@ const _maxBytes = 8 * 1024 * 1024;
 const _maxPreviewSide = 2048;
 
 bool get diagnosticScreenshotPickerAvailable =>
-    Platform.isAndroid || Platform.isLinux || Platform.isWindows;
+    Platform.isAndroid || Platform.isLinux || Platform.isWindows || Platform.isIOS || Platform.isMacOS;
 
 /// Open the system picker explicitly. Keep only bounded bytes in memory;
 /// this path does not create a local copy or request lasting access.
-Future<Uint8List?> pickDiagnosticScreenshot() async {
-  if (Platform.isAndroid) {
+Future<Uint8List?> pickDiagnosticScreenshot({MethodChannel? nativeChannel}) async {
+  if (nativeChannel != null || Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
     const channel = MethodChannel('org.ocfproject.ocf.preview/files');
-    return channel.invokeMethod<Uint8List>('pickDiagnosticsScreenshot');
+    final bytes = await (nativeChannel ?? channel).invokeMethod<Uint8List>('pickDiagnosticsScreenshot');
+    if (bytes != null && bytes.length > _maxBytes) {
+      throw const FormatException('Choose a PNG or JPEG under 8 MB.');
+    }
+    return bytes;
   }
   final picked = await desktopFileSelector().openFile(
     acceptedTypeGroups: const [

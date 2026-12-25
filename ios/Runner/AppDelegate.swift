@@ -18,6 +18,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   private var audioImportInProgress = false
   private var pendingRecipe: FlutterResult?
   private var recipeLimit = 0
+  private var recipeExtensions = ["json"]
   private var recipeExportDirectory: URL?
 
 
@@ -125,6 +126,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
           result(FlutterError(code: "invalid_recipe", message: nil, details: nil)); return
         }
         self.recipeLimit = limit
+        self.recipeExtensions = ["json"]
         picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: false)
       } else {
         guard let name = args["name"] as? String,
@@ -172,34 +174,24 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     recipeExportDirectory = nil
   }
 
-  private func readRecipe(_ url: URL, limit: Int) throws -> Data {
-    let invalid = CocoaError(.fileReadUnknown)
-    guard url.isFileURL, url.pathExtension.lowercased() == "json" else { throw invalid }
-    let scoped = url.startAccessingSecurityScopedResource()
-    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    var coordinateError: NSError?
-    var readError: Error?
-    var result: Data?
-    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinateError) { readable in
-      do {
-        let info = try readable.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard info.isRegularFile == true, info.isSymbolicLink == false,
-              let length = info.fileSize, (1...limit).contains(length) else { throw invalid }
-        let handle = try FileHandle(forReadingFrom: readable)
-        defer { try? handle.close() }
-        var data = Data()
-        while let chunk = try handle.read(upToCount: min(65536, limit + 1 - data.count)), !chunk.isEmpty {
-          data.append(chunk)
-          guard data.count <= limit else { throw invalid }
-        }
-        guard data.count == length else { throw invalid }
-        result = data
-      } catch { readError = error }
+  private func pickSmallDocument(_ result: @escaping FlutterResult, screenshot: Bool) {
+    guard pendingAudioPicker == nil, pendingRecipe == nil, pendingPortableExport == nil,
+          !audioImportInProgress, let presenter = activePresenter() else {
+      result(FlutterError(code: "picker_busy", message: nil, details: nil)); return
     }
-    if let error = coordinateError { throw error }
-    if let error = readError { throw error }
-    guard let result else { throw invalid }
-    return result
+    // Keep these exact bounds aligned with WebBackup.maxBytes and
+    // diagnostic_screenshot.dart. Neither route writes any temp file.
+    recipeLimit = screenshot ? 8*1024*1024 : 2*1024*1024 + 16*1024 + 128*1024
+    recipeExtensions = screenshot ? ["png", "jpg", "jpeg"] : ["json"]
+    let types = recipeExtensions.compactMap { UTType(filenameExtension: $0) }
+    guard types.count == recipeExtensions.count else {
+      result(FlutterError(code: "picker_unavailable", message: nil, details: nil)); return
+    }
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+    picker.allowsMultipleSelection = false
+    picker.delegate = self
+    pendingRecipe = result
+    presenter.present(picker, animated: true)
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
@@ -228,10 +220,11 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       }
       guard urls.count == 1, let url = urls.first else { callback(nil); return }
       let limit = recipeLimit
+      let extensions = recipeExtensions
       audioImportInProgress = true
       DispatchQueue.global(qos: .userInitiated).async {
         let response: Any
-        do { response = FlutterStandardTypedData(bytes: try self.readRecipe(url, limit: limit)) }
+        do { response = FlutterStandardTypedData(bytes: try ApplePortableTransfer.readSelectedBytes(url, extensions: extensions, limit: limit)) }
         catch { response = FlutterError(code: "recipe_read_failed", message: nil, details: nil) }
         DispatchQueue.main.async { self.audioImportInProgress = false; callback(response) }
       }
@@ -370,6 +363,8 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       if call.method == "pickAudio" { self.pickAudio(result); return }
       if call.method == "pickSession" { self.pickAudio(result, kind: .session); return }
       if call.method == "pickArtwork" { self.pickAudio(result, kind: .artwork); return }
+      if call.method == "pickWebBackup" { self.pickSmallDocument(result, screenshot: false); return }
+      if call.method == "pickDiagnosticsScreenshot" { self.pickSmallDocument(result, screenshot: true); return }
       if call.method == "saveSession" { self.exportPortable(call, result: result); return }
       if call.method == "detectedPlaybackEffects" {
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs

@@ -48,8 +48,14 @@ before and after publish. Audio exports do not overwrite an existing Mac
 destination; JSON/ZIP may atomically replace only a destination explicitly
 confirmed in the system dialog. No persistent provider paths or bookmarks.
 Actual Apple Open/Save and exported bytes still require native acceptance.
-Native backup, website backup, official export and persistent user-selected
-directory handling remain distinct workstreams.
+Website backup JSON (2 MiB + 16 KiB + 128 KiB) and diagnostic screenshot
+PNG/JPEG (8 MiB) are separate in-memory picker reviews. Selected bytes are
+coordinated, bounded, and never written to an app-side temporary file. Existing
+website merge/review and diagnostic preview/explicit share remain unchanged;
+diagnostics still opt-in, and no screenshot is acquired or shared automatically.
+Actual native picker review is pending. Native full backup (32 GiB streaming),
+official export and persistent user-selected directory handling remain
+distinct workstreams.
 
 ## Microphone and permissions
 
