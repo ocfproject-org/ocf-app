@@ -2,16 +2,21 @@
 # Read-only hosted QA; no signing identity, credential, production-release action or public binary.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == ocfproject-org/ocf-app &&
-   "${GITHUB_REF:-}" == refs/heads/feat/apple-native-managed-import-20261225 &&
+   "${GITHUB_REF:-}" == refs/heads/qa/apple-native-package-rehearsal-20261225 &&
    "${RUNNER_OS:-}" == macOS ]]
 [[ "${PLATFORM:?}" == ios || "$PLATFORM" == macos ]]
 root=$(git rev-parse --show-toplevel)
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
 tmp=$(mktemp -d "$RUNNER_TEMP/ocf-native-parity.XXXXXX")
 pid=
+proof="$RUNNER_TEMP/ocf-apple-native-$PLATFORM.proof"
+[[ ! -e "$proof" ]]
 cleanup() {
+  rc=$?
+  trap - EXIT
   if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   rm -rf "$tmp"
+  exit "$rc"
 }
 trap cleanup EXIT
 prepare() {
@@ -70,6 +75,7 @@ PY
   python3 packaging/regular-locale-payload.py --channel "$channel" --app-revision "$GITHUB_SHA" --version-name "$QA_VERSION" --version-code "$QA_BUILD" verify-apple-tree "$assets"
   find "$app" -name PrivacyInfo.xcprivacy -print | sort
   printf 'QA exact %s identity, resource manifest, four permission purpose translations and all locale bytes.\n' "$channel"
+  printf 'PACKAGE %s\n' "$channel" >> "$proof"
 }
 common=(--no-pub --build-name=0.1.0 --build-number="$QA_BUILD" --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=$QA_VERSION" --dart-define="OCF_APP_BUILD=$QA_BUILD")
 if [[ "$PLATFORM" == ios ]]; then
@@ -98,17 +104,18 @@ if [[ "$PLATFORM" == ios ]]; then
   sleep 4
   xcrun simctl terminate "$udid" "$id"
   printf 'QA iOS preview exact marked startup and private data root cold relaunch; device production compile only (not installable).\n'
+  printf 'STARTUP apple-ios-preview\n' >> "$proof"
 else
   for kind in preview production; do
     channel="apple-macos-$kind"
     prepare "$channel" "$tmp/$kind"
-    extra=()
     id=org.ocfproject.ocfPreview; name=ocf_preview
     if [[ "$kind" == production ]]; then
-      extra+=(--dart-define=OCF_APPLE_PRODUCTION=true)
       id=org.ocfproject.ocf; name=OCF
+      flutter build macos --release --config-only "${common[@]}" --dart-define=OCF_APPLE_PRODUCTION=true
+    else
+      flutter build macos --release --config-only "${common[@]}"
     fi
-    flutter build macos --release --config-only "${common[@]}" "${extra[@]}"
     xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
       -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/derived-$kind" \
       "CONFIGURATION_BUILD_DIR=$tmp/products-$kind" CODE_SIGN_STYLE=Manual \
@@ -140,5 +147,7 @@ PY
     [[ "$(cat "$private/.ocf-parity-owned")" == "$id" ]]
     kill "$pid"; wait "$pid" || true; pid=
     printf 'QA %s exact normal Release launch, separate app-private data and cold relaunch.\n' "$channel"
+    printf 'STARTUP %s\n' "$channel" >> "$proof"
   done
 fi
+printf 'COMPLETE %s %s\n' "$GITHUB_SHA" "$PLATFORM" >> "$proof"
