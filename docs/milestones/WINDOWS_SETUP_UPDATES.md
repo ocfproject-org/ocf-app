@@ -7,7 +7,10 @@ locations and store installs do not stage or open an update through this
 flow. Nothing checks automatically or runs in the background.
 
 The check offers only a newer published OCF release with the exact Windows
-Setup and published checksum. After choosing Download setup, the app
+Setup and published checksum. Public inventory, checksum and Setup requests
+explicitly request uncompressed identity encoding (including the approved asset
+redirect); unexpectedly encoded responses fail closed rather than being parsed
+as raw JSON or installer bytes. After choosing Download setup, the app
 verifies the size and SHA-256. It asks Windows Attachment Services to save
 the file under Windows attachment policy. Failure or quarantine stops the
 flow; the official releases page remains available. The user is told the

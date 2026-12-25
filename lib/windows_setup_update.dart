@@ -4,6 +4,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 const _attachment = MethodChannel('ocf/windows-setup-update');
@@ -246,6 +247,10 @@ Future<T> _transfer<T>(
     Future<HttpClientResponse> get(Uri target) async {
       final request = await client.getUrl(target);
       request.followRedirects = false;
+      // HttpClient advertises gzip even with autoUncompress disabled. This
+      // transfer consumes raw bytes (including metadata and checksum text),
+      // so request identity for both GitHub and the allowed asset redirect.
+      request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       request.headers.set(
         HttpHeaders.acceptHeader,
         asset ? 'application/octet-stream' : 'application/vnd.github+json',
@@ -269,6 +274,14 @@ Future<T> _transfer<T>(
       }
       if (response.statusCode != 200)
         throw const FormatException('Release transfer failed');
+      final encoding = response.headers.value(
+        HttpHeaders.contentEncodingHeader,
+      );
+      if (encoding != null && encoding.trim().toLowerCase() != 'identity') {
+        // A server ignoring our request must not silently transform an
+        // installer, checksum or metadata response into unexpected bytes.
+        throw const FormatException('Unexpected release content encoding');
+      }
       return consume(response);
     })().timeout(
       asset ? const Duration(minutes: 4) : const Duration(seconds: 20),
@@ -289,13 +302,25 @@ Future<String> _text(Uri url, int limit, {bool asset = false}) =>
       return utf8.decode(bytes);
     }, asset: asset);
 
+/// Reads the fixed public release inventory without installing, staging or
+/// relaxing the separate Windows channel eligibility check.
+Future<WindowsSetupOffer?> readWindowsSetupInventory(String version) async =>
+    selectWindowsSetup(
+      jsonDecode(await _text(Uri.parse(_api), 1024 * 1024)),
+      version,
+    );
+
+@visibleForTesting
+Future<T> transferWindowsSetupForTest<T>(
+  Uri uri,
+  Future<T> Function(HttpClientResponse) consume, {
+  bool asset = false,
+}) => _transfer(uri, consume, asset: asset);
+
 Future<WindowsSetupOffer?> checkWindowsSetup(String version) async {
   if (!windowsSetupUpgradeReady || !supportsWindowsSetupCheck(version: version))
     return null;
-  return selectWindowsSetup(
-    jsonDecode(await _text(Uri.parse(_api), 1024 * 1024)),
-    version,
-  );
+  return readWindowsSetupInventory(version);
 }
 
 final class StagedWindowsSetup {
