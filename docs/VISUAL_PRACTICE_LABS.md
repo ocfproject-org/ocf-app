@@ -89,3 +89,44 @@ Successful signature compatibility is not a physical migration test; actual
 upgrade with existing saved data still needs device acceptance. Keep the
 previous Labs APK available for recovery planning; Android disallows a normal
 version downgrade, so do not promise reinstall rollback without backup.
+
+## Locale admission after the French integration
+
+Do not copy a `github-preview` or `play` locale receipt into Labs. The
+current ordinary verifier explicitly rejects `BuildConfig.OCF_PRIVATE_LABS`;
+its accepted Android identities and `0.1.0-alpha.*` version patterns are
+separate from Labs. The next locale work should start from the exact merged,
+reviewed French main and reuse the approved locale *content pins*, not the
+ordinary channel receipts.
+
+The admission work is a separate source change:
+
+- Introduce a narrowly named `private-labs` receipt channel in the revised
+  `packaging/regular-locale-payload.py`, with exact package ID, a Labs-specific
+  `0.1.0-labs.N` / `5000 + N` version rule, and approved full-locale pin set.
+  Keep all other channel/version rules byte-for-byte equivalent. Register and
+  stage verified assets and native notification copies via the existing
+  register/stage helper boundaries, allowing Labs only for its exact package.
+- In `android/app/build.gradle.kts` require that channel only for the explicit
+  unsigned private-native Labs build with direct installer disabled; reject
+  it for Play or Preview. In `AndroidRegularLocaleAdmission.kt`, require the
+  actual installed release package, native Labs flag, receipt and source pin,
+  expected public signer, and package version. Do not remove the existing
+  ordinary private-Labs rejection for ordinary channels or admit a debug or
+  test-signed package as production language evidence.
+- In `lib/regular_locale_admission.dart`, bind the new channel to precisely
+  `org.ocfproject.ocf.labs`, validate its version and the full updated receipt.
+  In `main.dart`, resolve the independently verified installed Labs feature
+  before locale admission and pass it into the admitted `OcfPreview` shell as
+  well as its no-payload fallback; otherwise translated mode would omit the
+  visual practice button. Normal unmarked/failing packages stay English-only.
+- Rehearse rejection of crossed Labs/Preview/Play receipts, wrong signer,
+  missing/corrupt asset, mismatched source/version, direct-installer marker,
+  debug and unmarked builds. Run ordinary release gate regressions unchanged.
+  Verify actual installed language selector, native notification language,
+  guide/cue/session/affirmation assets, and new Visual Practice copy in every
+  admitted locale including French; cold restart and English unchanged checks
+  remain required. The exact signed Labs candidate must pass these checks
+  before claiming multilingual parity. Existing signed private Labs help,
+  release notes, and screenshots should accurately reflect the actual feature
+  set rather than imply guided visual or localized audio support.
