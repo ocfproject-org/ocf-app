@@ -1,6 +1,7 @@
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -9,7 +10,8 @@ plugins {
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
 val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
-check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
+val labsUnsigned = providers.gradleProperty("ocf-labs-unsigned").orNull == "true"
+check(listOf(storeUnsigned, previewUnsigned, labsUnsigned).count { it } <= 1) { "Select a single unsigned package identity." }
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
 check(!mainProjectM || labsNativeLibs != null) {
@@ -21,6 +23,16 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+check(!labsUnsigned || (privateLabs && projectMNotices != null)) {
+    "Unsigned Labs requires the verified private renderer and notices."
+}
+val visualPracticeLabs = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_VISUAL_PRACTICE_LABS=true" }
+check(!visualPracticeLabs || (labsUnsigned && privateLabs)) {
+    "Visual practice Labs is restricted to the explicit unsigned private Labs output."
+}
 
 // Explicit opt-in only for public GitHub Preview; never a generic Preview default.
 val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
@@ -106,7 +118,7 @@ android {
             }
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
-        if (previewUnsigned) {
+        if (previewUnsigned || labsUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
             val abis = when (targets) {
                 "android-arm64" -> listOf("arm64-v8a")
@@ -139,11 +151,11 @@ android {
         sourceSets.getByName("main").jniLibs.srcDir(libraries)
     }
     if (projectMNotices != null) {
-        check(mainProjectM && file(projectMNotices).isDirectory)
+        check((mainProjectM || privateLabs) && file(projectMNotices).isDirectory)
         sourceSets.getByName("main").assets.srcDir(projectMNotices)
     }
     signingConfigs {
-        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned && !labsUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -155,7 +167,7 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned && !labsUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }

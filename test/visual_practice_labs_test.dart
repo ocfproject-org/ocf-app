@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/visual_practice_labs.dart';
+
+void main() {
+  test('normal configuration never exposes native Labs feature', () async {
+    expect(visualPracticeLabsBuild, isFalse);
+    expect(await installedVisualPracticeLabs(), isFalse);
+  });
+  test(
+    'bounded appearance round trips the stable selection, rejects tamper',
+    () {
+      final prefs = const VisualPracticePreferences().copyWith(
+        color: BallColor.lilac,
+        size: BallSize.spacious,
+        density: .7,
+        motion: false,
+      );
+      final data = prefs.toJson();
+      final got = VisualPracticePreferences.decode(jsonEncode(data));
+      expect(got.toJson(), data);
+      expect(got.appearanceSelection()['object_id'], 'energy-ball-labs');
+      expect(
+        got.copyWith(color: BallColor.blue).appearanceSelection()['object_id'],
+        got.appearanceSelection()['object_id'],
+      );
+      expect(
+        VisualPracticePreferences.decode(jsonEncode({...data, 'density': 2}))
+            .color,
+        BallColor.gold,
+      );
+      expect(
+        VisualPracticePreferences.decode(
+          jsonEncode({...data, 'path': '/tmp/foreign'}),
+        ).color,
+        BallColor.gold,
+      );
+      expect(
+        VisualPracticePreferences.decode(
+          jsonEncode({
+            ...data,
+            'selection': {'asset': 'https://example.org'},
+          }),
+        ).color,
+        BallColor.gold,
+      );
+    },
+  );
+  test(
+    'local preferences remain isolated, bounded, atomic and refuse links',
+    () async {
+      final root = await Directory.systemTemp.createTemp('visual-prefs-');
+      addTearDown(() => root.delete(recursive: true));
+      final a = await Directory('${root.path}/labs').create();
+      final b = await Directory('${root.path}/preview').create();
+      final store = LocalVisualPracticePreferences(a);
+      await store.save(const VisualPracticePreferences(color: BallColor.green));
+      expect((await store.load()).color, BallColor.green);
+      expect(
+        (await LocalVisualPracticePreferences(b).load()).color,
+        BallColor.gold,
+      );
+      expect(await b.list().toList(), isEmpty);
+      final path = File('${a.path}/visual-practice-labs-v1.json');
+      await path.writeAsString('x' * 2050);
+      expect((await store.load()).color, BallColor.gold);
+      await path.delete();
+      final unrelated = await File('${b.path}/unrelated')
+          .writeAsString('intact');
+      await Link(path.path).create(unrelated.path);
+      expect((await store.load()).color, BallColor.gold);
+      await expectLater(
+        store.save(const VisualPracticePreferences()),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await unrelated.readAsString(), 'intact');
+    },
+  );
+  testWidgets(
+    'manual retained and withdrawal paths, explicit no image, save and reload',
+    (tester) async {
+      final root = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('visual-page-'),
+      );
+      addTearDown(() => root!.delete(recursive: true));
+      final store = LocalVisualPracticePreferences(root!);
+      tester.view.physicalSize = const Size(480, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Future<void> mount({String lang = 'en'}) async {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: Locale(lang),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: child!,
+              ),
+              home: VisualPracticeLabsPage(store: store),
+            ),
+          );
+          for (
+            var i = 0;
+            i < 20 &&
+                find
+                    .byKey(const Key('visual-practice-canvas'))
+                    .evaluate()
+                    .isEmpty;
+            i++
+          ) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            await tester.pump();
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tap(String text) async {
+        final findText = find.text(text);
+        await tester.scrollUntilVisible(
+          findText,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(findText);
+        await tester.pumpAndSettle();
+      }
+
+      await mount();
+      expect(find.text('Small sun at heart center'), findsOneWidget);
+      await tap('Expand around body');
+      expect(find.text('Whole body surrounded'), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Turn sphere'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tap('Keep established');
+      expect(find.text('Same sphere kept established'), findsOneWidget);
+      await tap('Draw back through heart');
+      expect(find.text('Visualization withdrawn'), findsOneWidget);
+      await tap('Start a new visual example');
+      await tap('No image');
+      await tester.runAsync(() async {
+        await tap('Save appearance');
+        for (var i = 0; i < 15; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      expect((await tester.runAsync(store.load))!.color, BallColor.none);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await mount(lang: 'es');
+      final option = find.widgetWithText(ChoiceChip, 'Sin imagen');
+      await tester.scrollUntilVisible(
+        option,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<ChoiceChip>(option).selected, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
