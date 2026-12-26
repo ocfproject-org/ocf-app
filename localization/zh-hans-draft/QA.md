@@ -36,3 +36,5 @@ or language activation performed.
 ## Forward source receipt
 
 Exact merged Alpha.288 source 84ff10cf85db1c53a77ba1861306bf9abd634d8d; 26 UI message changes/additions, eight help paragraphs and six generic desktop labels. Actual frozen draft capture, not a publication. All 186 previous note sources and translations remain identical; one exact entry appended. Disposable source-only Flutter analysis passed; 67 existing content/reminder regressions and 24 expanded reminder Settings widget tests passed (mock OS, not package or physical delivery). Four existing UI ARBs and generated locale source files unchanged against the new main. No product locale admission.
+
+Local unpushed f70 aggregate: one updated UI message and three contextual Help paragraph deltas (two changed, one new), exact source diff; no release history added. All 4 prior locale ARBs/generated files unchanged against aggregate. No ordinary pins or package admission.

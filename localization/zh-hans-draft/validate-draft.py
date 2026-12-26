@@ -58,13 +58,13 @@ print('Website-reference listening help: 4 articles /41 sections /68 blocks, lin
 native=json.loads((HERE/'native-help-zh-Hans.json').read_text())
 assert len(native)==15
 assert sum(len(a['sections']) for a in native.values())==23
-assert sum(len(s['paragraphs']) for a in native.values() for s in a['sections'].values())==63
+assert sum(len(s['paragraphs']) for a in native.values() for s in a['sections'].values())==64
 # The English registry is source-pinned; compare all stable article/section IDs
 # with the last already-shipped complete native locale (French).
 fr=(ROOT/'lib/l10n/native_help_copy.dart').read_text().split("  'fr': {",1)[1]
 assert set(native)==set(re.findall(r"^    '(app-[a-z0-9-]+)': \(",fr,re.M))
 assert {k for a in native.values() for k in a['sections']}==set(re.findall(r"^        '([a-z0-9-]+)': \(",fr,re.M))
-print('Native contextual help: 15 articles /23 sections /63 paragraphs, exact stable IDs')
+print('Native contextual help: 15 articles /23 sections /64 paragraphs, exact stable IDs')
 cli=argparse.ArgumentParser()
 cli.add_argument('--changelog',type=Path,required=True,help='Exact frozen Alpha.288 bundled CHANGELOG.md')
 args=cli.parse_args()

@@ -1,6 +1,6 @@
 # Simplified Chinese / 简体中文 source draft (inactive)
 
-Source: App main 84ff10cf85db1c53a77ba1861306bf9abd634d8d (actual frozen Alpha.288 draft; not published at capture).
+Source: local-only maintenance aggregate f70ce945c922c661fa5bade1feba54d3adb9a3f2 on actual Alpha.288 main. Exact frozen Alpha.288 release history retained; no new version reservation.
 This is translation preparation only. Do not place incomplete ARBs in
 `lib/l10n`, admit a language, change package pins, or claim translated recordings.
 
@@ -34,7 +34,7 @@ existing exact-package validation path admits the language.
   resource metadata; base fallback generated only in disposable scratch.
 - 4 playback and 45 reminder/backup/reality-check Android resource values.
 - All source-pinned listening reference articles (4, 41 sections, 68 blocks)
-  and 15 native contextual help articles (23 sections, 63 paragraphs).
+  and 15 native contextual help articles (23 sections, 64 paragraphs).
 - Six generic Apple/Linux/Windows reminder labels, exact merged source receipt, inactive copy only.
 - Complete Android privacy policy.
 - All 187 exact bundled release records (186 previously published and one actual frozen Alpha.288 draft), 620 blocks; deduplicated

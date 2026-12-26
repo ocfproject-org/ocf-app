@@ -4105,7 +4105,7 @@
   "reminderWindowsSchedule": "Windows 安排最多提前 18 天的有限提醒队列，以及最多提前 30 天的一次性梦境提醒。请定期打开 OCF 刷新提醒。通知可能在 OCF 关闭时到达；如果计算机关机超过通知发送时段，Windows 可能丢弃提醒。如果通知被阻止，请在 Windows 通知设置中启用 OCF，然后重新保存。",
   "reminderWindowsCustomUnsupported": "Windows 目前无法安排自定义睡前音频。此次导入的设置尚未应用；备份和已保存的提醒保持不变。",
   "reminderWindowsSaving": "正在保存 Windows 提醒。大型提醒安排可能需要一分钟或更久。请等待结果后再保存。",
-  "reminderLibraryToneHelp": "选择媒体库中独立的简短环境声或完整录音（0.05–8 秒，最多 2 MiB）、内置提示音，或兼容的 WAV、MP3、FLAC、M4A 或 OGG 文件。OCF 会准备一份柔和的本地提示音副本，媒体库音频保持不变。试听不会启用提醒；保存后才应用。",
+  "reminderLibraryToneHelp": "选择媒体库中独立的简短环境声或完整录音（0.05–8 秒，最多 2 MiB）、内置提示音，或兼容的 WAV、MP3、FLAC、M4A 或 OGG 文件。已接受的旁白录音、Focus 声底和打包媒体不能作为媒体库来源。OCF 会准备一份柔和的本地提示音副本，媒体库音频保持不变。试听不会启用提醒；保存后才应用。",
   "reminderLibraryToneEmpty": "媒体库中没有兼容的简短片段。可以使用预设，或改为选择文件。",
   "reminderBedtimePresetOnly": "此平台仅支持内置睡前提示音。目前无法安排自定义媒体库声音或文件。",
   "reminderLinuxSessionUnavailable": "标准用户会话通知总线不可用。无法保存新的提醒安排。如果用户管理器正在运行，请关闭所有提醒并保存，以移除现有 OCF 计时器。"
