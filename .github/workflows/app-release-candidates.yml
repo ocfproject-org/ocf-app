@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Optional exact older main commit to replay (full SHA)'
+        description: 'Optional older main commit for a diagnostic/source rehearsal (not a verified desktop replay)'
+        type: string
+        required: false
+      desktop_release_tag:
+        description: Rebuild both ordinary desktop installers from an existing public Alpha tag (no publication)
         type: string
         required: false
       linux_legacy_no_renderer:
@@ -41,6 +45,7 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
+      desktop-replay: ${{ steps.version.outputs.desktop-replay }}
       source: ${{ steps.version.outputs.source }}
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
@@ -55,11 +60,24 @@ jobs:
         shell: bash
         env:
           INPUT_SOURCE: ${{ inputs.source }}
+          DESKTOP_RELEASE_TAG: ${{ inputs.desktop_release_tag }}
+          LINUX_DIAGNOSTIC: ${{ inputs.linux_legacy_no_renderer }}
+          ANDROID_PREVIEW: ${{ inputs.android_eyes_open_preview }}
+          ANDROID_DRAFT_ID: ${{ inputs.android_frozen_release_id }}
+          ANDROID_BODY_SHA: ${{ inputs.android_frozen_body_sha256 }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           source="$GITHUB_SHA"
           main=$(git rev-parse refs/remotes/origin/main)
+          desktop_replay=false
+          if [[ -n "$DESKTOP_RELEASE_TAG" ]]; then
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]]
+            [[ "$DESKTOP_RELEASE_TAG" =~ ^v0[.]1[.]0-alpha[.][1-9][0-9]{0,8}$ ]]
+            [[ -z "$INPUT_SOURCE" && "$LINUX_DIAGNOSTIC" != true && "$ANDROID_PREVIEW" != true && -z "$ANDROID_DRAFT_ID" && -z "$ANDROID_BODY_SHA" ]]
+            source=$(git rev-parse --verify "refs/tags/$DESKTOP_RELEASE_TAG^{commit}")
+            desktop_replay=true
+          fi
           if [[ "$GITHUB_REF" != refs/heads/main ]]; then
             test -z "$INPUT_SOURCE"
             main="$GITHUB_SHA"
@@ -78,6 +96,10 @@ jobs:
             # Rehearsals do not publish and keep the fixed fixture baseline.
             plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
           fi
+          if [[ "$desktop_replay" == true ]]; then
+            test "$(jq -r .tag <<< "$plan")" = "$DESKTOP_RELEASE_TAG"
+          fi
+          printf 'desktop-replay=%s\n' "$desktop_replay" >> "$GITHUB_OUTPUT"
           jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)\nprevious=\(.previous // "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd")"' <<< "$plan" >> "$GITHUB_OUTPUT"
 
   tag:
@@ -179,10 +201,53 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE"
           python3 packaging/rehearse-bundled-history.py "$SOURCE" "$PREVIOUS" "$VERSION" >> "$GITHUB_OUTPUT"
 
+  desktop-replay-notes:
+    name: Verify exact public desktop replay inputs (no publishing)
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.plan.outputs.desktop-replay == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      previous: ${{ steps.replay.outputs.previous }}
+      bundled-sha256: ${{ steps.replay.outputs.bundled-sha256 }}
+      bundled-plan: ${{ steps.replay.outputs.bundled-plan }}
+      bundled-snapshot: ${{ steps.replay.outputs.bundled-snapshot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: tools
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --prefix source/packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - id: replay
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > "$RUNNER_TEMP/replay-tag.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' | \
+            jq -c --arg tag "$TAG" 'select(.tag_name == $tag)' > "$RUNNER_TEMP/replay-release.jsonl"
+          env -u GH_TOKEN -u GITHUB_TOKEN python3 tools/packaging/desktop-release-replay.py --repo "$PWD/source" --source "$SOURCE" --tag "$TAG" \
+            --tag-json "$RUNNER_TEMP/replay-tag.json" --release-jsonl "$RUNNER_TEMP/replay-release.jsonl" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux amd64 Debian package
-    needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    needs: [plan, tag, freeze-plan, rehearsal-notes, desktop-replay-notes]
+    if: ${{ !cancelled() && (needs.plan.outputs.desktop-replay != 'true' || needs.desktop-replay-notes.result == 'success') && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -194,12 +259,13 @@ jobs:
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
-      REQUIRE_DESKTOP_LOCALES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
-      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
-      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
-      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
-      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
-      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+      DESKTOP_REPLAY: ${{ needs.plan.outputs.desktop-replay }}
+      REQUIRE_DESKTOP_LOCALES: ${{ needs.plan.outputs.desktop-replay == 'true' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.desktop-replay-notes.outputs.previous || needs.plan.outputs.previous }}
+      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' || needs.desktop-replay-notes.result == 'success' }}
+      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan || needs.desktop-replay-notes.outputs.bundled-plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot || needs.desktop-replay-notes.outputs.bundled-snapshot }}
+      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 || needs.desktop-replay-notes.outputs.bundled-sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -254,7 +320,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+          if [[ "$DESKTOP_REPLAY" == true ]]; then
+            git show-ref --verify --quiet "refs/tags/$TAG"
+          elif [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
             git tag "$TAG" "$SOURCE"
           fi
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
@@ -297,7 +365,7 @@ jobs:
           fi
           OCF_ORDINARY_DESKTOP_LOCALES="$desktop_locales" \
           OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
-            OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224')) && (needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success') && '1' || '0' }} \
+            OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ (needs.desktop-replay-notes.result == 'success' || ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224')) && (needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success'))) && '1' || '0' }} \
             bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
           candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
           test -f "$candidate"
@@ -342,8 +410,8 @@ jobs:
 
   windows:
     name: Windows x64 portable ZIP
-    needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    needs: [plan, tag, freeze-plan, rehearsal-notes, desktop-replay-notes]
+    if: ${{ !cancelled() && (needs.plan.outputs.desktop-replay != 'true' || needs.desktop-replay-notes.result == 'success') && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -353,12 +421,13 @@ jobs:
       SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
-      REQUIRE_DESKTOP_LOCALES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
-      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
-      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
-      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
-      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
-      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+      DESKTOP_REPLAY: ${{ needs.plan.outputs.desktop-replay }}
+      REQUIRE_DESKTOP_LOCALES: ${{ needs.plan.outputs.desktop-replay == 'true' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.desktop-replay-notes.outputs.previous || needs.plan.outputs.previous }}
+      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' || needs.desktop-replay-notes.result == 'success' }}
+      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan || needs.desktop-replay-notes.outputs.bundled-plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot || needs.desktop-replay-notes.outputs.bundled-snapshot }}
+      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 || needs.desktop-replay-notes.outputs.bundled-sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -425,7 +494,7 @@ jobs:
   android:
     name: Android unsigned ${{ matrix.format }} signing input
     needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.outputs.desktop-replay != 'true' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     strategy:
@@ -712,8 +781,8 @@ jobs:
 
   verify-desktop:
     name: Verify hosted desktop packages for promotion
-    needs: [plan, freeze-plan, rehearsal-notes, linux, windows]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
+    needs: [plan, freeze-plan, rehearsal-notes, desktop-replay-notes, linux, windows]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.desktop-replay != 'true' || (needs.desktop-replay-notes.result == 'success' && needs.linux.result == 'success' && needs.windows.result == 'success')) && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -734,10 +803,11 @@ jobs:
           SOURCE: ${{ needs.plan.outputs.source }}
           VERSION: ${{ needs.plan.outputs.version }}
           BUILD: ${{ needs.plan.outputs.build }}
-          REQUIRE_DESKTOP_LOCALES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
-          OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
-          OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
-          REQUIRE_LINUX_NATIVE_ADMISSION: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224')) && (needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success') }}
+          REQUIRE_DESKTOP_LOCALES: ${{ needs.plan.outputs.desktop-replay == 'true' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') }}
+          OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' || needs.desktop-replay-notes.result == 'success' }}
+          OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 || needs.desktop-replay-notes.outputs.bundled-sha256 }}
+          DESKTOP_REPLAY: ${{ needs.plan.outputs.desktop-replay }}
+          REQUIRE_LINUX_NATIVE_ADMISSION: ${{ needs.desktop-replay-notes.result == 'success' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224')) && (needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success') }}
           LINUX_RESULT: ${{ needs.linux.result }}
           LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
           LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
@@ -797,7 +867,7 @@ jobs:
             verify windows ocf-windows-x64 "$WINDOWS_ID" "$WINDOWS_DIGEST" && verified=$((verified + 1)) || echo "::warning::Windows candidate was not verified."
           fi
           test "$verified" -gt 0
-          if [[ "$GITHUB_REF" == refs/heads/fix/release-desktop-locale-activation-20261224 ]]; then test "$verified" -eq 2; fi
+          if [[ "$DESKTOP_REPLAY" == true || "$GITHUB_REF" == refs/heads/fix/release-desktop-locale-activation-20261224 ]]; then test "$verified" -eq 2; fi
       - name: Retain only verified desktop installers and checksum receipts
         id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
