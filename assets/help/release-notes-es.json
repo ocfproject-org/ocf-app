@@ -2,6 +2,51 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.294": {
+      "title": "0.1.0-alpha.294 — prelanzamiento público",
+      "source_sha256": "fcb3da0f0cf0f2f43add5573f223ab607776c27ce9f909a269f277e398089257",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• La versión Preview de Android distribuida directamente desde GitHub comprueba el permiso de instalación desde esta fuente antes de descargar una actualización. Si falta, abre los ajustes de instalación de Android o guarda el APK verificado en Descargas para instalarlo manualmente. Android sigue exigiendo tu confirmación; las actualizaciones de Google Play no cambian."
+      ]
+    },
+    "0.1.0-alpha.293": {
+      "title": "0.1.0-alpha.293 — prelanzamiento público",
+      "source_sha256": "7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.292": {
+      "title": "0.1.0-alpha.292 — prelanzamiento público",
+      "source_sha256": "08ce4a1d5227a4c099a6ad02ca91a5c4aae7edbac60469978a30921b302e4d33",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.291": {
+      "title": "0.1.0-alpha.291 — prelanzamiento público",
+      "source_sha256": "8d260db3215770bbcc7a952ac8a001f5dbd3edf721c92295812d48082ecf995a",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.290": {
+      "title": "0.1.0-alpha.290 — prelanzamiento público",
+      "source_sha256": "4e2b5ccb582bcc7d09975af69d4d3c7c079622561884b54b307fd963a1ce8d51",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
     "0.1.0-alpha.289": {
       "title": "0.1.0-alpha.289 — prelanzamiento público",
       "source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",

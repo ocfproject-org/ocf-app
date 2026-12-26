@@ -1,0 +1,1 @@
+Direct GitHub Android Preview checks install-source permission before downloading an update. If missing, open Android install settings or save the verified APK to Downloads for manual installation. Android still requires confirmation; Google Play updates are unchanged.

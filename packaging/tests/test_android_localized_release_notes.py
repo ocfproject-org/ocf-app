@@ -67,6 +67,11 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.288")
         self._assert_exact_fragment_receipt(manifest, next_draft=False)
 
+    def test_published_alpha289_fragment_receipt_and_archive_remain_exact(self):
+        manifest = json.loads((ROOT / "release-notes/aggregate-alpha.289-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.289")
+        self._assert_exact_fragment_receipt(manifest, next_draft=False)
+
     def _assert_exact_fragment_receipt(self, manifest, *, next_draft):
         version = manifest["conditional_candidate_version"]
         base = set(manifest["previous_fragments"])
@@ -136,12 +141,29 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         source = verifier.parse_release_notes(raw.decode("utf-8"))
         self.assertEqual(len(source), 187)
         chinese = pack("zh-Hans")
+        self.assertTrue(set(source).issubset(chinese["notes"]))
+        verifier.validate(source, chinese, "zh-Hans")
+
+    def test_all_four_archives_cover_actual_frozen_alpha293_and_conditional_next(self):
+        raw = (ROOT / "release-notes/frozen-alpha.293-changelog.md").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "2f4ec875b50fb969691f5777620c7d1dda81c862ba3b152206158f4718261fed")
+        source = verifier.parse_release_notes(raw.decode("utf-8"))
+        self.assertEqual(len(source), 192)
         conditional = json.loads((ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text(encoding="utf-8"))
         next_version = conditional["conditional_candidate_version"]
-        self.assertEqual(set(chinese["notes"]) - {next_version}, set(source))
-        self.assertIn(next_version, chinese["notes"])
-        self.assertEqual(conditional["previous_version"], "0.1.0-alpha.288")
-        verifier.validate(source, chinese, "zh-Hans")
+        self.assertEqual(conditional["previous_version"], "0.1.0-alpha.293")
+        for locale in verifier.SUPPORTED:
+            data = pack(locale)
+            self.assertEqual(set(data["notes"]) - {next_version}, set(source))
+            verifier.validate(source, data, locale)
+            # Every newly backfilled release is the exact already-reviewed
+            # maintenance wording, only the version identity changes.
+            template = data["notes"]["0.1.0-alpha.280"]
+            for number in range(290, 294):
+                version = f"0.1.0-alpha.{number}"
+                self.assertEqual(source[version]["blocks"], source["0.1.0-alpha.280"]["blocks"])
+                self.assertEqual(data["notes"][version]["blocks"], template["blocks"])
 
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
         source = verifier.parse_release_notes(BUNDLED)
