@@ -9165,7 +9165,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses. Choose Library, Presets or Choose file for the continuous background; custom files are copied into the Library for the saved timeline. Voice clips accept narration or affirmations, and building-block beds offer official Focus presets.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -12257,6 +12257,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose narration from Library'**
   String get fjNarrationLibrary;
+
+  /// No description provided for @audioSourceLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get audioSourceLibrary;
+
+  /// No description provided for @audioSourcePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get audioSourcePresets;
+
+  /// No description provided for @audioSourceFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get audioSourceFile;
+
+  /// No description provided for @audioSourceChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get audioSourceChooseFile;
+
+  /// No description provided for @audioSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (no audio)'**
+  String get audioSourceNone;
+
+  /// No description provided for @audioSourceNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio selected'**
+  String get audioSourceNotSelected;
+
+  /// No description provided for @audioSourceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening audio…'**
+  String get audioSourceLoading;
+
+  /// No description provided for @audioSourceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the audio. The previous selection was kept.'**
+  String get audioSourceFailed;
+
+  /// No description provided for @audioSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible audio source is available.'**
+  String get audioSourceUnavailable;
+
+  /// No description provided for @audioSourceReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace audio'**
+  String get audioSourceReplace;
+
+  /// No description provided for @audioSourceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove audio'**
+  String get audioSourceRemove;
+
+  /// No description provided for @managedSourceImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.'**
+  String get managedSourceImportHelp;
+
+  /// No description provided for @localSourceTemporaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.'**
+  String get localSourceTemporaryHelp;
 }
 
 class _AppLocalizationsDelegate

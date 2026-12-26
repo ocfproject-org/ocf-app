@@ -2,6 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'audio_source_chooser.dart';
+import 'managed_source_picker.dart';
+import 'official_focus_beds.dart';
 import 'level_slider.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
@@ -17,6 +20,9 @@ class MixPanel extends StatefulWidget {
     this.onLiveGain,
     required this.onSave,
     this.editingNamedMix = false,
+    this.library,
+    this.focusDownloads,
+    this.onMediaAdded,
   });
   final List<LocalAudio> media;
   final MixDraft draft;
@@ -24,12 +30,32 @@ class MixPanel extends StatefulWidget {
   final void Function(int, double)? onLiveGain;
   final Future<void> Function()? onSave;
   final bool editingNamedMix;
+  final ManagedLibrary? library;
+  final QuickPresetDownloads? focusDownloads;
+  final ValueChanged<LocalAudio>? onMediaAdded;
 
   @override
   State<MixPanel> createState() => _MixPanelState();
 }
 
 class _MixPanelState extends State<MixPanel> {
+  final _added = <String, LocalAudio>{};
+  final _sourceKinds = <int, (String, AudioSourceKind)>{};
+
+  @override
+  void didUpdateWidget(covariant MixPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final item in widget.media) {
+      _added.remove(item.key);
+    }
+  }
+
+  AudioSourceChoice<String> _accept(LocalAudio audio, AudioSourceKind kind) {
+    _added[audio.key] = audio;
+    widget.onMediaAdded?.call(audio);
+    return managedSourceChoice(audio, kind);
+  }
+
   String _title(AppLocalizations copy, int lane) => switch (lane) {
     0 => copy.libraryRoleAmbience,
     1 => copy.mixUiRecorded,
@@ -50,19 +76,13 @@ class _MixPanelState extends State<MixPanel> {
         NoiseColor.seaFieldV1 => copy.quickSeaField,
       };
 
-  List<LocalAudio> _eligible(int lane) => widget.media
-      .where(
-        (item) => switch (lane) {
-          0 => item.role == MediaRole.ambience,
-          1 =>
-            item.role == MediaRole.signalBed ||
-                item.role == MediaRole.completeRecording,
-          _ =>
-            item.role == MediaRole.narration ||
-                item.role == MediaRole.affirmation,
-        },
-      )
-      .toList();
+  List<LocalAudio> _eligible(int lane) => mixLaneChoices(
+    {
+      for (final item in widget.media) item.key: item,
+      ..._added,
+    }.values.toList(),
+    lane,
+  );
 
   Widget _levels(int i) {
     final copy = ocfStrings(context);
@@ -123,25 +143,52 @@ class _MixPanelState extends State<MixPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<String>(
-          key: ValueKey((i, selected)),
-          isExpanded: true,
-          initialValue: selected ?? '',
-          decoration: InputDecoration(labelText: _title(copy, i)),
-          items: [
-            DropdownMenuItem(value: '', child: Text(copy.mixUiOff)),
-            if (missing)
-              DropdownMenuItem(value: selected, child: Text(copy.mixUiMissing)),
-            for (final item in eligible)
-              DropdownMenuItem(
-                value: item.key,
-                child: Text(item.title, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: widget.active
+        AudioSourceChooser<String>(
+          label: _title(copy, i),
+          selection: selected == null
               ? null
-              : (value) =>
-                    setState(() => draft.files[i] = value == '' ? null : value),
+              : AudioSourceChoice(
+                  selected,
+                  missing
+                      ? copy.mixUiMissing
+                      : eligible.firstWhere((row) => row.key == selected).title,
+                  _sourceKinds[i]?.$1 == selected
+                      ? _sourceKinds[i]!.$2
+                      : AudioSourceKind.library,
+                ),
+          libraryChoices: eligible.map(managedSourceChoice).toList(),
+          presetPicker: widget.library != null && i != 2
+              ? (choose) => ManagedSourcePresets(
+                  library: widget.library!,
+                  focus: i == 1,
+                  ambience: i == 0,
+                  focusDownloads: widget.focusDownloads,
+                  accepts: (item) => mixLaneRoles(i).contains(item.role),
+                  onSelected: (item) =>
+                      choose(_accept(item, AudioSourceKind.preset)),
+                )
+              : null,
+          chooseFile: widget.library == null
+              ? null
+              : () async {
+                  final item = await chooseManagedAudio(
+                    context,
+                    widget.library!,
+                    mixLaneRoles(i),
+                  );
+                  if (!mounted || item == null) return null;
+                  return _accept(item, AudioSourceKind.file);
+                },
+          allowNone: true,
+          emptyLabel: copy.mixUiOff,
+          enabled: !widget.active,
+          onChanged: (choice) => setState(() {
+            draft.files[i] = choice?.value;
+            if (choice == null)
+              _sourceKinds.remove(i);
+            else
+              _sourceKinds[i] = (choice.value, choice.kind);
+          }),
         ),
         if (present) ...[
           _levels(i),
@@ -220,27 +267,30 @@ class _MixPanelState extends State<MixPanel> {
             widget.onLiveGain == null ? copy.mixUiNextMix : copy.mixUiLiveMix,
           ),
         ],
+        if (widget.library != null) Text(copy.managedSourceImportHelp),
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _fileLane(i),
-        DropdownButtonFormField<int>(
-          isExpanded: true,
-          initialValue: draft.noise?.index ?? -1,
-          decoration: InputDecoration(labelText: copy.mixUiGenerated),
-          items: [
-            DropdownMenuItem(value: -1, child: Text(copy.mixUiOff)),
+        AudioSourceChooser<NoiseColor>(
+          label: copy.mixUiGenerated,
+          selection: draft.noise == null
+              ? null
+              : AudioSourceChoice(
+                  draft.noise!,
+                  _noiseColor(copy, draft.noise!),
+                  AudioSourceKind.preset,
+                ),
+          presetChoices: [
             for (final color in NoiseColor.values)
-              DropdownMenuItem(
-                value: color.index,
-                child: Text(_noiseColor(copy, color)),
+              AudioSourceChoice(
+                color,
+                _noiseColor(copy, color),
+                AudioSourceKind.preset,
               ),
           ],
-          onChanged: widget.active
-              ? null
-              : (value) => setState(
-                  () => draft.noise = value == null || value < 0
-                      ? null
-                      : NoiseColor.values[value],
-                ),
+          allowNone: true,
+          emptyLabel: copy.mixUiOff,
+          enabled: !widget.active,
+          onChanged: (choice) => setState(() => draft.noise = choice?.value),
         ),
         if (draft.noise != null) _levels(3),
         if (widget.onSave case final save?)

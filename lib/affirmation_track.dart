@@ -2,6 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/practice_boundary_copy.dart';
+import 'audio_source_chooser.dart';
+import 'managed_source_picker.dart';
+import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'navigation_path.dart';
@@ -65,6 +68,8 @@ class AffirmationTrackPage extends StatefulWidget {
     this.useMorningByDefault = false,
     this.importVoice,
     required this.importBed,
+    this.library,
+    this.focusDownloads,
     required this.preview,
     required this.save,
   });
@@ -76,6 +81,8 @@ class AffirmationTrackPage extends StatefulWidget {
   final bool useMorningByDefault;
   final Future<LocalAudio?> Function()? importVoice;
   final Future<LocalAudio?> Function() importBed;
+  final ManagedLibrary? library;
+  final QuickPresetDownloads? focusDownloads;
   final Future<void> Function(SessionTimeline timeline) preview;
   final Future<void> Function(SessionTimeline timeline, bool pin) save;
 
@@ -95,6 +102,8 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   List<LocalAudio> _media = [];
   String? _voice;
   String? _bed;
+  AudioSourceKind _voiceKind = AudioSourceKind.library;
+  AudioSourceKind _bedKind = AudioSourceKind.library;
   bool _busy = false;
   late bool _pin = widget.useMorningByDefault;
   double _voiceGain = .85, _bedGain = .35;
@@ -158,6 +167,42 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     }
   }
 
+  AudioSourceChoice<String>? _selection(String? key, AudioSourceKind kind) {
+    if (key == null) return null;
+    final item = _media.where((row) => row.key == key).firstOrNull;
+    return item == null ? null : managedSourceChoice(item, kind);
+  }
+
+  Future<AudioSourceChoice<String>?> _importSource(bool voice) async {
+    final library = widget.library;
+    final clip = library != null
+        ? await chooseManagedAudio(
+            context,
+            library,
+            voice
+                ? {
+                    MediaRole.affirmation,
+                    MediaRole.narration,
+                    MediaRole.completeRecording,
+                  }
+                : {MediaRole.signalBed, MediaRole.ambience},
+          )
+        : await (voice ? widget.importVoice?.call() : widget.importBed());
+    if (!mounted || clip == null) return null;
+    await _reload();
+    if (!mounted) return null;
+    final actual = _media
+        .where(
+          (row) =>
+              row.key == clip.key &&
+              (voice ? _canUseAsVoice(row) : _isBed(row)),
+        )
+        .firstOrNull;
+    return actual == null
+        ? null
+        : managedSourceChoice(actual, AudioSourceKind.file);
+  }
+
   SessionTimeline _track() {
     final voice = _media.where((row) => row.key == _voice).firstOrNull;
     final bed = _media.where((row) => row.key == _bed).firstOrNull;
@@ -218,44 +263,22 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                 labelText: ocfStrings(context).atTrackName,
               ),
             ),
+            if (widget.library != null) Text(copy.managedSourceImportHelp),
             Text(copy.atReuseVoice),
-            DropdownButtonFormField<String>(
-              key: ValueKey(('voice', _voice)),
-              initialValue: _voice,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: ocfStrings(context).atVoiceClip,
-              ),
-              items: [
-                for (final voice in voices)
-                  DropdownMenuItem(
-                    value: voice.key,
-                    child: Text(voice.title, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _voice = value),
+            AudioSourceChooser<String>(
+              label: copy.atVoiceClip,
+              selection: _selection(_voice, _voiceKind),
+              libraryChoices: voices.map(managedSourceChoice).toList(),
+              chooseFile: widget.library != null || widget.importVoice != null
+                  ? () => _importSource(true)
+                  : null,
+              enabled: !_busy,
+              allowNone: true,
+              onChanged: (choice) => setState(() {
+                _voice = choice?.value;
+                _voiceKind = choice?.kind ?? AudioSourceKind.library;
+              }),
             ),
-            if (widget.importVoice case final importVoice?)
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _perform(() async {
-                        final clip = await importVoice();
-                        if (clip == null || !mounted) return;
-                        await _reload();
-                        if (mounted &&
-                            _media.any(
-                              (row) =>
-                                  row.key == clip.key && _canUseAsVoice(row),
-                            )) {
-                          setState(() => _voice = clip.key);
-                        }
-                      }),
-                icon: const Icon(Icons.audio_file_outlined),
-                label: Text(copy.atImportVoice),
-              ),
             DropdownButtonFormField<_ScriptSource>(
               initialValue: _scriptSource,
               isExpanded: true,
@@ -318,7 +341,10 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                           _media.any(
                             (x) => x.key == clip.key && _canUseAsVoice(x),
                           )) {
-                        setState(() => _voice = clip.key);
+                        setState(() {
+                          _voice = clip.key;
+                          _voiceKind = AudioSourceKind.library;
+                        });
                       }
                     }),
               icon: const Icon(Icons.mic_none),
@@ -330,42 +356,40 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                 _voiceGain,
                 (v) => _voiceGain = v,
               ),
-            DropdownButtonFormField<String>(
-              key: ValueKey(('bed', _bed)),
-              initialValue: _bed ?? '',
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: ocfStrings(context).atBackground,
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: '',
-                  child: Text(ocfStrings(context).atNoBackground),
-                ),
-                for (final bed in beds)
-                  DropdownMenuItem(
-                    value: bed.key,
-                    child: Text(bed.title, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: _busy
+            AudioSourceChooser<String>(
+              label: copy.atBackground,
+              selection: _selection(_bed, _bedKind),
+              libraryChoices: beds.map(managedSourceChoice).toList(),
+              presetPicker: widget.library == null
                   ? null
-                  : (value) =>
-                        setState(() => _bed = value == '' ? null : value),
-            ),
-            OutlinedButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () => _perform(() async {
-                      final clip = await widget.importBed();
-                      if (clip == null || !mounted) return;
-                      await _reload();
-                      if (mounted &&
-                          _media.any((x) => x.key == clip.key && _isBed(x)))
-                        setState(() => _bed = clip.key);
-                    }),
-              icon: const Icon(Icons.audio_file_outlined),
-              label: Text(ocfStrings(context).atImport),
+                  : (choose) => ManagedSourcePresets(
+                      library: widget.library!,
+                      focus: true,
+                      ambience: true,
+                      focusDownloads: widget.focusDownloads,
+                      accepts: _isBed,
+                      onSelected: (item) {
+                        if (!mounted) return;
+                        setState(
+                          () => _media = [
+                            for (final previous in _media)
+                              if (previous.key != item.key) previous,
+                            item,
+                          ],
+                        );
+                        choose(
+                          managedSourceChoice(item, AudioSourceKind.preset),
+                        );
+                      },
+                    ),
+              chooseFile: () => _importSource(false),
+              enabled: !_busy,
+              allowNone: true,
+              emptyLabel: copy.atNoBackground,
+              onChanged: (choice) => setState(() {
+                _bed = choice?.value;
+                _bedKind = choice?.kind ?? AudioSourceKind.library;
+              }),
             ),
             if (_bed != null) ...[
               _level(

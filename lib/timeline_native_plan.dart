@@ -54,7 +54,9 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     TimelineBackground.seaFieldV1 => seaFieldV1Asset,
     _ => null,
   };
-  final ambiencePath = asset == null
+  final ambiencePath = timeline.backgroundAudioKey != null
+      ? library.pathOf(catalog[timeline.backgroundAudioKey]!)
+      : asset == null
       ? null
       : await quickPlayAmbiencePath(library.root, asset);
   final total = durations.fold<int>(0, (sum, length) => sum + length);
@@ -90,12 +92,17 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     fade: stop <= timelineRate ? stop : timelineRate,
     endFadeFrames: timeline.endFadeFrames,
     joins: <NativeTimelineJoin>[
-      if (resolvedJoins != null) for (final join in resolvedJoins)
-        (bedTransitionFrames: join.bedTransitionFrames ?? 0, cue: (join.cue?.index ?? -1) + 1),
+      if (resolvedJoins != null)
+        for (final join in resolvedJoins)
+          (
+            bedTransitionFrames: join.bedTransitionFrames ?? 0,
+            cue: (join.cue?.index ?? -1) + 1,
+          ),
     ],
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
-    mixFlags: (timeline.background?.nativeMixFlag ?? 0) |
+    mixFlags:
+        (timeline.background?.nativeMixFlag ?? 0) |
         (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

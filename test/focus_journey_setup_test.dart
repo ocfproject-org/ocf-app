@@ -94,7 +94,21 @@ void main() {
   }
 
   Future<void> select(WidgetTester tester, String key, String option) async {
-    await tap(tester, find.byKey(ValueKey(key)));
+    final control = find.byKey(ValueKey(key));
+    if (key.startsWith('prep-bed-') || key.startsWith('hold-bed-')) {
+      final preset = option.contains('Farfield');
+      await tap(
+        tester,
+        find.descendant(
+          of: control,
+          matching: find.text(preset ? 'Presets' : 'Library'),
+        ),
+      );
+      final title = option.replaceFirst('User-owned bed: ', '');
+      await tap(tester, find.text(title).last);
+      return;
+    }
+    await tap(tester, control);
     final target = find.text(option);
     if (target.evaluate().isEmpty) {
       await tester.scrollUntilVisible(

@@ -284,7 +284,7 @@ SessionTimeline _copyTimeline(
   personalFunctionId: settings.personalFunctionId,
   bedTransitionFrames: fade,
   endFadeFrames: settings.endFadeFrames,
-  background: settings.background,
+  background: settings.background, backgroundAudioKey: settings.backgroundAudioKey,
   transitionCue: cue,
 );
 

@@ -5607,7 +5607,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
+      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source. Choisissez Bibliothèque, Préréglages ou Choisir un fichier pour le fond continu ; les fichiers personnalisés sont copiés dans la bibliothèque pour la chronologie enregistrée. Les clips vocaux acceptent la narration ou les affirmations et les fonds des blocs proposent les préréglages Focus officiels.';
 
   @override
   String get helpTimelineClock =>
@@ -7470,4 +7470,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choisir une narration de la bibliothèque';
+
+  @override
+  String get audioSourceLibrary => 'Bibliothèque';
+
+  @override
+  String get audioSourcePresets => 'Préréglages';
+
+  @override
+  String get audioSourceFile => 'Fichier';
+
+  @override
+  String get audioSourceChooseFile => 'Choisir un fichier';
+
+  @override
+  String get audioSourceNone => 'Aucun (sans audio)';
+
+  @override
+  String get audioSourceNotSelected => 'Aucun audio sélectionné';
+
+  @override
+  String get audioSourceLoading => 'Ouverture de l’audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Aucune source audio compatible n’est disponible.';
+
+  @override
+  String get audioSourceReplace => 'Remplacer l’audio';
+
+  @override
+  String get audioSourceRemove => 'Retirer l’audio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture.';
 }

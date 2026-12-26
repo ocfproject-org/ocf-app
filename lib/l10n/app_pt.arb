@@ -1484,7 +1484,7 @@
   "timelineCueTimingHint": "O som acompanha a transição real, que pode começar antes do início do bloco.",
   "timelineMixEngineUnsupported": "Este mecanismo de áudio não oferece suporte a blocos silenciosos, sons de fundo ou sons de transição.",
   "timelineOptionalSounds": "Sons opcionais da sequência",
-  "helpTimelineSounds": "Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.",
+  "helpTimelineSounds": "Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto. Escolha Biblioteca, Predefinições ou Escolher arquivo para o fundo contínuo; os arquivos personalizados são copiados para a biblioteca da sequência salva. Os clipes de voz aceitam narrações ou afirmações e as bases dos blocos oferecem predefinições oficiais de Focus.",
   "helpTimelineClock": "Início e Fim mostram os tempos de cada bloco na sequência. O som pode começar antes do início se o fundo seguinte entrar com uma transição antecipada. Não toca ao iniciar a sequência, e ao avançar para o meio do som, o restante é ignorado. A reprodução e a exportação FLAC usam a mesma mistura.",
   "winUpdateCheck": "Verificar atualizações para Windows",
   "winUpdateNone": "Não há um instalador do Windows mais recente disponível.",
@@ -2000,5 +2000,18 @@
   "fjPickBedFile": "Escolher ficheiro de fundo sonoro",
   "fjPreparationFileHelp": "Os ficheiros selecionados são copiados para a biblioteca para reabrir e exportar sessões guardadas.",
   "fjBedSources": "Biblioteca / predefinições Focus",
-  "fjNarrationLibrary": "Escolher narração da biblioteca"
+  "fjNarrationLibrary": "Escolher narração da biblioteca",
+  "audioSourceLibrary": "Biblioteca",
+  "audioSourcePresets": "Predefinições",
+  "audioSourceFile": "Arquivo",
+  "audioSourceChooseFile": "Escolher arquivo",
+  "audioSourceNone": "Nenhum (sem áudio)",
+  "audioSourceNotSelected": "Nenhum áudio selecionado",
+  "audioSourceLoading": "Abrindo áudio…",
+  "audioSourceFailed": "Não foi possível abrir o áudio. A seleção anterior foi mantida.",
+  "audioSourceUnavailable": "Nenhuma fonte de áudio compatível está disponível.",
+  "audioSourceReplace": "Substituir áudio",
+  "audioSourceRemove": "Remover áudio",
+  "managedSourceImportHelp": "Escolher um arquivo ou uma predefinição de gravação aqui mantém uma cópia local na Biblioteca, mesmo se você cancelar a edição depois.",
+  "localSourceTemporaryHelp": "Escolher arquivo reproduz o áudio temporariamente sem adicioná-lo à Biblioteca. A seleção do arquivo é limpa quando a reprodução começa."
 }

@@ -1,15 +1,14 @@
 {
-  "status": "conditional aggregate draft only; both Quick Play features, all-OS launcher wordmark and explicit Focus journey preparation beds after Alpha.284 if selected; held Apple acceptance remains separate; no version assigned or release publication",
-  "previous_version": "0.1.0-alpha.284",
-  "previous_source": "a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7",
-  "conditional_candidate_version": "0.1.0-alpha.285",
-  "fragment_source": "14c1dbdf68470a14b851ede14c0c2e0c73dbd944",
-  "english_source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
-  "prior_entry_count": 183,
+  "status": "conditional broad source-only rehearsal after the exact Alpha.285 candidate is actually published, never a version reservation; requires rebinding if predecessor notes or source change; excludes held remaining picker presentation/reminder follow-up",
+  "previous_version": "0.1.0-alpha.285",
+  "previous_source": "95b3af4ffeff0c1271ad362bb05cac7218c0e696",
+  "conditional_candidate_version": "0.1.0-alpha.286",
+  "fragment_source": "6abc07905a76795c0407c09015e589a47ecb6bd7",
+  "prior_entry_count": 184,
   "prior_archive_suffix_sha256": {
-    "es": "75a593a72be525014dc4e7b47a238022ae5c9c6ea216382bf174c7c498bb42c7",
-    "pt-BR": "4d87499cda78ffc5ad287873e9f0f909bf6e841ffc307ee5bb4fe961b2ad7699",
-    "fr": "23c17804580391b6ed2e6363f7ce939519d1500d0e28a1682054b7e6a981bde8"
+    "es": "cb6065a745aa62199098e56e1b84154e2694437390e54885db636046d59852ae",
+    "pt-BR": "6266950e4943a77b4f01067c59e8d0343b4a9f4c7497a5be331033fb02c9eae5",
+    "fr": "f625d195d32bc796b8d0598d3c9eb5196e4d085626623f7e11460f8943206ece"
   },
   "previous_fragments": [
     "feature-abundance-affirmation.txt",
@@ -34,6 +33,8 @@
     "feature-offline-customization-focus-beds.txt",
     "feature-portable-android-reminders.txt",
     "feature-preview-foreground-update-check.txt",
+    "feature-quick-play-custom-background.txt",
+    "feature-quick-play-independent-levels.txt",
     "feature-quick-play-open-external.txt",
     "feature-quick-play.txt",
     "feature-regular-android-locale-pair.txt",
@@ -74,6 +75,7 @@
     "fix-exact-audio-block-references.txt",
     "fix-eyes-open-first-use-motion-choice.txt",
     "fix-focus-download-progress-and-backfill.txt",
+    "fix-focus-journey-preparation-beds.txt",
     "fix-function-cue-contrast.txt",
     "fix-general-translation-feedback.txt",
     "fix-guided-recording-source-language.txt",
@@ -87,6 +89,7 @@
     "fix-localized-update-help-caption.txt",
     "fix-manage-accepted-voice-takes.txt",
     "fix-manage-saved-sessions.txt",
+    "fix-ocf-wordmark-launcher-icons.txt",
     "fix-official-cue-visibility.txt",
     "fix-official-downloads-resume.txt",
     "fix-official-export-function-id.txt",
@@ -171,7 +174,7 @@
   ],
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.285 — prelanzamiento público",
+      "title": "0.1.0-alpha.286 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
       "Fixes": "Correcciones",
@@ -179,7 +182,7 @@
       "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.285 — pré-lançamento público",
+      "title": "0.1.0-alpha.286 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
       "Fixes": "Correções",
@@ -187,7 +190,7 @@
       "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.285 — préversion publique",
+      "title": "0.1.0-alpha.286 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
       "Fixes": "Corrections",
@@ -196,47 +199,38 @@
     }
   },
   "ordered_fragments": [
-    "feature-quick-play-custom-background.txt",
-    "feature-quick-play-independent-levels.txt",
-    "fix-focus-journey-preparation-beds.txt",
-    "fix-ocf-wordmark-launcher-icons.txt"
+    "feature-consistent-audio-source-chooser.txt",
+    "feature-continuous-custom-timeline-background.txt",
+    "fix-editable-journey-audio-references.txt"
   ],
   "fragments": {
-    "feature-quick-play-custom-background.txt": {
-      "english": "Quick Play supports your own background audio from Library or the system file picker, with independent source and background levels and optional background looping. Directly selected audio remains temporary, and built-in background choices remain available.",
-      "source_sha256": "363ff08a0199cf00d5085c1a1a78767885618473c4e1655e08f1576d6d43f320",
+    "feature-consistent-audio-source-chooser.txt": {
+      "english": "Consistent Library, Presets and Choose file controls where eligible in timeline and journey editors, mixes, affirmation tracks, audio replacement and Local playback. Durable choices keep managed Library copies; direct Local playback files remain temporary.",
+      "source_sha256": "7fcd77f2b711a6a4c08ce2b4c39ce615125c1b57bc249f2dfa4898c2d90179dc",
       "translations": {
-        "es": "La Reproducción rápida admite tu propio audio de fondo de la Biblioteca o del selector de archivos del sistema, con niveles independientes para el audio principal y el fondo y repetición opcional del fondo. El audio abierto directamente es temporal y las opciones de fondo incluidas siguen disponibles.",
-        "pt-BR": "A Reprodução rápida aceita seu próprio áudio de fundo da Biblioteca ou do seletor de arquivos do sistema, com níveis independentes do áudio principal e do fundo e repetição opcional do fundo. O áudio aberto diretamente é temporário, e os sons de fundo incluídos continuam disponíveis.",
-        "fr": "La Lecture rapide accepte votre propre audio de fond depuis la bibliothèque ou le sélecteur de fichiers du système, avec des niveaux indépendants pour l’audio principal et le fond sonore et une répétition facultative du fond. L’audio ouvert directement reste temporaire et les fonds sonores intégrés restent disponibles."
+        "es": "Controles coherentes de Biblioteca, Preajustes y Elegir archivo cuando corresponda en editores de secuencia y recorridos, mezclas, pistas de afirmaciones, sustitución de audio y reproducción local. Las opciones duraderas conservan copias en la biblioteca; los archivos directos de reproducción local son temporales.",
+        "pt-BR": "Controles consistentes de Biblioteca, Predefinições e Escolher arquivo quando aplicável nos editores de sequência e jornadas, mixes, faixas de afirmações, substituição de áudio e reprodução local. As escolhas duradouras mantêm cópias na biblioteca; os arquivos abertos diretamente na reprodução local são temporários.",
+        "fr": "Commandes cohérentes Bibliothèque, Préréglages et Choisir un fichier selon le rôle dans les éditeurs de chronologie et de parcours, les mixes, les pistes d’affirmations, le remplacement audio et la lecture locale. Les choix durables conservent une copie dans la bibliothèque ; les fichiers de lecture locale ouverts directement restent temporaires."
       }
     },
-    "feature-quick-play-independent-levels.txt": {
-      "english": "Quick Play with a background now has separate Focus bed or source audio and background levels, in setup and Now playing; the source starts at 100%, and lowering it preserves stereo balance without boosting the background.",
-      "source_sha256": "dbf1fe71f4faa5f6a9cbd8fc866b8dca80812ac609d5e2e0eae68be8a5e8157b",
+    "feature-continuous-custom-timeline-background.txt": {
+      "english": "Timelines and Focus journeys accept one continuous custom background from Library or a selected file, preserving its exact audio in saved sessions and portable ZIPs. It loops through timed source-free blocks; built-in background choices remain available.",
+      "source_sha256": "f787b4fbfc7f01dfb90a49512d32921d90355a2afbaaef2d313b81776e17c725",
       "translations": {
-        "es": "La Reproducción rápida con un fondo ahora tiene niveles independientes para la base de Focus o el audio principal y el fondo, tanto en la configuración como en En reproducción; el audio principal empieza al 100 %, y reducirlo conserva el balance estéreo sin aumentar el fondo.",
-        "pt-BR": "A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo.",
-        "fr": "La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
+        "es": "Las secuencias y recorridos Focus admiten un fondo personalizado continuo de la biblioteca o de un archivo elegido, conservando el audio exacto en sesiones guardadas y ZIP portátiles. Se repite durante bloques cronometrados sin fuentes; las opciones incluidas siguen disponibles.",
+        "pt-BR": "As sequências e jornadas Focus aceitam um fundo personalizado contínuo da biblioteca ou de um arquivo escolhido, preservando o áudio exato nas sessões salvas e nos ZIPs portáteis. Ele se repete durante blocos cronometrados sem fontes; as opções incluídas continuam disponíveis.",
+        "fr": "Les chronologies et les parcours Focus acceptent un fond sonore personnalisé continu de la bibliothèque ou d’un fichier choisi, en conservant exactement son audio dans les sessions enregistrées et les ZIP portables. Il se répète pendant les blocs minutés sans source ; les choix intégrés restent disponibles."
       }
     },
-    "fix-focus-journey-preparation-beds.txt": {
-      "english": "Guided Focus journey preparation supports optional beds with verified catalog levels, keeping voices and timing when saved as a session. Choose narration and beds from Library or directly from a file; selected files are copied into Library for durable playback.",
-      "source_sha256": "292d72a6217ce918cf2feaa6862bfd9c5f7b869c72400ba3c81c71ff3ddffb14",
+    "fix-editable-journey-audio-references.txt": {
+      "english": "Editable Focus journey audio references are protected from deletion and silent global substitution. The older experimental Focus 11 preparation preset requires explicit acknowledgement and never claims a verified Focus level.",
+      "source_sha256": "6c4d2a48e286ebb9f7b6e0dd6e33d651eb73bf3e86e04d0e756744cb2f275990",
       "translations": {
-        "es": "La preparación guiada de los recorridos Focus admite fondos opcionales con niveles verificados del catálogo, conservando voces y tiempos al guardar la sesión. Elige narración y fondos de la Biblioteca o de un archivo; se copian a la Biblioteca para una reproducción duradera.",
-        "pt-BR": "A preparação guiada das jornadas Focus aceita fundos opcionais com níveis verificados do catálogo, preservando vozes e tempos ao salvar a sessão. Escolha narração e fundos da Biblioteca ou de um arquivo; os arquivos são copiados para a Biblioteca para reprodução duradoura.",
-        "fr": "La préparation guidée des parcours Focus accepte des fonds facultatifs avec des niveaux vérifiés du catalogue, en conservant les voix et durées de la session. Choisissez narration et fonds dans la bibliothèque ou un fichier ; les fichiers sont copiés dans la bibliothèque pour une lecture durable."
-      }
-    },
-    "fix-ocf-wordmark-launcher-icons.txt": {
-      "english": "Launcher icons on Android, iOS, macOS, Linux and Windows use the consistent Cosmic Path artwork with a prominent, readable OCF wordmark. The original emblem and palette are preserved.",
-      "source_sha256": "109c2eaccc4c321e84c986cc2b015a1bfe28b960c26a5ccbdfec0ffdb78f5a96",
-      "translations": {
-        "es": "Los iconos de inicio en Android, iOS, macOS, Linux y Windows utilizan el diseño coherente Cosmic Path con la marca OCF destacada y legible. Se mantienen el emblema y la paleta originales.",
-        "pt-BR": "Os ícones de inicialização no Android, iOS, macOS, Linux e Windows usam a arte Cosmic Path de forma consistente, com a marca OCF em destaque e legível. O emblema e a paleta originais são preservados.",
-        "fr": "Les icônes de lancement sur Android, iOS, macOS, Linux et Windows utilisent le visuel Cosmic Path harmonisé, avec le mot-symbole OCF bien visible et lisible. L’emblème et la palette d’origine sont préservés."
+        "es": "Las referencias de audio de recorridos Focus editables están protegidas contra la eliminación y sustitución global silenciosa. El preajuste de preparación experimental anterior de Focus 11 requiere confirmación explícita y nunca afirma un nivel Focus verificado.",
+        "pt-BR": "As referências de áudio de jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental antiga de preparação Focus 11 exige confirmação explícita e nunca alega um nível Focus verificado.",
+        "fr": "Les références audio des parcours Focus modifiables sont protégées contre la suppression et la substitution globale silencieuse. L’ancien préréglage expérimental de préparation Focus 11 exige une confirmation explicite et ne prétend jamais à un niveau Focus vérifié."
       }
     }
-  }
+  },
+  "english_source_sha256": "fc3a685888c1e6fbc9b829d4bc813b4ae6e143ca163ae9561e492e515fa5e768"
 }

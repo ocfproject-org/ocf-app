@@ -58,7 +58,12 @@ acceptance remain separate release work.
   with exact ordered required capabilities `ocf.timeline.end-fade.v1`,
   `ocf.focus-journey.preparation-beds.v1`,
   `ocf.background.stereo-sweeping-pink.v1` or
-  `ocf.background.field-recordings.v1` as applicable. Unknown, duplicate or
+  `ocf.background.field-recordings.v1` or
+  `ocf.timeline.custom-background.v1` as applicable. A custom continuous
+  background is an exact managed `backgroundAudioKey`, mutually exclusive
+  with a built-in background. It carries into the ordinary v15 playback
+  recipe, uses the same continuous mixer layer, and never substitutes another
+  source. Unknown, duplicate or
   omitted capability declarations fail closed, including a new selection
   under the old v1 envelope. Compiled session recipes use the existing
   native v7/v8 and timeline v11/v12/v13 capability gates.
@@ -212,8 +217,11 @@ Dynamic key families:
    recording or a guessed excerpt of Smart Play.
 2. Choose a target progression, then review each duration, exact locally saved
    bed, variant and transition. Choose a continuous background, including the
-   separately credited field recordings or slow stereo-sweeping pink, and
-   an optional natural end fade in seconds (blank retains the existing
+   separately credited field recordings or slow stereo-sweeping pink, or
+   select existing Library audio or choose a file directly with the shared
+   Library / Presets / Choose file chooser. The continuous audio also plays
+   through timed source-free preparation intervals; it cannot be combined
+   with a built-in continuous background. An optional natural end fade in seconds (blank retains the existing
    ending). These settings carry into the compiled ordinary timeline.
    A requested unsupported Focus level needs
    an explicitly chosen local bed. It is never automatically replaced.
@@ -227,7 +235,9 @@ Dynamic key families:
    transfers settings and content keys, not audio bytes. Import first reviews
    preparation and holds, requires explicit Save, and never starts playback.
    Re-select missing local audio when necessary. Existing timeline media pack
-   transfer remains separate. Editable recipes are stored independently; this
+   transfer remains separate; include selected managed media in a ZIP for a
+   self-contained playback session. Editable journey references prevent source
+   deletion or silent global substitution; explicitly edit the recipe first. Editable recipes are stored independently; this
    draft does not yet add special recipe backup/restore categories.
 
 Integration files: `lib/focus_journey_library.dart` (shelf, verified media and

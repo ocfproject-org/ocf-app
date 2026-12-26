@@ -156,7 +156,7 @@ void main() {
         await tester.pumpAndSettle();
         await _tap(
           tester,
-          find.widgetWithText(DropdownButtonFormField<String>, copy.segBed),
+          find.text(copy.audioSourceLibrary).first,
         );
         await tester.tap(find.text(bed.title).last);
         await tester.pumpAndSettle();
@@ -223,7 +223,7 @@ void main() {
           await tester.pumpAndSettle();
           await _tap(
             tester,
-            find.widgetWithText(DropdownButtonFormField<String>, copy.segBed),
+            find.text(copy.audioSourceLibrary).first,
           );
           await tester.tap(find.text(bed.title).last);
           await tester.pumpAndSettle();

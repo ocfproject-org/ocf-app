@@ -1,0 +1,1 @@
+Timelines and Focus journeys accept one continuous custom background from Library or a selected file, preserving its exact audio in saved sessions and portable ZIPs. It loops through timed source-free blocks; built-in background choices remain available.
