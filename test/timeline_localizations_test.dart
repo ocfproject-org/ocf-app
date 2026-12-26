@@ -11,7 +11,7 @@ import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
 
-const locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+const locales = [Locale('en'), Locale('es'), Locale('pt', 'BR'), Locale('fr')];
 
 Future<void> waitFor(WidgetTester tester, Finder target) async {
   for (var tries = 0; tries < 100 && target.evaluate().isEmpty; tries++) {
@@ -35,7 +35,7 @@ MaterialApp host(Locale locale, TimelinePage child) => MaterialApp(
 
 void main() {
   testWidgets(
-    'English source, Spanish and Brazilian validation keep the original block name',
+    'Official and user stereo motion validation keeps the original block name in all four locales',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 1100));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -51,64 +51,77 @@ void main() {
         120,
       );
       const name = 'Untranslated authored name Ω';
-      final bad = SessionTimeline(
-        title: name,
-        blocks: [
-          SessionSegment(
-            title: name,
-            bedKey: bed.key,
-            focusLevel: 10,
-            sweepToNext: true,
-            voices: [],
-            fixedFrames: 120 * timelineRate,
-          ),
-        ],
-      );
-      for (final locale in locales) {
-        final copy = await AppLocalizations.delegate.load(locale);
-        await tester.runAsync(
-          () => tester.pumpWidget(
-            host(
-              locale,
-              TimelinePage(
-                key: ValueKey(locale),
-                library: ManagedLibrary(root),
-                media: [bed],
-                starter: bad,
+      for (final userSweep in [false, true]) {
+        final bad = SessionTimeline(
+          title: name,
+          blocks: [
+            SessionSegment(
+              title: name,
+              bedKey: bed.key,
+              focusLevel: userSweep ? null : 10,
+              sweepToNext: !userSweep,
+              userSweepDirection: userSweep ? UserStereoSweep.up : null,
+              voices: [],
+              fixedFrames: 120 * timelineRate,
+            ),
+          ],
+        );
+        for (final locale in locales) {
+          final copy = await AppLocalizations.delegate.load(locale);
+          await tester.runAsync(
+            () => tester.pumpWidget(
+              host(
+                locale,
+                TimelinePage(
+                  key: ValueKey((locale, userSweep)),
+                  library: ManagedLibrary(root),
+                  media: [bed],
+                  starter: bad,
+                ),
               ),
             ),
-          ),
-        );
-        final expected = find.widgetWithText(OutlinedButton, copy.timelineSave);
-        final keep = find.widgetWithText(
-          OutlinedButton,
-          copy.timelineKeepCurrent,
-        );
-        await waitFor(
-          tester,
-          find.byWidgetPredicate(
-            (w) =>
-                w is OutlinedButton &&
-                w.onPressed != null &&
-                w.child is Text &&
-                (w.child! as Text).data == copy.timelineKeepCurrent,
-          ),
-        );
-        expect(keep, findsOneWidget);
-        expect(expected, findsNothing);
-        final play = find.text(copy.timelinePlay);
-        expect(
-          tester
-              .widget<TextField>(
-                find.widgetWithText(TextField, copy.timelineName),
-              )
-              .controller!
-              .text,
-          name,
-        );
-        await tester.tap(play);
-        await tester.pumpAndSettle();
-        expect(find.text(copy.segSweepNextInvalid(name)), findsOneWidget);
+          );
+          final expected = find.widgetWithText(
+            OutlinedButton,
+            copy.timelineSave,
+          );
+          final keep = find.widgetWithText(
+            OutlinedButton,
+            copy.timelineKeepCurrent,
+          );
+          await waitFor(
+            tester,
+            find.byWidgetPredicate(
+              (w) =>
+                  w is OutlinedButton &&
+                  w.onPressed != null &&
+                  w.child is Text &&
+                  (w.child! as Text).data == copy.timelineKeepCurrent,
+            ),
+          );
+          expect(keep, findsOneWidget);
+          expect(expected, findsNothing);
+          final play = find.text(copy.timelinePlay);
+          expect(
+            tester
+                .widget<TextField>(
+                  find.widgetWithText(TextField, copy.timelineName),
+                )
+                .controller!
+                .text,
+            name,
+          );
+          await tester.tap(play);
+          await tester.pumpAndSettle();
+          expect(
+            find.text(
+              userSweep
+                  ? copy.segUserSweepNextInvalid(name)
+                  : copy.segSweepNextInvalid(name),
+            ),
+            findsOneWidget,
+          );
+        }
       }
       expect(tester.takeException(), isNull);
     },
@@ -183,7 +196,12 @@ void main() {
           findsOneWidget,
         );
         final swap = find.text(copy.timelineUseLastDuration);
-        final scroll = find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first;
+        final scroll = find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first;
         await tester.scrollUntilVisible(swap, 130, scrollable: scroll);
         await tester.ensureVisible(swap);
         await tester.tap(swap.hitTestable());

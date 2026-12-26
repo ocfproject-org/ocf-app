@@ -7536,4 +7536,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Supprimer le fond sélectionné';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Pour le mouvement stéréo après « $block », ajoutez un bloc suivant ou désactivez le mouvement stéréo.';
+  }
 }

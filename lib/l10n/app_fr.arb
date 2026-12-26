@@ -4023,5 +4023,6 @@
   "fjLegacySelected": "Sélection précédente",
   "fjLegacySourceHelp": "Cette sélection précédente est conservée, mais n’est pas proposée pour de nouveaux choix dans ce champ. Remplacez-la ou supprimez-la si elle n’est pas souhaitée.",
   "fjClearNarration": "Supprimer la narration sélectionnée",
-  "fjClearBed": "Supprimer le fond sélectionné"
+  "fjClearBed": "Supprimer le fond sélectionné",
+  "segUserSweepNextInvalid": "Pour le mouvement stéréo après « {block} », ajoutez un bloc suivant ou désactivez le mouvement stéréo."
 }

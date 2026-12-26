@@ -12371,6 +12371,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove selected bed'**
   String get fjClearBed;
+
+  /// No description provided for @segUserSweepNextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'For the stereo motion after “{block}”, add a following block or turn off its stereo motion.'**
+  String segUserSweepNextInvalid(String block);
 }
 
 class _AppLocalizationsDelegate

@@ -2050,5 +2050,6 @@
   "fjLegacySelected": "Selección anterior",
   "fjLegacySourceHelp": "Se conserva esta selección anterior, pero no se ofrece para nuevas selecciones en este campo. Sustitúyela o elimínala si no es la deseada.",
   "fjClearNarration": "Quitar narración seleccionada",
-  "fjClearBed": "Quitar fondo seleccionado"
+  "fjClearBed": "Quitar fondo seleccionado",
+  "segUserSweepNextInvalid": "Para el movimiento estéreo después de «{block}», añade un bloque siguiente o desactiva el movimiento estéreo."
 }

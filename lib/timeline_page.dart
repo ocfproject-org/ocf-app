@@ -73,6 +73,12 @@ String _sweepValidationCopy(AppLocalizations copy, String message) {
       message.substring(1, message.length - suffix.length),
     );
   }
+  const userSuffix = '” needs a next block for its stereo sweep.';
+  if (message.startsWith('“') && message.endsWith(userSuffix)) {
+    return copy.segUserSweepNextInvalid(
+      message.substring(1, message.length - userSuffix.length),
+    );
+  }
   return message;
 }
 

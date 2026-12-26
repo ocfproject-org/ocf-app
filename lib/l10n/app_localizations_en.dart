@@ -7351,4 +7351,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Remove selected bed';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'For the stereo motion after “$block”, add a following block or turn off its stereo motion.';
+  }
 }

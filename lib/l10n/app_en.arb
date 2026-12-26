@@ -4051,5 +4051,13 @@
   "fjLegacySelected": "Previously selected",
   "fjLegacySourceHelp": "This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.",
   "fjClearNarration": "Remove selected narration",
-  "fjClearBed": "Remove selected bed"
+  "fjClearBed": "Remove selected bed",
+  "segUserSweepNextInvalid": "For the stereo motion after “{block}”, add a following block or turn off its stereo motion.",
+  "@segUserSweepNextInvalid": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  }
 }

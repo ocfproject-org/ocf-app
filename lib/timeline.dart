@@ -557,7 +557,9 @@ class SessionTimeline {
       if (!block.sweepToNext && user == null) continue;
       if (index + 1 >= blocks.length) {
         throw FormatException(
-          '“${block.title}” needs a next block for its stereo sweep.',
+          user == null
+              ? '“${block.title}” needs a different awake Focus level in the next block for its sweep.'
+              : '“${block.title}” needs a next block for its stereo sweep.',
         );
       }
       final current = block.focusLevel;

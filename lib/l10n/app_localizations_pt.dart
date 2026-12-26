@@ -7471,6 +7471,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Remover fundo selecionado';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Para o movimento estéreo após “$block”, adicione um bloco seguinte ou desative o movimento estéreo.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8382,4 +8387,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjClearBed => 'Remover fundo selecionado';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Para o movimento estéreo após “$block”, adicione um bloco seguinte ou desative o movimento estéreo.';
+  }
 }
