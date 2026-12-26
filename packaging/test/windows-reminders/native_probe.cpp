@@ -22,6 +22,14 @@ int wmain(int argc, wchar_t** argv) {
   const std::wstring_view command(argv[1]);
   ToastQueue queue{std::wstring(kAumid)};
   if (command == L"schedule") {
+    const auto status_before = queue.Read();
+    if (!status_before.available) { std::cerr << "OS status unavailable before explicit registration\n"; return 17; }
+    const auto registered = queue.RegisterIfMissing();
+    if (!(registered.available && registered.enabled)) {
+      const auto failure = LastFailure();
+      std::cerr << "OS explicit native registration not admitted stage=" << failure.stage
+                << " code=0x" << std::hex << static_cast<uint32_t>(failure.code) << "\n"; return 18;
+    }
     const auto now = NowMs();
     if (!queue.Replace({Row("morning", now + 900000), Row("bedtime", now + 900000)}, "fr")) {
       const auto failure = LastFailure();

@@ -248,7 +248,7 @@ struct ReminderChannel::Impl {
       result->Success(); return;
     }
     if (method == "requestNotifications") {
-      const auto s = Ready() ? queue.Read() : Status{};
+      const auto s = Ready() ? queue.RegisterIfMissing() : Status{};
       // Windows has a settings page, not an Android-style permission prompt.
       // Do not modify the user's settings or infer permission from opening it.
       if (s.available && !s.enabled) ShellExecuteW(window, L"open", L"ms-settings:notifications", nullptr, nullptr, SW_SHOWNORMAL);

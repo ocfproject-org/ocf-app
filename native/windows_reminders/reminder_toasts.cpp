@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "reminder_toasts.h"
 #include <chrono>
+#include <optional>
 #include <windows.h>
 #include <roapi.h>
 #include <winrt/Windows.Data.Xml.Dom.h>
@@ -85,6 +86,15 @@ ScheduledToastNotification Make(const Request& r, std::string_view locale) {
   t.Group(winrt::hstring(Wide(Group(r.action))));
   return t;
 }
+std::optional<NotificationSetting> Setting(const ToastNotifier& notifier) {
+  try { return notifier.Setting(); }
+  catch (const winrt::hresult_error& e) {
+    // A fresh installed Win32 AUMID is not yet known to the notification
+    // platform. This is not equivalent to a registered disabled setting.
+    if (e.code().value == HRESULT_FROM_WIN32(ERROR_NOT_FOUND)) return {};
+    throw;
+  }
+}
 bool Exact(const Schedule& actual, const std::vector<Request>& rows) {
   if (actual.size() != rows.size()) return false;
   for (const auto& r : rows) {
@@ -107,9 +117,32 @@ Status ToastQueue::Read() const noexcept {
     if (FAILED(apartment.status)) return {};
     auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
     const auto pending = Pending(notifier);
-    return {true, notifier.Setting() == NotificationSetting::Enabled,
+    return {true, Setting(notifier) == NotificationSetting::Enabled,
         static_cast<int>(pending.size())};
   } catch (...) { return {}; }
+}
+Status ToastQueue::RegisterIfMissing() const noexcept {
+  Mark("none");
+  const char* stage = "registration-apartment";
+  try {
+    Apartment apartment;
+    if (FAILED(apartment.status)) { Mark(stage, apartment.status); return {}; }
+    stage = "registration-notifier";
+    auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
+    stage = "registration-setting";
+    auto setting = Setting(notifier);
+    if (!setting) {
+      stage = "registration-prime";
+      Prime(notifier, aumid_);
+      stage = "registration-setting-after-prime";
+      setting = Setting(notifier);
+      if (!setting) { Mark(stage, HRESULT_FROM_WIN32(ERROR_NOT_FOUND)); return {}; }
+    }
+    stage = "registration-pending";
+    return {true, setting == NotificationSetting::Enabled,
+        static_cast<int>(Pending(notifier).size())};
+  } catch (const winrt::hresult_error& e) { Mark(stage, e.code().value); return {}; }
+  catch (...) { Mark(stage, E_FAIL); return {}; }
 }
 bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept {
   const char* stage = "apartment";
@@ -122,8 +155,19 @@ bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view loca
     stage = "notifier";
     auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
     stage = "setting";
-    const auto setting = notifier.Setting();
-    if (setting != NotificationSetting::Enabled) { Mark(stage, static_cast<int32_t>(setting)); return false; }
+    // The explicit replacement may initialize an unregistered Win32 AUMID,
+    // but must never prime a known disabled setting or an empty schedule.
+    auto setting = Setting(notifier);
+    bool primed = false;
+    if (!setting && !rows.empty()) {
+      stage = "unregistered-prime";
+      Prime(notifier, aumid_);
+      primed = true;
+      stage = "setting-after-prime";
+      setting = Setting(notifier);
+    }
+    if (!setting) { Mark(stage, HRESULT_FROM_WIN32(ERROR_NOT_FOUND)); return false; }
+    if (*setting != NotificationSetting::Enabled) { Mark(stage, static_cast<int32_t>(*setting)); return false; }
     stage = "pending";
     const auto old = Pending(notifier);
     // Build all immutable requests before any mutation; guard OS quota (4096).
@@ -133,7 +177,7 @@ bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view loca
     Schedule next;
     for (const auto& r : rows) next.push_back(Make(r, locale));
     stage = "prime";
-    if (old.empty() && !next.empty()) Prime(notifier, aumid_);
+    if (!primed && old.empty() && !next.empty()) Prime(notifier, aumid_);
     try {
       stage = "remove-old";
       for (const auto& t : old) notifier.RemoveFromSchedule(t);

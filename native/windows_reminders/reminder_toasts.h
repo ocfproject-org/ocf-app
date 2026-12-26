@@ -15,6 +15,9 @@ class ToastQueue {
  public:
   explicit ToastQueue(std::wstring aumid) : aumid_(std::move(aumid)) {}
   Status Read() const noexcept;
+  // Only an explicit user request may initialize a fresh OS identity.
+  // This is registration, not a permission override.
+  Status RegisterIfMissing() const noexcept;
   bool Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept;
   bool Cancel(bool bedtime_only = false) const noexcept;
  private:
