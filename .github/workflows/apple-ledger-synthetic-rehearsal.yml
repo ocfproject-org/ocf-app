@@ -1,0 +1,86 @@
+name: Synthetic immutable attested nonrelease ledger (no Apple access)
+on:
+  push:
+    branches: [qa/apple-ledger-synthetic-b-20261226]
+permissions:
+  contents: read
+jobs:
+  synthetic-ledger:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-ledger-synthetic-b-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TEST_PREFIX: refs/tags/ocf-apple-ledger-synthetic-b-20261226-1455
+      TEST_RULE: '30564056'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+      - name: Validate exact disposable namespace and prepare fake records
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$TEST_PREFIX" = refs/tags/ocf-apple-ledger-synthetic-b-20261226-1455
+          test "$TEST_RULE" = 30564056
+          test -z "$(git ls-remote --refs origin "$TEST_PREFIX/*")"
+          gh api -H 'Cache-Control: no-cache, no-store' "repos/ocfproject-org/ocf-app/rulesets/$TEST_RULE?ocf_probe=$(date +%s%N)" > "$RUNNER_TEMP/rule.json"
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']);r=json.loads((p/'rule.json').read_text());assert r['id']==30564056 and r['target']=='tag' and r['enforcement']=='active' and r['conditions']=={'ref_name':{'include':[os.environ['TEST_PREFIX']+'/**'],'exclude':[]}} and {x['type'] for x in r['rules']}=={'update','deletion'}
+          assert 'bypass_actors' not in r or r['bypass_actors']==[]
+          print('SYNTHETIC_IMMUTABLE_RULE_READ_OK',r['updated_at'],'actors_visible', 'bypass_actors' in r)
+          for name,val in [('valid','synthetic-valid'),('invalid','synthetic-unattested')]:
+              row={'schema':'SYNTHETIC_NOT_RELEASE','value':val,'writer_workflow':os.environ['GITHUB_SHA'],'writer_run':os.environ['GITHUB_RUN_ID']};(p/(name+'.json')).write_text(json.dumps(row,sort_keys=True,separators=(',',':')))
+          PY
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/valid.json
+          show-summary: false
+      - name: Prove cryptographic exact workload and ref verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify(){ gh attestation verify "$1" --repo ocfproject-org/ocf-app --signer-workflow ocfproject-org/ocf-app/.github/workflows/apple-ledger-synthetic-rehearsal.yml --source-ref "$2" --source-digest "$GITHUB_SHA" --signer-digest "$GITHUB_SHA" --deny-self-hosted-runners --predicate-type https://slsa.dev/provenance/v1 --format json; }
+          verify "$RUNNER_TEMP/valid.json" "$GITHUB_REF" > "$RUNNER_TEMP/verified.json"
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))' "$RUNNER_TEMP/verified.json"
+          if verify "$RUNNER_TEMP/valid.json" refs/heads/main >/dev/null 2>&1; then echo 'ERROR branch attestation accepted as main'; exit 1; fi
+          if verify "$RUNNER_TEMP/invalid.json" "$GITHUB_REF" >/dev/null 2>&1; then echo 'ERROR unattested data accepted'; exit 1; fi
+          echo SYNTHETIC_ATTESTATION_EXACT_BRANCH_SOURCE_SIGNER_PASS_MAIN_AND_UNATTESTED_REJECTED
+      - name: Actual immutable annotated tag create/read and denied update/delete
+        shell: bash
+        run: |
+          set -euo pipefail
+          make_tag(){ local ref=$1 file=$2; { printf 'object %s\ntype commit\ntag %s\ntagger OCF Release Ledger <ledger@ocfproject.org> %s +0000\n\n' "$GITHUB_SHA" "${ref#refs/tags/}" "$(date +%s)"; cat "$file"; printf '\n'; } | git mktag; }
+          valid_ref="$TEST_PREFIX/000000000001"; invalid_ref="$TEST_PREFIX/000000000002"
+          valid=$(make_tag "$valid_ref" "$RUNNER_TEMP/valid.json"); invalid=$(make_tag "$invalid_ref" "$RUNNER_TEMP/invalid.json")
+          git push --porcelain origin "$valid:$valid_ref" | tee "$RUNNER_TEMP/create-valid"
+          grep -E '^\*[[:space:]].*\[new tag\]' "$RUNNER_TEMP/create-valid"
+          git push --porcelain origin "$invalid:$invalid_ref" | tee "$RUNNER_TEMP/create-invalid"
+          grep -E '^\*[[:space:]].*\[new tag\]' "$RUNNER_TEMP/create-invalid"
+          test "$(git ls-remote --refs origin "$valid_ref" | cut -f1)" = "$valid"
+          test "$(git ls-remote --refs origin "$invalid_ref" | cut -f1)" = "$invalid"
+          git fetch --no-tags origin "$valid_ref" "$invalid_ref"
+          for obj in "$valid" "$invalid"; do git cat-file tag "$obj" > "$RUNNER_TEMP/$obj.tag"; done
+          python3 - "$valid" "$invalid" <<'PY'
+          import pathlib,os,sys,json
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          for obj,name in zip(sys.argv[1:],('valid','invalid')):
+              raw=(p/(obj+'.tag')).read_bytes();header,sep,body=raw.partition(b'\n\n'); assert sep and body.endswith(b'\n'); assert body[:-1]==(p/(name+'.json')).read_bytes(); (p/(name+'-readback.json')).write_bytes(body[:-1])
+          PY
+          verify(){ gh attestation verify "$1" --repo ocfproject-org/ocf-app --signer-workflow ocfproject-org/ocf-app/.github/workflows/apple-ledger-synthetic-rehearsal.yml --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --signer-digest "$GITHUB_SHA" --deny-self-hosted-runners --predicate-type https://slsa.dev/provenance/v1 --format json; }
+          verify "$RUNNER_TEMP/valid-readback.json" >/dev/null
+          if verify "$RUNNER_TEMP/invalid-readback.json" >/dev/null 2>&1; then echo 'ERROR unauthenticated raw ledger tag accepted'; exit 1; fi
+          echo SYNTHETIC_RAW_VALID_ATTESTED_CREATE_READ_AND_INVALID_RAW_REJECTED
+          if git push --porcelain --force origin "$invalid:$valid_ref" > "$RUNNER_TEMP/update.log" 2>&1; then echo 'ERROR synthetic immutable tag updated'; exit 1; fi
+          grep -Ei 'repository rule violations|protected tag|ref update|cannot update|restricted' "$RUNNER_TEMP/update.log"
+          if git push --porcelain origin ":$valid_ref" > "$RUNNER_TEMP/delete.log" 2>&1; then echo 'ERROR synthetic immutable tag deleted'; exit 1; fi
+          grep -Ei 'repository rule violations|protected tag|ref deletion|cannot delete|restricted' "$RUNNER_TEMP/delete.log"
+          test "$(git ls-remote --refs origin "$valid_ref" | cut -f1)" = "$valid"
+          test "$(git ls-remote --refs origin "$invalid_ref" | cut -f1)" = "$invalid"
+          echo SYNTHETIC_IMMUTABLE_CREATE_READ_ATTESTATION_UPDATE_DELETE_DENIED_PASS
