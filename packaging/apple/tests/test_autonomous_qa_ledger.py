@@ -36,6 +36,12 @@ class LedgerTests(unittest.TestCase):
         d=ledger.transition(self.policy,[a,b,c],'BURNED_NOT_SENT',witness=D)
         with self.assertRaises(ValueError):self.reserve([a,b,c,d])
         self.assertEqual(self.reserve([a,b,c,d],build=287,run=2)['build'],287)
+    def test_accepted_processing_blocks_next_and_does_not_reupload(self):
+        a=self.reserve(); b=ledger.transition(self.policy,[a],'UPLOAD_INTENT'); c=ledger.transition(self.policy,[a,b],'ACCEPTED_PROCESSING',package=D,witness=D)
+        with self.assertRaises(ValueError):self.reserve([a,b,c],build=287)
+        with self.assertRaises(ValueError):ledger.transition(self.policy,[a,b,c],'PROCESSED',package='b'*64,witness=D)
+        d=ledger.transition(self.policy,[a,b,c],'PROCESSED',package=D,witness=D,writer_workflow='b'*40,writer_run=2)
+        self.assertEqual(self.reserve([a,b,c,d],build=287,run=3,known_server_builds=[286])['build'],287)
     def test_processed_requires_package_and_server_match(self):
         a=self.reserve();b=ledger.transition(self.policy,[a],'UPLOAD_INTENT')
         with self.assertRaises(ValueError):ledger.transition(self.policy,[a,b],'PROCESSED',witness=D)

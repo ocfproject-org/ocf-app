@@ -158,9 +158,9 @@ case "${1:-}" in
       --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-upload.log" 2>&1 ||
       die 'Upload was not confirmed. Check App Store Connect before retrying the same build number.'
     echo 'Apple accepted upload command for marked internal-only IPA; processing not yet verified.' >> "$GITHUB_STEP_SUMMARY"
-    witness=$(python3 "$runtime" audience "$key")
-    [[ "$witness" =~ ^[0-9a-f]{64}$ ]] || die 'Missing actual Apple internal-only processed witness.'
-    printf 'package_sha=%s\napple_witness=%s\n' "$(cat "$root/verified-sha256")" "$witness" >> "$GITHUB_OUTPUT"
+    accepted=$(shasum -a 256 "$root/apple-upload.log" | cut -d' ' -f1)
+    [[ "$accepted" =~ ^[0-9a-f]{64}$ ]] || die 'Missing accepted upload command witness.'
+    printf 'package_sha=%s\naccepted_witness=%s\n' "$(cat "$root/verified-sha256")" "$accepted" >> "$GITHUB_OUTPUT"
     ;;
   cleanup)
     if [[ -f "$root/installed-profile-uuid" ]]; then

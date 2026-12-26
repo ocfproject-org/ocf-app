@@ -20,7 +20,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
         hits=list(re.finditer(r'(?m)^  ([a-z-]+):\n',text[text.index('jobs:\n'):]))
         block=text[text.index('jobs:\n'):]
         for i,h in enumerate(hits):jobs[h[1]]=block[h.start():hits[i+1].start() if i+1<len(hits) else len(block)]
-        for name in ('reserve','receipt','recovery-no-send'):
+        for name in ('reserve','receipt','recovery-no-send','processing-receipt'):
             self.assertNotIn('secrets.APPLE_',jobs[name]);self.assertNotIn('environment:',jobs[name]);self.assertIn('contents: write',jobs[name])
         self.assertNotIn('contents: write',jobs['candidate']);self.assertNotIn('contents: write',jobs['reconcile'])
         self.assertNotIn('upload-artifact',jobs['candidate']);self.assertIn('intent-check',jobs['candidate'])
@@ -36,7 +36,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
         for guard in ('internal-qa-release.py','codesign --verify --deep --strict','verify-apple-tree','PrivacyInfo.xcprivacy','xcrun lipo -archs','xcrun vtool -show-build','--validate-app','--upload-app','flutter build ipa --release'):
             self.assertIn(guard,original);self.assertIn(guard,future)
         self.assertEqual(future.count('"$runtime" preflight "$key"'),2)
-        self.assertIn('"$runtime" audience "$key"',future)
+        self.assertIn('autonomous-qa-runtime.py audience', (ROOT/'.github/workflows/apple-autonomous-qa.yml').read_text())
         self.assertNotIn('internal-qa-admission.py',future)
 
 if __name__=='__main__':unittest.main()

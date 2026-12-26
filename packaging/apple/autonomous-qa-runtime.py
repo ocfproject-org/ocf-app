@@ -81,7 +81,7 @@ def audience(cfg,key):
             if attrs.get('buildAudienceType')=='INTERNAL_ONLY' and attrs.get('processingState')=='VALID':
                 return core.digest({'app':app,'platform':'IOS','version':b['version'],'build':c['build'],'apple_build_id':item['id'],'audience':'INTERNAL_ONLY','state':'VALID'})
         time.sleep(15)
-    raise ValueError('Apple processing/audience not confirmed; no retry')
+    return 'PENDING'
 
 
 def job_no_send(job):
@@ -148,11 +148,29 @@ def main():
         print('Exact internal-only autonomous ledger and live API preflight verified')
     elif operation=='audience':
         check_intent(cfg,policy,rows);print(audience(cfg,Path(sys.argv[2])))
+    elif operation=='processing-read':
+        require(re.fullmatch(r'[1-9][0-9]*',sys.argv[2]),'Invalid original processing run')
+        last=rows[-1] if rows else {};c=cfg['candidate']
+        require(last.get('event')=='ACCEPTED_PROCESSING' and last.get('run')==int(sys.argv[2]) and last.get('source')==c['source'] and last.get('build')==c['build'],'No exact accepted processing allocation')
+        print(audience(cfg,Path(sys.argv[3])))
+    elif operation in ('processing-receipt','append-processing'):
+        require(re.fullmatch(r'[1-9][0-9]*',sys.argv[2]),'Invalid prior processing run')
+        last=rows[-1] if rows else {};c=cfg['candidate'];witness=os.environ.get('OCF_PROCESSING_WITNESS','')
+        require(last.get('event')=='ACCEPTED_PROCESSING' and last.get('run')==int(sys.argv[2]) and last.get('source')==c['source'] and last.get('build')==c['build'] and re.fullmatch(r'[0-9a-f]{64}',witness),'No exact independent processed witness')
+        expected=core.transition(policy,rows,'PROCESSED',package=last['package'],witness=witness,writer_workflow=os.environ['GITHUB_SHA'],writer_run=int(os.environ['GITHUB_RUN_ID']))
+        if operation=='processing-receipt':write_json(Path(sys.argv[3]),expected)
+        else:
+            require(Path(sys.argv[3]).read_bytes()==storemod.canonical(expected),'Processing receipt changed')
+            core.compare_and_append(store,store.head_digest(),expected)
     elif operation=='receipt':
         check_intent(cfg,policy,rows);job=public_job_witness()
-        package=os.environ.get('OCF_CANDIDATE_PACKAGE_SHA','');witness=os.environ.get('OCF_CANDIDATE_APPLE_WITNESS','')
-        if job.get('conclusion')=='success' and re.fullmatch(r'[0-9a-f]{64}',package) and re.fullmatch(r'[0-9a-f]{64}',witness):
+        package=os.environ.get('OCF_CANDIDATE_PACKAGE_SHA','');witness=os.environ.get('OCF_CANDIDATE_APPLE_WITNESS','');accepted=os.environ.get('OCF_CANDIDATE_ACCEPTED','')
+        upload=[step for step in job.get('steps',[]) if step.get('name')=='Upload exact marked internal IPA']
+        accepted_ok=job.get('conclusion')=='success' and len(upload)==1 and upload[0].get('conclusion')=='success' and re.fullmatch(r'[0-9a-f]{64}',package) and re.fullmatch(r'[0-9a-f]{64}',accepted)
+        if accepted_ok and re.fullmatch(r'[0-9a-f]{64}',witness):
             row=core.transition(policy,rows,'PROCESSED',package=package,witness=core.digest({'apple':witness,'job':job['id'],'run':job['run_id']}))
+        elif accepted_ok and witness=='PENDING':
+            row=core.transition(policy,rows,'ACCEPTED_PROCESSING',package=package,witness=core.digest({'accepted':accepted,'job':job['id'],'run':job['run_id']}))
         else:
             view={'job':job.get('id'),'run':job.get('run_id'),'status':job.get('status'),'conclusion':job.get('conclusion'),'steps':[{k:s.get(k) for k in ('name','status','conclusion','started_at')} for s in job.get('steps',[])]}
             event='BURNED_NOT_SENT' if job_no_send(job) else 'UNKNOWN'

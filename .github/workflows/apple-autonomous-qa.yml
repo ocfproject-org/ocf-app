@@ -14,6 +14,11 @@ on:
         description: Exact immutable higher unused build bound by protected source admission
         required: true
         type: string
+      reconcile_processing_run:
+        description: Optional original accepted-processing run for read-only Apple observation; never uploads
+        required: false
+        default: ''
+        type: string
       reconcile_no_send_run:
         description: Optional original unresolved run for independent actual no-send recovery; never uploads
         required: false
@@ -39,7 +44,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   public-payload:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run == ''
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run == '' && inputs.reconcile_processing_run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -173,7 +178,8 @@ jobs:
       OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
     outputs:
       package: ${{ steps.upload.outputs.package_sha }}
-      witness: ${{ steps.upload.outputs.apple_witness }}
+      accepted: ${{ steps.upload.outputs.accepted_witness }}
+      witness: ${{ steps.observe.outputs.apple_witness }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -229,6 +235,25 @@ jobs:
           OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
           OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
         run: bash packaging/apple/autonomous-qa-signing.sh upload
+      - name: Observe actual Apple internal-only processing without another upload
+        id: observe
+        env:
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/ocf-read-key.XXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$OCF_APPLE_API_P8" > "$key"
+          unset OCF_APPLE_API_P8
+          witness=$(python3 packaging/apple/autonomous-qa-runtime.py audience "$key")
+          [[ "$witness" == PENDING || "$witness" =~ ^[0-9a-f]{64}$ ]]
+          echo "apple_witness=$witness" >> "$GITHUB_OUTPUT"
+          if [[ "$witness" == PENDING ]]; then echo 'Apple accepted upload; processing pending, not installable.' >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Remove all private signing material and signed package
         if: always()
         run: bash packaging/apple/autonomous-qa-signing.sh cleanup
@@ -246,6 +271,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       OCF_CANDIDATE_PACKAGE_SHA: ${{ needs.candidate.outputs.package }}
       OCF_CANDIDATE_APPLE_WITNESS: ${{ needs.candidate.outputs.witness }}
+      OCF_CANDIDATE_ACCEPTED: ${{ needs.candidate.outputs.accepted }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -260,7 +286,7 @@ jobs:
       - name: Append exact processed/no-send/unknown receipt; unknown blocks train
         run: python3 packaging/apple/autonomous-qa-runtime.py append "$RUNNER_TEMP/ocf-terminal.json"
   recovery-no-send:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run != ''
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run != '' && inputs.reconcile_processing_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -284,3 +310,67 @@ jobs:
           show-summary: false
       - name: Append immutable burned-no-send receipt, never reuse build
         run: python3 packaging/apple/autonomous-qa-runtime.py append-recovery "$ORIGINAL_RUN" "$RUNNER_TEMP/ocf-recovery.json"
+  processing-read:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_processing_run != '' && inputs.reconcile_no_send_run == ''
+    environment: apple-internal-qa-autonomous
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+      OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ORIGINAL_RUN: ${{ inputs.reconcile_processing_run }}
+    outputs:
+      witness: ${{ steps.read.outputs.witness }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read actual previously accepted Apple processing, no upload
+        id: read
+        env:
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/ocf-read-key.XXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$OCF_APPLE_API_P8" > "$key"
+          unset OCF_APPLE_API_P8
+          witness=$(python3 packaging/apple/autonomous-qa-runtime.py processing-read "$ORIGINAL_RUN" "$key")
+          [[ "$witness" == PENDING || "$witness" =~ ^[0-9a-f]{64}$ ]]
+          echo "witness=$witness" >> "$GITHUB_OUTPUT"
+  processing-receipt:
+    needs: processing-read
+    if: needs.processing-read.result == 'success' && needs.processing-read.outputs.witness != 'PENDING'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORIGINAL_RUN: ${{ inputs.reconcile_processing_run }}
+      OCF_PROCESSING_WITNESS: ${{ needs.processing-read.outputs.witness }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Prepare exact processed receipt for previously accepted package
+        run: python3 packaging/apple/autonomous-qa-runtime.py processing-receipt "$ORIGINAL_RUN" "$RUNNER_TEMP/ocf-processed.json"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/ocf-processed.json
+          show-summary: false
+      - name: Append actual Apple internally processed witness, no upload
+        run: python3 packaging/apple/autonomous-qa-runtime.py append-processing "$ORIGINAL_RUN" "$RUNNER_TEMP/ocf-processed.json"

@@ -72,7 +72,7 @@ def check_record(row, policy):
     require(SHA.fullmatch(row['source']) and SHA.fullmatch(row['workflow']) and SHA.fullmatch(row['writer_workflow']) and type(row['writer_run']) is int and row['writer_run']>0, 'Invalid source/workflow/writer')
     require(type(row['run']) is int and row['run'] > 0 and type(row['attempt']) is int and row['attempt'] == 1, 'No rerun uploader')
     require(row['audience'] in AUDIENCES and DIGEST.fullmatch(row['release_receipt']) and DIGEST.fullmatch(row['ci_receipt']), 'Missing candidate evidence')
-    require(row['event'] in {'RESERVED', 'UPLOAD_INTENT', 'PROCESSED', 'BURNED_NOT_SENT', 'UNKNOWN'}, 'Unknown ledger event')
+    require(row['event'] in {'RESERVED', 'UPLOAD_INTENT', 'ACCEPTED_PROCESSING', 'PROCESSED', 'BURNED_NOT_SENT', 'UNKNOWN'}, 'Unknown ledger event')
     require(row['prior'] is None or DIGEST.fullmatch(row['prior']), 'Invalid prior hash')
     require(row['package'] is None or DIGEST.fullmatch(row['package']), 'Invalid verified package digest')
     require(row['witness'] is None or DIGEST.fullmatch(row['witness']), 'Invalid independent witness digest')
@@ -97,7 +97,7 @@ def validate_history(policy, rows):
             require(last is not None and number == last['build'], 'Missing allocation')
             for name in ('train','epoch','build','source','workflow','run','attempt','audience','release_receipt','ci_receipt'):
                 require(row[name] == last[name], 'Reservation binding changed')
-            allowed = {'RESERVED': {'UPLOAD_INTENT','BURNED_NOT_SENT','UNKNOWN'}, 'UPLOAD_INTENT': {'PROCESSED','UNKNOWN','BURNED_NOT_SENT'}, 'UNKNOWN': {'PROCESSED','BURNED_NOT_SENT'}}
+            allowed = {'RESERVED': {'UPLOAD_INTENT','BURNED_NOT_SENT','UNKNOWN'}, 'UPLOAD_INTENT': {'ACCEPTED_PROCESSING','PROCESSED','UNKNOWN','BURNED_NOT_SENT'}, 'ACCEPTED_PROCESSING': {'PROCESSED','UNKNOWN'}, 'UNKNOWN': {'PROCESSED','BURNED_NOT_SENT'}}
             require(event in allowed.get(last['event'], set()), 'Invalid or duplicate transition')
             if event == 'UPLOAD_INTENT':
                 require(row['writer_workflow']==row['workflow'] and row['writer_run']==row['run'],'Intent writer must be original run')
@@ -105,7 +105,8 @@ def validate_history(policy, rows):
                 require(row['package'] is None and row['witness'] is None, 'Unexpected intent payload')
             else:
                 require(row['witness'] is not None, 'Terminal/unknown transition lacks independently verified witness')
-                require(event != 'PROCESSED' or row['package'] is not None, 'Processed receipt lacks signed IPA digest')
+                require(event not in ('PROCESSED','ACCEPTED_PROCESSING') or row['package'] is not None, 'Accepted/processed receipt lacks signed IPA digest')
+                require(last['event']!='ACCEPTED_PROCESSING' or event!='PROCESSED' or row['package']==last['package'], 'Processed package differs from previously accepted receipt')
                 require(event != 'BURNED_NOT_SENT' or row['package'] is None, 'No-send receipt must not imply accepted package')
         by_build[number] = row
         last = row
