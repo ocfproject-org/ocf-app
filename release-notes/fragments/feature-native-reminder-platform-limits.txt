@@ -1,0 +1,1 @@
+Linux reminders require the standard same-user notification bus and running systemd user manager; no lingering or global environment changes. Windows Setup has a finite 18-day queue, plus a dream up to 30 days. Reopen OCF to refresh dated queues; OS settings control delivery.

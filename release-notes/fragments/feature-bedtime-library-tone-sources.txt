@@ -1,0 +1,1 @@
+Android bedtime cues offer Library, Presets and Choose file for compatible short sounds (up to 8 seconds). Preview uses a gentle local copy; Library originals remain unchanged. Apple/Linux use bundled tones; Windows uses its system notification sound.
