@@ -153,7 +153,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
       - name: Pin exact public GitHub metadata and attestation verifier
         run: bash packaging/play/pin-gh.sh
       - name: Prepare one exact monotonic immutable intent
@@ -291,7 +291,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
       - name: Pin exact public GitHub metadata and attestation verifier
         run: bash packaging/play/pin-gh.sh
       - run: python3 packaging/play/ledger.py make-done "$RUNNER_TEMP/ocf-play-done.json"

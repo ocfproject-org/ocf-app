@@ -28,6 +28,7 @@ def read_policy(path=POLICY):
     require(type(baseline['maximum_allocated']) is int and baseline['maximum_allocated']>=285 and HEX.fullmatch(baseline['evidence_sha256']) and isinstance(baseline['completed'],dict) and isinstance(baseline['uploads'],list),'Actual historical baseline unavailable')
     ids=cfg['ledger'];require(isinstance(ids,dict) and set(ids)=={'immutable_rule','pinned_rules','capability_receipt_sha256'},'Actual protected ledger setup missing')
     require(type(ids['immutable_rule']) is int and ids['immutable_rule']>0 and HEX.fullmatch(ids['capability_receipt_sha256']),'Missing actual rule and storage proof')
+    pinned=ids['pinned_rules'];require(isinstance(pinned,dict) and isinstance(pinned.get('direct_blob_immutability_proof'),str) and HEX.fullmatch(pinned['direct_blob_immutability_proof']),'Direct-blob immutable ref proof not yet admitted; no privileged job')
     require(cfg['candidate'] is None,'Static per-build candidate is forbidden; use verified dispatch receipt')
     return cfg
 

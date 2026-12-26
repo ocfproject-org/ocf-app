@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import subprocess
+from types import SimpleNamespace
 
 import admission as a
 import ledger as l
@@ -86,12 +87,69 @@ class NotesTests(unittest.TestCase):
 
 class PolicyLedgerTests(unittest.TestCase):
     def fixture(self,build=289,phase="intent"):
-        row={"schema":1,"phase":phase,"package":"org.ocfproject.ocf","track":"alpha","build":build,
-             "source":"a"*40,"release_run_id":15,"workflow_run_id":16,"candidate_sha256":"b"*64,
+        row={"schema":2,"phase":phase,"package":"org.ocfproject.ocf","track":"alpha","build":build,
+             "source":"a"*40,"writer_source":"a"*40,"delivery_scope":"ordinary",
+             "release_run_id":15,"workflow_run_id":16,"candidate_sha256":"b"*64,
              "preflight_sha256":"c"*64}
         if phase=="done":
             row.update(signed_sha256="d"*64,provider_receipt_sha256="e"*64,commit_accepted=True)
         return row
+
+    def test_bootstrap_only_exact_owner_requested_run_from_current_control(self):
+        boot=a.bootstrap_definition()
+        cfg={"bootstrap":boot}
+        control="f"*40
+        self.assertEqual(a.candidate_scope(boot["source"],boot["run_id"],control,cfg,
+                                           {"GITHUB_EVENT_NAME":"workflow_dispatch"}),"bootstrap-289")
+        self.assertEqual(a.candidate_scope(control,700,control,cfg,
+                                           {"GITHUB_EVENT_NAME":"workflow_run"}),"ordinary")
+        for source,run,policy,event in [(boot["source"],boot["run_id"]+1,cfg,"workflow_dispatch"),
+             (boot["source"],boot["run_id"],{"bootstrap":None},"workflow_dispatch"),
+             (boot["source"],boot["run_id"],cfg,"workflow_run"),("e"*40,boot["run_id"],cfg,"workflow_dispatch")]:
+            with self.subTest(source=source,run=run,event=event):
+                with self.assertRaisesRegex(Hold,"Stale product"):
+                    a.candidate_scope(source,run,control,policy,{"GITHUB_EVENT_NAME":event})
+
+    def test_bootstrap_exact_artifact_ci_notes_binding(self):
+        boot=a.bootstrap_definition()
+        c={k:v for k,v in boot.items() if k not in ("schema","scope")}
+        c.update(delivery_scope="bootstrap-289",control_source="f"*40)
+        a.verify_bootstrap_candidate(c,{"bootstrap":boot})
+        for k,v in [("artifact_id",123),("artifact_sha256","f"*64),("release_id",1),
+                    ("bundled_notes_sha256","0"*64),("ci",{"head":"f"*40})]:
+            with self.subTest(k=k):
+                with self.assertRaisesRegex(Hold,"receipt changed"):
+                    a.verify_bootstrap_candidate(dict(c,**{k:v}),{"bootstrap":boot})
+
+    def test_bootstrap_must_precede_future_normal_delivery(self):
+        boot=a.bootstrap_definition()
+        cfg={"bootstrap":boot}
+        c={"source":boot["source"],"run_id":boot["run_id"],"build":289,"delivery_scope":"bootstrap-289"}
+        l.verify_bootstrap_sequence(cfg,{},c)
+        with self.assertRaisesRegex(Hold,"already reserved"):
+            l.verify_bootstrap_sequence(cfg,{(289,"intent"):self.fixture()},c)
+        later={"source":"f"*40,"run_id":999,"build":290,"delivery_scope":"ordinary"}
+        with self.assertRaisesRegex(Hold,"must complete"):
+            l.verify_bootstrap_sequence(cfg,{},later)
+        done=dict(self.fixture(phase="done"),source=boot["source"],writer_source="f"*40,
+                  release_run_id=boot["run_id"],delivery_scope="bootstrap-289")
+        l.record(done)
+        l.verify_bootstrap_sequence(cfg,{(289,"done"):done},later)
+        with self.assertRaises(Hold):
+            l.verify_bootstrap_sequence({"bootstrap":None},{},c)
+
+    def test_bootstrap_attestation_binds_current_writer_not_historical_product(self):
+        boot=a.bootstrap_definition()
+        row=dict(self.fixture(),source=boot["source"],writer_source="f"*40,
+                 release_run_id=boot["run_id"],delivery_scope="bootstrap-289")
+        l.record(row)
+        with patch.object(l.subprocess,"run",return_value=SimpleNamespace(returncode=0,stdout=b"[{}]")) as run:
+            l.attested(row)
+            args=run.call_args.args[0]
+            self.assertEqual(args[args.index("--signer-digest")+1],"f"*40)
+            self.assertEqual(args[args.index("--source-digest")+1],"f"*40)
+        with self.assertRaises(Hold):
+            l.record(dict(row,delivery_scope="ordinary"))
 
     def test_checked_in_policy_disabled(self):
         with self.assertRaisesRegex(Hold,"unadmitted"):
@@ -137,6 +195,96 @@ class PolicyLedgerTests(unittest.TestCase):
         with patch.object(l,"current_identity",return_value={"status":"completed","conclusion":"failure"}):
             with self.assertRaisesRegex(Hold,"not confirmed"):
                 l.validate_history({(289,"intent"):self.fixture(),(289,"done"):self.fixture(phase="done")},290)
+
+    def test_direct_blob_valid_record_raw_bytes_and_attestation_required(self):
+        row=self.fixture()
+        raw=canonical(row)
+        name=l.PREFIX+"intent-289"
+        with patch.object(l,"attested") as att:
+            self.assertEqual(l.parse_blob(name,l.blob_sha(raw),raw),row)
+            att.assert_called_once_with(row)
+        with patch.object(l,"attested",side_effect=Hold("unattested")):
+            with self.assertRaisesRegex(Hold,"unattested"):
+                l.parse_blob(name,l.blob_sha(raw),raw)
+
+    def test_mutated_blob_wrong_hash_phase_or_noncanonical_ref_refused(self):
+        row=self.fixture()
+        raw=canonical(row)
+        with patch.object(l,"attested") as att:
+            for name,oid,payload in [
+                (l.PREFIX+"intent-289",l.blob_sha(raw),canonical(dict(row,build=290))),
+                (l.PREFIX+"intent-290",l.blob_sha(raw),raw),
+                (l.PREFIX+"intent/289",l.blob_sha(raw),raw),
+                (l.PREFIX+"intent-289",l.blob_sha(raw+b"\n"),raw+b"\n"),
+            ]:
+                with self.subTest(name=name,oid=oid):
+                    with self.assertRaises(Hold):
+                        l.parse_blob(name,oid,payload)
+            att.assert_not_called()
+
+    def test_unknown_duplicate_or_nested_remote_ref_refused(self):
+        valid=f"{'a'*40}\t{l.PREFIX}intent-289\n".encode()
+        self.assertEqual(l.parse_remote(valid),{l.PREFIX+"intent-289":"a"*40})
+        for bad in (valid+valid,valid.replace(b"intent-289",b"intent/289"),
+                    valid.replace(b"intent-289",b"random-289")):
+            with self.assertRaises(Hold):
+                l.parse_remote(bad)
+
+    def test_nonblob_ref_and_inventory_disagreement_fail_closed(self):
+        name=l.PREFIX+"intent-289"
+        with patch.object(l,"gh",return_value=[[{"ref":name,"object":{"type":"tag","sha":"a"*40}}]]):
+            with self.assertRaisesRegex(Hold,"non-blob"):
+                l.refs()
+        with patch.object(l,"gh",return_value=[[{"ref":name,"object":{"type":"blob","sha":"a"*40}}]]), \
+             patch.object(l,"git_transport",return_value=SimpleNamespace(stdout=b"")):
+            with self.assertRaisesRegex(Hold,"inventory differ"):
+                l.refs()
+
+    def test_provider_baseline_exact_no_external_allocation_or_missing_alpha(self):
+        cfg={"maximum_baseline":288,"alpha_baseline_code":286}
+        l.verify_provider_baseline(cfg,{"maximum_code":288,"current_code":286},0)
+        l.verify_provider_baseline(cfg,{"maximum_code":289,"current_code":289},289)
+        for maximum,provider in [(0,{"maximum_code":289,"current_code":286}),
+                                 (0,{"maximum_code":288,"current_code":285}),
+                                 (289,{"maximum_code":290,"current_code":289}),
+                                 (289,{"maximum_code":289,"current_code":286}),
+                                 (289,{"maximum_code":288,"current_code":288})]:
+            with self.subTest(maximum=maximum,provider=provider):
+                with self.assertRaisesRegex(Hold,"baseline differs"):
+                    l.verify_provider_baseline(cfg,provider,maximum)
+
+    def test_up_to_date_is_not_new_atomic_creation(self):
+        name=l.PREFIX+"intent-289"
+        new=SimpleNamespace(returncode=0,stdout=f"*\t{'a'*40}:{name}\t[new tag]\n".encode())
+        self.assertTrue(l.new_ref_confirmed(new,name))
+        for output in (f"=\t{'a'*40}:{name}\t[up to date]\n",
+                       f"*\t{'a'*40}:{l.PREFIX}intent-290\t[new tag]\n"):
+            self.assertFalse(l.new_ref_confirmed(SimpleNamespace(returncode=0,stdout=output.encode()),name))
+
+    def test_local_git_transport_direct_blob_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bare=Path(tmp)/"bare.git"
+            writer=Path(tmp)/"writer"
+            reader=Path(tmp)/"reader"
+            subprocess.run(["git","init","--bare","-q",str(bare)],check=True)
+            subprocess.run(["git","init","-q",str(writer)],check=True)
+            subprocess.run(["git","-C",str(writer),"remote","add","origin",str(bare)],check=True)
+            raw=canonical(self.fixture())
+            def g(repo,*args,data=None):
+                return subprocess.run(["git","-C",str(repo),*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+            obj=g(writer,"hash-object","-t","blob","-w","--stdin",data=raw).stdout.decode().strip()
+            self.assertEqual(obj,l.blob_sha(raw))
+            name=l.PREFIX+"intent-289"
+            result=g(writer,"push","--porcelain","origin",obj+":"+name)
+            self.assertTrue(l.new_ref_confirmed(result,name),result.stderr)
+            self.assertFalse(l.new_ref_confirmed(g(writer,"push","--porcelain","origin",obj+":"+name),name))
+            subprocess.run(["git","init","-q",str(reader)],check=True)
+            subprocess.run(["git","-C",str(reader),"remote","add","origin",str(bare)],check=True)
+            self.assertEqual(l.parse_remote(g(reader,"ls-remote","--refs","origin",l.PREFIX+"*").stdout),{name:obj})
+            self.assertEqual(g(reader,"fetch","--no-tags","origin",name).returncode,0)
+            self.assertEqual(g(reader,"cat-file","-t",obj).stdout.strip(),b"blob")
+            self.assertEqual(g(reader,"cat-file","blob",obj).stdout,raw)
+            # Local fixture does NOT assert remote host rules enforcement.
 
     def test_local_git_atomic_intent_ref_proof_only(self):
         with tempfile.TemporaryDirectory() as temp:

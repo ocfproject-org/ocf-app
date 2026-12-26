@@ -213,7 +213,7 @@ def snapshot(client, edit, requested, baseline):
     require(len(target) == 1 and len(target[0]["versionCodes"]) == 1,
             "Closed Alpha track must have one completed single-bundle baseline")
     current = code(target[0]["versionCodes"][0])
-    require(current in seen_bundle and current >= baseline, "Current Alpha baseline is not verified")
+    require(current in seen_bundle, "Current Alpha baseline is not verified")
     require(requested > max(all_codes | {baseline}), "Version already allocated or not monotone; no upload")
     return {
         "track": TRACK,

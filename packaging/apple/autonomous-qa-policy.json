@@ -17,6 +17,7 @@
     "immutable_rule": 30564774,
     "pinned_rules": {
       "actor_edit_timestamp_proof": "078927576c2257325fc723f88426d6e8400e8250f2f61b1b4ff8f53670057d29",
+      "direct_blob_immutability_proof": "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2",
       "immutable": {
         "bypass_actors": [],
         "conditions": {

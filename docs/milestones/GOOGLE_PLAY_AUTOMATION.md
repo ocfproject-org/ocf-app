@@ -128,7 +128,7 @@ are accepted, with only the inspection flag enabled, dispatch the workflow's
 `inspect` mode. It authenticates through WIF, creates an ephemeral *own*
 inspection edit, reads the actual track/code/status inventory, checks the lifecycle API, and reports only the requested Alpha and maximum visible code (not other track identities), then discards
 that edit without a commit. This is not an upload or rollout. Confirm
-actual access, track ID and highest existing allocated code. If the user
+actual access, track ID, current Alpha code and highest existing allocated code. If the user
 already has a draft or release in review, do not overwrite it.
 
 Before admission, independently verify real hosted runner/source guards,
@@ -138,17 +138,53 @@ equivalent test namespace**, not the permanent live ledger. Use an authorized
 temporary rule with the same restrictions and separate fixture refs; retain
 actual nonsecret receipt hashes and clean only owned test refs/rule afterwards.
 The local bare-Git fixture is not a substitute for actual hosted protection.
-Populate `packaging/play/policy.json` only after the actual owner-approved
+The first hosted v1 annotated-tag REST/nested-ref experiment failed: a forced ref update to a differently annotated object at the same peeled commit was accepted. That adapter is forbidden. The v2 adapter uses direct canonical Git blob objects, a single `intent-<code>` or `done-<code>` component below the rule namespace, and Git transport rather than REST mutation. The actual isolated hosted v2 rehearsal passed run 51978660846/job 160709806509: exact branch-scoped attestation for two distinct valid blobs, raw unattested rejection, atomic creation, duplicate-not-new, forced Git update/delete denial, and REST blob/commit update/delete HTTP 422 denials with unchanged direct blob inventory. Nonsecret proof receipt SHA-256 `91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2`; only temporary rule and refs were subsequently removed. This is equivalent storage capability, not actual Play access or upload.
+Populate `packaging/play/policy.json` with the exact observed Alpha and maximum allocated baseline codes, the verified canonical-Git-blob-v2 storage witness and policy only after the actual owner-approved
 standing scope, provider baseline and hosted protection receipts are verified;
 keep the repository upload flags off until all prerequisites are satisfied.
 Do not create a disposable probe inside the permanent live tag namespace.
+
+## One constrained initial .289 handoff
+
+The owner requested that CI handle the already-built .289 test release instead
+of manually uploading it. This is a single explicit bootstrap, not permission
+to select arbitrary older products. The held exact public descriptor
+`packaging/play/bootstrap-candidate-289.json` binds the original main product
+source, ordinary frozen tag, release ID, original successful run, exact AAB
+artifact ID/SHA, frozen notes and required CI checks. Initial policy remains
+unadmitted and `bootstrap: null`; only after actual WIF inspection confirms a
+lower allocated code, the existing closed Alpha state and no pending changes
+may the exact descriptor be copied into the reviewed protected policy.
+A manual `deliver` dispatch may then use **only run 51975847735** while the
+separate current writer workflow is on protected main. The old product
+source must be an ancestor of that current control source. The candidate
+and immutable ledger bind both source identities; the workload attestation
+always refers to the current protected writer, never to the old product source.
+
+The workflow extracts the exact public product source archive from the .289
+commit, checks the packaged locale and notes against those bytes, and runs
+manifest/resource/split checks against the same product scripts. It does not
+masquerade the new main control source as .289 or rebuild another product.
+The previous private .289 AAB handoff remains a verified private binary;
+if CI signs the same validated unsigned payload with the existing upload
+certificate, the signed envelope/timestamp and final SHA may differ, so report
+the actual signed SHA, never claim byte identity to the earlier private file.
+No public signed AAB transfer is required.
+
+The first .289 reservation requires an empty valid ledger, provider maximum
+strictly below 289, exact approved baseline and no draft/in-review ambiguity.
+Until a successful .289 completion is bound in the immutable ledger and
+confirmed by the provider, automatic newer product delivery is held. Once
+complete the ordinary current-main release path resumes, with the same
+provider exclusivity and strict monotonic checks. No same-code retry or
+replacement is permitted.
 
 ## What a future enabled release does
 
 1. A successful original protected-main **App release candidates** run queues
    the automatic workflow. A manual dispatch can explicitly identify a current
    exact original successful run when no reservation exists, never a retry of
-   a previously reserved build. The control refuses a moving/stale main,
+   a previously reserved build. The control refuses moving main, arbitrary stale products,
    nonordinary tags, unverified required CI, mismatched source/PR tree,
    unverified draft release, expired artifact or wrong SHA. Other ordinary
    GitHub release machinery is unchanged.
@@ -171,7 +207,7 @@ Do not create a disposable probe inside the permanent live tag namespace.
 4. Provider preflight reads all tracks, bundles/APKs and release lifecycle
    states. The existing Alpha baseline must be one completed AAB with a
    monotonic greater new code; no staged, draft, halted, pending review,
-   rejected or ambiguous release. The next step records a protected,
+   rejected or ambiguous release. The exact provider maximum and Alpha code must equal the admitted initial baseline plus prior completed ledger records; unexpected external allocations or missing current codes stop the train. The next step records a protected,
    attested, unique version intent **before** signing/upload. Separate writer
    jobs cannot assume the Google identity because they have no protected
    deployment environment; the credentialed job has no content-write token.

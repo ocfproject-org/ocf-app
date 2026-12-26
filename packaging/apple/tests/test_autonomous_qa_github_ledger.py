@@ -12,11 +12,17 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(adapter.parse_refs(f'{S}\t{R}\n'.encode(),P),[(R,S)])
         for raw in (f'{S}\t{P}000000000002\n',f'{S}\t{R}^{{}}\n',f'{S}\t{R}\n{S}\t{R}\n',f'{S}\trefs/tags/else\n'):
             with self.assertRaises(ValueError):adapter.parse_refs(raw.encode(),P)
-    def test_tag_exact_workflow_object_and_bytes(self):
-        row={'writer_workflow':S}; raw=f'object {S}\ntype commit\ntag {R.removeprefix("refs/tags/")}\ntagger OCF Release Ledger <ledger@ocfproject.org> 1 +0000\n\n'.encode()+adapter.canonical(row)+b'\n'
-        self.assertEqual(adapter.parse_tag(raw,R),row)
-        for bad in (raw.replace(b'type commit',b'type blob'),raw.replace(S.encode(),b'b'*40,1),raw.replace(b'ledger@ocfproject.org',b'fake@example.org'),raw.replace(b':',b': ')):
-            with self.assertRaises(ValueError):adapter.parse_tag(bad,R)
+    def test_direct_blob_canonical_exact_writer_not_annotated(self):
+        row={'writer_workflow':S};raw=adapter.canonical(row);self.assertEqual(adapter.parse_blob(raw),row)
+        for bad in (b'object '+S.encode()+b'\ntype commit\n\n'+raw+b'\n',raw.replace(b':',b': '),adapter.canonical({'writer_workflow':'bad'}),b'[]'):
+            with self.assertRaises(ValueError):adapter.parse_blob(bad)
+    def test_direct_blob_writes_do_not_use_annotated_tag(self):
+        import inspect
+        source=inspect.getsource(adapter.GitHubLedger.create_if_absent)
+        self.assertIn("'hash-object','-w','--stdin'",source)
+        self.assertNotIn("'mktag'",source)
+        self.assertNotIn("'--force'",source)
+        self.assertIn("b'blob'",inspect.getsource(adapter.GitHubLedger.rows))
     def test_context_denies_non_main_rerun_wrong_remote_and_workflow(self):
         env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':adapter.guard.REPO,'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_WORKFLOW_REF':adapter.guard.WORKFLOW+'@refs/heads/main','GITHUB_SHA':S,'GITHUB_RUN_ID':'1'}
         def run(args,**kwargs):return SimpleNamespace(returncode=0,stdout=(S if 'HEAD' in args else adapter.URL).encode()+b'\n')

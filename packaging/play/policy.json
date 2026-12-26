@@ -11,5 +11,8 @@
   "environment_id": 32221726028,
   "branch_policy_id": 72742411,
   "immutable_rule_id": 30568725,
-  "immutable_storage_receipt_sha256": null
+  "immutable_storage_receipt_sha256": "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2",
+  "storage_format": "canonical-git-blob-v2",
+  "alpha_baseline_code": null,
+  "bootstrap": null
 }
