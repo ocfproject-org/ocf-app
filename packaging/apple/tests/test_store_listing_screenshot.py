@@ -59,7 +59,7 @@ class ListingEvidenceTests(unittest.TestCase):
 
     def test_exact_legacy_metadata_copy_and_limits(self):
         import json
-        data=json.loads((APPLE.parents[1]/'docs/store-listings/apple-public-alpha286-review.json').read_text())
+        data=json.loads((APPLE.parents[1]/'docs/store-listings/apple-public-alpha287-review.json').read_text())
         self.assertTrue(data['review_only']); self.assertFalse(data['store_upload_authorized']); self.assertFalse(data['public_build_selected'])
         self.assertEqual(set(data['localizations']),set(listing.LOCALES))
         for locale,fields in data['localizations'].items():
