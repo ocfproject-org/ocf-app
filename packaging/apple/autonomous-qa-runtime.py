@@ -77,8 +77,9 @@ def audience(cfg,key):
         matches=apple.asc.get(key,'/v1/builds',params);require(len(matches)<=1,'Ambiguous processed build')
         if matches:
             item=matches[0];attrs=item['attributes'];require(item.get('type')=='builds' and attrs.get('version')==str(c['build']) and attrs.get('expired') is False,'Unexpected build receipt')
-            require(attrs.get('buildAudienceType') in (None,'INTERNAL_ONLY') and attrs.get('processingState') not in ('FAILED','INVALID'),'Apple internal audience or processing failed')
-            if attrs.get('buildAudienceType')=='INTERNAL_ONLY' and attrs.get('processingState')=='VALID':
+            require(attrs.get('buildAudienceType') in (None,'INTERNAL_ONLY') and attrs.get('processingState') in ('PROCESSING','VALID'),'Apple internal audience or processing failed or unknown')
+            if attrs.get('processingState')=='VALID':
+                require(attrs.get('buildAudienceType')=='INTERNAL_ONLY','Valid Apple build lacks genuine internal-only audience')
                 return core.digest({'app':app,'platform':'IOS','version':b['version'],'build':c['build'],'apple_build_id':item['id'],'audience':'INTERNAL_ONLY','state':'VALID'})
         time.sleep(15)
     return 'PENDING'
