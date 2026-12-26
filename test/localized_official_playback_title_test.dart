@@ -50,6 +50,8 @@ void main() {
     (Locale('en'), null, true),
     (Locale('es'), 'Acceso a la energía', true),
     (Locale('pt', 'BR'), 'Acesso à energia', true),
+    (Locale('fr'), 'Accès à l’énergie', true),
+    (Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'), '获取能量', true),
     (Locale('es'), null, false),
   ]) {
     testWidgets('Actual Browse hands off the original asset and admitted title: $locale $admitted', (
@@ -67,7 +69,7 @@ void main() {
           path: File(path).readAsStringSync(),
         for (final path in regularLocalizedAssets.keys)
           if (path.startsWith('assets/catalog/'))
-            path: File(path.contains('/browse-cues-')
+            path: File(path.endsWith('zh-Hans.json') ? 'localization/zh-hans-regular-payload/$path' : path.contains('/browse-cues-')
               ? path.replaceFirst('assets/catalog/function-locales-draft/',
                   'localization/browse-cue-drafts/')
               : path).readAsStringSync(),
@@ -95,7 +97,7 @@ void main() {
       var presented = 0;
       await tester.pumpWidget(MaterialApp(
         locale: locale,
-        supportedLocales: const [Locale('en'), Locale('es'), Locale('pt', 'BR')],
+        supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
