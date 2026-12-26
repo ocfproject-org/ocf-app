@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -155,11 +156,20 @@ void main() {
           await tester.pumpAndSettle();
         }
         await expandSounds();
-        final noise = find.widgetWithText(DropdownButtonFormField<int>, copy.timelineBackgroundLabel);
+        final noise = find.byKey(const ValueKey('timeline-background'));
+        Object? noiseSelection() => tester.widget<AudioSourceChooser<Object>>(noise).selection?.value;
+        final presets = find.descendant(of: noise, matching: find.widgetWithText(OutlinedButton, copy.audioSourcePresets));
+        Future<void> selectNoise(String label) async {
+          await tester.ensureVisible(presets);
+          await tester.tap(presets.hitTestable());
+          await tester.pumpAndSettle();
+          await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(label)).hitTestable());
+          await tester.pumpAndSettle();
+        }
         final cue = find.widgetWithText(DropdownButtonFormField<int>, copy.timelineCueLabel);
-        expect(tester.state<FormFieldState<int>>(noise).value, -1);
+        expect(noiseSelection(), isNull);
         expect(tester.state<FormFieldState<int>>(cue).value, -1);
-        await select(copy.timelineBackgroundPink, from: noise);
+        await selectNoise(copy.timelineBackgroundPink);
         await select(copy.timelineCueGong, from: cue);
         final mixed = await saveAndRead();
         expect(mixed.background, TimelineBackground.pink);
@@ -167,13 +177,13 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await mount();
         await expandSounds();
-        expect(tester.state<FormFieldState<int>>(noise).value, 1);
+        expect(noiseSelection(), TimelineBackground.pink);
         expect(tester.state<FormFieldState<int>>(cue).value, 1);
         for (final (label, expected) in [
           (copy.quickRain, TimelineBackground.rain),
           (copy.quickOcean, TimelineBackground.ocean),
         ]) {
-          await select(label, from: noise);
+          await selectNoise(label);
           final saved = await saveAndRead();
           expect(saved.background, expected);
           expect(saved.transitionCue, TimelineTransitionCue.gong);
@@ -181,9 +191,12 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await mount();
           await expandSounds();
-          expect(tester.state<FormFieldState<int>>(noise).value, expected.index);
+          expect(noiseSelection(), expected);
         }
-        await select(copy.timelineBackgroundOff, from: noise);
+        final clear = find.descendant(of: noise, matching: find.text(copy.audioSourceRemove));
+        await tester.ensureVisible(clear);
+        await tester.tap(clear.hitTestable());
+        await tester.pumpAndSettle();
         expect((await saveAndRead()).background, isNull);
         expect(tester.takeException(), isNull);
       },

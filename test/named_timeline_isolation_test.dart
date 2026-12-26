@@ -195,9 +195,11 @@ void main() {
         expect(find.text('Save timeline'), findsNothing);
         await tester.tap(find.byTooltip('Edit block 1'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+        final libraryPicker = find.widgetWithText(OutlinedButton, 'Library').first;
+        await tester.ensureVisible(libraryPicker);
+        await tester.tap(libraryPicker.hitTestable());
         await tester.pumpAndSettle();
-        await tester.tap(find.text('New bed').last);
+        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('New bed')).hitTestable());
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Save block'));
         await tester.tap(find.text('Save block'));

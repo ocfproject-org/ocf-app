@@ -223,14 +223,23 @@ void main() {
           ListTile,
           'Focus 10 · Farfield',
         );
-        await tester.runAsync(() async {
-          final chooser = find.text('Choose an official Focus bed');
+        Future<void> openOfficialPresets() async {
+          final presets = find.widgetWithText(OutlinedButton, 'Presets').first;
+          await drive(presets);
+          await tester.ensureVisible(presets);
+          await tester.pumpAndSettle();
+          await tester.tap(presets.hitTestable());
+          await tester.pumpAndSettle();
+          final chooser = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Choose an official Focus bed'),
+          );
           await drive(chooser);
           await tester.ensureVisible(chooser);
-          await tester.pumpAndSettle();
-          await tester.tap(chooser);
+          await tester.tap(chooser.hitTestable());
           await drive(ambienceTile);
-        });
+        }
+        await tester.runAsync(openOfficialPresets);
         await tester.pumpAndSettle();
         expect(ambienceTile, findsOneWidget);
         final labels = find.descendant(
@@ -257,10 +266,7 @@ void main() {
           source(10),
         );
         expect(Directory('${root.path}/intake').existsSync(), isFalse);
-        await tester.runAsync(() async {
-          await tester.tap(find.text('Choose an official Focus bed'));
-          await drive(ambienceTile);
-        });
+        await tester.runAsync(openOfficialPresets);
         await tester.pumpAndSettle();
         expect(labels, findsOneWidget);
         if (bulk) {

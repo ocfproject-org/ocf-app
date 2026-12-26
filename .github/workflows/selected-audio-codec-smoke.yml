@@ -147,10 +147,9 @@ jobs:
           # never a user-machine install or an OCF app codec dependency.
           sudo apt-get update
           sudo apt-get install -y libpulse0
-          if ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found'; then
-            echo 'Unresolved hosted emulator runtime dependency'
-            exit 1
-          fi
+          # The SDK emulator launcher supplies its own bundled library search
+          # paths. Raw ldd on QEMU falsely reports SDK Qt and other bundled
+          # dependencies missing. Test the actual launcher below instead.
           sudo chmod a+rw /dev/kvm
           export ANDROID_AVD_HOME="$RUNNER_TEMP/codec-avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -170,7 +169,10 @@ jobs:
           cleanup() {
             rc=$?
             trap - EXIT
-            if [[ $rc != 0 ]]; then grep -E "ERROR|FATAL|PANIC|WARNING|Boot completed" "$log" | tail -80 || true; fi
+            if [[ $rc != 0 ]]; then
+              # Include loader errors, which need not contain ERROR or WARNING.
+              tail -120 "$log" || true
+            fi
             "$adb" -s emulator-5554 emu kill || true
             kill "$emu" 2>/dev/null || true
             exit "$rc"
