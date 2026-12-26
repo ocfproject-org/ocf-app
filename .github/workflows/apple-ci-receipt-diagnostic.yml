@@ -1,0 +1,47 @@
+name: Apple exact receipt hosted read-only diagnostic
+on:
+  push:
+    branches: [qa/apple-ci-receipt-diagnostic-20261226]
+permissions:
+  contents: read
+  checks: read
+  actions: read
+jobs:
+  diagnostic:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-ci-receipt-diagnostic-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare exact check, job, run, log receipts using same read-only token permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          repo='ocfproject-org/ocf-app'
+          paths=['rules/branches/main','check-runs/160683920025','check-runs/160684018385','check-runs/160684018758','actions/jobs/160705124475','actions/runs/51977005776','actions/jobs/160705124475/logs']
+          for path in paths:
+              p=subprocess.run(['gh','api',f'repos/{repo}/{path}'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+              if p.returncode:
+                  code=re.search(rb'HTTP (\d{3})',p.stderr)
+                  print(f'RECEIPT_DIAGNOSTIC {path} FAILED HTTP={code.group(1).decode() if code else "UNKNOWN"}')
+                  continue
+              if path.endswith('/logs'):
+                  print(f'RECEIPT_DIAGNOSTIC {path} SHA256={hashlib.sha256(p.stdout).hexdigest()} LENGTH={len(p.stdout)}')
+                  print('EXPECTED_TERMINAL_LINE_FOUND', any(b'AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS 3bd4fa4437f7e01f83ca78e7309850e02a096229 289 macos-26-intel XCODE_26_5_17F42' in line and b'Z AUTONOMOUS_' in line for line in p.stdout.splitlines()))
+              elif path.startswith('check-runs/'):
+                  r=json.loads(p.stdout);print('CHECK',r['id'],r['name'],r['head_sha'],r['status'],r['conclusion'],r.get('app',{}).get('id'))
+              elif path.startswith('actions/jobs/'):
+                  r=json.loads(p.stdout);print('JOB',r['id'],r['name'],r['head_sha'],r['status'],r['conclusion'],r.get('labels'),bool(r.get('runner_name')))
+              elif path.startswith('actions/runs/'):
+                  r=json.loads(p.stdout);print('RUN',r['id'],r.get('path'),r['head_branch'],r['head_sha'],r['status'],r['conclusion'],r['event'])
+              else:
+                  r=json.loads(p.stdout);print('RULE_CONTEXTS',[(a['type'],a.get('parameters',{}).get('required_status_checks')) for a in r if a['type']=='required_status_checks'])
+          PY
+          echo RECEIPT_READ_ONLY_DIAGNOSTIC_COMPLETE
