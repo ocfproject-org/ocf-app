@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "reminder_toasts.h"
 #include <chrono>
+#ifdef OCF_REMINDER_NATIVE_PROBE
+#include <cstdio>
+#endif
 #include <optional>
 #include <windows.h>
 #include <roapi.h>
@@ -14,6 +17,16 @@ namespace {
 using namespace winrt::Windows::UI::Notifications;
 using winrt::Windows::Data::Xml::Dom::XmlDocument;
 using winrt::Windows::Foundation::DateTime;
+// Compile breadcrumbs only into the standalone credential-free test probe,
+// never production app logging; names contain no personal data.
+void Witness(const char* stage) noexcept {
+#ifdef OCF_REMINDER_NATIVE_PROBE
+  std::fprintf(stderr, "WINDOWS_REMINDER_NATIVE_STAGE %s\n", stage);
+  std::fflush(stderr);
+#else
+  (void)stage;
+#endif
+}
 thread_local Failure failure{};
 void Mark(const char* stage, int32_t code = 0) noexcept { failure = {stage, code}; }
 constexpr int64_t kEpochTicks = 116444736000000000LL;
@@ -70,15 +83,24 @@ void RemoveHistory(const std::wstring& aumid, bool bedtime_only) {
 // replacement (never during status/startup/cancel). It is silent, public copy,
 // expires in 15s, and has its own exact tag/group, separate from real reminders.
 void Prime(const ToastNotifier& notifier, const std::wstring& aumid) {
+  Witness("prime-xml");
   XmlDocument doc;
   doc.LoadXml(L"<toast><visual><binding template=\"ToastGeneric\"><text>OCF</text></binding></visual><audio silent=\"true\"/></toast>");
+  Witness("prime-toast-constructor");
   ToastNotification toast(doc);
+  Witness("prime-suppress");
   toast.SuppressPopup(true);
+  Witness("prime-tag");
   toast.Tag(L"ocf-prime");
+  Witness("prime-group");
   toast.Group(L"ocf.practice.registration");
+  Witness("prime-expiration");
   toast.ExpirationTime(winrt::box_value(At(NowMs() + 15000)).as<winrt::Windows::Foundation::IReference<DateTime>>());
+  Witness("prime-show");
   notifier.Show(toast);
+  Witness("prime-remove");
   ToastNotificationManager::History().Remove(toast.Tag(), toast.Group(), aumid);
+  Witness("prime-complete");
 }
 ScheduledToastNotification Make(const Request& r, std::string_view locale) {
   ScheduledToastNotification t(Xml(locale, r.action), At(r.epoch_ms));
@@ -87,6 +109,7 @@ ScheduledToastNotification Make(const Request& r, std::string_view locale) {
   return t;
 }
 std::optional<NotificationSetting> Setting(const ToastNotifier& notifier) {
+  Witness("setting-query");
   try { return notifier.Setting(); }
   catch (const winrt::hresult_error& e) {
     // A fresh installed Win32 AUMID is not yet known to the notification
@@ -112,6 +135,7 @@ bool Exact(const Schedule& actual, const std::vector<Request>& rows) {
 Failure LastFailure() noexcept { return failure; }
 
 Status ToastQueue::Read() const noexcept {
+  Witness("read-start");
   try {
     Apartment apartment;
     if (FAILED(apartment.status)) return {};
@@ -122,6 +146,7 @@ Status ToastQueue::Read() const noexcept {
   } catch (...) { return {}; }
 }
 Status ToastQueue::RegisterIfMissing() const noexcept {
+  Witness("register-start");
   Mark("none");
   const char* stage = "registration-apartment";
   try {
@@ -145,6 +170,7 @@ Status ToastQueue::RegisterIfMissing() const noexcept {
   catch (...) { Mark(stage, E_FAIL); return {}; }
 }
 bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept {
+  Witness("replace-start");
   const char* stage = "apartment";
   Mark("none");
   try {
