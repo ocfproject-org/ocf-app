@@ -1,0 +1,45 @@
+name: Apple internal-only distribution capability (no credentials)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-internal-qa-capability.yml'
+      - 'packaging/apple/internal-qa-capability.py'
+      - 'packaging/apple/tests/test_internal_qa_capability.py'
+      - 'docs/milestones/APPLE_INTERNAL_QA_PROPOSAL.md'
+permissions:
+  contents: read
+jobs:
+  capability:
+    runs-on: macos-26
+    timeout-minutes: 12
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact Xcode and inspect public command help only
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode=$(xcodebuild -version)
+          grep -Fxq 'Xcode 26.5' <<< "$xcode"
+          grep -Fxq 'Build version 17F42' <<< "$xcode"
+          test "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" -ge 26
+          test "$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)" -ge 26
+          python3 -m unittest discover -s packaging/apple/tests -p test_internal_qa_capability.py -v
+          xcodebuild -help > "$RUNNER_TEMP/ocf-xcode-public-help" 2>&1
+          # Some altool builds return usage status on --help. Record the result,
+          # never infer an internal-only upload flag from an unrelated option.
+          set +e
+          xcrun altool --help > "$RUNNER_TEMP/ocf-altool-public-help" 2>&1
+          altool_status=$?
+          set -e
+          test -s "$RUNNER_TEMP/ocf-xcode-public-help"
+          test -s "$RUNNER_TEMP/ocf-altool-public-help"
+          python3 packaging/apple/internal-qa-capability.py "$RUNNER_TEMP/ocf-xcode-public-help" "$RUNNER_TEMP/ocf-altool-public-help" "$altool_status" | tee "$RUNNER_TEMP/ocf-internal-only-capability"
+      - name: Require terminal witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fxq 'INTERNAL_ONLY_HELP_INSPECTED_NO_SIGNING_OR_UPLOAD' "$RUNNER_TEMP/ocf-internal-only-capability"
