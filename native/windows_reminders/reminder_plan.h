@@ -69,7 +69,7 @@ struct Copy { std::wstring_view title; std::wstring_view body; };
 // Fixed public UI labels, matching Apple. No custom checks, file paths,
 // private script text, backups or private affirmations enter OS notifications.
 inline Copy LocalizedCopy(std::string_view locale, std::string_view action) {
-  constexpr std::array<std::array<std::wstring_view, 6>, 4> labels{{
+  static constexpr std::array<std::array<std::wstring_view, 6>, 4> labels{{
     {{L"Daily affirmation reminder", L"Daily My Morning reminder", L"Reality checks", L"Dream reminder", L"Bedtime cues", L"Open OCF to practice."}},
     {{L"Recordatorio diario de afirmaciones", L"Recordatorio diario de Mi mañana", L"Pruebas de realidad", L"Recordatorio de sueños", L"Señales nocturnas", L"Abre OCF para practicar."}},
     {{L"Lembrete diário de afirmações", L"Lembrete diário de Minha manhã", L"Testes de realidade", L"Lembrete de sonhos", L"Sinais noturnos", L"Abra o OCF para praticar."}},

@@ -2,6 +2,7 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 #include <shobjidl.h>
+#include <roapi.h>
 
 #include <filesystem>
 #include <string>
@@ -22,6 +23,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+  // Keep one WinRT apartment alive until application shutdown. The reminder
+  // backend's nested scopes must not tear down UI-thread activation factories.
+  struct WinRtScope {
+    HRESULT hr = RoInitialize(RO_INIT_SINGLETHREADED);
+    ~WinRtScope() { if (SUCCEEDED(hr)) RoUninitialize(); }
+  } winrt_scope;
 
   const auto arguments = GetCommandLineArguments();
   if (arguments.size() == 1 && arguments[0] == "--ocf-reminders-uninstall") {

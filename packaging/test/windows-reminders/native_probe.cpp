@@ -8,6 +8,7 @@
 #include <winrt/Windows.UI.Notifications.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <windows.h>
+#include <roapi.h>
 
 using namespace ocf::windows_reminders;
 int64_t NowMs() {
@@ -18,6 +19,13 @@ Request Row(std::string action, int64_t epoch) {
   return {Id(action, epoch), std::move(action), epoch, "device"};
 }
 int wmain(int argc, wchar_t** argv) {
+  // Match the installed runner's lasting UI-thread apartment so projected
+  // WinRT activation factories outlive sequential native API calls.
+  struct WinRtScope {
+    HRESULT hr = RoInitialize(RO_INIT_SINGLETHREADED);
+    ~WinRtScope() { if (SUCCEEDED(hr)) RoUninitialize(); }
+  } apartment;
+  if (FAILED(apartment.hr)) return 19;
   if (argc != 2) return 1;
   const std::wstring_view command(argv[1]);
   ToastQueue queue{std::wstring(kAumid)};

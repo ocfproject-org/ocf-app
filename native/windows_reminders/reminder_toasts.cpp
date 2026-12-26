@@ -63,13 +63,20 @@ std::wstring EscapeXml(std::wstring_view value) {
 XmlDocument Xml(std::string_view locale, std::string_view action) {
   Witness("make-xml");
   const auto copy = LocalizedCopy(locale, action);
+  Witness("make-xml-labels");
   XmlDocument doc;
+  Witness("make-xml-document");
   // Escape fixed localized labels and use one complete XML document instead
   // of dereferencing projected XML node interfaces that may be null. No
   // user text, arbitrary action, images, script or custom audio are accepted.
   const auto launch = L"ocf.practice.open." + Wide(action);
+  Witness("make-xml-launch");
+  const auto title = EscapeXml(copy.title);
+  Witness("make-xml-title");
+  const auto body = EscapeXml(copy.body);
+  Witness("make-xml-body");
   const auto xml = L"<toast launch=\"" + launch + L"\"><visual><binding template=\"ToastGeneric\"><text>" +
-      EscapeXml(copy.title) + L"</text><text>" + EscapeXml(copy.body) + L"</text></binding></visual></toast>";
+      title + L"</text><text>" + body + L"</text></binding></visual></toast>";
   Witness("make-load-xml");
   doc.LoadXml(winrt::hstring(xml));
   Witness("make-xml-complete");
