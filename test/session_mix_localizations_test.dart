@@ -98,6 +98,7 @@ void main() {
     final channel=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final _exports=<File>[];
     var cancel=false;
+    var pickCalls = 0;
     File? staged;
     File? original;
     channel.setMockMethodCallHandler(ApplePortableFiles.channel,(call) async {
@@ -110,6 +111,7 @@ void main() {
         return true;
       }
       expect(call.method,'pickSession');
+      pickCalls++;
       if (cancel) return null;
       final intake=await Directory('${root.path}/apple-transfer-intake').create(recursive:true);
       original=_exports[0];
@@ -124,9 +126,25 @@ void main() {
       library:library,media:const [],mix:MixDraft()..noise=NoiseColor.pink,
       initialTitle:title,extensions:const {},appleFiles:ApplePortableFiles(root),
     )));
+    // Export success is published before the asynchronous private staging
+    // directory cleanup completes. A disabled button can still be hit-testable;
+    // wait for the actual next action to become enabled, not just for status.
+    Future<void> awaitEnabledPackControl(String label) => _await(
+      tester,
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate(
+          (w) => (w is OutlinedButton && w.onPressed != null) ||
+              (w is FilledButton && w.onPressed != null),
+        ),
+      ),
+    );
     for(final label in [copy.sessionUiExportJson,copy.sessionUiExportZip]){
+      await awaitEnabledPackControl(label);
       await _tap(tester,find.text(label),settle:false);
       await _await(tester,find.text(copy.sessionUiExported));
+      await awaitEnabledPackControl(copy.sessionUiOpenPack);
+      expect(Directory('${root.path}/pack-exports').listSync(), isEmpty);
     }
     expect(_exports.length,2);
     final recipe=PackRecipe.decode(jsonDecode(_exports[0].readAsStringSync()) as Map<String,Object?>);
@@ -134,11 +152,15 @@ void main() {
     final zip=await tester.runAsync(() => SessionPack.preview(_exports[1],library,zip:true));
     expect(zip!.recipe.title,title);
     await tester.runAsync(zip.cancel);
+    await awaitEnabledPackControl(copy.sessionUiOpenPack);
     await _tap(tester,find.text(copy.sessionUiOpenPack),settle:false);
     await _await(tester,find.text(copy.sessionUiNoAutoPlay));
+    expect(pickCalls, 1);
+    expect(staged!.existsSync(), isTrue);
     expect(find.text(copy.sessionUiVerifiedFiles(0)),findsOneWidget);
     await _tap(tester,find.descendant(of:find.byType(AlertDialog),matching:find.text(copy.cancel)),settle:false);
     await _await(tester,find.text(copy.sessionUiImportCancelled));
+    await awaitEnabledPackControl(copy.sessionUiExportJson);
     await tester.runAsync(() async {
       for(var i=0;i<40 && await staged!.exists();++i) {
         await Future<void>.delayed(const Duration(milliseconds:10));
@@ -148,10 +170,13 @@ void main() {
       expect(await library.list(),isEmpty);
     });
     cancel=true;
-    await _await(tester, find.ancestor(of:find.text(copy.sessionUiExportJson), matching:find.byWidgetPredicate((w) => w is OutlinedButton && w.onPressed != null)));
+    await awaitEnabledPackControl(copy.sessionUiExportJson);
     await _tap(tester,find.text(copy.sessionUiExportJson),settle:false);
     await _await(tester,find.text(copy.sessionUiExportCancelled));
+    await awaitEnabledPackControl(copy.sessionUiOpenPack);
+    expect(Directory('${root.path}/pack-exports').listSync(), isEmpty);
     expect(_exports.length,2);
+    expect(tester.takeException(), isNull);
   });
 
   for (final locale in _locales) {
