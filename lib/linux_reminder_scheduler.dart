@@ -205,10 +205,18 @@ final class LinuxReminderScheduler {
         scheduled: 0,
       );
     }
+    // Expired one-shot units can remain loaded but do not count as future
+    // reminders. Keep their ownership receipt for later removal.
+    final clock = DateTime.now().millisecondsSinceEpoch;
+    final futureIds = ids.where(
+      (id) => !id.contains('-once-') || int.parse(id.split('-').last) > clock,
+    );
+    if (futureIds.isEmpty)
+      return (supported: true, enabled: daemon, scheduled: 0);
     final active = await run(_systemctl, [
       '--user',
       'is-active',
-      ...ids.map((id) => '$id.timer'),
+      ...futureIds.map((id) => '$id.timer'),
     ]);
     final count = active.stdout
         .toString()
@@ -338,8 +346,12 @@ final class LinuxReminderScheduler {
   Future<T> _exclusive<T>(Future<T> Function() action) {
     final previous = _tail;
     final operation = previous.then((_) async {
-      if (await FileSystemEntity.type(_lockFile.path, followLinks: false) ==
-          FileSystemEntityType.link) {
+      final lockKind = await FileSystemEntity.type(
+        _lockFile.path,
+        followLinks: false,
+      );
+      if (lockKind != FileSystemEntityType.file &&
+          lockKind != FileSystemEntityType.notFound) {
         throw const FormatException('Invalid reminder lock.');
       }
       final handle = await _lockFile.open(mode: FileMode.append);
