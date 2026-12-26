@@ -158,6 +158,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayBackground,
       copy.helpQuickPlayLevels,
       copy.helpQuickCustomBackground,
+      copy.helpQuickPlayFavorites,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -190,6 +191,11 @@ List<HelpArticle> _allAppGuides(
         uri: article.uri,
         sections: [
           ...article.sections,
+          _nativeSection('audio-source-choices', copy.mixUiSource, [
+            copy.managedSourceImportHelp,
+            copy.localSourceTemporaryHelp,
+            copy.timelineBackgroundHelp,
+          ]),
           _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
@@ -207,6 +213,8 @@ List<HelpArticle> _allAppGuides(
             copy.fjHelpTemplates,
             copy.fjPreparationBedHelp,
             copy.fjPreparationFileHelp,
+            copy.timelineBackgroundHelp,
+            copy.helpTimelineSounds,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
           ]),
@@ -238,6 +246,7 @@ HelpArticle _startGuide(AppLocalizations copy) {
       ...article.sections,
       _nativeSection('play-favorites', copy.browseFavorites, [
         copy.helpPlayFavorites,
+        copy.helpQuickPlayFavorites,
       ]),
     ],
   );
@@ -309,6 +318,8 @@ const _quickPlayScreenshot =
     'docs/screenshots/quick-play-levels-source-setup.png';
 const _quickCustomBackgroundScreenshot =
     'docs/screenshots/quick-play-custom-background-source-setup.png';
+const _quickFavoriteScreenshot =
+    'docs/screenshots/quick-favorite-confirm-dark.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 
@@ -369,7 +380,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-library', 'Manage your Library', [
     _nativeSection('audio-files', 'Add audio you already have', [
-      'Use Add WAV, FLAC, or MP3 to copy a file into your app Library. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
+      'Use Add WAV, FLAC, MP3 or M4A to copy a file into your app Library. Android and Linux also accept compatible OGG files. M4A and OGG are decoded locally into WAV, which may use more storage. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
       'Use your audio in a mix or timeline under Create. For a full copy of your local practice data, use Settings → App backup and restore.',
     ]),
   ]),
@@ -1054,6 +1065,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickCustomBackgroundScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickCustomBackgroundScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.quickPlay.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _quickFavoriteScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpQuickFavoriteScreenshot,
                 ),
               ),
             if (!sectionOnly &&

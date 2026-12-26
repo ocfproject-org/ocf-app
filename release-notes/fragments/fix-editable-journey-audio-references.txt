@@ -1,0 +1,1 @@
+Editable Focus journey audio references are protected from deletion and silent global substitution. The older experimental Focus 11 preparation preset requires explicit acknowledgement and never claims a verified Focus level.

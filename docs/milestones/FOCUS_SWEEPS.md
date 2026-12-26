@@ -17,6 +17,8 @@ transitions, overlapping sweeps and transitions that do not fit the
 session limit are not scheduled. The editor reports a timing conflict;
 the cap or block lengths are never silently changed.
 
+User-directed **User stereo motion** is an independent optional directional texture for custom timelines, including unverified local beds. It is not a claim that the source has a verified Focus frequency. The controls and portable capability `ocf.timeline.user-stereo-sweep.v1` distinguish this from verified Focus-level sweep metadata; the same join-time and nonoverlap limits still apply. Continuous custom background may coexist without being retuned. Standalone timeline schema 16 represents user motion alone and schema 17 both custom background and user motion; supported recipes declare both capabilities when present.
+
 The portability capability `ocf.timeline.focus-sweep.v1` identifies this
 fixed bundled pair. A supported app verifies the bundled asset hashes
 and plays them offline. ZIPs carry the user's selected sounds separately,

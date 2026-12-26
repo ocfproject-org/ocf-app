@@ -8,6 +8,7 @@ import 'native_backup_inventory.dart';
 import 'native_backup_selection.dart';
 import 'personal_takes.dart';
 import 'session_pack.dart';
+import 'quick_play_favorites.dart';
 
 /// Which verification pass consumes the reported archive bytes.
 enum SelectiveBackupPhase { checkingBackup, preparingSelectedItems }
@@ -148,8 +149,9 @@ Future<SelectiveBackupStage> _stageSelected({
       for (final path in inventory.entries.keys)
         if ((needsVoice && path == 'personal-accepted-takes.json') ||
             (needsSessions &&
-                path.startsWith('session-packs/') &&
-                path.endsWith('/session.json')))
+                (path == 'website-library.json' ||
+                    path.startsWith('session-packs/') &&
+                    path.endsWith('/session.json'))))
           path,
     };
   }, progressFor(SelectiveBackupPhase.checkingBackup));
@@ -160,6 +162,18 @@ Future<SelectiveBackupStage> _stageSelected({
         ? (await PersonalTakeIndex(metadata.stage).read()).values.toSet()
         : <String>{};
     final sessions = <String>{};
+    if (needsSessions &&
+        metadata.inventory.entries.containsKey('website-library.json')) {
+      final data = jsonDecode(await File(
+        '${metadata.stage.path}/website-library.json',
+      ).readAsString());
+      if (data is! Map<String, Object?>) {
+        throw const FormatException('Invalid backup favorite metadata.');
+      }
+      for (final favorite in nativeQuickPlayFavorites(data)) {
+        sessions.addAll(favorite.mediaKeys);
+      }
+    }
     for (final path in metadata.inventory.entries.keys) {
       checkCancel();
       if (!path.startsWith('session-packs/')) continue;

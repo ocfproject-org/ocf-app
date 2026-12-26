@@ -31,6 +31,15 @@ class _Lease extends QuickPlayFileLease {
   Future<void> close() async => closes++;
 }
 
+Finder _sourceAction(String label, {bool background = false}) =>
+    find.descendant(
+      of: find.byKey(
+        ValueKey(
+          background ? 'quick-background-source' : 'quick-primary-source',
+        ),
+      ),
+      matching: find.text(label),
+    );
 void main() {
   test('custom stereo file and source use independent gains and loops, even same Library file', () {
     final request = QuickPlayRequest(
@@ -154,6 +163,23 @@ void main() {
         ),
       );
       Future<void> tap(Finder finder) async {
+        if (finder.evaluate().isEmpty) {
+          try {
+            await tester.scrollUntilVisible(
+              finder,
+              180,
+              scrollable: find.byType(Scrollable).first,
+              maxScrolls: 20,
+            );
+          } on StateError {
+            await tester.scrollUntilVisible(
+              finder,
+              -180,
+              scrollable: find.byType(Scrollable).first,
+              maxScrolls: 40,
+            );
+          }
+        }
         await tester.ensureVisible(finder);
         await tester.pumpAndSettle();
         await tester.tap(finder);
@@ -161,23 +187,26 @@ void main() {
       }
 
       await tap(find.text('Open test route'));
+      await tap(_sourceAction(copy.audioSourcePresets));
       await tap(find.text('Fixture picker'));
-      await tap(find.text(copy.quickNoBackground));
-      await tap(find.text(copy.quickCustomBackground).last);
-      expect(find.text(copy.quickOpenBackground), findsOneWidget);
-      await tap(find.text(copy.quickUntilStopped));
-      await tap(find.text(copy.quickStart));
-      final missing = find.text(copy.quickChooseBackground);
-      await tester.ensureVisible(missing);
-      expect(missing, findsOneWidget);
-      await tap(find.text(copy.quickBackgroundLibrary));
+      // A custom background cannot become selected without actual audio.
+      expect(find.byKey(const ValueKey('quick-primary-level')), findsNothing);
+      await tap(_sourceAction(copy.audioSourceLibrary, background: true));
       await tap(find.text(background.title).last);
-      expect(find.byTooltip(copy.quickClearBackground), findsOneWidget);
-      await tap(find.byTooltip(copy.quickClearBackground));
-      expect(find.byTooltip(copy.quickClearBackground), findsNothing);
-      await tap(find.text(copy.quickBackgroundLibrary));
+      expect(
+        _sourceAction(copy.audioSourceRemove, background: true),
+        findsOneWidget,
+      );
+      await tap(_sourceAction(copy.audioSourceRemove, background: true));
+      expect(
+        _sourceAction(copy.audioSourceRemove, background: true),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('quick-primary-level')), findsNothing);
+      await tap(_sourceAction(copy.audioSourceLibrary, background: true));
       // Intentionally choose the same saved source as both main and background.
       await tap(find.text(source.title).last);
+      await tap(find.text(copy.quickUntilStopped));
       final loop = find.widgetWithText(
         SwitchListTile,
         copy.quickLoopBackground,
@@ -253,25 +282,30 @@ void main() {
       }
 
       await tap('Open test route');
-      await tap('Audio file');
-      await tap('Open an audio file');
-      await tap('No background');
-      await tap('Custom background audio', last: true);
-      await tap('Open a background audio file');
-      await tap('Open a background audio file'); // cancel
+      Future<void> chooseFile(bool background) async {
+        final target = _sourceAction('Choose file', background: background);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await chooseFile(false);
+      await chooseFile(true);
+      await chooseFile(true); // cancel
       expect(first.closes, 0);
       expect(primary.closes, 0);
-      await tap('Open a background audio file'); // replace
+      await chooseFile(true); // replace
       expect(first.closes, 1);
       expect(primary.closes, 0);
-      final clear = find.byTooltip('Clear background selection');
+      final clear = _sourceAction('Remove audio', background: true);
       await tester.ensureVisible(clear);
       await tester.pumpAndSettle();
       await tester.tap(clear);
       await tester.pumpAndSettle();
       expect(replacement.closes, 1);
       expect(primary.closes, 0);
-      await tap('Open a background audio file');
+      await chooseFile(true);
       await tap('Start playback');
       expect(result?.externalFile, same(primary));
       expect(result?.backgroundExternalFile, same(finalBackground));
@@ -281,6 +315,47 @@ void main() {
       await finalBackground.close();
       expect(primary.closes, 1);
       expect(finalBackground.closes, 1);
+    },
+  );
+
+  testWidgets(
+    'identical transient lease shared by both sources is retired exactly once',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final lease = _Lease(source);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: const [],
+                    focusPicker: (_) => const SizedBox(),
+                    pickExternalAudio: () async => lease,
+                  ),
+                ),
+              ),
+              child: const Text('Open test route'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Open test route'));
+      await tap(_sourceAction('Choose file'));
+      await tap(_sourceAction('Choose file', background: true));
+      await tap(_sourceAction('Remove audio', background: true));
+      expect(lease.closes, 0);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(lease.closes, 1);
     },
   );
 
@@ -311,14 +386,10 @@ void main() {
       );
       await tester.tap(find.text('Open test route'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('No background'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Custom background audio').last);
-      await tester.pumpAndSettle();
-      final chooser = find.text('Open a background audio file');
+      final chooser = _sourceAction('Choose file', background: true);
       await tester.ensureVisible(chooser);
       await tester.tap(chooser);
-      await tester.pumpAndSettle();
+      await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
       late.complete(file);

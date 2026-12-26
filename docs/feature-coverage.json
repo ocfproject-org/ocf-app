@@ -16,7 +16,7 @@
       "docs/screenshots/quick-play-levels-source-player.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-levels-source-setup.png",
-    "capture": "Actual isolated Pop!_OS Linux Flutter source-candidate application route from exact Alpha.284 base a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7 plus this feature. 490×950 dark source widget screenshot; synthetic checksum-verified Focus 12 and synthetic Ocean surf test vectors, native paced-null output; exact render PCM checked. Not installed Android/device proof."
+    "capture": "Actual isolated Pop!_OS Linux Flutter source candidate b9917e010a7603f59e39be5f44fbb8dcbaf7ccb4, 490×950 dark source widget screenshot, shared Library, Presets and Choose file controls, synthetic checksum-verified Focus 12 and synthetic Ocean surf marker, native paced-null stereo independent level and source-only unity proof. Not installed device evidence."
   },
   "feature-quick-play-custom-background.txt": {
     "name": "Quick Play",
@@ -30,7 +30,20 @@
       "docs/screenshots/quick-play-custom-background-android-qa-library.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-custom-background-source-setup.png",
-    "capture": "Actual isolated Pop!_OS Linux source candidate application Quick Play route, based on exact level feature 24102d4 and scoped Apple parity 75bf09b plus this change. Phone-sized 490x950 and desktop 1060x800 captures, synthetic Focus and custom external/Library FLAC markers, actual native paced-null looping and nonlooping stereo PCM. Android installed disposable debug QA build 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
+    "capture": "Actual current Pop!_OS Linux source candidate b9917e010a7603f59e39be5f44fbb8dcbaf7ccb4 with shared Library, Presets and Choose file actions, 490×950 dark and desktop captures using synthetic markers and actual native PCM, including invalid/cancel/clear, both loop choices and source/background gain. Historical installed Android debug QA evidence retained: 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
+  },
+  "feature-quick-play-favorites.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-favorite-setup-dark.png",
+      "docs/screenshots/quick-favorite-setup-light.png",
+      "docs/screenshots/quick-favorite-confirm-dark.png",
+      "docs/screenshots/quick-favorite-list-light.png",
+      "docs/screenshots/quick-favorite-player-dark.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-favorite-confirm-dark.png",
+    "capture": "Actual isolated Pop!_OS Linux OcfPreview route combining common chooser #482 a945dcf, role/sweep hotfix #485 a78ad0c, favorites #487 db5a9d4, and native codec #488 287a9e7 plus source/gain ordering; 480×1050 dark/light. Synthetic non-musical WAV, checksum-pinned FLAC and M4A fixture markers, native paced-null. Actual selected-file labels, cancel/failure preserving prior source, explicit durable copies, cold reopen, playback, live independent gains without restarting the native clock, stopped-under-dialog file retention, and selective archive restore passed. Not signed installed app or physical device proof."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
@@ -258,6 +271,23 @@
       "docs/screenshots/focus-journey-progression-widget-dark.png",
       "docs/screenshots/focus-journey-sounds-widget-dark.png"
     ],
-    "capture": "Actual source-widget capture from f7f24851ce6a80ec9bd709fca27d9ce212d18569 on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Preparation shows the verified catalog level, optional None, independent gain, Library/preset and direct-file choices; progression and unresolved Focus 18 are shown. Actual managed narration and bed selection, saved timeline roundtrip, paced-null playback and decoded stereo FLAC separately exercised; not installed-device evidence."
+    "capture": "Actual source-widget capture from 6a7f2441d7f2fdce9e949c9e25c44015025b5845 on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Consistent Library, Presets and Choose file controls shown for guided bed, narration, hold and continuous background, with None, missing pinned preset and independent level. Actual managed-file route, editable and portable ZIP restore, native paced-null and decoded stereo FLAC tested separately; not installed-device evidence."
+  },
+  "feature-consistent-audio-source-chooser.txt": {
+    "name": "Consistent audio source choices",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/mix-source-chooser-widget-light.png",
+      "docs/screenshots/focus-journey-preparation-widget-light.png"
+    ],
+    "capture": "Actual integrated source widgets from 6abc07905a76795c0407c09015e589a47ecb6bd7, Flutter 3.50.1 on Pop!_OS; 520×1450 light theme, isolated synthetic metadata and local fonts. Role-appropriate shared chooser, distinct generated lane and independent gains; actual native picker and PCM routes tested separately. Not installed-device evidence."
+  },
+  "feature-continuous-custom-timeline-background.txt": {
+    "name": "Continuous custom timeline and journey backgrounds",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/journey-custom-background-widget-dark.png"
+    ],
+    "capture": "Actual integrated journey source widget from 6abc07905a76795c0407c09015e589a47ecb6bd7, Flutter 3.50.1 on Pop!_OS, 520×1450 dark theme with synthetic local ambience selected through real Library chooser. Native timeline and journey continuous stereo PCM, source-free blocks, portable ZIP and managed-source restore tested separately. Not installed-device evidence."
   }
 }

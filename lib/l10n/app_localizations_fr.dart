@@ -69,7 +69,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get realityChecks => 'Tests de réalité';
 
   @override
-  String get addAudio => 'Ajouter un fichier WAV, FLAC ou MP3';
+  String get addAudio => 'Ajouter un fichier WAV, FLAC, MP3 ou M4A';
 
   @override
   String get trimAudio => 'Ouvrir un fichier audio à découper';
@@ -1741,7 +1741,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderCustomFailed =>
-      'Choisissez un extrait compatible WAV, MP3 ou FLAC de 8 secondes au maximum. Votre son précédent n’a pas été modifié.';
+      'Choisissez un extrait compatible WAV, MP3, FLAC, M4A ou OGG de 8 secondes au maximum. Votre son précédent n’a pas été modifié.';
 
   @override
   String get reminderCustomRemovePending =>
@@ -2621,11 +2621,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get libraryChooseAudioFormat =>
-      'Choisissez un fichier WAV, FLAC ou MP3.';
+      'Choisissez un fichier WAV, FLAC, MP3 ou M4A (OGG sur Android et Linux).';
 
   @override
   String get libraryUnsupportedEncoding =>
-      'Ce fichier audio est corrompu ou utilise un encodage non pris en charge.';
+      'Ce fichier audio est endommagé ou utilise un codec incompatible avec cet appareil. Essayez WAV, FLAC ou MP3.';
 
   @override
   String get libraryLocalCopyChanged =>
@@ -4860,7 +4860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux, Windows, macOS et iOS, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
+      'Ouvrez Écouter → Lecture rapide. Utilisez Préréglages pour un fond sonore Focus ou un préréglage Farfield exact, Bibliothèque pour une piste enregistrée, ou Choisir un fichier sur Android, Linux, Windows, macOS et iOS pour lire des fichiers WAV, FLAC, MP3 ou M4A sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en fichiers WAV temporaires ; ils peuvent occuper plus d’espace.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4868,7 +4868,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Choisissez un bruit rose, brun ou blanc, un bruit rose à balayage stéréo lent, la pluie ou le ressac de l’océan. Seul le bruit rose à balayage se déplace doucement de gauche à droite et revient en 20 secondes ; votre audio principal conserve son équilibre stéréo. Ajustez le volume du fond sonore, ou choisissez Sans fond sonore pour entendre uniquement votre audio. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
+      'Choisissez un bruit rose, brun ou blanc, un bruit rose à balayage stéréo lent, la pluie ou le ressac de l’océan. Seul le bruit rose à balayage se déplace doucement de gauche à droite et revient en 20 secondes ; votre audio principal conserve son équilibre stéréo. Ajustez le volume du fond sonore, ou choisissez Retirer l’audio pour entendre uniquement votre audio. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Choisir quand la lecture s’arrête';
@@ -4891,6 +4891,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickPlay => 'Lecture rapide';
+
+  @override
+  String get quickSaveFavorite => 'Enregistrer dans les favoris';
+
+  @override
+  String get quickFavoriteName => 'Nom du favori';
+
+  @override
+  String get quickFavoriteTemporaryHelp =>
+      'Choisir un fichier est temporaire. Enregistrer un favori copie les fichiers sélectionnés dans la bibliothèque uniquement après confirmation.';
+
+  @override
+  String get quickFavoriteCopyFiles =>
+      'Enregistrer ce favori copie les fichiers audio externes sélectionnés dans votre bibliothèque. Les fichiers originaux ne sont pas modifiés.';
+
+  @override
+  String get quickFavoriteSaving => 'Enregistrement du favori…';
+
+  @override
+  String get quickFavoriteSaved => 'Favori de Lecture rapide enregistré.';
+
+  @override
+  String get quickFavoriteMissing =>
+      'Audio indisponible. Restaurez ou téléchargez l’audio original pour utiliser ce favori.';
+
+  @override
+  String get helpQuickFavoriteScreenshot =>
+      'Boîte de dialogue pour nommer le favori de Lecture rapide, avec confirmation explicite de la copie des fichiers externes dans la bibliothèque.';
+
+  @override
+  String get helpQuickPlayFavorites =>
+      'Utilisez Enregistrer dans les favoris dans Lecture rapide ou le cœur dans Lecture en cours pour conserver la source, le fond sonore, les niveaux, les options de répétition et la minuterie. Les fichiers ouverts directement sont copiés dans la bibliothèque uniquement lorsque vous les enregistrez explicitement. Ouvrez Écouter → Favoris pour vérifier et lancer une configuration enregistrée. Une heure de fin utilise la prochaine occurrence de cette heure. Les configurations enregistrées et leurs fichiers audio disponibles sont inclus dans les sauvegardes de sessions enregistrées ; la Lecture rapide ordinaire reste temporaire.';
 
   @override
   String get quickPlayHelp =>
@@ -4984,7 +5016,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
+      'Dans Fond sonore, utilisez Préréglages pour les sons intégrés, Bibliothèque pour une piste enregistrée, ou Choisir un fichier pour ouvrir un WAV, FLAC, MP3 ou M4A avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sauf si vous enregistrez explicitement un favori. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en fichiers WAV temporaires ; ils peuvent occuper plus d’espace.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
@@ -4994,7 +5026,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes. Choisissez Sans fond sonore pour lire l’audio principal à son niveau habituel maximal.';
+      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide ordinaire n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes, sauf si vous enregistrez explicitement un favori. Retirez le fond sonore pour lire l’audio principal à son niveau habituel maximal.';
 
   @override
   String get quickDuration => 'Lire pendant une durée';
@@ -5607,7 +5639,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
+      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source. Choisissez Bibliothèque, Préréglages ou Choisir un fichier pour le fond continu ; les fichiers personnalisés sont copiés dans la bibliothèque pour la chronologie enregistrée. Les clips vocaux acceptent la narration ou les affirmations et les fonds des blocs proposent les préréglages Focus officiels.';
 
   @override
   String get helpTimelineClock =>
@@ -6789,7 +6821,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourLibraryBody =>
-      'Ajoutez des fichiers WAV, FLAC ou MP3 depuis votre appareil. Réutilisez les enregistrements dans des sessions personnalisées ou des affirmations. Vos fichiers audio importés et vos enregistrements restent sur cet appareil.';
+      'Ajoutez des fichiers WAV, FLAC, MP3 ou M4A depuis votre appareil. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en WAV et peuvent occuper plus d’espace. Réutilisez les enregistrements dans des sessions personnalisées ou des affirmations. Vos fichiers audio importés et vos enregistrements restent sur cet appareil.';
 
   @override
   String get tourCreateBody =>
@@ -6872,7 +6904,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpPlayFavorites =>
-      'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels et vos chronologies personnalisées enregistrées. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
+      'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels, vos chronologies personnalisées enregistrées et vos favoris de Lecture rapide. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
 
   @override
   String get helpTimelineEndFade =>
@@ -7536,6 +7568,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Supprimer le fond sélectionné';
+
+  @override
+  String get audioSourceLibrary => 'Bibliothèque';
+
+  @override
+  String get audioSourcePresets => 'Préréglages';
+
+  @override
+  String get audioSourceFile => 'Fichier';
+
+  @override
+  String get audioSourceChooseFile => 'Choisir un fichier';
+
+  @override
+  String get audioSourceNone => 'Aucun (sans audio)';
+
+  @override
+  String get audioSourceNotSelected => 'Aucun audio sélectionné';
+
+  @override
+  String get audioSourceLoading => 'Ouverture de l’audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Aucune source audio compatible n’est disponible.';
+
+  @override
+  String get audioSourceReplace => 'Remplacer l’audio';
+
+  @override
+  String get audioSourceRemove => 'Retirer l’audio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture.';
 
   @override
   String segUserSweepNextInvalid(String block) {

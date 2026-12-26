@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/l10n/timeline_options_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
@@ -138,14 +139,17 @@ void main() {
         });
         final copy = await AppLocalizations.delegate.load(locale);
         final options = TimelineOptionsCopy(locale.toLanguageTag());
-        final bedMenu = find.widgetWithText(
-          DropdownButtonFormField<String>,
-          copy.segBed,
-        );
-        final voiceMenu = find.widgetWithText(
-          DropdownButtonFormField<String>,
-          copy.segVoice(1),
-        );
+        Finder chooser(String label) => find.byWidgetPredicate((widget) =>
+          widget is AudioSourceChooser<({String key, int? focus})> &&
+          widget.label == label);
+        final bedMenu = chooser(copy.segBed);
+        final voiceMenu = chooser(copy.segVoice(1));
+        Finder libraryButton(Finder control) => find.descendant(
+          of:control,matching:find.widgetWithText(OutlinedButton,copy.audioSourceLibrary));
+        Finder dialogAudio(String title) => find.descendant(
+          of:find.byType(AlertDialog),matching:find.text(title));
+        Future<void> dismissDialog() => _tap(tester,find.descendant(
+          of:find.byType(AlertDialog),matching:find.text(copy.cancel)));
         final edit = find.byTooltip(options.timelineEditBlock(1));
         final saveBlock = find.text(copy.segSave);
         final saveTimeline = find.text(copy.timelineSave);
@@ -176,10 +180,8 @@ void main() {
           // The accepted-take index is read asynchronously before new voices
           // are offered. Observe the actual eligible menu, not a fixed delay.
           await _wait(tester, () {
-            final menu = tester.widget<DropdownButtonFormField<String>>(
-              voiceMenu,
-            );
-            return menu.onChanged != null;
+            final menu = tester.widget<AudioSourceChooser<({String key, int? focus})>>(voiceMenu);
+            return menu.enabled && menu.libraryChoices.isNotEmpty;
           });
           await tester.pumpAndSettle();
         }
@@ -208,22 +210,26 @@ void main() {
           find.text('${ambience.title} · ${copy.libraryRoleAmbience}'),
           findsOneWidget,
         );
-        await _tap(tester, bedMenu);
-        expect(find.text(bed.title).hitTestable(), findsOneWidget);
-        expect(find.text(ambience.title).hitTestable(), findsOneWidget);
+        Finder gain(String label) => find.byWidgetPredicate((widget) =>
+            widget is Semantics && widget.properties.label == label);
+        expect(tester.getTopLeft(gain(copy.segBedVolume)).dy-
+            tester.getBottomLeft(bedMenu).dy,inInclusiveRange(0,12));
+        expect(tester.getTopLeft(gain(copy.segVoiceVolume(1))).dy-
+            tester.getBottomLeft(voiceMenu).dy,inInclusiveRange(0,12));
+        await _tap(tester, libraryButton(bedMenu));
+        expect(dialogAudio(bed.title).hitTestable(), findsOneWidget);
+        expect(dialogAudio(ambience.title).hitTestable(), findsOneWidget);
         for (final excluded in [narrator, affirmation, take, oldTake]) {
-          expect(find.text(excluded.title).hitTestable(), findsNothing);
+          expect(dialogAudio(excluded.title).hitTestable(), findsNothing);
         }
-        await tester.tapAt(const Offset(5, 5));
-        await tester.pumpAndSettle();
-        await _tap(tester, voiceMenu);
-        expect(find.text(narrator.title).hitTestable(), findsOneWidget);
-        expect(find.text(affirmation.title).hitTestable(), findsOneWidget);
+        await dismissDialog();
+        await _tap(tester, libraryButton(voiceMenu));
+        expect(dialogAudio(narrator.title).hitTestable(), findsOneWidget);
+        expect(dialogAudio(affirmation.title).hitTestable(), findsOneWidget);
         for (final excluded in [bed, ambience, complete, take, oldTake]) {
-          expect(find.text(excluded.title).hitTestable(), findsNothing);
+          expect(dialogAudio(excluded.title).hitTestable(), findsNothing);
         }
-        await tester.tapAt(const Offset(5, 5));
-        await tester.pumpAndSettle();
+        await dismissDialog();
         // Unrelated edit and save preserves both old references exactly.
         await save();
         var saved = (await tester.runAsync(store.read))!;
@@ -233,10 +239,10 @@ void main() {
           ambience.key,
         );
         await open();
-        await _tap(tester, bedMenu);
-        await _tap(tester, find.text(bed.title).last);
-        await _tap(tester, voiceMenu);
-        await _tap(tester, find.text(narrator.title).last);
+        await _tap(tester, libraryButton(bedMenu));
+        await _tap(tester, dialogAudio(bed.title));
+        await _tap(tester, libraryButton(voiceMenu));
+        await _tap(tester, dialogAudio(narrator.title));
         await save();
         saved = (await tester.runAsync(store.read))!;
         expect(saved.timeline.blocks.single.bedKey, bed.key);
@@ -252,12 +258,11 @@ void main() {
         await open();
         expect(find.text(bed.title), findsOneWidget);
         expect(find.text(narrator.title), findsOneWidget);
-        await _tap(tester, bedMenu);
-        expect(find.text(complete.title).hitTestable(), findsNothing);
-        await tester.tapAt(const Offset(5, 5));
-        await tester.pumpAndSettle();
-        await _tap(tester, voiceMenu);
-        expect(find.text(ambience.title).hitTestable(), findsNothing);
+        await _tap(tester, libraryButton(bedMenu));
+        expect(dialogAudio(complete.title).hitTestable(), findsNothing);
+        await dismissDialog();
+        await _tap(tester, libraryButton(voiceMenu));
+        expect(dialogAudio(ambience.title).hitTestable(), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

@@ -62,6 +62,8 @@ import 'stereo_check.dart';
 import 'stereo_prompt.dart';
 import 'mix.dart';
 import 'mix_panel.dart';
+import 'audio_source_chooser.dart';
+import 'managed_source_picker.dart';
 import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
@@ -79,6 +81,7 @@ import 'official_focus_beds.dart';
 import 'focus_journey_library.dart';
 import 'custom_function_library.dart';
 import 'quick_play.dart';
+import 'quick_play_favorites.dart';
 import 'labs_measured_stereo.dart';
 import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
@@ -381,6 +384,7 @@ class ListeningPage extends StatefulWidget {
     super.key,
     this.createEngine,
     this.openLibrary,
+    this.pickLocalAudio,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -398,6 +402,8 @@ class ListeningPage extends StatefulWidget {
   });
   final NativeEngine Function()? createEngine;
   final Future<ManagedLibrary> Function()? openLibrary;
+  // The production adapter is the same operation-scoped picker as Quick Play.
+  final Future<QuickPlayFileLease?> Function()? pickLocalAudio;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -437,6 +443,8 @@ class _ListeningPageState extends State<ListeningPage>
   List<LocalAudio> _media = [];
   Set<String> _templateKeys = const {};
   String? _selected;
+  QuickPlayFileLease? _localPending;
+  AudioSourceKind _localSourceKind = AudioSourceKind.library;
   bool _repeat = false;
   bool _importing = false;
   bool _preparing = false;
@@ -539,6 +547,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   void _upFromSetup() => setState(() {
+    _releaseLocalPending();
     _tab = _setupParent;
     _showCreateSetup = false;
   });
@@ -579,9 +588,14 @@ class _ListeningPageState extends State<ListeningPage>
   Future<Uint8List?>? _generatedCover;
 
   OfficialFocusBed? _playingQuickFocusBed;
+  QuickPlayRequest? _playingQuickFavoriteRequest;
+  bool _savingPlayingQuickFavorite = false;
+  final _favoriteHeldFiles = <QuickPlayFileLease>{};
+  final _quickFavoriteChanges = ValueNotifier<int>(0);
 
   void _clearArtwork() {
     _playingQuickFocusBed = null;
+    _playingQuickFavoriteRequest = null;
     _quickPlaybackEnd = null;
     _playingBackground = QuickBackground.none;
     _playingBackgroundTitle = null;
@@ -933,6 +947,7 @@ class _ListeningPageState extends State<ListeningPage>
           _templateKeys = templateKeys;
           if (saved != null) {
             _mix = saved;
+            _releaseLocalPending();
             _useMix = true;
             _seconds = saved.timer;
             _fade = saved.fade;
@@ -1051,6 +1066,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted)
         setState(() {
           _media = media;
+          _releaseLocalPending();
+          _localSourceKind = AudioSourceKind.library;
           _selected = imported.key;
           _repeat = false;
         });
@@ -1066,7 +1083,40 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  void _releaseLocalPending() {
+    final previous = _localPending;
+    _localPending = null;
+    if (previous != null) unawaited(previous.close());
+  }
+
+  void _rememberManagedSource(LocalAudio item) {
+    if (!mounted) return;
+    setState(() => _media = [
+      for (final previous in _media) if (previous.key != item.key) previous,
+      item,
+    ]);
+  }
+
+  void _chooseLocalSource(AudioSourceChoice<Object>? choice) {
+    if (!mounted || choice == null || _preparing || _importing || _hasPlayback(_state)) {
+      if (choice?.value case final QuickPlayFileLease lease) unawaited(lease.close());
+      return;
+    }
+    setState(() {
+      _releaseLocalPending();
+      _localSourceKind = choice.kind;
+      _repeat = false;
+      _selected = null;
+      switch (choice.value) {
+        case final QuickPlayFileLease lease: _localPending = lease;
+        case final LocalAudio item: _selected = item.key;
+        case final NoiseColor color: _noise = color;
+      }
+    });
+  }
+
   LocalAudio? get _source {
+    if (_localPending case final lease?) return lease.audio;
     for (final item in _media) {
       if (item.key == _selected) return item;
     }
@@ -1239,6 +1289,8 @@ class _ListeningPageState extends State<ListeningPage>
           builder: (_) => AudioReplacementPage(
             original: old,
             choices: choices,
+            library: library,
+            focusDownloads: _quickPresetDownloads,
             review: (item) => replacement.prepare(old, item, _mix),
             apply: (plan) async {
               if (!mounted || _importing || _preparing || _hasPlayback(_state)) {
@@ -1464,6 +1516,9 @@ class _ListeningPageState extends State<ListeningPage>
           title: recipe.title,
           mix: recipe.mix,
           media: media,
+          library: library,
+          focusDownloads: _quickPresetDownloads,
+          onMediaAdded: _rememberManagedSource,
           onSave: (title, mix) async {
             await shelf.replaceNamedMix(id, title, mix);
           },
@@ -1617,7 +1672,130 @@ class _ListeningPageState extends State<ListeningPage>
   QuickPlayFileLease? _quickPlaybackFile;
   QuickPlayFileLease? _quickPlaybackBackground;
 
-  Future<void> _openQuickPlay() async {
+  void _retireQuickFile(QuickPlayFileLease? lease) {
+    if (lease != null && !_favoriteHeldFiles.contains(lease)) {
+      unawaited(lease.close());
+    }
+  }
+
+  Future<void> _savePlayingQuickFavorite() async {
+    final library = _library;
+    final active = _playingQuickFavoriteRequest;
+    if (library == null || active == null ||
+        _savingPlayingQuickFavorite || !_hasPlayback(_state)) return;
+    final copy = ocfStrings(context);
+    final levels = _quickMixLevels;
+    final snapshot = levels == null ? active :
+        active.withLevels(levels.primary, levels.background);
+    final held = <QuickPlayFileLease>{
+      if (snapshot.externalFile case final file?) file,
+      if (snapshot.backgroundExternalFile case final file?) file,
+    };
+    // Retain app-private picker files until the dialog and any explicitly
+    // requested copy complete, even if playback ends while the dialog is up.
+    _favoriteHeldFiles.addAll(held);
+    _savingPlayingQuickFavorite = true;
+    _signalPlayer();
+    var saved = false;
+    try {
+      final name = await askQuickPlayFavoriteName(context, snapshot);
+      if (name == null || !mounted) return;
+      await _saveQuickFavorite(library, name, snapshot);
+      saved = true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.prFavoriteFailed)),
+        );
+      }
+    } finally {
+      _favoriteHeldFiles.removeAll(held);
+      for (final file in held) {
+        if (!mounted ||
+            (!identical(file, _quickPlaybackFile) &&
+             !identical(file, _quickPlaybackBackground))) {
+          await file.close();
+        }
+      }
+      _savingPlayingQuickFavorite = false;
+      if (mounted) {
+        _signalPlayer();
+        // If the player stopped while the dialog was open, report success
+        // only after its now-unneeded temporary leases are retired.
+        if (saved) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.quickFavoriteSaved)),
+        );
+      }
+    }
+  }
+
+  Future<QuickPlayRequest> _resolveQuickFavorite(
+    ManagedLibrary library, QuickPlayFavorite favorite,
+  ) async {
+    final copy = ocfStrings(context);
+    final media = await library.list();
+    LocalAudio? find(String? key) => media.where((item) =>
+        item.key == key && !_isTemplateTake(item)).firstOrNull;
+    final source = find(favorite.sourceKey);
+    final background = find(favorite.backgroundKey);
+    if (source == null || (favorite.backgroundKey != null && background == null)) {
+      throw FormatException(copy.quickFavoriteMissing);
+    }
+    OfficialFocusBed? bed;
+    if (favorite.focusSource) {
+      final beds = await loadQuickPlayFocusBeds();
+      bed = beds.where((item) => item.key == source.key).firstOrNull;
+      if (bed == null || await findInstalledOfficialFocusBed(library, bed) == null) {
+        throw FormatException(copy.quickFavoriteMissing);
+      }
+    }
+    final wall = favorite.wallMinute;
+    final endAt = wall == null ? null :
+        nextQuickPlayEnd(DateTime.now(), wall ~/ 60, wall % 60);
+    if (wall != null && endAt == null) {
+      throw FormatException(copy.quickInvalidEnd);
+    }
+    return QuickPlayRequest(
+      source: source, focusBed: bed, loop: favorite.loop,
+      background: QuickBackground.values.byName(favorite.background),
+      backgroundFile: background, backgroundGain: favorite.backgroundGain,
+      primaryGain: favorite.primaryGain, loopBackground: favorite.loopBackground,
+      isFocusSource: favorite.focusSource, durationSeconds: favorite.durationSeconds,
+      endAt: endAt,
+    );
+  }
+
+  Future<void> _saveQuickFavorite(
+    ManagedLibrary library, String name, QuickPlayRequest request,
+  ) async {
+    // This callback is invoked only after the listener explicitly saves and
+    // confirms that any temporary files will be imported into their Library.
+    final source = request.externalFile == null ? request.source :
+        await library.importQuickPlayLease(request.externalFile!, MediaRole.completeRecording);
+    final background = request.backgroundExternalFile == null ? request.backgroundFile :
+        await library.importQuickPlayLease(request.backgroundExternalFile!, MediaRole.ambience);
+    final media = await library.list();
+    bool exists(LocalAudio item) => media.any((row) =>
+        row.key == item.key && !_isTemplateTake(row));
+    if (!exists(source) || (background != null && !exists(background))) {
+      throw const FormatException('Saved Quick Play audio is unavailable.');
+    }
+    await WebBackupStore(library.root).saveQuickPlayFavorite(QuickPlayFavorite(
+      name: name, sourceKey: source.key, focusSource: request.isFocusSource,
+      loop: request.loop, background: request.background.name,
+      primaryGain: request.primaryGain, backgroundGain: request.backgroundGain,
+      loopBackground: request.loopBackground, backgroundKey: background?.key,
+      durationSeconds: request.durationSeconds,
+      wallMinute: request.endAt == null ? null :
+          request.endAt!.hour * 60 + request.endAt!.minute,
+    ));
+    if (mounted) {
+      setState(() => _media = media);
+      _quickFavoriteChanges.value++;
+    }
+  }
+
+  Future<void> _openQuickPlay({QuickPlayFavorite? favorite}) async {
     final library = _library;
     final engine = _engine;
     if (library == null ||
@@ -1628,11 +1806,18 @@ class _ListeningPageState extends State<ListeningPage>
       return;
     }
     final l10n = ocfStrings(context);
+    final initialSelection = favorite == null ? null :
+        await _resolveQuickFavorite(library, favorite);
+    final setupMedia = favorite == null ? _media : await library.list();
+    if (!mounted) return;
     final selection = await Navigator.of(context).push<QuickPlayRequest>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'play/quick'),
         builder: (_) => QuickPlayPage(
-          media: _media.where((item) => !_isTemplateTake(item)).toList(),
+          media: setupMedia.where((item) => !_isTemplateTake(item)).toList(),
+          initialSelection: initialSelection,
+          initialFavoriteName: favorite?.name,
+          saveFavorite: (name, request) => _saveQuickFavorite(library, name, request),
           downloadStatus: QuickPresetDownloadStatus(
             downloads: _quickPresetDownloads,
             showResult: true,
@@ -1730,9 +1915,9 @@ class _ListeningPageState extends State<ListeningPage>
       _quickPlaybackFile = external;
       _quickPlaybackBackground = backgroundExternal;
       playingSelection = true;
-      if (previousExternal != null) unawaited(previousExternal.close());
+      _retireQuickFile(previousExternal);
       if (previousBackground != null && !identical(previousBackground, previousExternal)) {
-        unawaited(previousBackground.close());
+        _retireQuickFile(previousBackground);
       }
       _clearArtwork();
       _playingOfficial = false;
@@ -1748,6 +1933,7 @@ class _ListeningPageState extends State<ListeningPage>
             )
           : null;
       _playingQuickFocusBed = selection.focusBed;
+      _playingQuickFavoriteRequest = selection;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
@@ -1831,7 +2017,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final copy = ocfStrings(context);
       final words = PlaybackCopy(copy);
-      final background = switch (chosen.background) {
+      final background = chosen.backgroundAudioKey != null ? QuickBackground.customFile : switch (chosen.background) {
         TimelineBackground.white => QuickBackground.white,
         TimelineBackground.pink => QuickBackground.pink,
         TimelineBackground.brown => QuickBackground.brown,
@@ -1843,9 +2029,10 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
+      final backgroundTitle = media.where((item) => item.key == chosen.backgroundAudioKey).firstOrNull?.title;
       final token = await preparePlayback(
         title: chosen.title,
-        subtitle: background.appendTo(words.playbackMode(mode), copy),
+        subtitle: background.appendTo(words.playbackMode(mode), copy, customTitle: backgroundTitle),
       );
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1870,6 +2057,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingTitle = chosen.title;
       _playingMode = mode;
       _playingBackground = background;
+      _playingBackgroundTitle = backgroundTitle;
       final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
       _playingArtwork = selection.artwork;
@@ -2103,6 +2291,8 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'practice/affirmation-track'),
         builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
+          library: library,
+          focusDownloads: _quickPresetDownloads,
           importVoice: () => library.pickAndImport(MediaRole.affirmation),
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
@@ -2376,6 +2566,14 @@ class _ListeningPageState extends State<ListeningPage>
           removeOfficial: (subject) =>
               settings.setBrowseFlag(subject, 'favorite', false),
           removeTimeline: (id) => shelf.favorite(id, false),
+          openQuickPlay: (favorite) async {
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(copy.detailPlaybackActive);
+            }
+            await _openQuickPlay(favorite: favorite);
+          },
+          removeQuickPlay: settings.removeQuickPlayFavorite,
+          changes: _quickFavoriteChanges,
         ),
       ),
     );
@@ -2487,6 +2685,7 @@ class _ListeningPageState extends State<ListeningPage>
         _packTitle = recipe.title;
         _packArtwork = selection.artwork;
         _packExtensions = recipe.extensions;
+        _releaseLocalPending();
         _useMix = true;
         _setupParent = _tab;
         _tab = 2;
@@ -2525,6 +2724,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted)
         setState(() {
           _media = media;
+          _releaseLocalPending();
+          _localSourceKind = AudioSourceKind.library;
           _selected = item.key;
           _repeat = false;
           _useMix = false;
@@ -2596,6 +2797,8 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       onTap: ready
           ? () => setState(() {
+              _releaseLocalPending();
+              _localSourceKind = AudioSourceKind.library;
               _selected = item.key;
               _useMix = false;
               _repeat = false;
@@ -3068,6 +3271,7 @@ class _ListeningPageState extends State<ListeningPage>
           FilledButton.icon(
             onPressed: ready
                 ? () => setState(() {
+                    _releaseLocalPending();
                     _useMix = true;
                     _setupParent = 2;
                     _showCreateSetup = true;
@@ -3360,6 +3564,7 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final resuming = requestedFrom == PlaybackState.paused;
+      final localFile = resuming || _useMix ? null : _localPending;
       final copy = ocfStrings(context);
       final words = PlaybackCopy(copy);
       final natural = _useMix ? _mix.noise : source == null ? _noise : null;
@@ -3398,11 +3603,19 @@ class _ListeningPageState extends State<ListeningPage>
             _showSystemCover(token);
           } else if (source != null) {
             engine.playRecording(
-              _library!.pathOf(source),
+              localFile?.path ?? _library!.pathOf(source),
               _repeat,
               _seconds.toDouble(),
               fade,
             );
+            if (localFile != null && identical(localFile, _localPending)) {
+              final previous = _quickPlaybackFile;
+              _quickPlaybackFile = localFile;
+              _localPending = null;
+              if (previous != null && !identical(previous, localFile)) {
+                unawaited(previous.close());
+              }
+            }
           } else if (ambience != null) {
             engine.playMix(
               files: [null, null, null],
@@ -3461,9 +3674,9 @@ class _ListeningPageState extends State<ListeningPage>
       final quickBackground = _quickPlaybackBackground;
       _quickPlaybackFile = null;
       _quickPlaybackBackground = null;
-      if (quickFile != null) unawaited(quickFile.close());
+      _retireQuickFile(quickFile);
       if (quickBackground != null && !identical(quickFile, quickBackground)) {
-        unawaited(quickBackground.close());
+        _retireQuickFile(quickBackground);
       }
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
@@ -3521,15 +3734,17 @@ class _ListeningPageState extends State<ListeningPage>
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
+    _quickFavoriteChanges.dispose();
     _practiceChanges.dispose();
     unawaited(_backupPreparation?.close().catchError((Object _) {}));
     _activePlayback.dispose();
     _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
-    unawaited(_quickPlaybackFile?.close());
+    _releaseLocalPending();
+    _retireQuickFile(_quickPlaybackFile);
     if (!identical(_quickPlaybackFile, _quickPlaybackBackground)) {
-      unawaited(_quickPlaybackBackground?.close());
+      _retireQuickFile(_quickPlaybackBackground);
     }
     super.dispose();
   }
@@ -3572,7 +3787,19 @@ class _ListeningPageState extends State<ListeningPage>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.nowPlaying),
-        actions: const [AppHelpButton(AppHelpTopic.player)],
+        actions: [
+          if (_playingQuickFavoriteRequest != null)
+            IconButton(
+              key: const ValueKey('quick-player-save-favorite'),
+              tooltip: _savingPlayingQuickFavorite
+                  ? l10n.quickFavoriteSaving : l10n.quickSaveFavorite,
+              onPressed: _savingPlayingQuickFavorite ? null : _savePlayingQuickFavorite,
+              icon: _savingPlayingQuickFavorite
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.favorite_border),
+            ),
+          const AppHelpButton(AppHelpTopic.player),
+        ],
         leading: IconButton(
           tooltip: l10n.backToBrowsing,
           onPressed: _closeNowPlaying,
@@ -3732,7 +3959,10 @@ class _ListeningPageState extends State<ListeningPage>
         ),
         body: AdaptiveShell(
           selectedIndex: _tab,
-          onSelected: (value) => setState(() => _tab = value),
+          onSelected: (value) => setState(() {
+            if (value != 2) _releaseLocalPending();
+            _tab = value;
+          }),
           transport: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3826,12 +4056,18 @@ class _ListeningPageState extends State<ListeningPage>
                             title: Text(l10n.mixLayers),
                             value: _useMix,
                             onChanged: enabled && !active && _library != null
-                                ? (value) => setState(() => _useMix = value)
+                                ? (value) => setState(() {
+                                  if (value) _releaseLocalPending();
+                                  _useMix = value;
+                                })
                                 : null,
                           ),
                           if (_useMix)
                             MixPanel(
                               media: _media,
+                              library: _library,
+                              focusDownloads: _quickPresetDownloads,
+                              onMediaAdded: _rememberManagedSource,
                               draft: _mix,
                               active: active,
                               onLiveGain:
@@ -3849,34 +4085,52 @@ class _ListeningPageState extends State<ListeningPage>
                                   : null,
                               child: Text(l10n.saveMix),
                             ),
-                          if (!_useMix && _media.isNotEmpty)
-                            DropdownButtonFormField<String>(
-                              key: ValueKey(_selected),
-                              isExpanded: true,
-                              initialValue: source?.key ?? '',
-                              decoration: InputDecoration(
-                                labelText: l10n.mixUiSource,
+                          if (!_useMix && ManagedLibrary.quickExternalPickerAvailable)
+                            Text(l10n.localSourceTemporaryHelp),
+                          if (!_useMix)
+                            AudioSourceChooser<Object>(
+                              label: l10n.mixUiSource,
+                              selection: AudioSourceChoice<Object>(
+                                (_localPending as Object?) ?? source ?? _noise,
+                                source?.title ?? localSourceNoiseLabel(l10n, _noise),
+                                source == null ? AudioSourceKind.preset : _localSourceKind,
                               ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: '',
-                                  child: Text(l10n.mixUiGenerated),
-                                ),
+                              libraryChoices: [
                                 for (final item in _media)
-                                  DropdownMenuItem(
-                                    value: item.key,
-                                    child: Text(
-                                      item.title,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  AudioSourceChoice<Object>(item, item.title, AudioSourceKind.library),
+                              ],
+                              presetChoices: [
+                                for (final color in NoiseColor.values)
+                                  AudioSourceChoice<Object>(
+                                    color, localSourceNoiseLabel(l10n, color), AudioSourceKind.preset,
                                   ),
                               ],
-                              onChanged: enabled && !active && !_importing
-                                  ? (id) => setState(() {
-                                      _selected = id == '' ? null : id;
-                                      _repeat = false;
-                                    })
+                              presetPicker: _library == null ? null : (choose) => ManagedSourcePresets(
+                                library: _library!,
+                                focus: true,
+                                focusDownloads: _quickPresetDownloads,
+                                accepts: (item) => item.role == MediaRole.signalBed,
+                                onSelected: (item) {
+                                  _rememberManagedSource(item);
+                                  choose(AudioSourceChoice<Object>(item, item.title, AudioSourceKind.preset));
+                                },
+                              ),
+                              chooseFile: _library != null && ManagedLibrary.quickExternalPickerAvailable
+                                  ? () async {
+                                      final lease = await (widget.pickLocalAudio?.call() ?? _library!.pickQuickPlayFile());
+                                      if (lease == null) return null;
+                                      if (!mounted || _preparing || _importing || _hasPlayback(_state)) {
+                                        await lease.close();
+                                        return null;
+                                      }
+                                      return AudioSourceChoice<Object>(lease, lease.audio.title, AudioSourceKind.file);
+                                    }
                                   : null,
+                              discardChoice: (choice) async {
+                                if (choice.value case final QuickPlayFileLease lease) await lease.close();
+                              },
+                              enabled: enabled && !active && !_importing,
+                              onChanged: _chooseLocalSource,
                             ),
                           if (!_useMix && source != null)
                             SwitchListTile(
@@ -3886,35 +4140,6 @@ class _ListeningPageState extends State<ListeningPage>
                               value: _repeat,
                               onChanged: enabled && !active
                                   ? (v) => setState(() => _repeat = v)
-                                  : null,
-                            ),
-                          if (!_useMix && source == null)
-                            DropdownButtonFormField<NoiseColor>(
-                              isExpanded: true,
-                              initialValue: _noise,
-                              decoration: InputDecoration(
-                                labelText: playbackWords.localNoiseColor,
-                              ),
-                              items: NoiseColor.values
-                                  .map(
-                                    (n) => DropdownMenuItem(
-                                      value: n,
-                                      child: Text(switch (n) {
-                                        NoiseColor.white => l10n.quickWhiteNoise,
-                                        NoiseColor.pink => l10n.quickPinkNoise,
-                                        NoiseColor.brown => l10n.quickBrownNoise,
-                                        NoiseColor.rain => l10n.quickRain,
-                                        NoiseColor.ocean => l10n.quickOcean,
-                                        NoiseColor.sweepingPink => l10n.quickSweepingPinkNoise,
-                                        NoiseColor.rainFieldV1 => l10n.quickRainField,
-                                        NoiseColor.oceanFieldV1 => l10n.quickOceanField,
-                                        NoiseColor.seaFieldV1 => l10n.quickSeaField,
-                                      }),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: enabled && !active
-                                  ? (n) => setState(() => _noise = n!)
                                   : null,
                             ),
                           const SizedBox(height: 12),

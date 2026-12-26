@@ -180,8 +180,8 @@ void main() {
       }
 
       await reach('Library', rail: true);
-      expect(find.text('Add WAV, FLAC, or MP3'), findsOneWidget);
-      await reach('Add WAV, FLAC, or MP3');
+      expect(find.text('Add WAV, FLAC, MP3 or M4A'), findsOneWidget);
+      await reach('Add WAV, FLAC, MP3 or M4A');
       expect(find.text('What kind of audio is this?'), findsOneWidget);
       await reach(
         'Signal bed',

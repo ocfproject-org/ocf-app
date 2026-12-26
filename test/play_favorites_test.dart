@@ -11,6 +11,7 @@ import 'package:ocf_preview/native_backup_import.dart';
 import 'package:ocf_preview/native_backup_selection.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/play_favorites_page.dart';
+import 'package:ocf_preview/quick_play_favorites.dart';
 import 'package:ocf_preview/saved_sessions_page.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/web_backup.dart';
@@ -255,6 +256,7 @@ void main() {
             builder: (context) => PlayFavoritesPage(
               load: () async => (
                 official: official,
+                quickPlay: <({QuickPlayFavorite favorite, bool available})>[],
                 timelines: selected.contains(id)
                     ? <MorningSession>[session]
                     : <MorningSession>[],
@@ -270,6 +272,8 @@ void main() {
                   ),
                 );
               },
+              openQuickPlay: (_) async {},
+              removeQuickPlay: (_) async {},
               removeOfficial: (_) async {
                 official = [];
               },

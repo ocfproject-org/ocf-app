@@ -394,11 +394,18 @@ class FocusJourneyDraft {
     this.bedTransitionFrames,
     this.endFadeFrames,
     this.background,
+    String? backgroundAudioKey,
     this.transitionCue,
   }) : title = _title(title),
        holds = List.unmodifiable(holds),
        preparationBeds = Map.unmodifiable(preparationBeds),
+       backgroundAudioKey = backgroundAudioKey == null
+           ? null
+           : _key(backgroundAudioKey),
        limitFrames = _frames(limitFrames) {
+    if (background != null && this.backgroundAudioKey != null) {
+      _invalid('Choose only one continuous background source.');
+    }
     if (preparationBeds.keys.any(
       (part) =>
           preparation.steps.firstWhere((step) => step.part == part).mode !=
@@ -469,6 +476,8 @@ class FocusJourneyDraft {
       'transitionCue',
       if (version == 2) 'requiredCapabilities',
       if (version == 2 && value.containsKey('endFadeFrames')) 'endFadeFrames',
+      if (version == 2 && value.containsKey('backgroundAudioKey'))
+        'backgroundAudioKey',
       if (version == 2 && value.containsKey('preparationBeds'))
         'preparationBeds',
     });
@@ -508,6 +517,9 @@ class FocusJourneyDraft {
           : _frames(data['bedTransitionFrames'], min: 2),
       endFadeFrames: data.containsKey('endFadeFrames')
           ? _frames(data['endFadeFrames'], min: timelineRate)
+          : null,
+      backgroundAudioKey: data.containsKey('backgroundAudioKey')
+          ? _key(data['backgroundAudioKey'])
           : null,
       background: data['background'] == null
           ? null
@@ -549,7 +561,18 @@ class FocusJourneyDraft {
   final TimelineEnding ending;
   final int? wakingTailFrames, bedTransitionFrames, endFadeFrames;
   final TimelineBackground? background;
+  final String? backgroundAudioKey;
   final TimelineTransitionCue? transitionCue;
+
+  /// Editable references may be unresolved; keep exact keys without guessing.
+  Set<String> get sources => {
+    for (final step in preparation.steps)
+      for (final clip in step.clips) clip.audioKey,
+    for (final bed in preparationBeds.values) bed.bed.audioKey,
+    for (final hold in holds)
+      if (hold.bed case final bed?) bed.audioKey,
+    if (backgroundAudioKey case final key?) key,
+  };
 
   List<String> get requiredCapabilities => [
     if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
@@ -558,6 +581,7 @@ class FocusJourneyDraft {
       'ocf.background.stereo-sweeping-pink.v1',
     if (background?.isFieldRecording == true)
       'ocf.background.field-recordings.v1',
+    if (backgroundAudioKey != null) 'ocf.timeline.custom-background.v1',
   ];
 
   Map<String, Object?> toJson() => {
@@ -580,6 +604,7 @@ class FocusJourneyDraft {
     'bedTransitionFrames': bedTransitionFrames,
     if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
     'background': background?.name,
+    if (backgroundAudioKey != null) 'backgroundAudioKey': backgroundAudioKey,
     'transitionCue': transitionCue?.name,
   };
 
@@ -732,6 +757,7 @@ class FocusJourneyDraft {
       bedTransitionFrames: bedTransitionFrames,
       endFadeFrames: endFadeFrames,
       background: background,
+      backgroundAudioKey: backgroundAudioKey,
       transitionCue: transitionCue,
     );
     final durations = timeline.resolveDurations(library);

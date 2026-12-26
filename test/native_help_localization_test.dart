@@ -153,7 +153,7 @@ void main() {
           registry[en.id]!.sections.keys,
           unorderedEquals(en.sections.where((section) => !const {
             'timeline-sounds', 'play-favorites', 'linked-timeline',
-            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels',
+            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels', 'audio-source-choices',
           }.contains(section.id)).map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
@@ -163,6 +163,18 @@ void main() {
             expect(section.title, variant.copy.quickPlay);
             expect(section.blocks.single.text, variant.copy.helpQuickPlayLevels);
             expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            continue;
+          }
+          if (original.id == 'audio-source-choices') {
+            expect(section.title, variant.copy.mixUiSource);
+            expect(section.blocks.map((b) => b.text), [
+              variant.copy.managedSourceImportHelp,
+              variant.copy.localSourceTemporaryHelp,
+              variant.copy.timelineBackgroundHelp,
+            ]);
+            for (var i = 0; i < 3; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+            }
             continue;
           }
           if (original.id == 'timeline-sounds') {
@@ -177,7 +189,7 @@ void main() {
           }
           if (original.id == 'play-favorites') {
             expect(section.title, variant.copy.browseFavorites);
-            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites]);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites, variant.copy.helpQuickPlayFavorites]);
             continue;
           }
           if (original.id == 'custom-function-templates') {
@@ -194,10 +206,12 @@ void main() {
               variant.copy.fjHelpTemplates,
               variant.copy.fjPreparationBedHelp,
               variant.copy.fjPreparationFileHelp,
+              variant.copy.timelineBackgroundHelp,
+              variant.copy.helpTimelineSounds,
               '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
               variant.copy.timelineEndFadeHelp,
             ]);
-            for (var i = 0; i < 3; i++) {
+            for (var i = 0; i < 5; i++) {
               expect(section.blocks[i].text, isNot(original.blocks[i].text));
               expect(section.blocks[i].text, isNot(contains('{{')));
             }

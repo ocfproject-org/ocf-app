@@ -109,7 +109,7 @@ void main() {
     await open();
     expect(find.text('Edit saved mix'), findsOneWidget);
     await tester.enterText(field('Session name'), 'Updated');
-    final noise = find.widgetWithText(InputDecorator, 'Background sound');
+    final noise = find.widgetWithText(OutlinedButton, 'Presets');
     await show(noise);
     await tester.tap(noise);
     await tester.pumpAndSettle();

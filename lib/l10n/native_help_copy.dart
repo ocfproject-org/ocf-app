@@ -115,7 +115,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: 'Añade audio que ya tienes',
           paragraphs: [
-            'Usa Añadir WAV, FLAC o MP3 para copiar un archivo a la Biblioteca de la app. Abrir audio para recortar permite crear un fragmento sin guardar todo el archivo original en la Biblioteca.',
+            'Usa Añadir WAV, FLAC, MP3 o M4A para copiar un archivo a la Biblioteca de la app. Android y Linux también aceptan OGG compatibles. M4A y OGG se decodifican localmente a WAV y pueden ocupar más espacio. Abrir audio para recortar permite crear un fragmento sin guardar todo el archivo original en la Biblioteca.',
             'Usa tu audio en una mezcla o línea de tiempo en Crear. Para guardar una copia completa de tus datos de práctica locales, ve a {{settingsTab}} → Copia de seguridad y restauración de la app.',
           ],
         ),
@@ -361,7 +361,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: 'Adicione áudio que você já tem',
           paragraphs: [
-            'Use Adicionar WAV, FLAC ou MP3 para copiar um arquivo para a Biblioteca do app. Abrir áudio para recortar permite criar um trecho sem guardar o arquivo original inteiro na Biblioteca.',
+            'Use Adicionar WAV, FLAC, MP3 ou M4A para copiar um arquivo para a Biblioteca do app. Android e Linux também aceitam OGG compatíveis. M4A e OGG são decodificados localmente em WAV e podem ocupar mais espaço. Abrir áudio para recortar permite criar um trecho sem guardar o arquivo original inteiro na Biblioteca.',
             'Use seu áudio em uma mixagem ou linha do tempo em Criar. Para guardar uma cópia completa dos dados locais de prática, vá a {{settingsTab}} → Backup e restauração do app.',
           ],
         ),
@@ -607,7 +607,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: "Ajouter l’audio que vous possédez déjà",
           paragraphs: [
-            "Utilisez Ajouter WAV, FLAC ou MP3 pour copier un fichier dans la Bibliothèque de l’application. Ouvrir un audio à découper permet de créer un extrait sans conserver la totalité du fichier source dans la Bibliothèque.",
+            "Utilisez Ajouter un fichier WAV, FLAC, MP3 ou M4A pour copier un fichier dans la Bibliothèque de l’application. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en WAV et peuvent occuper plus d’espace. Ouvrir un audio à découper permet de créer un extrait sans conserver la totalité du fichier source dans la Bibliothèque.",
             "Utilisez votre audio dans un mixage ou une chronologie sous Créer. Pour une copie complète de vos données de pratique locales, utilisez {{settingsTab}} → Sauvegarde et restauration de l’application.",
           ],
         ),

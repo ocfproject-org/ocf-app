@@ -7,6 +7,7 @@ import 'custom_function_store.dart';
 import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
+import 'audio_source_chooser.dart';
 import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
 import 'template_preparation.dart';
@@ -150,6 +151,7 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
   final _verifiedFocusSelections = <int, String>{};
   CustomFunctionSetupText? _status;
   bool _busy = true, _sleepCloserConfirmed = false;
+  int? _activeAudioPicker;
   bool get _saved =>
       _saveReview?.status == CustomFunctionImportStatus.identical;
   bool get _canAssemble =>
@@ -291,107 +293,94 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
           CustomFunctionSetupText.invalidRecording,
       };
 
-  Future<void> _setBedFromPicker(
-    int level,
-    LocalAudio item, {
-    bool verifiedPreset = false,
-  }) async {
-    if (!mounted) return;
-    if (verifiedPreset ? !isGenericBed(item) : !isSignalBed(item)) {
-      setState(() => _status = CustomFunctionSetupText.assemblyFailed);
-      return;
-    }
-    setState(() {
-      if (verifiedPreset) _verifiedFocusSelections[level] = item.key;
-      if (level == 10)
-        _focus10 = item.key;
-      else
-        _focus11 = item.key;
-    });
-    await _load();
-  }
+  bool _bedEligible(LocalAudio item) => isSignalBed(item);
 
-  Future<void> _importBed(int level) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<AudioSourceChoice<String>?> _importBed(int level) async {
+    if (_busy) return null;
+    setState(() {
+      _busy = true;
+      _activeAudioPicker = level;
+    });
     try {
       final item = await _practice.library.pickAndImport(MediaRole.signalBed);
-      if (item != null && mounted) await _setBedFromPicker(level, item);
-    } on Exception {
-      if (mounted)
-        setState(() => _status = CustomFunctionSetupText.assemblyFailed);
+      if (item == null || !mounted) return null;
+      if (!_bedEligible(item))
+        throw const FormatException('Incompatible bed role.');
+      final beds = await _practice.availableBeds();
+      if (!mounted) return null;
+      final actual = beds.where((bed) => bed.key == item.key).firstOrNull;
+      if (actual == null)
+        throw const FormatException('Selected bed is unavailable.');
+      setState(() => _beds = beds);
+      return AudioSourceChoice(actual.key, actual.title, AudioSourceKind.file);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted)
+        setState(() {
+          _busy = false;
+          _activeAudioPicker = null;
+        });
     }
   }
-
-  Widget _bedActions(int level) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      OfficialFocusBedButton(
-        library: _practice.library,
-        level: level,
-        enabled: !_busy,
-        quickDownloads: widget.focusDownloads,
-        onSelected: (_, item) =>
-            _setBedFromPicker(level, item, verifiedPreset: true),
-      ),
-      OutlinedButton(
-        onPressed: _busy ? null : () => _importBed(level),
-        child: Text(ocfStrings(context).pfImportFocus(level)),
-      ),
-    ],
-  );
 
   Widget _pickBed(
     CustomFunctionSetupText label,
+    int level,
     String? selected,
     ValueChanged<String?> changed,
   ) {
-    final choices = _beds.where(isSignalBed).toList();
-    final retained =
-        selected != null && !choices.any((bed) => bed.key == selected);
-    final verified =
-        selected != null &&
-        _verifiedFocusSelections[label == CustomFunctionSetupText.focus10
-                ? 10
-                : 11] ==
-            selected;
-    final legacy = retained && !verified;
+    final choices = _beds.where(_bedEligible).toList();
     final prior = _beds.where((bed) => bed.key == selected).firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DropdownButtonFormField<String>(
-          key: ValueKey((label, selected)),
-          isExpanded: true,
-          initialValue: selected,
-          decoration: InputDecoration(labelText: _word(label)),
-          items: [
-            if (retained)
-              DropdownMenuItem(
-                value: selected,
-                child: Text(
-                  '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${prior?.title ?? ocfStrings(context).fjUnavailableBed}',
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            for (final bed in choices)
-              DropdownMenuItem(
-                value: bed.key,
-                child: Text(bed.title, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: _busy ? null : changed,
-        ),
-        if (legacy) Text(ocfStrings(context).fjLegacySourceHelp),
-        if (selected != null)
-          TextButton(
-            onPressed: _busy ? null : () => changed(null),
-            child: Text(ocfStrings(context).fjClearBed),
+    final verified = selected != null && _verifiedFocusSelections[level] == selected;
+    final legacy = selected != null && !verified &&
+        !choices.any((bed) => bed.key == selected);
+    return AudioSourceChooser<String>(
+    key: ValueKey('custom-source-$level'),
+    label: _word(label),
+    selection: selected == null
+        ? null
+        : AudioSourceChoice(
+            selected,
+            '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${prior?.title ?? ocfStrings(context).segMissing}',
+            verified ? AudioSourceKind.preset : AudioSourceKind.library,
+            subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,
           ),
-      ],
-    );
+    libraryChoices: [
+      for (final bed in choices)
+        AudioSourceChoice(bed.key, bed.title, AudioSourceKind.library),
+    ],
+    presetPicker: widget.nativeEngine == null
+        ? null
+        : (choose) => OfficialFocusBedButton(
+            library: _practice.library,
+            level: level,
+            enabled: !_busy,
+            quickDownloads: widget.focusDownloads,
+            onSelected: (_, item) async {
+              if (!mounted || !isGenericBed(item)) return;
+              final beds = await _practice.availableBeds();
+              if (!mounted) return;
+              final actual = beds
+                  .where((bed) => bed.key == item.key)
+                  .firstOrNull;
+              if (actual == null) return;
+              setState(() {
+                _beds = beds;
+                _verifiedFocusSelections[level] = actual.key;
+              });
+              choose(
+                AudioSourceChoice(
+                  actual.key,
+                  actual.title,
+                  AudioSourceKind.preset,
+                ),
+              );
+            },
+          ),
+    chooseFile: widget.nativeEngine == null ? null : () => _importBed(level),
+    enabled: !_busy || _activeAudioPicker == level,
+    allowNone: true,
+    onChanged: (choice) => changed(choice?.value),
+  );
   }
 
   @override
@@ -465,18 +454,20 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
             else
               Text(widget.preparationDefaultLabel!),
           ],
+          if (widget.nativeEngine != null)
+            Text(ocfStrings(context).managedSourceImportHelp),
           _pickBed(
             CustomFunctionSetupText.focus10,
+            10,
             _focus10,
             (value) => setState(() => _focus10 = value),
           ),
-          if (widget.nativeEngine != null) _bedActions(10),
           _pickBed(
             CustomFunctionSetupText.focus11,
+            11,
             _focus11,
             (value) => setState(() => _focus11 = value),
           ),
-          if (widget.nativeEngine != null) _bedActions(11),
           DropdownButtonFormField<CustomFunctionEnding>(
             key: ValueKey(_ending),
             isExpanded: true,
