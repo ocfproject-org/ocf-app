@@ -372,7 +372,7 @@ void main() {
       expect(tester.widget<LevelSlider>(sourceLevel).value, .4);
       expect(tester.widget<LevelSlider>(backgroundLevel).value, .25);
       final hours = find.widgetWithText(TextField, 'Hours');
-      await tester.ensureVisible(hours);
+      await _tapQuick(tester, hours);
       await tester.enterText(hours, '2');
       await tester.pumpAndSettle();
       await _tapQuick(tester, find.text('Start playback'));

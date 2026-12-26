@@ -153,8 +153,14 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('private decoder detail'), findsNothing);
-        expect(tester.widget<LevelSlider>(primaryLevel).value, .33);
         expect(tester.widget<LevelSlider>(backgroundLevel).value, .62);
+        await tester.scrollUntilVisible(
+          primaryLevel,
+          -150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<LevelSlider>(primaryLevel).value, .33);
         expect(background.closes, 0);
         await tester.drag(find.byType(ListView).first, const Offset(0, 900));
         await tester.pumpAndSettle();
