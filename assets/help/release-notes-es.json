@@ -2,6 +2,18 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.289": {
+      "title": "0.1.0-alpha.289 — prelanzamiento público",
+      "source_sha256": "81d748c7dff64e8edfd55243efed71fdebc98351ec43a102f6eccdf12d275e52",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• La ayuda aclara las opciones Biblioteca, Preajustes y Elegir archivo para el tono nocturno y qué sonidos breves son compatibles. La ayuda de cronologías explica cómo editar la duración y el margen tras la voz mientras se actualiza la información sobre la duración medida de la base, sin perder el foco del teclado ni el cursor.",
+        "Actualizaciones de idioma",
+        "• El chino simplificado está disponible como idioma provisional de la aplicación, con interfaz, indicaciones en texto, guías completas, afirmaciones, ayuda y notas de versión traducidas. Las grabaciones oficiales no cambian; no se incluye audio oficial localizado.",
+        "• El idioma del dispositivo puede corresponder al chino simplificado explícito (zh-Hans) o al chino sin escritura especificada de China o Singapur. El chino tradicional o ambiguo sigue el mecanismo existente de selección de idiomas compatibles. La selección manual de idioma sigue disponible."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — prelanzamiento público",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

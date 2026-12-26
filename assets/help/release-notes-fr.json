@@ -2,6 +2,18 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.289": {
+      "title": "0.1.0-alpha.289 — préversion publique",
+      "source_sha256": "81d748c7dff64e8edfd55243efed71fdebc98351ec43a102f6eccdf12d275e52",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• L’aide précise les options Bibliothèque, Préréglages et Choisir un fichier pour la tonalité du coucher ainsi que les sons courts admissibles. L’aide des chronologies explique comment modifier la durée et le temps après la voix pendant la mise à jour des indications sur la durée mesurée du fond sonore, sans perdre le focus clavier ni le curseur.",
+        "Mises à jour linguistiques",
+        "• Le chinois simplifié est disponible comme langue provisoire de l’application, avec l’interface, les consignes textuelles, les guides complets, les affirmations, l’aide et les notes de version traduits. Les enregistrements officiels restent inchangés ; aucun audio officiel localisé n’est inclus.",
+        "• La langue de l’appareil peut correspondre au chinois simplifié explicitement indiqué (zh-Hans) ou au chinois de Chine ou de Singapour sans indication d’écriture. Le chinois traditionnel ou ambigu suit le mécanisme existant de repli vers les langues prises en charge. Le choix manuel de langue reste disponible."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — préversion publique",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

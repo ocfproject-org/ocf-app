@@ -62,6 +62,11 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.287")
         self._assert_exact_fragment_receipt(manifest, next_draft=False)
 
+    def test_published_alpha288_fragment_receipt_and_archive_remain_exact(self):
+        manifest = json.loads((ROOT / "release-notes/aggregate-alpha.288-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.288")
+        self._assert_exact_fragment_receipt(manifest, next_draft=False)
+
     def _assert_exact_fragment_receipt(self, manifest, *, next_draft):
         version = manifest["conditional_candidate_version"]
         base = set(manifest["previous_fragments"])
@@ -131,7 +136,11 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         source = verifier.parse_release_notes(raw.decode("utf-8"))
         self.assertEqual(len(source), 187)
         chinese = pack("zh-Hans")
-        self.assertEqual(set(chinese["notes"]), set(source))
+        conditional = json.loads((ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text(encoding="utf-8"))
+        next_version = conditional["conditional_candidate_version"]
+        self.assertEqual(set(chinese["notes"]) - {next_version}, set(source))
+        self.assertIn(next_version, chinese["notes"])
+        self.assertEqual(conditional["previous_version"], "0.1.0-alpha.288")
         verifier.validate(source, chinese, "zh-Hans")
 
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):

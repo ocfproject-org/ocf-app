@@ -1,23 +1,24 @@
 {
-  "status": "conditional next release rehearsal only; no version reserved or release publication; real physical device acceptance remains separate",
-  "previous_version": "0.1.0-alpha.287",
-  "previous_source": "0ff96ef496d6e9b6b640827aa9dcedfa9066f481",
-  "previous_release_id": 498156727,
-  "previous_frozen_body_sha256": "c5e2bd8b633bc1b4406c7cd9bbba343fbdec55f9cc7861c63dceb91b5476928f",
-  "previous_bundled_sha256": "8858d1d01d2641ede2a14f7098075b7fbf39e450c03d1ff84f5a1e5ac18e6d0e",
-  "conditional_candidate_version": "0.1.0-alpha.288",
-  "fragment_source": "bb5b6c35070291eaea702c11a3ff85f70e541321",
-  "synthetic_normal_merge": "debd473847e6e607bbd5477aaa2983d8fdf3e01e",
-  "english_source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
-  "prior_entry_count": 186,
+  "status": "conditional next release rehearsal only; no version reserved or release publication; provisional native app text, actual platform acceptance and website admission separate",
+  "previous_version": "0.1.0-alpha.288",
+  "previous_source": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
+  "previous_release_id": 498253189,
+  "previous_frozen_body_sha256": "45b6e763e9360c56814e06d4823424908ac19b15d94161b5f4ec22fece12a898",
+  "previous_bundled_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
+  "conditional_candidate_version": "0.1.0-alpha.289",
+  "fragment_source": "89916a9dc7765da64c85589016a8410ecf49bc65",
+  "synthetic_normal_merge": "93000d5b114bbb50304ea000055e731185864a4f",
+  "english_source_sha256": "81d748c7dff64e8edfd55243efed71fdebc98351ec43a102f6eccdf12d275e52",
+  "prior_entry_count": 187,
   "prior_archive_suffix_sha256": {
-    "es": "cdabb7694a8dc4bcbc6b677c2521b24b2405365dbc30ecbc94659dc85a390b54",
-    "pt-BR": "b8947fb07285544d28dd7578d826defb0625c08b674cba116effe87510c38697",
-    "fr": "11376b1622b9c9f52016d3e8fbb5b9f9acbf86722d33da392d755989ca2f0b3c"
+    "es": "4f0a22714c066527e8bb18b71fd77e3ebba664935fcba43d658d4a83e311fcb0",
+    "pt-BR": "9209006fc40a996636ed7eb38b24b6db27c189b0db9da02f443ba894db3f2ece",
+    "fr": "53806dbaf33bcb483fb227b496402adaf7192b81aea0972c29ffb8b16cbf45f7",
+    "zh-Hans": "358bf63db5f8e02b9b369f0eb413a754b092833f70dc075433ce73a82b234316"
   },
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.288 — prelanzamiento público",
+      "title": "0.1.0-alpha.289 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
       "Fixes": "Correcciones",
@@ -25,7 +26,7 @@
       "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.288 — pré-lançamento público",
+      "title": "0.1.0-alpha.289 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
       "Fixes": "Correções",
@@ -33,66 +34,69 @@
       "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.288 — préversion publique",
+      "title": "0.1.0-alpha.289 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
       "Fixes": "Corrections",
       "Language updates": "Mises à jour linguistiques",
       "Installation and updates": "Installation et mises à jour"
+    },
+    "zh-Hans": {
+      "title": "0.1.0-alpha.289 — 公开预发行版",
+      "Test release.": "测试版本。",
+      "New features": "新增功能",
+      "Fixes": "修复",
+      "Language updates": "语言更新",
+      "Installation and updates": "安装与更新"
     }
   },
   "ordered_fragments": [
-    "feature-bedtime-library-tone-sources.txt",
-    "feature-cross-platform-practice-reminders.txt",
-    "feature-native-reminder-platform-limits.txt",
-    "fix-timeline-duration-edit-focus.txt"
+    "fix-bedtime-duration-help-copy.txt",
+    "locale-simplified-chinese-app.txt",
+    "locale-simplified-chinese-device-fallback.txt"
   ],
   "fragments": {
-    "feature-cross-platform-practice-reminders.txt": {
-      "english": "Supported native builds add opt-in local practice reminders for affirmations, My Morning, reality checks, bedtime and one-time dream cues on iOS/iPadOS, macOS, installed Linux and Windows Setup. New schedules start off; save to enable. Reminders never start audio.",
-      "source_sha256": "558b1f8ee42408a29a8f517831cc03b435072f60b30d7ba4b4866097df4466eb",
+    "fix-bedtime-duration-help-copy.txt": {
+      "english": "Help clarifies bedtime tone Library, Presets and Choose file options and eligible short sounds. Timeline Help explains editing duration and the voice-fit tail while measured bed guidance updates without losing keyboard focus or the cursor.",
+      "source_sha256": "b439033cc4aa281a1a11bc2618e79505a34956ac58b7af47a70189d9e7848e2b",
       "translations": {
-        "es": "Las versiones nativas compatibles incorporan recordatorios locales opcionales de afirmaciones, Mi mañana, comprobaciones de realidad, señales nocturnas y sueños puntuales en iOS/iPadOS, macOS, Linux instalado y Windows Setup. Los horarios nuevos empiezan desactivados; guarda para activarlos. Los recordatorios nunca inician el audio.",
-        "pt-BR": "As versões nativas compatíveis oferecem lembretes locais opcionais de afirmações, Minha manhã, verificações de realidade, sinais noturnos e sonhos pontuais no iOS/iPadOS, macOS, Linux instalado e Windows Setup. Novos horários começam desativados; salve para ativá-los. Lembretes nunca iniciam o áudio.",
-        "fr": "Les versions natives compatibles proposent des rappels locaux facultatifs pour les affirmations, Ma routine du matin, les tests de réalité, le coucher et un rêve ponctuel sur iOS/iPadOS, macOS, Linux installé et Windows Setup. Les nouveaux horaires sont désactivés ; enregistrez pour les activer. Les rappels ne démarrent jamais l’audio."
+        "es": "La ayuda aclara las opciones Biblioteca, Preajustes y Elegir archivo para el tono nocturno y qué sonidos breves son compatibles. La ayuda de cronologías explica cómo editar la duración y el margen tras la voz mientras se actualiza la información sobre la duración medida de la base, sin perder el foco del teclado ni el cursor.",
+        "pt-BR": "A Ajuda esclarece as opções Biblioteca, Predefinições e Escolher arquivo para o tom noturno e quais sons curtos são compatíveis. A Ajuda da linha do tempo explica como editar a duração e o tempo após a voz enquanto as informações sobre a duração medida da base são atualizadas, sem perder o foco do teclado nem o cursor.",
+        "fr": "L’aide précise les options Bibliothèque, Préréglages et Choisir un fichier pour la tonalité du coucher ainsi que les sons courts admissibles. L’aide des chronologies explique comment modifier la durée et le temps après la voix pendant la mise à jour des indications sur la durée mesurée du fond sonore, sans perdre le focus clavier ni le curseur.",
+        "zh-Hans": "帮助内容明确了睡前提示音的媒体库、预设和选择文件选项，以及符合条件的简短声音。时间线帮助说明如何在实测声底长度的指引更新时编辑时长和语音适配尾部，而不丢失键盘焦点或光标。"
       }
     },
-    "feature-native-reminder-platform-limits.txt": {
-      "english": "Linux reminders require the standard same-user notification bus and running systemd user manager; no lingering or global environment changes. Windows Setup has a finite 18-day queue, plus a dream up to 30 days. Reopen OCF to refresh dated queues; OS settings control delivery.",
-      "source_sha256": "114b18e29081c9806b075964bb5ea4251bc2a7de3e30843553279dc42a76e816",
+    "locale-simplified-chinese-app.txt": {
+      "english": "Simplified Chinese is available as a provisional app language with translated interface, text cues, complete guides, affirmations, Help and release notes. Official recordings remain unchanged; localized official audio is not included.",
+      "source_sha256": "b4538387322a5e5122914d00e3f680dfb8641a2977b617e65629d55028d655f3",
       "translations": {
-        "es": "Los recordatorios de Linux requieren el bus de notificaciones estándar del mismo usuario y un gestor de usuario systemd activo, sin persistencia fuera de sesión ni cambios de entorno globales. Windows Setup tiene una cola finita de 18 días, más un sueño hasta 30 días. Abre OCF para renovar las colas fechadas; los ajustes del sistema controlan la entrega.",
-        "pt-BR": "Os lembretes do Linux exigem o barramento padrão de notificações do mesmo usuário e um gerenciador systemd de usuário ativo, sem persistência após a saída nem alterações globais de ambiente. O Windows Setup tem uma fila finita de 18 dias, além de um sonho em até 30 dias. Reabra o OCF para atualizar as filas datadas; o sistema controla a entrega.",
-        "fr": "Les rappels Linux nécessitent le bus de notifications standard du même utilisateur et un gestionnaire systemd utilisateur actif, sans persistance hors session ni modification de l’environnement global. Windows Setup utilise une file limitée à 18 jours, plus un rêve jusqu’à 30 jours. Rouvrez OCF pour renouveler les files datées ; le système contrôle la livraison."
+        "es": "El chino simplificado está disponible como idioma provisional de la aplicación, con interfaz, indicaciones en texto, guías completas, afirmaciones, ayuda y notas de versión traducidas. Las grabaciones oficiales no cambian; no se incluye audio oficial localizado.",
+        "pt-BR": "O chinês simplificado está disponível como idioma provisório do aplicativo, com interface, instruções em texto, guias completos, afirmações, Ajuda e notas da versão traduzidos. As gravações oficiais permanecem inalteradas; não há áudio oficial localizado incluído.",
+        "fr": "Le chinois simplifié est disponible comme langue provisoire de l’application, avec l’interface, les consignes textuelles, les guides complets, les affirmations, l’aide et les notes de version traduits. Les enregistrements officiels restent inchangés ; aucun audio officiel localisé n’est inclus.",
+        "zh-Hans": "简体中文现作为应用的暂定语言提供，包含已翻译的界面、文字提示、完整指南、肯定语、帮助和版本说明。官方录音保持不变，不包含本地化的官方音频。"
       }
     },
-    "feature-bedtime-library-tone-sources.txt": {
-      "english": "Android bedtime cues offer Library, Presets and Choose file for compatible short sounds (up to 8 seconds). Preview uses a gentle local copy; Library originals remain unchanged. Apple/Linux use bundled tones; Windows uses its system notification sound.",
-      "source_sha256": "f959c128f07e46676b8f366d5c6ea007a185e26b758fd4369f2b3e84b6ea300f",
+    "locale-simplified-chinese-device-fallback.txt": {
+      "english": "Device language can match explicit Simplified Chinese (zh-Hans) or scriptless Chinese from China or Singapore. Traditional or ambiguous Chinese continues through the existing supported-language fallback. Manual language choices remain available.",
+      "source_sha256": "742f841c51a6eb3013f82ac83ac380ef10d388399f0f8bf40066005a46f3a110",
       "translations": {
-        "es": "Las señales nocturnas de Android ofrecen Biblioteca, Preajustes y Elegir archivo para sonidos breves compatibles (hasta 8 segundos). La vista previa usa una copia local suave; los originales de la Biblioteca no cambian. Apple y Linux usan tonos incluidos; Windows usa su sonido de notificación del sistema.",
-        "pt-BR": "Os sinais noturnos do Android oferecem Biblioteca, Predefinições e Escolher arquivo para sons curtos compatíveis (até 8 segundos). A prévia usa uma cópia local suave; os originais da Biblioteca permanecem intactos. Apple e Linux usam tons incluídos; Windows usa o som de notificação do sistema.",
-        "fr": "Les signaux au coucher sur Android proposent Bibliothèque, Préréglages et Choisir un fichier pour les sons courts compatibles (8 secondes maximum). L’aperçu utilise une copie locale douce ; les originaux de la Bibliothèque restent inchangés. Apple et Linux utilisent les tonalités incluses ; Windows utilise le son de notification du système."
-      }
-    },
-    "fix-timeline-duration-edit-focus.txt": {
-      "english": "Timeline block duration and voice-fit tail fields keep keyboard focus and the cursor while the measured bed-length guidance updates, so users can continue typing without tapping the field again.",
-      "source_sha256": "b0de40bbabec9720592d765f91d770f0eb574c3d864601fec070dfd756574911",
-      "translations": {
-        "es": "Los campos de duración de bloque y de margen tras la voz en las cronologías conservan el foco del teclado y el cursor al actualizarse la orientación sobre la duración medida del fondo, para que puedas seguir escribiendo sin tocar el campo de nuevo.",
-        "pt-BR": "Os campos de duração do bloco e do tempo após a voz nas cronologias mantêm o foco do teclado e o cursor enquanto a orientação sobre a duração medida da base é atualizada, permitindo continuar digitando sem tocar novamente no campo.",
-        "fr": "Les champs de durée de bloc et de temps après la voix dans les chronologies conservent le focus clavier et le curseur pendant la mise à jour des indications de durée mesurée du fond, pour continuer à saisir sans toucher de nouveau le champ."
+        "es": "El idioma del dispositivo puede corresponder al chino simplificado explícito (zh-Hans) o al chino sin escritura especificada de China o Singapur. El chino tradicional o ambiguo sigue el mecanismo existente de selección de idiomas compatibles. La selección manual de idioma sigue disponible.",
+        "pt-BR": "O idioma do dispositivo pode corresponder ao chinês simplificado explícito (zh-Hans) ou ao chinês da China ou de Singapura sem especificação de escrita. O chinês tradicional ou ambíguo segue o mecanismo existente de seleção de idiomas compatíveis. A escolha manual do idioma continua disponível.",
+        "fr": "La langue de l’appareil peut correspondre au chinois simplifié explicitement indiqué (zh-Hans) ou au chinois de Chine ou de Singapour sans indication d’écriture. Le chinois traditionnel ou ambigu suit le mécanisme existant de repli vers les langues prises en charge. Le choix manuel de langue reste disponible.",
+        "zh-Hans": "设备语言可匹配明确标注的简体中文（zh-Hans），或未指定文字体系的中国、新加坡中文。繁体中文或无法明确判断的中文仍按现有的受支持语言回退规则处理。也可继续手动选择语言。"
       }
     }
   },
   "previous_fragments": [
     "feature-abundance-affirmation.txt",
     "feature-android-native-notification-locales.txt",
+    "feature-bedtime-library-tone-sources.txt",
     "feature-clear-personal-function-learned.txt",
     "feature-community-backgrounds.txt",
     "feature-community-play-favorites.txt",
     "feature-consistent-audio-source-chooser.txt",
     "feature-continuous-custom-timeline-background.txt",
+    "feature-cross-platform-practice-reminders.txt",
     "feature-custom-bedtime-sound.txt",
     "feature-custom-function-templates.txt",
     "feature-edit-saved-mixes.txt",
@@ -107,6 +111,7 @@
     "feature-manual-preview-update-check.txt",
     "feature-morning-recording-script.txt",
     "feature-my-morning-pin-order.txt",
+    "feature-native-reminder-platform-limits.txt",
     "feature-natural-backgrounds-everywhere.txt",
     "feature-offline-customization-focus-beds.txt",
     "feature-portable-android-reminders.txt",
@@ -213,6 +218,7 @@
     "fix-stereo-settings-button.txt",
     "fix-tablet-edition-progress.txt",
     "fix-timeline-auto-block-names.txt",
+    "fix-timeline-duration-edit-focus.txt",
     "fix-timeline-focus-mss.txt",
     "fix-timeline-mss-focus-sweep.txt",
     "fix-timeline-role-choices.txt",
@@ -257,8 +263,5 @@
     "locale-spanish-app-copy.txt",
     "locale-timeline-form-feedback.txt",
     "locale-timeline-segment.txt"
-  ],
-  "conditional_bundled_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
-  "historical_english_chapters_sha256": "7cbe938870ef3388a1fa5a1a865abef9744039f3078c15d59912e3a750ecae1f",
-  "unreleased_placeholder_preserved_sha256": "6474e0baaf7c99958d3747478a80f35e21ad3d900d0177e9dc7a5ed63681e2f9"
+  ]
 }
