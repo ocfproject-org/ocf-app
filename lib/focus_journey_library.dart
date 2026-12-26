@@ -57,14 +57,17 @@ Future<void> verifyFocusJourneySources(
             FileSystemEntityType.file ||
         !normalize(await file.resolveSymbolicLinks())
             .startsWith('$canonicalRoot${Platform.pathSeparator}') ||
-        (pinned != null && await file.length() != pinned.bytes) ||
-        (await sha256.bind(file.openRead()).first).toString() != audio.sha256) {
+        (pinned != null && await file.length() != pinned.bytes)) {
       throw const FormatException('An audio source has changed.');
     }
-    final measured = await Isolate.run(
-      () => NativeEngine.fileDuration(file.path),
-    );
-    if (!measured.isFinite || (measured - audio.seconds).abs() > .005) {
+    final verified = await _verifyJourneyAudioInBackground(file.path);
+    if (verified.hash != audio.sha256) {
+      throw const FormatException('An audio source has changed.');
+    }
+    final measured = verified.duration;
+    if (!measured.isFinite || (measured - audio.seconds).abs() > .005 ||
+        reviewed.countIntervals.any((count) => count.audioKey == key &&
+            timelineFramesForSeconds(measured) != count.speechEndFrame - count.startFrame)) {
       throw const FormatException('An audio source duration has changed.');
     }
   }
@@ -76,6 +79,12 @@ Future<void> verifyFocusJourneySources(
     throw const FormatException('An audio source duration has changed.');
   }
 }
+
+// A normalized hour can exceed a GiB. Keep the same digest and duration
+// admission checks, but never perform the checksum on Flutter's UI isolate.
+Future<({String hash,double duration})> _verifyJourneyAudioInBackground(String path) =>
+    Isolate.run(() async => (hash:(await sha256.bind(File(path).openRead()).first).toString(),
+      duration:NativeEngine.fileDuration(path)));
 
 class FocusJourneyLibraryPage extends StatefulWidget {
   const FocusJourneyLibraryPage({
@@ -348,6 +357,23 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           supportsShared: (selection) => _neutral?.supports(selection) ?? false,
           onResolveShared: (step) => _prepareShared(pageContext, step),
           onRecordLocal: (step) => _recordLocal(pageContext, step),
+          countPromptText: words.countPrompt,
+          onRecordCount: (cue) async {
+            final item = await Navigator.of(pageContext).push<LocalAudio>(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'create/focus-journey/count-record'),
+                builder: (_) => RecordingPage(
+                  library: widget.library, engine: widget.engine,
+                  readingPrompt: cue.wording,
+                  guidedDisplayName: copy.fjCountTitle,
+                ),
+              ),
+            );
+            if (item == null || !mounted || !pageContext.mounted) return null;
+            final current = await _sources();
+            return (audio: item, library: current.library, shared: current.shared);
+          },
+
           onPickAudio: (role) async {
             final audio = await widget.library.pickAndImport(role);
             if (audio == null || !mounted || !pageContext.mounted) return null;
@@ -424,10 +450,15 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
                     '${bed.level == null ? '' : ' · ${copy.fjFocus} ${bed.level}'}',
                   ),
               ],
-              for (final hold in draft.holds)
+              for (final hold in draft.holds) ...[
                 Text(
                   '${copy.fjFocus} ${hold.level} · ${(hold.durationFrames / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}',
                 ),
+                if (hold.countPrompt case final cue?)
+                  Text('${copy.fjCountTitle} ${cue.from} → ${cue.to}: ${cue.wording} · '
+                      '${sources.library[cue.audioKey]?.title ?? copy.fjMissingNarration} · '
+                      '${copy.fjCountWait}: ${(cue.waitFrames / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}'),
+              ],
             ],
           ),
         ),

@@ -64,7 +64,7 @@ Map<String, String> linuxReminderUnits(
   DateTime now,
 ) {
   if (requests.length > 60) throw const FormatException('Too many reminders.');
-  final lang = const {'en', 'es', 'pt-BR', 'fr'}.contains(locale)
+  final lang = const {'en', 'es', 'pt-BR', 'fr', 'zh-Hans'}.contains(locale)
       ? locale
       : 'en';
   final files = <String, String>{};

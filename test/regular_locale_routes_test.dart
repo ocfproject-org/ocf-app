@@ -58,12 +58,12 @@ void main() {
   // These checked-in canonical guide/history files are available in ordinary CI.
   // The complete generated personal/affirmation/Morning pair is intentionally
   // supplied separately by the exact regular locale staging helper.
-  test('all pinned guide and historical cue identities stay complete in three locales', () async {
+  test('all pinned guide and historical cue identities stay complete in four regional locales', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys)
         if (path.startsWith('assets/catalog/'))
-          path: File(path.contains('/browse-cues-')
+          path: File(path.endsWith('zh-Hans.json') ? 'localization/zh-hans-regular-payload/$path' : path.contains('/browse-cues-')
             ? path.replaceFirst('assets/catalog/function-locales-draft/', 'localization/browse-cue-drafts/')
             : path).readAsStringSync(),
     };
@@ -75,7 +75,7 @@ void main() {
     final historical = morning.where((row) => row.row['kind'] == 'hplus').toList();
     expect(historical, hasLength(65));
     final before = canonical(historical.map((row) => row.row).toList());
-    final historyRaw = File('localization/historical-morning-cues.json').readAsStringSync();
+    final historyRaw = File('localization/zh-hans-regular-payload/assets/practice/historical-morning-cues.json').readAsStringSync();
     expect(original.guides, hasLength(59));
     for (final locale in regularLocaleTags) {
       var commands = 0;
@@ -106,7 +106,7 @@ void main() {
       );
       for (final row in historical) {
         final displayed = resolve(row.row)!;
-        expect(displayed.text, startsWith(switch(locale) { 'es' => 'Activa: ', 'pt-BR' => 'Ative: ', 'fr' => 'Active : ', _ => throw StateError(locale), }));
+        expect(displayed.text, startsWith(switch(locale) { 'es' => 'Activa: ', 'pt-BR' => 'Ative: ', 'fr' => 'Active : ', 'zh-Hans' => '启动', _ => throw StateError(locale), }));
         expect(displayed.label, contains(row.row['text']));
         expect(resolve({...row.row, 'text': 'custom'}), isNull);
       }
@@ -117,7 +117,7 @@ void main() {
     }
   });
 
-  testWidgets('ordinary admitted Settings routes three offline locales then unchanged English', (t) async {
+  testWidgets('all five ordinary Settings routes, four provisional languages then unchanged English', (t) async {
 
     final source = Platform.environment['OCF_ROUTE_SOURCE'];
     final fixtureRoot = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
@@ -181,6 +181,10 @@ void main() {
     final offline=DenyHttp();
     HttpOverrides.global=offline;
     addTearDown(() => HttpOverrides.global=previousHttp);
+    await t.runAsync(() async {
+      final cjkFont = File('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc');
+      if (cjkFont.existsSync()) await (FontLoader('Ahem')..addFont(cjkFont.readAsBytes().then(ByteData.sublistView))).load();
+    });
     t.view.devicePixelRatio=1;
     t.view.physicalSize=const Size(420,910);
     addTearDown(t.view.resetDevicePixelRatio);
@@ -245,7 +249,7 @@ void main() {
       newMorningCue(historical.first),
     ];
     await t.runAsync(() => store.saveRoutine(const [], seeded));
-    for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+    for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
       final rows = (await t.runAsync(() => admitted.morning(const {}, locale)))!;
       expect(rows.where((row) => row.row['kind'] == 'function').map((row) =>
         (row.row['subject'], row.row['command'])).toSet(),
@@ -287,6 +291,7 @@ void main() {
       'es' => const Locale('es'),
       'pt-BR' => const Locale('pt', 'BR'),
       'fr' => const Locale('fr'),
+      'zh-Hans' => const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'),
       _ => throw StateError('Unexpected source locale'),
     };
     void expectSourceLabel(Finder node, String text, Locale locale) {
@@ -517,7 +522,7 @@ void main() {
           () => recordings.evaluate().isNotEmpty);
       await tap(recordings.first);
       final fullRead = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português');
+          ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : locale == 'zh-Hans' ? '阅读完整简体中文引导脚本' : 'Ler o roteiro completo em português');
       if (foreign) {
         final draft = (await t.runAsync(() => loader.load(locale)))!;
         expect(draft.functions.keys.toSet(), timing.functions.map((p) => p.id).toSet());
@@ -561,7 +566,7 @@ void main() {
         final prepRow = find.widgetWithText(ListTile, prep.title);
         await tap(prepRow.first);
         final read = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português');
+          ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : locale == 'zh-Hans' ? '阅读简体中文引导脚本' : 'Ler o roteiro em português');
         await until('preparation script route '+locale, () => read.evaluate().isNotEmpty);
         await tap(read);
         final script = find.byWidgetPredicate((w) =>
@@ -589,6 +594,10 @@ void main() {
     await verifyPlan('fr');
     await verifyGuide('fr');
     await verifyPractice('fr',const Locale('fr'));
+    await switchLanguage(OcfLanguage.simplifiedChinese,'简体中文（暂定）');
+    await verifyPlan('zh-Hans');
+    await verifyGuide('zh-Hans');
+    await verifyPractice('zh-Hans',const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
     await switchLanguage(OcfLanguage.english,'English');
     await verifyPlan('en-US');
     await verifyPractice('en-US',const Locale('en'));

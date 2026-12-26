@@ -64,7 +64,7 @@ enum OcfAppleReminderPlan {
   // Fixed built-in copy generated from the corresponding UI labels, plus
   // a generic action. App locale follows the admitted Flutter locale.
   private static func copy(_ locale: String, action: String) -> String {
-    let key = ["en", "es", "pt-BR", "fr"].contains(locale) ? locale : "en"
+    let key = ["en", "es", "pt-BR", "fr", "zh-Hans"].contains(locale) ? locale : "en"
     return Self.copyTable[key]?[action] ?? Self.copyTable["en"]![action]!
   }
 
@@ -100,6 +100,14 @@ enum OcfAppleReminderPlan {
       "bedtime": "Signaux du coucher",
       "dream": "Rappel de rêve",
       "open": "Ouvrez OCF pour pratiquer.",
+    ],
+    "zh-Hans": [
+      "affirmations": "每日肯定语提醒",
+      "morning": "每日“我的早晨”提醒",
+      "reality": "现实检验",
+      "dream": "梦境提醒",
+      "bedtime": "睡前提示音",
+      "open": "打开 OCF 进行练习。",
     ],
   ]
 }

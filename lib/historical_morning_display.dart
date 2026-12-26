@@ -19,6 +19,7 @@ MorningCuePresentation? Function(JsonObject) historicalMorningDisplay(
     'es' => 'Activa: ',
     'pt-BR' => 'Ative: ',
     'fr' => 'Active : ',
+    'zh-Hans' => '启动',
     _ => null,
   };
   if (prefix == null) return (_) => null;
@@ -73,11 +74,13 @@ MorningCuePresentation? Function(JsonObject) historicalMorningDisplay(
   for (final entry in english.entries) {
     final pair = rows[entry.key];
     if (pair is! JsonObject ||
-        (pair.length != 2 && pair.length != 3) ||
+        (pair.length != 2 && pair.length != 3 && pair.length != 4) ||
         !pair.containsKey('es') ||
         !pair.containsKey('pt-BR') ||
-        (pair.length == 3 && !pair.containsKey('fr')) ||
-        (locale == 'fr' && !pair.containsKey('fr')))
+        (pair.length >= 3 && !pair.containsKey('fr')) ||
+        (pair.length == 4 && !pair.containsKey('zh-Hans')) ||
+        (locale == 'fr' && !pair.containsKey('fr')) ||
+        (locale == 'zh-Hans' && !pair.containsKey('zh-Hans')))
       invalid();
     final display = pair[locale];
     if (display is! JsonObject || display.length != 2) invalid();

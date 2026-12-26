@@ -6,7 +6,7 @@ work through larger translation batches by hand or with an AI assistant.
 
 ## 1. Report a wording correction (no code required)
 
-In an admitted Spanish, Brazilian Portuguese or French build, select **Report a
+In an admitted Spanish, Brazilian Portuguese, French or Simplified Chinese build, select **Report a
 translation problem** from the Function Guide index, a translated guide or
 reading script, or **Settings → Listening help**. Review the prepared report,
 then copy it or open your preferred feedback channel. Nothing is sent
@@ -16,7 +16,7 @@ Copy the following template. Fill what you know; the project can find the
 message key if you do not know it.
 
 ```text
-Language / regional variety (e.g. es, pt-BR or fr):
+Language / regional variety (e.g. es, pt-BR, fr or zh-Hans):
 App version and platform (optional):
 Where I saw it (screen, button, guide, function, or public reference):
 Current wording:

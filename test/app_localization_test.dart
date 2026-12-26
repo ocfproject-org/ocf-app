@@ -150,6 +150,35 @@ void main() {
     );
   });
 
+  test('Simplified device inference is explicit, receipt-scoped and ordered', () {
+    const hans = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans');
+    const admitted = [Locale('en'), Locale('es'), Locale('pt','BR'), Locale('fr'), hans];
+    const baseline = [Locale('en')];
+    for (final request in const [
+      hans,
+      Locale('zh','CN'),
+      Locale('zh','SG'),
+      Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans',countryCode:'CN'),
+    ]) {
+      expect(OcfLanguage.resolveLocale([request], admitted), hans);
+      expect(OcfLanguage.resolveLocale([request], baseline), const Locale('en'));
+      expect(OcfLanguage.resolveLocale([request,const Locale('fr','CA')],baseline),const Locale('en'));
+    }
+    for (final request in const [
+      Locale('zh'), Locale('zh','TW'), Locale('zh','HK'), Locale('zh','MO'),
+      Locale.fromSubtags(languageCode:'zh',scriptCode:'Hant'),
+      Locale.fromSubtags(languageCode:'zh',scriptCode:'Hant',countryCode:'CN'),
+    ]) {
+      expect(OcfLanguage.resolveLocale([request], admitted),const Locale('en'));
+      expect(OcfLanguage.resolveLocale([request,const Locale('es','MX')],admitted),const Locale('es'));
+      expect(OcfLanguage.resolveLocale([request,const Locale('pt','BR')],admitted),const Locale('pt','BR'));
+      expect(OcfLanguage.resolveLocale([request,const Locale('fr','CA')],admitted),const Locale('fr'));
+    }
+    expect(OcfLanguage.resolveLocale([const Locale('es','MX'),const Locale('zh','CN')],admitted),const Locale('es'));
+    expect(OcfLanguage.resolveLocale([const Locale('zh','CN'),const Locale('es','MX')],admitted),hans);
+    expect(OcfLanguage.resolveLocale([const Locale('zh')],const [Locale('en'),Locale('zh'),hans]),const Locale('en'));
+  });
+
   test('language preference is local, atomic, and drafts cannot resolve as approved', () async {
     final root = Directory.systemTemp.createTempSync('ocf-l10n-');
     addTearDown(() => root.deleteSync(recursive: true));
@@ -163,6 +192,9 @@ void main() {
       OcfLanguage.brazilianPortuguese.approvedOrDevice,
       OcfLanguage.device,
     );
+    await store.save(OcfLanguage.simplifiedChinese);
+    expect(await LocalLanguageStore(root:root).load(),OcfLanguage.simplifiedChinese);
+    expect(OcfLanguage.simplifiedChinese.approvedOrDevice,OcfLanguage.device);
     expect(OcfLanguage.supportedLocales, [const Locale('en')]);
     expect(root.listSync().length, 1);
   });
@@ -294,6 +326,55 @@ void main() {
     dispatcher.localesTestValue = const [Locale('pt', 'PT')];
     await tester.pumpAndSettle();
     expect(find.text('App language'), findsOneWidget);
+  });
+
+  testWidgets('Settings safely follows Chinese region and retains explicit Hans choice', (tester) async {
+    final dispatcher = tester.binding.platformDispatcher;
+    const hans = Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans');
+    dispatcher.localesTestValue = const [Locale('zh','CN')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+    tester.view.devicePixelRatio=1;
+    tester.view.physicalSize=const Size(403,897);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final language=_Language(OcfLanguage.device);
+    Future<void> openApp() async {
+      await tester.pumpWidget(OcfPreview(
+        appearance:_Appearance(),language:language,languageChoices:OcfLanguage.values,
+        welcome:_Welcome(),createEngine:()=>throw StateError('No engine needed'),
+      ));
+      await tester.pumpAndSettle();
+    }
+    final zh=lookupAppLocalizations(hans);
+    await openApp();
+    expect(find.text(zh.browseOfficial),findsOneWidget);
+    dispatcher.localesTestValue=const [Locale('zh','SG')];
+    await tester.pumpAndSettle();
+    expect(find.text(zh.browseOfficial),findsOneWidget);
+    dispatcher.localesTestValue=const [Locale('zh','TW'),Locale('es','MX')];
+    await tester.pumpAndSettle();
+    final es=lookupAppLocalizations(const Locale('es'));
+    expect(find.text(es.browseOfficial),findsOneWidget);
+    await tester.tap(find.text(es.tabSettings));
+    await tester.pumpAndSettle();
+    final selector=find.byType(DropdownButton<OcfLanguage>);
+    await Scrollable.ensureVisible(tester.element(selector),alignment:0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    // Unmarked trial uses the exact Chinese label from the current selector.
+    await tester.tap(find.text('简体中文（暂定）').last);
+    await tester.pumpAndSettle();
+    expect(language.stored,OcfLanguage.simplifiedChinese);
+    expect(find.text(zh.languageLabel),findsOneWidget);
+    dispatcher.localesTestValue=const [Locale('fr','CA')];
+    await tester.pumpAndSettle();
+    expect(find.text(zh.languageLabel),findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await openApp();
+    expect(find.text(zh.browseOfficial),findsOneWidget);
+    expect(language.stored,OcfLanguage.simplifiedChinese);
   });
 
   for (final (device, choice, before, after, create, settings, personal) in [

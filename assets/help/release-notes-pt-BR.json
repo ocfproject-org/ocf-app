@@ -2,6 +2,23 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.289": {
+      "title": "0.1.0-alpha.289 — pré-lançamento público",
+      "source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Contagem ascendente opcional antes das transições Focus ascendentes: grave ou escolha uma narração para “Conte devagar do nível atual até o próximo” e defina um tempo de contagem em silêncio. A base continua tocando; a varredura escolhida, se houver, vem depois. Adiciona tempo, vem desativada e não gera nem inclui áudio.",
+        "Correções",
+        "• A Ajuda esclarece as opções Biblioteca, Predefinições e Escolher arquivo para o tom noturno e quais sons curtos são compatíveis. A Ajuda da linha do tempo explica como editar a duração e o tempo após a voz enquanto as informações sobre a duração medida da base são atualizadas, sem perder o foco do teclado nem o cursor.",
+        "• A preparação guiada com duração automática se ajusta à narração verificada e às pausas previstas. O campo de duração mostra o tempo ajustado; Ajustar a duração à voz restaura o ajuste automático. As durações fixas inseridas explicitamente e as salvas anteriormente são mantidas ao mudar a narração.",
+        "• A primeira importação de áudio longo pode levar tempo. O OCF mostra as etapas e os MiB decodificados, verifica o armazenamento de saída e permite cancelar. Com os mesmos bytes originais e a mesma função, reutiliza uma cópia verificada da Biblioteca sem decodificar novamente. O cancelamento ou uma falha mantém a seleção anterior.",
+        "• A confirmação de sessão salva desaparece automaticamente mesmo com a ação Sessões salvas: após 6 segundos normalmente ou 12 segundos com navegação acessível. A sessão salva continua disponível, e a ação pode ser usada antes que o aviso desapareça.",
+        "Atualizações de idioma",
+        "• O chinês simplificado está disponível como idioma provisório do aplicativo, com interface, instruções em texto, guias completos, afirmações, Ajuda e notas da versão traduzidos. As gravações oficiais permanecem inalteradas; não há áudio oficial localizado incluído.",
+        "• O idioma do dispositivo pode corresponder ao chinês simplificado explícito (zh-Hans) ou ao chinês da China ou de Singapura sem especificação de escrita. O chinês tradicional ou ambíguo segue o mecanismo existente de seleção de idiomas compatíveis. A escolha manual do idioma continua disponível."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — pré-lançamento público",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

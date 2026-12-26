@@ -223,14 +223,14 @@ String labsOriginalGettingReady(BuildContext context) => _Copy.of(context)
       'Getting MilkDrop presets ready…',
       'Preparando los ajustes de MilkDrop…',
       'Preparando as predefinições do MilkDrop…',
-    "Préparation des préréglages MilkDrop…",
+    "Préparation des préréglages MilkDrop…", "正在准备 MilkDrop 预设…",
     );
 
 String labsOriginalRetry(BuildContext context) => _Copy.of(context)._text(
   'Retry MilkDrop setup',
   'Reintentar la preparación de MilkDrop',
   'Tentar configurar o MilkDrop novamente',
-    "Réessayer la configuration de MilkDrop",
+    "Réessayer la configuration de MilkDrop", "重试 MilkDrop 设置",
 );
 
 String labsMilkDropGalleryLabel(BuildContext context) =>
@@ -509,13 +509,15 @@ class _Copy {
   const _Copy(this.locale);
 
   factory _Copy.of(BuildContext context) =>
-      _Copy(Localizations.localeOf(context).languageCode);
+      _Copy(Localizations.localeOf(context).toLanguageTag() == 'zh-Hans'
+          ? 'zh-Hans' : Localizations.localeOf(context).languageCode);
 
   final String locale;
-  String _text(String en, String es, String pt, String fr) => switch (locale) {
+  String _text(String en, String es, String pt, String fr, String zh) => switch (locale) {
     'es' => es,
     'pt' => pt,
     'fr' => fr,
+    'zh-Hans' => zh,
     _ => en,
   };
 
@@ -523,124 +525,124 @@ class _Copy {
     'Original visuals can flash rapidly',
     'Las imágenes originales pueden parpadear rápidamente',
     'Os visuais originais podem piscar rapidamente',
-    "Les visuels originaux peuvent produire des flashs rapides",
+    "Les visuels originaux peuvent produire des flashs rapides", "原始视觉效果可能快速闪烁",
   );
   String get motionDisclosure => _text(
     'The Visualizer is optional. If the presets are missing, starting downloads about 5 MB from projectM on GitHub for offline use.',
     'El Visualizador es opcional. Si faltan los ajustes, al iniciar se descargan unos 5 MB de projectM en GitHub para usarlos sin conexión.',
     'O Visualizador é opcional. Se as predefinições estiverem faltando, iniciar baixa cerca de 5 MB do projectM no GitHub para uso offline.',
-    "Le Visualiseur est facultatif. Si les préréglages manquent, le démarrage télécharge environ 5 Mo depuis projectM sur GitHub pour une utilisation hors ligne.",
+    "Le Visualiseur est facultatif. Si les préréglages manquent, le démarrage télécharge environ 5 Mo depuis projectM sur GitHub pour une utilisation hors ligne.", "可视化器为可选功能。如果缺少预设，启动时会从 GitHub 上的 projectM 下载约 5 MB，以供离线使用。",
   );
-  String get motionNotNow => _text('Not now', 'Ahora no', 'Agora não', "Pas maintenant");
+  String get motionNotNow => _text('Not now', 'Ahora no', 'Agora não', "Pas maintenant", "暂不使用");
   String get motionStart =>
-      _text('Start visuals', 'Iniciar imágenes', 'Iniciar visuais', "Démarrer les visuels");
+      _text('Start visuals', 'Iniciar imágenes', 'Iniciar visuais', "Démarrer les visuels", "启动视觉效果");
   String get title => _text(
     'Original MilkDrop presets',
     'Ajustes originales de MilkDrop',
     'Predefinições originais do MilkDrop',
-    "Préréglages Original MilkDrop",
+    "Préréglages Original MilkDrop", "Original MilkDrop 预设",
   );
   String get loadFailure => _text(
     'This preset could not be opened. The previous preset is still active.',
     'No se pudo abrir este ajuste. El ajuste anterior sigue activo.',
     'Não foi possível abrir esta predefinição. A anterior continua ativa.',
-    "Impossible d’ouvrir ce préréglage. Le précédent reste actif.",
+    "Impossible d’ouvrir ce préréglage. Le précédent reste actif.", "无法打开此预设。此前的预设仍处于活动状态。",
   );
   String get help =>
-      _text('Preset help', 'Ayuda de ajustes', 'Ajuda de predefinições', "Aide sur les préréglages");
+      _text('Preset help', 'Ayuda de ajustes', 'Ajuda de predefinições', "Aide sur les préréglages", "预设帮助");
   String get stillPreview =>
-      _text('Still preview', 'Vista fija', 'Prévia estática', "Aperçu fixe");
+      _text('Still preview', 'Vista fija', 'Prévia estática', "Aperçu fixe", "静态预览");
   String get selectHelp => labsOriginalMotion
       ? _text(
           'Choose a preset to start the original animation and rotate through the pack. Some presets flash rapidly. You can pause animation or turn rotation off. If your build offers Visual source, Audio, Independent signal and Focus profile reference may react differently to a preset. Measured stereo follows a single reliable pair or a chosen measured layer; when uncertain it uses labeled independent motion. Smooth flow uses its own animation instead of a MilkDrop preset.',
           'Elige un ajuste para iniciar la animación original y recorrer la colección. Algunos ajustes parpadean rápidamente. Puedes pausar la animación o desactivar la rotación. Si tu versión ofrece Fuente visual, Audio, Señal independiente y Referencia de perfil Focus pueden reaccionar de forma distinta a un ajuste. Estéreo medido sigue un único par fiable o una capa medida elegida; si hay incertidumbre, usa movimiento independiente identificado como tal. Flujo suave usa su propia animación en vez de un ajuste de MilkDrop.',
           'Escolha uma predefinição para iniciar a animação original e percorrer a coleção. Algumas piscam rapidamente. Você pode pausar a animação ou desativar a rotação. Se sua versão oferece Fonte visual, Áudio, Sinal independente e Referência de perfil Focus podem reagir de forma diferente a uma predefinição. Estéreo medido acompanha um único par confiável ou uma camada medida escolhida; quando há incerteza, usa movimento independente identificado como tal. Fluxo suave usa sua própria animação em vez de uma predefinição do MilkDrop.',
-    "Choisissez un préréglage pour démarrer l’animation originale et parcourir le pack. Certains préréglages produisent des flashs rapides. Vous pouvez mettre l’animation en pause ou désactiver la rotation. Si votre version propose Source visuelle, Audio, Signal indépendant et Référence de profil Focus peuvent réagir différemment à un préréglage. Stéréo mesurée suit une paire fiable ou une couche mesurée choisie ; en cas d’incertitude, elle utilise un mouvement indépendant identifié comme tel. Flux fluide utilise sa propre animation au lieu d’un préréglage MilkDrop.",
+    "Choisissez un préréglage pour démarrer l’animation originale et parcourir le pack. Certains préréglages produisent des flashs rapides. Vous pouvez mettre l’animation en pause ou désactiver la rotation. Si votre version propose Source visuelle, Audio, Signal indépendant et Référence de profil Focus peuvent réagir différemment à un préréglage. Stéréo mesurée suit une paire fiable ou une couche mesurée choisie ; en cas d’incertitude, elle utilise un mouvement indépendant identifié comme tel. Flux fluide utilise sa propre animation au lieu d’un préréglage MilkDrop.", "选择一个预设来启动原始动画，并在资源包中轮换。部分预设会快速闪烁。可以暂停动画或关闭轮换。如果您的构建提供视觉源，音频、独立信号和 Focus 配置参考可能对预设产生不同反应。实测立体声跟随单个可靠的频率对或选定实测层；不确定时采用带标记的独立运动。平滑流动使用自身动画，而非 MilkDrop 预设。",
         )
       : _text(
           'Search by preset name and tap one for a still preview. Original MilkDrop motion and rotation are not enabled while visual output is being reviewed. The timer still rotates the built-in visuals when you choose them.',
           'Busca por nombre y toca un ajuste para ver una imagen fija. El movimiento y la rotación de los ajustes originales están desactivados durante la revisión visual. El temporizador sigue alternando los ajustes integrados cuando los eliges.',
           'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
-    "Recherchez un préréglage par son nom et touchez-le pour un aperçu fixe. Le mouvement et la rotation Original MilkDrop ne sont pas activés pendant la révision du rendu visuel. La minuterie continue de faire tourner les visuels intégrés lorsque vous les choisissez.",
+    "Recherchez un préréglage par son nom et touchez-le pour un aperçu fixe. Le mouvement et la rotation Original MilkDrop ne sont pas activés pendant la révision du rendu visuel. La minuterie continue de faire tourner les visuels intégrés lorsque vous les choisissez.", "按预设名称搜索并点击预设，以静态预览。审核视觉输出期间，不启用 Original MilkDrop 的运动和轮换。如果选择内置视觉效果，计时器仍会轮换这些效果。",
         );
   String get setupHelp => _text(
     'Start any audio in OCF, then open Visualizer from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. You can close the Visualizer while it downloads. Your audio keeps playing, and OCF shows a brief message when the presets are verified and ready.',
     'Reproduce cualquier audio en OCF y abre Visualizador desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Puedes cerrar el Visualizador durante la descarga. El audio sigue sonando y OCF muestra un aviso breve cuando los ajustes están verificados y listos.',
     'Reproduza qualquer áudio no OCF e abra o Visualizador em Em reprodução. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Você pode fechar o Visualizador durante o download. O áudio continua tocando e o OCF mostra um aviso breve quando as predefinições estão verificadas e prontas.',
-    "Démarrez n’importe quel audio dans OCF, puis ouvrez Visualiseur depuis Lecture en cours. À la première ouverture, OCF télécharge le pack vérifié de préréglages Original et de textures depuis projectM sur GitHub (environ 5 Mo). Il fonctionne hors ligne après le téléchargement. Vous pouvez fermer le Visualiseur pendant le téléchargement. Votre audio continue et OCF affiche un bref message lorsque les préréglages sont vérifiés et prêts.",
+    "Démarrez n’importe quel audio dans OCF, puis ouvrez Visualiseur depuis Lecture en cours. À la première ouverture, OCF télécharge le pack vérifié de préréglages Original et de textures depuis projectM sur GitHub (environ 5 Mo). Il fonctionne hors ligne après le téléchargement. Vous pouvez fermer le Visualiseur pendant le téléchargement. Votre audio continue et OCF affiche un bref message lorsque les préréglages sont vérifiés et prêts.", "在 OCF 中开始播放任意音频，然后从正在播放打开可视化器。首次打开时，OCF 会从 GitHub 上的 projectM 下载经验证的 Original 预设和纹理包（约 5 MB）。下载后可离线使用。下载期间可关闭可视化器。音频继续播放，在预设验证完成并就绪时，OCF 会显示简短消息。",
   );
   String get fullscreenHelp => _text(
     'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',
     'Los controles se ocultan tras unos segundos en pantalla completa. Toca la imagen para verlos o desliza desde un borde para mostrar temporalmente las barras de Android. Usa Atrás o el botón de salida para volver a la vista integrada.',
     'Os controles somem após alguns segundos em tela cheia. Toque na imagem para exibi-los ou deslize a partir de uma borda para revelar temporariamente as barras do Android. Use Voltar ou o botão de saída para retornar à visualização integrada.',
-    "Les commandes se masquent après quelques secondes en plein écran. Touchez la scène pour les afficher, ou balayez depuis un bord pour afficher temporairement les barres système Android. Utilisez Retour ou le bouton de sortie pour revenir à la vue intégrée.",
+    "Les commandes se masquent après quelques secondes en plein écran. Touchez la scène pour les afficher, ou balayez depuis un bord pour afficher temporairement les barres système Android. Utilisez Retour ou le bouton de sortie pour revenir à la vue intégrée.", "全屏时控件会在数秒后隐藏。点击场景可显示控件，或从屏幕边缘滑动以短暂显示 Android 系统栏。使用返回或退出按钮回到内嵌视图。",
   );
   String get search =>
-      _text('Search presets', 'Buscar ajustes', 'Buscar predefinições', "Rechercher un préréglage");
+      _text('Search presets', 'Buscar ajustes', 'Buscar predefinições', "Rechercher un préréglage", "搜索预设");
   String get noMatches => _text(
     'No matching presets',
     'No hay ajustes que coincidan',
     'Nenhuma predefinição encontrada',
-    "Aucun préréglage correspondant",
+    "Aucun préréglage correspondant", "没有匹配的预设",
   );
   String get checking => _text(
     'Checking for the preset pack…',
     'Comprobando el paquete…',
     'Verificando o pacote…',
-    "Recherche du pack de préréglages…",
+    "Recherche du pack de préréglages…", "正在检查预设包…",
   );
   String get working => _text(
     'Downloading and verifying the preset pack…',
     'Descargando y verificando el paquete…',
     'Baixando e verificando o pacote…',
-    "Téléchargement et vérification du pack de préréglages…",
+    "Téléchargement et vérification du pack de préréglages…", "正在下载并验证预设包…",
   );
   String get readyOffline => _text(
     'Original MilkDrop presets are ready to use offline.',
     'Los ajustes originales de MilkDrop están listos para usar sin conexión.',
     'As predefinições originais do MilkDrop estão prontas para uso offline.',
-    "Les préréglages Original MilkDrop sont prêts à être utilisés hors ligne.",
+    "Les préréglages Original MilkDrop sont prêts à être utilisés hors ligne.", "Original MilkDrop 预设已就绪，可离线使用。",
   );
   String get unavailable => _text(
     'Preset packs are not available in this build.',
     'Los paquetes de ajustes no están disponibles en esta versión.',
     'Os pacotes de predefinições não estão disponíveis nesta versão.',
-    "Les packs de préréglages ne sont pas disponibles dans cette version.",
+    "Les packs de préréglages ne sont pas disponibles dans cette version.", "此构建不提供预设包。",
   );
   String get error => _text(
     'Could not prepare the preset pack. Try again.',
     'No se pudo preparar el paquete. Inténtalo de nuevo.',
     'Não foi possível preparar o pacote. Tente novamente.',
-    "Impossible de préparer le pack de préréglages. Réessayez.",
+    "Impossible de préparer le pack de préréglages. Réessayez.", "无法准备预设包。请重试。",
   );
   String get description => _text(
     'Add the complete original MilkDrop preset pack and its textures. The verified pack works offline.',
     'Añade el paquete original completo de MilkDrop y sus texturas. Tras verificarlo, funciona sin conexión.',
     'Adicione o pacote original completo do MilkDrop e suas texturas. Depois de verificado, ele funciona offline.',
-    "Ajoutez le pack complet de préréglages Original MilkDrop et ses textures. Le pack vérifié fonctionne hors ligne.",
+    "Ajoutez le pack complet de préréglages Original MilkDrop et ses textures. Le pack vérifié fonctionne hors ligne.", "添加完整的 Original MilkDrop 预设包及纹理。经验证的资源包可离线使用。",
   );
   String get download => _text(
     'Download original pack',
     'Descargar paquete original',
     'Baixar pacote original',
-    "Télécharger le pack original",
+    "Télécharger le pack original", "下载原始预设包",
   );
   String get downloadConfirm => _text(
     'Download the preset and texture archives from projectM on GitHub (about 5 MB)?',
     '¿Descargar de projectM en GitHub los archivos de ajustes y texturas (unos 5 MB)?',
     'Baixar os arquivos de predefinições e texturas do projectM no GitHub (cerca de 5 MB)?',
-    "Télécharger les archives de préréglages et de textures depuis projectM sur GitHub (environ 5 Mo) ?",
+    "Télécharger les archives de préréglages et de textures depuis projectM sur GitHub (environ 5 Mo) ?", "从 GitHub 上的 projectM 下载预设和纹理归档（约 5 MB）？",
   );
   String get remove => _text(
     'Remove downloaded pack',
     'Quitar paquete descargado',
     'Remover pacote baixado',
-    "Retirer le pack téléchargé",
+    "Retirer le pack téléchargé", "移除已下载的资源包",
   );
   String get removeConfirm => _text(
     'Remove these downloaded presets and textures? You can download the pack again later.',
     '¿Quitar estos ajustes y texturas descargados? Puedes volver a descargar el paquete.',
     'Remover estas predefinições e texturas baixadas? Você pode baixar o pacote novamente depois.',
-    "Retirer ces préréglages et textures téléchargés ? Vous pourrez télécharger de nouveau le pack plus tard.",
+    "Retirer ces préréglages et textures téléchargés ? Vous pourrez télécharger de nouveau le pack plus tard.", "移除这些已下载的预设和纹理？以后可以再次下载资源包。",
   );
 }

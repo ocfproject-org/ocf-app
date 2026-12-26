@@ -243,6 +243,36 @@ class PreparationStep {
 
   PreparationSelection get selection => (part: part, option: option);
 
+  /// Null is the existing portable fit-to-narration representation. An
+  /// explicit duration (including legacy saved values) is never inferred to
+  /// be automatic just because it happens to match a source's duration.
+  PreparationStep withDuration(int? frames) => PreparationStep(
+    part: part,
+    option: option,
+    mode: mode,
+    durationFrames: frames,
+    clips: clips,
+  );
+
+  /// Use the same verified placements and measured lengths as compilation,
+  /// including authored pauses for exact shared sources. An unresolved or
+  /// invalid source is not assigned an invented default.
+  int? fittedDurationFrames(
+    Map<String, LocalAudio> library, {
+    SharedPreparationBindings? shared,
+  }) {
+    if (mode != PreparationMode.guided || clips.isEmpty) return null;
+    try {
+      final blocks = withDuration(null).compileBlocks(library, shared: shared);
+      return blocks.fold<int>(
+        0,
+        (total, block) => total + block.resolveFrames(library),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
   Map<String, Object?> toJson() => {
     'part': part.id,
     'option': option.name,

@@ -57,6 +57,7 @@
 		F185E13A2F27000D00A0B00C /* BackupTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupTransfer.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00A /* PortableTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/PortableTransfer.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B008 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F185E13A2F27000D00A0C0AA /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B007 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B006 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -234,6 +235,7 @@
 				es,
 				"pt-BR",
 				fr,
+				"zh-Hans",
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
@@ -366,6 +368,7 @@
 				F185E13A2F27000D00A0B006 /* es */,
 				F185E13A2F27000D00A0B007 /* pt-BR */,
 				F185E13A2F27000D00A0B008 /* fr */,
+				F185E13A2F27000D00A0C0AA /* zh-Hans */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

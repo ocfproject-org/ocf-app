@@ -315,6 +315,13 @@ class _TimelinePageState extends State<TimelinePage> {
         if (open != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              // material_ui defaults action snackbars to persistent. This is
+              // a noncritical success notice that the root messenger can
+              // carry into Now Playing, so keep it finite even with an action.
+              persist: false,
+              duration: Duration(
+                seconds: MediaQuery.accessibleNavigationOf(context) ? 12 : 6,
+              ),
               content: Text(l10n.savedSessionsConfirmation),
               action: SnackBarAction(
                 label: l10n.savedSessionsTitle,

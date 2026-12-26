@@ -3,7 +3,8 @@
   "locale_order": [
     "es",
     "pt-BR",
-    "fr"
+    "fr",
+    "zh-Hans"
   ],
   "provenance": {
     "app_draft": "08599cc25d90ef3c24337fc13205554bc00517df",
@@ -11,7 +12,9 @@
     "core": "cd221c5d39d21a071419607753f546948287b13e",
     "affirmations_audio": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe",
     "historical_audio": "3219583e2a97afa4fb512fe8765fc4770e24dedd",
-    "core_fr": "848b1abd0f5f9f36e91ce0fdfc9eeeefaf8deeb0"
+    "core_fr": "848b1abd0f5f9f36e91ce0fdfc9eeeefaf8deeb0",
+    "core_zh_hans": "fe3db38788cccd617d3b7176997e98a62fcf802b",
+    "audio_zh_hans": "66d7ff3857fcd50f061da67096a48ba30dc2ca70"
   },
   "english": {
     "assets/personal/en-US.json": "fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c",
@@ -37,7 +40,7 @@
     "assets/catalog/function-locales-draft/guide-supplement-pt-BR.json": "5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79",
     "assets/catalog/preparation-locales-draft/es.json": "d57de72d0e5fd91bf8004ad7bbea98f98b9cb1fb4548685931cf475cdf327ee7",
     "assets/catalog/preparation-locales-draft/pt-BR.json": "09e66d2b329b2ea9466546ba5bb4bf700425a646eacf10efaff0c21658507b8e",
-    "assets/practice/historical-morning-cues.json": "bd7c2a052f955260c53cd28498e16a8fb75f68d324f7cd06c9eb75b75e1ca69b",
+    "assets/practice/historical-morning-cues.json": "10573e250f24eaebed9a84d42d5e6cff8ffe297bd47ebe33f9190d3ba8bfe582",
     "assets/personal/provisional/fr.json": "cdf5db3a7240a45e45a724ecb6fa57b2f585928127069302997f89e40a9d899f",
     "assets/practice/affirmations-fr.json": "4c2c2ae3931ded7ae819c95020ffb8d47a2b57af4deebf2f39baccfcc877d57b",
     "assets/practice/morning-cues-fr.json": "62e7fbaac46e9f1edf9351d1fc0b50988e6321d5e790802b24ad1533723a84f9",
@@ -45,6 +48,14 @@
     "assets/catalog/function-locales-draft/browse-cues-fr.json": "0a18041b829f4f900a27d96039c90b46b14aed38b192c94bd42e21168d9d3587",
     "assets/catalog/function-locales-draft/cue-prose-fr.json": "06c335c3fa315e2d7a00db4da0948fb3c3f050828b786d2ee753b5dd832ef1ed",
     "assets/catalog/function-locales-draft/guide-supplement-fr.json": "a6989c34871cefabd153487fc81b5c6aa6dca6ef23535913a298e40d71797f21",
-    "assets/catalog/preparation-locales-draft/fr.json": "99e86af5217c0ac4159d066c79abc4e6f586316350440b2e38885bb4268c452b"
+    "assets/catalog/preparation-locales-draft/fr.json": "99e86af5217c0ac4159d066c79abc4e6f586316350440b2e38885bb4268c452b",
+    "assets/catalog/function-locales-draft/browse-cues-zh-Hans.json": "179c66d2a5cc3968a2a72ad6c33b84c82f8b504c39dc893406f91375f866af84",
+    "assets/catalog/function-locales-draft/cue-prose-zh-Hans.json": "6c5d207175a00b8b7f0e9ebee021df49993cac0e5c980205c7af976632145718",
+    "assets/catalog/function-locales-draft/guide-supplement-zh-Hans.json": "05b5582d239f18e245216e4d99ffe26a3e041e01c3b5276fe3baf05a4c9d86fb",
+    "assets/catalog/function-locales-draft/zh-Hans.json": "81f60b635f4bced8147d58ef654505476cf1293349a37c3fb07b9cdbab22e784",
+    "assets/catalog/preparation-locales-draft/zh-Hans.json": "76544cab0db801aa0ef679688948cf7db86264ca42165c5a59eda30d1d5a2b33",
+    "assets/personal/provisional/zh-Hans.json": "808bf160afb36a364a853b231c93daf435475f084ae71c437cd9ac3a71760996",
+    "assets/practice/affirmations-zh-Hans.json": "30d5bebaa329155d5d2e47d71f2ff49433b426545aedcc491268d03990a800b2",
+    "assets/practice/morning-cues-zh-Hans.json": "6c8ff7e1baa4e5992b52805572d9ab81e9a6587175f161b946e8bdfc73ef836d"
   }
 }

@@ -1,0 +1,308 @@
+{
+  "functions": [
+    {
+      "description": "自然、自动地完成已学的技能和活动，减少有意识的用力。",
+      "function_id": "OCF-AUT-001",
+      "title": "动作自动化"
+    },
+    {
+      "description": "改善大脑及颈部血管的循环和自然维护，以支持更清晰的思考和专注。",
+      "function_id": "OCF-BOD-001",
+      "title": "脑部循环"
+    },
+    {
+      "description": "改善全身血液循环，输送氧气和营养，同时维持血管健康。",
+      "function_id": "OCF-BOD-002",
+      "title": "全身循环"
+    },
+    {
+      "description": "缓解身体选定区域的不适。",
+      "function_id": "OCF-BOD-003",
+      "title": "舒适"
+    },
+    {
+      "description": "增强身体自然的清洁、解毒和更新过程。",
+      "function_id": "OCF-BOD-004",
+      "title": "排毒"
+    },
+    {
+      "description": "管理不必要的食物渴望、辨认真正的饥饿，并有意识地选择饮食。",
+      "function_id": "OCF-BOD-005",
+      "title": "食欲选择"
+    },
+    {
+      "description": "改善心脏功能、循环以及心血管系统的自然维护。",
+      "function_id": "OCF-BOD-006",
+      "title": "心脏循环"
+    },
+    {
+      "description": "自然调节血压，让心脏和血管功能适应身体不断变化的需求。",
+      "function_id": "OCF-BOD-007",
+      "title": "血压平衡"
+    },
+    {
+      "description": "改善免疫准备、威胁识别、保护反应与恢复，同时保留健康组织。",
+      "function_id": "OCF-BOD-008",
+      "title": "免疫准备"
+    },
+    {
+      "description": "改善呼吸效率、呼吸系统功能和气道的自然维护。",
+      "function_id": "OCF-BOD-009",
+      "title": "顺畅呼吸"
+    },
+    {
+      "description": "调整身体利用食物能量和营养的方式，从更充分地利用到减少不必要的储存。",
+      "function_id": "OCF-BOD-010",
+      "title": "营养调节"
+    },
+    {
+      "description": "平衡一生中的激素变化，以获得更多身体舒适、情绪稳定与思维清晰。",
+      "function_id": "OCF-BOD-011",
+      "title": "激素转变"
+    },
+    {
+      "description": "增强或减弱性欲、性唤起和性反应。",
+      "function_id": "OCF-BOD-012",
+      "title": "性欲调节"
+    },
+    {
+      "description": "增强全身疗愈、修复、再生和维护，可选择关注特定区域。",
+      "function_id": "OCF-BOD-013",
+      "title": "身体调理"
+    },
+    {
+      "description": "再生并恢复身体选定部位受损、减弱或缺失的结构。",
+      "function_id": "OCF-BOD-014",
+      "title": "再生"
+    },
+    {
+      "description": "暂时减弱身体选定区域的感觉与不适，在希望时恢复正常敏感度。",
+      "function_id": "OCF-BOD-015",
+      "title": "暂时麻木"
+    },
+    {
+      "description": "访问已储存的知识、记忆和信息，连接自己已经学到的内容来回答问题。",
+      "function_id": "OCF-COG-001",
+      "title": "信息访问"
+    },
+    {
+      "description": "改善数学理解、记忆、计算速度、准确性、规律识别和解决问题的能力。",
+      "function_id": "OCF-COG-002",
+      "title": "心算"
+    },
+    {
+      "description": "开启与整个自我的沟通，以进行更深入的反思、洞察和理解。",
+      "function_id": "OCF-COG-003",
+      "title": "沉思"
+    },
+    {
+      "description": "记录并保留信息和体验，以便清晰、可靠地回想。",
+      "function_id": "OCF-COG-004",
+      "title": "记忆印记"
+    },
+    {
+      "description": "发现新的可能性，探索替代选择，并理解潜在结果。",
+      "function_id": "OCF-COG-005",
+      "title": "选项"
+    },
+    {
+      "description": "更加清晰、细致地回想过去的体验、记忆和已学信息。",
+      "function_id": "OCF-COG-006",
+      "title": "回忆"
+    },
+    {
+      "description": "更加快速、清晰的思考，更敏锐的推理和更准确的问题解决。",
+      "function_id": "OCF-COG-007",
+      "title": "快速思考"
+    },
+    {
+      "description": "清晰、流畅、自信地说话和朗读，表达自然，发音准确。",
+      "function_id": "OCF-COM-001",
+      "title": "自信表达"
+    },
+    {
+      "description": "增强身体受伤后的自动保护、疗愈和恢复。",
+      "function_id": "OCF-EMG-001",
+      "title": "受伤应对"
+    },
+    {
+      "description": "通过保护、解毒和排出增强身体对有害物质的反应。",
+      "function_id": "OCF-EMG-002",
+      "title": "有毒物质暴露应对"
+    },
+    {
+      "description": "释放不想要的情绪和情绪紧张，恢复平静与清晰。",
+      "function_id": "OCF-EMO-001",
+      "title": "放下"
+    },
+    {
+      "description": "放下不想要的念头与反复出现的情绪模式，消除心理干扰。",
+      "function_id": "OCF-EMO-002",
+      "title": "卸下思绪"
+    },
+    {
+      "description": "通过共情、直觉以及超越身体感官的整个自我觉察，与另一存在建立连接和沟通。",
+      "function_id": "OCF-EMO-003",
+      "title": "共情"
+    },
+    {
+      "description": "通过意图和整个自我的一致，在期望的时间范围内显化选定的结果。",
+      "function_id": "OCF-EXP-001",
+      "title": "目标显化"
+    },
+    {
+      "description": "对不想要的身体、环境、情绪以及能量影响形成适应性隔离防护。",
+      "function_id": "OCF-EXP-002",
+      "title": "隔离防护"
+    },
+    {
+      "description": "化解不想要的信念、期望、情绪反应和反复出现的模式。",
+      "function_id": "OCF-EXP-003",
+      "title": "化解"
+    },
+    {
+      "description": "维持一个清净的个人区域，自然劝阻不想要的昆虫接触。",
+      "function_id": "OCF-EXP-005",
+      "title": "清净区域"
+    },
+    {
+      "description": "通过整个自我、更高的自我和更广阔的意识获取直觉指引。",
+      "function_id": "OCF-EXP-006",
+      "title": "直觉"
+    },
+    {
+      "description": "在自己或选定空间周围形成旋转的能量球，填充自己选择的特质，让它继续环绕周围或收回体内。",
+      "function_id": "OCF-EXP-007",
+      "title": "能量球"
+    },
+    {
+      "description": "获取并引导 M 能量用于选定的目标，包括活力、力量、恢复、保护和思维清晰。",
+      "function_id": "OCF-FND-001",
+      "title": "获取能量"
+    },
+    {
+      "description": "增强专注力、维持注意力并减少干扰。",
+      "function_id": "OCF-FND-002",
+      "title": "专注"
+    },
+    {
+      "description": "进入短暂的恢复性睡眠，醒来时精神焕发、清醒且充满活力。",
+      "function_id": "OCF-FND-003",
+      "title": "快速恢复精力"
+    },
+    {
+      "description": "释放身心紧张，恢复深度放松与平静。",
+      "function_id": "OCF-FND-004",
+      "title": "放松"
+    },
+    {
+      "description": "从疲惫和精力不足转变为重新获得的清醒、清晰、力量和信心。",
+      "function_id": "OCF-FND-005",
+      "title": "重置状态"
+    },
+    {
+      "description": "结束选定的临时 OCF 应用，而不失去学会的能力。",
+      "function_id": "OCF-FND-006",
+      "title": "解除"
+    },
+    {
+      "description": "消除不想要的习惯和自动化行为模式。",
+      "function_id": "OCF-LIF-001",
+      "title": "摆脱习惯"
+    },
+    {
+      "description": "将意图转化为行动，克服犹豫，建立动力并坚持完成。",
+      "function_id": "OCF-PRF-001",
+      "title": "立即行动"
+    },
+    {
+      "description": "在日常生活中借助整个自我的力量、智慧和信心。",
+      "function_id": "OCF-PRF-002",
+      "title": "内在力量"
+    },
+    {
+      "description": "以更高的协调性、速度和准确性运动。",
+      "function_id": "OCF-PRF-003",
+      "title": "动作协调"
+    },
+    {
+      "description": "以更轻盈、更安静的脚步、更好的平衡与更高的效率运动。",
+      "function_id": "OCF-PRF-004",
+      "title": "轻盈步伐"
+    },
+    {
+      "description": "通过清晰的意图、有目的的行动以及有利的机会和结果塑造今天。",
+      "function_id": "OCF-PRF-005",
+      "title": "塑造今天"
+    },
+    {
+      "description": "在需要立即行动时，调动力量、速度和协调的非凡储备。",
+      "function_id": "OCF-PRF-006",
+      "title": "强力迅捷"
+    },
+    {
+      "description": "增强或减弱对外部和内在声音的觉察，同时加强听觉记忆和想象。",
+      "function_id": "OCF-SEN-001",
+      "title": "听觉"
+    },
+    {
+      "description": "增强身体视觉、视觉信息处理、视觉记忆以及创造和调整心理图像的能力。",
+      "function_id": "OCF-SEN-002",
+      "title": "视觉"
+    },
+    {
+      "description": "增强嗅觉、调整对气味的敏感度，并增强记忆和想象香气的能力。",
+      "function_id": "OCF-SEN-003",
+      "title": "嗅觉"
+    },
+    {
+      "description": "增强味觉、调整对味道的敏感度，并增强记忆和想象味道的能力。",
+      "function_id": "OCF-SEN-004",
+      "title": "味觉"
+    },
+    {
+      "description": "增强触觉、调整对身体感受的敏感度，并增强记忆和想象触觉的能力。",
+      "function_id": "OCF-SEN-005",
+      "title": "触觉"
+    },
+    {
+      "description": "深沉的恢复性睡眠，加强身体自然的疗愈、修复、更新与再生。",
+      "function_id": "OCF-SLP-001",
+      "title": "恢复性睡眠"
+    },
+    {
+      "description": "自然入睡、深度休息，并在自己期望的时间醒来。",
+      "function_id": "OCF-SLP-002",
+      "title": "睡眠"
+    },
+    {
+      "description": "选择希望体验的梦境，增强醒来时记住它们的能力。",
+      "function_id": "OCF-SLP-003",
+      "title": "梦境主题"
+    },
+    {
+      "description": "通过睡眠寻找答案、探索解决方法并获得更深入的理解。",
+      "function_id": "OCF-SLP-004",
+      "title": "睡眠洞察"
+    },
+    {
+      "description": "即使周围环境陌生、嘈杂或存在干扰，也能入睡、保持睡眠并重新回到安稳睡眠。",
+      "function_id": "OCF-SLP-005",
+      "title": "轻松入睡"
+    },
+    {
+      "description": "在需要保持清醒时，增强清醒度、思维清晰度与身体警觉性。",
+      "function_id": "OCF-SLP-006",
+      "title": "保持清醒"
+    }
+  ],
+  "locale": "zh-Hans",
+  "schema_version": 1,
+  "source": {
+    "app_commit": "8fb3b7986663230bb461f7d59236f834ddc7360e",
+    "catalog_source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4",
+    "path": "assets/catalog/documentation-index.json",
+    "sha256": "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0"
+  },
+  "status": "translation-draft"
+}

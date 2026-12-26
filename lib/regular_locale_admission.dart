@@ -188,9 +188,10 @@ class RegularLocaleContent {
   final String _englishMorning;
   final Map<String, MorningCuePresentation? Function(JsonObject)> _presentations;
 
-  List<OcfLanguage> get languageChoices => const [
+  List<OcfLanguage> get languageChoices => [
     OcfLanguage.device, OcfLanguage.english,
-    OcfLanguage.spanish, OcfLanguage.brazilianPortuguese, OcfLanguage.french,
+    for (final tag in regularLocaleTags)
+      OcfLanguage.values.singleWhere((value) => value.locale?.toLanguageTag() == tag),
   ];
 
   Future<PracticeCatalog> practice(Locale locale) =>
@@ -227,8 +228,8 @@ class RegularLocaleContent {
       final englishMorning = await bundle.loadString(morningEnglishPath);
       final historical = await bundle.loadString('assets/practice/historical-morning-cues.json');
       final presentations = <String, MorningCuePresentation? Function(JsonObject)>{};
-      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
-        final tag = locale.toLanguageTag();
+      for (final tag in regularLocaleTags) {
+        final locale = OcfLanguage.values.singleWhere((value) => value.locale?.toLanguageTag() == tag).locale!;
         final affirmations = await loadPracticeCatalog(locale: locale, bundle: bundle);
         if (affirmations.lines.length != canonical.lines.length) return null;
         for (var i = 0; i < canonical.lines.length; i++) {

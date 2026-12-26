@@ -1,0 +1,17 @@
+{
+  "status": "inactive-source-only",
+  "source_commit": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
+  "source_sha256": {
+    "native/apple/OcfAppleReminderPlan.swift": "8fd1ca662c82900d1067e9649f1ed959b815f98d967541a54c5662f2fdd20d11",
+    "native/linux/ocf_reminder_helper.cc": "2c214499cb7732bf9a3a7d098dd8fbe11804389b1fbfee8f10acfc11f3edda3c",
+    "native/windows_reminders/reminder_plan.h": "04e12c54d9db59ce36fc0fc69d2036626c81e1765727f0eb3c25de8f7804c761"
+  },
+  "copy": {
+    "affirmations": "每日肯定语提醒",
+    "morning": "每日“我的早晨”提醒",
+    "reality": "现实检验",
+    "dream": "梦境提醒",
+    "bedtime": "睡前提示音",
+    "open": "打开 OCF 进行练习。"
+  }
+}

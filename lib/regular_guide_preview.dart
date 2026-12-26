@@ -43,6 +43,12 @@ const _category = {
     'experimental': 'Expérimental', 'foundation': 'Fondations', 'lifestyle': 'Mode de vie',
     'performance': 'Performance', 'sensory': 'Sensoriel', 'sleep': 'Sommeil',
   },
+  'zh-Hans': {
+    'automation': '自动化', 'body': '身体', 'cognition': '认知',
+    'communication': '沟通', 'emergency': '应急', 'emotion': '情绪',
+    'experimental': '实验', 'foundation': '基础', 'lifestyle': '生活方式',
+    'performance': '表现', 'sensory': '感官', 'sleep': '睡眠',
+  },
 };
 typedef _Preparation = ({String title, String category, String transcript});
 final _prepPins = {
@@ -84,6 +90,7 @@ class RegularGuidePreview {
       'es' => 'Completa el Aprendizaje de preparación antes de usar cualquier función de OCF. Solo quienes ya hayan aprendido con la pista oficial de preparación de Human Plus pueden omitirlo.',
       'pt-BR' => 'Conclua o Aprendizado de preparação antes de usar qualquer função do OCF. Apenas quem já aprendeu com a faixa oficial de preparação do Human Plus pode pular essa etapa.',
       'fr' => 'Terminez l’apprentissage de la préparation avant d’utiliser une fonction OCF. Seules les personnes ayant déjà appris l’exercice de préparation officiel Human Plus peuvent passer cette étape.',
+      'zh-Hans' => "使用任何 OCF 功能前，请完成准备学习。只有已经掌握官方 Human Plus 准备录音的人才可以跳过此步骤。",
       _ => null,
     };
   }
@@ -94,6 +101,7 @@ class RegularGuidePreview {
     'es' => 'Traducción provisional',
     'pt-BR' => 'Tradução provisória',
     'fr' => 'Traduction provisoire',
+    'zh-Hans' => "暂定翻译",
     _ => null,
   };
 

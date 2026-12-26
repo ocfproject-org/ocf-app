@@ -232,6 +232,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       'es' => lookupAppLocalizations(const Locale('es')),
       'pt-BR' => lookupAppLocalizations(const Locale('pt', 'BR')),
       'fr' => lookupAppLocalizations(const Locale('fr')),
+      'zh-Hans' => lookupAppLocalizations(const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')),
       _ => null,
     };
     final label = widget.locale == prompt.locale && sourceCopy != null

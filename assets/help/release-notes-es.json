@@ -2,6 +2,23 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.289": {
+      "title": "0.1.0-alpha.289 — prelanzamiento público",
+      "source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Cuenta ascendente opcional antes de las transiciones Focus ascendentes: graba o selecciona una narración para «Cuenta lentamente desde el nivel actual hasta el siguiente» y luego establece un tiempo de conteo en silencio. La base sigue sonando y después se aplica el barrido elegido, si lo hay. Añade tiempo, viene desactivado y no genera ni incluye audio.",
+        "Correcciones",
+        "• La ayuda aclara las opciones Biblioteca, Preajustes y Elegir archivo para el tono nocturno y qué sonidos breves son compatibles. La ayuda de cronologías explica cómo editar la duración y el margen tras la voz mientras se actualiza la información sobre la duración medida de la base, sin perder el foco del teclado ni el cursor.",
+        "• La preparación guiada con duración automática se ajusta a la narración verificada y a las pausas previstas. El campo de duración muestra el tiempo ajustado; Ajustar la duración a la voz vuelve a activar el cálculo automático. Las duraciones fijas introducidas explícitamente y las guardadas anteriormente se conservan al cambiar la narración.",
+        "• La primera importación de un audio largo puede llevar tiempo. OCF muestra las fases y los MiB decodificados, comprueba el almacenamiento de salida y permite cancelar. Con los mismos bytes originales y la misma función se reutiliza una copia verificada de la Biblioteca sin decodificarla de nuevo. Al cancelar o si hay un fallo, se conserva la selección anterior.",
+        "• La confirmación de sesión guardada se cierra automáticamente aunque incluya la acción Sesiones guardadas: tras 6 segundos normalmente o 12 con la navegación accesible. La sesión guardada sigue disponible y puedes usar la acción antes de que desaparezca el aviso.",
+        "Actualizaciones de idioma",
+        "• El chino simplificado está disponible como idioma provisional de la aplicación, con interfaz, indicaciones en texto, guías completas, afirmaciones, ayuda y notas de versión traducidas. Las grabaciones oficiales no cambian; no se incluye audio oficial localizado.",
+        "• El idioma del dispositivo puede corresponder al chino simplificado explícito (zh-Hans) o al chino sin escritura especificada de China o Singapur. El chino tradicional o ambiguo sigue el mecanismo existente de selección de idiomas compatibles. La selección manual de idioma sigue disponible."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — prelanzamiento público",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

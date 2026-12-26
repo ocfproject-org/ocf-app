@@ -10,6 +10,7 @@ import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
 import 'app_localizations_fr.dart';
 import 'app_localizations_pt.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -102,6 +103,8 @@ abstract class AppLocalizations {
     Locale('fr'),
     Locale('pt'),
     Locale('pt', 'BR'),
+    Locale('zh'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ];
 
   /// Main navigation tab for choosing audio to listen to, not a transport button.
@@ -603,7 +606,7 @@ abstract class AppLocalizations {
   /// No description provided for @regularLanguageHelp.
   ///
   /// In en, this message translates to:
-  /// **'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
+  /// **'Spanish, Brazilian Portuguese, French and Simplified Chinese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese, French or Simplified Chinese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
   String get regularLanguageHelp;
 
   /// No description provided for @languageLoadError.
@@ -12474,6 +12477,54 @@ abstract class AppLocalizations {
   /// **'Opening audio…'**
   String get audioSourceLoading;
 
+  /// No description provided for @audioImportValidating.
+  ///
+  /// In en, this message translates to:
+  /// **'Validating source…'**
+  String get audioImportValidating;
+
+  /// No description provided for @audioImportDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoding audio locally…'**
+  String get audioImportDecoding;
+
+  /// No description provided for @audioImportVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying decoded audio…'**
+  String get audioImportVerifying;
+
+  /// No description provided for @audioImportSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving to Library…'**
+  String get audioImportSaving;
+
+  /// No description provided for @audioImportStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage for the decoded audio. Free some space and try again. Your previous selection was kept.'**
+  String get audioImportStorage;
+
+  /// No description provided for @audioImportRoleMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio already exists in Library with a different role. Choose audio for the requested role; the existing copy was kept.'**
+  String get audioImportRoleMismatch;
+
+  /// No description provided for @audioImportCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling audio import…'**
+  String get audioImportCancelling;
+
+  /// No description provided for @audioImportBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed {amount} MiB'**
+  String audioImportBytes(int amount);
+
   /// No description provided for @audioSourceFailed.
   ///
   /// In en, this message translates to:
@@ -12501,7 +12552,7 @@ abstract class AppLocalizations {
   /// No description provided for @managedSourceImportHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.'**
+  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward. Long compressed files show local processing progress and can be cancelled. The same original audio and role reuse the verified managed copy; no need to decode it again.'**
   String get managedSourceImportHelp;
 
   /// No description provided for @localSourceTemporaryHelp.
@@ -12651,7 +12702,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderLibraryToneHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.'**
+  /// **'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. Accepted narration takes, Focus beds and packed media are not eligible Library sources. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.'**
   String get reminderLibraryToneHelp;
 
   /// No description provided for @reminderLibraryToneEmpty.
@@ -12671,6 +12722,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.'**
   String get reminderLinuxSessionUnavailable;
+
+  /// No description provided for @fjCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count-up narration before the transition'**
+  String get fjCountTitle;
+
+  /// No description provided for @fjCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.'**
+  String get fjCountHelp;
+
+  /// No description provided for @fjCountWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading prompt (editable; no generated audio)'**
+  String get fjCountWording;
+
+  /// No description provided for @fjCountWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet counting time (seconds)'**
+  String get fjCountWait;
+
+  /// No description provided for @fjCountPairChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This count prompt no longer matches the transition. Turn it off and set it up again.'**
+  String get fjCountPairChanged;
+
+  /// No description provided for @fjCountIntervalConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the interval reminder or the count prompt for this hold.'**
+  String get fjCountIntervalConflict;
+
+  /// No description provided for @fjCountMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or record ordinary local narration for this count prompt.'**
+  String get fjCountMissing;
+
+  /// No description provided for @fjCountTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend this hold so the count prompt fits between transitions.'**
+  String get fjCountTooShort;
+
+  /// No description provided for @fjCountAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added time'**
+  String get fjCountAdded;
+
+  /// No description provided for @fjCountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please count slowly from {from} to {to}.'**
+  String fjCountPrompt(int from, int to);
 }
 
 class _AppLocalizationsDelegate
@@ -12684,13 +12795,25 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'fr', 'pt'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr', 'pt', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+script codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.scriptCode) {
+          case 'Hans':
+            return AppLocalizationsZhHans();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when language+country codes are specified.
   switch (locale.languageCode) {
     case 'pt':
@@ -12713,6 +12836,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsFr();
     case 'pt':
       return AppLocalizationsPt();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(

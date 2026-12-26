@@ -6,6 +6,8 @@ class FocusJourneyCopy {
   const FocusJourneyCopy(this.copy);
   final AppLocalizations copy;
 
+  String countPrompt(int from, int to) => copy.fjCountPrompt(from, to);
+
   String label(String key, String fallback) {
     if (key.startsWith('preset.')) {
       return PlaybackCopy(copy).focusPreset(key.substring(7), fallback);
@@ -29,6 +31,16 @@ class FocusJourneyCopy {
       'missingNarration' => copy.fjMissingNarration,
       'localNarration' => copy.fjLocalNarration,
       'guidedDuration' => copy.fjGuidedDuration,
+      'fitDuration' => copy.segFit,
+      'countTitle' => copy.fjCountTitle,
+      'countHelp' => copy.fjCountHelp,
+      'countWording' => copy.fjCountWording,
+      'countWait' => copy.fjCountWait,
+      'countPairChanged' => copy.fjCountPairChanged,
+      'countIntervalConflict' => copy.fjCountIntervalConflict,
+      'countMissing' => copy.fjCountMissing,
+      'countTooShort' => copy.fjCountTooShort,
+      'countAdded' => copy.fjCountAdded,
       'durationSeconds' => copy.fjDurationSeconds,
       'notSaved' => copy.fjNotSaved,
       'unavailableBed' => copy.fjUnavailableBed,
@@ -142,6 +154,11 @@ class FocusJourneyCopy {
   }
 
   String validation(String message) {
+    if (message.startsWith('The count prompt no longer matches')) return copy.fjCountPairChanged;
+    if (message.startsWith('Turn off the interval reminder')) return copy.fjCountIntervalConflict;
+    if (message.startsWith('Choose or record ordinary local narration')) return copy.fjCountMissing;
+    if (message.startsWith('Extend this hold so the count prompt')) return copy.fjCountTooShort;
+
     if (message.startsWith('End fade must be'))
       return copy.timelineEndFadeRange;
     if (message.startsWith('End fade is longer'))

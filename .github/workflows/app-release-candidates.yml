@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       android_eyes_open_preview:
-        description: 'Retain an unsigned ARM64 Eyes Open Preview for an existing frozen release'
+        description: 'Replay only the unsigned ARM64 Eyes Open Preview for an existing frozen release on main'
         type: boolean
         default: false
       android_frozen_release_id:
@@ -41,6 +41,8 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
+      # A manual main Preview-only replay needs no desktop or ordinary Android jobs.
+      preview-only: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.android_eyes_open_preview && !inputs.linux_legacy_no_renderer && 'true' || 'false' }}
       source: ${{ steps.version.outputs.source }}
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
@@ -182,7 +184,7 @@ jobs:
   linux:
     name: Linux amd64 Debian package
     needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -248,7 +250,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
       - name: Build and inspect the versioned Debian package
         shell: bash
@@ -343,7 +345,7 @@ jobs:
   windows:
     name: Windows x64 portable ZIP
     needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -391,7 +393,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
       - name: Verify Windows native audio and versioned bundle
         shell: pwsh
@@ -432,7 +434,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        format: ${{ fromJSON(github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
+        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -548,7 +550,7 @@ jobs:
           set -euo pipefail
           if [[ -f packaging/ordinary-release-capabilities.json ]] &&
              grep -Fq 'prepare_joint_payload()' .github/workflows/app-release-candidates.yml; then
-            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-measured-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-zh-Hans-measured-v3"' packaging/ordinary-release-capabilities.json >/dev/null
             test -f packaging/stage-regular-locale-payload.sh
             python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
             "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
@@ -582,7 +584,7 @@ jobs:
           joint=false
           if [[ "$FORMAT" != apk && -f "$work/packaging/ordinary-release-capabilities.json" ]] &&
              grep -Fq 'prepare_joint_payload()' "$work/.github/workflows/app-release-candidates.yml"; then
-            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-measured-v2"' "$work/packaging/ordinary-release-capabilities.json" >/dev/null
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-zh-Hans-measured-v3"' "$work/packaging/ordinary-release-capabilities.json" >/dev/null
             test -f "$work/packaging/stage-regular-locale-payload.sh"
             joint=true
           elif [[ "$FORMAT" != apk && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
@@ -749,7 +751,7 @@ jobs:
           locale_args=()
           if [[ "$REQUIRE_DESKTOP_LOCALES" == true ]]; then
             test "$(git rev-parse HEAD)" = "$SOURCE"
-            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
             [[ "$OCF_BUNDLED_SHA256" =~ ^[a-f0-9]{64}$ ]]
             locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")
           fi

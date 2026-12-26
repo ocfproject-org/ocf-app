@@ -139,15 +139,23 @@ void main() {
       inputs.takes,
       inputs.media,
     )!;
-    expect(comfort.durationFrames, f(21));
+    expect(comfort.durationFrames, isNull);
+    expect(comfort.fittedDurationFrames(inputs.media, shared: bindings), f(21));
     expect(box.clips.map((c) => c.startFrame), [0, f(6), f(27)]);
-    expect(box.durationFrames, f(36));
+    expect(box.durationFrames, isNull);
+    expect(box.fittedDurationFrames(inputs.media, shared: bindings), f(36));
     expect(relaxation.clips, hasLength(11));
-    expect(relaxation.durationFrames, f(76));
+    expect(relaxation.durationFrames, isNull);
+    expect(
+      relaxation.fittedDurationFrames(inputs.media, shared: bindings),
+      f(76),
+    );
     expect(tuning.clips.map((c) => c.startFrame), [0, f(121)]);
-    expect(tuning.durationFrames, f(125));
+    expect(tuning.durationFrames, isNull);
+    expect(tuning.fittedDurationFrames(inputs.media, shared: bindings), f(125));
     expect(focus.clips, hasLength(12));
-    expect(focus.durationFrames, f(96));
+    expect(focus.durationFrames, isNull);
+    expect(focus.fittedDurationFrames(inputs.media, shared: bindings), f(96));
     for (final step in [relaxation, focus]) {
       final blocks = step.compileBlocks(inputs.media, shared: bindings);
       expect(blocks, hasLength(2));
@@ -164,7 +172,7 @@ void main() {
       }
       expect(starts, step.clips.map((c) => c.startFrame));
       expect(keys, step.clips.map((c) => c.audioKey));
-      expect(cursor, step.durationFrames);
+      expect(cursor, step.fittedDurationFrames(inputs.media, shared: bindings));
       expect(
         PreparationStep.fromJson(step.toJson()).clips.length,
         step.clips.length,

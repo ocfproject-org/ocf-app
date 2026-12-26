@@ -63,6 +63,7 @@ import 'stereo_prompt.dart';
 import 'mix.dart';
 import 'mix_panel.dart';
 import 'audio_source_chooser.dart';
+import 'audio_import_operation.dart';
 import 'managed_source_picker.dart';
 import 'level_slider.dart';
 import 'mini_player.dart';
@@ -459,6 +460,7 @@ class _ListeningPageState extends State<ListeningPage>
   AudioSourceKind _localSourceKind = AudioSourceKind.library;
   bool _repeat = false;
   bool _importing = false;
+  AudioImportOperation? _audioImport;
   bool _preparing = false;
   bool _useMix = false;
   int _tab = 0;
@@ -1069,13 +1071,15 @@ class _ListeningPageState extends State<ListeningPage>
       ),
     );
     if (role == null || !mounted) return;
+    final operation=AudioImportOperation();
     setState(() {
+      _audioImport=operation;
       _importing = true;
       _error = null;
     });
     try {
-      final imported = await library.pickAndImport(role);
-      if (imported == null) return;
+      final imported = await operation.run(()=>library.pickAndImport(role));
+      if (imported == null || operation.cancelled) return;
       final media = await library.list();
       if (mounted)
         setState(() {
@@ -1085,6 +1089,8 @@ class _ListeningPageState extends State<ListeningPage>
           _selected = imported.key;
           _repeat = false;
         });
+    } on AudioImportCancelled {
+      // Existing Library and selection remain unchanged.
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = libraryActionMessage(ocfStrings(context), error));
     } catch (_) {
@@ -1093,7 +1099,8 @@ class _ListeningPageState extends State<ListeningPage>
           () => _error = ocfStrings(context).libraryImportFailed,
         );
     } finally {
-      if (mounted) setState(() => _importing = false);
+      if (mounted) setState(() { _importing=false; _audioImport=null; });
+      operation.dispose();
     }
   }
 
@@ -1616,20 +1623,25 @@ class _ListeningPageState extends State<ListeningPage>
     final engine = _engine;
     if (library == null || engine == null || _importing || _preparing) return;
     final l10n = ocfStrings(context);
+    final operation=AudioImportOperation();
     setState(() {
+      _audioImport=operation;
       _importing = true;
       _error = null;
     });
     try {
-      final saved = await library.withPickedAudio<LocalAudio>((
+      final saved = await operation.run(()=>library.withPickedAudio<LocalAudio>((
         file,
         name,
       ) async {
+        operation.check();
+        operation.update(AudioImportStage.verifying);
         final path = file.path;
         final seconds = await NativeEngine.probeExcerptInBackground(path);
         if (!seconds.isFinite || seconds <= 0 || seconds > 86400) {
           throw FormatException(l10n.libraryReadAudioFailed);
         }
+        operation.check();
         if (!mounted) return null;
         return _showExcerpt(library, engine, (
           path: path,
@@ -1637,10 +1649,12 @@ class _ListeningPageState extends State<ListeningPage>
           seconds: seconds,
           role: MediaRole.signalBed,
         ));
-      });
+      }));
       if (saved == null || !mounted) return;
       final media = await library.list();
       if (mounted) setState(() => _media = media);
+    } on AudioImportCancelled {
+      // Opening/decoding the excerpt was cancelled.
     } on FormatException catch (error) {
       _showTrimOpenError(excerptOpenMessage(l10n, error));
     } on PlatformException catch (error) {
@@ -1650,7 +1664,8 @@ class _ListeningPageState extends State<ListeningPage>
         l10n.libraryOpenAudioRetry,
       );
     } finally {
-      if (mounted) setState(() => _importing = false);
+      if (mounted) setState(() { _importing=false; _audioImport=null; });
+      operation.dispose();
     }
   }
 
@@ -3271,6 +3286,7 @@ class _ListeningPageState extends State<ListeningPage>
             onPressed: ready ? _addAudio : null,
             child: Text(l10n.addAudio),
           ),
+          if(_audioImport case final op?) AudioImportStatus(operation:op),
           OutlinedButton.icon(
             onPressed: ready ? _openAudioExcerpt : null,
             icon: const Icon(Icons.content_cut),
@@ -3429,6 +3445,7 @@ class _ListeningPageState extends State<ListeningPage>
                         OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
                         OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
                         OcfLanguage.french => 'Français (provisoire)',
+                        OcfLanguage.simplifiedChinese => '简体中文（暂定）',
                       },
                   },
                 ),
@@ -4057,6 +4074,7 @@ class _ListeningPageState extends State<ListeningPage>
                               _importing ? l10n.importingAudio : l10n.addAudio,
                             ),
                           ),
+                          if(_audioImport case final op?) AudioImportStatus(operation:op),
                           OutlinedButton.icon(
                             onPressed:
                                 enabled &&

@@ -22,6 +22,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       'es' => 'assets/legal/android-privacy-es.md',
       'pt-BR' => 'assets/legal/android-privacy-pt-BR.md',
       'fr' => 'assets/legal/android-privacy-fr.md',
+      'zh-Hans' => 'assets/legal/android-privacy-zh-Hans.md',
       _ => 'assets/legal/android-privacy.md',
     };
     if (_currentAsset != asset) {

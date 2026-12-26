@@ -19,9 +19,9 @@ ENGLISH = (
 # Share the current ordinary package authority, including its new receipt and
 # historical cue inventory. Reject old private portable markers as well.
 GATE = runpy.run_path(str(Path(__file__).resolve().with_name("regular-locale-payload.py")))
-CHANGELOGS = ("assets/help/release-notes-es.json", "assets/help/release-notes-pt-BR.json", "assets/help/release-notes-fr.json")
-HELP = ("assets/help/listening-help-es.json", "assets/help/listening-help-pt-BR.json", "assets/help/listening-help-fr.json")
-PRIVACY = ("assets/legal/android-privacy-es.md", "assets/legal/android-privacy-pt-BR.md", "assets/legal/android-privacy-fr.md")
+CHANGELOGS = ("assets/help/release-notes-es.json", "assets/help/release-notes-pt-BR.json", "assets/help/release-notes-fr.json", "assets/help/release-notes-zh-Hans.json")
+HELP = ("assets/help/listening-help-es.json", "assets/help/listening-help-pt-BR.json", "assets/help/listening-help-fr.json", "assets/help/listening-help-zh-Hans.json")
+PRIVACY = ("assets/legal/android-privacy-es.md", "assets/legal/android-privacy-pt-BR.md", "assets/legal/android-privacy-fr.md", "assets/legal/android-privacy-zh-Hans.md")
 DOCUMENT_GROUPS = (CHANGELOGS, HELP, PRIVACY)
 DOCUMENTS = tuple(path for group in DOCUMENT_GROUPS for path in group)
 PRIVATE = re.compile(

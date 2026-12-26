@@ -22,7 +22,7 @@ List<MorningCueChoice> projectRegularMorningCues(
   JsonObject saved,
 ) {
   final pin = regularLocalizedAssets['assets/practice/morning-cues-$locale.json'];
-  final prefix = const {'es': 'Activa', 'pt-BR': 'Ative', 'fr': 'Active'}[locale];
+  final prefix = const {'es': 'Activa', 'pt-BR': 'Ative', 'fr': 'Active', 'zh-Hans':'启动'}[locale];
   if (pin == null || prefix == null || _sha(english) != morningEnglishSha || _sha(draft) != pin) _reject();
   final baseline = jsonDecode(english) as JsonObject;
   final pack = jsonDecode(draft) as JsonObject;
@@ -52,7 +52,7 @@ List<MorningCueChoice> projectRegularMorningCues(
       final spoken = row['spoken_cue'] as String;
       final display = row['display_cue'] as String;
       if (canonical == null || canonical['$stem.role'] != row['role'] ||
-          !spoken.toLowerCase().startsWith('${prefix.toLowerCase()} ') ||
+          !(locale == 'zh-Hans' ? spoken.startsWith(prefix) && spoken.length > prefix.length : spoken.toLowerCase().startsWith('${prefix.toLowerCase()} ')) ||
           display.trim().isEmpty) _reject();
       fields['$stem.role'] = row['role'];
       fields['$stem.spoken_cue'] = spoken;
@@ -88,6 +88,11 @@ List<MorningCueChoice> projectRegularMorningCues(
     ('fr', 'OCF · favorite function') => 'OCF · fonction favorite',
     ('fr', 'Original Human Plus · Project-recorded') => 'Human Plus original · Consigné par le projet · Anglais',
     ('fr', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Commande corroborée par les archives · Anglais',
+    ('zh-Hans', "OCF · current guide") => "OCF · 当前指南",
+    ('zh-Hans', "OCF · learned guide") => "OCF · 已掌握的指南",
+    ('zh-Hans', "OCF · favorite function") => "OCF · 收藏的功能",
+    ('zh-Hans', "Original Human Plus · Project-recorded") => "原始 Human Plus · 项目记录 · 英语",
+    ('zh-Hans', "Original Human Plus · Archive command corroborated") => "原始 Human Plus · 归档佐证的指令 · 英语",
     _ => source,
   };
   return [

@@ -33,6 +33,12 @@ LOCALES = {
         " Active l’accès Onze. ",
         " Active la libération de l’accès Onze. ",
     ),
+    "zh-Hans": (
+        "启动",
+        "7ba99fdf0ed8409c3e6fdfe4d3d810d575b451c63cf32509d7af6412877d1798",
+        "启动十一状态接入通道开启",
+        "启动十一状态接入通道关闭",
+    ),
 }
 
 
@@ -53,7 +59,7 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
             with self.subTest(locale=locale):
                 source = f"localization/browse-cue-drafts/browse-cues-{locale}.json"
                 packaged = f"assets/catalog/function-locales-draft/browse-cues-{locale}.json"
-                raw = (ROOT / source).read_bytes()
+                raw = (ROOT / ("localization/zh-hans-regular-payload/" + packaged if locale == "zh-Hans" else source)).read_bytes()
                 self.assertEqual(sha(raw), PINS["localized"][packaged])
                 data = json.loads(raw)
                 self.assertEqual(
@@ -62,7 +68,7 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
                         "schema_version": 1,
                         "locale": locale,
                         "status": "translation-draft",
-                        "source_revision": PINS["provenance"]["core_fr" if locale == "fr" else "core"],
+                        "source_revision": PINS["provenance"]["core_zh_hans" if locale == "zh-Hans" else "core_fr" if locale == "fr" else "core"],
                         "guide_sha256": guide_sha,
                     },
                 )
@@ -91,7 +97,7 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
         for locale, (_, transcript_sha, open_cue, close_cue) in LOCALES.items():
             with self.subTest(locale=locale):
                 path = f"assets/catalog/preparation-locales-draft/{locale}.json"
-                raw = (ROOT / path).read_bytes()
+                raw = (ROOT / ("localization/zh-hans-regular-payload/" + path if locale == "zh-Hans" else path)).read_bytes()
                 self.assertEqual(sha(raw), PINS["localized"][path])
                 data = json.loads(raw)
                 self.assertEqual(set(data), {
@@ -101,16 +107,14 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
                 self.assertEqual(data["schema_version"], 1)
                 self.assertEqual(data["locale"], locale)
                 self.assertEqual(data["status"], "provisional")
-                self.assertEqual(data["source_commit"], PINS["provenance"]["core_fr" if locale == "fr" else "core"])
+                self.assertEqual(data["source_commit"], PINS["provenance"]["core_zh_hans" if locale == "zh-Hans" else "core_fr" if locale == "fr" else "core"])
                 self.assertEqual(data["recording_id"], "preparation-learning")
                 self.assertTrue(data["title"].strip())
                 self.assertTrue(data["category"].strip())
                 transcript = data["transcript"]
                 self.assertEqual(sha(transcript.encode("utf-8")), transcript_sha)
-                self.assertEqual(
-                    re.findall(r"«([^»]+)»", transcript),
-                    [open_cue, close_cue] * 3,
-                )
+                selected = re.findall(re.escape(open_cue) + "|" + re.escape(close_cue), transcript) if locale == "zh-Hans" else re.findall(r"«([^»]+)»", transcript)
+                self.assertEqual(selected, [open_cue, close_cue] * 3)
                 # Do not count paragraphs as events: localized resources may
                 # contain internal blank lines. The upstream exact 52-event
                 # identity check belongs to the pinned staging projector.

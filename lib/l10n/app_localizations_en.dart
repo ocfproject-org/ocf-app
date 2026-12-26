@@ -277,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
+      'Spanish, Brazilian Portuguese, French and Simplified Chinese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese, French or Simplified Chinese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
 
   @override
   String get languageLoadError => 'Could not read the saved app language.';
@@ -7411,6 +7411,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioSourceLoading => 'Opening audio…';
 
   @override
+  String get audioImportValidating => 'Validating source…';
+
+  @override
+  String get audioImportDecoding => 'Decoding audio locally…';
+
+  @override
+  String get audioImportVerifying => 'Verifying decoded audio…';
+
+  @override
+  String get audioImportSaving => 'Saving to Library…';
+
+  @override
+  String get audioImportStorage =>
+      'Not enough storage for the decoded audio. Free some space and try again. Your previous selection was kept.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'This audio already exists in Library with a different role. Choose audio for the requested role; the existing copy was kept.';
+
+  @override
+  String get audioImportCancelling => 'Cancelling audio import…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return 'Processed $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed =>
       'Could not open the audio. The previous selection was kept.';
 
@@ -7426,7 +7454,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.';
+      'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward. Long compressed files show local processing progress and can be cancelled. The same original audio and role reuse the verified managed copy; no need to decode it again.';
 
   @override
   String get localSourceTemporaryHelp =>
@@ -7526,7 +7554,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderLibraryToneHelp =>
-      'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.';
+      'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. Accepted narration takes, Focus beds and packed media are not eligible Library sources. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.';
 
   @override
   String get reminderLibraryToneEmpty =>
@@ -7539,4 +7567,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.';
+
+  @override
+  String get fjCountTitle => 'Count-up narration before the transition';
+
+  @override
+  String get fjCountHelp =>
+      'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.';
+
+  @override
+  String get fjCountWording => 'Reading prompt (editable; no generated audio)';
+
+  @override
+  String get fjCountWait => 'Quiet counting time (seconds)';
+
+  @override
+  String get fjCountPairChanged =>
+      'This count prompt no longer matches the transition. Turn it off and set it up again.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Turn off the interval reminder or the count prompt for this hold.';
+
+  @override
+  String get fjCountMissing =>
+      'Choose or record ordinary local narration for this count prompt.';
+
+  @override
+  String get fjCountTooShort =>
+      'Extend this hold so the count prompt fits between transitions.';
+
+  @override
+  String get fjCountAdded => 'Added time';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Please count slowly from $from to $to.';
+  }
 }

@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 RELEASE_ID = re.compile(r"^0\.1\.0-alpha\.\d+(?:\.\d+)?$")
-SUPPORTED = ("es", "pt-BR", "fr")
+SUPPORTED = ("es", "pt-BR", "fr", "zh-Hans")
 
 
 def parse_release_notes(text):

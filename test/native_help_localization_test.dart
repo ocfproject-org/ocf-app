@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/app_localizations_en.dart';
 import 'package:ocf_preview/l10n/app_localizations_es.dart';
+import 'package:ocf_preview/l10n/app_localizations_fr.dart';
 import 'package:ocf_preview/l10n/app_localizations_pt.dart';
+import 'package:ocf_preview/l10n/app_localizations_zh.dart';
 import 'package:ocf_preview/l10n/native_help_copy.dart';
 import 'package:ocf_preview/listening_help.dart';
 
@@ -24,6 +26,77 @@ void main() {
     expect(paragraphs('app-create', 'timeline').last, contains('Enable Interval reminder'));
     expect(paragraphs('app-voices', 'voice-takes').last,
         'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.');
+  });
+  test('Bedtime and duration guidance matches the current controls in five languages', () {
+    for (final (copy, exclusion, duration, units, keyboard) in [
+      (
+        AppLocalizationsEn(),
+        'Accepted narration takes, Focus beds and packed media',
+        '0.05–8',
+        '2 MiB',
+        'keyboard focus and the cursor',
+      ),
+      (
+        AppLocalizationsEs(),
+        'Las tomas de narración aceptadas, las bases Focus y el audio incluido en paquetes',
+        '0,05–8',
+        '2 MiB',
+        'foco del teclado y el cursor',
+      ),
+      (
+        AppLocalizationsPtBr(),
+        'Gravações de narração aceitas, bases Focus e áudio de pacotes',
+        '0,05–8',
+        '2 MiB',
+        'foco do teclado e o cursor',
+      ),
+      (
+        AppLocalizationsFr(),
+        'Les prises de narration acceptées, les fonds Focus et les fichiers audio de paquets',
+        '0,05–8',
+        '2 Mio',
+        'focus clavier et le curseur',
+      ),
+      (
+        AppLocalizationsZhHans(),
+        '已接受的旁白录音、Focus 声底和打包媒体',
+        '0.05–8',
+        '2 MiB',
+        '键盘焦点和光标',
+      ),
+    ]) {
+      final guides = appHelpGuides(copy);
+      List<String> paragraphs(String articleId, String sectionId) => guides
+          .singleWhere((article) => article.id == articleId)
+          .sections
+          .singleWhere((section) => section.id == sectionId)
+          .blocks
+          .map((block) => block.text)
+          .toList();
+      final bedtime = paragraphs('app-reminders', 'bedtime-cues');
+      expect(bedtime.first, contains(copy.reminderBedtime));
+      expect(bedtime.first, contains(copy.reminderPreviewTone));
+      expect(bedtime.first, isNot(contains(copy.reminderChime)));
+      expect(bedtime.first, isNot(contains(copy.reminderBell)));
+      final chooserHelp = bedtime[1];
+      for (final required in [
+        duration,
+        units,
+        exclusion,
+        if (copy.localeName == 'zh_Hans') 'WAV、MP3、FLAC、M4A' else 'WAV, MP3, FLAC, M4A',
+        'OGG',
+      ]) {
+        expect(chooserHelp, contains(required));
+        expect(copy.reminderLibraryToneHelp, contains(required));
+      }
+      expect(chooserHelp, contains('Apple'));
+      expect(chooserHelp, contains('Linux'));
+      expect(chooserHelp, contains('Windows'));
+      expect(
+        paragraphs('app-create', 'timeline'),
+        anyElement(contains(keyboard)),
+      );
+    }
   });
   test('Native language help describes localized Android notifications', () {
     expect(AppLocalizationsEn().regularLanguageHelp,

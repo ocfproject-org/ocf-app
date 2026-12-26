@@ -282,7 +282,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'L’espagnol, le portugais brésilien et le français comprennent des textes et des commandes provisoirement traduits pour la pratique personnelle. Les enregistrements officiels restent dans leur langue d’origine. Dans les versions Android prenant en charge les notifications localisées, les messages intégrés de lecture et de rappel suivent la langue de l’application, avec l’anglais comme langue de secours. Votre propre texte reste inchangé. Lorsque vous utilisez l’espagnol, le portugais brésilien ou le français, vous pouvez signaler un problème de traduction depuis l’index des guides de fonctions, un guide ou un script traduit, ou l’aide à l’écoute. Rien n’est envoyé automatiquement.';
+      'L’espagnol, le portugais brésilien, le français et le chinois simplifié comprennent des textes et des commandes provisoirement traduits pour la pratique personnelle. Les enregistrements officiels restent dans leur langue d’origine. Dans les versions Android prenant en charge les notifications localisées, les messages intégrés de lecture et de rappel suivent la langue de l’application, avec l’anglais comme langue de secours. Votre propre texte reste inchangé. Lorsque vous utilisez l’espagnol, le portugais brésilien, le français ou le chinois simplifié, vous pouvez signaler un problème de traduction depuis l’index des guides de fonctions, un guide ou un script traduit, ou l’aide à l’écoute. Rien n’est envoyé automatiquement.';
 
   @override
   String get languageLoadError =>
@@ -7595,6 +7595,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get audioSourceLoading => 'Ouverture de l’audio…';
 
   @override
+  String get audioImportValidating => 'Validation du fichier…';
+
+  @override
+  String get audioImportDecoding => 'Décodage audio local…';
+
+  @override
+  String get audioImportVerifying => 'Vérification de l’audio décodé…';
+
+  @override
+  String get audioImportSaving => 'Enregistrement dans la bibliothèque…';
+
+  @override
+  String get audioImportStorage =>
+      'Espace insuffisant pour l’audio décodé. Libérez de l’espace et réessayez. La sélection précédente a été conservée.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'Cet audio existe déjà dans la bibliothèque avec un rôle différent. Choisissez un audio du rôle demandé ; la copie existante est conservée.';
+
+  @override
+  String get audioImportCancelling => 'Annulation de l’importation…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '$amount Mio traités';
+  }
+
+  @override
   String get audioSourceFailed =>
       'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
 
@@ -7610,7 +7638,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.';
+      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification. Les fichiers compressés longs affichent la progression locale et permettent l’annulation. Les mêmes octets et le même rôle réutilisent la copie vérifiée sans nouveau décodage.';
 
   @override
   String get localSourceTemporaryHelp =>
@@ -7710,7 +7738,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderLibraryToneHelp =>
-      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
+      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. Les prises de narration acceptées, les fonds Focus et les fichiers audio de paquets ne sont pas des sources admissibles de la Bibliothèque. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
 
   @override
   String get reminderLibraryToneEmpty =>
@@ -7723,4 +7751,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'Le bus de notifications standard de la session utilisateur est indisponible. Les nouveaux horaires ne peuvent pas être enregistrés. Si le gestionnaire utilisateur fonctionne, désactivez tous les rappels et enregistrez pour supprimer les minuteurs OCF existants.';
+
+  @override
+  String get fjCountTitle =>
+      'Narration de comptage ascendant avant la transition';
+
+  @override
+  String get fjCountHelp =>
+      'La narration personnelle facultative et le temps de comptage en silence s’ajoutent à ce palier. Le fond sonore continue ; la transition suit le comptage.';
+
+  @override
+  String get fjCountWording => 'Texte à lire (modifiable ; sans audio généré)';
+
+  @override
+  String get fjCountWait => 'Temps de comptage en silence (secondes)';
+
+  @override
+  String get fjCountPairChanged =>
+      'Cette consigne de comptage ne correspond plus à la transition. Désactivez-la et configurez-la à nouveau.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Désactivez le rappel périodique ou la consigne de comptage de ce palier.';
+
+  @override
+  String get fjCountMissing =>
+      'Sélectionnez ou enregistrez votre propre narration locale pour cette consigne de comptage.';
+
+  @override
+  String get fjCountTooShort =>
+      'Prolongez ce palier afin que la consigne de comptage tienne entre les transitions.';
+
+  @override
+  String get fjCountAdded => 'Temps ajouté';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Veuillez compter lentement de $from à $to.';
+  }
 }

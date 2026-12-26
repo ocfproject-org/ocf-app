@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Assert each compiled notification resource has all four language configurations."""
+"""Assert each compiled notification resource has all five language configurations."""
 import json
 from pathlib import Path
 import re
@@ -25,7 +25,7 @@ def verify(root, format, text, config=None):
         if format == "apk":
             match = re.match(r"^\s*resource\s+0x[0-9a-f]+\s+(?:[^:\s]+:)?(\w+)/(\w+)\b", line)
             locale = re.match(r"^\s*\(([^)]*)\)", line)
-            value = None if not locale else {"": "default", "pt-rBR": "pt-BR"}.get(locale[1], locale[1])
+            value = None if not locale else {"": "default", "pt-rBR": "pt-BR", "b+zh+Hans": "zh-Hans"}.get(locale[1], locale[1])
         else:
             match = re.match(r"^\s*0x[0-9a-f]+\s+-\s+(\w+)/(\w+)\s*$", line)
             locale = re.match(r'^\s*locale:\s*"([^"]+)"', line)
@@ -39,7 +39,7 @@ def verify(root, format, text, config=None):
         elif value is not None and key:
             seen[key].add(value)
     for key in wanted:
-        if seen.get(key) != {"default", "es", "pt-BR", "fr"}:
+        if seen.get(key) != {"default", "es", "pt-BR", "fr", "zh-Hans"}:
             raise ValueError(f"Missing or unexpected native resource configurations: {key} {seen.get(key)}")
     if format == "aab":
         rows = config["optimizations"]["splitsConfig"]["splitDimension"]

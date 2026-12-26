@@ -1,0 +1,12 @@
+{
+  "status": "unbound conditional source only; no version reserved; bind to actual verified predecessor when composing release",
+  "fragment": "fix-long-audio-import-progress-reuse.txt",
+  "fragment_sha256": "54afe54592bec270a706d1bb2b0953a5feb5e2e4d93117b3b5aa0d11fdc2d15e",
+  "translations": {
+    "en": "First long audio imports can take time. OCF shows processing stages and decoded MiB, checks output storage, and allows cancellation. Identical original bytes and role reuse a verified Library copy without decoding again. Cancellation or failure keeps the prior selection.",
+    "es": "La primera importación de un audio largo puede llevar tiempo. OCF muestra las fases y los MiB decodificados, comprueba el almacenamiento de salida y permite cancelar. Con los mismos bytes originales y la misma función se reutiliza una copia verificada de la Biblioteca sin decodificarla de nuevo. Al cancelar o si hay un fallo, se conserva la selección anterior.",
+    "pt-BR": "A primeira importação de áudio longo pode levar tempo. O OCF mostra as etapas e os MiB decodificados, verifica o armazenamento de saída e permite cancelar. Com os mesmos bytes originais e a mesma função, reutiliza uma cópia verificada da Biblioteca sem decodificar novamente. O cancelamento ou uma falha mantém a seleção anterior.",
+    "fr": "La première importation d’un audio long peut prendre du temps. OCF affiche les étapes et les Mio décodés, vérifie l’espace de stockage de sortie et permet d’annuler. Les mêmes octets d’origine et le même rôle réutilisent une copie vérifiée de la Bibliothèque sans nouveau décodage. En cas d’annulation ou d’échec, la sélection précédente est conservée.",
+    "zh-Hans": "首次导入长音频可能需要一些时间。OCF 会显示处理阶段和已解码的 MiB、检查输出所需的存储空间，并允许取消。原始字节内容和音频角色均相同时，会复用经验证的媒体库副本，无须再次解码。取消或失败时会保留此前的选择。"
+  }
+}

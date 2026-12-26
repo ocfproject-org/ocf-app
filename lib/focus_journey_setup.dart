@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
+import 'l10n/strings.dart';
 import 'focus_journey.dart';
 import 'media.dart';
 import 'interval_cue_settings.dart';
@@ -47,6 +48,8 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.supportsShared,
     this.onResolveShared,
     this.onRecordLocal,
+    this.onRecordCount,
+    this.countPromptText,
     this.onPickAudio,
     this.preparationOnly = false,
     this.requiredGuided = const {},
@@ -66,6 +69,8 @@ class FocusJourneySetupPage extends StatefulWidget {
   final bool Function(PreparationSelection)? supportsShared;
   final ResolveJourneyPreparation? onResolveShared;
   final ResolveJourneyPreparation? onRecordLocal;
+  final Future<JourneyAudioUpdate?> Function(JourneyCountPrompt)? onRecordCount;
+  final String Function(int, int)? countPromptText;
   final PickJourneyAudio? onPickAudio;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
   // The same editor can review only preparation for an independent custom
@@ -106,6 +111,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   final _holdAnchors = <int, GlobalKey>{};
   final _sweepAnchors = <int, GlobalKey>{};
   final _prepAnchors = <PreparationPart, GlobalKey>{};
+  final _prepDurationReset = <PreparationPart, int>{};
   int? _issueHold;
   PreparationPart? _issuePart;
   String? _issueText;
@@ -113,6 +119,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   late Map<String, LocalAudio> _library;
   SharedPreparationBindings? _shared;
   bool _busy = false;
+  bool _verifyingReview = false;
   int _generation = 0;
 
   String _s(String key, String fallback) =>
@@ -243,6 +250,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final generation = _generation;
     setState(() {
       _busy = true;
+      _verifyingReview = review;
       _error = null;
       _issueText = null;
       _issuePart = null;
@@ -270,6 +278,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         catalog: widget.catalog,
         library: _library,
         shared: _shared,
+        acceptedTakeKeys: _scriptedKeys,
         preparationLabel: _part,
         focusLabel: _focus,
         bedLabel: (level, pinned, origin) => origin == JourneyBedOrigin.local
@@ -330,7 +339,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if(mounted)setState((){_busy=false;_verifyingReview=false;});
     }
   }
 
@@ -339,6 +348,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     ResolveJourneyPreparation resolver,
   ) async {
     if (_busy) return;
+    final generation = _generation;
     setState(() {
       _busy = true;
       _review = null;
@@ -346,13 +356,16 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     });
     try {
       final selection = await resolver(step);
-      if (!mounted || selection == null) return;
+      if (!mounted || generation != _generation || selection == null) return;
       if (selection.step.selection != step.selection ||
           selection.step.mode != PreparationMode.guided) {
         throw const FormatException('Invalid preparation source.');
       }
       _change(() {
-        _prep = _prep.withStep(selection.step);
+        // A source change must not silently replace the listener’s timing.
+        _prep = _prep.withStep(
+          selection.step.withDuration(step.durationFrames),
+        );
         _library = selection.library;
         _shared = selection.shared;
       });
@@ -393,10 +406,11 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     bool optional = false,
     int min = 2,
     int max = timelineMaxFrames,
+    String? hint,
   }) => TextFormField(
     key: ValueKey(field),
     initialValue: _seconds(frames),
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(labelText: label, hintText: hint),
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     validator: (raw) {
       try {
@@ -475,6 +489,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       }
     });
     final id = step.part.id;
+    final fitted = step.fittedDurationFrames(_library, shared: _shared);
     final localChoices = <String, String>{
       for (final audio in _library.values)
         if (_ordinaryNarration(audio)) audio.key: audio.title,
@@ -692,29 +707,54 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 ),
                 if (!widget.preparationOnly) _preparationBed(step),
               ],
-              _duration(
-                field:
-                    'prep-duration-$id-${step.option.name}-${step.mode.name}',
-                label: step.mode == PreparationMode.guided
-                    ? _s(
-                        'guidedDuration',
-                        'Duration in seconds (blank follows narration)',
-                      )
-                    : _s('durationSeconds', 'Duration in seconds'),
-                frames: step.durationFrames,
-                optional: step.mode == PreparationMode.guided,
-                changed: (frames) {
-                  _prep = _prep.withStep(
-                    PreparationStep(
-                      part: step.part,
-                      option: step.option,
-                      mode: step.mode,
-                      durationFrames: frames,
-                      clips: step.clips,
-                    ),
-                  );
-                },
+              KeyedSubtree(
+                key: ValueKey((
+                  step.part,
+                  step.option,
+                  step.mode,
+                  _prepDurationReset[step.part] ?? 0,
+                )),
+                child: _duration(
+                  field:
+                      'prep-duration-$id-${step.option.name}-${step.mode.name}',
+                  label: step.mode == PreparationMode.guided
+                      ? _s(
+                          'guidedDuration',
+                          'Duration in seconds (blank follows narration)',
+                        )
+                      : _s('durationSeconds', 'Duration in seconds'),
+                  frames: step.durationFrames,
+                  optional: step.mode == PreparationMode.guided,
+                  hint: step.mode == PreparationMode.guided && fitted != null
+                      ? _seconds(fitted)
+                      : null,
+                  changed: (frames) {
+                    _prep = _prep.withStep(step.withDuration(frames));
+                  },
+                ),
               ),
+              if (step.mode == PreparationMode.guided)
+                if (step.durationFrames == null)
+                  Text(
+                    key: ValueKey('prep-fitted-duration-$id'),
+                    [
+                      _s('fitDuration', 'Fit duration to voice'),
+                      if (fitted != null)
+                        '${_seconds(fitted)} ${_s('secondsUnit', 's')}',
+                    ].join(' · '),
+                  )
+                else
+                  TextButton(
+                    key: ValueKey('prep-fit-duration-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () => _change(() {
+                            _prep = _prep.withStep(step.withDuration(null));
+                            _prepDurationReset[step.part] =
+                                (_prepDurationReset[step.part] ?? 0) + 1;
+                          }),
+                    child: Text(_s('fitDuration', 'Fit duration to voice')),
+                  ),
             ],
           ],
         ),
@@ -923,6 +963,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     int? duration,
     bool? sweep,
     double? gain,
+    JourneyCountPrompt? count,
+    bool clearCount = false,
   }) => FocusJourneyHold(
     level: original.level,
     durationFrames: duration ?? original.durationFrames,
@@ -930,6 +972,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     bedGain: gain ?? original.bedGain,
     sweepToNext: sweep ?? original.sweepToNext,
     intervalCue:original.intervalCue,
+    countPrompt: clearCount ? null : count ?? original.countPrompt,
   );
 
   Widget _holdCard(int index, _HoldRow row) {
@@ -1061,6 +1104,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     bedGain: hold.bedGain,
                     sweepToNext: hold.sweepToNext,
                     intervalCue:widget.catalog.preferred(level)==null?null:hold.intervalCue,
+                    countPrompt: hold.countPrompt,
                   ),
                 );
               },
@@ -1114,6 +1158,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
                       intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                     ),
                   );
                 },
@@ -1133,7 +1178,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 onImport:widget.onPickAudio==null?null:()=>_pickManaged(MediaRole.ambience,'hold-reminder-$id'),
                 onChanged:(cue)=>_change(()=>row.hold=FocusJourneyHold(level:hold.level,
                   durationFrames:hold.durationFrames,bed:hold.bed,bedGain:hold.bedGain,
-                  sweepToNext:hold.sweepToNext,intervalCue:cue))),
+                  sweepToNext:hold.sweepToNext,intervalCue:cue,countPrompt:hold.countPrompt))),
               if (legacyBed) Text(_legacyHelp),
               if (hold.bed != null)
                 TextButton(
@@ -1146,6 +1191,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             durationFrames: hold.durationFrames,
                             bedGain: hold.bedGain,
                             sweepToNext: hold.sweepToNext,
+                            countPrompt: hold.countPrompt,
                           ),
                         ),
                   child: Text(_s('clearBed', 'Remove selected bed')),
@@ -1166,6 +1212,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             bedGain: hold.bedGain,
                             sweepToNext: hold.sweepToNext,
                             intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                           ),
                         ),
                   child: Text(
@@ -1196,6 +1243,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
                       intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                     ),
                   ),
                 ),
@@ -1235,6 +1283,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   _s('useRegularTransition', 'Use regular transition'),
                 ),
               ),
+            _countCue(index, row),
             _duration(
               field: 'hold-duration-$id',
               label: _s('holdSeconds', 'Hold duration in seconds'),
@@ -1245,6 +1294,126 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _recordCount(_HoldRow row, JourneyCountPrompt cue) async {
+    if (_busy || widget.onRecordCount == null) return;
+    final generation = _generation;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onRecordCount!(cue);
+      if (!mounted || generation != _generation || result == null) return;
+      if (!isOrdinaryNarration(result.audio, acceptedTakeKeys: {
+        ..._scriptedKeys, ...?result.shared?.accepted.values,
+      }) || result.library[result.audio.key]?.role != MediaRole.narration) {
+        throw const FormatException('Invalid count narration.');
+      }
+      _change(() {
+        _library = result.library;
+        _shared = result.shared;
+        row.hold = _hold(row.hold, count: cue.edit(audioKey: result.audio.key));
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = _s('preparationFailed',
+          'Could not prepare this component. Select or record local narration.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _countCue(int index, _HoldRow row) {
+    final hold = row.hold;
+    final cue = hold.countPrompt;
+    final next = index + 1 < _holds.length ? _holds[index + 1].hold.level : null;
+    final eligible = hold.level != 20 && next != null && next > hold.level;
+    if (!eligible && cue == null) return const SizedBox.shrink();
+    final matches = cue?.matches(hold.level, next) ?? false;
+    final selected = cue == null ? null : _library[cue.audioKey];
+    final source = 'hold-count-audio-${row.id}';
+    final available = selected != null && _ordinaryNarration(selected);
+    final speech = available ? timelineFramesForSeconds(selected.seconds) : null;
+    void edit(JourneyCountPrompt changed) => _change(() =>
+        row.hold = _hold(row.hold, count: changed));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CheckboxListTile(
+          key: ValueKey('hold-count-${row.id}'),
+          title: Text(_s('countTitle', 'Count-up narration before the transition')),
+          subtitle: Text(_s('countHelp', 'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.')),
+          value: cue != null,
+          onChanged: _busy && _activeAudioPicker != source ? null : (enabled) {
+            if (enabled != true) {
+              _change(() => row.hold = _hold(row.hold, clearCount: true));
+            } else if (eligible) {
+              edit(JourneyCountPrompt(
+                from: hold.level, to: next,
+                wording: widget.countPromptText?.call(hold.level, next) ??
+                    'Please count slowly from ${hold.level} to $next.',
+                // A short editable wait is a deliberate starter, not part of speech.
+                waitFrames: 15 * timelineRate,
+              ));
+            }
+          },
+        ),
+        if (cue != null) ...[
+          if (!matches)
+            Text(_s('countPairChanged', 'This count prompt no longer matches the transition. Turn it off and set it up again.')),
+          if (hold.intervalCue != null)
+            Text(_s('countIntervalConflict', 'Turn off the interval reminder or the count prompt for this hold.')),
+          TextFormField(
+            key: ValueKey('hold-count-wording-${row.id}'),
+            initialValue: cue.wording,
+            maxLength: 120,
+            enabled: !_busy,
+            decoration: InputDecoration(labelText: _s('countWording', 'Reading prompt (editable; no generated audio)')),
+            validator: (value) {
+              try { cue.edit(wording: value ?? ''); return null; }
+              on FormatException { return _s('nameRequired', 'Enter a name.'); }
+            },
+            onChanged: (value) {
+              try { edit(cue.edit(wording: value)); }
+              on FormatException { _change(() {}); }
+            },
+          ),
+          if (widget.onRecordCount != null)
+            OutlinedButton(
+              key: ValueKey('hold-count-record-${row.id}'),
+              onPressed: _busy || !matches ? null : () => _recordCount(row, cue),
+              child: Text(_s('recordLocal', 'Record local narration')),
+            ),
+          AudioSourceChooser<String>(
+            key: ValueKey(source),
+            label: _s('localNarration', 'Select or replace local narration'),
+            selection: cue.audioKey == null ? null : AudioSourceChoice(
+              cue.audioKey!, available ? selected.title :
+                  _legacyLabel(selected?.title ?? _s('missingNarration', 'Selected narration is missing')),
+              AudioSourceKind.library,
+            ),
+            libraryChoices: [
+              for (final audio in _library.values)
+                if (_ordinaryNarration(audio)) AudioSourceChoice(audio.key, audio.title, AudioSourceKind.library),
+            ],
+            chooseFile: widget.onPickAudio == null ? null : () async {
+              final audio = await _pickManaged(MediaRole.narration, source);
+              return audio == null ? null : AudioSourceChoice(audio.key, audio.title, AudioSourceKind.file);
+            },
+            enabled: matches && (!_busy || _activeAudioPicker == source),
+            allowNone: true,
+            onChanged: (choice) => edit(cue.edit(audioKey: choice?.value, clearAudio: choice == null)),
+          ),
+          _duration(
+            field: 'hold-count-wait-${row.id}',
+            label: _s('countWait', 'Quiet counting time (seconds)'),
+            frames: cue.waitFrames,
+            min: 0,
+            changed: (frames) => row.hold = _hold(row.hold, count: cue.edit(waitFrames: frames!)),
+          ),
+          if (speech != null)
+            Text('${_s('countAdded', 'Added time')}: ${_seconds(speech + cue.waitFrames)} ${_s('secondsUnit', 's')}'),
+        ],
+      ],
     );
   }
 
@@ -1568,6 +1737,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   child: Text(_s('review', 'Review journey')),
                 ),
                 if (_busy) const LinearProgressIndicator(),
+                if(_verifyingReview) Semantics(liveRegion:true,child:Text(ocfStrings(context).audioImportVerifying)),
                 if (_error case final error?)
                   Semantics(liveRegion: true, child: Text(error)),
                 if (_prepReview case final ready?) ...[
@@ -1603,6 +1773,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                         '${review.timeline.blocks[index].focusLevel == null ? '' : ' · ${_focus(review.timeline.blocks[index].focusLevel!)}'}',
                       ),
                   ],
+                  for (final count in review.countIntervals)
+                    Text(
+                      '${_s('countTitle', 'Count-up narration before the transition')} ${count.from} → ${count.to}: '
+                      '${count.wording} · ${_seconds(count.startFrame)} – ${_seconds(count.speechEndFrame)} ${_s('secondsUnit', 's')}. '
+                      '${_s('countWait', 'Quiet counting time (seconds)')}: ${_seconds(count.speechEndFrame)} – ${_seconds(count.waitEndFrame)} ${_s('secondsUnit', 's')}',
+                    ),
                   if (_backgroundAudioKey != null)
                     Text(
                       '${_s('background', 'Background ambience')}: '

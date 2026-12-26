@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'audio_import_operation.dart';
 import 'library_action_issue.dart';
 import 'l10n/library_copy.dart';
 
@@ -59,6 +60,11 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   bool _fileBusy = false;
   bool _error = false;
   LibraryActionException? _sourceError;
+  AudioImportOperation? _operation;
+  @override void dispose() {
+    _operation?.cancel();
+    super.dispose();
+  }
   bool get _editable => widget.enabled && !_busy;
 
   String _sourceLabel(AudioSourceKind kind) {
@@ -142,31 +148,37 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   Future<void> _chooseFile() async {
     if (!_editable || widget.chooseFile == null) return;
     final discard = widget.discardChoice;
+    final operation = AudioImportOperation();
     setState(() {
+      _operation = operation;
       _busy = true;
       _fileBusy = true;
       _error = false;
       _sourceError = null;
     });
     try {
-      final result = await widget.chooseFile!();
+      final result = await operation.run(widget.chooseFile!);
       if (result != null) {
-        if (mounted && widget.enabled) {
+        if (mounted && widget.enabled && !operation.cancelled) {
           widget.onChanged(result);
         } else {
           await discard?.call(result);
         }
       }
+    } on AudioImportCancelled {
+      // Explicit cancel preserves the existing choice.
     } on LibraryActionException catch (error) {
-      if (mounted) setState(() { _error = true; _sourceError = error; });
+      if (mounted && !operation.cancelled) setState(() { _error = true; _sourceError = error; });
     } catch (_) {
-      if (mounted) setState(() => _error = true);
+      if (mounted && !operation.cancelled) setState(() => _error = true);
     } finally {
       if (mounted)
         setState(() {
           _busy = false;
           _fileBusy = false;
+          _operation = null;
         });
+      operation.dispose();
     }
   }
 
@@ -194,8 +206,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           if (selection.subtitle != null) Text(selection.subtitle!),
         ],
         if (_fileBusy) ...[
-          const LinearProgressIndicator(),
-          Semantics(liveRegion: true, child: Text(copy.audioSourceLoading)),
+          AudioImportStatus(operation: _operation!),
         ],
         if (_error)
           Semantics(liveRegion: true, child: Text(_sourceError == null ? copy.audioSourceFailed : libraryActionMessage(copy, _sourceError!))),
@@ -243,5 +254,30 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
         ),
       ],
     );
+  }
+}
+
+/// Also used by managed Library import, not just custom session pickers.
+class AudioImportStatus extends StatelessWidget {
+  const AudioImportStatus({super.key, required this.operation});
+  final AudioImportOperation operation;
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return ListenableBuilder(listenable: operation, builder: (context, _) {
+      final label = operation.cancelled ? copy.audioImportCancelling : switch(operation.stage) {
+        AudioImportStage.opening => copy.audioSourceLoading,
+        AudioImportStage.validating => copy.audioImportValidating,
+        AudioImportStage.decoding => copy.audioImportDecoding,
+        AudioImportStage.verifying => copy.audioImportVerifying,
+        AudioImportStage.saving => copy.audioImportSaving,
+      };
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const LinearProgressIndicator(),
+        Semantics(liveRegion:true, child:Text(label)),
+        if(operation.bytes>0) Text(copy.audioImportBytes((operation.bytes / (1024*1024)).floor())),
+        TextButton(onPressed:operation.cancelled?null:operation.cancel,child:Text(copy.cancel)),
+      ]);
+    });
   }
 }

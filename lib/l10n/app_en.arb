@@ -123,7 +123,7 @@
   "@languageHelp": {
     "description": "Explains that app interface language does not replace recordings or cue wording."
   },
-  "regularLanguageHelp": "Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.",
+  "regularLanguageHelp": "Spanish, Brazilian Portuguese, French and Simplified Chinese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese, French or Simplified Chinese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.",
   "languageLoadError": "Could not read the saved app language.",
   "languageSaveError": "Could not save the app language. Try again.",
   "couldNotSavePreference": "Could not save that preference. Try again.",
@@ -4069,11 +4069,20 @@
   "audioSourceNone": "None (no audio)",
   "audioSourceNotSelected": "No audio selected",
   "audioSourceLoading": "Opening audio…",
+  "audioImportValidating": "Validating source…",
+  "audioImportDecoding": "Decoding audio locally…",
+  "audioImportVerifying": "Verifying decoded audio…",
+  "audioImportSaving": "Saving to Library…",
+  "audioImportStorage": "Not enough storage for the decoded audio. Free some space and try again. Your previous selection was kept.",
+  "audioImportRoleMismatch": "This audio already exists in Library with a different role. Choose audio for the requested role; the existing copy was kept.",
+  "audioImportCancelling": "Cancelling audio import…",
+  "audioImportBytes": "Processed {amount} MiB",
+  "@audioImportBytes": {"placeholders":{"amount":{"type":"int"}}},
   "audioSourceFailed": "Could not open the audio. The previous selection was kept.",
   "audioSourceUnavailable": "No compatible audio source is available.",
   "audioSourceReplace": "Replace audio",
   "audioSourceRemove": "Remove audio",
-  "managedSourceImportHelp": "Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.",
+  "managedSourceImportHelp": "Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward. Long compressed files show local processing progress and can be cancelled. The same original audio and role reuse the verified managed copy; no need to decode it again.",
   "localSourceTemporaryHelp": "Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.",
   "segUserSweepNextInvalid": "For the stereo motion after “{block}”, add a following block or turn off its stereo motion.",
   "@segUserSweepNextInvalid": {
@@ -4105,8 +4114,28 @@
   "reminderWindowsSchedule": "Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.",
   "reminderWindowsCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.",
   "reminderWindowsSaving": "Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.",
-  "reminderLibraryToneHelp": "Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.",
+  "reminderLibraryToneHelp": "Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. Accepted narration takes, Focus beds and packed media are not eligible Library sources. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.",
   "reminderLibraryToneEmpty": "No compatible short clip in Library. You can use a preset or choose a file instead.",
   "reminderBedtimePresetOnly": "This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.",
-  "reminderLinuxSessionUnavailable": "The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers."
+  "reminderLinuxSessionUnavailable": "The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.",
+  "fjCountTitle": "Count-up narration before the transition",
+  "fjCountHelp": "Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.",
+  "fjCountWording": "Reading prompt (editable; no generated audio)",
+  "fjCountWait": "Quiet counting time (seconds)",
+  "fjCountPairChanged": "This count prompt no longer matches the transition. Turn it off and set it up again.",
+  "fjCountIntervalConflict": "Turn off the interval reminder or the count prompt for this hold.",
+  "fjCountMissing": "Choose or record ordinary local narration for this count prompt.",
+  "fjCountTooShort": "Extend this hold so the count prompt fits between transitions.",
+  "fjCountAdded": "Added time",
+  "fjCountPrompt": "Please count slowly from {from} to {to}.",
+  "@fjCountPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  }
 }

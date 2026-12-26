@@ -175,7 +175,7 @@ void main() {
         await bundle.loadString('assets/personal/en-US.json'),
       );
       final original = timing.functions.first;
-      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
+      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
         final tag = locale.toLanguageTag();
         final catalog = await loadPracticeCatalog(locale: locale, bundle: bundle);
         expect(catalog.lines.map((line) => line['id']), en.lines.map((line) => line['id']));
@@ -285,7 +285,7 @@ void main() {
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys)
         if (path.startsWith('assets/catalog/'))
-          path: File(path.contains('/browse-cues-')
+          path: File(path.endsWith('zh-Hans.json') ? 'localization/zh-hans-regular-payload/$path' : path.contains('/browse-cues-')
             ? path.replaceFirst('assets/catalog/function-locales-draft/', 'localization/browse-cue-drafts/')
             : path).readAsStringSync(),
     };
@@ -299,7 +299,7 @@ void main() {
     expect(guides.guide('OCF-FND-001', 'en-US'), isNull);
     expect(guides.displayCue('OCF-CMD-FND-001-PRIMARY', 'en-US'), isNull);
 
-    final raw = File('localization/historical-morning-cues.json').readAsStringSync();
+    final raw = File('localization/zh-hans-regular-payload/assets/practice/historical-morning-cues.json').readAsStringSync();
     final original = parseMorningCues(files['assets/practice/morning-cues.json']!, const {});
     final row = original.firstWhere((choice) => choice.row['kind'] == 'hplus').row;
     final saved = jsonEncode(row);
@@ -311,7 +311,7 @@ void main() {
         originalCatalogSha256: '27e7d4bc369e98f9f9d7cc3c3be5db8cee52463c3c7966921ee53e2e3e1dc0fb',
         originals: original,
       );
-      expect(presentation(row)?.text, startsWith(const {'es': 'Activa: ', 'pt-BR': 'Ative: ', 'fr': 'Active : '}[tag]!));
+      expect(presentation(row)?.text, startsWith(const {'es': 'Activa: ', 'pt-BR': 'Ative: ', 'fr': 'Active : ', 'zh-Hans': '启动'}[tag]!));
       expect(presentation(row)?.label, contains(row['text']));
       expect(presentation({...row, 'text': 'my changed text'}), isNull);
       expect(presentation({'kind': 'custom', 'text': row['text']}), isNull);
@@ -319,7 +319,7 @@ void main() {
     }
   });
 
-  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale('en')]) {
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'), Locale('en')]) {
     final tag = locale.toLanguageTag();
     final copy = lookupAppLocalizations(locale);
 
@@ -338,7 +338,7 @@ void main() {
         for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
         for (final path in regularLocalizedAssets.keys)
           if (path.startsWith('assets/catalog/'))
-            path: File(path.contains('/browse-cues-')
+            path: File(path.endsWith('zh-Hans.json') ? 'localization/zh-hans-regular-payload/$path' : path.contains('/browse-cues-')
               ? path.replaceFirst('assets/catalog/function-locales-draft/', 'localization/browse-cue-drafts/')
               : path).readAsStringSync(),
       };
@@ -527,7 +527,14 @@ void main() {
       );
       expect(content, isNotNull);
       expect(content!.languageChoices, OcfLanguage.values);
-      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
+      final supported = content.languageChoices.map((e)=>e.locale).whereType<Locale>();
+      expect(OcfLanguage.resolveLocale([const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','CN')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','SG')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','TW'),const Locale('es','MX')],supported), const Locale('es'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','HK')],supported), const Locale('en'));
+      expect(OcfLanguage.resolveLocale([const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hant')],supported), const Locale('en'));
+      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
         expect((await content.practice(locale)).lines, hasLength(783));
         final tag = locale.toLanguageTag();
         final draft = await content.transcript(tag);
@@ -554,7 +561,7 @@ void main() {
   // this reader consumes the actual ordinary staging receipt and exact assets.
   // Native identity is injected only for the source fixture; no installed
   // package or physical audio is asserted by this widget test.
-  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
     final tag = locale.toLanguageTag();
     testWidgets('actual staged Function reader renders the complete script: $tag', (t) async {
       final path = directory!;

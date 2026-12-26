@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/reminder_platform.dart';
@@ -137,6 +138,7 @@ void main() {
     Locale('es'),
     Locale('pt', 'BR'),
     Locale('fr'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ]) {
     testWidgets(
       'Windows native Settings finite queue, progress and permission in $locale',
@@ -260,6 +262,7 @@ void main() {
     Locale('es'),
     Locale('pt', 'BR'),
     Locale('fr'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ]) {
     for (final kind in [
       NativeReminderDelivery.apple,
@@ -536,6 +539,40 @@ void main() {
         ).replaceSchedule(events, rules: rules)).scheduled,
         1,
       );
+    }
+  });
+
+  test('Apple schedule uses effective receipt-scoped device locale, not raw region', () async {
+    const hans = Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans');
+    const admitted = [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr'),hans];
+    final rules = [
+      ReminderRule.daily(id:'morning',action:ReminderAction.morning,
+          clock:ReminderClock(7,30),enabled:true),
+    ];
+    final events = buildReminderQueue(rules, DateTime.now());
+    for (final (preferences, choices, expected) in const [
+      ([Locale('zh','CN')],admitted,'zh-Hans'),
+      ([Locale('zh','SG')],admitted,'zh-Hans'),
+      ([Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans',countryCode:'CN')],admitted,'zh-Hans'),
+      ([Locale('zh','TW'),Locale('fr','CA')],admitted,'fr'),
+      ([Locale('zh','HK')],admitted,'en'),
+      ([Locale('zh','CN')],[Locale('en')],'en'),
+    ]) {
+      // ListeningPage hands Localizations.localeOf(context).toLanguageTag()
+      // to this bridge for both explicit saves and refreshes.
+      final effective = OcfLanguage.resolveLocale(preferences,choices).toLanguageTag();
+      expect(effective,expected);
+      mock((call) async {
+        expect(call.method,'replaceSchedule');
+        final args=call.arguments as Map;
+        expect(args['locale'],expected);
+        expect(args['requests'],[{
+          'id':'ocf.practice.wall.morning.450','action':'morning','minute':450,'tone':'device',
+        }]);
+        return {'notificationsEnabled':true,'scheduled':1,'exactScheduled':0,'inexactFallback':0};
+      });
+      expect((await _Native(NativeReminderDelivery.apple,effective)
+          .replaceSchedule(events,rules:rules)).scheduled,1);
     }
   });
 

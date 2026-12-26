@@ -1,0 +1,1435 @@
+{
+  "fields": [
+    {
+      "address": "/guides/OCF-AUT-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to develop automatic skills remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：发展自动化技能的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Learned selected skill patterns are retained; each performance remains observable, adjustable, and stoppable.",
+      "translation": "持久基准 / 保留效果 — 永久：学会的选定技能模式得到保留；每次实施都可以观察、调整和停止。"
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/3",
+      "source": "Individual invocation / application — temporary: One deliberate cue invocation or chosen performance; not continuously performing an action.",
+      "translation": "单次调用 / 应用 — 暂时：一次有意识的提示语调用或选择的实施过程；不是持续执行某项动作。"
+    },
+    {
+      "address": "/guides/OCF-BOD-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-001/related/0/reason",
+      "function_id_do_not_change": "OCF-BOD-002",
+      "source": "Compare brain-and-neck circulation imagery with whole-body circulation imagery; these are wellness intentions, not proven vascular treatments.",
+      "translation": "比较大脑及颈部循环的想象与全身循环的想象；这些是身心健康的意图，而非已证实的血管治疗方法。"
+    },
+    {
+      "address": "/guides/OCF-BOD-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-BOD-003/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Area-focused comfort and whole-body relaxation offer separate intentions for ease, without dismissing symptoms or replacing care.",
+      "translation": "针对局部的舒适与全身放松提供不同的轻松意图，同时都不否认症状，也不替代护理。"
+    },
+    {
+      "address": "/guides/OCF-BOD-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to recognize unnecessary cravings and choose deliberately remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：辨认不必要的渴望并有意识地作出选择的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Appetite awareness and deliberate eating choices persist while genuine nutritional needs and freedom to eat remain intact.",
+      "translation": "持久基准 / 保留效果 — 永久：食欲觉察和有意识的饮食选择持续保留，真正的营养需求和进食的自由仍然完好。"
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/3",
+      "source": "Individual invocation / application — temporary: Conscious release of one selected unnecessary craving; not permanent hunger suppression.",
+      "translation": "单次调用 / 应用 — 暂时：有意识地放下一项选定的不必要渴望；而不是永久抑制饥饿。"
+    },
+    {
+      "address": "/guides/OCF-BOD-005/related/0/reason",
+      "function_id_do_not_change": "OCF-LIF-001",
+      "source": "Compare deliberate eating choices that preserve nourishment needs with changing a selected unwanted habit; neither justifies ignoring hunger.",
+      "translation": "比较保留营养需求的有意识饮食选择与改变某个选定的不想要的习惯；二者都不能作为忽视饥饿的理由。"
+    },
+    {
+      "address": "/guides/OCF-BOD-006/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-006/related/0/reason",
+      "function_id_do_not_change": "OCF-BOD-002",
+      "source": "Compare heart-oriented calm and steadiness with broader circulation-oriented comfort. These are independently selectable wellness exercises, not a combined treatment or a proven way to improve cardiovascular function.",
+      "translation": "比较面向心脏的平静与稳定和面向更广泛循环的舒适。这些是可以独立选择的身心健康练习，而不是联合治疗或改善心血管功能的已证实方法。"
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to reinforce cardiovascular awareness and relaxation remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：加强心血管觉察和放松的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The narrated adaptive cardiovascular maintenance baseline persists, adjusting to rest and activity; not fixed pressure or continuous lowering.",
+      "translation": "持久基准 / 保留效果 — 永久：旁白所述的适应性心血管维护基线持续存在，并根据休息和活动调整；不是固定的血压，也不是持续降低血压。"
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of the adaptive baseline; not a permanently intensified state.",
+      "translation": "单次调用 / 应用 — 暂时：对适应性基线进行可选的有意识强化；并非永久增强的状态。"
+    },
+    {
+      "address": "/guides/OCF-BOD-008/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-009/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-009/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Comfortable breathing awareness and relaxation offer distinct wellness intentions; breathing difficulty still requires appropriate medical attention.",
+      "translation": "舒适呼吸觉察和放松提供不同的身心健康意图；出现呼吸困难仍需适当医疗关注。"
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/0",
+      "source": "Activation: manual. Persistence: persistent.",
+      "translation": "激活方式：手动。持续性：持续。"
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to choose and change either food-energy mode remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：选择和改变两种食物能量模式的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/2",
+      "source": "Lasting baseline / retained effect — persistent: No mode is active by default. After a deliberate selection, the last chosen mode remains active until deliberately changed.",
+      "translation": "持久基准 / 保留效果 — 持续：默认没有模式处于激活状态。有意识地选择后，上次选定的模式持续激活，直到有意识地改变为止。"
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/3",
+      "source": "Individual invocation / application — persistent: The selected mode persists across meals, activities, rest, and sleep; it is not reapplied automatically before each meal.",
+      "translation": "单次调用 / 应用 — 持续：选定模式在用餐、活动、休息和睡眠期间持续存在；不会在每餐前自动重新应用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to reinforce hormonal balance remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：加强激素平衡的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The narrated regulation and adaptation baseline persists as hormonal needs change; not fixed levels or heightened endocrine activity.",
+      "translation": "持久基准 / 保留效果 — 永久：旁白所述调节和适应基线随着激素需求变化而持续；不是固定激素水平或增强内分泌活动。"
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of regulation and adaptation.",
+      "translation": "单次调用 / 应用 — 暂时：可选的有意识强化调节和适应。"
+    },
+    {
+      "address": "/guides/OCF-BOD-012/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to direct attention toward a selected body area remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：将注意力引导到选定身体区域的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The whole body maintenance and renewal baseline persists; no selected area is required.",
+      "translation": "持久基准 / 保留效果 — 永久：全身维护与更新基线持续存在，无须选择特定区域。"
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of a selected area; otherwise reinforcement applies throughout the whole body. This is not continuous intensified repair in one area.",
+      "translation": "单次调用 / 应用 — 暂时：对选定区域进行可选的有意识强化；否则强化作用于全身。这不是持续进行的局部强化修复。"
+    },
+    {
+      "address": "/guides/OCF-BOD-013/related/0/reason",
+      "function_id_do_not_change": "OCF-BOD-014",
+      "source": "Compare general maintenance imagery with more specific regeneration imagery, without claiming healing or tissue regrowth.",
+      "translation": "比较一般维护的想象与更具体的再生想象，而不宣称疗愈或组织重新生长。"
+    },
+    {
+      "address": "/guides/OCF-BOD-014/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to activate and release a selected-area numbing response remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：激活并解除选定区域麻木反应的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/2",
+      "source": "Individual invocation / application — temporary: Each selected-area numbing response is temporary and can be released to restore ordinary sensitivity.",
+      "translation": "单次调用 / 应用 — 暂时：每次选定区域的麻木反应都是暂时的，可以解除并恢复平常敏感度。"
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/1",
+      "source": "Learned capability / readiness — permanent: Access to the personal knowledge library remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：个人知识库的访问能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Personal knowledge continues to be organized and connected in the background.",
+      "translation": "持久基准 / 保留效果 — 永久：个人知识继续在背景中得到组织和连接。"
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/3",
+      "source": "Individual invocation / application — temporary: One consciously chosen information request; not a permanently active search or stream of answers.",
+      "translation": "单次调用 / 应用 — 暂时：一次有意识选择的信息请求，而不是持续运行的搜索或答案流。"
+    },
+    {
+      "address": "/guides/OCF-COG-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-COG-002/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Number practice and directed attention address calculation and concentration respectively; either may be practiced independently.",
+      "translation": "数字练习和定向注意分别针对计算和专注；二者均可独立练习。"
+    },
+    {
+      "address": "/guides/OCF-COG-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-COG-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-COG-003/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-006",
+      "source": "Compare a deliberately opened and closed reflective space with ongoing intuitive awareness and discernment.",
+      "translation": "比较有意识开启和关闭的反思空间与持续的直觉觉察及辨别能力。"
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/1",
+      "source": "Learned capability / readiness — permanent: Learned imprinting ability remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的留下印记的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Deliberately imprinted material is retained and maintained; storage is distinct from an individual recall action.",
+      "translation": "持久基准 / 保留效果 — 永久：有意识留下印记的材料得到保留和维持；储存与单次回想行动是不同的。"
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/3",
+      "source": "Individual invocation / application — temporary: A single deliberate imprint or recall invocation; no continuously running imprinting or recall.",
+      "translation": "单次调用 / 应用 — 暂时：一次有意识的留下印记或回想调用；不会持续运行留下印记或回想过程。"
+    },
+    {
+      "address": "/guides/OCF-COG-004/related/0/reason",
+      "function_id_do_not_change": "OCF-COG-006",
+      "source": "Compare deliberate capture and retention with separately chosen retrieval of learned material. The Imprint recall command is not the same function identity as Recall.",
+      "translation": "比较有意识的记录、保留与单独选择的已学材料提取过程。记忆印记的回想指令与回忆功能并不是同一功能身份。"
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to explore possibilities remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：探索可能性的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Connections and insights continue forming in the background; no selected situation remains permanently active.",
+      "translation": "持久基准 / 保留效果 — 永久：联系和洞察继续在背景中形成；所选情境不会一直处于活动状态。"
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/3",
+      "source": "Individual invocation / application — temporary: One consciously chosen, situation-focused exploration.",
+      "translation": "单次调用 / 应用 — 暂时：一次有意识选择并聚焦于某个情境的探索。"
+    },
+    {
+      "address": "/guides/OCF-COG-005/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-006",
+      "source": "Exploring alternative choices and considering intuitive impressions offer different optional perspectives on a question; check facts independently.",
+      "translation": "探索其他选择和考虑直觉印象，为同一问题提供不同的可选视角；事实应独立核查。"
+    },
+    {
+      "address": "/guides/OCF-COG-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-COG-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-COG-006/related/0/reason",
+      "function_id_do_not_change": "OCF-COG-001",
+      "source": "Compare bringing a specific memory to mind with broader reflection on personal knowledge and experience; neither guarantees accurate information.",
+      "translation": "比较想起具体记忆与对个人知识和体验进行更广泛的反思；二者都不保证信息准确。"
+    },
+    {
+      "address": "/guides/OCF-COG-007/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-COG-007/related/0/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Reasoning about details and exploring alternatives offer distinct approaches to considering a problem, without requiring a combined exercise.",
+      "translation": "围绕细节进行推理和探索其他选择，是考虑问题的不同方法，无须将它们组合成同一练习。"
+    },
+    {
+      "address": "/guides/OCF-COM-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/0",
+      "source": "Activation: conditional. Persistence: temporary.",
+      "translation": "激活方式：条件触发。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/1",
+      "source": "Learned capability / readiness — permanent: Narrated injury-response readiness remains available, including when conscious invocation is unavailable.",
+      "translation": "习得能力 / 就绪状态 — 永久：旁白所述的受伤应对准备仍可使用，包括无法有意识调用的情况。"
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/2",
+      "source": "Individual invocation / application — temporary: Optional manual reinforcement when conscious and able.",
+      "translation": "单次调用 / 应用 — 暂时：当意识清醒并能够做到时，可选择手动强化。"
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/3",
+      "source": "Conditional response episode — temporary: The narrated adaptive response lasts for the injury episode and adjusts as the injury stabilizes.",
+      "translation": "条件反应过程 — 暂时：旁白所述的适应性反应在受伤事件中持续，并随着伤情稳定而调整。"
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/4",
+      "source": "Declared trigger conditions: physical injury occurs",
+      "translation": "规定的触发条件：发生身体损伤"
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/0",
+      "source": "Activation: conditional. Persistence: temporary.",
+      "translation": "激活方式：条件触发。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/1",
+      "source": "Learned capability / readiness — permanent: Narrated harmful-exposure response readiness remains available, including when conscious invocation is unavailable.",
+      "translation": "习得能力 / 就绪状态 — 永久：旁白所述的有害暴露应对准备仍可使用，包括无法有意识调用的情况。"
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/2",
+      "source": "Individual invocation / application — temporary: Optional manual reinforcement when conscious and able.",
+      "translation": "单次调用 / 应用 — 暂时：当意识清醒并能够做到时，可选择手动强化。"
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/3",
+      "source": "Conditional response episode — temporary: The narrated exposure response operates only as strongly and for as long as needed for the actual substance and exposure.",
+      "translation": "条件反应过程 — 暂时：旁白所述暴露反应只按照实际物质和暴露情况需要的强度和时长运作。"
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/4",
+      "source": "Declared trigger conditions: a harmful foreign substance enters or contacts the body",
+      "translation": "规定的触发条件：有害外来物质进入或接触身体"
+    },
+    {
+      "address": "/guides/OCF-EMO-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EMO-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-EMO-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EMO-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-EMO-002/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-003",
+      "source": "Compare recurring thought and emotional-pattern interference with a broader selected belief, expectation or recurring life pattern; useful learning remains valued.",
+      "translation": "比较反复出现的念头与情绪模式干扰和选定的更广泛信念、期望或重复生活模式；有用的学习成果仍有价值。"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to establish empathetic and intuitive communication remains permanently available.",
+      "translation": "习得能力 / 就绪状态 — 永久：建立共情和直觉沟通的能力将始终可用。"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/2",
+      "source": "Individual invocation / application — conditional: Each selected-being connection is a separate deliberate, breath-independent application.",
+      "translation": "单次调用 / 应用 — 有条件：每次与选定存在建立的连接都是一次单独、有意识的应用，不依赖呼吸步骤。"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/3",
+      "source": "Declared trigger conditions: Select another being before deliberately invoking Plus Empathize.",
+      "translation": "规定的触发条件：在有意识地调用Plus Empathize之前，先选择另一存在。"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/related/0/reason",
+      "function_id_do_not_change": "OCF-COM-001",
+      "source": "Considering another being's perspective and practicing clear expression offer distinct intentions for communication; neither establishes knowledge of another's private thoughts.",
+      "translation": "考虑另一存在的视角和练习清晰表达，为沟通提供不同的意图；二者都不能确定另一存在的私密想法。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability to direct intention through the total self remains permanently available.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的通过整个自我引导意图的能力将始终可用。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/2",
+      "source": "Individual invocation / application — conditional: Each deliberate application is defined by its selected outcome and desired completion timeframe.",
+      "translation": "单次调用 / 应用 — 有条件：每次有意识应用由选定的结果和期望的完成时间范围来界定。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/3",
+      "source": "Declared trigger conditions: Select an outcome and its desired completion time before invoking Plus Manifest.",
+      "translation": "规定的触发条件：在调用Plus Manifest之前，选择一个结果及其期望的完成时间。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-003",
+      "source": "Compare intention-setting with releasing a selected unwanted pattern. These remain independent exercises, not a required sequence.",
+      "translation": "比较设定意图与释放选定的不想要模式。这些是独立练习，而不是必需的顺序。"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/related/1/reason",
+      "function_id_do_not_change": "OCF-EXP-006",
+      "source": "Intuition offers a separately chosen exercise for exploring understanding alongside purposeful intention-setting. Intuitive impressions are not proof or instructions that must be followed.",
+      "translation": "直觉提供一项可独立选择的练习，与有目的地设定意图并行探索理解。直觉印象不是证明，也不是必须遵守的指示。"
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to apply adaptive physical, environmental, emotional, and energetic insulation remains available for future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：应用适应性的身体、环境、情绪和能量隔离防护的能力仍可在以后使用。"
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/2",
+      "source": "Individual invocation / application — persistent: The adaptive insulation remains active until Plus Cancel ends the current adjustment or Plus Release places the application on hold.",
+      "translation": "单次调用 / 应用 — 持续：适应性隔离防护保持激活状态，直到Plus Cancel结束当前调整，或Plus Release使整个应用暂停。"
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability is intended to remain available for deliberate use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力旨在保持可用，以便有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/2",
+      "source": "Individual invocation / application — conditional: Each activation selects one unwanted belief, expectation, emotional response or recurring pattern; useful learning remains.",
+      "translation": "单次调用 / 应用 — 有条件：每次激活选择一个不想要的信念、期望、情绪反应或反复出现的模式；保留有用的学习成果。"
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/3",
+      "source": "Declared trigger conditions: Deliberate selection of an unwanted pattern followed by the command procedure.",
+      "translation": "规定的触发条件：有意识地选择一个不想要的模式，之后进行指令步骤。"
+    },
+    {
+      "address": "/guides/OCF-EXP-003/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-006",
+      "source": "Distinguish releasing a selected unwanted pattern from exploring intuitive understanding. Either exercise may be chosen independently; neither is a prerequisite for the other.",
+      "translation": "区分释放选定的不想要模式与探索直觉理解。二者可独立选择；彼此都不是前提条件。"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/0",
+      "source": "Activation: automatic. Persistence: permanent.",
+      "translation": "激活方式：自动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/1",
+      "source": "Learned capability / readiness — permanent: Intended learned availability persists in every mode.",
+      "translation": "习得能力 / 就绪状态 — 永久：预期学会的可用性在所有模式下持续存在。"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Intended automatic non-destructive insect discouragement and calm awareness.",
+      "translation": "持久基准 / 保留效果 — 永久：预期的自动、非破坏性劝阻昆虫接触和保持平静觉察。"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/3",
+      "source": "Individual invocation / application — conditional: Mutually exclusive Observe and Suspend overrides replace the prior mode and end at normal sleep onset, loss of consciousness or deliberate primary invocation.",
+      "translation": "单次调用 / 应用 — 有条件：相互排斥的观察与暂停覆盖取代此前的模式，并在正常入睡、失去意识或有意识调用主要指令时结束。"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/4",
+      "source": "Declared trigger conditions: Automatic is the intended baseline; deliberate primary invocation strengthens or restores it.; Observe pauses outward-directed insect-discouragement intention while calm awareness remains.; Suspend pauses the entire Clear Zone application, preserving ordinary awareness and natural bodily responses.; Modes are mutually exclusive; each deliberate selection replaces the prior mode.; Either override ends at normal sleep onset, loss of consciousness or deliberate primary invocation.; Relaxation, Focus-state labels and hearing a cue during narration are not reset or selection triggers.; These are exercise instructions, not executable detection or physiological control.",
+      "translation": "规定的触发条件：自动模式是预期基准；主动调用主要指令会强化或恢复该模式。观察模式暂停向外驱避昆虫的意图，同时保持平静觉察。暂停模式暂停整个清净区域应用，保留正常觉察与自然身体反应。各模式相互排斥；每次主动选择都会替换此前的模式。两种覆盖模式均在正常入睡、失去意识或主动调用主要指令时结束。放松、Focus 状态标签及在旁白中听到提示词并非重置或选择触发条件。这些是练习说明，而不是可执行的检测或生理控制。"
+    },
+    {
+      "address": "/guides/OCF-EXP-006/duration/0",
+      "source": "Activation: automatic. Persistence: permanent.",
+      "translation": "激活方式：自动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-EXP-006/duration/1",
+      "source": "Declared trigger conditions: Ongoing beneficial intuitive development is the intended baseline.; Deliberate command use reinforces deeper understanding without compulsory impressions.",
+      "translation": "规定的触发条件：持续且有益的直觉发展是预期基准。主动使用指令以加强深入理解，而不强求产生印象。"
+    },
+    {
+      "address": "/guides/OCF-EXP-007/tip",
+      "source": "Think of the Energy Ball as spinning so fast it’s invisible. No picture needed. Anchor the idea to the feeling of being energized or powered up, if that helps.",
+      "translation": "想象能量球旋转得非常快，以至于看不见。无需图像。如果有帮助，可将这个想法锚定于充满精力或能量的感觉。"
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/1",
+      "source": "Learned capability / readiness — permanent: Learned availability remains after the current ball is drawn back within.",
+      "translation": "习得能力 / 就绪状态 — 永久：当前的能量球收回体内后，学会的能力仍然可用。"
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/2",
+      "source": "Individual invocation / application — temporary: One temporary Energy Ball may remain around you after playback. Only deliberately drawing it back within ends that application.",
+      "translation": "单次调用 / 应用 — 暂时：一次临时的能量球应用可以在播放结束后继续环绕着你。只有有意识地将它收回体内才结束这一应用。"
+    },
+    {
+      "address": "/guides/OCF-EXP-007/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-001",
+      "source": "for the optional energizing practice.",
+      "translation": "用于可选的能量激发练习。"
+    },
+    {
+      "address": "/guides/OCF-FND-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-FND-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-FND-002/related/0/reason",
+      "function_id_do_not_change": "OCF-COG-004",
+      "source": "Directed attention and deliberate memory capture have different learning intentions that may be explored as separate practices.",
+      "translation": "定向注意与有意识地记录记忆有不同的学习意图，可以作为彼此独立的练习来探索。"
+    },
+    {
+      "address": "/guides/OCF-FND-002/related/1/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Compare directed-attention practice with thinking-oriented practice. Choose either independently; neither is required to activate or benefit from the other. The Focus function is not a Focus 10/11 audio stage.",
+      "translation": "比较定向注意练习与思考导向练习。二者可以独立选择，激活或从其中一个获益并不需要另一个。专注功能并不是Focus 10或Focus 11音频阶段。"
+    },
+    {
+      "address": "/guides/OCF-FND-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-FND-003/related/0/reason",
+      "function_id_do_not_change": "OCF-SLP-002",
+      "source": "Compare a short restorative rest with general sleep onset and a desired waking time; neither replaces adequate sleep or a needed alarm.",
+      "translation": "比较短暂恢复性休息、一般入睡方法以及期望的醒来时间；都不能替代充足睡眠或必要的闹钟。"
+    },
+    {
+      "address": "/guides/OCF-FND-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-004/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-FND-004/related/0/reason",
+      "function_id_do_not_change": "OCF-EMO-001",
+      "source": "Physical and mental relaxation differs from releasing a selected interfering emotion; choose whichever intention fits the situation.",
+      "translation": "身心放松不同于解除某个选定的干扰情绪；根据具体情境选择合适的意图。"
+    },
+    {
+      "address": "/guides/OCF-FND-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-FND-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-FND-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to change selected unwanted habits remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：改变选定的不想要习惯的能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The intended change to the deliberately selected habit is lasting; useful memories, knowledge and skills remain intact.",
+      "translation": "持久基准 / 保留效果 — 永久：对有意识选定习惯的预期改变是持续的；有用的记忆、知识和技能保持完好。"
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/3",
+      "source": "Individual invocation / application — temporary: One deliberate intervention when the selected habit arises; not continuous behavioral suppression or cancellation of other functions.",
+      "translation": "单次调用 / 应用 — 暂时：在选定习惯出现时进行的一次有意识干预，而不是持续抑制行为或取消其他功能。"
+    },
+    {
+      "address": "/guides/OCF-LIF-001/related/0/reason",
+      "function_id_do_not_change": "OCF-AUT-001",
+      "source": "Compare changing an unwanted repeated habit with cultivating a desired automatic way of responding; these are different intentions, not a required sequence.",
+      "translation": "比较改变不想要的重复习惯和培养希望形成的自动回应方式；它们是不同的意图，而不是必需的先后顺序。"
+    },
+    {
+      "address": "/guides/OCF-PRF-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-PRF-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-PRF-001/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Starting or completing a task and sustaining attention address different aspects of chosen activity; no combined activation is required.",
+      "translation": "开始或完成任务与持续注意力针对选定活动的不同方面；无须组合激活。"
+    },
+    {
+      "address": "/guides/OCF-PRF-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-PRF-002/related/0/reason",
+      "function_id_do_not_change": "OCF-FND-005",
+      "source": "Compare ongoing recognition of inner resources with a deliberately invoked shift from weariness toward renewed confidence.",
+      "translation": "比较持续辨认内在资源与有意识地从疲惫转向重新获得信心的转变过程。"
+    },
+    {
+      "address": "/guides/OCF-PRF-003/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-PRF-003/related/0/reason",
+      "function_id_do_not_change": "OCF-PRF-004",
+      "source": "Whole-body coordination and attention to lighter, quieter steps offer separate movement intentions; both remain subject to physical limits.",
+      "translation": "全身协调与关注更轻盈、更安静的脚步提供不同的运动意图；二者都受到身体条件的限制。"
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned movement ability remains available.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的运动能力仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The everyday movement pattern continues without conscious cue use.",
+      "translation": "持久基准 / 保留效果 — 永久：日常运动模式在无须有意识使用提示语的情况下继续存在。"
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of the movement baseline; not permanently intensified movement.",
+      "translation": "单次调用 / 应用 — 暂时：对运动基线进行可选的有意识强化；不是持续增强的运动状态。"
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to shape daily experiences through conscious intention remains permanently available.",
+      "translation": "习得能力 / 就绪状态 — 永久：通过有意识的意图塑造日常体验的能力将始终可用。"
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/2",
+      "source": "Individual invocation / application — temporary: Each selected daily pattern applies to the current day; fresh intentions may be chosen the next day.",
+      "translation": "单次调用 / 应用 — 暂时：每个选定的日常模式适用于当天；第二天可以选择新的意图。"
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/3",
+      "source": "Declared trigger conditions: Select day-specific intended outcomes; each application applies to the current day.",
+      "translation": "规定的触发条件：选择特定于当天的预期结果；每次应用只适用于当天。"
+    },
+    {
+      "address": "/guides/OCF-PRF-005/related/0/reason",
+      "function_id_do_not_change": "OCF-EXP-001",
+      "source": "Compare a day-oriented intention with selecting a particular future condition and completion time; neither guarantees external events.",
+      "translation": "比较面向一天的意图与选择特定的未来状况和完成时间；二者都不能保证外部事件。"
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/2",
+      "source": "Declared trigger conditions: The temporary enhanced response ends automatically when the immediate need passes.",
+      "translation": "规定的触发条件：眼前需求过去时，暂时的增强反应自动结束。"
+    },
+    {
+      "address": "/guides/OCF-SEN-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SEN-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "激活方式：手动。持续性：永久。"
+    },
+    {
+      "address": "/guides/OCF-SEN-002/related/0/reason",
+      "function_id_do_not_change": "OCF-SEN-001",
+      "source": "Visual imagery and inner sound offer different optional modes of imaginative awareness; vivid imagery is not required and sensory restoration is not claimed.",
+      "translation": "视觉图像和内在声音提供不同的可选想象觉察方式；不要求生动的心理图像，也不宣称恢复感官功能。"
+    },
+    {
+      "address": "/guides/OCF-SEN-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SEN-003/related/0/reason",
+      "function_id_do_not_change": "OCF-SEN-004",
+      "source": "Compare aroma memory with flavor memory as distinct sensory intentions, not as tests of substance or food safety.",
+      "translation": "把香气记忆和味道记忆当作不同的感官意图比较，不用它们检验物质或食品的安全性。"
+    },
+    {
+      "address": "/guides/OCF-SEN-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SEN-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SEN-005/related/0/reason",
+      "function_id_do_not_change": "OCF-PRF-003",
+      "source": "Attention to touch and attention to coordinated movement offer distinct body-awareness intentions without implying protection from injury.",
+      "translation": "关注触觉与关注协调动作提供不同的身体觉察意图，并不意味着免受伤害。"
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability to direct the total self toward restoration during sleep remains available whenever chosen.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的在睡眠中引导整个自我朝向恢复的能力，每当选择时都仍可使用。"
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/2",
+      "source": "Individual invocation / application — temporary: Each chosen sleep period is a temporary application of the lasting learned ability.",
+      "translation": "单次调用 / 应用 — 暂时：每一个选定的睡眠时段都是持续学习能力的一次临时应用。"
+    },
+    {
+      "address": "/guides/OCF-SLP-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-SLP-002/related/0/reason",
+      "function_id_do_not_change": "OCF-SLP-005",
+      "source": "Compare general sleep onset with rest amid unfamiliar or distracting surroundings; first ensure the surroundings are safe.",
+      "translation": "比较普通入睡与在陌生或干扰环境中的休息；首先确认周围环境安全。"
+    },
+    {
+      "address": "/guides/OCF-SLP-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-SLP-003/related/0/reason",
+      "function_id_do_not_change": "OCF-SLP-004",
+      "source": "Compare choosing a dream theme with inviting ideas about a question through sleep; dreams and morning impressions are not verified facts.",
+      "translation": "比较选择梦境主题和通过睡眠邀请关于某个问题的想法；梦境和醒来后的印象并非经过核实的事实。"
+    },
+    {
+      "address": "/guides/OCF-SLP-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-004/related/0/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Sleep-oriented reflection and waking exploration of alternatives offer separate ways to consider a question without prescribing an order.",
+      "translation": "睡眠导向的反思和清醒时探索替代方案，是考虑一个问题的不同方法，不规定先后顺序。"
+    },
+    {
+      "address": "/guides/OCF-SLP-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-005/related/0/reason",
+      "function_id_do_not_change": "OCF-SLP-001",
+      "source": "Compare sleep support for unfamiliar or distracting surroundings with an exercise oriented toward restorative rest. Choose independently; this link does not prescribe combining or stacking recordings.",
+      "translation": "比较为陌生或有干扰的环境提供睡眠支持的练习，以及面向恢复性休息的练习。分别选择；这一联系并不规定将录音组合或叠加。"
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "激活方式：手动。持续性：暂时。"
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "习得能力 / 就绪状态 — 永久：学会的能力将始终保留，可供以后有意识地使用。"
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/2",
+      "source": "Declared trigger conditions: The temporary alertness ends naturally when the immediate need passes.",
+      "translation": "规定的触发条件：眼前的需求消失时，暂时的清醒状态自然结束。"
+    },
+    {
+      "address": "/chains/0/title",
+      "source": "Learning",
+      "translation": "学习"
+    },
+    {
+      "address": "/chains/0/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/0/steps/1/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Direct attention toward the material you want to learn.",
+      "translation": "将注意力导向想要学习的材料。"
+    },
+    {
+      "address": "/chains/0/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed while working with that material.",
+      "translation": "在处理该材料时探索思考速度。"
+    },
+    {
+      "address": "/chains/0/steps/3/reason",
+      "function_id_do_not_change": "OCF-COG-004",
+      "source": "Choose the information or experience you want to retain.",
+      "translation": "选择想要保留的信息或体验。"
+    },
+    {
+      "address": "/chains/0/steps/4/reason",
+      "function_id_do_not_change": "OCF-COG-006",
+      "source": "Return to the material you want to bring to mind.",
+      "translation": "回到想要回忆的材料。"
+    },
+    {
+      "address": "/chains/1/title",
+      "source": "Performance",
+      "translation": "表现"
+    },
+    {
+      "address": "/chains/1/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with relaxation before approaching the task.",
+      "translation": "在着手任务前先放松。"
+    },
+    {
+      "address": "/chains/1/steps/1/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "针对任务探索思考速度和思维处理。"
+    },
+    {
+      "address": "/chains/1/steps/2/reason",
+      "function_id_do_not_change": "OCF-PRF-003",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "转向有关稳定性和内在节奏的练习。"
+    },
+    {
+      "address": "/chains/1/steps/3/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Direct attention toward the task you have chosen.",
+      "translation": "将注意力导向所选择的任务。"
+    },
+    {
+      "address": "/chains/2/title",
+      "source": "Communication",
+      "translation": "沟通"
+    },
+    {
+      "address": "/chains/2/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/2/steps/1/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Bring attention to the conversation or message.",
+      "translation": "将注意力带到对话或信息上。"
+    },
+    {
+      "address": "/chains/2/steps/2/reason",
+      "function_id_do_not_change": "OCF-COM-001",
+      "source": "Explore clear, confident verbal expression.",
+      "translation": "探索清晰、自信的言语表达。"
+    },
+    {
+      "address": "/chains/2/steps/3/reason",
+      "function_id_do_not_change": "OCF-PRF-002",
+      "source": "Reflect on the personal strength and resources you bring to the exchange.",
+      "translation": "反思自己在交流中能够运用的力量和资源。"
+    },
+    {
+      "address": "/chains/2/steps/4/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed as you consider what to say next.",
+      "translation": "思考接下来要说什么时，探索思考速度。"
+    },
+    {
+      "address": "/chains/3/title",
+      "source": "Emotional reset",
+      "translation": "情绪重置"
+    },
+    {
+      "address": "/chains/3/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/3/steps/1/reason",
+      "function_id_do_not_change": "OCF-EMO-001",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "探索解除执着、紧张或不想要的心理关注。"
+    },
+    {
+      "address": "/chains/3/steps/2/reason",
+      "function_id_do_not_change": "OCF-FND-005",
+      "source": "Turn toward renewed wakefulness, clarity, energy, and confidence.",
+      "translation": "转向重新唤起的清醒、清晰、精力和自信。"
+    },
+    {
+      "address": "/chains/4/title",
+      "source": "Decision",
+      "translation": "决策"
+    },
+    {
+      "address": "/chains/4/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/4/steps/1/reason",
+      "function_id_do_not_change": "OCF-EMO-001",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "探索解除执着、紧张或不想要的心理关注。"
+    },
+    {
+      "address": "/chains/4/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "考虑可用的选择和替代方案。"
+    },
+    {
+      "address": "/chains/4/steps/3/reason",
+      "function_id_do_not_change": "OCF-EXP-001",
+      "source": "Clarify a future condition you want to work toward and its intended timing.",
+      "translation": "明确想要努力实现的未来状态及其预期时间。"
+    },
+    {
+      "address": "/chains/4/variations/0/reason",
+      "function_id_do_not_change": "OCF-COG-003",
+      "source": "Optional variation: before Manifest for quiet reflection on the choices.",
+      "translation": "可选变体：在显化之前安静反思各项选择。"
+    },
+    {
+      "address": "/chains/5/title",
+      "source": "Morning",
+      "translation": "早晨"
+    },
+    {
+      "address": "/chains/5/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/5/steps/1/reason",
+      "function_id_do_not_change": "OCF-PRF-002",
+      "source": "Reflect on the personal strength and resources you bring to the day.",
+      "translation": "反思今天能够运用的个人力量和资源。"
+    },
+    {
+      "address": "/chains/5/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "针对任务探索思考速度和思维处理。"
+    },
+    {
+      "address": "/chains/5/steps/3/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "将注意力导向选择要处理的事项。"
+    },
+    {
+      "address": "/chains/5/steps/4/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "考虑可用的选择和替代方案。"
+    },
+    {
+      "address": "/chains/5/steps/5/reason",
+      "function_id_do_not_change": "OCF-EXP-001",
+      "source": "Clarify a future condition you want to work toward and its intended timing.",
+      "translation": "明确想要努力实现的未来状态及其预期时间。"
+    },
+    {
+      "address": "/chains/6/title",
+      "source": "Work",
+      "translation": "工作"
+    },
+    {
+      "address": "/chains/6/steps/0/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "针对任务探索思考速度和思维处理。"
+    },
+    {
+      "address": "/chains/6/steps/1/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "将注意力导向选择要处理的事项。"
+    },
+    {
+      "address": "/chains/6/steps/2/reason",
+      "function_id_do_not_change": "OCF-PRF-003",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "转向有关稳定性和内在节奏的练习。"
+    },
+    {
+      "address": "/chains/6/steps/3/reason",
+      "function_id_do_not_change": "OCF-PRF-001",
+      "source": "Explore the transition from deliberation into present action.",
+      "translation": "探索从考虑转向当下行动的过程。"
+    },
+    {
+      "address": "/chains/7/title",
+      "source": "Recovery",
+      "translation": "恢复"
+    },
+    {
+      "address": "/chains/7/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/7/steps/1/reason",
+      "function_id_do_not_change": "OCF-BOD-013",
+      "source": "Include a whole-body balance-oriented practice rather than one focused on a particular body area.",
+      "translation": "加入面向全身平衡的练习，而非针对身体特定区域的练习。"
+    },
+    {
+      "address": "/chains/7/steps/2/reason",
+      "function_id_do_not_change": "OCF-SLP-001",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "将休息和恢复作为结束练习的目的。"
+    },
+    {
+      "address": "/chains/8/title",
+      "source": "Sleep preparation",
+      "translation": "睡眠准备"
+    },
+    {
+      "address": "/chains/8/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/8/steps/1/reason",
+      "function_id_do_not_change": "OCF-SLP-002",
+      "source": "Explore settling into sleep through the function’s own instructions.",
+      "translation": "依照该功能自己的说明探索逐渐入睡。"
+    },
+    {
+      "address": "/chains/8/steps/2/reason",
+      "function_id_do_not_change": "OCF-SLP-001",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "将休息和恢复作为结束练习的目的。"
+    },
+    {
+      "address": "/chains/9/title",
+      "source": "Dreams",
+      "translation": "梦境"
+    },
+    {
+      "address": "/chains/9/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/9/steps/1/reason",
+      "function_id_do_not_change": "OCF-SLP-003",
+      "source": "Choose the dream theme you want to explore.",
+      "translation": "选择想要探索的梦境主题。"
+    },
+    {
+      "address": "/chains/9/steps/2/reason",
+      "function_id_do_not_change": "OCF-SLP-002",
+      "source": "Explore settling into sleep through the function’s own instructions.",
+      "translation": "依照该功能自己的说明探索逐渐入睡。"
+    },
+    {
+      "address": "/chains/10/title",
+      "source": "Problem-solving",
+      "translation": "解决问题"
+    },
+    {
+      "address": "/chains/10/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/10/steps/1/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "考虑可用的选择和替代方案。"
+    },
+    {
+      "address": "/chains/10/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-003",
+      "source": "Make room for quiet reflection on the possibilities.",
+      "translation": "为安静反思各种可能性留出空间。"
+    },
+    {
+      "address": "/chains/10/steps/3/reason",
+      "function_id_do_not_change": "OCF-SLP-004",
+      "source": "Frame a question or problem for reflection through sleep and on waking.",
+      "translation": "提出一个问题或难题，以便在睡眠中及醒来时反思。"
+    },
+    {
+      "address": "/chains/11/title",
+      "source": "Habits",
+      "translation": "习惯"
+    },
+    {
+      "address": "/chains/11/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/11/steps/1/reason",
+      "function_id_do_not_change": "OCF-LIF-001",
+      "source": "Identify the repeated behavior pattern you want to step away from.",
+      "translation": "辨认想要摆脱的重复行为模式。"
+    },
+    {
+      "address": "/chains/11/steps/2/reason",
+      "function_id_do_not_change": "OCF-EMO-001",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "探索解除执着、紧张或不想要的心理关注。"
+    },
+    {
+      "address": "/chains/11/steps/3/reason",
+      "function_id_do_not_change": "OCF-EMO-002",
+      "source": "Explore reducing interference from a recurring thought or emotional pattern while retaining useful memories.",
+      "translation": "探索减少反复出现的想法或情绪模式带来的干扰，同时保留有用的记忆。"
+    },
+    {
+      "address": "/chains/12/title",
+      "source": "Action",
+      "translation": "行动"
+    },
+    {
+      "address": "/chains/12/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/12/steps/1/reason",
+      "function_id_do_not_change": "OCF-PRF-001",
+      "source": "Explore the transition from deliberation into present action.",
+      "translation": "探索从考虑转向当下行动的过程。"
+    },
+    {
+      "address": "/chains/12/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "针对任务探索思考速度和思维处理。"
+    },
+    {
+      "address": "/chains/12/steps/3/reason",
+      "function_id_do_not_change": "OCF-PRF-003",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "转向有关稳定性和内在节奏的练习。"
+    },
+    {
+      "address": "/chains/13/title",
+      "source": "Physical maintenance",
+      "translation": "身体维护"
+    },
+    {
+      "address": "/chains/13/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/13/steps/1/reason",
+      "function_id_do_not_change": "OCF-BOD-013",
+      "source": "Include a whole-body balance-oriented practice rather than one focused on a particular body area.",
+      "translation": "加入面向全身平衡的练习，而非针对身体特定区域的练习。"
+    },
+    {
+      "address": "/chains/13/steps/2/reason",
+      "function_id_do_not_change": "OCF-BOD-002",
+      "source": "Explore the Circulation practice’s intended focus on smooth, comfortable circulation.",
+      "translation": "探索循环功能所关注的平稳、舒适的循环意图。"
+    },
+    {
+      "address": "/chains/13/steps/3/reason",
+      "function_id_do_not_change": "OCF-SLP-001",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "将休息和恢复作为结束练习的目的。"
+    },
+    {
+      "address": "/chains/14/title",
+      "source": "Daily learning",
+      "translation": "日常学习"
+    },
+    {
+      "address": "/chains/14/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/14/steps/1/reason",
+      "function_id_do_not_change": "OCF-FND-002",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "将注意力导向选择要处理的事项。"
+    },
+    {
+      "address": "/chains/14/steps/2/reason",
+      "function_id_do_not_change": "OCF-COG-007",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "针对任务探索思考速度和思维处理。"
+    },
+    {
+      "address": "/chains/14/steps/3/reason",
+      "function_id_do_not_change": "OCF-COG-004",
+      "source": "Choose the information or experience you want to retain.",
+      "translation": "选择想要保留的信息或体验。"
+    },
+    {
+      "address": "/chains/14/steps/4/reason",
+      "function_id_do_not_change": "OCF-COG-006",
+      "source": "Return to the material you want to bring to mind.",
+      "translation": "回到想要回忆的材料。"
+    },
+    {
+      "address": "/chains/14/steps/5/reason",
+      "function_id_do_not_change": "OCF-COG-001",
+      "source": "Explore intuition, memory, and inner knowledge as further sources of ideas.",
+      "translation": "将直觉、记忆和内在知识作为进一步获得想法的来源来探索。"
+    },
+    {
+      "address": "/chains/15/title",
+      "source": "Evening problem-solving",
+      "translation": "晚间解决问题"
+    },
+    {
+      "address": "/chains/15/steps/0/reason",
+      "function_id_do_not_change": "OCF-FND-004",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "从身心放松开始。"
+    },
+    {
+      "address": "/chains/15/steps/1/reason",
+      "function_id_do_not_change": "OCF-COG-005",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "考虑可用的选择和替代方案。"
+    },
+    {
+      "address": "/chains/15/steps/2/reason",
+      "function_id_do_not_change": "OCF-SLP-004",
+      "source": "Frame a question or problem for reflection through sleep and on waking.",
+      "translation": "提出一个问题或难题，以便在睡眠中及醒来时反思。"
+    },
+    {
+      "address": "/chains/16/title",
+      "source": "Weight management",
+      "translation": "体重管理"
+    },
+    {
+      "address": "/chains/16/steps/0/reason",
+      "function_id_do_not_change": "OCF-BOD-010",
+      "source": "Use the Food Less mode for this sequence.",
+      "spoken_cue_do_not_translate": "Plus Food Less",
+      "translation": "此练习顺序使用减少多余能量储存模式。"
+    },
+    {
+      "address": "/chains/16/steps/1/reason",
+      "function_id_do_not_change": "OCF-BOD-005",
+      "source": "For moments when cravings arise.",
+      "translation": "用于出现渴望的时刻。"
+    },
+    {
+      "address": "/chains/16/steps/2/reason",
+      "function_id_do_not_change": "OCF-LIF-001",
+      "source": "Use if an unwanted repeated eating pattern has already begun.",
+      "translation": "如果不想要的重复进食模式已经开始，则可使用此功能。"
+    },
+    {
+      "address": "/chains/16/steps/3/reason",
+      "function_id_do_not_change": "OCF-BOD-004",
+      "source": "Optional after overeating or indulging.",
+      "translation": "在进食过多或过度放纵之后可选使用。"
+    }
+  ],
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "locale": "zh-Hans",
+  "schema_version": 1,
+  "source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4",
+  "source_locale": "en-US",
+  "status": "translation-draft"
+}

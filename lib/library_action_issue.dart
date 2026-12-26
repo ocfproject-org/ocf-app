@@ -6,6 +6,8 @@ enum LibraryActionIssue {
   metadataMismatch,
   chooseFormat,
   unsupportedEncoding,
+  insufficientAudioStorage,
+  audioRoleMismatch,
   localCopyChanged,
   androidPickerRetry,
   protectedAudio,

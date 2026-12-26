@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           if [[ -f packaging/ordinary-release-capabilities.json ]] &&
              grep -Fq 'prepare_joint_payload()' .github/workflows/app-release-candidates.yml; then
-            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-measured-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-zh-Hans-measured-v3"' packaging/ordinary-release-capabilities.json >/dev/null
             test -f packaging/stage-regular-locale-payload.sh
             python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
             "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'

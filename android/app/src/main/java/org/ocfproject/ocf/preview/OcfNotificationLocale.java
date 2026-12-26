@@ -25,7 +25,8 @@ final class OcfNotificationLocale {
         ENGLISH("english", Locale.ENGLISH),
         SPANISH("spanish", Locale.forLanguageTag("es")),
         BRAZILIAN_PORTUGUESE("brazilianPortuguese", Locale.forLanguageTag("pt-BR")),
-        FRENCH("french", Locale.FRENCH);
+        FRENCH("french", Locale.FRENCH),
+        SIMPLIFIED_CHINESE("simplifiedChinese", Locale.forLanguageTag("zh-Hans"));
 
         final String storedName;
         final Locale locale;
@@ -63,6 +64,19 @@ final class OcfNotificationLocale {
             return completeResources.contains(saved) ? saved.locale : Locale.ENGLISH;
         }
         for (Locale request : preferred) {
+            // Mirror the Flutter device preference policy. A scriptless
+            // Mainland China or Singapore preference may safely infer Hans;
+            // do not infer from bare zh, other regions or explicit Hant.
+            if ("zh".equals(request.getLanguage())) {
+                boolean simplified = "Hans".equals(request.getScript())
+                        || (request.getScript().isEmpty()
+                        && ("CN".equals(request.getCountry()) || "SG".equals(request.getCountry())));
+                if (simplified && approved.contains(Choice.SIMPLIFIED_CHINESE)) {
+                    return completeResources.contains(Choice.SIMPLIFIED_CHINESE)
+                            ? Choice.SIMPLIFIED_CHINESE.locale : Locale.ENGLISH;
+                }
+                continue;
+            }
             for (Choice candidate : Choice.values()) {
                 Locale locale = candidate.locale;
                 if (locale == null || !approved.contains(candidate)) continue;

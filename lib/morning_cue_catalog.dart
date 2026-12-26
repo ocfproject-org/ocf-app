@@ -60,6 +60,7 @@ final _guideRevision = RegExp(r'^[a-f0-9]{40}$');
     'es' => 'es',
     'pt-BR' || 'pt_BR' => 'pt-BR',
     'fr' => 'fr',
+    'zh-Hans' || 'zh_Hans' => 'zh-Hans',
     _ => null,
   };
   final commit = guide['commit'];

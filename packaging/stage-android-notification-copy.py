@@ -14,7 +14,7 @@ read = gate["read_regular"]
 DEFAULT = "android/app/src/main/res/values"
 OUTPUT = "android/app/src/regularLocaleNotifications"
 PACKS = {"ocf_playback.xml": "android-playback-draft", "ocf_reminders.xml": "android-reminders-draft"}
-LOCALES = {"es": "values-es", "pt-BR": "values-pt-rBR", "fr": "values-fr"}
+LOCALES = {"es": "values-es", "pt-BR": "values-pt-rBR", "fr": "values-fr", "zh-Hans": "values-b+zh+Hans"}
 
 def keys(content):
     parsed = ET.fromstring(content)

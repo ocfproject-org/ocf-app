@@ -26,6 +26,7 @@ constexpr NoticeCopy messages[] = {
   {"es", {"Recordatorio diario de afirmaciones", "Recordatorio diario de Mi mañana", "Pruebas de realidad", "Recordatorio de sueños", "Señales nocturnas"}, "Abre OCF para practicar."},
   {"pt-BR", {"Lembrete diário de afirmações", "Lembrete diário de Minha manhã", "Testes de realidade", "Lembrete de sonhos", "Sinais noturnos"}, "Abra o OCF para praticar."},
   {"fr", {"Rappel quotidien d’affirmations", "Rappel quotidien de Ma routine du matin", "Tests de réalité", "Rappel de rêve", "Signaux du coucher"}, "Ouvrez OCF pour pratiquer."},
+  {"zh-Hans", {"每日肯定语提醒", "每日“我的早晨”提醒", "现实检验", "梦境提醒", "睡前提示音"}, "打开 OCF 进行练习。"},
 };
 int action_index(const char* action) {
   for (int i = 0; i < 5; ++i) if (!strcmp(action, actions[i])) return i;

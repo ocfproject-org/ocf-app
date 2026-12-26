@@ -2,6 +2,23 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.289": {
+      "title": "0.1.0-alpha.289 — préversion publique",
+      "source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Comptage ascendant facultatif avant les transitions Focus ascendantes : enregistrez ou sélectionnez une narration pour « Comptez lentement du niveau actuel au suivant », puis réglez le temps de comptage silencieux. Le fond sonore continue ; le balayage choisi, s’il y en a un, suit. Ajoute du temps, désactivé par défaut ; aucun audio généré ni inclus.",
+        "Corrections",
+        "• L’aide précise les options Bibliothèque, Préréglages et Choisir un fichier pour la tonalité du coucher ainsi que les sons courts admissibles. L’aide des chronologies explique comment modifier la durée et le temps après la voix pendant la mise à jour des indications sur la durée mesurée du fond sonore, sans perdre le focus clavier ni le curseur.",
+        "• La préparation guidée à durée automatique s’ajuste à la narration vérifiée et aux pauses prévues. Le champ de durée indique le temps ajusté ; Adapter la durée à la voix rétablit le calcul automatique. Les durées fixes saisies explicitement et celles enregistrées précédemment sont conservées lors d’un changement de narration.",
+        "• La première importation d’un audio long peut prendre du temps. OCF affiche les étapes et les Mio décodés, vérifie l’espace de stockage de sortie et permet d’annuler. Les mêmes octets d’origine et le même rôle réutilisent une copie vérifiée de la Bibliothèque sans nouveau décodage. En cas d’annulation ou d’échec, la sélection précédente est conservée.",
+        "• La confirmation d’enregistrement d’une séance disparaît automatiquement, même avec l’action Séances enregistrées : après 6 secondes normalement ou 12 secondes avec la navigation accessible. La séance enregistrée reste disponible et l’action peut être utilisée avant la disparition de l’avis.",
+        "Mises à jour linguistiques",
+        "• Le chinois simplifié est disponible comme langue provisoire de l’application, avec l’interface, les consignes textuelles, les guides complets, les affirmations, l’aide et les notes de version traduits. Les enregistrements officiels restent inchangés ; aucun audio officiel localisé n’est inclus.",
+        "• La langue de l’appareil peut correspondre au chinois simplifié explicitement indiqué (zh-Hans) ou au chinois de Chine ou de Singapour sans indication d’écriture. Le chinois traditionnel ou ambigu suit le mécanisme existant de repli vers les langues prises en charge. Le choix manuel de langue reste disponible."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — préversion publique",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

@@ -1,0 +1,1 @@
+Optional count-up before ascending Focus transitions: record or select narration for “Please count slowly from the current level to the next”, then set quiet counting time. The bed continues; any chosen sweep follows. Adds time, off by default; no audio generated or included.

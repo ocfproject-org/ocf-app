@@ -5,10 +5,10 @@ for the no-code correction form, AI prompt and file map.
 
 English is the default interface locale for unmarked or invalid packages.
 The Spanish (`app_es.arb`), Brazilian Portuguese (`app_pt.arb`, with the
-`app_pt_BR.arb` regional bundle), and French (`app_fr.arb`) translations are available as provisional text in
+`app_pt_BR.arb` regional bundle), French (`app_fr.arb`), and Simplified Chinese (`app_zh_Hans.arb`) translations are available as provisional text in
 verified, explicitly admitted regular locale packages; generated delegates
 alone do not enable them. Settings → App language uses the verified package's
-supported choices or the default English-only policy. French requires the extended exact locale payload and native identity; available language choices depend on the actual build, not source strings alone.
+supported choices or the default English-only policy. French and Simplified Chinese require the extended exact locale payload and native identity; available language choices depend on the actual build, not source strings alone.
 
 New user-facing interface text goes into `app_en.arb` with an explanatory
 resource attribute where useful, plus translations when reviewed. Use
@@ -48,7 +48,7 @@ Cupertino variants. Reference: [Flutter internationalization](https://docs.flutt
    A new locale requires complete source, packaged and runtime acceptance;
    do not change the baseline allowlist to bypass admission.
 
-Spanish, Brazilian Portuguese and French have complete copy for the currently
+Spanish, Brazilian Portuguese, French and Simplified Chinese have complete copy for the currently
 declared app interface messages; this does not prove all screens are localized.
 Some app-owned text is still outside the resource bundles, and guide, session
 and affirmation content use separate source projections. See the [Spanish integration snapshot](../../docs/milestones/SPANISH_SOURCE_INTEGRATION.md)
@@ -64,7 +64,11 @@ approval from strings bundled by Android dependencies.
 A generic approved locale may satisfy a regional OS preference, but a
 regional or script-specific approval never acts as a generic fallback.
 For example, approved `pt-BR` alone cannot satisfy `pt-PT` or unqualified
-`pt`. Test both preferred-locale order and English fallback. Keep audio
+`pt`. For an admitted `zh-Hans` package, explicit Hans or scriptless CN/SG
+device preferences resolve to Simplified Chinese; bare `zh`, `zh-Hant`,
+`zh-TW`, `zh-HK` and `zh-MO` do not. An explicit script overrides region
+inference; a later supported language on the OS preference list remains
+eligible. Test both preferred-locale order and English fallback. Keep audio
 edition identity, Learned status, and spoken cues independent of the
 interface and guide language.
 
@@ -75,7 +79,7 @@ describe the native and framework behavior these gates constrain.
 The canonical Brazilian Portuguese cue convention is **Ative** (a-TI-ve),
 with a complete phrase for each mode or action. Cues and narration come from
 Core’s per-locale sources, not from the app interface bundle. Completing
-interface translations does not approve cue speech or enable recording drafts. French uses complete cue phrases with **Active** (/ak.tiv/), as documented in its exact source checkpoint.
+interface translations does not approve cue speech or enable recording drafts. French uses complete cue phrases with **Active** (/ak.tiv/), as documented in its exact source checkpoint. Simplified Chinese uses **启动** (qǐ dòng), attached to the complete native phrase. Numbered technical Focus labels and original English recording identity remain unchanged.
 
 ## Personal Function recording
 

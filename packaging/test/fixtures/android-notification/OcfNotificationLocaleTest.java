@@ -57,6 +57,28 @@ final class OcfNotificationLocaleTest {
         scenario("en", DEVICE, TRIAL, TRIAL);
         scenario("en", SPANISH, TRIAL, PRODUCTION, "pt-BR");
         scenario("en", DEVICE, TRIAL, PRODUCTION, "es-MX", "pt-BR");
-        System.out.println("28 notification locale policy checks passed");
+        eq(SIMPLIFIED_CHINESE, OcfNotificationLocale.decode("simplifiedChinese\n".getBytes(StandardCharsets.UTF_8)));
+        scenario("zh-Hans", SIMPLIFIED_CHINESE, TRIAL, TRIAL, "en");
+        scenario("zh-Hans", DEVICE, TRIAL, TRIAL, "zh-Hans-CN");
+        scenario("zh-Hans", DEVICE, TRIAL, TRIAL, "zh-CN");
+        scenario("zh-Hans", DEVICE, TRIAL, TRIAL, "zh-SG");
+        scenario("zh-Hans", DEVICE, TRIAL, TRIAL, "zh-Hans");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-TW");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-HK");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-MO");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-Hant-CN");
+        scenario("es", DEVICE, TRIAL, TRIAL, "zh-TW", "es-MX");
+        scenario("pt-BR", DEVICE, TRIAL, TRIAL, "zh-HK", "pt-BR");
+        scenario("fr", DEVICE, TRIAL, TRIAL, "zh-Hant", "fr-CA");
+        scenario("en", DEVICE, PRODUCTION, TRIAL, "zh-CN");
+        scenario("en", DEVICE, PRODUCTION, TRIAL, "zh-SG");
+        scenario("zh-Hans", SIMPLIFIED_CHINESE, TRIAL, TRIAL, "zh-TW", "fr-CA");
+        scenario("es", DEVICE, TRIAL, TRIAL, "es-MX", "zh-CN");
+        scenario("en", DEVICE, TRIAL, PRODUCTION, "zh-SG");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-Hant");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh");
+        scenario("en", SIMPLIFIED_CHINESE, TRIAL, PRODUCTION, "en");
+        scenario("en", DEVICE, PRODUCTION, TRIAL, "zh-Hans");
+        System.out.println("49 notification locale policy checks passed");
     }
 }

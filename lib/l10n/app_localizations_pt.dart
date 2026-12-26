@@ -280,7 +280,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'O espanhol, o português do Brasil e o francês incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original. Nas versões do Android com notificações localizadas, as mensagens de reprodução e lembretes integrados seguem o idioma do aplicativo, com o inglês como alternativa. Seus próprios textos não mudam. Ao usar espanhol, português do Brasil ou francês, você pode relatar um problema de tradução no índice do guia de funções, em um guia ou roteiro traduzido ou na ajuda para ouvir. Nada é enviado automaticamente.';
+      'O espanhol, o português do Brasil, o francês e o chinês simplificado incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original. Nas versões do Android com notificações localizadas, as mensagens de reprodução e lembretes integrados seguem o idioma do aplicativo, com o inglês como alternativa. Seus próprios textos não mudam. Ao usar espanhol, português do Brasil, francês ou chinês simplificado, você pode relatar um problema de tradução no índice do guia de funções, em um guia ou roteiro traduzido ou na ajuda para ouvir. Nada é enviado automaticamente.';
 
   @override
   String get languageLoadError =>
@@ -7531,6 +7531,34 @@ class AppLocalizationsPt extends AppLocalizations {
   String get audioSourceLoading => 'Abrindo áudio…';
 
   @override
+  String get audioImportValidating => 'Validando o arquivo…';
+
+  @override
+  String get audioImportDecoding => 'Decodificando o áudio localmente…';
+
+  @override
+  String get audioImportVerifying => 'Verificando o áudio decodificado…';
+
+  @override
+  String get audioImportSaving => 'Salvando na Biblioteca…';
+
+  @override
+  String get audioImportStorage =>
+      'Não há espaço suficiente para o áudio decodificado. Libere espaço e tente novamente. A seleção anterior foi mantida.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'Este áudio já está na Biblioteca com outra função. Escolha áudio para a função solicitada; a cópia existente foi mantida.';
+
+  @override
+  String get audioImportCancelling => 'Cancelando a importação…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '$amount MiB processados';
+  }
+
+  @override
   String get audioSourceFailed =>
       'Não foi possível abrir o áudio. A seleção anterior foi mantida.';
 
@@ -7546,7 +7574,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Escolher um arquivo ou uma predefinição de gravação aqui mantém uma cópia local na Biblioteca, mesmo se você cancelar a edição depois.';
+      'Escolher um arquivo ou uma predefinição de gravação aqui mantém uma cópia local na Biblioteca, mesmo se você cancelar a edição depois. Arquivos compactados longos mostram o progresso local e podem ser cancelados. Os mesmos bytes e função reutilizam a cópia verificada, sem decodificar novamente.';
 
   @override
   String get localSourceTemporaryHelp =>
@@ -7646,7 +7674,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reminderLibraryToneHelp =>
-      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
+      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. Gravações de narração aceitas, bases Focus e áudio de pacotes não são fontes válidas da Biblioteca. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
 
   @override
   String get reminderLibraryToneEmpty =>
@@ -7659,6 +7687,45 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.';
+
+  @override
+  String get fjCountTitle =>
+      'Narração de contagem crescente antes da transição';
+
+  @override
+  String get fjCountHelp =>
+      'A narração pessoal opcional e o tempo de contagem em silêncio são acrescentados a esta etapa. A base sonora continua; a transição ocorre após a contagem.';
+
+  @override
+  String get fjCountWording =>
+      'Texto para leitura (editável; sem áudio gerado)';
+
+  @override
+  String get fjCountWait => 'Tempo de contagem em silêncio (segundos)';
+
+  @override
+  String get fjCountPairChanged =>
+      'Esta instrução de contagem não corresponde mais à transição. Desative-a e configure-a novamente.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Desative o lembrete de intervalo ou a instrução de contagem desta etapa.';
+
+  @override
+  String get fjCountMissing =>
+      'Selecione ou grave uma narração local própria para esta instrução de contagem.';
+
+  @override
+  String get fjCountTooShort =>
+      'Prolongue esta etapa para que a instrução de contagem caiba entre as transições.';
+
+  @override
+  String get fjCountAdded => 'Tempo adicional';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Por favor, conte lentamente de $from a $to.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

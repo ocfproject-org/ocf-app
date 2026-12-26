@@ -21,7 +21,11 @@ acceptance remain separate release work.
   The custom-function integration may provide `requiredGuided` to prevent
   disabling required template-specific parts.
 - `PreparationPlan.compile(library, shared: ..., requiredGuided: ..., label: ...)`
-  emits ordinary timed `SessionSegment`s with measured narration. A deliberately
+  emits ordinary timed `SessionSegment`s with measured narration. New guided
+  selections fit automatically by default (null editable duration), showing
+  the actual narration length or exact shared authored timing, including its
+  pauses. Explicit fixed timing, including existing saved values, is kept
+  on source replacement; use Fit duration to voice to reset. A deliberately
   silent interval is a fixed source-free block. A selected local narration is
   distinct from a verified shared recording. `SharedPreparationBindings`
   requires independently pinned **ordered** expected `TakePrompt` identities
@@ -64,7 +68,9 @@ acceptance remain separate release work.
   Version 1 retains the original exact envelope and defaults. New
   slow stereo-sweeping pink or field recordings, optional end fade, and
   explicitly selected guided preparation beds use version 2 only when present,
-  with exact ordered required capabilities `ocf.timeline.end-fade.v1`,
+  with exact ordered required capabilities (where present)
+  `ocf.timeline.interval-cue.v1`, `ocf.focus-journey.count-prompt.v1`,
+  `ocf.timeline.end-fade.v1`,
   `ocf.focus-journey.preparation-beds.v1`,
   `ocf.background.stereo-sweeping-pink.v1` or
   `ocf.background.field-recordings.v1` or
@@ -76,6 +82,24 @@ acceptance remain separate release work.
   omitted capability declarations fail closed, including a new selection
   under the old v1 envelope. Compiled session recipes use the existing
   native v7/v8 and timeline v11/v12/v13 capability gates.
+- An optional count-up narration on each ascending awake hold is disabled
+  by default. Its editable reading text starts with “Please count slowly from
+  10 to 12.” (localized and using the selected levels). The user records or
+  selects actual ordinary local narration; text alone does not generate audio,
+  guarantee that a recording contains those words, or confer catalog identity.
+  It adds measured speech and explicit quiet counting time; the same bed
+  continues. If a stereo sweep is enabled, the cue and wait end before the
+  existing 30-second outgoing / 4-second incoming sweep. Otherwise the count
+  ends before the existing ordinary join's possible early fade. The existing
+  hold duration is retained and added time is visible. A single anchored
+  voice in the existing playback block avoids extra bed joins or transition
+  chimes. Changes to the selected pair retain the previous editable cue but
+  block review until it is removed and set up for the new pair. Interval
+  reminders on the same hold conflict explicitly. The optional count field
+  is guarded by the editable recipe's capability; old recipes are unchanged,
+  and compiled playback uses ordinary timeline voice metadata. The editable
+  recipe stores exact local source references, not audio; export/share and
+  playback pack paths retain their existing separate formats.
 - `draft.compile(catalog: ..., library: ..., shared: ...)` validates all
   inputs, then emits a `FocusJourneyCompilation` containing the existing
   `SessionTimeline`, exact durations, ordered in/out intervals, stop frame
@@ -130,6 +154,15 @@ synthetic verified local narration and bed media, save/reopen, import/export
 review and native playback through a Linux device-free paced-null test engine.
 The staged marked French locale test opens the actual guided recorder using the
 verified French prompt identity and wording; canceling does not create a take.
+The count-prompt route additionally tests all five locale controls, exact
+source references through editable save/reopen/export/import, missing or stale
+selection rejection, and native playback-plan geometry. The optional
+`focus_journey_count_native_test.dart` uses an explicitly isolated Linux test
+engine and two short nonmusical synthetic marker renders: 43 seconds total,
+voice at 5–6s, continued bed during counting at 6–8s, stereo sweep 8–42s.
+It checks source decoder/hash verification, bed loop phase, and no sweep
+effect outside the window after fixed export gain normalization. It does
+not access any personal recording or require a physical audio device.
 No physical microphone/audio-output, installed app, or published release is
 asserted.
 

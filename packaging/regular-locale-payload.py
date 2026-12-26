@@ -19,7 +19,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 PIN_FILE = HERE / "regular-locale-pins.json"
-LOCALES = ("es", "pt-BR", "fr")
+LOCALES = ("es", "pt-BR", "fr", "zh-Hans")
 PACKAGES = {
     "github-preview": "org.ocfproject.ocf.preview",
     "play": "org.ocfproject.ocf",
@@ -96,10 +96,10 @@ def validate_pins(pins):
         "schema", "locale_order", "provenance", "english", "localized"
     }, "Unexpected locale pin schema")
     require(type(pins["schema"]) is int and pins["schema"] == 1 and
-            pins["locale_order"] == list(LOCALES), "Expected the exact three-locale projection")
+            pins["locale_order"] == list(LOCALES), "Expected the exact four-regional-locale projection")
     provenance = pins["provenance"]
     require(type(provenance) is dict and set(provenance) == {
-        "app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio", "core_fr"
+        "app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio", "core_fr", "core_zh_hans", "audio_zh_hans"
     } and all(isinstance(value, str) and HEX40.fullmatch(value)
               for value in provenance.values()), "Expected exact source revisions")
     for key, paths in (("english", ENGLISH_PATHS), ("localized", LOCALIZED_PATHS)):

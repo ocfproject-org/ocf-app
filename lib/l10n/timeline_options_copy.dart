@@ -12,6 +12,7 @@ class TimelineOptionsCopy {
     'es' => const Locale('es'),
     'pt-BR' => const Locale('pt', 'BR'),
     'fr' => const Locale('fr'),
+    'zh-Hans' => const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
     _ => const Locale('en'),
   });
 

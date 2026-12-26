@@ -72,6 +72,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abre Crear → Crear una mezcla personalizada para superponer audio, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade tu propio audio desde la Biblioteca o elige una base oficial de Enfoque en un bloque editable. En una mezcla personalizada, elige ruido, lluvia u oleaje en Sonido de fondo y ajusta su nivel sin sustituir las otras tres capas.',
             'Los detalles de algunas grabaciones oficiales ofrecen Crear una copia editable. Esto abre una plantilla personalizada aparte y no modifica la grabación original. Para cambiar la guía de una sola reproducción compatible, usa los ajustes de Smart Play.',
+            'Al editar un bloque de la línea de tiempo, puedes seguir escribiendo la duración o el tiempo adicional tras el final de la última voz mientras se actualiza la información sobre la duración medida de la base; el campo conserva el foco del teclado y el cursor.',
             'Deja sin nombre un bloque nuevo de la línea de tiempo para asignarle el siguiente número de bloque disponible, o escribe tu propio nombre. Desde la Biblioteca, reemplaza una base de fondo en toda la línea de tiempo de trabajo de una sola vez. Restablece solo la línea de tiempo de trabajo para empezar de nuevo sin borrar sesiones guardadas, bloques reutilizables ni grabaciones.',
             "Activa Recordatorio periódico en un bloque con base sonora, un bloque reutilizable o una aparición concreta, una etapa de Enfoque o Reproducción rápida. Está desactivado inicialmente. Elige Gong, Campanilla o un sonido de la Biblioteca o un archivo de hasta 8 segundos, un intervalo de 1–60 minutos y su nivel. La pausa detiene el reloj; cambiar de posición no repite recordatorios omitidos. Los recordatorios no pueden interferir con el fundido final, temporizador ni sonidos de transición o despertar. Elegir archivo añade este sonido a tu Biblioteca; las configuraciones guardadas conservan su referencia.",
           ],
@@ -177,10 +178,10 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'bedtime-cues': (
           title: 'Usa un aviso suave a la hora de dormir',
           paragraphs: [
-            'En Android, abre {{settingsTab}} → Recordatorios de práctica → Sinais noturnos. Actívalos solo si quieres recibir notificaciones en el horario que elijas. Selecciona un intervalo, un máximo por noche y Campanilla suave o Campana suave. Usa primero Escuchar tono de prueba.',
-            'En el selector del tono nocturno de Android, usa Biblioteca para un sonido ambiental o una grabación completa independiente (0,05–8 segundos, hasta 2 MiB), Preajustes para los tonos incluidos o Elegir archivo para un WAV, MP3, FLAC, M4A u OGG compatible. OCF conserva el audio de la biblioteca sin cambios y guarda una copia local suave y normalizada. Previsualizar, cancelar o reemplazar no programa un recordatorio; guarda para aplicar. Apple y Linux solo ofrecen los tonos incluidos; Windows usa el sonido del sistema.',
+            'En Android, abre {{settingsTab}} → Recordatorios de práctica → Señales nocturnas. Actívalas solo si quieres recibir notificaciones en el horario que elijas. Selecciona un intervalo, un máximo por noche y un tono nocturno. Usa primero Escuchar el tono.',
+            'En el selector del tono nocturno de Android, usa Biblioteca para un sonido ambiental o una grabación completa independiente (0,05–8 segundos, hasta 2 MiB), Preajustes para los tonos incluidos o Elegir archivo para un WAV, MP3, FLAC, M4A u OGG compatible. Las tomas de narración aceptadas, las bases Focus y el audio incluido en paquetes no son fuentes válidas de la Biblioteca. OCF conserva el audio de la biblioteca sin cambios y guarda una copia local suave y normalizada. Previsualizar, cancelar o reemplazar no programa un recordatorio; guarda para aplicar. Apple y Linux solo ofrecen los tonos incluidos; Windows usa el sonido del sistema.',
             'Puedes combinar el tono con una comprobación como Tótem personal. El primer aviso no llega antes de que transcurra un intervalo desde el inicio del horario. Android puede retrasarlo u omitirlo. Se respetan el volumen de notificaciones y No molestar. El horario se basa en el reloj, no detecta el sueño ni la fase REM.',
-            'Para dejar de recibir avisos, desactiva Sinais noturnos y guarda. Son distintos de las comprobaciones de realidad diurnas y del tono de sueño de una sola vez.',
+            'Para dejar de recibir avisos, desactiva Señales nocturnas y guarda. Son distintos de las comprobaciones de realidad diurnas y del tono de sueño de una sola vez.',
           ],
         ),
       },
@@ -327,6 +328,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abra Criar → Montar uma mixagem personalizada para sobrepor áudios ou Criar → Montar uma linha do tempo de sessão para organizar os blocos. Adicione seu áudio da Biblioteca ou escolha uma base oficial de Foco em um bloco editável. Em uma mixagem personalizada, escolha ruído, chuva ou ondas do mar em Som de fundo e ajuste o nível sem substituir as outras três camadas.',
             'Os detalhes de algumas gravações oficiais oferecem Montar uma cópia editável. Isso abre um modelo personalizado separado e não muda a gravação original. Para mudar a orientação de uma única reprodução compatível, use os ajustes do Smart Play.',
+            'Ao editar um bloco da linha do tempo, você pode continuar digitando a duração ou o tempo adicional após o fim da última voz enquanto as informações sobre a duração medida da base são atualizadas; o campo mantém o foco do teclado e o cursor.',
             'Deixe um novo bloco da linha do tempo sem nome para receber o próximo número de bloco disponível, ou digite um nome próprio. Na Biblioteca, substitua uma base de fundo em toda a linha do tempo de trabalho de uma só vez. Redefina apenas a linha do tempo de trabalho para recomeçar sem apagar sessões salvas, blocos reutilizáveis ou gravações.',
             "Ative Lembrete periódico em um bloco com base sonora, bloco reutilizável ou ocorrência individual, etapa de Foco ou Reprodução rápida. Vem desativado. Escolha Gongo, Sino ou um som da Biblioteca ou arquivo de até 8 segundos, intervalo de 1–60 minutos e seu nível. A pausa para o relógio; mudar de posição não repete lembretes perdidos. Os lembretes não podem sobrepor a redução final, temporizador ou sons explícitos de transição ou despertar. Escolher arquivo adiciona este som à Biblioteca; as configurações salvas mantêm sua referência.",
           ],
@@ -432,8 +434,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'bedtime-cues': (
           title: 'Use um aviso suave no horário de dormir',
           paragraphs: [
-            'No Android, abra {{settingsTab}} → Lembretes de prática → Sinais noturnos. Ative-os só se quiser receber notificações no período escolhido. Defina um intervalo, um máximo por noite e escolha Carrilhão suave ou Sino suave. Use Ouvir tom de teste primeiro.',
-            'No seletor de tom noturno do Android, use Biblioteca para um som ambiente ou uma gravação completa independente (0,05–8 segundos, até 2 MiB), Predefinições para os tons incluídos ou Escolher arquivo para um WAV, MP3, FLAC, M4A ou OGG compatível. O OCF mantém o áudio da Biblioteca intacto e guarda uma cópia local suave e normalizada. Prévia, cancelamento e substituição não agendam lembretes; salve para aplicar. Apple e Linux oferecem apenas os tons incluídos; Windows usa o som do sistema.',
+            'No Android, abra {{settingsTab}} → Lembretes de prática → Sinais noturnos. Ative-os só se quiser receber notificações no período escolhido. Defina um intervalo, um máximo por noite e escolha um tom noturno. Use Ouvir o tom primeiro.',
+            'No seletor de tom noturno do Android, use Biblioteca para um som ambiente ou uma gravação completa independente (0,05–8 segundos, até 2 MiB), Predefinições para os tons incluídos ou Escolher arquivo para um WAV, MP3, FLAC, M4A ou OGG compatível. Gravações de narração aceitas, bases Focus e áudio de pacotes não são fontes válidas da Biblioteca. O OCF mantém o áudio da Biblioteca intacto e guarda uma cópia local suave e normalizada. Prévia, cancelamento e substituição não agendam lembretes; salve para aplicar. Apple e Linux oferecem apenas os tons incluídos; Windows usa o som do sistema.',
             'Você pode combinar o tom com uma verificação, como Totem pessoal. O primeiro aviso só pode chegar após um intervalo inteiro desde o início do período. O Android pode atrasar ou pular o aviso. O volume das notificações e o modo Não perturbe continuam valendo. O período segue o relógio e não detecta o sono nem a fase REM.',
             'Para interromper os avisos futuros, desative Sinais noturnos e salve. Eles são independentes das Verificações de realidade diurnas e do tom de sonho avulso.',
           ],
@@ -582,6 +584,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             "Ouvrez Créer → Créer un mixage personnalisé pour superposer des pistes audio, ou Créer → Créer une chronologie de séance pour ordonner les blocs. Ajoutez votre propre audio depuis la Bibliothèque ou choisissez un fond Focus officiel dans un bloc modifiable. Dans un mixage personnalisé, choisissez un bruit, la pluie ou le bruit des vagues dans Son de fond et ajustez son niveau propre sans remplacer les trois autres couches.",
             "Certains détails d’enregistrements officiels proposent Créer une copie modifiable. Cette option ouvre un modèle personnalisé distinct ; l’enregistrement original reste inchangé. Pour des modifications ponctuelles du guidage d’un enregistrement compatible, utilisez les paramètres de Lecture intelligente.",
+            'Lorsque vous modifiez un bloc de chronologie, vous pouvez continuer à saisir sa durée ou le temps supplémentaire après la fin de la dernière voix pendant la mise à jour des informations sur la durée mesurée du fond sonore ; le champ conserve le focus clavier et le curseur.',
             "Laissez un nouveau bloc de chronologie sans nom pour lui attribuer le prochain numéro de bloc disponible, ou saisissez votre propre nom. Depuis la Bibliothèque, remplacez un fond sonore dans toute la chronologie en cours en une seule étape. Réinitialisez uniquement la chronologie de travail pour recommencer sans supprimer les séances enregistrées, les blocs réutilisables ni les enregistrements.",
             "Activez Rappel périodique dans un bloc avec fond sonore, un bloc réutilisable ou une occurrence, une étape Focus ou la Lecture rapide. Il est désactivé par défaut. Choisissez Gong, Carillon ou un son de la bibliothèque ou un fichier de 8 secondes maximum, un intervalle de 1 à 60 minutes et son niveau. La pause arrête le compteur ; un déplacement ne rejoue pas les rappels manqués. Les rappels ne chevauchent pas le fondu final, la minuterie ni un son explicite de transition ou de réveil. Choisir un fichier ajoute ce son à votre bibliothèque ; les configurations enregistrées conservent sa référence.",
           ],
@@ -688,10 +691,10 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title:
               "Utiliser une consigne sonore douce pendant une plage de coucher",
           paragraphs: [
-            "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique → Signaux au coucher. Activez-les uniquement si vous souhaitez recevoir des notifications pendant la plage choisie. Choisissez un intervalle, un maximum par nuit, et un carillon doux ou une cloche douce. Préécoutez d’abord le son.",
-            'Dans le sélecteur de tonalité du coucher sous Android, utilisez Bibliothèque pour un son d’ambiance ou un enregistrement complet autonome (0,05–8 secondes, jusqu’à 2 Mio), Préréglages pour les tonalités incluses ou Choisir un fichier pour un WAV, MP3, FLAC, M4A ou OGG compatible. OCF conserve l’audio de la Bibliothèque intact et enregistre une copie locale douce et normalisée. Préécouter, annuler ou remplacer ne programme pas de rappel ; enregistrez pour appliquer. Apple et Linux proposent uniquement les tonalités incluses ; Windows utilise le son du système.',
+            "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique → Signaux du coucher. Activez-les uniquement si vous souhaitez recevoir des notifications pendant la plage choisie. Choisissez un intervalle, un maximum par nuit et une tonalité du coucher. Utilisez d’abord Écouter un aperçu du son.",
+            'Dans le sélecteur de tonalité du coucher sous Android, utilisez Bibliothèque pour un son d’ambiance ou un enregistrement complet autonome (0,05–8 secondes, jusqu’à 2 Mio), Préréglages pour les tonalités incluses ou Choisir un fichier pour un WAV, MP3, FLAC, M4A ou OGG compatible. Les prises de narration acceptées, les fonds Focus et les fichiers audio de paquets ne sont pas des sources admissibles de la Bibliothèque. OCF conserve l’audio de la Bibliothèque intact et enregistre une copie locale douce et normalisée. Préécouter, annuler ou remplacer ne programme pas de rappel ; enregistrez pour appliquer. Apple et Linux proposent uniquement les tonalités incluses ; Windows utilise le son du système.',
             "Vous pouvez associer le son à un test comme le Totem personnel. Le premier signal ne survient pas avant un intervalle complet après l’ouverture de la plage. Android peut le retarder ou l’ignorer ; le volume des notifications et Ne pas déranger continuent de s’appliquer. Il s’agit d’une plage horaire, non d’une détection du sommeil ou du sommeil paradoxal.",
-            "Pour arrêter les futurs signaux, désactivez Signaux au coucher et enregistrez. Cette fonction est distincte des tests de réalité diurnes et du son de rêve ponctuel.",
+            "Pour arrêter les futurs signaux, désactivez Signaux du coucher et enregistrez. Cette fonction est distincte des tests de réalité diurnes et du son de rêve ponctuel.",
           ],
         ),
       },
@@ -770,6 +773,262 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             "Exportez depuis Préférences → Sauvegarde du site sur le site web. Dans l’application, ouvrez {{settingsTab}} → Importer une sauvegarde du site, choisissez le fichier et vérifiez son contenu avant de confirmer.",
             "Cette fonction concerne les réglages du site et les éléments enregistrés, non les enregistrements natifs ni l’audio de séances personnalisées. Utilisez Sauvegarde et restauration de l’application pour transférer les données de l’application.",
+          ],
+        ),
+      },
+    ),
+  },
+  'zh-Hans': {
+    "app-start": (
+      title: "在应用中从这里开始",
+      sections: {
+        "first-listen": (
+          title: "选择第一段录音",
+          paragraphs: [
+            "打开 {{playTab}} → {{browseOfficial}}。搜索 {{preparationTitle}}，打开录音详情并点击播放。除非功能指南另有说明，否则请在学习功能之前从这里开始。",
+            "打开功能详情，查看描述、提示词及练习方式。待完成和收藏可以帮助再次找到功能。完整收听官方录音会将确切版本标记为掌握，包括智能播放。启动、提前停止或跳过未收听部分不会标记。仍可自行标记或取消标记。",
+            "播放前请使用 {{settingsTab}} 中的立体声检查，或播放页面上的立体声提示（如仍显示）。佩戴立体声耳机，将音量调至舒适水平，在能够专心收听录音的地方使用。",
+          ],
+        ),
+      },
+    ),
+    "app-smart-play": (
+      title: "在应用中使用智能播放",
+      sections: {
+        "choose-guidance": (
+          title: "更改会话引导方式",
+          paragraphs: [
+            "打开 {{playTab}} → {{browseOfficial}}，选择会话，再从录音详情打开智能播放设置。如果看不到，请检查录音版本。只有符合条件的录音才提供智能播放；{{preparationTitle}} 和较早版本使用原始录音。",
+            "更改一个或多个可用章节，然后点击使用这些选项播放。将任何章节保留为原始录音即可不更改它。如果希望应用保留选择，请在播放前打开记住此会话的选项。",
+            "用作应用默认设置可让未来的智能播放会话在适用时使用相同选项。单个录音保存的选项优先。可在 {{settingsTab}} → 智能播放默认设置中审核或清除默认选项。它不会更改原始播放按钮，也不会自动下载内容。",
+            "应用会在设备上准备编辑内容，并在首次播放时下载所需的音频。要收听未编辑的录音，返回详情并点击播放。保存离线副本保存的是原始录音，而非完整的智能播放编辑版本。",
+          ],
+        ),
+        "website-choices": (
+          title: "使用保存在网站上的选项",
+          paragraphs: [
+            "在应用中进入 {{settingsTab}} → 导入网站备份，导入前审核文件。在匹配录音的智能播放页面中，选择使用此会话的导入选项，或使用导入的网站默认设置（如显示）。审核选项后，点击使用这些选项播放。",
+          ],
+        ),
+      },
+    ),
+    "app-offline": (
+      title: "保存录音以供离线收听",
+      sections: {
+        "keep-offline": (
+          title: "保存原始录音",
+          paragraphs: [
+            "联网时打开录音详情，点击保存离线副本。应用确认已保存之后，使用播放。从浏览列表播放最新版只是快速开始，并非请求保存永久副本。",
+            "保存离线副本期间可以离开页面。在 Android 上，如果已启用通知，展开下载通知可查看活动文件及进度。如果 Android 停止应用或连接中断，重新打开同一录音并重试。应用重复使用经验证的文件，在服务器支持时续传部分音频。",
+            "媒体库保存您添加或录制的音频。保存离线副本不会创建可编辑副本，也不会下载整个版本。",
+          ],
+        ),
+        "offline-edition": (
+          title: "下载一个版本",
+          paragraphs: [
+            "打开 {{playTab}} → {{browseOfficial}} → 离线版本。选择录音格式。如果想离线构建自定义会话，保留共享 Focus 声底；或关闭该选项，获得较小的仅播放下载包。智能播放为可选。",
+            "可以离开页面，再返回同一正在运行的下载。若暂时停止，请点击暂停下载。重新打开相同版本及格式，选择继续下载或修复版本；OCF 会保留已经验证的文件。",
+            "选择另一版本或格式，点击加入下载队列，等待当前请求之后执行。解决错误并重试当前请求，队列才会继续。重启 OCF 会清除等待中的请求，但保留经验证文件及当前版本的续传记录。",
+          ],
+        ),
+      },
+    ),
+    "app-create": (
+      title: "制作自定义会话",
+      sections: {
+        "timeline": (
+          title: "构建混音或时间线",
+          paragraphs: [
+            "打开创建 → 制作自定义混音以叠加音频，或创建 → 制作会话时间线以排列区块。从媒体库添加自己的音频，或在可编辑区块中选择官方 Focus 声底。在自定义混音中，在背景声音选择噪声、雨声或海浪声，并独立调整其音量，不替换其他三个声音层。",
+            "某些官方录音详情提供制作可编辑副本的选项。这会打开独立的自定义模板，原始录音保持不变。如仅需一次性更改符合条件录音的引导方式，可使用智能播放设置。",
+            "编辑时间线区块时，即使实测声底时长指引正在更新，也可以继续输入持续时长或最后一段语音结束后的尾部时长；输入字段会保留键盘焦点和光标。",
+            "不命名新的时间线区块时，系统会分配下一个可用的区块编号，也可以输入自己的名称。在媒体库中一次替换整个当前时间线的背景声底。仅重置当前时间线即可重新开始，不删除已保存的会话、可重复使用的区块或录音。",
+            "在含声底的区块、可重复使用的区块或单个实例、Focus 旅程保持阶段或快速播放中启用间隔提醒。默认关闭。选择锣声、风铃音或媒体库/文件中最多 8 秒的声音，设置 1–60 分钟的间隔及独立音量。暂停时播放时钟停止；跳转不会补播错过的提醒。提醒不能与结束淡出、计时器或明确的过渡音或唤醒音重叠。选择文件会明确将短音添加到媒体库；已保存配置保留其引用。",
+          ],
+        ),
+      },
+    ),
+    "app-player": (
+      title: "播放和计时器",
+      sections: {
+        "transport": (
+          title: "控制当前音频",
+          paragraphs: [
+            "正在播放显示当前音频。暂停会保留位置；继续可接着播放。停止会结束会话。当录音有单条可跳转的时间线时，可拖动位置滑块以在其中移动。",
+            "在创建 → 播放本地音频或背景声音中，选择录音、立体声噪声、雨声或海声，并在开始前设置睡眠计时器。暂停时计时器不倒计时；继续播放后接着计时。浏览期间迷你播放器保持基本控件可用。",
+          ],
+        ),
+        "visualizer": (
+          title: "使用可选可视化器",
+          paragraphs: [
+            "如果您的构建在正在播放中显示可视化器，则可以在播放任意音频时打开它。视觉效果为可选。首次使用前，阅读闪烁运动提示，并选择是否开始。关闭可视化器后，当前音频仍会播放。",
+            "选择开始后，Original MilkDrop 只下载一次，资源包准备好后可离线使用。在图库中选择预设或设置轮换间隔。点击全屏视觉效果可再次显示控件，或返回正在播放。",
+            "在提供视觉源的构建中，音频会跟随播放信号。独立信号使 MilkDrop 运动，而不跟随音频；平滑流动使用自己的动画。Focus 配置参考是手动选择的缓慢参考，与声底的相位不同步。实测立体声属于实验功能：它会自动跟随单个可靠的频率对，或在存在多个不同频率对时让您选择一个实测层。如果没有可靠的选定层，则采用带标记的独立视觉运动。这些选项仅影响视觉效果，不影响音频。",
+          ],
+        ),
+      },
+    ),
+    "app-stereo": (
+      title: "检查耳机",
+      sections: {
+        "left-right": (
+          title: "收听前测试两个声道",
+          paragraphs: [
+            "佩戴立体声耳机并使用舒适的音量。点击播放左声道音，再点击播放右声道音。应只在指定的一侧听到对应提示音。",
+            "如果每个提示音在两侧均可听到，请检查设备的单声道音频设置。如果两侧颠倒，请检查耳机佩戴方式。测试为可选，不会启动收听会话。",
+          ],
+        ),
+      },
+    ),
+    "app-library": (
+      title: "管理媒体库",
+      sections: {
+        "audio-files": (
+          title: "添加自己已有的音频",
+          paragraphs: [
+            "使用添加 WAV、FLAC、MP3 或 M4A，将文件复制到应用的媒体库。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 会在本地解码为 WAV，可能占用更多存储空间。打开音频进行裁剪可制作摘录，无需在媒体库中保留整个音频源。",
+            "在创建中的混音或时间线里使用自己的音频。若要完整复制本地练习数据，请使用 {{settingsTab}} → 应用备份和恢复。",
+          ],
+        ),
+      },
+    ),
+    "app-trim": (
+      title: "裁剪音频而不编辑原文件",
+      sections: {
+        "select-a-range": (
+          title: "选择并预览范围",
+          paragraphs: [
+            "拖动起点和终点标记，或使用精确时间。点击音频图以移动播放头。放大后水平拖动即可平移，不移动剪辑标记。",
+            "保存前使用预览选定范围。将摘录保存到媒体库，或导出 WAV 以仅保留选定范围。原始文件保持不变。",
+          ],
+        ),
+      },
+    ),
+    "app-voices": (
+      title: "录制并重复使用语音音频",
+      sections: {
+        "voice-takes": (
+          title: "录制一次，并重复使用合适的录音",
+          paragraphs: [
+            "打开创建 → 录制语音片段，为混音制作音频。保存前停止并试听草稿；如果需要再次录音，可以丢弃草稿。",
+            "打开创建 → {{sharedVoice}}，提前录制标准提示，或从之前停止处继续。可随时停止，已采纳的录音仍然可用。{{buildPersonalFunction}} 也会逐步引导您录制提示。提供相同提示时，可重复使用已采纳的共享录音。特定功能的措辞保持独立。",
+            "录制引导语音后，打开可选语音调整。减轻低频隆隆声和均衡录音音量功能独立工作。采纳之前完整收听所选版本。如果采纳调整后的副本，应用会将原录音保留在媒体库中。",
+            "完成收听符合条件的、从录音模板构建的个人功能，可将其对应的功能标记为掌握。完整的已保存个人功能同样适用；这不会将官方录音计为已播放。",
+          ],
+        ),
+      },
+    ),
+    "app-practice": (
+      title: "使用肯定语和“我的早晨”",
+      sections: {
+        "morning-routine": (
+          title: "选择想随时查阅的内容",
+          paragraphs: [
+            "打开 {{playTab}} → 肯定语，查找一句文字、收藏它或创建自己的肯定语。{{myMorning}} 可以按您偏好的顺序显示所选肯定语及提示词。",
+            "仅将需要的已保存音轨固定到 {{myMorning}}。各音轨在点击时播放；应用不会自动播放整个列表。取消固定不会删除已保存的会话。",
+          ],
+        ),
+      },
+    ),
+    "app-reminders": (
+      title: "设置练习提醒",
+      sections: {
+        "reminder-controls": (
+          title: "选择有用的提醒时间",
+          paragraphs: [
+            "在 Android 上打开 {{settingsTab}} → 练习提醒。只打开所需的提醒，并在 Android 询问时允许通知。使用安排控件选择提醒可到达的时段。",
+            "提醒不会启动音频。关闭不再需要的提醒。设置及安排保留在本地。",
+            "在 iPhone、iPad 和 Mac 上，受支持的构建也会在设置中提供练习提醒。仅在保存已启用的提醒安排时允许通知。每日、每小时和睡前时间按本地时钟重复。随机检验使用有限队列，总数最多 60 个请求；请定期打开 OCF 刷新。操作系统可能延迟或跳过提醒。Apple 设备不提供自定义睡前片段及精确闹钟设置。",
+            "在已安装的 Linux 安装包中，保存会明确创建本地 systemd 用户计时器，无需常驻音频应用、管理员权限或网络。卸载前请关闭所有提醒并保存。需要本地用户会话和桌面通知服务。过期提示会被跳过，而不会在睡眠唤醒后补播。Linux 桌面设置决定声音及通知操作是否有效。",
+            "Linux 提醒发送需要当前本地 systemd 用户会话的标准通知总线。OCF 仅将自己的计时器助手绑定到该用户的运行时总线；不会更改用户管理器环境，也不会启用用户登出后持续运行。如果标准总线不可用，则无法保存新的提醒安排。在用户管理器运行时，关闭所有提醒并保存，即可移除现有 OCF 计时器。",
+            "支持原生通知的 Windows 安装程序版本中，系统安排最多提前 18 天的有限队列，以及最多提前 30 天的一次性梦境提醒。请定期打开 OCF 刷新。系统通知与专注模式设置决定发送及声音；计算机关机时可能错过提醒。便携 ZIP 副本不会注册通知。",
+          ],
+        ),
+        "bedtime-cues": (
+          title: "在睡前时段使用柔和提示音",
+          paragraphs: [
+            "在 Android 上打开 {{settingsTab}} → 练习提醒 → 睡前提示音。仅在希望在所选时段接收通知时开启。选择间隔、每晚最多次数以及一个睡前提示音。先使用试听提示音。",
+            "在 Android 的睡前提示音选择器中，使用媒体库选择简短独立的环境声或完整录音（0.05–8 秒，最多 2 MiB），使用预设选择内置提示音，或选择兼容的 WAV、MP3、FLAC、M4A 或 OGG 文件。已接受的旁白录音、Focus 声底和打包媒体不能作为媒体库来源。OCF 保留媒体库音频源不变，并存储一份柔和、经过规范化的本地提示音副本。试听、取消及替换不会安排提醒；保存后才应用。Apple 和 Linux 仅提供内置提示音；Windows 使用系统通知声音。",
+            "可以将提示音与个人图腾等检验配对。第一个提示音最早在时段开始一个间隔后发出。Android 可能延迟或跳过，仍受通知音量和勿扰模式限制。这是时钟时间段，并非睡眠或快速眼动睡眠检测。",
+            "要停止后续提示，关闭睡前提示音并保存。它独立于白天的现实检验和一次性梦境提示音。",
+          ],
+        ),
+      },
+    ),
+    "app-reality": (
+      title: "练习现实检验",
+      sections: {
+        "reminder-practice": (
+          title: "选择并实际执行检验",
+          paragraphs: [
+            "现实检验是短暂停顿，思考自己是否可能在做梦。停下来、四处观察并进行检验，而不仅仅是关闭提醒。",
+            "例如，读一小行文字，移开视线再读一遍；或者回想自己如何来到当前位置。仅在安全地停下来时这样做。",
+            "在 Android 上打开 {{playTab}} → {{realityChecks}} → 选择检验和提醒。选择检验类型、阅读通知预览，再设置时间并保存。提醒会显示选择的指令。通知为可选；练习卡片在没有通知时仍可以使用。",
+            "在 Apple 设备上，使用相同的练习设置选择检验及时间。通知仅包含通用练习文字；点击通知可打开相应练习页面。个人检验文字保留在 OCF 中，不显示在锁屏上。",
+            "Linux 同样使用通用练习文字。如果桌面支持通知操作，点击通知可打开相应练习页面；否则请手动打开 OCF。",
+            "在受支持的 Windows 安装环境中，点击通知会打开相应的练习页面和已选检验。Windows 控制通知声音。OCF 内置和自定义提示音不会用于 Windows 通知。",
+          ],
+        ),
+        "check-combinations": (
+          title: "将检验合并在一条提醒中",
+          paragraphs: [
+            "在 Android 上，前往 {{playTab}} → {{realityChecks}} → 选择检验和提醒。选择多项一起显示，或从已选项目中为每次提醒随机抽取两项或三项。展开通知查看列表。",
+            "使用添加自定义检验来编写自己的名称和指令，然后保存提醒。措辞保留在此设备上。如果 Android 在锁屏隐藏通知详情，则仅显示现实检验。",
+          ],
+        ),
+        "odd-moments": (
+          title: "将异常时刻作为提示",
+          paragraphs: [
+            "当感到某件事不对劲时，即使确信自己清醒，也停下来进行检验。提醒提供另一种练习机会；目标是无需提醒也能记得执行检验。寻找出乎意料的结果，不要假设一次检验就能证明什么。",
+          ],
+        ),
+        "mental-flight": (
+          title: "将屋顶作为心理提示",
+          paragraphs: [
+            "注意到屋顶或天花板时，站在地面上，想象自己朝它漂浮。这只是思维练习：切勿跳跃、攀爬或接近边缘。重复练习可能有助于在梦中记起同样的检验。",
+          ],
+        ),
+        "nightmares": (
+          title: "当噩梦似曾相识时",
+          paragraphs: [
+            "反复出现的噩梦或不可能的场景可以提醒您思考自己是否正在做梦。如果意识到自己在做梦，并觉得准备好了，可以尝试改变一个小细节，或想象一个更平静的地方。不必停留在令人恐惧的场景中，意识到自己在做梦也不保证能够控制它。",
+          ],
+        ),
+      },
+    ),
+    "app-session-files": (
+      title: "选择合适的会话导出方式",
+      sections: {
+        "export-types": (
+          title: "配方、ZIP 或成品音频",
+          paragraphs: [
+            "导出配方 JSON 可保存时间线或混音说明。导出会话 ZIP 可将配方和选定音频移植到应用的另一副本。请审核包含的内容。",
+            "导出合并音频会渲染供收听的单个 FLAC，而非可编辑会话。对于应用设置及其他本地练习数据，请改用应用备份和恢复。",
+          ],
+        ),
+      },
+    ),
+    "app-backup": (
+      title: "备份或恢复应用数据",
+      sections: {
+        "safe-restore": (
+          title: "恢复前先审核",
+          paragraphs: [
+            "点击 {{backupPrepare}} 并审核包含的内容。准备前先 {{backupChooseDestination}}。OCF 会在指定位置准备、保存并验证文件，无需再次打开选择器，并显示保存位置。文件可能包含您自己的设置和录音，请保护其隐私。",
+            "在 Android 上，如果允许通知，静默完成通知会打开经验证的备份详情，即使 OCF 重启后也可打开。在私人锁屏上隐藏文件名及提供方。通知受阻或关闭不会阻止保存。",
+            "需要从完整备份恢复“我的早晨”固定项目时，选择 {{backupAllPortable}}。确认前审核将进入媒体库的内容。如果旧备份仅恢复了音频，请在 {{recAffirmations}} 中选择对应语音录音，并在启用“我的早晨”固定选项的情况下保存。",
+          ],
+        ),
+      },
+    ),
+    "app-website-backup": (
+      title: "将网站设置导入应用",
+      sections: {
+        "website-import": (
+          title: "导入而不替换应用数据",
+          paragraphs: [
+            "从网站的偏好设置 → 网站备份中导出。在应用中打开 {{settingsTab}} → 导入网站备份，选择文件，确认前审核其中的内容。",
+            "此功能适用于网站设置和已保存项目，不适用于原生录音或自定义会话音频。迁移应用数据时，请使用应用备份和恢复。",
           ],
         ),
       },
