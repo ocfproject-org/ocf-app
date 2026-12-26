@@ -1,0 +1,113 @@
+{
+  "admitted": false,
+  "candidate": {
+    "actual_native_receipt_sha256": "79c10861c5a2516b5f480f9d94c40cce77e94f6f7fae70732ca08ce065a5e7f4",
+    "build": 295,
+    "ci_check_ids": [
+      160818736488,
+      160818736782,
+      160818736852
+    ],
+    "ci_head": "5320c32218a7516b396672d9926e9c9efc8093c2",
+    "ci_receipt_sha256": "5336c39273accb8a6e93a5a2bc83e1f029d214a88792d33910872e9f4e27478b",
+    "native_job": {
+      "conclusion": "success",
+      "head_sha": "9018df3f1065520885e96a1d0026b493d4daf676",
+      "id": 160842623200,
+      "labels": [
+        "macos-26-intel"
+      ],
+      "name": "native-archive",
+      "run_id": 52020040115,
+      "runner_name": "GitHub Actions 1000016429",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Verify exact host, Xcode, SDK and public package tools",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build exact native production identity uncredentialed universal archive and package",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Verify actual unsigned package terminal witness",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 13,
+          "status": "completed"
+        }
+      ]
+    },
+    "native_job_sha256": "9a8fd3946ce49a47e37914791f25ad8e768b7865dbf5a3eaa0237765fec5e6b0",
+    "native_log_sha256": "da9d8f2457c8785397cb8510665bcd663971c56d2f688b4da3b5261347697e4e",
+    "native_run": {
+      "conclusion": "success",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "9018df3f1065520885e96a1d0026b493d4daf676",
+      "id": 52020040115,
+      "path": ".github/workflows/apple-mac-app-store-native-rehearsal.yml",
+      "run_attempt": 1,
+      "status": "completed"
+    },
+    "native_run_sha256": "e361763a895559042c15107aaab2deef65db4cbabf14543bdc70286ef0bf048c",
+    "public_stage_log_sha256": "e73647ebaa0c405032a90e00c3ec936f37458ad3c9be86aeba773a6277f06e9a",
+    "release_id": 498928665,
+    "release_receipt_sha256": "1784998bae89a8c7aed8bb411385f1b9c2fde9ddd4745762efc958e98068bb89",
+    "runner": "macos-26-intel",
+    "source": "9018df3f1065520885e96a1d0026b493d4daf676",
+    "tag": "v0.1.0-alpha.295"
+  },
+  "environment": {
+    "branch": "main",
+    "branch_policy_id": 72650077,
+    "id": 32158349917,
+    "required_reviewers": [
+      "meramsey"
+    ],
+    "reviewer_id": 1596188
+  },
+  "holds": {
+    "direct_notarization_unchanged": true,
+    "ios_internal_unchanged": true,
+    "no_distribution": true,
+    "no_upload": true,
+    "public_store_unchanged": true
+  },
+  "purpose": "exact private Mac Store signed-package proof only; no upload, distribution or native-user acceptance claim",
+  "schema": 1
+}
