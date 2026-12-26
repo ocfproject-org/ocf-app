@@ -192,10 +192,15 @@ void main() {
             expect(section.title, variant.copy.fjJourneysTitle);
             expect(section.blocks.map((b) => b.text), [
               variant.copy.fjHelpTemplates,
+              variant.copy.fjPreparationBedHelp,
+              variant.copy.fjPreparationFileHelp,
               '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
               variant.copy.timelineEndFadeHelp,
             ]);
-            expect(section.blocks.first.text, isNot(original.blocks.first.text));
+            for (var i = 0; i < 3; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+              expect(section.blocks[i].text, isNot(contains('{{')));
+            }
             continue;
           }
           expect(section.id, original.id, reason: en.id);
