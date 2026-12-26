@@ -68,6 +68,18 @@ class InternalQaTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 asc.check_groups([{'attributes':attrs}])
 
+    def test_scope_matches_exact_filtered_get(self):
+        self.assertEqual(asc.scope_entry('/v1/apps', {'filter[bundleId]':asc.BUNDLE, 'fields[apps]':'bundleId', 'limit':'2'}),
+                         'GET /v1/apps?filter[bundleId]=org.ocfproject.ocf&fields[apps]=bundleId')
+        self.assertEqual(asc.scope_entry('/v1/apps/123/betaGroups', {'fields[betaGroups]':'hasAccessToAllBuilds,publicLinkEnabled,isInternalGroup','limit':'200'}),
+                         'GET /v1/apps/123/betaGroups?fields[betaGroups]=hasAccessToAllBuilds,publicLinkEnabled,isInternalGroup')
+        self.assertEqual(asc.scope_entry('/v1/builds', {'filter[app]':'123','filter[preReleaseVersion.version]':'0.1.0','filter[preReleaseVersion.platform]':'IOS','fields[builds]':'version,processingState,buildAudienceType,expired','filter[version]':'285','limit':'200','cursor':'pagination','sort':'version'}),
+                         'GET /v1/builds?filter[app]=123&filter[preReleaseVersion.version]=0.1.0&filter[preReleaseVersion.platform]=IOS&fields[builds]=version,processingState,buildAudienceType,expired&filter[version]=285')
+        self.assertEqual(asc.scope_entry('/v1/apps/123/buildUploads', {'filter[platform]':'IOS','fields[buildUploads]':'cfBundleShortVersionString,cfBundleVersion,platform','limit':'100'}),
+                         'GET /v1/apps/123/buildUploads?filter[platform]=IOS&fields[buildUploads]=cfBundleShortVersionString,cfBundleVersion,platform')
+        with self.assertRaises(ValueError):
+            asc.scope_entry('/v1/users')
+
     def test_der_signature(self):
         self.assertEqual(asc.der_to_jose(bytes.fromhex('3006020101020102')), b'\0'*31+b'\1'+b'\0'*31+b'\2')
         for bad in (b'', bytes.fromhex('3006020181020102'), bytes.fromhex('3006020101020002')):

@@ -46,12 +46,23 @@ def der_to_jose(data):
     return b"".join(values)
 
 
-def token(key, path):
+def scope_entry(path, params=None):
+    # Apple scope matching considers the actual query, dropping only the three
+    # documented pagination/sort parameters. Use the literal bracketed syntax
+    # from Apple's JWT scope documentation, with the same request fields and filters.
+    require(re.fullmatch(r"/v1/(?:apps|builds|apps/[0-9]+/(?:betaGroups|buildUploads))", path),
+            "Unexpected read-only API path")
+    scoped = {k: v for k, v in (params or {}).items() if k not in ("limit", "cursor", "sort")}
+    query = urllib.parse.urlencode(scoped, safe="[],")
+    return "GET " + path + ("?" + query if query else "")
+
+
+def token(key, path, params=None):
     kid, issuer = (os.environ[n] for n in ("OCF_APPLE_API_KEY_ID", "OCF_APPLE_API_ISSUER"))
     require(re.fullmatch(r"[A-Z0-9]{10}", kid) and re.fullmatch(r"[0-9A-Fa-f-]{36}", issuer), "Key metadata invalid")
     encode = lambda obj: b64(json.dumps(obj, separators=(",", ":")).encode())
     now = int(time.time())
-    body = encode({"alg": "ES256", "kid": kid, "typ": "JWT"}) + b"." + encode({"iss": issuer, "iat": now, "exp": now+300, "aud": "appstoreconnect-v1", "scope": ["GET " + path]})
+    body = encode({"alg": "ES256", "kid": kid, "typ": "JWT"}) + b"." + encode({"iss": issuer, "iat": now, "exp": now+300, "aud": "appstoreconnect-v1", "scope": [scope_entry(path, params)]})
     signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(key)], input=body,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout
     return (body + b"." + b64(der_to_jose(signature))).decode()
@@ -64,7 +75,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def get(key, path, params=None):
     url = HOST + path + ("?" + urllib.parse.urlencode(params) if params else "")
-    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token(key, path), "Accept": "application/json"}, method="GET")
+    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token(key, path, params), "Accept": "application/json"}, method="GET")
     with urllib.request.build_opener(NoRedirect).open(request, timeout=25) as response:
         data = json.load(response)
     require(isinstance(data.get("data"), list) and not data.get("links", {}).get("next"), "Incomplete API data; review required")
