@@ -83,7 +83,7 @@ void main() {
         duration,
         units,
         exclusion,
-        'WAV, MP3, FLAC, M4A',
+        if (copy.localeName == 'zh_Hans') 'WAV、MP3、FLAC、M4A' else 'WAV, MP3, FLAC, M4A',
         'OGG',
       ]) {
         expect(chooserHelp, contains(required));
