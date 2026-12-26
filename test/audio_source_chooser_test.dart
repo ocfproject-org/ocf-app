@@ -142,9 +142,15 @@ void main() {
     expect(result,isNull);expect(find.text(existing.title),findsOneWidget);
     expect(find.text('Choose file'),findsOneWidget);
   });
-  for (final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr'),Locale('zh')]) {
+  for (final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr'),Locale('zh'),Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
     testWidgets('typed codec errors are localized without replacing the prior selection ($locale)',(tester) async {
       final copy=lookupAppLocalizations(locale);
+      if(locale.scriptCode=='Hans'){
+        final chinese=lookupAppLocalizations(const Locale('zh'));
+        expect(copy.managedSourceImportHelp,chinese.managedSourceImportHelp);
+        expect(copy.managedSourceImportHelp,contains('无须重新解码'));
+        expect(copy.audioImportDecoding,chinese.audioImportDecoding);
+      }
       final changed=<AudioSourceChoice<String>?>[];
       await tester.pumpWidget(MaterialApp(
         locale:locale,supportedLocales:AppLocalizations.supportedLocales,
