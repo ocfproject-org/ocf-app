@@ -98,6 +98,12 @@ class NativeReminderPlatform
       );
   static const channel = MethodChannel('org.ocfproject.ocf/reminders');
 
+  /// Separately expose delivery readiness on Linux from the reachable user
+  /// manager that can still cancel owned timers when the bus is unavailable.
+  Future<bool> linuxDeliveryAvailable() async =>
+      delivery == NativeReminderDelivery.linux &&
+      await (await _linux()).supported();
+
   @override
   Future<ReminderCapabilities> status() async {
     if (delivery == NativeReminderDelivery.linux) {

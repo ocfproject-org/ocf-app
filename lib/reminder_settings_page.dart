@@ -99,6 +99,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   String Function(AppLocalizations)? _tonePreviewStatus;
   String Function(AppLocalizations)? _status;
   ReminderCapabilities? _capabilities;
+  bool? _linuxDeliveryReady;
 
   @override
   void initState() {
@@ -183,6 +184,10 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         }
       });
       final capabilities = await widget.platform.status();
+      final linuxReady = _linux
+          ? await (widget.platform as NativeReminderPlatform)
+                .linuxDeliveryAvailable()
+          : null;
       List<LocalAudio> librarySounds = const [];
       try {
         librarySounds =
@@ -193,6 +198,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (mounted)
         setState(() {
           _capabilities = capabilities;
+          _linuxDeliveryReady = linuxReady;
           _bedtimeLibrarySounds = librarySounds;
         });
     } catch (_) {
@@ -329,6 +335,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       final events = buildReminderQueue(rules, now);
       final hasAlerts = events.isNotEmpty || hasBedtimeSchedule(rules);
       final initial = await widget.platform.status();
+      if (_linux) {
+        final ready = await (widget.platform as NativeReminderPlatform)
+            .linuxDeliveryAvailable();
+        if (mounted) setState(() => _linuxDeliveryReady = ready);
+      }
       if (!initial.supported) {
         throw const ReminderValidationFailure(
           ReminderValidationCode.unsupported,
@@ -336,6 +347,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         );
       }
       if (!initial.notificationsEnabled &&
+          (!_linux || hasAlerts) &&
           hasBedtimeSchedule(old) &&
           !_bedtime &&
           widget.platform is NativeReminderPlatform) {
@@ -444,7 +456,14 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l10n.reminderBackupReviewHelp),
-                  if (_linux) Text(l10n.reminderLinuxOptIn),
+                  if (_linux) ...[
+                    Text(l10n.reminderLinuxOptIn),
+                    if (_linuxDeliveryReady == false)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(l10n.reminderLinuxSessionUnavailable),
+                      ),
+                  ],
                   for (final rule in pending.payload.rules)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -926,7 +945,14 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   : [l10n.tabSettings, l10n.reminderTitle],
             ),
             Text(l10n.reminderPrivacy),
-            if (_linux) Text(l10n.reminderLinuxOptIn),
+            if (_linux) ...[
+              Text(l10n.reminderLinuxOptIn),
+              if (_linuxDeliveryReady == false)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(l10n.reminderLinuxSessionUnavailable),
+                ),
+            ],
             if (!widget.realityOnly && _pendingRestore != null) ...[
               Text(l10n.reminderBackupPending),
               Wrap(

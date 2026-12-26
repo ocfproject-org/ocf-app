@@ -7655,6 +7655,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderBedtimePresetOnly =>
       'Esta plataforma oferece apenas os tons noturnos incluídos. Sons personalizados da Biblioteca e arquivos não podem ser agendados aqui.';
+
+  @override
+  String get reminderLinuxSessionUnavailable =>
+      'O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

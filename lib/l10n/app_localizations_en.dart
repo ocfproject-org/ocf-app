@@ -7535,4 +7535,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderBedtimePresetOnly =>
       'This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.';
+
+  @override
+  String get reminderLinuxSessionUnavailable =>
+      'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.';
 }

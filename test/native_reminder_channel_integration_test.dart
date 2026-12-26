@@ -18,6 +18,11 @@ class _Native extends NativeReminderPlatform {
   const _Native(this.delivery, String locale) : super(noticeLocale: locale);
   @override
   final NativeReminderDelivery delivery;
+  // This fixture tests Settings/navigation or channel bodies, never discovery
+  // from the machine's actual managed Library. The bedtime fixture tests real
+  // synthetic directories separately.
+  @override
+  Future<List<LocalAudio>> bedtimeLibrarySounds() async => const [];
 }
 
 class _LinuxFixture extends _Native {
@@ -31,6 +36,45 @@ class _LinuxFixture extends _Native {
     recurrenceSupported: true,
     scheduled: 0,
   );
+  @override
+  Future<bool> linuxDeliveryAvailable() async => true;
+}
+
+class _LinuxUnavailable extends _Native {
+  _LinuxUnavailable() : super(NativeReminderDelivery.linux, 'en');
+  int requests = 0, cancelAllCalls = 0, cancelBedtimeCalls = 0;
+  @override
+  Future<ReminderCapabilities> status() async => (
+    supported: true,
+    notificationsEnabled: false,
+    exactAlarmAllowed: false,
+    recurrenceSupported: true,
+    scheduled: 2,
+  );
+  @override
+  Future<bool> linuxDeliveryAvailable() async => false;
+  @override
+  Future<bool> requestNotifications() async {
+    requests++;
+    return false;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+  }
+
+  @override
+  Future<void> cancelBedtime() async {
+    cancelBedtimeCalls++;
+  }
+
+  @override
+  Future<ReminderReceipt> replaceSchedule(
+    List<Map<String, Object?>> events, {
+    List<ReminderRule> rules = const [],
+  }) async =>
+      throw StateError('An unavailable session must never replace the queue');
 }
 
 class _Store implements ReminderRulesStore {
@@ -332,6 +376,118 @@ void main() {
       expect(find.text(copy.reminderOff), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Linux unavailable standard bus explicitly warns and all-off cancels all owned rules without requesting permission',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(850, 2200));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final store = _Store()
+        ..rules = [
+          ReminderRule.daily(
+            id: 'affirmations',
+            action: ReminderAction.affirmations,
+            clock: ReminderClock(7, 30),
+            enabled: true,
+          ),
+          ReminderRule.bedtime(
+            window: BedtimeWindow(
+              start: 1380,
+              end: 420,
+              interval: 60,
+              maxCues: 2,
+            ),
+            toneId: 'soft-chime',
+            enabled: true,
+          ),
+        ];
+      final bridge = _LinuxUnavailable();
+      final copy = lookupAppLocalizations(const Locale('en'));
+      await t.pumpWidget(
+        host(
+          ReminderSettingsPage(store: store, platform: bridge),
+          const Locale('en'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text(copy.reminderLinuxSessionUnavailable), findsOneWidget);
+      expect(bridge.requests, 0);
+      for (final label in [
+        copy.reminderAffirmation,
+        copy.reminderEnableBedtime,
+      ]) {
+        final toggle = find.widgetWithText(SwitchListTile, label);
+        await t.ensureVisible(toggle);
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+      }
+      final save = find.widgetWithText(FilledButton, copy.reminderSave);
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(bridge.cancelAllCalls, 1);
+      expect(bridge.cancelBedtimeCalls, 0);
+      expect(bridge.requests, 0);
+      expect(store.rules.any((r) => r.enabled), false);
+      expect(find.text(copy.reminderOff), findsOneWidget);
+    },
+  );
+
+  for (final kind in [
+    NativeReminderDelivery.android,
+    NativeReminderDelivery.apple,
+    NativeReminderDelivery.windows,
+    NativeReminderDelivery.linux,
+  ]) {
+    testWidgets(
+      'new $kind reminder settings open with every schedule off and no enrollment/permission',
+      (t) async {
+        await t.binding.setSurfaceSize(const Size(850, 2200));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        final calls = <String>[];
+        mock((call) async {
+          calls.add(call.method);
+          if (call.method == 'status') return status(enabled: false);
+          throw StateError('Opening must not call ${call.method}');
+        });
+        final store = _Store();
+        // The Android fixture overrides only the host selector; the actual
+        // Library discovery path is tested separately with synthetic files.
+        final bridge = kind == NativeReminderDelivery.linux
+            ? const _LinuxFixture('en')
+            : _Native(kind, 'en');
+        await t.pumpWidget(
+          host(
+            ReminderSettingsPage(store: store, platform: bridge),
+            const Locale('en'),
+          ),
+        );
+        await t.pumpAndSettle();
+        final copy = lookupAppLocalizations(const Locale('en'));
+        for (final label in [
+          copy.reminderAffirmation,
+          copy.reminderMorning,
+          copy.reminderRealityPage,
+          copy.reminderEnableBedtime,
+          copy.reminderDreamOnce,
+        ]) {
+          expect(
+            t
+                .widget<SwitchListTile>(
+                  find.widgetWithText(SwitchListTile, label),
+                )
+                .value,
+            false,
+          );
+        }
+        expect(store.rules, isEmpty);
+        expect(
+          calls,
+          kind == NativeReminderDelivery.linux ? isEmpty : ['status'],
+        );
+      },
+    );
+  }
 
   test('native Apple and Android method payloads remain distinct', () async {
     final rules = [

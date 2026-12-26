@@ -135,3 +135,32 @@ after a successful Save. Library bytes and sidecars are never changed.
 Apple/Linux offer bundled presets only; Windows uses system sound. The
 existing cross-platform delivery gates and Android real-device chooser/
 decoder playback acceptance remain distinct.
+
+## Conventional Linux user-session safety correction
+
+The first synthetic manager rehearsal proved why a usable timer receipt is not
+by itself evidence that delivery can reach the desktop: an otherwise running
+manual user manager lacked the ordinary session bus environment. The current
+source now admits new Linux schedules only for the same effective non-root UID
+and conventional local `/run/user/<uid>/bus` (explicit matching address or
+GLib local default). Native status checks that exact helper connection. Each
+owned service binds its own `Environment=XDG_RUNTIME_DIR=%t` and
+`Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus`; systemd expands `%t`
+for the user manager. It never imports or changes manager-wide variables,
+enables lingering, sends a status notification, or attaches to foreign/remote
+buses. The systemctl subprocess alone uses the conventional same-user bus, so
+cancellation remains available from a mismatched/missing notification session
+if the user manager is reachable. The Settings and backup review explain that
+new schedules cannot be saved in unavailable sessions. Disabling all Linux
+reminders and saving cancels all owned timers without asking for permission.
+
+The exact former owned service format remains recognized for rollback, removal
+and replacement, while arbitrary edited environment or command text is rejected.
+Only newly written owned units use the bound bus. Existing opted-in settings
+can refresh when explicitly eligible; fresh rules are off, and no user action
+means no initial enrollment. The new hosted proof requires missing/nonstandard
+app-session rejection, unchanged manager environment, actual systemd specifier
+expansion, legacy migration and post-process delivery/cancellation. Actual
+physical hardware and human notification interaction are still independent.
+
+Primary systemd references: [unit specifiers](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [per-process Environment](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html), [user runtime directory](https://www.freedesktop.org/software/systemd/man/latest/user@.service.html).

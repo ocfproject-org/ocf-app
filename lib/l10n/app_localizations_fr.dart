@@ -7719,4 +7719,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderBedtimePresetOnly =>
       'Cette plateforme prend uniquement en charge les tonalités du coucher incluses. Les sons personnalisés de la Bibliothèque et les fichiers ne peuvent pas être programmés ici.';
+
+  @override
+  String get reminderLinuxSessionUnavailable =>
+      'Le bus de notifications standard de la session utilisateur est indisponible. Les nouveaux horaires ne peuvent pas être enregistrés. Si le gestionnaire utilisateur fonctionne, désactivez tous les rappels et enregistrez pour supprimer les minuteurs OCF existants.';
 }

@@ -21,9 +21,14 @@ class FakeManager {
   final calls = <List<String>>[];
   final active = <String>{};
   bool daemon = true;
+  String uid = '1000';
   bool failNextEnable = false;
   Future<ProcessResult> run(String executable, List<String> args) async {
     calls.add([executable, ...args]);
+    if (executable == '/usr/bin/id') {
+      expect(args, ['-u']);
+      return ProcessResult(1, 0, '$uid\n', '');
+    }
     if (executable == linuxReminderHelper) {
       expect(args, ['--check']);
       return ProcessResult(1, daemon ? 0 : 1, '', '');
@@ -74,6 +79,15 @@ void main() {
     expect(result.values.join('\n'), contains('WakeSystem=false'));
     expect(
       result.values.join('\n'),
+      contains('Environment=XDG_RUNTIME_DIR=%t'),
+    );
+    expect(
+      result.values.join('\n'),
+      contains('Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus'),
+    );
+
+    expect(
+      result.values.join('\n'),
       contains('ExecStart=$linuxReminderHelper bedtime soft-bell fr'),
     );
     expect(
@@ -115,6 +129,10 @@ void main() {
       units: units,
       run: manager.run,
       installed: true,
+      sessionBus: const LinuxReminderSessionBus(
+        runtimeDir: '/run/user/1000',
+        address: 'unix:path=/run/user/1000/bus',
+      ),
     );
   });
   tearDown(() async {
@@ -230,4 +248,140 @@ void main() {
       ));
     },
   );
+  test('only matching conventional same-UID local user bus or verified default is eligible', () {
+    const runtime = '/run/user/1000';
+    expect(
+      const LinuxReminderSessionBus(
+        runtimeDir: runtime,
+        address: null,
+      ).matchesUid('1000'),
+      true,
+    );
+    expect(
+      const LinuxReminderSessionBus(
+        runtimeDir: runtime,
+        address: 'unix:path=$runtime/bus',
+      ).matchesUid('1000'),
+      true,
+    );
+    expect(
+      LinuxReminderSessionBus(
+        runtimeDir: runtime,
+        address: 'unix:path=$runtime/bus,guid=${'a' * 32}',
+      ).matchesUid('1000'),
+      true,
+    );
+    for (final address in [
+      '',
+      'unix:path=/tmp/foreign',
+      'unix:abstract=foo',
+      'tcp:host=localhost,port=1',
+      'unix:path=$runtime/bus;tcp:host=localhost',
+      'unix:path=$runtime/bus,guid=wrong',
+    ]) {
+      expect(
+        LinuxReminderSessionBus(
+          runtimeDir: runtime,
+          address: address,
+        ).matchesUid('1000'),
+        false,
+      );
+    }
+    for (final uid in ['0', '1001', '../1000', '-2']) {
+      expect(
+        const LinuxReminderSessionBus(
+          runtimeDir: runtime,
+          address: null,
+        ).matchesUid(uid),
+        false,
+      );
+    }
+    expect(
+      const LinuxReminderSessionBus(
+        runtimeDir: null,
+        address: 'unix:path=$runtime/bus',
+      ).matchesUid('1000'),
+      false,
+    );
+    expect(
+      const LinuxReminderSessionBus(
+        runtimeDir: '/tmp/user/1000',
+        address: null,
+      ).matchesUid('1000'),
+      false,
+    );
+  });
+
+  test('nonstandard session never enrolls or probes foreign notification service, but can cancel prior owned units', () async {
+    await scheduler.replace([wall, bedtime], 'en', now);
+    final mismatched = LinuxReminderScheduler(
+      root: root,
+      units: units,
+      run: manager.run,
+      installed: true,
+      sessionBus: const LinuxReminderSessionBus(
+        runtimeDir: '/run/user/1000',
+        address: 'unix:path=/tmp/nonstandard',
+      ),
+    );
+    final before = manager.calls.length;
+    expect(await mismatched.status(), (
+      supported: true,
+      enabled: false,
+      scheduled: 2,
+    ));
+    expect(await mismatched.requestNotifications(), false);
+    await expectLater(
+      mismatched.replace([wall], 'en', now),
+      throwsFormatException,
+    );
+    expect(
+      manager.calls
+          .skip(before)
+          .any(
+            (c) =>
+                c.first == linuxReminderHelper ||
+                c.contains('enable') ||
+                c.contains('disable'),
+          ),
+      false,
+    );
+    await mismatched.cancel();
+    expect(await units.list().length, 0);
+    expect(await mismatched.status(), (
+      supported: true,
+      enabled: false,
+      scheduled: 0,
+    ));
+  });
+
+  test('exact legacy owned service is accepted for explicit migration and rollback, not arbitrary env', () async {
+    await scheduler.replace([wall], 'en', now);
+    final service = File(
+      '${units.path}/ocf-preview-practice-v1-wall-morning-450.service',
+    );
+    final modern = await service.readAsString();
+    final legacy = modern.replaceFirst(
+      'Environment=XDG_RUNTIME_DIR=%t\nEnvironment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus\n',
+      '',
+    );
+    expect(legacy, isNot(modern));
+    await service.writeAsString(legacy);
+    manager.failNextEnable = true;
+    await expectLater(
+      scheduler.replace([wall, bedtime], 'en', now),
+      throwsFormatException,
+    );
+    expect(await service.readAsString(), legacy);
+    expect(await scheduler.replace([wall], 'en', now), 1);
+    expect(await service.readAsString(), modern);
+    await service.writeAsString(
+      modern.replaceFirst('unix:path=%t/bus', 'unix:path=/tmp/foreign'),
+    );
+    await expectLater(scheduler.cancel(), throwsFormatException);
+    expect(await service.readAsString(), contains('/tmp/foreign'));
+    await service.writeAsString(legacy);
+    await scheduler.cancel();
+    expect(await units.list().length, 0);
+  });
 }

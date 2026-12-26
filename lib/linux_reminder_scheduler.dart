@@ -14,6 +14,41 @@ const linuxReminderHelper = '/usr/lib/ocf-preview/ocf_reminder_helper';
 const _timerPrefix = 'ocf-preview-practice-v1-';
 const _owned = '# OCF practice reminder v1 (app-owned)';
 const _systemctl = '/usr/bin/systemctl';
+const _idCommand = '/usr/bin/id';
+// Fixed per-unit environment only. %t resolves to the user's runtime
+// directory in the user manager; no user-controlled value is interpolated.
+const _ownedBusEnvironment =
+    'Environment=XDG_RUNTIME_DIR=%t\n'
+    'Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus\n';
+
+/// Only the conventional, same-account systemd session bus is eligible for
+/// delivery. No abstract/network/multi-address D-Bus or arbitrary runtime
+/// directory is accepted. An absent explicit address uses the standard local
+/// runtime bus, not an autolaunched desktop or network connection.
+final class LinuxReminderSessionBus {
+  const LinuxReminderSessionBus({
+    required this.runtimeDir,
+    required this.address,
+  });
+  final String? runtimeDir;
+  final String? address;
+
+  static String? runtimeForUid(String uid) =>
+      RegExp(r'^[1-9][0-9]{0,9}$').hasMatch(uid) ? '/run/user/$uid' : null;
+
+  bool matchesUid(String uid) {
+    final runtime = runtimeForUid(uid);
+    if (runtime == null || runtimeDir != runtime) return false;
+    final expected = 'unix:path=$runtime/bus';
+    final value = address;
+    return value == null ||
+        value == expected ||
+        (value.startsWith('$expected,guid=') &&
+            RegExp(r'^[a-fA-F0-9]{32}$')
+                .hasMatch(value.substring(expected.length + 6)));
+  }
+}
+
 final _unitName = RegExp(
   r'^ocf-preview-practice-v1-(wall|once)-(affirmations|morning|reality|dream|bedtime)-([0-9]{1,14})$',
 );
@@ -91,6 +126,7 @@ Map<String, String> linuxReminderUnits(
         'Description=OCF practice notification\n'
         'ConditionFileIsExecutable=$linuxReminderHelper\n'
         '[Service]\nType=oneshot\n'
+        '$_ownedBusEnvironment'
         'ExecStart=$linuxReminderHelper $action $tone $lang ${id.contains('-wall-') ? 'wall' : 'once'} ${id.split('-').last}\n'
         'TimeoutStartSec=110s\nNoNewPrivileges=true\n';
   }
@@ -106,12 +142,14 @@ final class LinuxReminderScheduler {
     required this.units,
     required this.run,
     required this.installed,
+    required this.sessionBus,
   });
 
   final Directory root;
   final Directory units;
   final LinuxReminderCommand run;
   final bool installed;
+  final LinuxReminderSessionBus sessionBus;
   static Future<void> _tail = Future.value();
 
   static bool get isInstalled =>
@@ -119,10 +157,18 @@ final class LinuxReminderScheduler {
       Platform.resolvedExecutable == '/usr/lib/ocf-preview/ocf_preview' &&
       File(linuxReminderHelper).existsSync();
 
-  factory LinuxReminderScheduler.forApp(Directory root) {
-    final config =
-        Platform.environment['XDG_CONFIG_HOME'] ??
-        '${Platform.environment['HOME'] ?? ''}/.config';
+  factory LinuxReminderScheduler.forApp(Directory root) =>
+      LinuxReminderScheduler.forSession(root, installed: isInstalled);
+
+  /// The installed package gate is evaluated by forApp. The separate
+  /// hosted executable probe uses the same production session/command
+  /// boundary after independently verifying exact installed DEB files.
+  factory LinuxReminderScheduler.forSession(
+    Directory root, {
+    required bool installed,
+  }) {
+    final env = Platform.environment;
+    final config = env['XDG_CONFIG_HOME'] ?? '${env['HOME'] ?? ''}/.config';
     // Never create paths from relative or multiline environment values.
     final valid =
         config.startsWith('/') &&
@@ -130,12 +176,50 @@ final class LinuxReminderScheduler {
         !config.contains('\r') &&
         config != '/' &&
         config != '/.config';
+    Future<ProcessResult>? identity;
+    Future<ProcessResult> localIdentity() => identity ??= Process.run(
+      _idCommand,
+      ['-u'],
+    ).timeout(const Duration(seconds: 30));
+    Future<ProcessResult> localCommand(String exe, List<String> args) async {
+      if (exe == _idCommand) {
+        if (args.length != 1 || args.single != '-u') {
+          return ProcessResult(0, 1, '', '');
+        }
+        return localIdentity();
+      }
+      if (exe == _systemctl || exe == linuxReminderHelper) {
+        final result = await localIdentity();
+        final runtime = result.exitCode == 0
+            ? LinuxReminderSessionBus.runtimeForUid(
+                result.stdout.toString().trim(),
+              )
+            : null;
+        if (runtime == null) return ProcessResult(0, 1, '', '');
+        // Only the subprocess environment is overridden. This lets an
+        // owner cancel existing timers even from a nonstandard session;
+        // the manager itself and its global environment are never changed.
+        return Process.run(
+          exe,
+          args,
+          environment: {
+            'XDG_RUNTIME_DIR': runtime,
+            'DBUS_SESSION_BUS_ADDRESS': 'unix:path=$runtime/bus',
+          },
+        ).timeout(const Duration(seconds: 30));
+      }
+      return Process.run(exe, args).timeout(const Duration(seconds: 30));
+    }
+
     return LinuxReminderScheduler(
       root: root,
       units: Directory('$config/systemd/user'),
-      run: (exe, args) =>
-          Process.run(exe, args).timeout(const Duration(seconds: 30)),
-      installed: isInstalled && valid,
+      run: localCommand,
+      installed: installed && valid,
+      sessionBus: LinuxReminderSessionBus(
+        runtimeDir: env['XDG_RUNTIME_DIR'],
+        address: env['DBUS_SESSION_BUS_ADDRESS'],
+      ),
     );
   }
 
@@ -187,6 +271,10 @@ final class LinuxReminderScheduler {
   Future<bool> supported() async {
     if (!await _hasManager()) return false;
     try {
+      final identity = await run(_idCommand, ['-u']);
+      if (identity.exitCode != 0 ||
+          !sessionBus.matchesUid(identity.stdout.toString().trim()))
+        return false;
       return (await run(linuxReminderHelper, ['--check'])).exitCode == 0;
     } catch (_) {
       return false;
@@ -422,8 +510,16 @@ final class LinuxReminderScheduler {
             ? DateTime.fromMillisecondsSinceEpoch(value - 60000)
             : DateTime.now(),
       );
+      // Pre-bus-binding drafts use exactly the old canonical service, with
+      // no arbitrary environment or command changes. Accept it for removal,
+      // rollback and explicit schedule replacement; never create it anew.
+      final serviceExpected = expected['$id.service']!;
+      final legacyService = serviceExpected.replaceFirst(
+        _ownedBusEnvironment,
+        '',
+      );
       if (expected['$id.timer'] != files['$id.timer'] ||
-          expected['$id.service'] != service) {
+          (serviceExpected != service && legacyService != service)) {
         throw const FormatException('Owned timer has unexpected content.');
       }
     }

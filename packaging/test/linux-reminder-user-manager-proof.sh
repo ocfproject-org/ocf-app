@@ -52,12 +52,8 @@ manager_start() {
     sleep .25
   done
   as_user systemctl --user show --property=Version --value
-  # A manually launched disposable manager does not have a graphical login
-  # exporting the usual session bus environment. Import only the two
-  # synthetic account-local values a normal desktop user manager receives.
-  as_user systemctl --user import-environment DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
-  as_user systemctl --user show-environment | grep -Fx "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
-  as_user systemctl --user show-environment | grep -Fx "XDG_RUNTIME_DIR=/run/user/$uid"
+  # Do not import or mutate manager environment. The product-owned helper
+  # unit must bind its own conventional per-user runtime bus independently.
   [[ ! -e "/var/lib/systemd/linger/$user" ]]
   if linger=$(loginctl show-user "$user" -p Linger --value 2>/dev/null); then [[ "$linger" == no ]]; fi
   as_user rm -f "$home/daemon-ready"
@@ -82,7 +78,16 @@ diagnose_delivery() {
   sudo -n journalctl --no-pager _UID="$uid" --since '-3 min' -n 80 || true
 }
 manager_start
-as_user "$work/probe" "$home" schedule
+# Real standard-user manager is reachable even if app session bus is invalid
+# or missing. No timer/ownership receipt may be created in either case.
+as_user env DBUS_SESSION_BUS_ADDRESS="unix:path=$home/nonstandard-bus" "$work/probe" "$home" reject-session
+as_user env -u XDG_RUNTIME_DIR "$work/probe" "$home" reject-session
+before_env=$(as_user systemctl --user show-environment | grep -E '^(DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR)=' || true)
+# GLib default, matching /run/user/<effective UID>/bus; no global import.
+as_user env -u DBUS_SESSION_BUS_ADDRESS "$work/probe" "$home" schedule
+after_env=$(as_user systemctl --user show-environment | grep -E '^(DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR)=' || true)
+[[ "$before_env" == "$after_env" ]]
+echo OCF_LINUX_REAL_USER_MANAGER_ENV_UNCHANGED_PASS
 # The scheduling process is now gone. The actual systemd timer invokes the
 # actual installed helper. The private synthetic daemon sends no OS toast.
 for i in {1..360}; do
@@ -100,12 +105,13 @@ fi
 echo OCF_LINUX_REAL_USER_CLOSED_PROCESS_DELIVERY_PASS
 # Let the one-shot service return before cancellation/status.
 sleep 1
-as_user "$work/probe" "$home" after-delivery
+as_user env DBUS_SESSION_BUS_ADDRESS="unix:path=$home/nonstandard-bus" "$work/probe" "$home" after-delivery
 sudo -n systemctl stop "user@$uid.service"
 sudo -n pkill -TERM -u "$uid" || true
 wait "$server" 2>/dev/null || true
 server=''
 manager_start
-as_user "$work/probe" "$home" after-manager-restart
+as_user "$work/probe" "$home" verify-restart
+as_user env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS "$work/probe" "$home" after-manager-restart
 if as_user test -e "$home/daemon-error"; then exit 1; fi
 echo OCF_LINUX_INSTALLED_USER_MANAGER_PROOF_PASS
