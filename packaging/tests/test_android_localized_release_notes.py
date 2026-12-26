@@ -72,6 +72,13 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.289")
         self._assert_exact_fragment_receipt(manifest, next_draft=False)
 
+    def test_published_alpha294_fragment_receipt_and_archive_remain_exact(self):
+        # The former conditional .294 manifest is now retained byte-for-byte
+        # as historical evidence; .295 must never mutate its archive suffix.
+        manifest = json.loads((ROOT / "release-notes/aggregate-alpha.294-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.294")
+        self._assert_exact_fragment_receipt(manifest, next_draft=False)
+
     def _assert_exact_fragment_receipt(self, manifest, *, next_draft):
         version = manifest["conditional_candidate_version"]
         base = set(manifest["previous_fragments"])
@@ -144,25 +151,34 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertTrue(set(source).issubset(chinese["notes"]))
         verifier.validate(source, chinese, "zh-Hans")
 
-    def test_all_four_archives_cover_actual_frozen_alpha293_and_conditional_next(self):
-        raw = (ROOT / "release-notes/frozen-alpha.293-changelog.md").read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+    def test_all_four_archives_cover_actual_frozen_alpha293_alpha294_and_conditional_next(self):
+        raw293 = (ROOT / "release-notes/frozen-alpha.293-changelog.md").read_bytes()
+        self.assertEqual(hashlib.sha256(raw293).hexdigest(),
                          "2f4ec875b50fb969691f5777620c7d1dda81c862ba3b152206158f4718261fed")
-        source = verifier.parse_release_notes(raw.decode("utf-8"))
-        self.assertEqual(len(source), 192)
+        source293 = verifier.parse_release_notes(raw293.decode("utf-8"))
+        self.assertEqual(len(source293), 192)
+        raw294 = (ROOT / "release-notes/frozen-alpha.294-changelog.md").read_bytes()
+        self.assertEqual(hashlib.sha256(raw294).hexdigest(),
+                         "063b0eb7daa6d5d31eecc194be2d81a2d98a819a0cb8bebfee66cba2fcf7d35d")
+        source294 = verifier.parse_release_notes(raw294.decode("utf-8"))
+        self.assertEqual(len(source294), 193)
+        self.assertEqual(set(source294) - set(source293), {"0.1.0-alpha.294"})
+        self.assertEqual({version: source294[version] for version in source293}, source293)
         conditional = json.loads((ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text(encoding="utf-8"))
         next_version = conditional["conditional_candidate_version"]
-        self.assertEqual(conditional["previous_version"], "0.1.0-alpha.293")
+        self.assertEqual(conditional["previous_version"], "0.1.0-alpha.294")
+        self.assertEqual(conditional["previous_bundled_sha256"], hashlib.sha256(raw294).hexdigest())
         for locale in verifier.SUPPORTED:
             data = pack(locale)
-            self.assertEqual(set(data["notes"]) - {next_version}, set(source))
-            verifier.validate(source, data, locale)
-            # Every newly backfilled release is the exact already-reviewed
-            # maintenance wording, only the version identity changes.
+            self.assertEqual(set(data["notes"]) - {next_version}, set(source294))
+            verifier.validate(source293, data, locale)
+            verifier.validate(source294, data, locale)
+            # Every backfilled maintenance chapter retains the exact reviewed
+            # historical wording, only its version identity differs.
             template = data["notes"]["0.1.0-alpha.280"]
             for number in range(290, 294):
                 version = f"0.1.0-alpha.{number}"
-                self.assertEqual(source[version]["blocks"], source["0.1.0-alpha.280"]["blocks"])
+                self.assertEqual(source293[version]["blocks"], source293["0.1.0-alpha.280"]["blocks"])
                 self.assertEqual(data["notes"][version]["blocks"], template["blocks"])
 
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
