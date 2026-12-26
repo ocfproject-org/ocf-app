@@ -153,7 +153,7 @@ void main() {
           registry[en.id]!.sections.keys,
           unorderedEquals(en.sections.where((section) => !const {
             'timeline-sounds', 'play-favorites', 'linked-timeline',
-            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels',
+            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels', 'audio-source-choices',
           }.contains(section.id)).map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
@@ -163,6 +163,18 @@ void main() {
             expect(section.title, variant.copy.quickPlay);
             expect(section.blocks.single.text, variant.copy.helpQuickPlayLevels);
             expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            continue;
+          }
+          if (original.id == 'audio-source-choices') {
+            expect(section.title, variant.copy.mixUiSource);
+            expect(section.blocks.map((b) => b.text), [
+              variant.copy.managedSourceImportHelp,
+              variant.copy.localSourceTemporaryHelp,
+              variant.copy.timelineBackgroundHelp,
+            ]);
+            for (var i = 0; i < 3; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+            }
             continue;
           }
           if (original.id == 'timeline-sounds') {

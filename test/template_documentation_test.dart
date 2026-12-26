@@ -15,6 +15,9 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/custom_function_copy.dart';
 import 'package:ocf_preview/l10n/focus_journey_copy.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/engine.dart' show NoiseColor;
+import 'package:ocf_preview/mix_panel.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
@@ -103,6 +106,53 @@ void main() {
     ),
   );
   for (final theme in Brightness.values) {
+    testWidgets('actual managed mix shared source controls ($theme)', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(520, 1450);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      await _fonts(t);
+      final root = Directory.systemTemp.createTempSync('ocf-docs-mix-chooser-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final media = [
+        LocalAudio('a' * 64, 'wav', 'Sample ambience', MediaRole.ambience, 2),
+        LocalAudio('b' * 64, 'wav', 'Sample Focus bed', MediaRole.signalBed, 2),
+        LocalAudio('c' * 64, 'wav', 'Sample narration', MediaRole.narration, 2),
+      ];
+      final draft = MixDraft()..noise = NoiseColor.pink;
+      for (final (i, item) in media.indexed) {
+        draft.files[i] = item.key;
+      }
+      final boundary = GlobalKey();
+      await t.pumpWidget(
+        _host(
+          boundary,
+          Scaffold(
+            appBar: AppBar(title: Text(en.tabCreate)),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: MixPanel(
+                media: media,
+                draft: draft,
+                active: false,
+                onSave: null,
+                library: ManagedLibrary(root),
+              ),
+            ),
+          ),
+          theme,
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text(en.audioSourceChooseFile), findsNWidgets(3));
+      expect(find.text(en.audioSourceLibrary), findsAtLeastNWidgets(3));
+      expect(find.text(en.audioSourcePresets), findsAtLeastNWidgets(2));
+      expect(find.text('Sample ambience'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _capture(t, boundary, 'mix-source-chooser-widget-${theme.name}');
+    });
     testWidgets(
       'actual custom function authoring and standard block review ($theme)',
       (t) async {
@@ -214,8 +264,16 @@ void main() {
           background: TimelineBackground.rainFieldV1,
           endFadeFrames: 5 * timelineRate,
         );
+        final customBackground = LocalAudio(
+          'b' * 64,
+          'wav',
+          'Sample continuous background',
+          MediaRole.ambience,
+          2,
+        );
         final media = <String, LocalAudio>{
           guide.key: guide,
+          customBackground.key: customBackground,
           for (final level in catalog.availableLevels)
             for (final bed in catalog.choicesFor(level))
               bed.key: LocalAudio(
@@ -274,6 +332,38 @@ void main() {
           t,
           boundary,
           'focus-journey-sounds-widget-${theme.name}',
+        );
+        final backgroundChooser = find.byKey(
+          const ValueKey('journey-background'),
+        );
+        await _tap(
+          t,
+          find.descendant(
+            of: backgroundChooser,
+            matching: find.text(en.audioSourceLibrary),
+          ),
+        );
+        await _tap(
+          t,
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(customBackground.title),
+          ),
+        );
+        expect(
+          find.descendant(
+            of: backgroundChooser,
+            matching: find.text(customBackground.title),
+          ),
+          findsOneWidget,
+        );
+        await t.ensureVisible(backgroundChooser);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        await _capture(
+          t,
+          boundary,
+          'journey-custom-background-widget-${theme.name}',
         );
       },
     );
