@@ -97,14 +97,27 @@ def job_no_send(job):
     return len(upload)==1 and upload[0].get('status')=='completed' and upload[0].get('conclusion')=='skipped'
 
 
-def public_job_witness():
-    run=os.environ['GITHUB_RUN_ID'];require(re.fullmatch(r'[1-9][0-9]*',run),'Invalid current run')
+def public_job_witness(run=None, workflow=None):
+    run=run or os.environ['GITHUB_RUN_ID']; workflow=workflow or os.environ['GITHUB_SHA'];require(re.fullmatch(r'[1-9][0-9]*',run),'Invalid current run')
     result=subprocess.run(['gh','api',f'repos/ocfproject-org/ocf-app/actions/runs/{run}/jobs?filter=latest&per_page=100'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
     require(result.returncode==0,'Actual current job receipt unavailable')
     data=json.loads(result.stdout);jobs=data.get('jobs');require(isinstance(jobs,list) and data.get('total_count')==len(jobs),'Incomplete current run jobs')
     matches=[j for j in jobs if j.get('name')=='candidate'];require(len(matches)==1,'Ambiguous current candidate job')
-    job=matches[0];require(job.get('run_id')==int(run) and job.get('head_sha')==os.environ['GITHUB_SHA'],'Wrong candidate run/source')
+    job=matches[0];require(job.get('run_id')==int(run) and job.get('head_sha')==workflow,'Wrong candidate run/source')
     return job
+
+
+def no_send_recovery(policy,rows,origin_run):
+    _,last,_=core.validate_history(policy,rows)
+    require(last is not None and last['event'] in ('RESERVED','UPLOAD_INTENT','UNKNOWN') and last['run']==origin_run,'No exact unresolved original allocation')
+    result=subprocess.run(['gh','api',f'repos/ocfproject-org/ocf-app/actions/runs/{origin_run}'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+    require(result.returncode==0,'Original protected run unavailable')
+    run=json.loads(result.stdout)
+    require(run.get('id')==origin_run and run.get('run_attempt')==1 and run.get('head_sha')==last['workflow'] and run.get('head_branch')=='main' and run.get('event')=='workflow_dispatch' and run.get('status')=='completed' and run.get('path','').split('@')[0]=='.github/workflows/apple-autonomous-qa.yml','Original exact run not terminal protected workflow')
+    job=public_job_witness(str(origin_run),last['workflow'])
+    require(job_no_send(job),'Actual upload may have started; authoritative Apple reconciliation needed')
+    view={'job':job.get('id'),'run':job.get('run_id'),'status':job.get('status'),'conclusion':job.get('conclusion'),'runner':job.get('runner_name'),'steps':[{k:s.get(k) for k in ('name','status','conclusion','started_at')} for s in job.get('steps',[])]}
+    return core.transition(policy,rows,'BURNED_NOT_SENT',witness=core.digest(view),writer_workflow=os.environ['GITHUB_SHA'],writer_run=int(os.environ['GITHUB_RUN_ID']))
 
 
 def write_json(path,obj):
@@ -118,6 +131,14 @@ def main():
     elif operation=='append':
         raw=Path(sys.argv[2]).read_bytes();row=json.loads(raw);require(raw==storemod.canonical(row) and candidate_matches(cfg,row),'Noncanonical or wrong candidate record')
         core.validate_history(policy,rows+[row]);core.compare_and_append(store,store.head_digest(),row)
+    elif operation=='recover-no-send':
+        require(re.fullmatch(r'[1-9][0-9]*',sys.argv[2]),'Invalid original run')
+        write_json(Path(sys.argv[3]),no_send_recovery(policy,rows,int(sys.argv[2])))
+    elif operation=='append-recovery':
+        require(re.fullmatch(r'[1-9][0-9]*',sys.argv[2]),'Invalid original run')
+        expected=no_send_recovery(policy,rows,int(sys.argv[2]));raw=Path(sys.argv[3]).read_bytes()
+        require(raw==storemod.canonical(expected),'Recovery record changed since actual job verification')
+        core.compare_and_append(store,store.head_digest(),expected)
     elif operation=='intent':
         require(rows and rows[-1]['event']=='RESERVED' and candidate_matches(cfg,rows[-1]),'Missing current exact reservation')
         write_json(Path(sys.argv[2]),core.transition(policy,rows,'UPLOAD_INTENT'))

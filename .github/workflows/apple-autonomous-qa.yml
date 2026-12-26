@@ -14,6 +14,11 @@ on:
         description: Exact immutable higher unused build bound by protected source admission
         required: true
         type: string
+      reconcile_no_send_run:
+        description: Optional original unresolved run for independent actual no-send recovery; never uploads
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -34,7 +39,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   public-payload:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -254,3 +259,28 @@ jobs:
           show-summary: false
       - name: Append exact processed/no-send/unknown receipt; unknown blocks train
         run: python3 packaging/apple/autonomous-qa-runtime.py append "$RUNNER_TEMP/ocf-terminal.json"
+  recovery-no-send:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha && inputs.reconcile_no_send_run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+      attestations: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORIGINAL_RUN: ${{ inputs.reconcile_no_send_run }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Independently prove original candidate never sent bytes
+        run: python3 packaging/apple/autonomous-qa-runtime.py recover-no-send "$ORIGINAL_RUN" "$RUNNER_TEMP/ocf-recovery.json"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/ocf-recovery.json
+          show-summary: false
+      - name: Append immutable burned-no-send receipt, never reuse build
+        run: python3 packaging/apple/autonomous-qa-runtime.py append-recovery "$ORIGINAL_RUN" "$RUNNER_TEMP/ocf-recovery.json"
