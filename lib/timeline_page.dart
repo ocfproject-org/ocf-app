@@ -1605,7 +1605,15 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 value: _repeat,
                 onChanged: (value) => setState(() => _repeat = value),
               ),
-              ..._bedLengthGuidance(copy),
+              // Keep the changing guidance in one list-child slot. When an
+              // edited duration crosses the available bed length, the optional
+              // warning appears or disappears without moving the downstream
+              // editable fields to different sliver indices (and losing focus).
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: _bedLengthGuidance(copy),
+              ),
             ],
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(

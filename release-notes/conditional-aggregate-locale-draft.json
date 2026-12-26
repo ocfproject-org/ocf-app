@@ -1,23 +1,23 @@
 {
-  "status": "conditional next release rehearsal only; no version reserved or release publication",
-  "previous_version": "0.1.0-alpha.286",
-  "previous_source": "0c75036611faf06c6f0aab5b7d1ecbde1e069d60",
-  "previous_release_id": 498104201,
-  "previous_frozen_body_sha256": "ff7c441679f811a08f2bb0bbcc2e02cb9c9705108e3e685701ed5282bcb8d6d3",
-  "previous_bundled_sha256": "d7eed09d28bbc7adc274a60d445a9aa32ab996bb1aabe64a7d63cf2861603451",
-  "conditional_candidate_version": "0.1.0-alpha.287",
-  "fragment_source": "6bd7e68ced3e70e54901c1d0f9866cc9a8eca79f",
-  "synthetic_normal_merge": "b34f5cc1c189a3bedcc7ab2a4cccf6a285bf2a43",
-  "english_source_sha256": "0cab335469967c8625a6851d01754a599672f3e360ac5b050df2e935cd533ed3",
-  "prior_entry_count": 185,
+  "status": "conditional next release rehearsal only; no version reserved or release publication; real physical device acceptance remains separate",
+  "previous_version": "0.1.0-alpha.287",
+  "previous_source": "0ff96ef496d6e9b6b640827aa9dcedfa9066f481",
+  "previous_release_id": 498156727,
+  "previous_frozen_body_sha256": "c5e2bd8b633bc1b4406c7cd9bbba343fbdec55f9cc7861c63dceb91b5476928f",
+  "previous_bundled_sha256": "8858d1d01d2641ede2a14f7098075b7fbf39e450c03d1ff84f5a1e5ac18e6d0e",
+  "conditional_candidate_version": "0.1.0-alpha.288",
+  "fragment_source": "bb5b6c35070291eaea702c11a3ff85f70e541321",
+  "synthetic_normal_merge": "debd473847e6e607bbd5477aaa2983d8fdf3e01e",
+  "english_source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
+  "prior_entry_count": 186,
   "prior_archive_suffix_sha256": {
-    "es": "6bdc33af08fbfca51907d16dc2038600a80fac2d4fb78ba06a9c17a65b90a461",
-    "pt-BR": "29e7ccf208f8bca62bf7723da3f719cbdf1224c01e8638a4b66e8420cd51729f",
-    "fr": "f26b8aaf5cb77c0bdc013f2af27e6be94127af3594469f7faea85ad52af60938"
+    "es": "cdabb7694a8dc4bcbc6b677c2521b24b2405365dbc30ecbc94659dc85a390b54",
+    "pt-BR": "b8947fb07285544d28dd7578d826defb0625c08b674cba116effe87510c38697",
+    "fr": "11376b1622b9c9f52016d3e8fbb5b9f9acbf86722d33da392d755989ca2f0b3c"
   },
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.287 — prelanzamiento público",
+      "title": "0.1.0-alpha.288 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
       "Fixes": "Correcciones",
@@ -25,7 +25,7 @@
       "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.287 — pré-lançamento público",
+      "title": "0.1.0-alpha.288 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
       "Fixes": "Correções",
@@ -33,7 +33,7 @@
       "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.287 — préversion publique",
+      "title": "0.1.0-alpha.288 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
       "Fixes": "Corrections",
@@ -42,86 +42,46 @@
     }
   },
   "ordered_fragments": [
-    "feature-consistent-audio-source-chooser.txt",
-    "feature-continuous-custom-timeline-background.txt",
-    "feature-interval-focus-reminders.txt",
-    "feature-quick-play-favorites.txt",
-    "fix-audio-picker-compressed-formats.txt",
-    "fix-editable-journey-audio-references.txt",
-    "fix-quick-play-source-level-order.txt",
-    "fix-shared-quick-personal-source-controls.txt"
+    "feature-bedtime-library-tone-sources.txt",
+    "feature-cross-platform-practice-reminders.txt",
+    "feature-native-reminder-platform-limits.txt",
+    "fix-timeline-duration-edit-focus.txt"
   ],
   "fragments": {
-    "feature-consistent-audio-source-chooser.txt": {
-      "english": "Consistent Library, Presets and Choose file controls where eligible in timeline and journey editors, mixes, affirmation tracks, audio replacement and Local playback. Durable choices keep managed Library copies; direct Local playback files remain temporary.",
-      "source_sha256": "7fcd77f2b711a6a4c08ce2b4c39ce615125c1b57bc249f2dfa4898c2d90179dc",
+    "feature-cross-platform-practice-reminders.txt": {
+      "english": "Supported native builds add opt-in local practice reminders for affirmations, My Morning, reality checks, bedtime and one-time dream cues on iOS/iPadOS, macOS, installed Linux and Windows Setup. New schedules start off; save to enable. Reminders never start audio.",
+      "source_sha256": "558b1f8ee42408a29a8f517831cc03b435072f60b30d7ba4b4866097df4466eb",
       "translations": {
-        "es": "Controles coherentes de Biblioteca, Preajustes y Elegir archivo donde corresponda en los editores de cronologías y recorridos, mezclas, pistas de afirmaciones, sustitución de audio y Reproducción local. Las opciones duraderas conservan copias en la Biblioteca; los archivos de Reproducción local directa siguen siendo temporales.",
-        "pt-BR": "Controles consistentes de Biblioteca, Predefinições e Escolher arquivo, quando aplicáveis, nos editores de cronologias e jornadas, mixagens, faixas de afirmações, substituição de áudio e Reprodução local. As escolhas duradouras mantêm cópias na Biblioteca; arquivos reproduzidos diretamente permanecem temporários.",
-        "fr": "Commandes Bibliothèque, Préréglages et Choisir un fichier cohérentes, selon les options disponibles, dans les éditeurs de chronologies et de parcours, les mixages, les pistes d’affirmations, le remplacement audio et la lecture locale. Les choix durables conservent des copies dans la Bibliothèque ; la lecture locale directe reste temporaire."
+        "es": "Las versiones nativas compatibles incorporan recordatorios locales opcionales de afirmaciones, Mi mañana, comprobaciones de realidad, señales nocturnas y sueños puntuales en iOS/iPadOS, macOS, Linux instalado y Windows Setup. Los horarios nuevos empiezan desactivados; guarda para activarlos. Los recordatorios nunca inician el audio.",
+        "pt-BR": "As versões nativas compatíveis oferecem lembretes locais opcionais de afirmações, Minha manhã, verificações de realidade, sinais noturnos e sonhos pontuais no iOS/iPadOS, macOS, Linux instalado e Windows Setup. Novos horários começam desativados; salve para ativá-los. Lembretes nunca iniciam o áudio.",
+        "fr": "Les versions natives compatibles proposent des rappels locaux facultatifs pour les affirmations, Ma routine du matin, les tests de réalité, le coucher et un rêve ponctuel sur iOS/iPadOS, macOS, Linux installé et Windows Setup. Les nouveaux horaires sont désactivés ; enregistrez pour les activer. Les rappels ne démarrent jamais l’audio."
       }
     },
-    "feature-continuous-custom-timeline-background.txt": {
-      "english": "Timelines and Focus journeys accept one continuous custom background from Library or a selected file, preserving its exact audio in saved sessions and portable ZIPs. It loops through timed source-free blocks; built-in background choices remain available.",
-      "source_sha256": "f787b4fbfc7f01dfb90a49512d32921d90355a2afbaaef2d313b81776e17c725",
+    "feature-native-reminder-platform-limits.txt": {
+      "english": "Linux reminders require the standard same-user notification bus and running systemd user manager; no lingering or global environment changes. Windows Setup has a finite 18-day queue, plus a dream up to 30 days. Reopen OCF to refresh dated queues; OS settings control delivery.",
+      "source_sha256": "114b18e29081c9806b075964bb5ea4251bc2a7de3e30843553279dc42a76e816",
       "translations": {
-        "es": "Las cronologías y los recorridos Focus admiten un fondo personalizado continuo de la Biblioteca o de un archivo elegido, conservando el audio exacto en sesiones guardadas y archivos ZIP portátiles. Se repite también en bloques temporizados sin fuentes; los fondos integrados siguen disponibles.",
-        "pt-BR": "Cronologias e jornadas Focus aceitam um fundo personalizado contínuo da Biblioteca ou de um arquivo escolhido, preservando o áudio exato em sessões salvas e ZIPs portáteis. O fundo se repete nos blocos temporizados sem fontes; as opções de fundo integradas continuam disponíveis.",
-        "fr": "Les chronologies et les parcours Focus acceptent un fond personnalisé continu de la Bibliothèque ou d’un fichier choisi, en conservant l’audio exact dans les sessions enregistrées et les ZIP portables. Il se répète pendant les blocs minutés sans source ; les fonds intégrés restent disponibles."
+        "es": "Los recordatorios de Linux requieren el bus de notificaciones estándar del mismo usuario y un gestor de usuario systemd activo, sin persistencia fuera de sesión ni cambios de entorno globales. Windows Setup tiene una cola finita de 18 días, más un sueño hasta 30 días. Abre OCF para renovar las colas fechadas; los ajustes del sistema controlan la entrega.",
+        "pt-BR": "Os lembretes do Linux exigem o barramento padrão de notificações do mesmo usuário e um gerenciador systemd de usuário ativo, sem persistência após a saída nem alterações globais de ambiente. O Windows Setup tem uma fila finita de 18 dias, além de um sonho em até 30 dias. Reabra o OCF para atualizar as filas datadas; o sistema controla a entrega.",
+        "fr": "Les rappels Linux nécessitent le bus de notifications standard du même utilisateur et un gestionnaire systemd utilisateur actif, sans persistance hors session ni modification de l’environnement global. Windows Setup utilise une file limitée à 18 jours, plus un rêve jusqu’à 30 jours. Rouvrez OCF pour renouveler les files datées ; le système contrôle la livraison."
       }
     },
-    "feature-interval-focus-reminders.txt": {
-      "english": "Optional interval reminders play a gentle gong, chime, or short (up to 8 seconds) Library/file sound every 1–60 minutes of actual playback on bed-backed blocks, Focus holds and Quick Play. They are off by default; pause and seek respect the playback clock.",
-      "source_sha256": "daa3d4a436f6a5a3722e154b3626c5c9fe8f6aba9fe89a508483180df29e43e2",
+    "feature-bedtime-library-tone-sources.txt": {
+      "english": "Android bedtime cues offer Library, Presets and Choose file for compatible short sounds (up to 8 seconds). Preview uses a gentle local copy; Library originals remain unchanged. Apple/Linux use bundled tones; Windows uses its system notification sound.",
+      "source_sha256": "f959c128f07e46676b8f366d5c6ea007a185e26b758fd4369f2b3e84b6ea300f",
       "translations": {
-        "es": "Los recordatorios periódicos opcionales reproducen un gong suave, una campanilla o un sonido breve (hasta 8 segundos) de la Biblioteca o de un archivo cada 1–60 minutos de reproducción efectiva en bloques con base, etapas Focus y Reproducción rápida. Están desactivados de forma predeterminada; las pausas y los desplazamientos respetan el tiempo de reproducción.",
-        "pt-BR": "Os lembretes periódicos opcionais tocam um gongo suave, sino ou som curto (até 8 segundos) da Biblioteca ou de um arquivo a cada 1–60 minutos de reprodução efetiva em blocos com base, etapas Focus e Reprodução rápida. Vêm desativados por padrão; pausar ou buscar respeita o relógio da reprodução.",
-        "fr": "Les rappels périodiques facultatifs jouent un gong doux, un carillon ou un son court (8 secondes maximum) de la Bibliothèque ou d’un fichier toutes les 1 à 60 minutes de lecture effective dans les blocs avec fond, les étapes Focus et la Lecture rapide. Ils sont désactivés par défaut ; la pause et le déplacement respectent le temps de lecture."
+        "es": "Las señales nocturnas de Android ofrecen Biblioteca, Preajustes y Elegir archivo para sonidos breves compatibles (hasta 8 segundos). La vista previa usa una copia local suave; los originales de la Biblioteca no cambian. Apple y Linux usan tonos incluidos; Windows usa su sonido de notificación del sistema.",
+        "pt-BR": "Os sinais noturnos do Android oferecem Biblioteca, Predefinições e Escolher arquivo para sons curtos compatíveis (até 8 segundos). A prévia usa uma cópia local suave; os originais da Biblioteca permanecem intactos. Apple e Linux usam tons incluídos; Windows usa o som de notificação do sistema.",
+        "fr": "Les signaux au coucher sur Android proposent Bibliothèque, Préréglages et Choisir un fichier pour les sons courts compatibles (8 secondes maximum). L’aperçu utilise une copie locale douce ; les originaux de la Bibliothèque restent inchangés. Apple et Linux utilisent les tonalités incluses ; Windows utilise le son de notification du système."
       }
     },
-    "feature-quick-play-favorites.txt": {
-      "english": "Save named Quick Play favorites in setup or Now playing, retaining audio, independent levels, looping and timer. Review before playback. Directly opened files copy into Library only on explicit save; saved-session backups include available favorite audio.",
-      "source_sha256": "9eb4ea3996bd572bf8a51067fc16c406969378a7b8a83b61b5042617de746d87",
+    "fix-timeline-duration-edit-focus.txt": {
+      "english": "Timeline block duration and voice-fit tail fields keep keyboard focus and the cursor while the measured bed-length guidance updates, so users can continue typing without tapping the field again.",
+      "source_sha256": "b0de40bbabec9720592d765f91d770f0eb574c3d864601fec070dfd756574911",
       "translations": {
-        "es": "Guarda favoritos con nombre de Reproducción rápida desde la configuración o En reproducción, con el audio, los niveles independientes, la repetición y el temporizador. Revísalos antes de reproducir. Los archivos abiertos directamente solo se copian a la Biblioteca al guardar expresamente; las copias de seguridad de sesiones incluyen el audio disponible de los favoritos.",
-        "pt-BR": "Salve favoritos nomeados de Reprodução rápida na configuração ou em Reprodução, mantendo áudio, níveis independentes, repetição e temporizador. Revise antes de reproduzir. Arquivos abertos diretamente só são copiados para a Biblioteca ao salvar explicitamente; os backups de sessões incluem o áudio disponível dos favoritos.",
-        "fr": "Enregistrez des favoris de Lecture rapide nommés depuis la configuration ou En cours de lecture, avec l’audio, les niveaux indépendants, la répétition et le minuteur. Vérifiez-les avant la lecture. Les fichiers ouverts directement ne sont copiés dans la Bibliothèque que lors d’un enregistrement explicite ; les sauvegardes de sessions incluent l’audio disponible des favoris."
-      }
-    },
-    "fix-audio-picker-compressed-formats.txt": {
-      "english": "Audio file pickers accept compatible M4A, plus OGG on Android and Linux. Files decode locally; temporary playback stays separate from saved Library audio.",
-      "source_sha256": "ca627393c87ca703c2a2c5117ae8ae029fe832cbe83253540f54f6637a5a91ea",
-      "translations": {
-        "es": "Los selectores de audio admiten M4A compatibles y también OGG en Android y Linux. Los archivos se decodifican localmente; la reproducción temporal permanece separada del audio guardado en la Biblioteca.",
-        "pt-BR": "Os seletores de áudio aceitam M4A compatíveis e também OGG no Android e Linux. Os arquivos são decodificados localmente; a reprodução temporária permanece separada do áudio salvo na Biblioteca.",
-        "fr": "Les sélecteurs de fichiers audio acceptent les M4A compatibles, ainsi que les OGG sur Android et Linux. Les fichiers sont décodés localement ; la lecture temporaire reste distincte de l’audio enregistré dans la Bibliothèque."
-      }
-    },
-    "fix-editable-journey-audio-references.txt": {
-      "english": "Editable Focus journey audio references are protected from deletion and silent global substitution. The older experimental Focus 11 preparation preset requires explicit acknowledgement and never claims a verified Focus level.",
-      "source_sha256": "6c4d2a48e286ebb9f7b6e0dd6e33d651eb73bf3e86e04d0e756744cb2f275990",
-      "translations": {
-        "es": "Las referencias de audio de los recorridos Focus editables están protegidas contra la eliminación y la sustitución global silenciosa. El preajuste de preparación experimental anterior de Focus 11 requiere confirmación explícita y nunca se presenta como un nivel Focus verificado.",
-        "pt-BR": "As referências de áudio das jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental anterior de preparação do Focus 11 exige confirmação explícita e nunca é apresentada como um nível Focus verificado.",
-        "fr": "Les références audio des parcours Focus modifiables sont protégées contre la suppression et le remplacement global silencieux. L’ancien préréglage expérimental de préparation au Focus 11 exige une confirmation explicite et n’est jamais présenté comme un niveau Focus vérifié."
-      }
-    },
-    "fix-quick-play-source-level-order.txt": {
-      "english": "Audio selection shows the chosen file immediately. Each Focus bed and background level control follows its own source picker; canceling or failing a new selection keeps the previous audio. Independent live levels still adjust without restarting playback.",
-      "source_sha256": "4fba66e592108c91f1dc4e1ac624320f5b375af1b9914f6d2afb3fce366d290c",
-      "translations": {
-        "es": "La selección de audio muestra inmediatamente el archivo elegido. Cada control de nivel de la base de Focus y del fondo aparece justo después de su selector; cancelar o fallar una nueva selección conserva el audio anterior. Los niveles independientes siguen ajustándose en directo sin reiniciar la reproducción.",
-        "pt-BR": "A seleção de áudio mostra imediatamente o arquivo escolhido. Cada controle de nível da base Focus e do fundo fica logo após seu seletor; cancelar ou falhar uma nova seleção mantém o áudio anterior. Os níveis independentes continuam ajustáveis ao vivo sem reiniciar a reprodução.",
-        "fr": "La sélection audio affiche immédiatement le fichier choisi. Chaque réglage du niveau du support Focus ou du fond suit son propre sélecteur ; l’annulation ou l’échec d’un nouveau choix conserve l’audio précédent. Les niveaux indépendants restent réglables en direct sans relancer la lecture."
-      }
-    },
-    "fix-shared-quick-personal-source-controls.txt": {
-      "english": "Quick Play and Personal/Custom Function setup use the same Library, Presets and Choose file actions where eligible. Direct Quick Play files remain temporary; durable function sources retain exact managed audio references.",
-      "source_sha256": "53ab37be0ff45d2400c6c611e8daadad8671d0beba81c019aefa05ecf718ad66",
-      "translations": {
-        "es": "La Reproducción rápida y la configuración de las funciones personales y personalizadas usan las mismas acciones Biblioteca, Preajustes y Elegir archivo donde corresponda. Los archivos abiertos directamente en Reproducción rápida siguen siendo temporales; las fuentes duraderas de las funciones conservan referencias exactas al audio gestionado.",
-        "pt-BR": "A Reprodução rápida e a configuração das funções pessoais e personalizadas usam as mesmas ações Biblioteca, Predefinições e Escolher arquivo, quando aplicáveis. Arquivos abertos diretamente na Reprodução rápida permanecem temporários; fontes duradouras de funções mantêm referências exatas ao áudio gerenciado.",
-        "fr": "La Lecture rapide et la configuration des fonctions personnelles et personnalisées utilisent les mêmes actions Bibliothèque, Préréglages et Choisir un fichier, selon les options disponibles. Les fichiers ouverts directement restent temporaires ; les sources durables des fonctions conservent leurs références audio exactes."
+        "es": "Los campos de duración de bloque y de margen tras la voz en las cronologías conservan el foco del teclado y el cursor al actualizarse la orientación sobre la duración medida del fondo, para que puedas seguir escribiendo sin tocar el campo de nuevo.",
+        "pt-BR": "Os campos de duração do bloco e do tempo após a voz nas cronologias mantêm o foco do teclado e o cursor enquanto a orientação sobre a duração medida da base é atualizada, permitindo continuar digitando sem tocar novamente no campo.",
+        "fr": "Les champs de durée de bloc et de temps après la voix dans les chronologies conservent le focus clavier et le curseur pendant la mise à jour des indications de durée mesurée du fond, pour continuer à saisir sans toucher de nouveau le champ."
       }
     }
   },
@@ -131,6 +91,8 @@
     "feature-clear-personal-function-learned.txt",
     "feature-community-backgrounds.txt",
     "feature-community-play-favorites.txt",
+    "feature-consistent-audio-source-chooser.txt",
+    "feature-continuous-custom-timeline-background.txt",
     "feature-custom-bedtime-sound.txt",
     "feature-custom-function-templates.txt",
     "feature-edit-saved-mixes.txt",
@@ -139,6 +101,7 @@
     "feature-focus-journey-templates.txt",
     "feature-french-provisional-practice.txt",
     "feature-function-chain-learning.txt",
+    "feature-interval-focus-reminders.txt",
     "feature-labs-milkdrop-original.txt",
     "feature-linux-eyes-open-preview.txt",
     "feature-manual-preview-update-check.txt",
@@ -149,6 +112,7 @@
     "feature-portable-android-reminders.txt",
     "feature-preview-foreground-update-check.txt",
     "feature-quick-play-custom-background.txt",
+    "feature-quick-play-favorites.txt",
     "feature-quick-play-independent-levels.txt",
     "feature-quick-play-open-external.txt",
     "feature-quick-play.txt",
@@ -175,6 +139,7 @@
     "fix-android-resume-output-change.txt",
     "fix-android-shared-download-progress.txt",
     "fix-audio-amplitude-headroom.txt",
+    "fix-audio-picker-compressed-formats.txt",
     "fix-audio-swap-recovery-cleanup.txt",
     "fix-audio-terminal-drain.txt",
     "fix-backup-destination-and-speed.txt",
@@ -186,6 +151,7 @@
     "fix-current-feature-help-and-screenshots.txt",
     "fix-detected-playback-effects-warning.txt",
     "fix-download-completion-navigation.txt",
+    "fix-editable-journey-audio-references.txt",
     "fix-edition-download-completion.txt",
     "fix-exact-audio-block-references.txt",
     "fix-eyes-open-first-use-motion-choice.txt",
@@ -226,6 +192,7 @@
     "fix-quick-play-help.txt",
     "fix-quick-play-named-preset-downloads.txt",
     "fix-quick-play-queue-missing-focus.txt",
+    "fix-quick-play-source-level-order.txt",
     "fix-recording-offline-action.txt",
     "fix-recording-removal-references.txt",
     "fix-reminder-restore-review-time.txt",
@@ -240,6 +207,7 @@
     "fix-script-language-accessibility.txt",
     "fix-settings-dropdown-contrast.txt",
     "fix-settings-keyboard-traversal-documentation.txt",
+    "fix-shared-quick-personal-source-controls.txt",
     "fix-simpler-recording-details.txt",
     "fix-stereo-check-controls.txt",
     "fix-stereo-settings-button.txt",
@@ -289,5 +257,8 @@
     "locale-spanish-app-copy.txt",
     "locale-timeline-form-feedback.txt",
     "locale-timeline-segment.txt"
-  ]
+  ],
+  "conditional_bundled_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
+  "historical_english_chapters_sha256": "7cbe938870ef3388a1fa5a1a865abef9744039f3078c15d59912e3a750ecae1f",
+  "unreleased_placeholder_preserved_sha256": "6474e0baaf7c99958d3747478a80f35e21ad3d900d0177e9dc7a5ed63681e2f9"
 }

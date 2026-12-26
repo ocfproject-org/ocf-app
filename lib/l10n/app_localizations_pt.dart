@@ -7556,6 +7556,109 @@ class AppLocalizationsPt extends AppLocalizations {
   String segUserSweepNextInvalid(String block) {
     return 'Para o movimento estéreo após “$block”, adicione um bloco seguinte ou desative o movimento estéreo.';
   }
+
+  @override
+  String get reminderAppleInstruction =>
+      'Em dispositivos Apple, as notificações mostram apenas um lembrete geral de prática. Toque em um deles para abrir suas verificações escolhidas no OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tons curtos opcionais no horário escolhido. OCF não detecta o sono. As configurações de Foco, notificações e volume do sistema continuam valendo. O sistema pode atrasar ou pular um aviso.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'As amostras usam a saída de áudio atual. Os avisos agendados usam as configurações de som e notificações da Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Uma notificação agendada com um tom curto. As configurações de Foco e notificações continuam valendo; o horário exato e o som não são garantidos.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Os horários diários, de hora em hora e de dormir se repetem pelo relógio do dispositivo. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. As notificações podem chegar com o OCF fechado, conforme as configurações do sistema.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado na Apple. Esta configuração importada não foi aplicada; seu backup e lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'As notificações do Linux mostram um lembrete geral de prática. Quando o ambiente de trabalho aceita ações, toque para abrir suas verificações escolhidas no OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Lembretes breves opcionais no horário escolhido. OCF não detecta o sono. O ambiente de trabalho pode ignorar o som escolhido, atrasar ou pular um aviso.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'As amostras de tons usam a saída de áudio atual se o utilitário local de som estiver disponível. O serviço de notificações do ambiente de trabalho decide se os lembretes agendados emitem som.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Uma notificação agendada no horário escolhido. O ambiente de trabalho controla o horário e o som; avisos podem ser perdidos ao sair da sessão, suspender ou desligar.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. A entrega exige uma sessão de usuário ativa com um serviço de notificações.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado no Linux. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede.';
+
+  @override
+  String get reminderChecksOnOpen => 'Verificações ao abrir um lembrete';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Os lembretes de prática exigem a versão instalada do Windows Setup, registrada para notificações, e um serviço de notificações do Windows disponível. Cópias portáteis não registram lembretes.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'As notificações do Windows mostram um lembrete geral de prática. Toque para abrir a página de prática correspondente e suas verificações escolhidas.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Lembretes breves opcionais no horário escolhido. OCF não detecta o sono. O Windows pode atrasar ou pular um aviso conforme as configurações de energia, Foco e notificações.';
+
+  @override
+  String get reminderWindowsTone =>
+      'O Windows determina o som das notificações. Os tons incluídos e personalizados do OCF não são utilizados no Windows; a escolha de tom salva permanece nos ajustes portáteis.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Uma notificação do Windows agendada no horário escolhido. O sistema controla o som e a entrega; o aviso pode ser perdido se o computador estiver desligado.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'O Windows agenda uma fila finita de até 18 dias, além de um lembrete único de sonho de até 30 dias. Abra o OCF regularmente para renová-la. As notificações podem chegar com OCF fechado; o Windows pode descartar avisos se o computador ficou desligado além da janela de entrega. Se estiverem bloqueadas, habilite o OCF nas configurações de notificações do Windows e salve novamente.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'Não há clipes curtos compatíveis na Biblioteca. Você pode usar uma predefinição ou escolher um arquivo.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'Esta plataforma oferece apenas os tons noturnos incluídos. Sons personalizados da Biblioteca e arquivos não podem ser agendados aqui.';
+
+  @override
+  String get reminderLinuxSessionUnavailable =>
+      'O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
