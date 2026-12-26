@@ -221,16 +221,26 @@ void main() {
             tester.widget<OutlinedButton>(quick).onPressed != null,
         'Quick Play ready',
       );
+      Finder sourceAction(String label, {bool background = false}) =>
+          find.descendant(
+            of: find.byKey(
+              ValueKey(
+                background ? 'quick-background-source' : 'quick-primary-source',
+              ),
+            ),
+            matching: find.text(label),
+          );
       await tap(quick);
       expect(find.byType(QuickPlayPage), findsOneWidget);
       expect(primaryLevel, findsNothing);
+      await tap(sourceAction('Presets'));
       await tap(find.text('Choose a Focus bed or Farfield preset'));
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,
         'returned verified cached Focus',
       );
-      await tap(find.text('No background'));
+      await tap(sourceAction('Presets', background: true));
       await tap(find.text('Ocean surf').last);
       expect(level(primaryLevel), 1);
       expect(level(backgroundLevel), .25);
@@ -325,13 +335,14 @@ void main() {
       // no source slider and no altered source-only native path.
       await tap(quick);
       expect(primaryLevel, findsNothing);
+      await tap(sourceAction('Presets'));
       await tap(find.text('Choose a Focus bed or Farfield preset'));
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,
         'cached Focus again',
       );
-      await tap(find.text('No background'));
+      await tap(sourceAction('Presets', background: true));
       await tap(find.text('White noise').last);
       expect(level(primaryLevel), 1);
       expect(level(backgroundLevel), .25);
@@ -385,6 +396,7 @@ void main() {
       );
       // A source-only Quick Play must still use the old unity source path.
       await tap(quick);
+      await tap(sourceAction('Presets'));
       await tap(find.text('Choose a Focus bed or Farfield preset'));
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(

@@ -584,17 +584,23 @@ void main() {
         () => find.byType(FocusJourneySetupPage).evaluate().isEmpty,
         'reviewed preparation replaces original standard blocks',
       );
-      for (final label in [
-        CustomFunctionSetupText.focus10,
-        CustomFunctionSetupText.focus11,
-      ]) {
-        final field = find.byKey(
-          ValueKey<(CustomFunctionSetupText, String?)>((label, null)),
-        );
+      for (final level in [10, 11]) {
+        final field = find.byKey(ValueKey('custom-source-$level'));
         await t.scrollUntilVisible(field, -300, scrollable: setupScroll);
-        await _tap(t, field);
-        final choice = find.text(bed.title).last;
-        await _tap(t, choice);
+        await _tap(
+          t,
+          find.descendant(
+            of: field,
+            matching: find.text(en.audioSourceLibrary),
+          ),
+        );
+        await _tap(
+          t,
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(bed.title),
+          ),
+        );
       }
       final assemble = find.byKey(const ValueKey('custom-assemble'));
       await t.scrollUntilVisible(

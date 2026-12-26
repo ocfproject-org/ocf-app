@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_chooser.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
@@ -109,6 +110,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
   var _confirmedPremix = false;
   var _confirmedSleepCloser = false;
   var _busy = false;
+  String? _activeAudioPicker;
 
   bool get _sleep => _ending != _Ending.wakingWithoutSleep;
   bool get _leave => _ending == _Ending.leaveAsleep;
@@ -284,72 +286,80 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     if (mounted) await _load();
   }
 
-  Future<void> _import(MediaRole role, void Function(String) select) async {
-    setState(() => _busy = true);
+  bool _eligibleAudio(LocalAudio item, MediaRole role) =>
+      item.role == role ||
+      (role == MediaRole.signalBed && item.role == MediaRole.ambience);
+
+  Future<AudioSourceChoice<String>?> _pickAudioFile(
+    MediaRole role,
+    String label,
+  ) async {
+    if (_busy) return null;
+    setState(() {
+      _busy = true;
+      _activeAudioPicker = label;
+    });
     try {
       final item = await widget.library.pickAndImport(role);
-      if (item == null || !mounted) return;
-      if (item.role != role &&
-          !(role == MediaRole.signalBed && item.role == MediaRole.ambience)) {
+      if (item == null || !mounted) return null;
+      if (!_eligibleAudio(item, role)) {
         setState(() => _error = (copy) => copy.pfRoleConflict);
-        return;
+        throw const FormatException('Incompatible audio role.');
       }
-      setState(() => select(item.key));
-      await _load();
-    } catch (_) {
-      if (mounted) setState(() => _error = (copy) => copy.pfImportFailed);
+      setState(() => _media[item.key] = item);
+      return AudioSourceChoice(item.key, item.title, AudioSourceKind.file);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted)
+        setState(() {
+          _busy = false;
+          _activeAudioPicker = null;
+        });
     }
   }
 
   Widget _pickAudio(
     String label,
-    String importLabel,
     List<LocalAudio> choices,
     String? selected,
     MediaRole role,
-    void Function(String) select, {
+    ValueChanged<String?> select, {
     int? focus,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DropdownButtonFormField<String>(
-        key: ValueKey((label, selected)),
-        isExpanded: true,
-        initialValue: choices.any((item) => item.key == selected)
-            ? selected
-            : null,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          for (final item in choices)
-            DropdownMenuItem(
-              value: item.key,
-              child: Text(item.title, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: _busy
-            ? null
-            : (key) {
-                if (key != null) setState(() => select(key));
-              },
-      ),
-      if (focus != null)
-        OfficialFocusBedButton(
-              quickDownloads: widget.focusDownloads,
-          library: widget.library,
-          level: focus,
-          enabled: !_busy,
-          onSelected: (_, item) => setState(() {
-            _media[item.key] = item;
-            select(item.key);
-          }),
-        ),
-      OutlinedButton(
-        onPressed: _busy ? null : () => _import(role, select),
-        child: Text(importLabel),
-      ),
+  }) => AudioSourceChooser<String>(
+    key: ValueKey('personal-source-${focus ?? 'premix'}'),
+    label: label,
+    selection: selected == null
+        ? null
+        : AudioSourceChoice(
+            selected,
+            _media[selected]?.title ?? ocfStrings(context).segMissing,
+            AudioSourceKind.library,
+          ),
+    libraryChoices: [
+      for (final item in choices)
+        AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
     ],
+    presetPicker: focus == null
+        ? null
+        : (choose) => OfficialFocusBedButton(
+            quickDownloads: widget.focusDownloads,
+            library: widget.library,
+            level: focus,
+            enabled: !_busy,
+            onSelected: (_, item) {
+              if (!mounted || !_eligibleAudio(item, role)) return;
+              setState(() => _media[item.key] = item);
+              choose(
+                AudioSourceChoice(item.key, item.title, AudioSourceKind.preset),
+              );
+            },
+          ),
+    chooseFile: () => _pickAudioFile(role, label),
+    allowNone: focus == null,
+    enabled: !_busy || _activeAudioPicker == label,
+    onChanged: (choice) => setState(() {
+      _error = null;
+      select(choice?.value);
+    }),
   );
 
   void _assemble(PersonalFunctionPlan plan, Set<String> required) {
@@ -548,9 +558,9 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
               decoration: InputDecoration(labelText: copy.pfSessionName),
               maxLength: 120,
             ),
+            Text(copy.managedSourceImportHelp),
             _pickAudio(
               copy.pfFocusBed(10),
-              copy.pfImportFocus(10),
               beds,
               _focus10,
               MediaRole.signalBed,
@@ -559,7 +569,6 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
             ),
             _pickAudio(
               copy.pfFocusBed(11),
-              copy.pfImportFocus(11),
               beds,
               _focus11,
               MediaRole.signalBed,
@@ -611,7 +620,6 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
                   Text(copy.pfPremixHelp),
                   _pickAudio(
                     copy.pfPrepExcerpt,
-                    copy.pfImportPrep,
                     premixes,
                     _premix,
                     MediaRole.completeRecording,

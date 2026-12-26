@@ -241,34 +241,37 @@ void main() {
             tester.widget<OutlinedButton>(quick).onPressed != null,
         'Quick Play ready',
       );
+      Finder sourceAction(String label, {bool background = false}) =>
+          find.descendant(
+            of: find.byKey(
+              ValueKey(
+                background ? 'quick-background-source' : 'quick-primary-source',
+              ),
+            ),
+            matching: find.text(label),
+          );
       await tap(quick);
       expect(find.byType(QuickPlayPage), findsOneWidget);
       expect(primaryLevel, findsNothing);
+      await tap(sourceAction('Presets'));
       await tap(find.text('Choose a Focus bed or Farfield preset'));
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,
         'returned verified cached Focus',
       );
-      await tap(find.text('No background'));
-      await tap(find.text('Custom background audio').last);
-      final bgPicker = find.text('Open a background audio file');
+      final bgPicker = sourceAction('Choose file', background: true);
       final loopBackground = find.widgetWithText(
         SwitchListTile,
         'Loop background audio',
       );
-      expect(tester.widget<SwitchListTile>(loopBackground).value, isTrue);
-      await tap(find.text('Until stopped'));
-      await tap(find.text('Start playback'));
-      expect(
-        find.text('Choose a custom background audio file first.'),
-        findsOneWidget,
-      );
+      expect(primaryLevel, findsNothing);
       await tap(bgPicker);
       await waitFor(
         () => find.text('background.flac').evaluate().length == 1,
         'direct external background selected',
       );
+      expect(tester.widget<SwitchListTile>(loopBackground).value, isTrue);
       await tap(bgPicker);
       await waitFor(() => picks == 2, 'picker cancelled');
       expect(find.text('background.flac'), findsOneWidget);
@@ -276,7 +279,9 @@ void main() {
       await waitFor(
         () =>
             find
-                .text('Couldn’t open that background audio file.')
+                .text(
+                  'Could not open the audio. The previous selection was kept.',
+                )
                 .evaluate()
                 .length ==
             1,
@@ -389,26 +394,26 @@ void main() {
       tester.view.physicalSize = const Size(1060, 800);
       await tester.pump();
       await tap(quick);
+      await tap(sourceAction('Presets'));
       await tap(find.text('Choose a Focus bed or Farfield preset'));
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,
         'cached source',
       );
-      await tap(find.text('No background'));
-      await tap(find.text('Custom background audio').last);
-      expect(level(primaryLevel), 1);
-      expect(level(backgroundLevel), .25);
+      expect(primaryLevel, findsNothing);
       Future<void> chooseLibrary() async {
-        await tap(find.text('Choose a background from Library'));
-        // Same synthetic content as external path, but independently saved.
+        await tap(sourceAction('Library', background: true));
         await tap(find.text(savedBackground.title).last);
-        expect(find.byTooltip('Clear background selection'), findsOneWidget);
+        expect(sourceAction('Remove audio', background: true), findsOneWidget);
       }
 
       await chooseLibrary();
-      await tap(find.byTooltip('Clear background selection'));
-      expect(find.byTooltip('Clear background selection'), findsNothing);
+      expect(level(primaryLevel), 1);
+      expect(level(backgroundLevel), .25);
+      await tap(sourceAction('Remove audio', background: true));
+      expect(sourceAction('Remove audio', background: true), findsNothing);
+      expect(primaryLevel, findsNothing);
       await chooseLibrary();
       await tap(loopBackground);
       expect(tester.widget<SwitchListTile>(loopBackground).value, isFalse);

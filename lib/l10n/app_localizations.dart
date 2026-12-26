@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Use Presets for an exact Focus bed or Farfield preset, Library for a saved track, or Choose file on Android, Linux, Windows, macOS and iOS to play WAV, FLAC or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7947,7 +7947,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayBackground.
   ///
   /// In en, this message translates to:
-  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
+  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose Remove audio to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpQuickPlayBackground;
 
   /// No description provided for @helpQuickPlayTimerTitle.
@@ -8157,7 +8157,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.'**
+  /// **'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.'**
   String get helpQuickCustomBackground;
 
   /// No description provided for @quickFocusBedVolume.
@@ -8175,7 +8175,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayLevels.
   ///
   /// In en, this message translates to:
-  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.'**
+  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Remove the background to play your source at its usual full level.'**
   String get helpQuickPlayLevels;
 
   /// No description provided for @quickDuration.

@@ -4806,7 +4806,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux, Windows, macOS e iOS, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
+      'Abra Reproduzir → Reprodução rápida. Use Predefinições para uma base de Focus ou predefinição Farfield exata, Biblioteca para uma faixa salva ou Escolher arquivo no Android, Linux, Windows, macOS e iOS para reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4814,7 +4814,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Escolha ruído rosa, marrom ou branco, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar. Apenas o ruído rosa com varredura se move suavemente da esquerda para a direita e volta em 20 segundos; o áudio principal mantém seu equilíbrio estéreo. Ajuste o volume do fundo ou escolha Sem som de fundo para ouvir apenas o seu áudio. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.';
+      'Escolha ruído rosa, marrom ou branco, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar. Apenas o ruído rosa com varredura se move suavemente da esquerda para a direita e volta em 20 segundos; o áudio principal mantém seu equilíbrio estéreo. Ajuste o volume do fundo ou escolha Remover áudio para ouvir apenas o seu áudio. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Escolha quando a reprodução termina';
@@ -4929,7 +4929,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
+      'Em Som de fundo, use Predefinições para sons incluídos, Biblioteca para uma faixa salva ou Escolher arquivo para abrir um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
 
   @override
   String get quickFocusBedVolume => 'Nível da base de Focus';
@@ -4939,7 +4939,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A Reprodução rápida não salva uma sessão nem inclui estes níveis temporários nos backups. Escolha Sem som de fundo para reproduzir seu áudio principal no nível integral habitual.';
+      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A Reprodução rápida não salva uma sessão nem inclui estes níveis temporários nos backups. Remova o som de fundo para reproduzir seu áudio principal no nível integral habitual.';
 
   @override
   String get quickDuration => 'Reproduzir por um período';
