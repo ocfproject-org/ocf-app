@@ -359,17 +359,66 @@ class VisualPracticeCopy {
     'Girando — esfera estabelecida',
     'Rotation — sphère en place',
   );
+  String get ready => t('Ready', 'Listo', 'Pronto', 'Prêt');
+  String get ended => t(
+    'Finished — withdrawn',
+    'Finalizado — recogida',
+    'Concluído — recolhida',
+    'Terminé — ramenée',
+  );
   String get nextExpand => t(
-    'Next: expand the sphere',
-    'Siguiente: expandir la esfera',
-    'A seguir: expandir a esfera',
-    'Puis : étendre la sphère',
+    'Next: Play to expand the sphere',
+    'Siguiente: Reproducir para expandir la esfera',
+    'A seguir: Reproduzir para expandir a esfera',
+    'Puis : Lire pour étendre la sphère',
+  );
+  String get nextExpandManual => t(
+    'Next: Expand or Play',
+    'Siguiente: Expandir o Reproducir',
+    'A seguir: Expandir ou Reproduzir',
+    'Puis : Étendre ou Lire',
+  );
+  String get nextExpansionRunning => t(
+    'Expansion in progress. Pause to hold it.',
+    'Expansión en curso. Pausa para mantenerla.',
+    'Expansão em andamento. Pause para manter.',
+    'Extension en cours. Pause pour la maintenir.',
+  );
+  String get nextExpansionPaused => t(
+    'Play to resume expansion',
+    'Reproducir para continuar la expansión',
+    'Reproduzir para retomar a expansão',
+    'Lire pour reprendre l’extension',
+  );
+  String get nextTurning => t(
+    'Pause or Keep to hold the sphere; withdrawal is optional.',
+    'Pausa o Mantener para conservar la esfera; recogerla es opcional.',
+    'Pause ou Manter para conservar a esfera; recolhê-la é opcional.',
+    'Pause ou Garder pour maintenir la sphère ; le retrait est facultatif.',
   );
   String get nextHold => t(
-    'Keep established, turn or withdraw',
-    'Mantener, girar o recoger',
-    'Manter, girar ou recolher',
-    'Garder, tourner ou ramener',
+    'Play to turn, Keep to hold, or Withdraw.',
+    'Reproducir para girar, Mantener o Recoger.',
+    'Reproduzir para girar, Manter ou Recolher.',
+    'Lire pour tourner, Garder ou Ramener.',
+  );
+  String get nextHoldStatic => t(
+    'Motion is off. Keep established or choose withdrawal.',
+    'Movimiento desactivado. Mantén la esfera o elige recogerla.',
+    'Movimento desligado. Mantenha a esfera ou escolha recolhê-la.',
+    'Mouvement désactivé. Gardez la sphère ou choisissez de la ramener.',
+  );
+  String get nextWithdrawalRunning => t(
+    'Withdrawal in progress. Pause to hold it.',
+    'Recogida en curso. Pausa para mantenerla.',
+    'Recolhimento em andamento. Pause para manter.',
+    'Retour en cours. Pause pour le maintenir.',
+  );
+  String get nextWithdrawalPaused => t(
+    'Play to resume withdrawal',
+    'Reproducir para continuar la recogida',
+    'Reproduzir para retomar o recolhimento',
+    'Lire pour reprendre le retour',
   );
   String get nextReset => t(
     'Reset to start again',
@@ -674,15 +723,29 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
       BallVisualStage.withdrawing => c.withdrawing,
       BallVisualStage.withdrawn => c.withdrawn,
     };
-    final status = _turning
+    final status = _stage == BallVisualStage.heart
+        ? c.ready
+        : _stage == BallVisualStage.withdrawn
+        ? c.ended
+        : _turning
         ? c.rotating
         : _playing
         ? c.playing
         : c.paused;
     final next = switch (_stage) {
-      BallVisualStage.heart => c.nextExpand,
-      BallVisualStage.withdrawing || BallVisualStage.withdrawn => c.nextReset,
-      _ => c.nextHold,
+      BallVisualStage.heart =>
+        _mode == BallExampleMode.manual ? c.nextExpandManual : c.nextExpand,
+      BallVisualStage.expanding =>
+        _playing ? c.nextExpansionRunning : c.nextExpansionPaused,
+      BallVisualStage.surrounding || BallVisualStage.retained =>
+        !_canAnimate
+            ? c.nextHoldStatic
+            : _turning
+            ? c.nextTurning
+            : c.nextHold,
+      BallVisualStage.withdrawing =>
+        _playing ? c.nextWithdrawalRunning : c.nextWithdrawalPaused,
+      BallVisualStage.withdrawn => c.nextReset,
     };
     final saveStatus = _saving
         ? c.saving
@@ -817,8 +880,10 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(next),
-                      if (!_canAnimate) Text(c.staticMode),
+                      Text(next, key: const Key('visual-next-stage')),
+                      if (!_canAnimate &&
+                          (_stage == BallVisualStage.heart || _transition))
+                        Text(c.staticMode),
                       Wrap(
                         spacing: 8,
                         runSpacing: 4,

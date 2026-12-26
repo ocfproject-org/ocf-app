@@ -139,6 +139,7 @@ void main() {
 
       await mount();
       expect(find.text('Small sun at heart center'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
       await tap('Manual steps');
       await tap('Expand around body');
       expect(find.text('Whole body surrounded'), findsOneWidget);
@@ -220,6 +221,7 @@ void main() {
       expect(tester.getRect(reset).bottom, lessThanOrEqualTo(608));
       expect(find.byTooltip('Save appearance'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      expect(find.text('Ready'), findsOneWidget);
       await tester.tap(play);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -243,6 +245,84 @@ void main() {
       await tester.tap(reset);
       await tester.pumpAndSettle();
       expect(find.text('Small sun at heart center'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'state-specific available hints follow paused expansion and withdrawal, then reset ready',
+    (tester) async {
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('visual-next-state-'),
+      ))!;
+      addTearDown(() => root.delete(recursive: true));
+      tester.view.physicalSize = const Size(480, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VisualPracticeLabsPage(
+              store: LocalVisualPracticePreferences(root),
+            ),
+          ),
+        );
+        for (
+          var i = 0;
+          i < 25 &&
+              find.byKey(const Key('visual-play-pause')).evaluate().isEmpty;
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      final play = find.byKey(const Key('visual-play-pause')),
+          reset = find.byKey(const Key('visual-reset'));
+      String hint() =>
+          tester.widget<Text>(find.byKey(const Key('visual-next-stage'))).data!;
+      expect(find.text('Ready'), findsOneWidget);
+      expect(hint(), 'Next: Play to expand the sphere');
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(hint(), 'Expansion in progress. Pause to hold it.');
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(hint(), 'Play to resume expansion');
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(
+        hint(),
+        'Pause or Keep to hold the sphere; withdrawal is optional.',
+      );
+      await tester.tap(play);
+      await tester.pump();
+      expect(hint(), 'Play to turn, Keep to hold, or Withdraw.');
+      final withdraw = find.text('Draw back through heart');
+      await tester.ensureVisible(withdraw);
+      await tester.tap(withdraw);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(hint(), 'Withdrawal in progress. Pause to hold it.');
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(hint(), 'Play to resume withdrawal');
+      expect(find.text('Drawing back through heart'), findsOneWidget);
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Finished — withdrawn'), findsOneWidget);
+      expect(hint(), 'Reset to start again');
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(find.text('Ready'), findsOneWidget);
+      expect(hint(), 'Next: Play to expand the sphere');
       expect(tester.takeException(), isNull);
     },
   );

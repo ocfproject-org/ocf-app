@@ -612,6 +612,12 @@ class _ModuleCopy {
     'Parar circulação',
     'Arrêter la circulation',
   );
+  String get rebalStaticHint => t(
+    'Circulation motion is off. The static guide remains available; enable motion to run it.',
+    'El movimiento de circulación está desactivado. La guía fija sigue disponible; activa el movimiento para iniciarla.',
+    'O movimento da circulação está desligado. O guia estático continua disponível; ative o movimento para iniciar.',
+    'Le mouvement de circulation est désactivé. Le repère fixe reste disponible ; activez le mouvement pour démarrer.',
+  );
   String get staticFlow => t(
     'Static map: crown → outside → feet → inner return',
     'Mapa estático: coronilla → exterior → pies → retorno interior',
@@ -1189,7 +1195,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         ),
                       ),
                     ),
-                    if (!_canRun) Text(base.staticMode),
+                    if (!_canRun) Text(c.rebalStaticHint),
                     ExpansionTile(
                       title: Text(base.about),
                       children: [

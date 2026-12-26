@@ -224,3 +224,12 @@ animation acceptance was obtained. Widget 200%-text layout and clock controls,
 normal actual Android touch and pixel-held pause all passed. Retry on an
 independent compatible disposable emulator after official French release QA
 releases its emulator lane. Do not claim full device acceptance yet.
+
+The state-hint follow-up corrects an audit finding: first entry and Reset are
+**Ready**, not Paused; running expansion/withdrawal show the available Pause
+action; a paused transition says Play resumes that specific action. Only an
+established sphere offers Keep/Turn/Withdraw, with static-mode guidance when
+turning is unavailable. Completed withdrawal says Finished and offers Reset.
+The corresponding paused-expansion/paused-withdrawal/resume/reset and 200%
+widget bounds are regression-tested; this does not change the unresolved
+actual large-font emulator observation.
