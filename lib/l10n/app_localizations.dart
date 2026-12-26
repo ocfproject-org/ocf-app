@@ -12213,7 +12213,7 @@ abstract class AppLocalizations {
   /// No description provided for @fjHelpTemplates.
   ///
   /// In en, this message translates to:
-  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
+  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.'**
   String get fjHelpTemplates;
 
   /// No description provided for @fjPreparationBed.
@@ -12257,18 +12257,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose narration from Library'**
   String get fjNarrationLibrary;
-
-  /// No description provided for @fjSweepCurrentBed.
-  ///
-  /// In en, this message translates to:
-  /// **'This hold needs a verified catalog preset for a stereo sweep. Library or file beds can still play with a regular transition.'**
-  String get fjSweepCurrentBed;
-
-  /// No description provided for @fjSweepNextBed.
-  ///
-  /// In en, this message translates to:
-  /// **'The next hold needs a verified catalog preset for a stereo sweep. Use a regular transition with its current bed.'**
-  String get fjSweepNextBed;
 
   /// No description provided for @fjSweepNoAwakeJoin.
   ///
@@ -12351,7 +12339,7 @@ abstract class AppLocalizations {
   /// No description provided for @segUserSweepHelp.
   ///
   /// In en, this message translates to:
-  /// **'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition.'**
+  /// **'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.'**
   String get segUserSweepHelp;
 
   /// No description provided for @fjMatchingCatalogAudio.

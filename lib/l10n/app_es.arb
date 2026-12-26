@@ -2024,7 +2024,7 @@
   "cfPrepUse": "Usar preparación revisada",
   "cfPrepSessionOnly": "Esta elección solo afecta a la sesión creada; la receta de texto compartida conserva la plantilla estándar. Mantén guiada la entrada en Focus 10.",
   "cfHelpTemplates": "En Crear, elige Crear una función OCF personalizada para indicar un nombre, la apertura, el cuerpo, el cierre y las indicaciones. Revisa los bloques predeterminados, guarda la receta de texto y graba las palabras necesarias. Los textos compartidos pueden reutilizar tomas exactas aceptadas. Prepara la guía estándar o personalízala explícitamente para la sesión creada, elige archivos de Focus 10 y 11 y un final, y revisa la línea de tiempo. Las funciones personalizadas son independientes del aprendizaje oficial. Exporta o importa la receta de texto revisada desde la colección de funciones personalizadas; el audio y la sesión creada tienen opciones de exportación independientes.",
-  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.",
+  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta.",
   "fjPreparationBed": "Fondo sonoro de preparación",
   "fjPreparationBedHelp": "Opcional: un fondo Focus del catálogo establece su nivel verificado. Un fondo propio no tiene un nivel Focus verificado. El fondo se repite bajo la narración.",
   "fjPickNarrationFile": "Elegir archivo de narración",
@@ -2032,8 +2032,6 @@
   "fjPreparationFileHelp": "Los archivos elegidos se copian a la biblioteca para poder reabrir y exportar las sesiones guardadas.",
   "fjBedSources": "Biblioteca / preajustes Focus",
   "fjNarrationLibrary": "Elegir narración de la biblioteca",
-  "fjSweepCurrentBed": "Esta etapa necesita un preajuste verificado del catálogo para el barrido estéreo. Los fondos de la biblioteca o de archivos pueden reproducirse con una transición normal.",
-  "fjSweepNextBed": "La etapa siguiente necesita un preajuste verificado del catálogo para el barrido estéreo. Usa una transición normal con su fondo actual.",
   "fjSweepNoAwakeJoin": "El barrido necesita un bloque siguiente.",
   "fjSweepShortJoin": "El barrido requiere 30 segundos antes de la unión y 4 segundos en la etapa siguiente.",
   "fjSweepOverlap": "Este barrido se superpone al anterior. Alarga la etapa o usa una transición normal.",
@@ -2047,6 +2045,6 @@
   "segUserSweepOff": "Desactivado",
   "segUserSweepUp": "Movimiento ascendente",
   "segUserSweepDown": "Movimiento descendente",
-  "segUserSweepHelp": "Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada.",
+  "segUserSweepHelp": "Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada. Empieza 30 segundos antes de la unión y se desvanece en los primeros 4 segundos del bloque siguiente.",
   "fjMatchingCatalogAudio": "Audio coincidente del catálogo"
 }

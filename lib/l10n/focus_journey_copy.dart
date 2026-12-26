@@ -48,8 +48,6 @@ class FocusJourneyCopy {
       'bedSources' => copy.fjBedSources,
       'narrationLibrary' => copy.fjNarrationLibrary,
       'bedGain' => copy.fjBedGain,
-      'sweepCurrentBed' => copy.fjSweepCurrentBed,
-      'sweepNextBed' => copy.fjSweepNextBed,
       'sweepNoAwakeJoin' => copy.fjSweepNoAwakeJoin,
       'sweepShortJoin' => copy.fjSweepShortJoin,
       'sweepOverlap' => copy.fjSweepOverlap,
@@ -162,10 +160,6 @@ class FocusJourneyCopy {
     if (message.contains('needs 30 seconds before the join'))
       return copy.fjSweepShortJoin;
     if (message.contains('needs a next hold')) return copy.fjSweepNoAwakeJoin;
-    if (message.contains('no verified outgoing sweep eligibility'))
-      return copy.fjSweepCurrentBed;
-    if (message.startsWith('The next selected Focus bed'))
-      return copy.fjSweepNextBed;
     if (message.startsWith('Restore the') ||
         message.startsWith('The selected local') ||
         message.startsWith('An audio source'))

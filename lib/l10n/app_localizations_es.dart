@@ -7419,7 +7419,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
+      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta.';
 
   @override
   String get fjPreparationBed => 'Fondo sonoro de preparación';
@@ -7443,14 +7443,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
-
-  @override
-  String get fjSweepCurrentBed =>
-      'Esta etapa necesita un preajuste verificado del catálogo para el barrido estéreo. Los fondos de la biblioteca o de archivos pueden reproducirse con una transición normal.';
-
-  @override
-  String get fjSweepNextBed =>
-      'La etapa siguiente necesita un preajuste verificado del catálogo para el barrido estéreo. Usa una transición normal con su fondo actual.';
 
   @override
   String get fjSweepNoAwakeJoin => 'El barrido necesita un bloque siguiente.';
@@ -7500,7 +7492,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segUserSweepHelp =>
-      'Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada.';
+      'Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada. Empieza 30 segundos antes de la unión y se desvanece en los primeros 4 segundos del bloque siguiente.';
 
   @override
   String get fjMatchingCatalogAudio => 'Audio coincidente del catálogo';

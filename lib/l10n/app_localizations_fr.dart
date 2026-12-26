@@ -7446,7 +7446,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
+      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire. Le mouvement stéréo personnalisé fonctionne avec tout fond choisi ; ce n’est pas une transition de fréquence vérifiée. Les fonds téléchargés correspondant au catalogue peuvent être sélectionnés comme préréglages après vérification de leur identité exacte.';
 
   @override
   String get fjPreparationBed => 'Fond sonore de préparation';
@@ -7470,14 +7470,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choisir une narration de la bibliothèque';
-
-  @override
-  String get fjSweepCurrentBed =>
-      'Ce palier nécessite un préréglage vérifié du catalogue pour un balayage stéréo. Les fonds de la bibliothèque ou de fichiers peuvent être lus avec une transition ordinaire.';
-
-  @override
-  String get fjSweepNextBed =>
-      'Le palier suivant nécessite un préréglage vérifié du catalogue pour un balayage stéréo. Utilisez une transition ordinaire avec son fond actuel.';
 
   @override
   String get fjSweepNoAwakeJoin => 'Le balayage nécessite un bloc suivant.';
@@ -7527,7 +7519,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get segUserSweepHelp =>
-      'Texture stéréo directionnelle facultative, indépendante de l’audio choisi. Ce n’est pas une transition de fréquence vérifiée.';
+      'Texture stéréo directionnelle facultative, indépendante de l’audio choisi. Ce n’est pas une transition de fréquence vérifiée. Commence 30 secondes avant la jonction et s’estompe pendant les 4 premières secondes du bloc suivant.';
 
   @override
   String get fjMatchingCatalogAudio => 'Audio correspondant du catalogue';

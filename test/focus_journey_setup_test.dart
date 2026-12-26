@@ -108,6 +108,62 @@ void main() {
   }
 
   testWidgets(
+    'matching downloaded catalog entries have explicit repair without clearing checked motion',
+    (tester) async {
+      final exact = catalog
+          .choicesFor(10)
+          .firstWhere(
+            (b) => b.sha == '1bbb9e8576f2a7e09ddc305a77469294481c26b02a0148be75387b960911635d',
+          );
+      final ref = JourneyBedReference(
+        audioKey: exact.key,
+        origin: JourneyBedOrigin.local,
+      );
+      FocusJourneyDraft? saved;
+      FocusJourneyCompilation? compiled;
+      await show(
+        tester,
+        FocusJourneyDraft(
+          title: 'Legacy downloaded entry',
+          preparation: guided(),
+          preparationBeds: {
+            PreparationPart.comfort: JourneyPreparationBed(bed: ref, gain: .4),
+          },
+          holds: [
+            FocusJourneyHold(
+              level: 10,
+              durationFrames: f(300),
+              bed: ref,
+              bedGain: .5,
+              sweepToNext: true,
+            ),
+            hold(12),
+          ],
+        ),
+        onSaveDraft: (v) => saved = v,
+        onContinue: (v) => compiled = v,
+      );
+      expect(find.textContaining('Matching catalog audio:'), findsWidgets);
+      await tap(
+        tester,
+        find.byKey(const ValueKey('prep-verified-body-comfort')),
+      );
+      await tap(tester, find.byKey(const ValueKey('hold-verified-0')));
+      expect(saved, isNull);
+      await tap(tester, find.text('Save editable draft'));
+      expect(saved!.preparationBeds[PreparationPart.comfort]!.level, 10);
+      expect(saved!.preparationBeds[PreparationPart.comfort]!.gain, .4);
+      expect(saved!.holds.first.bed!.origin, JourneyBedOrigin.catalog);
+      expect(saved!.holds.first.bedGain, .5);
+      expect(saved!.holds.first.sweepToNext, true);
+      await tap(tester, find.text('Review journey'));
+      await tap(tester, find.text('Continue with reviewed timeline'));
+      expect(compiled!.timeline.blocks[6].sweepToNext, true);
+      expect(compiled!.timeline.blocks[6].focusLevel, 10);
+      expect(compiled!.catalogBeds[exact.key], exact);
+    },
+  );
+  testWidgets(
     'explicit preparation bed selections are retained and cleared by silence',
     (tester) async {
       FocusJourneyDraft? saved;

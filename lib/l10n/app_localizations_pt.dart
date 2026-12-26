@@ -7381,7 +7381,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';
@@ -7405,14 +7405,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Escolher narração da biblioteca';
-
-  @override
-  String get fjSweepCurrentBed =>
-      'Esta etapa precisa de uma predefinição verificada do catálogo para o varrimento estéreo. Os fundos da biblioteca ou de ficheiros podem ser reproduzidos com uma transição normal.';
-
-  @override
-  String get fjSweepNextBed =>
-      'A etapa seguinte precisa de uma predefinição verificada do catálogo para o varrimento estéreo. Use uma transição normal com o fundo atual.';
 
   @override
   String get fjSweepNoAwakeJoin => 'O movimento precisa de um próximo bloco.';
@@ -7462,7 +7454,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segUserSweepHelp =>
-      'Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada.';
+      'Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada. Começa 30 segundos antes da junção e desaparece nos primeiros 4 segundos do próximo bloco.';
 
   @override
   String get fjMatchingCatalogAudio => 'Áudio correspondente do catálogo';
@@ -8287,7 +8279,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';
@@ -8311,14 +8303,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjNarrationLibrary => 'Escolher narração da biblioteca';
-
-  @override
-  String get fjSweepCurrentBed =>
-      'Esta etapa precisa de uma predefinição verificada do catálogo para a varredura estéreo. Os fundos da biblioteca ou de arquivos podem tocar com uma transição normal.';
-
-  @override
-  String get fjSweepNextBed =>
-      'A próxima etapa precisa de uma predefinição verificada do catálogo para a varredura estéreo. Use uma transição normal com o fundo atual.';
 
   @override
   String get fjSweepNoAwakeJoin => 'O movimento precisa de um próximo bloco.';
@@ -8368,7 +8352,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get segUserSweepHelp =>
-      'Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada.';
+      'Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada. Começa 30 segundos antes da junção e desaparece nos primeiros 4 segundos do próximo bloco.';
 
   @override
   String get fjMatchingCatalogAudio => 'Áudio correspondente do catálogo';

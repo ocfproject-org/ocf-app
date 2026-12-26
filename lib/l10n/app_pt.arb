@@ -1993,7 +1993,7 @@
   "cfPrepUse": "Usar a preparação revisada",
   "cfPrepSessionOnly": "Esta escolha afeta apenas a sessão montada; a receita de texto compartilhada mantém o modelo padrão. Mantenha guiada a entrada em Focus 10.",
   "cfHelpTemplates": "Em Criar, escolha Criar uma função OCF personalizada para fornecer nome, abertura, corpo, encerramento e comandos. Revise os blocos padrão, salve a receita de texto e grave as palavras necessárias. Os textos compartilhados podem reutilizar gravações exatas aceitas. Prepare a orientação padrão ou personalize-a explicitamente para a sessão montada, escolha sons locais de Focus 10 e 11 e um encerramento, depois revise na linha do tempo. As funções personalizadas são independentes do aprendizado oficial. Exporte ou importe a receita de texto revisada da coleção de funções personalizadas; o áudio e a sessão montada usam opções de exportação separadas.",
-  "fjHelpTemplates": "Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.",
+  "fjHelpTemplates": "Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata.",
   "fjPreparationBed": "Fundo sonoro da preparação",
   "fjPreparationBedHelp": "Opcional: um fundo Focus do catálogo define o seu nível verificado. Um fundo próprio não tem um nível Focus verificado. O fundo repete-se sob a narração.",
   "fjPickNarrationFile": "Escolher ficheiro de narração",
@@ -2001,8 +2001,6 @@
   "fjPreparationFileHelp": "Os ficheiros selecionados são copiados para a biblioteca para reabrir e exportar sessões guardadas.",
   "fjBedSources": "Biblioteca / predefinições Focus",
   "fjNarrationLibrary": "Escolher narração da biblioteca",
-  "fjSweepCurrentBed": "Esta etapa precisa de uma predefinição verificada do catálogo para o varrimento estéreo. Os fundos da biblioteca ou de ficheiros podem ser reproduzidos com uma transição normal.",
-  "fjSweepNextBed": "A etapa seguinte precisa de uma predefinição verificada do catálogo para o varrimento estéreo. Use uma transição normal com o fundo atual.",
   "fjSweepNoAwakeJoin": "O movimento precisa de um próximo bloco.",
   "fjSweepShortJoin": "Um varrimento exige 30 segundos antes da junção e 4 segundos na etapa seguinte.",
   "fjSweepOverlap": "Este varrimento sobrepõe-se ao anterior. Prolongue a etapa ou use uma transição normal.",
@@ -2016,6 +2014,6 @@
   "segUserSweepOff": "Desativado",
   "segUserSweepUp": "Movimento ascendente",
   "segUserSweepDown": "Movimento descendente",
-  "segUserSweepHelp": "Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada.",
+  "segUserSweepHelp": "Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada. Começa 30 segundos antes da junção e desaparece nos primeiros 4 segundos do próximo bloco.",
   "fjMatchingCatalogAudio": "Áudio correspondente do catálogo"
 }

@@ -699,7 +699,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       final match = widget.catalog.matchingInstalledPreset(audio);
       if (match != null &&
           !FocusJourneyBedCatalog.isExperimental(match) &&
-          selected?.bed.audioKey != audio.key)
+          (selected?.bed.origin != JourneyBedOrigin.local ||
+              selected?.bed.audioKey != audio.key))
         continue;
       labels[key] =
           '${match == null ? _s('localBed', 'User-owned bed') : _s('matchingCatalogAudio', 'Matching catalog audio')}: ${audio.title}';
@@ -892,7 +893,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       _library,
                     ) ==
                     null ||
-                hold.bed?.audioKey == audio.key))
+                (hold.bed?.origin == JourneyBedOrigin.local &&
+                    hold.bed?.audioKey == audio.key)))
           'local:${audio.key}':
               '${widget.catalog.matchingInstalledPreset(audio) == null ? _s('localBed', 'User-owned bed') : _s('matchingCatalogAudio', 'Matching catalog audio')}: ${audio.title}',
       for (final bed in widget.catalog.choicesFor(hold.level))

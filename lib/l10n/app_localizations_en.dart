@@ -7261,7 +7261,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.';
 
   @override
   String get fjPreparationBed => 'Preparation sound bed';
@@ -7285,14 +7285,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choose narration from Library';
-
-  @override
-  String get fjSweepCurrentBed =>
-      'This hold needs a verified catalog preset for a stereo sweep. Library or file beds can still play with a regular transition.';
-
-  @override
-  String get fjSweepNextBed =>
-      'The next hold needs a verified catalog preset for a stereo sweep. Use a regular transition with its current bed.';
 
   @override
   String get fjSweepNoAwakeJoin => 'A sweep needs a next hold.';
@@ -7342,7 +7334,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segUserSweepHelp =>
-      'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition.';
+      'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.';
 
   @override
   String get fjMatchingCatalogAudio => 'Matching catalog audio';

@@ -370,6 +370,194 @@ void main() {
     );
   }, skip: !isolated);
   testWidgets(
+    'prior checked journey reopens through actual Create review and named playback',
+    (t) async {
+      final root = Directory('$fixture/recovered-route')
+        ..createSync(recursive: true);
+      final library = ManagedLibrary(root);
+      final store = FocusJourneyStore(root);
+      final welcome = LocalWelcomeStore(root: root);
+      final stereo = LocalStereoPromptStore(root: root);
+      final guard = _DeniedNetwork();
+      HttpOverrides.global = guard;
+      addTearDown(() => HttpOverrides.global = null);
+      late FocusJourneyDraft prior;
+      late NativeEngine engine;
+      await t.runAsync(() async {
+        await welcome.dismiss();
+        await stereo.dismiss();
+        final voice = await library.importFile(
+          await _wav(root, 'voice', 123),
+          'Synthetic reusable guide.wav',
+          MediaRole.narration,
+        );
+        final bed = await library.importFile(
+          await _wav(root, 'bed', 231, rightSample: -91),
+          'Synthetic custom bed.wav',
+          MediaRole.signalBed,
+        );
+        final durations = [38.88, 105.064, 316.488, 167.0, 0.0, 121.184];
+        final steps = [
+          for (final (i, part) in PreparationPart.values.indexed)
+            if (durations[i] == 0)
+              PreparationStep(
+                part: part,
+                option: PreparationOption.off,
+                mode: PreparationMode.omitted,
+              )
+            else
+              PreparationStep(
+                part: part,
+                option: PreparationOption.full,
+                mode: PreparationMode.guided,
+                clips: [PreparationClip(audioKey: voice.key)],
+                durationFrames: timelineFramesForSeconds(durations[i]),
+              ),
+        ];
+        prior = FocusJourneyDraft(
+          title: 'Recovered checked journey',
+          preparation: PreparationPlan(steps),
+          preparationBeds: {
+            for (final step in steps)
+              if (step.mode == PreparationMode.guided)
+                step.part: JourneyPreparationBed(
+                  bed: JourneyBedReference(
+                    audioKey: bed.key,
+                    origin: JourneyBedOrigin.local,
+                  ),
+                  gain: .65,
+                ),
+          },
+          holds: [
+            for (final (i, level) in [10, 12, 15].indexed)
+              FocusJourneyHold(
+                level: level,
+                durationFrames: [300, 300, 3600][i] * timelineRate,
+                bed: JourneyBedReference(
+                  audioKey: bed.key,
+                  origin: JourneyBedOrigin.local,
+                ),
+                sweepToNext: i < 2,
+              ),
+          ],
+        );
+        await store.save(prior);
+        await t.pumpWidget(
+          _app(
+            ListeningPage(
+              createEngine: () => engine = NativeEngine(),
+              openLibrary: () async => library,
+              themeMode: ThemeMode.system,
+              onThemeChanged: null,
+              welcome: welcome,
+              stereoPrompt: stereo,
+            ),
+            const Locale('en'),
+          ),
+        );
+      });
+      await t.binding.setSurfaceSize(const Size(480, 1050));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await _tap(
+        t,
+        find.byWidgetPredicate(
+          (w) => w is NavigationDestination && w.label == en.tabCreate,
+        ),
+      );
+      final entry = find.widgetWithText(OutlinedButton, en.fjTitle);
+      await _until(
+        t,
+        () =>
+            entry.evaluate().length == 1 &&
+            t.widget<OutlinedButton>(entry).onPressed != null,
+        'Create route',
+      );
+      await _tap(t, entry);
+      await _until(
+        t,
+        () => find.text(prior.title).evaluate().isNotEmpty,
+        'existing draft',
+      );
+      await _tap(t, find.text(prior.title));
+      await _until(
+        t,
+        () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
+        'legacy editor',
+      );
+      await _tap(t, find.text(en.fjReview));
+      await _until(
+        t,
+        () => find.text(en.fjReviewReady).evaluate().length == 1,
+        'checked custom joins reviewed',
+      );
+      await _tap(t, find.text(en.fjContinue));
+      await _until(
+        t,
+        () => find.byType(TimelinePage).evaluate().length == 1,
+        'ordinary timeline',
+      );
+      final timeline = t
+          .widget<TimelinePage>(find.byType(TimelinePage))
+          .starter!;
+      expect(
+        timeline.blocks.take(5).map((b) => b.fixedFrames),
+        prior.preparation.steps
+            .where((s) => s.mode == PreparationMode.guided)
+            .map((s) => s.durationFrames),
+      );
+      expect(
+        timeline.blocks.skip(5).map((b) => b.fixedFrames),
+        [300, 300, 3600].map((s) => s * timelineRate),
+      );
+      expect(timeline.blocks.skip(5).map((b) => b.userSweepDirection), [
+        UserStereoSweep.up,
+        UserStereoSweep.up,
+        null,
+      ]);
+      await _tap(t, find.text(en.timelineSaveNamed));
+      await _until(
+        t,
+        () => find.text(en.savedSessionsConfirmation).evaluate().isNotEmpty,
+        'named save',
+      );
+      final shelf = MorningSessionStore(library);
+      final named = (await t.runAsync(shelf.list))!
+          .singleWhere((s) => s.title == prior.title);
+      final saved = (await t.runAsync(() => shelf.load(named.id)))!;
+      expect(saved.recipe!.timeline!.toJson(), timeline.toJson());
+      expect(
+        PackRecipe.decode(saved.recipe!.encode()).timeline!.toJson(),
+        timeline.toJson(),
+      );
+      expect(
+        (await t.runAsync(store.list))!.single.draft.toJson(),
+        prior.toJson(),
+      );
+      await _tap(t, find.text(en.timelinePlay));
+      await _until(
+        t,
+        () => engine.state == PlaybackState.playing,
+        'native playback',
+      );
+      await _until(
+        t,
+        () => find.text(en.playerRestart).evaluate().isNotEmpty,
+        'native Now Playing',
+      );
+      await _tap(t, find.text(en.playerRestart));
+      await _until(
+        t,
+        () => engine.state != PlaybackState.playing,
+        'native stop',
+      );
+      expect(guard.attempts, 0);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump();
+    },
+    skip: !isolated,
+  );
+
+  testWidgets(
     'actual Create entry, local saved draft, reopen, native timeline review and paced-null playback',
     (t) async {
       final root = Directory('$fixture/real-route')

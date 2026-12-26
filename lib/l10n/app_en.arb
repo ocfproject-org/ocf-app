@@ -4025,7 +4025,7 @@
   "cfPrepUse": "Use reviewed preparation",
   "cfPrepSessionOnly": "This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.",
   "cfHelpTemplates": "In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.",
-  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.",
+  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.",
   "fjPreparationBed": "Preparation sound bed",
   "fjPreparationBedHelp": "Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.",
   "fjPickNarrationFile": "Choose narration audio file",
@@ -4033,8 +4033,6 @@
   "fjPreparationFileHelp": "Selected audio files are copied into the Library so saved sessions can reopen and export.",
   "fjBedSources": "Library / Focus presets",
   "fjNarrationLibrary": "Choose narration from Library",
-  "fjSweepCurrentBed": "This hold needs a verified catalog preset for a stereo sweep. Library or file beds can still play with a regular transition.",
-  "fjSweepNextBed": "The next hold needs a verified catalog preset for a stereo sweep. Use a regular transition with its current bed.",
   "fjSweepNoAwakeJoin": "A sweep needs a next hold.",
   "fjSweepShortJoin": "A sweep needs 30 seconds before the join and 4 seconds in the next hold.",
   "fjSweepOverlap": "This sweep overlaps the previous sweep. Extend the hold or use a regular transition.",
@@ -4048,6 +4046,6 @@
   "segUserSweepOff": "Off",
   "segUserSweepUp": "Upward motion",
   "segUserSweepDown": "Downward motion",
-  "segUserSweepHelp": "Optional directional stereo texture, independent of selected audio. Not a verified frequency transition.",
+  "segUserSweepHelp": "Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.",
   "fjMatchingCatalogAudio": "Matching catalog audio"
 }
