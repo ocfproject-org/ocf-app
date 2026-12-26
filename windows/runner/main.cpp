@@ -1,11 +1,14 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
+#include <shobjidl.h>
 
 #include <filesystem>
 #include <string>
 
 #include "flutter_window.h"
+#include "reminder_channel.h"
+#include "../../native/windows_reminders/reminder_plan.h"
 #include "utils.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
@@ -19,6 +22,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+  const auto arguments = GetCommandLineArguments();
+  if (arguments.size() == 1 && arguments[0] == "--ocf-reminders-uninstall") {
+    const int status = ocf::windows_reminders::CancelBeforeUninstall();
+    ::CoUninitialize();
+    return status;
+  }
+  if (ocf::windows_reminders::InstalledIdentity()) {
+    ::SetCurrentProcessExplicitAppUserModelID(ocf::windows_reminders::kAumid.data());
+  }
 
   // Open correctly from Explorer or a shortcut with a different working directory.
   std::wstring exe_path(32768, L'\0');

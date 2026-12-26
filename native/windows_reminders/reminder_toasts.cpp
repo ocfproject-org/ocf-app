@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "reminder_toasts.h"
+#include <chrono>
+#include <windows.h>
+#include <roapi.h>
+#include <winrt/Windows.Data.Xml.Dom.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.UI.Notifications.h>
+
+namespace ocf::windows_reminders {
+namespace {
+using namespace winrt::Windows::UI::Notifications;
+using winrt::Windows::Data::Xml::Dom::XmlDocument;
+using winrt::Windows::Foundation::DateTime;
+constexpr int64_t kEpochTicks = 116444736000000000LL;
+struct Apartment {
+  HRESULT status = RoInitialize(RO_INIT_SINGLETHREADED);
+  ~Apartment() { if (SUCCEEDED(status)) RoUninitialize(); }
+};
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+}
+DateTime At(int64_t epoch_ms) {
+  return DateTime{winrt::clock::duration{epoch_ms * 10000 + kEpochTicks}};
+}
+int64_t Epoch(DateTime date) {
+  return (date.time_since_epoch().count() - kEpochTicks) / 10000;
+}
+std::string Narrow(const winrt::hstring& value) { return winrt::to_string(value); }
+std::wstring Wide(std::string_view value) { return {value.begin(), value.end()}; }
+XmlDocument Xml(std::string_view locale, std::string_view action) {
+  const auto copy = LocalizedCopy(locale, action);
+  XmlDocument doc;
+  // The XML skeleton is constant. Only fixed, native labels are inserted as
+  // text nodes, never user text or raw XML. No images, script or custom audio.
+  const auto launch = L"ocf.practice.open." + Wide(action);
+  doc.LoadXml(winrt::hstring(L"<toast launch=\"" + launch + L"\"><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>"));
+  auto text = doc.GetElementsByTagName(L"text");
+  text.Item(0).InnerText(winrt::hstring(copy.title));
+  text.Item(1).InnerText(winrt::hstring(copy.body));
+  return doc;
+}
+bool Owned(const ScheduledToastNotification& t, bool bedtime_only = false) {
+  return Owns(Narrow(t.Group()), Narrow(t.Tag()), bedtime_only);
+}
+using Schedule = std::vector<ScheduledToastNotification>;
+Schedule Pending(const ToastNotifier& notifier, bool bedtime_only = false) {
+  Schedule found;
+  for (const auto& t : notifier.GetScheduledToastNotifications()) {
+    if (Owned(t, bedtime_only)) found.push_back(t);
+  }
+  return found;
+}
+void RemoveHistory(const std::wstring& aumid, bool bedtime_only) {
+  auto history = ToastNotificationManager::History();
+  for (const auto& t : history.GetHistory(aumid)) {
+    if (Owns(Narrow(t.Group()), Narrow(t.Tag()), bedtime_only)) {
+      history.Remove(t.Tag(), t.Group(), aumid);
+    }
+  }
+}
+// The official CommunityToolkit compatibility implementation primes an
+// identity-less app by showing and immediately removing one suppressed toast
+// before its first schedule. Do this only during an explicit nonempty
+// replacement (never during status/startup/cancel). It is silent, public copy,
+// expires in 15s, and has its own exact tag/group, separate from real reminders.
+void Prime(const ToastNotifier& notifier, const std::wstring& aumid) {
+  XmlDocument doc;
+  doc.LoadXml(L"<toast><visual><binding template=\"ToastGeneric\"><text>OCF</text></binding></visual><audio silent=\"true\"/></toast>");
+  ToastNotification toast(doc);
+  toast.SuppressPopup(true);
+  toast.Tag(L"ocf-prime");
+  toast.Group(L"ocf.practice.registration");
+  toast.ExpirationTime(winrt::box_value(At(NowMs() + 15000)).as<winrt::Windows::Foundation::IReference<DateTime>>());
+  notifier.Show(toast);
+  ToastNotificationManager::History().Remove(toast.Tag(), toast.Group(), aumid);
+}
+ScheduledToastNotification Make(const Request& r, std::string_view locale) {
+  ScheduledToastNotification t(Xml(locale, r.action), At(r.epoch_ms));
+  t.Tag(winrt::hstring(Wide(r.id)));
+  t.Group(winrt::hstring(Wide(Group(r.action))));
+  return t;
+}
+bool Exact(const Schedule& actual, const std::vector<Request>& rows) {
+  if (actual.size() != rows.size()) return false;
+  for (const auto& r : rows) {
+    size_t count = 0;
+    for (const auto& t : actual) {
+      if (Narrow(t.Tag()) == r.id && Narrow(t.Group()) == Group(r.action) &&
+          Epoch(t.DeliveryTime()) == r.epoch_ms) ++count;
+    }
+    if (count != 1) return false;
+  }
+  return true;
+}
+}  // namespace
+
+Status ToastQueue::Read() const noexcept {
+  try {
+    Apartment apartment;
+    if (FAILED(apartment.status)) return {};
+    auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
+    const auto pending = Pending(notifier);
+    return {true, notifier.Setting() == NotificationSetting::Enabled,
+        static_cast<int>(pending.size())};
+  } catch (...) { return {}; }
+}
+bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept {
+  try {
+    Apartment apartment;
+    if (FAILED(apartment.status) || !Valid(rows, NowMs())) return false;
+    auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
+    if (notifier.Setting() != NotificationSetting::Enabled) return false;
+    const auto old = Pending(notifier);
+    // Build all immutable requests before any mutation; guard OS quota (4096).
+    if (notifier.GetScheduledToastNotifications().Size() - old.size() + rows.size() > 4096) return false;
+    Schedule next;
+    for (const auto& r : rows) next.push_back(Make(r, locale));
+    if (old.empty() && !next.empty()) Prime(notifier, aumid_);
+    try {
+      for (const auto& t : old) notifier.RemoveFromSchedule(t);
+      for (const auto& t : next) notifier.AddToSchedule(t);
+      if (!Exact(Pending(notifier), rows)) throw std::runtime_error("Schedule receipt mismatch");
+      // Clear only delivered reminders whose action is no longer enabled.
+      auto history = ToastNotificationManager::History();
+      for (const auto& t : history.GetHistory(aumid_)) {
+        const auto group = Narrow(t.Group());
+        if (!Owns(group, Narrow(t.Tag()), false)) continue;
+        bool enabled = false;
+        for (const auto& row : rows) if (group == Group(row.action)) enabled = true;
+        if (!enabled) history.Remove(t.Tag(), t.Group(), aumid_);
+      }
+      return true;
+    } catch (...) {
+      // Best effort rollback of only owned future records; never announce
+      // success if OS rejects a request or readback doesn't match.
+      try {
+        for (const auto& t : Pending(notifier)) notifier.RemoveFromSchedule(t);
+        for (const auto& t : old) if (Epoch(t.DeliveryTime()) > NowMs()) notifier.AddToSchedule(t);
+      } catch (...) {}
+      return false;
+    }
+  } catch (...) { return false; }
+}
+bool ToastQueue::Cancel(bool bedtime_only) const noexcept {
+  try {
+    Apartment apartment;
+    if (FAILED(apartment.status)) return false;
+    auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
+    for (const auto& t : Pending(notifier, bedtime_only)) notifier.RemoveFromSchedule(t);
+    RemoveHistory(aumid_, bedtime_only);
+    return Pending(notifier, bedtime_only).empty();
+  } catch (...) { return false; }
+}
+}  // namespace ocf::windows_reminders

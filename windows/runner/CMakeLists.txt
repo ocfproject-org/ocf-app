@@ -8,6 +8,7 @@ project(runner LANGUAGES CXX)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
+  "reminder_channel.cpp"
   "main.cpp"
   "utils.cpp"
   "win32_window.cpp"
@@ -33,7 +34,13 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "ole32.lib" "shell32.lib" "uuid.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "ole32.lib" "shell32.lib" "uuid.lib" "propsys.lib" "advapi32.lib")
+add_library(ocf_windows_reminder_toasts STATIC "${CMAKE_SOURCE_DIR}/../native/windows_reminders/reminder_toasts.cpp")
+target_compile_features(ocf_windows_reminder_toasts PUBLIC cxx_std_17)
+target_compile_options(ocf_windows_reminder_toasts PRIVATE /W4 /EHsc /utf-8)
+target_compile_definitions(ocf_windows_reminder_toasts PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(ocf_windows_reminder_toasts PUBLIC windowsapp.lib runtimeobject.lib)
+target_link_libraries(${BINARY_NAME} PRIVATE ocf_windows_reminder_toasts)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

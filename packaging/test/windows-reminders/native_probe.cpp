@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: Apache-2.0
+// Runs only in the dedicated disposable standard-user hosted Windows rehearsal.
+#include "../../../native/windows_reminders/reminder_toasts.h"
+#include <chrono>
+#include <iostream>
+#include <wrl/client.h>
+#include <notificationactivationcallback.h>
+#include <winrt/Windows.UI.Notifications.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <windows.h>
+
+using namespace ocf::windows_reminders;
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+}
+Request Row(std::string action, int64_t epoch) {
+  return {Id(action, epoch), std::move(action), epoch, "device"};
+}
+int wmain(int argc, wchar_t** argv) {
+  if (argc != 2) return 1;
+  const std::wstring_view command(argv[1]);
+  ToastQueue queue{std::wstring(kAumid)};
+  if (command == L"schedule") {
+    const auto now = NowMs();
+    if (!queue.Replace({Row("morning", now + 900000), Row("bedtime", now + 900000)}, "fr")) {
+      std::cerr << "OS rejected native scheduling (not admitted)\n"; return 2;
+    }
+    const auto status = queue.Read();
+    if (!(status.available && status.enabled && status.scheduled == 2)) return 3;
+  } else if (command == L"verify") {
+    if (queue.Read().scheduled != 2) return 4;
+    // Replacement guard must not affect intact old queue on invalid input.
+    const auto now = NowMs();
+    if (queue.Replace({Row("invalid", now + 900000)}, "en") || queue.Read().scheduled != 2) return 5;
+    if (!queue.Cancel(true) || queue.Read().scheduled != 1) return 6;
+    if (!queue.Cancel() || !queue.Read().available || queue.Read().scheduled != 0) return 7;
+  } else if (command == L"schedule-delivery") {
+    const auto epoch = NowMs()+20000;
+    if (!queue.Replace({Row("reality", epoch)}, "pt-BR") || queue.Read().scheduled != 1) return 8;
+  } else if (command == L"verify-delivery") {
+    try {
+      winrt::init_apartment(winrt::apartment_type::single_threaded);
+      bool delivered = false;
+      const auto history = winrt::Windows::UI::Notifications::ToastNotificationManager::History();
+      for (const auto& toast : history.GetHistory(winrt::hstring(kAumid))) {
+        if (winrt::to_string(toast.Group()) == Group("reality") &&
+            Owns(winrt::to_string(toast.Group()), winrt::to_string(toast.Tag()), false)) delivered = true;
+      }
+      winrt::uninit_apartment();
+      if (!delivered) { std::cerr << "No actual delivered Windows history witness\n"; return 9; }
+      if (!queue.Cancel() || queue.Read().scheduled != 0) return 10;
+    } catch (...) { return 11; }
+  } else if (command == L"activate") {
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 12;
+    GUID id{};
+    if (FAILED(CLSIDFromString(kActivator.data(), &id))) { CoUninitialize(); return 13; }
+    Microsoft::WRL::ComPtr<INotificationActivationCallback> callback;
+    auto hr = CoCreateInstance(id, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&callback));
+    if (SUCCEEDED(hr)) {
+      // Direct activation ABI check of the actual installed server; NOT a
+      // claim that a human tapped Action Center or that Dart opened the route.
+      hr = callback->Activate(kAumid.data(), L"ocf.practice.open.morning", nullptr, 0);
+      if (SUCCEEDED(hr) && SUCCEEDED(callback->Activate(kAumid.data(), L"ocf.practice.open.morning/x", nullptr, 0))) hr = E_FAIL;
+    }
+    callback.Reset();
+    CoUninitialize();
+    if (FAILED(hr)) return 14;
+  } else if (command == L"cleanup") {
+    if (!queue.Cancel()) return 15;
+  } else return 16;
+  std::wcout << L"WINDOWS_REMINDER_NATIVE_PASS " << command << L"\n";
+  return 0;
+}
