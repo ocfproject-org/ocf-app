@@ -4,11 +4,11 @@
 set -euo pipefail
 umask 077
 [[ $# == 5 && $1 =~ ^[0-9a-f]{40}$ && $4 =~ ^[1-9][0-9]{0,8}$ ]] || {
-  echo "Usage: $0 EXACT_SOURCE github-preview|play|github-linux-deb|github-windows-preview|apple-ios-production|apple-macos-production VERSION_NAME VERSION_CODE NEW_OUTPUT_DIR" >&2
+  echo "Usage: $0 EXACT_SOURCE github-preview|play|private-labs|github-linux-deb|github-windows-preview|apple-ios-production|apple-macos-production VERSION_NAME VERSION_CODE NEW_OUTPUT_DIR" >&2
   exit 2
 }
 source_sha=$1 channel=$2 version=$3 code=$4
-case "$channel" in github-preview|play|github-linux-deb|github-windows-preview|apple-ios-production|apple-macos-production) ;; *) exit 2 ;; esac
+case "$channel" in github-preview|play|private-labs|github-linux-deb|github-windows-preview|apple-ios-production|apple-macos-production) ;; *) exit 2 ;; esac
 python_bin=${OCF_LOCALE_PYTHON:-python3}
 output_arg=$5
 scratch_parent=${RUNNER_TEMP:-/tmp}

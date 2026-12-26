@@ -1,6 +1,7 @@
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -9,7 +10,8 @@ plugins {
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
 val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
-check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
+val labsUnsigned = providers.gradleProperty("ocf-labs-unsigned").orNull == "true"
+check(listOf(storeUnsigned, previewUnsigned, labsUnsigned).count { it } <= 1) { "Select a single unsigned package identity." }
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
 check(!mainProjectM || labsNativeLibs != null) {
@@ -21,6 +23,16 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+check(!labsUnsigned || (privateLabs && projectMNotices != null)) {
+    "Unsigned Labs requires the verified private renderer and notices."
+}
+val visualPracticeLabs = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_VISUAL_PRACTICE_LABS=true" }
+check(!visualPracticeLabs || (labsUnsigned && privateLabs)) {
+    "Visual practice Labs is restricted to the explicit unsigned private Labs output."
+}
 
 // Explicit opt-in only for public GitHub Preview; never a generic Preview default.
 val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
@@ -35,11 +47,13 @@ val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-
 val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
 if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || regularLocaleRevision.isNotEmpty()) {
     check(
-        !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
+        regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
             regularLocaleRevision.matches(Regex("[a-f0-9]{40}")) &&
-            ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
-                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
-    ) { "Regular locale receipt requires an exact ordinary Android distribution." }
+            ((!privateLabs && ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
+                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))) ||
+                (regularLocaleChannel == "private-labs" && privateLabs && labsUnsigned && visualPracticeLabs &&
+                    !storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
+    ) { "Regular locale receipt requires an exact ordinary Android or explicitly isolated private Labs distribution." }
 }
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
@@ -106,7 +120,7 @@ android {
             }
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
-        if (previewUnsigned) {
+        if (previewUnsigned || labsUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
             val abis = when (targets) {
                 "android-arm64" -> listOf("arm64-v8a")
@@ -122,6 +136,12 @@ android {
         }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (regularLocaleChannel == "private-labs") {
+            val match = Regex("0\\.1\\.0-labs\\.([1-9][0-9]{0,8})").matchEntire(versionName ?: "")
+            check(match != null && versionCode == 5000 + match.groupValues[1].toInt()) {
+                "Private Labs locale marker requires its exact Labs version and code."
+            }
+        }
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
     if (labsNativeLibs == null) {
@@ -139,11 +159,11 @@ android {
         sourceSets.getByName("main").jniLibs.srcDir(libraries)
     }
     if (projectMNotices != null) {
-        check(mainProjectM && file(projectMNotices).isDirectory)
+        check((mainProjectM || privateLabs) && file(projectMNotices).isDirectory)
         sourceSets.getByName("main").assets.srcDir(projectMNotices)
     }
     signingConfigs {
-        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned && !labsUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -155,7 +175,7 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned && !labsUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }

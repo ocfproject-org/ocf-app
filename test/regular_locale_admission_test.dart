@@ -22,6 +22,7 @@ import 'package:ocf_preview/regular_guide_preview.dart';
 import 'package:ocf_preview/regular_locale_admission.dart';
 import 'package:ocf_preview/regular_locale_pins.dart';
 import 'package:ocf_preview/web_backup.dart';
+import 'package:ocf_preview/visual_practice_modules.dart';
 
 String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
 Object? _ordered(Object? value) => switch (value) {
@@ -107,14 +108,15 @@ class _Fixture {
     };
     final package = switch (channel) {
       'play' => 'org.ocfproject.ocf',
+      'private-labs' => 'org.ocfproject.ocf.labs',
       'github-linux-deb' => 'ocf-preview',
       'github-windows-preview' => 'ocf_preview.exe',
       'apple-ios-preview' || 'apple-macos-preview' => 'org.ocfproject.ocfPreview',
       'apple-ios-production' || 'apple-macos-production' => 'org.ocfproject.ocf',
       _ => 'org.ocfproject.ocf.preview',
     };
-    final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
-    final version = channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
+    final code = channel == 'private-labs' ? 5012 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
+    final version = channel == 'private-labs' ? '0.1.0-labs.12' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
     final expected = {
       'schema': 1,
       'channel': channel,
@@ -163,7 +165,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('exact installed channel and complete pair admit all fixture bytes', () async {
-    for (final channel in ['github-preview', 'play']) {
+    for (final channel in ['github-preview', 'play', 'private-labs']) {
       final fixture = _Fixture(channel: channel);
       final admitted = await fixture.verify();
       expect(admitted, isNotNull, reason: channel);
@@ -265,6 +267,25 @@ void main() {
       fixture.native['versionCode'] = '249';
       expect(await fixture.verify(platform: platform), isNull);
     }
+  });
+
+  test('private Labs channel cannot cross-admit ordinary markers or versions', () async {
+    final labs = _Fixture(channel: 'private-labs');
+    expect(await labs.verify(), isNotNull);
+    for(final channel in ['github-preview','play']) {
+      expect(await labs.verify(expectedChannel:channel),isNull);
+      expect(await _Fixture(channel:channel).verify(expectedChannel:'private-labs'),isNull);
+    }
+    final wrongPackage=_Fixture(channel:'private-labs');wrongPackage.native['package']='org.ocfproject.ocf.preview';
+    expect(await wrongPackage.verify(),isNull);
+    final wrongVersion=_Fixture(channel:'private-labs');wrongVersion.native['versionName']='0.1.0-alpha.284';
+    expect(await wrongVersion.verify(),isNull);
+    final wrongCode=_Fixture(channel:'private-labs');wrongCode.native['versionCode']='5011';
+    expect(await wrongCode.verify(),isNull);
+    expect(await labs.verify(platform:TargetPlatform.linux),isNull);
+    expect(await labs.verify(enabled:false),isNull);
+    final omitted=_Fixture(channel:'private-labs');omitted.files.remove(regularLocalizedAssets.keys.first);
+    expect(await omitted.verify(),isNull);
   });
 
   test('missing, corrupt or partial data fails atomically, even with valid native proof', () async {
@@ -490,7 +511,7 @@ void main() {
   }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
-  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all eight channels', () async {
+  test('actual full pinned pair admits all 59 personal scripts and 783 affirmations for all eight ordinary channels plus Labs', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys) path: File('$directory/$path').readAsStringSync(),
@@ -499,6 +520,7 @@ void main() {
     for (final (platform, channel, package) in [
       (TargetPlatform.android, 'github-preview', 'org.ocfproject.ocf.preview'),
       (TargetPlatform.android, 'play', 'org.ocfproject.ocf'),
+      (TargetPlatform.android, 'private-labs', 'org.ocfproject.ocf.labs'),
       (TargetPlatform.linux, 'github-linux-deb', 'ocf-preview'),
       (TargetPlatform.windows, 'github-windows-preview', 'ocf_preview.exe'),
       (TargetPlatform.macOS, 'apple-macos-preview', 'org.ocfproject.ocfPreview'),
@@ -506,8 +528,8 @@ void main() {
       (TargetPlatform.iOS, 'apple-ios-production', 'org.ocfproject.ocf'),
       (TargetPlatform.macOS, 'apple-macos-production', 'org.ocfproject.ocf'),
     ]) {
-      final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
-      final version = channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
+      final code = channel == 'private-labs' ? 5012 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
+      final version = channel == 'private-labs' ? '0.1.0-labs.12' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
       final expected = {
         'schema': 1, 'channel': channel, 'package': package, 'status': 'provisional-text',
         'official_localized_audio_available': false, 'locales': regularLocaleTags,
@@ -572,7 +594,7 @@ void main() {
       expect(metadata['app_revision'], revision);
       final channel = metadata['channel'] as String;
       final platform = switch (channel) {
-        'github-preview' || 'play' => TargetPlatform.android,
+        'github-preview' || 'play' || 'private-labs' => TargetPlatform.android,
         'github-linux-deb' => TargetPlatform.linux,
         'github-windows-preview' => TargetPlatform.windows,
         'apple-ios-preview' || 'apple-ios-production' => TargetPlatform.iOS,
@@ -622,4 +644,39 @@ void main() {
       expect(t.takeException(), isNull);
     }, skip: directory == null);
   }
+  // Actual pinned private-Labs receipt: source-widget projection with injected
+  // native marker only. Android's real installed signing check remains separate.
+  final labsDir = Platform.environment['OCF_PRIVATE_LABS_LOCALE_FIXTURES'];
+  testWidgets('exact Labs locale receipt renders all four practice modules in four locales', (t) async {
+    final files = <String,String>{
+      for(final asset in regularEnglishAssets.keys) asset:File(asset).readAsStringSync(),
+      for(final asset in regularLocalizedAssets.keys) asset:File('$labsDir/$asset').readAsStringSync(),
+      regularLocaleReceiptPath:File('$labsDir/$regularLocaleReceiptPath').readAsStringSync(),
+    };
+    final marker=files[regularLocaleReceiptPath]!;
+    final meta=jsonDecode(marker) as Map<String,Object?>;
+    expect(meta['channel'],'private-labs');expect(meta['package'],'org.ocfproject.ocf.labs');
+    final revision=(Process.runSync('git',['rev-parse','HEAD']).stdout as String).trim();
+    expect(meta['app_revision'],revision);
+    final content=await t.runAsync(()=>resolveInstalledRegularLocales(enabled:true,platform:TargetPlatform.android,
+      isWeb:false,expectedChannel:'private-labs',bundle:_Bundle(files),readNative:()async=>{
+        'channel':'private-labs','package':'org.ocfproject.ocf.labs','appRevision':revision,
+        'versionName':meta['version_name'] as String,'versionCode':'${meta['version_code']}',
+        'receiptSha256':_hash(marker),
+      }));
+    expect(content,isNotNull);expect(content!.languageChoices,OcfLanguage.values);
+    final root=(await t.runAsync(()=>Directory.systemTemp.createTemp('ocf-labs-locale-widget-')))!;
+    addTearDown(()=>root.delete(recursive:true));
+    for(final (locale,title,box,rebal,centers) in [
+      (const Locale('en'),'Visual practice (Labs)','Energy Conversion Box','REBAL circulation','Seven chakra centers'),
+      (const Locale('es'),'Práctica visual (Labs)','Caja de conversión de energía','Circulación REBAL','Siete centros de chakras'),
+      (const Locale('pt','BR'),'Prática visual (Labs)','Caixa de conversão de energia','Circulação REBAL','Sete centros de chakras'),
+      (const Locale('fr'),'Pratique visuelle (Labs)','Boîte de conversion d’énergie','Circulation REBAL','Sept centres de chakras'),
+    ]){
+      await t.pumpWidget(MaterialApp(locale:locale,localizationsDelegates:const [AppLocalizations.delegate,...GlobalMaterialLocalizations.delegates],
+        supportedLocales:AppLocalizations.supportedLocales,home:VisualPracticeModulesHome(root:root)));
+      await t.pumpAndSettle();expect(find.text(title),findsOneWidget);expect(find.text(box),findsOneWidget);expect(find.text(rebal),findsOneWidget);expect(find.text(centers),findsOneWidget);expect(t.takeException(),isNull);
+    }
+  },skip:labsDir==null);
+
 }
