@@ -7436,4 +7436,103 @@ class AppLocalizationsEn extends AppLocalizations {
   String segUserSweepNextInvalid(String block) {
     return 'For the stereo motion after “$block”, add a following block or turn off its stereo motion.';
   }
+
+  @override
+  String get reminderAppleInstruction =>
+      'On Apple devices, notifications show only a general practice reminder. Tap one to open your selected checks in OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Optional short tones in your chosen clock window. OCF does not detect sleep. Focus, notification settings and system volume still apply. The operating system may delay or skip a cue.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Samples use the current audio output. Scheduled cues use Apple notification and sound settings.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'One scheduled notification with a short tone. Focus and notification settings still apply; exact timing and sound are not guaranteed.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Daily, hourly and bedtime schedules repeat on the device clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Notifications can arrive while OCF is closed, subject to system settings.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Linux notifications show a general practice reminder. When the desktop supports actions, tap it to open your selected checks in OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Optional short reminders in your chosen clock window. OCF does not detect sleep. The desktop may ignore the selected sound or delay or skip a reminder.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Tone samples use your current audio output if the local sound utility is available. The desktop notification service decides whether scheduled reminders play a sound.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'One scheduled notification at the chosen time. Timing and sound are controlled by the desktop, and alerts may be missed while logged out, asleep or powered off.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Daily, hourly and bedtime schedules repeat using the local clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Delivery requires a running user session with a notification service.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Linux. This imported setup has not been applied; the backup and saved reminders are unchanged.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.';
+
+  @override
+  String get reminderChecksOnOpen => 'Checks when opening a reminder';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Practice reminders need the installed, notification-registered Windows Setup build and an available Windows notification service. Portable copies do not register reminders.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Windows notifications show a general practice reminder. Tap it to open the corresponding practice page and your chosen checks.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Optional short reminders in the selected clock window. OCF does not detect sleep. Windows may delay or skip an alert according to power, Focus and notification settings.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'No compatible short clip in Library. You can use a preset or choose a file instead.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.';
 }

@@ -7620,4 +7620,103 @@ class AppLocalizationsFr extends AppLocalizations {
   String segUserSweepNextInvalid(String block) {
     return 'Pour le mouvement stéréo après « $block », ajoutez un bloc suivant ou désactivez le mouvement stéréo.';
   }
+
+  @override
+  String get reminderAppleInstruction =>
+      'Sur les appareils Apple, les notifications affichent uniquement un rappel général de pratique. Touchez-le pour ouvrir les tests choisis dans OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tons courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Les réglages Concentration, notifications et volume du système restent applicables. Le système peut retarder ou ignorer un signal.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Les échantillons utilisent la sortie audio actuelle. Les signaux programmés utilisent les réglages de son et de notifications Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Une notification programmée avec un ton court. Les réglages Concentration et notifications restent applicables ; ni l’heure exacte ni le son ne sont garantis.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Les horaires quotidiens, horaires et du coucher se répètent selon l’horloge de l’appareil. Les tests aléatoires utilisent une file limitée (60 demandes au total au maximum) ; ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé, selon les réglages du système.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sur Apple. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Les notifications Linux affichent un rappel général de pratique. Si le bureau prend en charge les actions, touchez-le pour ouvrir les tests choisis dans OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Rappels courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Le bureau peut ignorer le son choisi, retarder ou omettre un rappel.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Les échantillons utilisent la sortie audio actuelle si l’utilitaire audio local est disponible. Le service de notifications du bureau décide si les rappels programmés émettent un son.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Une notification programmée à l’heure choisie. Le bureau contrôle l’heure et le son ; des alertes peuvent être manquées lorsque la session est fermée, l’ordinateur en veille ou éteint.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Les horaires quotidiens, toutes les heures et du coucher se répètent selon l’horloge locale. Les tests aléatoires utilisent une file limitée à 60 demandes au total ; ouvrez OCF régulièrement pour la renouveler. La livraison exige une session utilisateur active avec un service de notifications.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sous Linux. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Enregistrer des rappels activés crée des minuteurs locaux systemd de l’utilisateur. OCF n’a pas besoin de rester ouvert. Désactivez tous les rappels et enregistrez pour supprimer ses minuteurs, y compris avant la désinstallation. Aucun accès administrateur ni réseau n’est utilisé.';
+
+  @override
+  String get reminderChecksOnOpen => 'Tests à l’ouverture d’un rappel';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Les rappels de pratique nécessitent la version Windows Setup installée et enregistrée pour les notifications, ainsi qu’un service de notifications Windows disponible. Les copies portables n’enregistrent pas de rappels.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Les notifications Windows affichent un rappel général de pratique. Touchez-le pour ouvrir la page de pratique correspondante et les tests choisis.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Rappels courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Windows peut retarder ou ignorer un signal selon les réglages d’alimentation, de concentration et de notifications.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows détermine le son des notifications. Les tons inclus et personnalisés d’OCF ne sont pas utilisés sous Windows ; le ton enregistré reste conservé dans les réglages portables.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Une notification Windows programmée à l’heure choisie. Le système contrôle le son et la livraison ; l’alerte peut être manquée si l’ordinateur est éteint.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows programme une file limitée à 18 jours, plus un rappel de rêve unique jusqu’à 30 jours. Ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé ; Windows peut ignorer des alertes si l’ordinateur est resté éteint au-delà de sa fenêtre de livraison. Si elles sont bloquées, autorisez OCF dans les paramètres de notifications Windows, puis enregistrez à nouveau.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sous Windows. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Enregistrement des rappels Windows. Une programmation importante peut prendre une minute ou plus. Attendez le résultat avant de réenregistrer.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'Aucun extrait court compatible dans la Bibliothèque. Vous pouvez utiliser un préréglage ou choisir un fichier.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'Cette plateforme prend uniquement en charge les tonalités du coucher incluses. Les sons personnalisés de la Bibliothèque et les fichiers ne peuvent pas être programmés ici.';
 }

@@ -12515,6 +12515,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For the stereo motion after “{block}”, add a following block or turn off its stereo motion.'**
   String segUserSweepNextInvalid(String block);
+
+  /// No description provided for @reminderAppleInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple devices, notifications show only a general practice reminder. Tap one to open your selected checks in OCF.'**
+  String get reminderAppleInstruction;
+
+  /// No description provided for @reminderAppleBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short tones in your chosen clock window. OCF does not detect sleep. Focus, notification settings and system volume still apply. The operating system may delay or skip a cue.'**
+  String get reminderAppleBedtimeHelp;
+
+  /// No description provided for @reminderApplePreviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples use the current audio output. Scheduled cues use Apple notification and sound settings.'**
+  String get reminderApplePreviewPolicy;
+
+  /// No description provided for @reminderAppleDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One scheduled notification with a short tone. Focus and notification settings still apply; exact timing and sound are not guaranteed.'**
+  String get reminderAppleDreamHelp;
+
+  /// No description provided for @reminderAppleSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily, hourly and bedtime schedules repeat on the device clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Notifications can arrive while OCF is closed, subject to system settings.'**
+  String get reminderAppleSchedule;
+
+  /// No description provided for @reminderAppleCustomUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.'**
+  String get reminderAppleCustomUnsupported;
+
+  /// No description provided for @reminderLinuxInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux notifications show a general practice reminder. When the desktop supports actions, tap it to open your selected checks in OCF.'**
+  String get reminderLinuxInstruction;
+
+  /// No description provided for @reminderLinuxBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short reminders in your chosen clock window. OCF does not detect sleep. The desktop may ignore the selected sound or delay or skip a reminder.'**
+  String get reminderLinuxBedtimeHelp;
+
+  /// No description provided for @reminderLinuxPreviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone samples use your current audio output if the local sound utility is available. The desktop notification service decides whether scheduled reminders play a sound.'**
+  String get reminderLinuxPreviewPolicy;
+
+  /// No description provided for @reminderLinuxDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One scheduled notification at the chosen time. Timing and sound are controlled by the desktop, and alerts may be missed while logged out, asleep or powered off.'**
+  String get reminderLinuxDreamHelp;
+
+  /// No description provided for @reminderLinuxSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily, hourly and bedtime schedules repeat using the local clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Delivery requires a running user session with a notification service.'**
+  String get reminderLinuxSchedule;
+
+  /// No description provided for @reminderLinuxCustomUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom bedtime audio cannot yet be scheduled on Linux. This imported setup has not been applied; the backup and saved reminders are unchanged.'**
+  String get reminderLinuxCustomUnsupported;
+
+  /// No description provided for @reminderLinuxOptIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.'**
+  String get reminderLinuxOptIn;
+
+  /// No description provided for @reminderChecksOnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks when opening a reminder'**
+  String get reminderChecksOnOpen;
+
+  /// No description provided for @reminderWindowsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice reminders need the installed, notification-registered Windows Setup build and an available Windows notification service. Portable copies do not register reminders.'**
+  String get reminderWindowsUnavailable;
+
+  /// No description provided for @reminderWindowsInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows notifications show a general practice reminder. Tap it to open the corresponding practice page and your chosen checks.'**
+  String get reminderWindowsInstruction;
+
+  /// No description provided for @reminderWindowsBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short reminders in the selected clock window. OCF does not detect sleep. Windows may delay or skip an alert according to power, Focus and notification settings.'**
+  String get reminderWindowsBedtimeHelp;
+
+  /// No description provided for @reminderWindowsTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.'**
+  String get reminderWindowsTone;
+
+  /// No description provided for @reminderWindowsDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.'**
+  String get reminderWindowsDreamHelp;
+
+  /// No description provided for @reminderWindowsSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.'**
+  String get reminderWindowsSchedule;
+
+  /// No description provided for @reminderWindowsCustomUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.'**
+  String get reminderWindowsCustomUnsupported;
+
+  /// No description provided for @reminderWindowsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.'**
+  String get reminderWindowsSaving;
+
+  /// No description provided for @reminderLibraryToneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.'**
+  String get reminderLibraryToneHelp;
+
+  /// No description provided for @reminderLibraryToneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible short clip in Library. You can use a preset or choose a file instead.'**
+  String get reminderLibraryToneEmpty;
+
+  /// No description provided for @reminderBedtimePresetOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.'**
+  String get reminderBedtimePresetOnly;
 }
 
 class _AppLocalizationsDelegate

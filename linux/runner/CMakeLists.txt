@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "ocf_reminder_route.cc"
   "stall_monitor.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -44,6 +45,11 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+# Native reminder sender runs only when the explicit user timer fires.
+add_executable(ocf_reminder_helper "../../native/linux/ocf_reminder_helper.cc")
+apply_standard_settings(ocf_reminder_helper)
+target_link_libraries(ocf_reminder_helper PRIVATE PkgConfig::GTK)
 
 if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
   set(OCF_PM_PREFIX "$ENV{OCF_LINUX_VISUALIZER_PREFIX}")

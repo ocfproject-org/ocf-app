@@ -180,6 +180,19 @@ class RealitySelection {
     RealityDelivery.together,
   ).expandedPreview(shown.map((type) => type.name));
 
+  /// Native desktop/Apple notifications keep personal text in the app.
+  /// A tap may draw a distinct subset without modifying the saved selection.
+  RealitySelection forReminderTap([Random? random]) {
+    final count = delivery.shuffledCount;
+    if (count == null) return this;
+    final shown = [...ids]..shuffle(random ?? Random());
+    return RealitySelection.withCustom(
+      shown.take(count),
+      RealityDelivery.together,
+      catalog: custom.values,
+    );
+  }
+
   Map<String, Object?> get wire => {
     if (ids.length > 1 || custom.containsKey(ids.single)) ...{
       'realityTypes': ids,

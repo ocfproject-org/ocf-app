@@ -256,6 +256,53 @@ class MainActivity : FlutterActivity() {
                             (call.arguments as? String)?.takeIf(OcfReminderPlan::customTone)
                         choose(intent, bedtimeSoundRequest, result)
                     }
+                    "stageBedtimeSoundFromLibrary" -> {
+                        val key = requireNotNull(call.argument<String>("key"))
+                        val keep = call.argument<String>("keep")?.takeIf(OcfReminderPlan::customTone)
+                        if (selection != null) {
+                            result.error("busy", "An audio selection is already open.", null)
+                        } else {
+                            selection = result
+                            executor.execute {
+                                try {
+                                    val source = BedtimeLibrarySource.read(filesDir, key, ::checkBackupActive) { metadata ->
+                                        val row = org.json.JSONObject(metadata.toString(Charsets.UTF_8))
+                                        val accepted = BedtimeLibrarySource.acceptedIndex(filesDir, ::checkBackupActive)?.let { index ->
+                                            val data = org.json.JSONObject(index.toString(Charsets.UTF_8))
+                                            require(data.getInt("schemaVersion") == 1)
+                                            val rows = data.getJSONArray("takes")
+                                            require(rows.length() <= 2048)
+                                            // Read only stable audio IDs. The existing local index remains untouched.
+                                            (0 until rows.length()).map { rows.getJSONObject(it).getString("audio") }.contains(key)
+                                        } ?: false
+                                        row.getString("sha256") == key.substringBefore('.') &&
+                                            row.getString("format") == key.substringAfter('.') &&
+                                            BedtimeLibrarySource.eligible(
+                                                row.getString("role"), row.getDouble("seconds"),
+                                                if (row.isNull("origin")) null else row.getString("origin"),
+                                                accepted,
+                                            )
+                                    }
+                                    val id = source.inputStream().use {
+                                        bedtimeCueDraft.stage(it, reminderScheduler.activeCustomToneId(), keep, ::checkBackupActive)
+                                    }
+                                    runOnUiThread {
+                                        if (!destroyed.get() && selection === result) {
+                                            selection = null
+                                            result.success(id)
+                                        }
+                                    }
+                                } catch (_: Exception) {
+                                    runOnUiThread {
+                                        if (!destroyed.get() && selection === result) {
+                                            selection = null
+                                            result.error("bedtime_sound", "Choose a compatible, non-silent Library clip up to 8 seconds.", null)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     "readBedtimeSoundForBackup", "stageBedtimeSoundFromBackup" -> {
                         val id = call.argument<String>("id")
                         require(OcfReminderPlan.customTone(id))

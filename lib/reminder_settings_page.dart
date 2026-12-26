@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'navigation_path.dart';
+import 'audio_source_chooser.dart';
+import 'media.dart';
 import 'custom_reality_check.dart';
 import 'custom_reality_editor.dart';
 import 'reminder_backup_restore.dart';
@@ -54,9 +56,23 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   String? _savedSound;
   final _pendingRemovals = <String>{};
   bool _choosingSound = false;
+  bool _fileSourceBusy = false;
+  List<LocalAudio> _bedtimeLibrarySounds = const [];
+  AudioSourceKind _customToneSource = AudioSourceKind.file;
+  BedtimeLibrarySoundPlatform? get _libraryTonePlatform {
+    final bridge = widget.platform;
+    return _delivery == NativeReminderDelivery.android &&
+            bridge is BedtimeLibrarySoundPlatform
+        ? bridge as BedtimeLibrarySoundPlatform
+        : null;
+  }
+
+  bool get _sharedToneChooser =>
+      _libraryTonePlatform != null || _apple || _linux;
+
   BedtimeSoundPlatform? get _soundPlatform {
     final bridge = widget.platform;
-    return bridge is BedtimeSoundPlatform
+    return !_nativeDesktop && bridge is BedtimeSoundPlatform
         ? bridge as BedtimeSoundPlatform
         : null;
   }
@@ -167,7 +183,18 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         }
       });
       final capabilities = await widget.platform.status();
-      if (mounted) setState(() => _capabilities = capabilities);
+      List<LocalAudio> librarySounds = const [];
+      try {
+        librarySounds =
+            await _libraryTonePlatform?.bedtimeLibrarySounds() ?? const [];
+      } catch (_) {
+        // Library discovery failure cannot block preset or direct-file choices.
+      }
+      if (mounted)
+        setState(() {
+          _capabilities = capabilities;
+          _bedtimeLibrarySounds = librarySounds;
+        });
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -179,6 +206,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  NativeReminderDelivery? get _delivery => switch (widget.platform) {
+    final NativeReminderPlatform platform => platform.delivery,
+    _ => null,
+  };
+  bool get _apple => _delivery == NativeReminderDelivery.apple;
+  bool get _linux => _delivery == NativeReminderDelivery.linux;
+  bool get _windows => _delivery == NativeReminderDelivery.windows;
+  bool get _nativeDesktop => _apple || _linux || _windows;
 
   bool get _editable => !_busy && !_blocked && !_choosingSound;
 
@@ -408,6 +444,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l10n.reminderBackupReviewHelp),
+                  if (_linux) Text(l10n.reminderLinuxOptIn),
                   for (final rule in pending.payload.rules)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -430,7 +467,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       ),
                     ),
                   if (pending.payload.customToneId != null)
-                    Text(l10n.reminderBackupSoundIncluded),
+                    Text(
+                      _windows
+                          ? l10n.reminderWindowsCustomUnsupported
+                          : _linux
+                          ? l10n.reminderLinuxCustomUnsupported
+                          : _apple
+                          ? l10n.reminderAppleCustomUnsupported
+                          : l10n.reminderBackupSoundIncluded,
+                    ),
                 ],
               ),
         actions: [
@@ -448,6 +493,16 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       ),
     );
     if (!mounted || confirmed != true || !_editable) return;
+    if (_nativeDesktop && !discard && pending.payload.customToneId != null) {
+      setState(
+        () => _status = (copy) => _windows
+            ? copy.reminderWindowsCustomUnsupported
+            : _linux
+            ? copy.reminderLinuxCustomUnsupported
+            : copy.reminderAppleCustomUnsupported,
+      );
+      return;
+    }
     setState(() {
       _busy = true;
       _status = null;
@@ -632,21 +687,91 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     _savedSound = isCustomBedtimeSound(saved) ? saved : null;
   }
 
+  Future<void> _acceptBedtimeDraft(String chosen, AudioSourceKind kind) async {
+    if (!mounted) return;
+    setState(() {
+      if (_customSound case final previous?) {
+        if (previous != chosen) _pendingRemovals.add(previous);
+      }
+      _customSound = chosen;
+      _customToneSource = kind;
+      _pendingRemovals.remove(chosen);
+    });
+    await _previewBedtimeTone(chosen);
+  }
+
+  Future<AudioSourceChoice<String>?> _chooseBedtimeFile(
+    AppLocalizations copy,
+  ) async {
+    final bridge = _soundPlatform;
+    if (!_editable || bridge == null) return null;
+    setState(() {
+      _choosingSound = true;
+      _fileSourceBusy = true;
+    });
+    try {
+      final chosen = await bridge.pickBedtimeSound(_savedSound);
+      return chosen == null
+          ? null
+          : AudioSourceChoice(
+              chosen,
+              copy.reminderCustomSound,
+              AudioSourceKind.file,
+            );
+    } finally {
+      if (mounted)
+        setState(() {
+          _choosingSound = false;
+          _fileSourceBusy = false;
+        });
+    }
+  }
+
+  Future<void> _selectBedtimeSource(AudioSourceChoice<String>? choice) async {
+    if (choice == null || !_editable) return;
+    if (choice.kind == AudioSourceKind.preset) {
+      if (_customSound != null) _removeBedtimeSound();
+      await _previewBedtimeTone(choice.value);
+      return;
+    }
+    final bridge = _soundPlatform;
+    final saved = _savedSound;
+    setState(() => _choosingSound = true);
+    try {
+      final chosen = choice.kind == AudioSourceKind.library
+          ? await _libraryTonePlatform!.stageBedtimeLibrarySound(
+              choice.value,
+              _savedSound,
+            )
+          : choice.value;
+      if (!mounted) {
+        if (chosen != saved) await bridge?.discardBedtimeSound(chosen);
+        return;
+      }
+      await _acceptBedtimeDraft(chosen, choice.kind);
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _tonePreviewStatus = (copy) => copy.reminderCustomFailed,
+        );
+    } finally {
+      if (mounted) setState(() => _choosingSound = false);
+    }
+  }
+
   Future<void> _pickBedtimeSound() async {
     final bridge = _soundPlatform;
     if (!_editable || bridge == null) return;
+    final saved = _savedSound;
     setState(() => _choosingSound = true);
     try {
-      final chosen = await bridge.pickBedtimeSound(_savedSound);
-      if (!mounted || chosen == null) return;
-      setState(() {
-        if (_customSound case final previous?) {
-          if (previous != chosen) _pendingRemovals.add(previous);
-        }
-        _customSound = chosen;
-        _pendingRemovals.remove(chosen);
-      });
-      await _previewBedtimeTone(chosen);
+      final chosen = await bridge.pickBedtimeSound(saved);
+      if (chosen == null) return;
+      if (!mounted) {
+        if (chosen != saved) await bridge.discardBedtimeSound(chosen);
+        return;
+      }
+      await _acceptBedtimeDraft(chosen, AudioSourceKind.file);
     } catch (_) {
       if (mounted)
         setState(() {
@@ -776,6 +901,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     final l10n = ocfStrings(context);
     final style = Theme.of(context).textTheme.titleMedium;
     final available = _capabilities?.supported == true;
+    final soundBridge = _soundPlatform;
+    final savedTone = _savedSound;
     return Scaffold(
       appBar: AppBar(
         leading: NamedPageBack(l10n.reminderBack),
@@ -799,6 +926,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   : [l10n.tabSettings, l10n.reminderTitle],
             ),
             Text(l10n.reminderPrivacy),
+            if (_linux) Text(l10n.reminderLinuxOptIn),
             if (!widget.realityOnly && _pendingRestore != null) ...[
               Text(l10n.reminderBackupPending),
               Wrap(
@@ -817,10 +945,22 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 ],
               ),
             ],
-            if (_busy)
+            if (_busy) ...[
               LinearProgressIndicator(semanticsLabel: l10n.reminderChecking),
+              if (_windows && available)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(l10n.reminderWindowsSaving),
+                ),
+            ],
             if (!_busy && !available && !_blocked)
-              Text(l10n.reminderAndroidOnly),
+              Text(
+                _windows
+                    ? l10n.reminderWindowsUnavailable
+                    : _nativeDesktop
+                    ? l10n.reminderUnsupported
+                    : l10n.reminderAndroidOnly,
+              ),
             if (available) ...[
               const SizedBox(height: 12),
               if (!widget.realityOnly) ...[
@@ -845,7 +985,16 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 const SizedBox(height: 20),
               ],
               Text(l10n.reminderReality, style: style),
-              if (widget.realityOnly) Text(l10n.reminderSafeCheck),
+              if (widget.realityOnly)
+                Text(
+                  _windows
+                      ? l10n.reminderWindowsInstruction
+                      : _linux
+                      ? l10n.reminderLinuxInstruction
+                      : _apple
+                      ? l10n.reminderAppleInstruction
+                      : l10n.reminderSafeCheck,
+                ),
               OutlinedButton(
                 onPressed: _editable ? _chooseRealityChecks : null,
                 child: Text(l10n.reminderChooseChecks),
@@ -863,7 +1012,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   initialValue: _realityDelivery,
                   isExpanded: true,
                   decoration: InputDecoration(
-                    labelText: l10n.reminderChecksPer,
+                    labelText: _nativeDesktop
+                        ? l10n.reminderChecksOnOpen
+                        : l10n.reminderChecksPer,
                   ),
                   items: [
                     for (final (delivery, label) in [
@@ -890,16 +1041,22 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         : l10n.reminderNotificationExample,
                   ),
                   subtitle: Text(
-                    selectedRealityCheckPreview(
-                      l10n,
-                      _selection,
-                      _realityChecks
-                          .take(
-                            _realityDelivery.shuffledCount ??
-                                _realityChecks.length,
-                          )
-                          .toList(),
-                    ),
+                    _windows
+                        ? l10n.reminderWindowsInstruction
+                        : _linux
+                        ? l10n.reminderLinuxInstruction
+                        : _apple
+                        ? l10n.reminderAppleInstruction
+                        : selectedRealityCheckPreview(
+                            l10n,
+                            _selection,
+                            _realityChecks
+                                .take(
+                                  _realityDelivery.shuffledCount ??
+                                      _realityChecks.length,
+                                )
+                                .toList(),
+                          ),
                   ),
                 ),
               ),
@@ -957,35 +1114,109 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 _bedtime,
                 (v) => _bedtime = v,
               ),
-              Text(l10n.reminderBedtimeHelp),
-              KeyedSubtree(
-                key: const ValueKey('bedtime-tone'),
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  key: ValueKey(_bedtimeTone),
-                  initialValue: _bedtimeTone,
-                  decoration: InputDecoration(
-                    labelText: l10n.reminderBedtimeTone,
+              Text(
+                _windows
+                    ? l10n.reminderWindowsBedtimeHelp
+                    : _linux
+                    ? l10n.reminderLinuxBedtimeHelp
+                    : _apple
+                    ? l10n.reminderAppleBedtimeHelp
+                    : l10n.reminderBedtimeHelp,
+              ),
+              if (_windows) Text(l10n.reminderWindowsTone),
+              if (_sharedToneChooser) ...[
+                AudioSourceChooser<String>(
+                  key: const ValueKey('bedtime-tone-source'),
+                  label: l10n.reminderBedtimeTone,
+                  selection: AudioSourceChoice(
+                    _bedtimeTone,
+                    _toneLabel(l10n, _bedtimeTone),
+                    isCustomBedtimeSound(_bedtimeTone)
+                        ? _customToneSource
+                        : AudioSourceKind.preset,
                   ),
-                  items: [
-                    for (final id in [
-                      'soft-chime',
-                      'soft-bell',
-                      if (_customSound case final id?) id,
-                    ])
-                      DropdownMenuItem(
-                        value: id,
-                        child: Text(_toneLabel(l10n, id)),
+                  presetChoices: [
+                    for (final tone in ['soft-chime', 'soft-bell'])
+                      AudioSourceChoice(
+                        tone,
+                        _toneLabel(l10n, tone),
+                        AudioSourceKind.preset,
                       ),
                   ],
-                  onChanged: _editable && available
-                      ? (value) {
-                          if (value != null) _previewBedtimeTone(value);
-                        }
-                      : null,
+                  libraryChoices: [
+                    for (final audio in _bedtimeLibrarySounds)
+                      AudioSourceChoice(
+                        audio.key,
+                        audio.title,
+                        AudioSourceKind.library,
+                      ),
+                  ],
+                  chooseFile: _libraryTonePlatform == null
+                      ? null
+                      : () => _chooseBedtimeFile(l10n),
+                  discardChoice: (choice) async {
+                    if (choice.kind == AudioSourceKind.file &&
+                        isCustomBedtimeSound(choice.value) &&
+                        choice.value != savedTone) {
+                      await soundBridge?.discardBedtimeSound(choice.value);
+                    }
+                  },
+                  onChanged: (choice) => _selectBedtimeSource(choice),
+                  enabled:
+                      available &&
+                      !_busy &&
+                      !_blocked &&
+                      (!_choosingSound || _fileSourceBusy),
                 ),
-              ),
-              if (available && _soundPlatform != null) ...[
+                Text(
+                  _libraryTonePlatform == null
+                      ? l10n.reminderBedtimePresetOnly
+                      : l10n.reminderLibraryToneHelp,
+                ),
+                if (_libraryTonePlatform != null &&
+                    _bedtimeLibrarySounds.isEmpty)
+                  Text(l10n.reminderLibraryToneEmpty),
+                if (_choosingSound)
+                  LinearProgressIndicator(
+                    semanticsLabel: l10n.audioSourceLoading,
+                  ),
+                if (_customSound != null)
+                  TextButton(
+                    onPressed: _editable ? _removeBedtimeSound : null,
+                    child: Text(l10n.reminderCustomRemove),
+                  ),
+              ],
+              if (!_windows && !_sharedToneChooser)
+                KeyedSubtree(
+                  key: const ValueKey('bedtime-tone'),
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    key: ValueKey(_bedtimeTone),
+                    initialValue: _bedtimeTone,
+                    decoration: InputDecoration(
+                      labelText: l10n.reminderBedtimeTone,
+                    ),
+                    items: [
+                      for (final id in [
+                        'soft-chime',
+                        'soft-bell',
+                        if (_customSound case final id?) id,
+                      ])
+                        DropdownMenuItem(
+                          value: id,
+                          child: Text(_toneLabel(l10n, id)),
+                        ),
+                    ],
+                    onChanged: _editable && available
+                        ? (value) {
+                            if (value != null) _previewBedtimeTone(value);
+                          }
+                        : null,
+                  ),
+                ),
+              if (available &&
+                  _soundPlatform != null &&
+                  !_sharedToneChooser) ...[
                 OutlinedButton(
                   onPressed: _editable ? _pickBedtimeSound : null,
                   child: Text(
@@ -1000,14 +1231,21 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                     child: Text(l10n.reminderCustomRemove),
                   ),
               ],
-              if (available)
+              if (available && !_windows)
                 OutlinedButton(
                   onPressed: _editable
                       ? () => _previewBedtimeTone(_bedtimeTone)
                       : null,
                   child: Text(l10n.reminderPreviewTone),
                 ),
-              Text(l10n.reminderPreviewPolicy),
+              if (!_windows)
+                Text(
+                  _linux
+                      ? l10n.reminderLinuxPreviewPolicy
+                      : _apple
+                      ? l10n.reminderApplePreviewPolicy
+                      : l10n.reminderPreviewPolicy,
+                ),
               if (_tonePreviewStatus case final notice?)
                 Semantics(liveRegion: true, child: Text(notice(l10n))),
               if (_bedtime) ...[
@@ -1079,7 +1317,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 Text(l10n.reminderDream, style: style),
                 _toggle(l10n.reminderDreamOnce, _dream, (v) => _dream = v),
                 if (_dream) ...[
-                  Text(l10n.reminderDreamHelp),
+                  Text(
+                    _windows
+                        ? l10n.reminderWindowsDreamHelp
+                        : _linux
+                        ? l10n.reminderLinuxDreamHelp
+                        : _apple
+                        ? l10n.reminderAppleDreamHelp
+                        : l10n.reminderDreamHelp,
+                  ),
                   OutlinedButton(
                     onPressed: _editable ? _dreamDate : null,
                     child: Text(
@@ -1088,24 +1334,26 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                           : _formatDate(_dreamAt!),
                     ),
                   ),
-                  DropdownButtonFormField<String>(
-                    initialValue: _tone,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.reminderDreamTone,
+                  if (!_windows)
+                    DropdownButtonFormField<String>(
+                      initialValue: _tone,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l10n.reminderDreamTone,
+                      ),
+                      items: [
+                        for (final tone in _toneIds)
+                          DropdownMenuItem(
+                            value: tone,
+                            child: Text(_toneLabel(l10n, tone)),
+                          ),
+                      ],
+                      onChanged: _editable
+                          ? (value) => setState(() => _tone = value ?? _tone)
+                          : null,
                     ),
-                    items: [
-                      for (final tone in _toneIds)
-                        DropdownMenuItem(
-                          value: tone,
-                          child: Text(_toneLabel(l10n, tone)),
-                        ),
-                    ],
-                    onChanged: _editable
-                        ? (value) => setState(() => _tone = value ?? _tone)
-                        : null,
-                  ),
-                  if (_capabilities?.exactAlarmAllowed == false)
+                  if (!_nativeDesktop &&
+                      _capabilities?.exactAlarmAllowed == false)
                     TextButton(
                       onPressed: _editable ? _exactAlarmSettings : null,
                       child: Text(l10n.reminderPrecise),
@@ -1114,7 +1362,13 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
               ],
               const SizedBox(height: 24),
               Text(
-                _capabilities?.recurrenceSupported == true
+                _windows
+                    ? l10n.reminderWindowsSchedule
+                    : _linux
+                    ? l10n.reminderLinuxSchedule
+                    : _apple
+                    ? l10n.reminderAppleSchedule
+                    : _capabilities?.recurrenceSupported == true
                     ? l10n.reminderDeliveryLate
                     : l10n.reminderRefill,
               ),
