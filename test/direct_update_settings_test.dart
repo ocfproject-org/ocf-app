@@ -236,12 +236,13 @@ void main() {
     await tester.pumpAndSettle();
     final download = find.text('Download verified update');
     final settings = find.text('Open Android install settings');
-    expect(settings, findsNothing);
-    await tester.ensureVisible(download);
-    await tester.tap(download);
-    await tester.pumpAndSettle();
-    expect(installCalls, 1);
+    // Read-only preflight makes scoped permission the primary action before
+    // any attempted download. Opening the offer cannot launch Settings.
     expect(settings, findsOneWidget);
+    expect(download, findsNothing);
+    expect(statusCalls, 1);
+    expect(settingsCalls, 0);
+    expect(installCalls, 0);
 
     // A failed settings launch leaves the ordinary denial and retry usable.
     settingsCanOpen = false;
@@ -249,8 +250,8 @@ void main() {
     await tester.tap(settings);
     await tester.pumpAndSettle();
     expect(find.textContaining('Couldn’t open Android install settings'), findsOneWidget);
-    expect(statusCalls, 0);
-    expect(installCalls, 1);
+    expect(statusCalls, 2);
+    expect(installCalls, 0);
 
     // Back from Settings without granting permission.
     settingsCanOpen = true;
@@ -260,8 +261,8 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(statusCalls, 1);
-    expect(installCalls, 1);
+    expect(statusCalls, 3);
+    expect(installCalls, 0);
     expect(settings, findsOneWidget);
 
     // Returning after a grant rechecks, but only a fresh tap downloads.
@@ -273,14 +274,14 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(settingsCalls, 3);
-    expect(statusCalls, 2);
-    expect(installCalls, 1);
+    expect(statusCalls, 4);
+    expect(installCalls, 0);
     expect(settings, findsNothing);
     expect(find.textContaining('Android now allows OCF Preview'), findsOneWidget);
     await tester.ensureVisible(download);
     await tester.tap(download);
     await tester.pumpAndSettle();
-    expect(installCalls, 2);
+    expect(installCalls, 1);
     expect(find.textContaining('Android will ask you to confirm'), findsOneWidget);
   });
 

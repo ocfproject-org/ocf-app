@@ -5,6 +5,8 @@
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 import re
 import subprocess
@@ -17,6 +19,8 @@ ARCH = {"arm64": "arm64-v8a", "x64": "x86_64"}
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-tools", type=Path, required=True)
+    parser.add_argument("--apkanalyzer", type=Path,
+                        help="APK Analyzer for strict current installer manifest verification")
     parser.add_argument("--tag", required=True)
     parser.add_argument("--build", type=int, required=True)
     parser.add_argument("--cert-sha256", required=True)
@@ -47,6 +51,15 @@ def main():
         if not 0 < size <= 512 * 1024 * 1024:
             parser.error(f"Invalid APK size: {path.name}")
         abi = ARCH[architecture]
+        # Receipt generation is a current-candidate gate even when invoked
+        # directly, not only through the signed-delivery wrapper.
+        analyzer = args.apkanalyzer or Path(os.environ.get("APKANALYZER",
+            str(args.build_tools.parent.parent / "cmdline-tools/latest/bin/apkanalyzer")))
+        with tempfile.TemporaryDirectory(prefix="ocf-preview-receipt-") as root:
+            manifest = Path(root) / "manifest.xml"
+            manifest.write_bytes(subprocess.check_output([analyzer, "manifest", "print", path]))
+            subprocess.run([sys.executable, str(Path(__file__).with_name("check-android-installer-manifest.py")),
+                            "--channel", "github-preview", str(manifest)], check=True, stdout=sys.stderr)
         subprocess.run(
             [
                 "python3", str(Path(__file__).with_name("check-android-delivery.py")),

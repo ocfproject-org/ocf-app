@@ -19,9 +19,12 @@ showed the install-source and manual Downloads alternatives when permission
 was absent. An explicit user action and Android confirmation are still
 required; opening the GitHub release does not start installation.
 
-If Android has not allowed OCF Preview to request installations, choose
-**Open Android install settings** to grant or decline that permission.
-Returning to OCF never starts an installation automatically. On Android 10
+If Android has not allowed OCF Preview to request installations, the update
+offer checks this before downloading and prominently offers **Open Android
+install settings** to grant or decline the per-app permission. Return to OCF;
+it rechecks permission and offers a fresh explicit download only after a
+grant. Use **Check permission again** if Settings did not trigger a normal
+return event. Returning to OCF never starts an installation automatically. On Android 10
 or later, **Save verified APK to Downloads** is also available after a
 denied or unavailable installation source. OCF verifies the exact APK and
 reads back the saved file before making it visible. Choose **Open Downloads**
@@ -40,3 +43,35 @@ a backup of your local data. Follow the exact release’s install notes and chec
 its checksum. Install the signed Preview APK over the copy you already have.
 If Android refuses an in-place update, stop. Do not uninstall OCF or clear
 its data. Preview and Google Play are separate installs.
+
+
+### Permission-flow acceptance and historical readback
+
+The direct GitHub Preview build alone declares the exact system Settings
+action with `package` scheme, and resolves the current installed package's
+permission page. Play, F-Droid, ordinary Preview and non-GitHub Labs retain
+no direct installer permission/provider/query capability. The current
+candidate validator and receipt generator always require this exact query.
+The historical readback-only `packaging/verify-historical-preview-predecessor.py`
+recognizes **only** the exact publicly released alpha.289 ARM64 and x64 pair
+and receipt, pinned by filename, SHA-256, size, version, signer and ABI. It
+re-verifies the original manifest contract; it cannot create a receipt or
+relax a current candidate. No predecessor APKs are committed to source.
+
+Before declaring the new permission UX device-verified, a fixed signed
+Preview build needs a *later* compatible signed offer (an upgrade **into**
+the fix exercises only the earlier installer). On an owned disposable guest:
+
+1. Install the fixed package and save a synthetic preference. Deny Preview's
+   install-source app-op while a separate Labs/Files app may already be allowed.
+2. Open the later verified offer. Confirm the prominent permission action
+   is present before downloading and opening the offer does not launch Settings.
+3. Press the Settings action; confirm Android identifies **OCF Preview**, not
+   Labs/Files. Return without granting and confirm no installation or loop.
+4. Grant it, return and confirm permission is rechecked. The user must press
+   a fresh Download button, then confirm in the system installer. Explicit
+   Check permission again covers OEM/multi-window return-event differences.
+5. Exercise the separate verified Downloads fallback under denied/unavailable
+   permission; no Android installer starts automatically. Verify signatures,
+   bytes, installed version, unchanged UID and saved preference on the later
+   update. Revoke temporary guest install-source app-ops and preserve evidence.

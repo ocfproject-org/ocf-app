@@ -5027,6 +5027,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get directInstallDownloadsFailed => '无法打开下载目录。请打开文件应用并选择下载目录。';
 
   @override
+  String get directInstallCheckingPermission => '正在检查 Android 安装权限…';
+
+  @override
+  String get directInstallCheckPermission => '重新检查安装权限';
+
+  @override
+  String get directInstallPermissionHint =>
+      '请在 Android 设置中允许来自此来源的安装，然后返回此处。Android 仍会要求您确认更新。';
+
+  @override
   String get directInstallOpenSettings => '打开 Android 安装设置';
 
   @override
@@ -12146,6 +12156,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get directInstallDownloadsFailed => '无法打开下载目录。请打开文件应用并选择下载目录。';
+
+  @override
+  String get directInstallCheckingPermission => '正在检查 Android 安装权限…';
+
+  @override
+  String get directInstallCheckPermission => '重新检查安装权限';
+
+  @override
+  String get directInstallPermissionHint =>
+      '请在 Android 设置中允许来自此来源的安装，然后返回此处。Android 仍会要求您确认更新。';
 
   @override
   String get directInstallOpenSettings => '打开 Android 安装设置';
