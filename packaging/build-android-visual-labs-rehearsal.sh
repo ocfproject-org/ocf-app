@@ -28,7 +28,7 @@ fi
 [[ $("$GRADLE_BIN" --version) == *'Gradle 9.5.0'* ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
 for abi in "${abis[@]}"; do
-  bash "$root/packaging/check-android-measured-engine.sh" "$stage/libs/$abi/libocf_engine.so"
+  python3 "$root/packaging/check_android_visual_labs_engine.py" "$stage/libs/$abi/libocf_engine.so"
 done
 export OCF_LABS_NATIVE_LIBS="$stage/libs" OCF_PROJECTM_NOTICES="$stage/assets"
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
@@ -93,7 +93,7 @@ with ZipFile(apk) as z:
         assert z.read('assets/ocf-eyes-open-notices/'+notice.name) == notice.read_bytes()
 PY
 for abi in "${abis[@]}"; do
-  bash "$root/packaging/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
+  python3 "$root/packaging/check_android_visual_labs_engine.py" "$verify/$abi/libocf_engine.so"
 done
 sha256sum "$apk"
 if [[ -n $previous ]]; then

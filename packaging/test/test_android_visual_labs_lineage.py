@@ -5,7 +5,9 @@ from pathlib import Path
 from zipfile import ZipFile
 import unittest
 
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from check_android_visual_labs_engine import REQUIRED_EXPORTS, verify_symbols
 from check_android_visual_labs_lineage import (  # noqa: E402
     AdmissionError, CERT_SHA, NEXT_VERSION, NEXT_CODE, check_identity,
     assert_signer, check_same_payload, payload_digests,
@@ -32,6 +34,17 @@ class PrivateLabsLineageTest(unittest.TestCase):
         for invalid in (signer(cert='0'*64), signer(v3='false'), signer(count=2), signer()+f'Signer #2 certificate SHA-256 digest: {CERT_SHA}\n'):
             with self.assertRaises(AdmissionError):
                 assert_signer(invalid)
+
+    def test_engine_export_gate_rejects_stale_or_undefined_symbols(self):
+        def symbols(exports):
+            return "\n".join(f"00000100 T {name}" for name in sorted(exports))
+        verify_symbols(symbols(REQUIRED_EXPORTS))
+        for missing in REQUIRED_EXPORTS:
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                verify_symbols(symbols(REQUIRED_EXPORTS - {missing}) + f"\n         U {missing}")
+        with self.assertRaises(ValueError):
+            verify_symbols(symbols({"ocf_labs_visual_enable", "ocf_labs_visual_read",
+                                    "ocf_labs_analysis_enable", "ocf_labs_analysis_spectrum"}))
 
     def test_exact_payload_not_zip_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:

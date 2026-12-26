@@ -16,6 +16,8 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
+from check_android_visual_labs_engine import verify_engine
+
 PACKAGE = 'org.ocfproject.ocf.labs'
 LABEL = 'OCF Labs'
 BASE_VERSION = '0.1.0-labs.11'
@@ -115,6 +117,18 @@ def verify_candidate(apk: Path, tools: Path, analyzer: Path, *, signed: bool, so
     required = {'libapp.so', 'libflutter.so', 'libocf_engine.so', 'libocf_labs_projectm.so', 'libprojectM-4.so', 'libc++_shared.so'}
     if abis != {'arm64-v8a'} or not all(f'lib/arm64-v8a/{name}' in members for name in required):
         raise AdmissionError('Expected only ARM64 and complete native renderer payload')
+    # The package may not advertise Alpha.287 features with a stale Labs
+    # engine. Inspect only this native library; do not execute it.
+    with tempfile.TemporaryDirectory(prefix='ocf-labs-engine-') as tmp:
+        import shutil
+        engine = Path(tmp) / 'libocf_engine.so'
+        with ZipFile(apk) as z, z.open('lib/arm64-v8a/libocf_engine.so') as src, engine.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
+        try:
+            verify_engine(engine, tools.parent.parent)
+        except ValueError as exc:
+            raise AdmissionError(str(exc)) from exc
+
 
 
 def main() -> int:

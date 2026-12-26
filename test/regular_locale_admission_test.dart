@@ -115,8 +115,8 @@ class _Fixture {
       'apple-ios-production' || 'apple-macos-production' => 'org.ocfproject.ocf',
       _ => 'org.ocfproject.ocf.preview',
     };
-    final code = channel == 'private-labs' ? 5011 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
-    final version = channel == 'private-labs' ? '0.1.0-labs.11' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
+    final code = channel == 'private-labs' ? 5012 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
+    final version = channel == 'private-labs' ? '0.1.0-labs.12' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
     final expected = {
       'schema': 1,
       'channel': channel,
@@ -280,7 +280,7 @@ void main() {
     expect(await wrongPackage.verify(),isNull);
     final wrongVersion=_Fixture(channel:'private-labs');wrongVersion.native['versionName']='0.1.0-alpha.284';
     expect(await wrongVersion.verify(),isNull);
-    final wrongCode=_Fixture(channel:'private-labs');wrongCode.native['versionCode']='5010';
+    final wrongCode=_Fixture(channel:'private-labs');wrongCode.native['versionCode']='5011';
     expect(await wrongCode.verify(),isNull);
     expect(await labs.verify(platform:TargetPlatform.linux),isNull);
     expect(await labs.verify(enabled:false),isNull);
@@ -528,8 +528,8 @@ void main() {
       (TargetPlatform.iOS, 'apple-ios-production', 'org.ocfproject.ocf'),
       (TargetPlatform.macOS, 'apple-macos-production', 'org.ocfproject.ocf'),
     ]) {
-      final code = channel == 'private-labs' ? 5011 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
-      final version = channel == 'private-labs' ? '0.1.0-labs.11' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
+      final code = channel == 'private-labs' ? 5012 : channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
+      final version = channel == 'private-labs' ? '0.1.0-labs.12' : channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
       final expected = {
         'schema': 1, 'channel': channel, 'package': package, 'status': 'provisional-text',
         'official_localized_audio_available': false, 'locales': regularLocaleTags,
@@ -647,7 +647,7 @@ void main() {
   // Actual pinned private-Labs receipt: source-widget projection with injected
   // native marker only. Android's real installed signing check remains separate.
   final labsDir = Platform.environment['OCF_PRIVATE_LABS_LOCALE_FIXTURES'];
-  testWidgets('exact Labs locale receipt renders four practice module selectors', (t) async {
+  testWidgets('exact Labs locale receipt renders all four practice modules in four locales', (t) async {
     final files = <String,String>{
       for(final asset in regularEnglishAssets.keys) asset:File(asset).readAsStringSync(),
       for(final asset in regularLocalizedAssets.keys) asset:File('$labsDir/$asset').readAsStringSync(),
@@ -667,15 +667,15 @@ void main() {
     expect(content,isNotNull);expect(content!.languageChoices,OcfLanguage.values);
     final root=(await t.runAsync(()=>Directory.systemTemp.createTemp('ocf-labs-locale-widget-')))!;
     addTearDown(()=>root.delete(recursive:true));
-    for(final (locale,title,box,rebal) in [
-      (const Locale('en'),'Visual practice (Labs)','Energy Conversion Box','REBAL circulation'),
-      (const Locale('es'),'Práctica visual (Labs)','Caja de conversión de energía','Circulación REBAL'),
-      (const Locale('pt','BR'),'Prática visual (Labs)','Caixa de conversão de energia','Circulação REBAL'),
-      (const Locale('fr'),'Pratique visuelle (Labs)','Boîte de conversion d’énergie','Circulation REBAL'),
+    for(final (locale,title,box,rebal,centers) in [
+      (const Locale('en'),'Visual practice (Labs)','Energy Conversion Box','REBAL circulation','Seven chakra centers'),
+      (const Locale('es'),'Práctica visual (Labs)','Caja de conversión de energía','Circulación REBAL','Siete centros de chakras'),
+      (const Locale('pt','BR'),'Prática visual (Labs)','Caixa de conversão de energia','Circulação REBAL','Sete centros de chakras'),
+      (const Locale('fr'),'Pratique visuelle (Labs)','Boîte de conversion d’énergie','Circulation REBAL','Sept centres de chakras'),
     ]){
       await t.pumpWidget(MaterialApp(locale:locale,localizationsDelegates:const [AppLocalizations.delegate,...GlobalMaterialLocalizations.delegates],
         supportedLocales:AppLocalizations.supportedLocales,home:VisualPracticeModulesHome(root:root)));
-      await t.pumpAndSettle();expect(find.text(title),findsOneWidget);expect(find.text(box),findsOneWidget);expect(find.text(rebal),findsOneWidget);expect(t.takeException(),isNull);
+      await t.pumpAndSettle();expect(find.text(title),findsOneWidget);expect(find.text(box),findsOneWidget);expect(find.text(rebal),findsOneWidget);expect(find.text(centers),findsOneWidget);expect(t.takeException(),isNull);
     }
   },skip:labsDir==null);
 

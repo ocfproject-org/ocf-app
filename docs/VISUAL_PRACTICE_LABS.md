@@ -233,3 +233,80 @@ turning is unavailable. Completed withdrawal says Finished and offers Reset.
 The corresponding paused-expansion/paused-withdrawal/resume/reset and 200%
 widget bounds are regression-tested; this does not change the unresolved
 actual large-font emulator observation.
+
+## Alpha.287 and seven symbolic centers (new independent draft)
+
+This branch normally merges exact released Alpha.287 source
+`0ff96ef496d6e9b6b640827aa9dcedfa9066f481` and the historical .11 Labs
+source `c69ea0d4d7754c8958eefa644bb310ec8effa94b`. The old branches and
+signed packages remain unchanged, as does ordinary Preview/Play/Apple
+admission. The read-only inspection of the delivered .11 (5011) APK
+confirmed ARM64, the private package/label, the single historical v2/v3
+certificate, SHA-256
+`65f7b2f1f53dd23fe1b34a14b892cf7bffd879d44554c13f03caa22a8e68c0c3`,
+and its separate private locale receipt, source c69ea0d, SHA-256
+`1c233a73b1bf24ca075478eec0526fff47c319587850b3211d19eef7a2f294ad`.
+It is not evidence that this new source is installed.
+
+The Labs selector adds **Seven chakra centers**, a silent manual symbolic
+study. The seven source-bound logical IDs and normalized illustration anchors
+(root, sacral, solar plexus, heart, throat, third eye and crown) match Visual
+Engine source `f8338c2cd58526c6e999654ee5f667e83ee9eb0d`. They are conceptual references, not anatomical or
+measured locations. Choose a single center or all seven in bottom-to-top
+order. Previous/Next move explicitly; Start/Pause/Resume hold or run the
+current view, and Reset returns to the first center without changing
+appearance. There is no inferred duration or automatic progression. Optional
+decorative 12-second ±3% size drift is off by default. It never flashes,
+responds to audio, imposes breathing timing, or changes the selected object.
+System reduced motion and app backgrounding stop movement, and returning to
+the foreground does not resume automatically.
+
+Independently choose every center's neutral or optional color, glow and
+texture. Illustrated, abstract and text/no-image representations are
+available; text names and reference labels remain visible and readable
+without animation or color. The exact local appearance snapshots preserve
+stable selection identities and are saved on request in a bounded separate
+`visual-centers-labs-v1.json` file. No practice phase, personal experience,
+recording, custom path, external graphics asset, executable shader or
+diagnostic is stored. The app's four existing UI locales are represented.
+New visual copy does not imply translated recordings or medically effective
+energy. The independent Visual Engine's 3D/nature scenes and guided source
+synchronization are not implemented by this schematic module.
+
+### Future unsigned .12 package (5012) — not authorized to sign
+
+Only after the independent release/build lane is free, stage a **new**
+renderer from the exact reviewed Labs source rather than reuse the .284
+renderer. The new export check rejects stale engines without Quick Play v2,
+Timeline playback/export v9, and file normalization. This is an ABI floor,
+not proof of runtime playback or a substitute for source-pinned staging.
+
+Use the prepared personal development SDK and the following sequence in the
+isolated exact clean Labs clone:
+
+```sh
+revision=$(git rev-parse HEAD)
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$revision")
+# From the exact clean source and known pinned ProjectM checkout:
+bash packaging/stage-android-projectm.sh NEW_RENDERER arm64-x64 PINNED_PROJECTM --measured-regular
+bash packaging/stage-regular-locale-payload.sh "$revision" private-labs 0.1.0-labs.12 5012 NEW_PRIVATE_PAYLOAD
+# Alternatively use regular-locale-payload.py stage with the already
+# verified localized data root. Its 5 English/25 localized pins must match.
+# Create a new disposable source archive (not an existing checkout):
+mkdir NEW_SOURCE_ARCHIVE
+git archive "$revision" | tar -xf - -C NEW_SOURCE_ARCHIVE
+cd NEW_SOURCE_ARCHIVE
+bash packaging/build-android-visual-labs-rehearsal.sh NEW_RENDERER --previous-labs VERIFIED_LABS_11_APK --locale-payload NEW_PRIVATE_PAYLOAD --source-revision "$revision"
+```
+
+The renderer, payload, prior APK, and disposable archive arguments must resolve
+to absolute, existing, separately verified paths. The script admits only the
+verified .11 SHA and private .12 identity, refuses signatures on the output,
+verifies the separate receipt and native notifications, and inspects the
+actual staged and packaged engine exports. No signing credentials are needed
+or accessed by it. Keep the unsigned APK private. Signing, distribution,
+device upgrade, full four-language installed admission, real Android
+high-font hardware interaction, and playback compatibility against the new
+native engine are separate gates; do not infer them from Flutter widget or
+raster tests. The ordinary source/locale assets and their release version
+history have not been modified by this branch.

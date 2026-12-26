@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_practice_centers.dart';
 
 // A bounded Dart adapter for Visual Engine #7, fe7bc644. This is a manually
 // operated schematic canvas renderer, not an admitted guided/audio renderer.
@@ -677,6 +678,13 @@ class VisualPracticeModulesHome extends StatelessWidget {
               VisualRebalPage(store: store),
             ),
             child: Text(c.rebal),
+          ),
+          OutlinedButton(
+            onPressed: () => open(
+              'play/visual-practice-labs/centers',
+              VisualCentersPage(store: LocalCenterPreferences(root)),
+            ),
+            child: Text(CenterCopy(base).title),
           ),
         ],
       ),
