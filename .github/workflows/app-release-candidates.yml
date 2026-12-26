@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       android_eyes_open_preview:
-        description: 'Retain an unsigned ARM64 Eyes Open Preview for an existing frozen release'
+        description: 'Replay only the unsigned ARM64 Eyes Open Preview for an existing frozen release on main'
         type: boolean
         default: false
       android_frozen_release_id:
@@ -41,6 +41,8 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
+      # A manual main Preview-only replay needs no desktop or ordinary Android jobs.
+      preview-only: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.android_eyes_open_preview && !inputs.linux_legacy_no_renderer && 'true' || 'false' }}
       source: ${{ steps.version.outputs.source }}
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
@@ -182,7 +184,7 @@ jobs:
   linux:
     name: Linux amd64 Debian package
     needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -343,7 +345,7 @@ jobs:
   windows:
     name: Windows x64 portable ZIP
     needs: [plan, tag, freeze-plan, rehearsal-notes]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -432,7 +434,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        format: ${{ fromJSON(github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
+        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
