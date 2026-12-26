@@ -108,7 +108,7 @@ for r in extra['fields']:
     if len(allsrc[text])==1 or (r['address'].split('/')[3]=='duration' and len(allsrc[suffix])==1):continue
     missing.append(text)
 unique=list(dict.fromkeys(missing))
-rows=[l.split('\t',1) for l in (base/'remaining-supplement.tsv').read_text().splitlines()]
+rows=[l.split('\t',1) for l in (base/'remaining-supplement.tsv').read_text(encoding='utf-8').splitlines()]
 assert len(rows)==len(unique)==60 and list(map(int,(i for i,_ in rows)))==list(range(60))
 fallback=dict(zip(unique,(v for _,v in rows)))
 durations={
@@ -133,5 +133,5 @@ for r in extra['fields']:
 assert matched==115
 put(prefix+'guide-supplement-'+loc+'.json',extra)
 receipt={'schema':1,'status':'inactive-disposable-projection','locale':loc,'core_revision':head,'core_effective_map_sha256':sha(map_file.read_bytes()),'core_returned_worklist_sha256':sha(w_file.read_bytes()),'app_baseline':'0ff96ef496d6e9b6b640827aa9dcedfa9066f481','app_guide_english_sha256':sha((app/'assets/catalog/function-guides.json').read_bytes()),'count':{'functions':59,'browse_commands':74,'morning_functions':59,'morning_commands':62,'prose_commands':len(prose['commands']),'prose_fields':sum(len(r['text']) for r in prose['commands']),'supplement_fields':len(extra['fields']),'supplement_exact_core_units':matched,'supplement_app_frozen_unique':len(unique)},'prose_source_wrapper_exceptions':exception,'assets':output}
-(base/'receipts/guide.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+(base/'receipts/guide.json').write_bytes((json.dumps(receipt,ensure_ascii=False,indent=2)+'\n').encode('utf-8'))
 print(json.dumps(receipt['count'],ensure_ascii=False)); print(json.dumps(output,indent=2))
