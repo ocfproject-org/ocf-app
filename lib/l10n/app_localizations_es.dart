@@ -69,7 +69,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get realityChecks => 'Comprobaciones de realidad';
 
   @override
-  String get addAudio => 'Añadir WAV, FLAC o MP3';
+  String get addAudio => 'Añadir WAV, FLAC, MP3 o M4A';
 
   @override
   String get trimAudio => 'Abrir audio para recortar';
@@ -1727,7 +1727,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reminderCustomFailed =>
-      'Elige un archivo WAV, MP3 o FLAC compatible de hasta 8 segundos. Tu tono anterior no cambió.';
+      'Elige un archivo WAV, MP3, FLAC, M4A u OGG compatible de hasta 8 segundos. Tu tono anterior no cambió.';
 
   @override
   String get reminderCustomRemovePending =>
@@ -2611,11 +2611,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los metadatos de la grabación seleccionada no coinciden.';
 
   @override
-  String get libraryChooseAudioFormat => 'Elige un archivo WAV, FLAC o MP3.';
+  String get libraryChooseAudioFormat =>
+      'Elige un archivo WAV, FLAC, MP3 o M4A (OGG en Android y Linux).';
 
   @override
   String get libraryUnsupportedEncoding =>
-      'El audio está dañado o usa una codificación no compatible.';
+      'Este audio está dañado o utiliza un códec no compatible con este dispositivo. Prueba con WAV, FLAC o MP3.';
 
   @override
   String get libraryLocalCopyChanged =>
@@ -4834,7 +4835,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux, Windows, macOS e iOS, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
+      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux, Windows, macOS e iOS, Abrir un archivo de audio permite reproducir WAV, FLAC, MP3 o M4A sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada. Android y Linux también aceptan archivos OGG compatibles. M4A y OGG se decodifican localmente a archivos WAV temporales; pueden ocupar más espacio.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4957,7 +4958,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Selecciona Audio de fondo personalizado y después una pista guardada en la Biblioteca o abre un WAV, FLAC o MP3 con el selector del sistema. Es una capa de audio estéreo independiente, no un reemplazo de la base de Focus. Repetir audio de fondo está activado de forma predeterminada; desactívalo para que el fondo termine mientras continúa el audio principal. Borra la selección o elige otro archivo antes de empezar. Los archivos abiertos directamente se usan de forma temporal, sin importarlos a la Biblioteca ni a las copias de seguridad. Los niveles del audio principal y del fondo se ajustan por separado. El nombre del fondo personalizado solo se muestra en el reproductor de la aplicación; los controles y las notificaciones de reproducción del sistema muestran la etiqueta genérica del fondo.';
+      'Selecciona Audio de fondo personalizado y después una pista guardada en la Biblioteca o abre un WAV, FLAC, MP3 o M4A con el selector del sistema. Es una capa de audio estéreo independiente, no un reemplazo de la base de Focus. Repetir audio de fondo está activado de forma predeterminada; desactívalo para que el fondo termine mientras continúa el audio principal. Borra la selección o elige otro archivo antes de empezar. Los archivos abiertos directamente se usan de forma temporal, sin importarlos a la Biblioteca ni a las copias de seguridad. Los niveles del audio principal y del fondo se ajustan por separado. El nombre del fondo personalizado solo se muestra en el reproductor de la aplicación; los controles y las notificaciones de reproducción del sistema muestran la etiqueta genérica del fondo. Android y Linux también aceptan archivos OGG compatibles. M4A y OGG se decodifican localmente a archivos WAV temporales; pueden ocupar más espacio.';
 
   @override
   String get quickFocusBedVolume => 'Nivel de la base de Focus';
@@ -6767,7 +6768,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourLibraryBody =>
-      'Añade archivos WAV, FLAC o MP3 de tu dispositivo. Reutiliza grabaciones en sesiones personalizadas o afirmaciones. El audio importado y las grabaciones se quedan en este dispositivo.';
+      'Añade archivos WAV, FLAC, MP3 o M4A de tu dispositivo. Android y Linux también aceptan archivos OGG compatibles. M4A y OGG se decodifican localmente a WAV y pueden ocupar más espacio. Reutiliza grabaciones en sesiones personalizadas o afirmaciones. El audio importado y las grabaciones se quedan en este dispositivo.';
 
   @override
   String get tourCreateBody =>

@@ -94,7 +94,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
       return
     }
-    let extensions = kind?.extensions ?? ["wav", "flac", "mp3"]
+    let extensions = kind?.extensions ?? ["wav", "flac", "mp3", "m4a"]
     let types = extensions.compactMap { UTType(filenameExtension: $0) }
     guard types.count == extensions.count else {
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
@@ -407,7 +407,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   private func stageSelectedAudio(_ url: URL) throws -> [String: String] {
     let invalid = CocoaError(.fileReadUnknown)
     let ext = url.pathExtension.lowercased()
-    guard ["wav", "flac", "mp3"].contains(ext) else { throw invalid }
+    guard ["wav", "flac", "mp3", "m4a"].contains(ext) else { throw invalid }
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
     let manager = FileManager.default

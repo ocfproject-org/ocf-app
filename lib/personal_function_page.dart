@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
+import 'library_action_issue.dart';
+import 'l10n/library_copy.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/narration_language.dart';
 import 'l10n/personal_section_copy.dart';
@@ -303,6 +305,8 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       }
       setState(() => select(item.key));
       await _load();
+    } on LibraryActionException catch (error) {
+      if (mounted) setState(() => _error = (copy) => libraryActionMessage(copy, error));
     } catch (_) {
       if (mounted) setState(() => _error = (copy) => copy.pfImportFailed);
     } finally {

@@ -7,6 +7,8 @@ import 'custom_function_store.dart';
 import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
+import 'library_action_issue.dart';
+import 'l10n/library_copy.dart';
 import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
 import 'template_preparation.dart';
@@ -317,6 +319,12 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     try {
       final item = await _practice.library.pickAndImport(MediaRole.signalBed);
       if (item != null && mounted) await _setBedFromPicker(level, item);
+    } on LibraryActionException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(libraryActionMessage(ocfStrings(context), error)),
+        ));
+      }
     } on Exception {
       if (mounted)
         setState(() => _status = CustomFunctionSetupText.assemblyFailed);

@@ -510,6 +510,17 @@ final class NativeEngine {
   static Future<double> probeExcerptInBackground(String path) =>
       Isolate.run(() => fileDuration(path));
 
+  static int decodeSelectedAudio(String source, String output, {required bool ogg}) {
+    final lib = _openLibrary();
+    if (!lib.providesSymbol('ocf_normalize_selected_audio')) return -1;
+    final decode = lib.lookupFunction<
+        Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
+        int Function(Pointer<Utf8>, Pointer<Utf8>, int)
+    >('ocf_normalize_selected_audio');
+    return using((arena) => decode(source.toNativeUtf8(allocator: arena),
+        output.toNativeUtf8(allocator: arena), ogg ? 1 : 0));
+  }
+
   static double fileDuration(String path, {bool inspect = false}) {
     final lib = _openLibrary();
     final duration = lib

@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'audio_source_roles.dart';
 import 'focus_journey.dart';
 import 'media.dart';
+import 'library_action_issue.dart';
+import 'l10n/library_copy.dart';
+import 'l10n/strings.dart';
 import 'settings_dropdown.dart';
 import 'template_preparation.dart';
 import 'timeline.dart';
@@ -738,6 +741,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           );
         }
       });
+    } on LibraryActionException catch (error) {
+      if (mounted && generation == _generation) {
+        setState(() => _error = libraryActionMessage(ocfStrings(context), error));
+      }
     } catch (_) {
       if (mounted)
         setState(
@@ -932,6 +939,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           sweepToNext: row.hold.sweepToNext,
         );
       });
+    } on LibraryActionException catch (error) {
+      if (mounted && generation == _generation) {
+        setState(() => _error = libraryActionMessage(ocfStrings(context), error));
+      }
     } catch (_) {
       if (mounted)
         setState(

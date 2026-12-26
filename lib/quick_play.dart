@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'library_action_issue.dart';
+import 'l10n/library_copy.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
@@ -284,6 +286,8 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           _file = null;
         }
       });
+    } on LibraryActionException catch (error) {
+      if (mounted) setState(() => _error = libraryActionMessage(copy,error));
     } catch (_) {
       if (mounted) setState(() => _error = background
           ? copy.quickBackgroundOpenFailed : copy.quickImportFailed);

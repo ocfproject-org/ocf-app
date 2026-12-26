@@ -50,6 +50,10 @@ Run the shared PR suite with synthetic media, a temporary storage root, and no l
 
 Record total wall time, the slowest test groups and opt-in skips before setting runner budgets. For app performance, measure cold/warm launch and long-list scrolling on the same target and build mode, plus first audio, export/restore memory, and resumed bytes. Keep repeatable structural checks on PRs; compare timing and memory to same-runner baselines in the longer lane rather than imposing timing cutoffs on noisy shared runners.
 
+### Compressed local audio selection
+
+`test/selected_audio_decode_test.dart` exercises AAC/ALAC M4A and Vorbis/Opus OGG through the real Linux file-selector entry points (isolated synthetic chooser response), native stereo seek/excerpt, managed Library import with original title and selected role, timeline save/reopen, actual FLAC render, existing session ZIP and native backup. It checks source hash, temporary cleanup, repeat deduplication, picker cancellation, corrupt/truncated/multichannel refusal and long bounded streaming. The native codec smoke workflow uses actual macOS AudioToolbox, Windows Media Foundation and Android API 35 emulator codecs, with separate ARM64 NDK compilation. Actual installed Apple/iOS and Windows pickers and physical listening remain separate acceptance checks. See [the codec/platform and storage notes](COMPRESSED_AUDIO_IMPORT.md).
+
 ### Quick Play help and feature evidence
 
 `official_focus_beds_test.dart` verifies that Back, search and checksum-verified saved presets stay usable during a background download, that completion follows navigation without a duplicate inline success message, and that a cache hit does not advertise a new download. `official_save_download_test.dart` checks the same completion rule for individual Keep Offline and preserves the cleanup interlock. The historical Quick Play screenshot records the released setup; the current source-route captures show independent Focus bed and background levels in setup and Now playing. Installed cross-platform UI, notification and concurrent-playback checks remain part of platform runs.

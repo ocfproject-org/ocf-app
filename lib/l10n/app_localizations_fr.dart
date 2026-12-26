@@ -69,7 +69,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get realityChecks => 'Tests de réalité';
 
   @override
-  String get addAudio => 'Ajouter un fichier WAV, FLAC ou MP3';
+  String get addAudio => 'Ajouter un fichier WAV, FLAC, MP3 ou M4A';
 
   @override
   String get trimAudio => 'Ouvrir un fichier audio à découper';
@@ -1741,7 +1741,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderCustomFailed =>
-      'Choisissez un extrait compatible WAV, MP3 ou FLAC de 8 secondes au maximum. Votre son précédent n’a pas été modifié.';
+      'Choisissez un extrait compatible WAV, MP3, FLAC, M4A ou OGG de 8 secondes au maximum. Votre son précédent n’a pas été modifié.';
 
   @override
   String get reminderCustomRemovePending =>
@@ -2621,11 +2621,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get libraryChooseAudioFormat =>
-      'Choisissez un fichier WAV, FLAC ou MP3.';
+      'Choisissez un fichier WAV, FLAC, MP3 ou M4A (OGG sur Android et Linux).';
 
   @override
   String get libraryUnsupportedEncoding =>
-      'Ce fichier audio est corrompu ou utilise un encodage non pris en charge.';
+      'Ce fichier audio est endommagé ou utilise un codec incompatible avec cet appareil. Essayez WAV, FLAC ou MP3.';
 
   @override
   String get libraryLocalCopyChanged =>
@@ -4860,7 +4860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux, Windows, macOS et iOS, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
+      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux, Windows, macOS et iOS, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC, MP3 ou M4A sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en fichiers WAV temporaires ; ils peuvent occuper plus d’espace.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4984,7 +4984,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
+      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC, MP3 ou M4A avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en fichiers WAV temporaires ; ils peuvent occuper plus d’espace.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
@@ -6789,7 +6789,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourLibraryBody =>
-      'Ajoutez des fichiers WAV, FLAC ou MP3 depuis votre appareil. Réutilisez les enregistrements dans des sessions personnalisées ou des affirmations. Vos fichiers audio importés et vos enregistrements restent sur cet appareil.';
+      'Ajoutez des fichiers WAV, FLAC, MP3 ou M4A depuis votre appareil. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en WAV et peuvent occuper plus d’espace. Réutilisez les enregistrements dans des sessions personnalisées ou des affirmations. Vos fichiers audio importés et vos enregistrements restent sur cet appareil.';
 
   @override
   String get tourCreateBody =>

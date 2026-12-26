@@ -15,6 +15,7 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart';
 
 import 'engine.dart';
+import 'selected_audio_decode.dart';
 import 'import_removal_journal.dart';
 import 'audio_swap_journal.dart';
 import 'native_backup_files.dart';
@@ -182,6 +183,7 @@ class ManagedLibrary {
   const ManagedLibrary(this.root);
 
   static const formats = {'wav', 'flac', 'mp3'};
+  static final pickerFormats = {...formats, ...SelectedAudioDecode.formats};
   static const maxBytes = 4 * 1024 * 1024 * 1024;
   static const channel = MethodChannel('org.ocfproject.ocf.preview/files');
   final Directory root;
@@ -196,10 +198,9 @@ class ManagedLibrary {
 
   static Future<ManagedLibrary> _openAndRecover() async {
     final library = await _open();
-    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
-      await library.recoverAbandonedQuickPlayFiles();
-    }
+    await library.recoverAbandonedQuickPlayFiles();
     if (Platform.isIOS) await library.recoverAbandonedIOSIntake();
+    if (Platform.isAndroid) await library.recoverAbandonedAndroidCompressedIntake();
     if (ApplePortableFiles.available) await ApplePortableFiles(library.root).recoverAbandoned();
     await ImportRemovalJournal.recoverAtStartup(library.root);
     await AudioSwapJournal.recoverStartup(library.root);
@@ -403,6 +404,19 @@ class ManagedLibrary {
   // Hold a temporary private copy only for the operation that uses it.
   Future<T?> withPickedAudio<T>(
     Future<T?> Function(File source, String title) use,
+  ) => _withPickedSource((file, name) async {
+    final extension = _sourceExtension(name);
+    if (!SelectedAudioDecode.formats.contains(extension)) return use(file, name);
+    final decoded = await _decodeSelected(file, extension);
+    try {
+      return await use(decoded, name);
+    } finally {
+      await _discardQuickPlayFile(decoded);
+    }
+  });
+
+  Future<T?> _withPickedSource<T>(
+    Future<T?> Function(File source, String title) use,
   ) async {
     if (Platform.isAndroid) {
       final picked = await channel.invokeMapMethod<String, String>('pickAudio');
@@ -417,7 +431,7 @@ class ManagedLibrary {
     }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
-        XTypeGroup(label: 'Audio', extensions: formats.toList()),
+        XTypeGroup(label: 'Audio', extensions: pickerFormats.expand((format) => [format, format.toUpperCase()]).toList()),
       ],
     );
     if (picked == null) return null;
@@ -450,7 +464,7 @@ class ManagedLibrary {
   }
 
   static final _iosIntakeName = RegExp(
-    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3)$',
+    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3|m4a)$',
   );
 
   Directory get _iosIntake => Directory('${root.path}/apple-intake');
@@ -470,7 +484,7 @@ class ManagedLibrary {
         title == null || title.isEmpty) throw invalid;
     final incoming = File(path);
     final name = incoming.uri.pathSegments.last;
-    if (!_iosIntakeName.hasMatch(name) || _extension(title) != _extension(name) ||
+    if (!_iosIntakeName.hasMatch(name) || _sourceExtension(title) != _sourceExtension(name) ||
         await FileSystemEntity.type(_iosIntake.path, followLinks: false) !=
             FileSystemEntityType.directory) throw invalid;
     final canonical = await _iosIntake.resolveSymbolicLinks();
@@ -502,6 +516,22 @@ class ManagedLibrary {
     } on FileSystemException { /* Preserve normal library startup. */ }
   }
 
+  // A process kill may leave the compressed provider copy before conversion
+  // finishes. Only clean this new format's own private regular picker files.
+  Future<void> recoverAbandonedAndroidCompressedIntake() async {
+    final intake = Directory('${root.path}/intake');
+    try {
+      if (await FileSystemEntity.type(intake.path, followLinks: false) !=
+          FileSystemEntityType.directory) return;
+      await for (final entry in intake.list(followLinks: false)) {
+        if (entry is File &&
+            RegExp(r'^ocf-[^/]+\.(m4a|ogg)$').hasMatch(entry.uri.pathSegments.last)) {
+          try { await entry.delete(); } on FileSystemException { /* Retry next launch. */ }
+        }
+      }
+    } on FileSystemException { /* Preserve normal Library startup. */ }
+  }
+
   // Resolve Android's app-data aliases before checking containment. Only a
   // regular file directly inside the private intake is eligible for cleanup.
   Future<T?> withAndroidIntakeAudio<T>(
@@ -514,6 +544,9 @@ class ManagedLibrary {
     }
     final staged = await _androidIntakeFile(picked);
     try {
+      if (_sourceExtension(title) != _sourceExtension(staged.path)) {
+        throw const FormatException('Audio type mismatch.');
+      }
       return await use(staged, title);
     } finally {
       if (await FileSystemEntity.type(staged.path, followLinks: false) ==
@@ -533,7 +566,7 @@ class ManagedLibrary {
     }
     final incoming = File(path);
     final name = path.substring(path.lastIndexOf('/') + 1);
-    if (!RegExp(r'^ocf-[^/]+\.(wav|flac|mp3)$').hasMatch(name)) throw invalid;
+    if (!RegExp(r'^ocf-[^/]+\.(wav|flac|mp3|m4a|ogg)$').hasMatch(name)) throw invalid;
     final intake = Directory('${root.path}/intake');
     if (await FileSystemEntity.type(intake.path, followLinks: false) !=
         FileSystemEntityType.directory)
@@ -569,7 +602,7 @@ class ManagedLibrary {
     }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
-        XTypeGroup(label: 'Audio', extensions: formats.toList()),
+        XTypeGroup(label: 'Audio', extensions: pickerFormats.expand((format) => [format, format.toUpperCase()]).toList()),
       ],
     );
     if (picked == null) return null;
@@ -613,6 +646,15 @@ class ManagedLibrary {
     try {
       final title = picked['name'];
       if (title == null) throw const FormatException('Missing audio name.');
+      final extension = _sourceExtension(title);
+      if (extension != _sourceExtension(staged.path)) throw const FormatException('Audio type mismatch.');
+      if (SelectedAudioDecode.formats.contains(extension)) {
+        try {
+          return await _quickPlayDecoded(staged, title, extension, inspect);
+        } finally {
+          await _discardQuickPlayFile(staged);
+        }
+      }
       final intake = _quickPlayIntake;
       final type = await FileSystemEntity.type(intake.path, followLinks: false);
       if (type == FileSystemEntityType.notFound) {
@@ -641,7 +683,10 @@ class ManagedLibrary {
     Map<String, String> picked, {
     Future<double> Function(String)? inspect,
   }) => withIOSIntakeAudio(picked, (staged, title) async {
-    final extension = _extension(title);
+    final extension = _sourceExtension(title);
+    if (SelectedAudioDecode.formats.contains(extension)) {
+      return _quickPlayDecoded(staged, title, extension, inspect);
+    }
     final target = await _newQuickPlayFile(extension);
     try {
       // The temporary destination was exclusively created by us, and both
@@ -661,7 +706,10 @@ class ManagedLibrary {
     File source, String title, {
     Future<double> Function(String)? inspect,
   }) async {
-    final extension = _extension(title);
+    final extension = _sourceExtension(title);
+    if (SelectedAudioDecode.formats.contains(extension)) {
+      return _quickPlayDecoded(source, title, extension, inspect);
+    }
     final target = await _newQuickPlayFile(extension);
     try {
       var bytes = 0;
@@ -715,17 +763,48 @@ class ManagedLibrary {
     File file,
     String name, {
     Future<double> Function(String)? inspect,
-  }) async => QuickPlayFileLease.readOnly(
-    await _quickPlayInspect(file, name, inspect),
-    file.path,
-  );
+  }) async {
+    final extension = _sourceExtension(name);
+    if (SelectedAudioDecode.formats.contains(extension)) {
+      return _quickPlayDecoded(file, name, extension, inspect);
+    }
+    return QuickPlayFileLease.readOnly(
+      await _quickPlayInspect(file, name, inspect),
+      file.path,
+    );
+  }
+
+  Future<File> _decodeSelected(File original, String extension) async {
+    final target = await _newQuickPlayFile('wav');
+    try {
+      await SelectedAudioDecode.toWav(original, target, extension,
+        maxInputBytes: maxBytes);
+      return target;
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  }
+
+  Future<QuickPlayFileLease> _quickPlayDecoded(File original, String name,
+      String extension, Future<double> Function(String)? inspect) async {
+    final target = await _decodeSelected(original, extension);
+    try {
+      final audio = await _quickPlayInspect(target, name, inspect, storedFormat: 'wav');
+      return QuickPlayFileLease._ownedFile(audio, target);
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  }
 
   Future<LocalAudio> _quickPlayInspect(
     File file,
     String name,
-    Future<double> Function(String)? inspect,
-  ) async {
-    final extension = _extension(name);
+    Future<double> Function(String)? inspect, {
+    String? storedFormat,
+  }) async {
+    final extension = storedFormat ?? _extension(name);
     final bytes = await file.length();
     if (bytes <= 0 || bytes > maxBytes) {
       throw const FileSystemException('The audio is empty or exceeds 4 GiB.');
@@ -740,8 +819,9 @@ class ManagedLibrary {
     return LocalAudio('', extension, name, MediaRole.completeRecording, duration);
   }
 
-  Future<LocalAudio?> pickAndImport(MediaRole role) => withPickedAudio(
-    (file, name) => (Platform.isAndroid || Platform.isIOS)
+  Future<LocalAudio?> pickAndImport(MediaRole role) => _withPickedSource(
+    (file, name) => (Platform.isAndroid || Platform.isIOS) &&
+        !SelectedAudioDecode.formats.contains(_sourceExtension(name))
         ? _commit(file, name, role)
         : importFile(file, name, role),
   );
@@ -752,7 +832,15 @@ class ManagedLibrary {
     MediaRole role, {
     MediaOrigin? origin,
   }) async {
-    final extension = _extension(name);
+    final extension = _sourceExtension(name);
+    if (SelectedAudioDecode.formats.contains(extension)) {
+      final decoded = await _decodeSelected(original, extension);
+      try {
+        return await _commit(decoded, name, role, origin: origin, storedFormat: 'wav');
+      } finally {
+        await _discardQuickPlayFile(decoded);
+      }
+    }
     final intake = await Directory('${root.path}/intake')
         .create(recursive: true);
     final temp = await intake.createTemp('ocf-');
@@ -779,6 +867,15 @@ class ManagedLibrary {
     } finally {
       await temp.delete(recursive: true);
     }
+  }
+
+  static String _sourceExtension(String name) {
+    final extension = name.split('.').last.toLowerCase();
+    if (!name.contains('.') || !pickerFormats.contains(extension)) {
+      throw const LibraryActionException(LibraryActionIssue.chooseFormat,
+        'Choose a WAV, FLAC, MP3 or M4A file.');
+    }
+    return extension;
   }
 
   static String _extension(String name) {
@@ -821,6 +918,7 @@ class ManagedLibrary {
     String? note,
     bool preserveSource = false,
     MediaOrigin? origin,
+    String? storedFormat,
   }) => PortableStoreAccess.write(
     root,
     () => _commitOwned(
@@ -830,6 +928,7 @@ class ManagedLibrary {
       note: note,
       preserveSource: preserveSource,
       origin: origin,
+      storedFormat: storedFormat,
     ),
   );
 
@@ -840,8 +939,9 @@ class ManagedLibrary {
     String? note,
     bool preserveSource = false,
     MediaOrigin? origin,
+    String? storedFormat,
   }) async {
-    final extension = _extension(name);
+    final extension = storedFormat ?? _extension(name);
     final bytes = await staged.length();
     if (bytes <= 0 || bytes > maxBytes)
       throw const FileSystemException('The audio is empty or exceeds 4 GiB.');

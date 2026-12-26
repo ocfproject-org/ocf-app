@@ -86,7 +86,7 @@ class _ClipPageState extends State<ClipPage> {
   );
   late final _name = TextEditingController(
     text:
-        '${widget.source.title.replaceFirst(RegExp(r'\.(flac|wav|mp3)$', caseSensitive: false), '')} excerpt',
+        '${widget.source.title.replaceFirst(RegExp(r'\.(flac|wav|mp3|m4a|ogg)$', caseSensitive: false), '')} excerpt',
   );
   // ExpansionTile writes a bool to PageStorage. EditableText's Scrollable
   // must not restore that same key as a double, or the field fails to build.
