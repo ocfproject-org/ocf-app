@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.285": {
+      "source_sha256": "ecbcf42dc86f4496a5d23a563959ff91617b87c4a04ee52241f3e737577ea505",
+      "title": "0.1.0-alpha.285 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo."
+      ]
+    },
     "0.1.0-alpha.284": {
       "source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
       "title": "0.1.0-alpha.284 — pré-lançamento público",

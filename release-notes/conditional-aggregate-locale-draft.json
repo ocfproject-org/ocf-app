@@ -1,24 +1,29 @@
 {
-  "status": "conditional draft only; no assigned version, tag, publication or signing",
-  "previous_version": "0.1.0-alpha.283",
-  "previous_source": "ae98066d23b273a841223ca1f882956f60494270",
-  "conditional_candidate_version": "0.1.0-alpha.284",
-  "fragment_source": "4ceacb2109bf0f54c8399b06241e61f8bf48361e",
-  "english_source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
-  "prior_entry_count": 182,
+  "status": "conditional draft only; no assigned version, tag, publication or signing; regenerate against the actual aggregate before release",
+  "previous_version": "0.1.0-alpha.284",
+  "previous_source": "a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7",
+  "conditional_candidate_version": "0.1.0-alpha.285",
+  "fragment_source": "68f4aeac8fe4b9974eb301d48821890d18e54dbe",
+  "english_source_sha256": "ecbcf42dc86f4496a5d23a563959ff91617b87c4a04ee52241f3e737577ea505",
+  "prior_entry_count": 183,
   "prior_archive_suffix_sha256": {
-    "es": "bcce180bd6ea7a98ef716e26ba31ab1ad26adab3d795957e7fbd414c51cd5001",
-    "pt-BR": "86c8ff1b691337bd5372a9b6ce1d68f93a697abcf58d3605f2dcc80d52a6ec82",
-    "fr": "c22ecefbfab996d7850fba31664b01574462c309b439d12d260c6569dea14a14"
+    "es": "75a593a72be525014dc4e7b47a238022ae5c9c6ea216382bf174c7c498bb42c7",
+    "pt-BR": "4d87499cda78ffc5ad287873e9f0f909bf6e841ffc307ee5bb4fe961b2ad7699",
+    "fr": "23c17804580391b6ed2e6363f7ce939519d1500d0e28a1682054b7e6a981bde8"
   },
   "previous_fragments": [
     "feature-abundance-affirmation.txt",
     "feature-android-native-notification-locales.txt",
     "feature-clear-personal-function-learned.txt",
+    "feature-community-backgrounds.txt",
+    "feature-community-play-favorites.txt",
     "feature-custom-bedtime-sound.txt",
+    "feature-custom-function-templates.txt",
     "feature-edit-saved-mixes.txt",
     "feature-edition-download-queue.txt",
     "feature-experimental-visual-sources.txt",
+    "feature-focus-journey-templates.txt",
+    "feature-french-provisional-practice.txt",
     "feature-function-chain-learning.txt",
     "feature-labs-milkdrop-original.txt",
     "feature-linux-eyes-open-preview.txt",
@@ -41,6 +46,7 @@
     "feature-selective-backups.txt",
     "feature-smart-play-default.txt",
     "feature-timeline-bed-transition.txt",
+    "feature-timeline-linked-blocks.txt",
     "feature-timeline-optional-sounds.txt",
     "feature-translation-report.txt",
     "feature-windows-direct-setup-update.txt",
@@ -70,6 +76,7 @@
     "fix-focus-download-progress-and-backfill.txt",
     "fix-function-cue-contrast.txt",
     "fix-general-translation-feedback.txt",
+    "fix-guided-recording-source-language.txt",
     "fix-imported-copy-removal-recovery.txt",
     "fix-ios-playback-interruptions.txt",
     "fix-labs-original-shuffle.txt",
@@ -111,6 +118,7 @@
     "fix-reuse-official-focus-beds.txt",
     "fix-saved-custom-sessions.txt",
     "fix-saved-personal-learning.txt",
+    "fix-script-language-accessibility.txt",
     "fix-settings-dropdown-contrast.txt",
     "fix-settings-keyboard-traversal-documentation.txt",
     "fix-simpler-recording-details.txt",
@@ -124,6 +132,7 @@
     "fix-untimed-visual-source-clock.txt",
     "fix-visualizer-layered-stereo.txt",
     "fix-visualizer-preset-download-ready.txt",
+    "fix-windows-updater-identity-encoding.txt",
     "fix-working-timeline-bed-management.txt",
     "install-android-preview-source-settings.txt",
     "install-automatic-desktop-downloads.txt",
@@ -162,115 +171,41 @@
   ],
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.284 — prelanzamiento público",
+      "title": "0.1.0-alpha.285 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
-      "Fixes": "Correcciones"
+      "Fixes": "Correcciones",
+      "Language updates": "Actualizaciones de idioma",
+      "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.284 — pré-lançamento público",
+      "title": "0.1.0-alpha.285 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
-      "Fixes": "Correções"
+      "Fixes": "Correções",
+      "Language updates": "Atualizações de idioma",
+      "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.284 — préversion publique",
+      "title": "0.1.0-alpha.285 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
-      "Fixes": "Corrections"
+      "Fixes": "Corrections",
+      "Language updates": "Mises à jour linguistiques",
+      "Installation and updates": "Installation et mises à jour"
     }
   },
   "ordered_fragments": [
-    "feature-community-backgrounds.txt",
-    "feature-community-play-favorites.txt",
-    "feature-custom-function-templates.txt",
-    "feature-focus-journey-templates.txt",
-    "feature-french-provisional-practice.txt",
-    "feature-timeline-linked-blocks.txt",
-    "fix-guided-recording-source-language.txt",
-    "fix-script-language-accessibility.txt",
-    "fix-windows-updater-identity-encoding.txt"
+    "feature-quick-play-independent-levels.txt"
   ],
   "fragments": {
-    "feature-community-backgrounds.txt": {
-      "english": "Choose slow stereo-sweeping pink noise or new credited field recordings of stereo rain, stereo ocean and mono sea wherever background sounds are available. Existing rain and ocean choices stay unchanged. Backgrounds work offline and carry into timeline exports.",
-      "source_sha256": "58d2aecd6bcb4f771f3d32d5bd893217d2aa5518958a6895cfa17f467c63308f",
+    "feature-quick-play-independent-levels.txt": {
+      "english": "Quick Play with a background now has separate Focus bed or source audio and background levels, in setup and Now playing; the source starts at 100%, and lowering it preserves stereo balance without boosting the background.",
+      "source_sha256": "dbf1fe71f4faa5f6a9cbd8fc866b8dca80812ac609d5e2e0eae68be8a5e8157b",
       "translations": {
-        "es": "Elige ruido rosa de barrido estéreo lento o nuevas grabaciones de campo acreditadas de lluvia estéreo, océano estéreo y mar mono donde estén disponibles los sonidos de fondo. Las opciones existentes de lluvia y océano no cambian. Los fondos funcionan sin conexión y se mantienen en las exportaciones de líneas de tiempo.",
-        "pt-BR": "Escolha ruído rosa de varredura estéreo lenta ou novas gravações de campo creditadas de chuva estéreo, oceano estéreo e mar mono onde houver sons de fundo. As opções existentes de chuva e oceano permanecem inalteradas. Os sons de fundo funcionam offline e são incluídos nas exportações de linhas do tempo.",
-        "fr": "Choisissez un bruit rose à balayage stéréo lent ou de nouveaux enregistrements de terrain crédités de pluie stéréo, d’océan stéréo et de mer mono partout où les fonds sonores sont disponibles. Les choix existants de pluie et d’océan restent inchangés. Les fonds sonores fonctionnent hors ligne et sont conservés dans les exportations de chronologie."
-      }
-    },
-    "feature-community-play-favorites.txt": {
-      "english": "Open Favorites directly from Play to review favorite official recordings and saved custom timelines. Add or remove favorites using the heart action. Favorites never start playback automatically and stay with the relevant backup categories.",
-      "source_sha256": "6d9bd71e12b2ef97312ed0f54710adb2d591c90172ae2e382cd1b386618435f6",
-      "translations": {
-        "es": "Abre Favoritos directamente desde Reproducir para revisar grabaciones oficiales favoritas y líneas de tiempo personalizadas guardadas. Añade o elimina favoritos con el icono del corazón. Los favoritos nunca inician la reproducción automáticamente y se conservan en las categorías de copia de seguridad correspondientes.",
-        "pt-BR": "Abra Favoritos diretamente em Reproduzir para revisar gravações oficiais favoritas e linhas do tempo personalizadas salvas. Adicione ou remova favoritos pelo ícone de coração. Os favoritos nunca iniciam a reprodução automaticamente e permanecem nas categorias de backup correspondentes.",
-        "fr": "Ouvrez les Favoris directement depuis Lecture pour consulter les enregistrements officiels favoris et les chronologies personnalisées enregistrées. Ajoutez ou retirez un favori avec l’icône de cœur. Les favoris ne démarrent jamais automatiquement la lecture et restent associés aux catégories de sauvegarde pertinentes."
-      }
-    },
-    "feature-custom-function-templates.txt": {
-      "english": "Create a custom OCF function from reusable standard blocks. Enter its name, opener, body, closer and cues; record the exact wording, customize guided preparation for the assembled session, and export or import the editable text recipe.",
-      "source_sha256": "2a61d932316528f2b6cb897b76cb42430379ac581769958052ac5580765f0964",
-      "translations": {
-        "es": "Crea una función OCF personalizada a partir de bloques estándar reutilizables. Introduce su nombre, apertura, cuerpo, cierre e indicaciones; graba el texto exacto, personaliza la preparación guiada de la sesión creada y exporta o importa la receta de texto editable.",
-        "pt-BR": "Crie uma função OCF personalizada a partir de blocos padrão reutilizáveis. Insira nome, abertura, corpo, encerramento e comandos; grave o texto exato, personalize a preparação guiada da sessão montada e exporte ou importe a receita de texto editável.",
-        "fr": "Créez une fonction OCF personnalisée à partir de blocs standard réutilisables. Saisissez son nom, son ouverture, son corps, sa clôture et ses signaux ; enregistrez le texte exact, personnalisez la préparation guidée de la séance assemblée et exportez ou importez la recette textuelle modifiable."
-      }
-    },
-    "feature-focus-journey-templates.txt": {
-      "english": "Build editable Focus journeys with full customizable guided preparation and ordered unguided Focus holds. Choose exact available beds or your own for unsupported levels, save, export or import recipes, and choose backgrounds and an optional end fade.",
-      "source_sha256": "0076510bfcbd4ba006808a472fca40ba5ab1c7c38efe2398fc0ba714ee2aa042",
-      "translations": {
-        "es": "Crea recorridos Focus editables con preparación guiada completa y personalizable y etapas Focus sin guía en orden. Elige los archivos exactos disponibles o los tuyos para niveles no compatibles, guarda, exporta o importa recetas y selecciona sonidos de fondo y un fundido final opcional.",
-        "pt-BR": "Crie jornadas Focus editáveis com preparação guiada completa e personalizável e etapas Focus sem orientação em sequência. Escolha os sons exatos disponíveis ou os próprios para níveis não compatíveis, salve, exporte ou importe receitas e escolha sons de fundo e um fade final opcional.",
-        "fr": "Créez des parcours Focus modifiables avec une préparation guidée complète et personnalisable et des paliers Focus non guidés dans l’ordre. Choisissez les fonds sonores exacts disponibles ou les vôtres pour les niveaux non pris en charge, enregistrez, exportez ou importez les recettes et choisissez des fonds sonores et un fondu final facultatif."
-      }
-    },
-    "feature-french-provisional-practice.txt": {
-      "english": "Eligible verified language packages include provisional French menus, complete guides, personal recording scripts, Preparation Learning, cues, affirmations and My Morning. Supported Android notifications follow the app language; original recordings keep their own language.",
-      "source_sha256": "6fe54d0df2582eb479bcc02a23ea100ffbfaefdeae59738cafe4a62e1acaedba",
-      "translations": {
-        "es": "Los paquetes de idioma aptos y verificados incluyen menús, guías completas, guiones de grabación personal, Aprendizaje de preparación, frases de activación, afirmaciones y Mi mañana provisionales en francés. Las notificaciones compatibles de Android siguen el idioma de la aplicación; las grabaciones originales conservan su propio idioma.",
-        "pt-BR": "Os pacotes de idiomas verificados e compatíveis incluem menus, guias completos, roteiros de gravação pessoal, Aprendizado de preparação, comandos, afirmações e Minha manhã em francês provisório. As notificações compatíveis do Android seguem o idioma do app; as gravações originais mantêm seu próprio idioma.",
-        "fr": "Les versions admissibles dotées d’un pack linguistique vérifié incluent des menus, guides complets, scripts d’enregistrement personnel, l’Apprentissage de la préparation, des commandes, des affirmations et Ma routine du matin en français provisoire. Les notifications Android prises en charge suivent la langue de l’application ; les enregistrements d’origine conservent leur langue."
-      }
-    },
-    "feature-timeline-linked-blocks.txt": {
-      "english": "Reuse shared timeline blocks with independent lengths and per-join fades, transition cues and Focus sweeps. Add an optional natural end fade; new bed-backed blocks loop by default and show available source duration. Existing saved choices stay unchanged.",
-      "source_sha256": "86038bef62496bc2e58acc2295b3f861dc0389fe4459a189788f94383fd41848",
-      "translations": {
-        "es": "Reutiliza bloques compartidos de la línea de tiempo con duraciones independientes y fundidos, señales de transición y barridos Focus para cada unión. Añade un fundido final natural opcional; los nuevos bloques con sonido de fondo se repiten de forma predeterminada y muestran la duración de audio disponible. Las opciones ya guardadas no cambian.",
-        "pt-BR": "Reutilize blocos compartilhados da linha do tempo com durações independentes e fades, sinais de transição e varreduras Focus por junção. Adicione um fade final natural opcional; novos blocos com som de fundo repetem por padrão e mostram a duração de áudio disponível. As escolhas salvas permanecem inalteradas.",
-        "fr": "Réutilisez les blocs partagés de la chronologie avec des durées indépendantes et des fondus, des signaux de transition et des balayages Focus propres à chaque jonction. Ajoutez un fondu final naturel facultatif ; les nouveaux blocs avec fond sonore se répètent par défaut et indiquent la durée audio disponible. Les choix enregistrés restent inchangés."
-      }
-    },
-    "fix-guided-recording-source-language.txt": {
-      "english": "Guided recording read-along exposes the known script language to assistive technology while preserving the app controls and original personal wording.",
-      "source_sha256": "0a90524da1c92cb434e255918fac7f485c9293965f369a290df2348ae1be599d",
-      "translations": {
-        "es": "La lectura durante la grabación guiada indica el idioma conocido del guion a las tecnologías de asistencia, conservando los controles de la aplicación y los textos personales originales.",
-        "pt-BR": "A leitura acompanhada durante a gravação guiada informa à tecnologia assistiva o idioma conhecido do roteiro, preservando os controles do app e o texto pessoal original.",
-        "fr": "La lecture du texte pendant l’enregistrement guidé indique la langue connue du script aux technologies d’assistance, tout en conservant la langue des commandes de l’application et le texte personnel d’origine."
-      }
-    },
-    "fix-script-language-accessibility.txt": {
-      "english": "Screen readers use the known language of guides, cue wording, transcripts and recording scripts without changing on-screen text or choosing a different-language recording.",
-      "source_sha256": "9929bb566b3746ae42ff1800cee181400c90781001c94ea1aa89ed96a87752a5",
-      "translations": {
-        "es": "Los lectores de pantalla utilizan el idioma conocido de las guías, las indicaciones, las transcripciones y los guiones de grabación sin cambiar el texto en pantalla ni seleccionar una grabación en otro idioma.",
-        "pt-BR": "Os leitores de tela usam o idioma conhecido dos guias, dos comandos, das transcrições e dos roteiros de gravação sem alterar o texto na tela nem escolher uma gravação em outro idioma.",
-        "fr": "Les lecteurs d’écran utilisent la langue connue des guides, des signaux, des transcriptions et des scripts d’enregistrement, sans modifier le texte affiché ni choisir un enregistrement dans une autre langue."
-      }
-    },
-    "fix-windows-updater-identity-encoding.txt": {
-      "english": "Fix Windows Setup update checks against compressed GitHub release responses. Verified installer and checksum bytes remain exact, and Windows still controls installation approval.",
-      "source_sha256": "0c03aa32f8f0b48ebc2468fe022e6d327413903ca3f94f530d526992870f8ab9",
-      "translations": {
-        "es": "Corrige la comprobación de actualizaciones del instalador de Windows cuando las respuestas de GitHub están comprimidas. Los bytes verificados del instalador y de la suma de comprobación se mantienen exactos, y Windows sigue controlando la autorización de la instalación.",
-        "pt-BR": "Corrige a verificação de atualizações do instalador do Windows quando as respostas do GitHub estão compactadas. Os bytes verificados do instalador e da soma de verificação permanecem exatos, e o Windows continua controlando a autorização da instalação.",
-        "fr": "Corrige la recherche de mises à jour du programme d’installation Windows lorsque les réponses de GitHub sont compressées. Les octets vérifiés du programme d’installation et de la somme de contrôle restent exacts, et Windows contrôle toujours l’autorisation d’installation."
+        "es": "La Reproducción rápida con un fondo ahora tiene niveles independientes para la base de Focus o el audio principal y el fondo, tanto en la configuración como en En reproducción; el audio principal empieza al 100 %, y reducirlo conserva el balance estéreo sin aumentar el fondo.",
+        "pt-BR": "A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo.",
+        "fr": "La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
       }
     }
   }
