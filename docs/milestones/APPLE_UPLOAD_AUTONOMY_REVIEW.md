@@ -1,6 +1,8 @@
-# Apple upload autonomy — proposed, not operational
+# Apple upload autonomy — historical proposal and verified delivery
 
-This is a source-only design for owner review. It does not amend the current internal Alpha.285 admission, pending deployment policy, Apple scopes, release flags or public signing gates. The first approved attempt (run 51958518506, immutable product `7a03636a35942230899973713f9f9b57202d04ad`, protected workflow `84ff10cf85db1c53a77ba1861306bf9abd634d8d`) retains the existing 30-minute actual owner observation and genuine protected environment approval. Never backdate it, make an observation for the owner, or launch a duplicate.
+**Current outcome (December 26, 2026):** the proposed dedicated internal-only route was subsequently reviewed, admitted and used for the actual signed Alpha.294 upload. Apple returned processing VALID and audience INTERNAL_ONLY; internal tester availability and France export compliance were still pending at that observation. The exact public source receipt and the protected workflow, provider and immutable ledger controls remain mandatory. See [current operational handoff](APPLE_TESTFLIGHT.md). The detailed sections below preserve the historical proposal/checkpoints; they are not instructions to rerun bootstrap or re-enable old held variants.
+
+At proposal time this was a source-only design for owner review. It does not amend the current internal Alpha.285 admission, pending deployment policy, Apple scopes, release flags or public signing gates. The first approved attempt (run 51958518506, immutable product `7a03636a35942230899973713f9f9b57202d04ad`, protected workflow `84ff10cf85db1c53a77ba1861306bf9abd634d8d`) retains the existing 30-minute actual owner observation and genuine protected environment approval. Never backdate it, make an observation for the owner, or launch a duplicate.
 
 ## Problem observed and scope
 
