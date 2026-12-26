@@ -1,0 +1,1 @@
+Timeline block duration and voice-fit tail fields keep keyboard focus and the cursor while the measured bed-length guidance updates, so users can continue typing without tapping the field again.
