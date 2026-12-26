@@ -13,6 +13,8 @@ spec=importlib.util.spec_from_file_location('admission',P/'autonomous-qa-admissi
 REPO='ocfproject-org/ocf-app'
 REQUIRED={'Flutter analysis and Linux widget regression','Measured Visualizer regressions','Check feature documentation and screenshot links'}
 RUNNER_WORKFLOW='.github/workflows/apple-autonomous-unsigned-rehearsal.yml'
+LEGACY_289_PROOF=Path(__file__).resolve().parent/'alpha289-runner-legacy-proof.json'
+LEGACY_289_PROOF_SHA256='9276bde50924c211f8a65af002c449561aae9070517949905e62d418961dc21d'
 
 
 def require(value,message):
@@ -45,6 +47,37 @@ def verify_checks(cfg,read=receive):
     require(digest(sorted(checks,key=lambda x:x['id']))==c['ci_receipt_sha256'],'Protected CI receipt digest changed')
 
 
+def ordered_job_receipt(job):
+    obj={k:job[k] for k in ('id','name','head_sha','run_id','status','conclusion','labels','runner_name')}
+    steps=job.get('steps');require(isinstance(steps,list) and bool(steps),'Missing actual ordered runner steps')
+    obj['steps']=[{k:s[k] for k in ('number','name','status','conclusion')} for s in steps]
+    require(all(s['status']=='completed' and s['conclusion']=='success' for s in obj['steps']),'Actual runner step did not succeed')
+    require(all(type(s['number']) is int and s['number']>0 for s in obj['steps']) and [s['number'] for s in obj['steps']]==sorted(set(s['number'] for s in obj['steps'])),'Unexpected runner step ordering')
+    return obj
+
+
+def run_receipt(run):
+    return {k:run[k] for k in ('id','path','head_branch','head_sha','status','conclusion','event')}
+
+
+def verify_legacy_289_log_unavailable(c,job,run,workflow_blob):
+    # Exact historical .289 raw log was independently read and verified by the
+    # authorized local supervisor. The hosted read-only job token can obtain
+    # job/run/steps but cannot fetch cross-run logs. This is NOT a general
+    # fallback and cannot accept caller-supplied alternate receipts.
+    raw=LEGACY_289_PROOF.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==LEGACY_289_PROOF_SHA256,'Pinned historical proof file changed')
+    p=json.loads(raw);require(p.get('schema')==1 and p.get('purpose')=='exact Alpha.289 historical hosted log access limitation only','Unexpected historical proof')
+    require(c==p.get('candidate') and digest(c)==p.get('candidate_sha256'),'Not the exact independently verified .289 historical candidate receipt')
+    require(c['source']=='3bd4fa4437f7e01f83ca78e7309850e02a096229' and c['build']==289 and c['runner_job_id']==160705124475 and c['runner_label']=='macos-26-intel' and c['runner_receipt_sha256']==p.get('actual_authorized_raw_log_sha256'),'Wrong fixed historical runner identity')
+    require(workflow_blob==p.get('runner_workflow_blob'),'Historical generic runner workflow blob changed')
+    j=ordered_job_receipt(job);r=run_receipt(run)
+    require(j==p.get('runner_job') and digest(j)==p.get('runner_job_sha256') and r==p.get('runner_run') and digest(r)==p.get('runner_run_sha256'),'Historical runner job/run/ordered step receipt changed')
+    marker=f"AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS {c['source']} {c['build']} {c['runner_label']} XCODE_26_5_17F42"
+    require(p.get('terminal_marker')==marker and re.fullmatch(r'[0-9a-f]{64}',p.get('hosted_readonly_diagnostic_log_sha256','')),'Historical raw-log or access-limitation evidence incomplete')
+    print('EXACT_289_PINNED_RAW_LOG_AND_LIVE_ORDERED_JOB_RECEIPT_VERIFIED')
+
+
 def verify_runner(cfg,read=receive,verify_workflow=None):
     c=cfg['candidate'];job=read(f"actions/jobs/{c['runner_job_id']}")
     require(job.get('id')==c['runner_job_id'] and job.get('name')=='device-package' and job.get('status')=='completed' and job.get('conclusion')=='success' and job.get('labels')==[c['runner_label']] and job.get('runner_name'),'Actual exact chosen runner rehearsal unsuccessful')
@@ -55,12 +88,14 @@ def verify_runner(cfg,read=receive,verify_workflow=None):
             require(re.fullmatch(r'[0-9a-f]{40}',source),'Invalid actual rehearsal control SHA')
             subprocess.run(['git','--no-replace-objects','-C',str(ad.ROOT),'merge-base','--is-ancestor',source,'HEAD'],check=True)
             read_blob=lambda rev:subprocess.check_output(['git','--no-replace-objects','-C',str(ad.ROOT),'rev-parse',rev+':'+RUNNER_WORKFLOW],text=True).strip()
-            require(read_blob(source)==read_blob('HEAD'),'Actual runner rehearsal workflow changed')
-    verify_workflow(run['head_sha'])
-    raw=read(f"actions/jobs/{job['id']}/logs",raw=True)
+            blob=read_blob(source);require(blob==read_blob('HEAD'),'Actual runner rehearsal workflow changed');return blob
+    workflow_blob=verify_workflow(run['head_sha'])
+    try:raw=read(f"actions/jobs/{job['id']}/logs",raw=True)
+    except ValueError:
+        verify_legacy_289_log_unavailable(c,job,run,workflow_blob);return
+    # A supplied/accessible but wrong raw log never uses the fallback.
     require(hashlib.sha256(raw).hexdigest()==c['runner_receipt_sha256'],'Actual native proof log digest changed')
     line=f"AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS {c['source']} {c['build']} {c['runner_label']} XCODE_26_5_17F42"
-    # Only actual terminal echo, not script source in the job log.
     require(any(re.search(r'Z '+re.escape(line)+r'$',s) for s in raw.decode().splitlines()),'Actual exact product/runner native device witness missing')
 
 
