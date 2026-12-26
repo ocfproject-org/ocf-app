@@ -259,5 +259,22 @@
       "docs/screenshots/focus-journey-sounds-widget-dark.png"
     ],
     "capture": "Actual source-widget capture from 6a7f2441d7f2fdce9e949c9e25c44015025b5845 on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Consistent Library, Presets and Choose file controls shown for guided bed, narration, hold and continuous background, with None, missing pinned preset and independent level. Actual managed-file route, editable and portable ZIP restore, native paced-null and decoded stereo FLAC tested separately; not installed-device evidence."
+  },
+  "feature-consistent-audio-source-chooser.txt": {
+    "name": "Consistent audio source choices",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/mix-source-chooser-widget-light.png",
+      "docs/screenshots/focus-journey-preparation-widget-light.png"
+    ],
+    "capture": "Actual integrated source widgets from 6abc07905a76795c0407c09015e589a47ecb6bd7, Flutter 3.50.1 on Pop!_OS; 520×1450 light theme, isolated synthetic metadata and local fonts. Role-appropriate shared chooser, distinct generated lane and independent gains; actual native picker and PCM routes tested separately. Not installed-device evidence."
+  },
+  "feature-continuous-custom-timeline-background.txt": {
+    "name": "Continuous custom timeline and journey backgrounds",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/journey-custom-background-widget-dark.png"
+    ],
+    "capture": "Actual integrated journey source widget from 6abc07905a76795c0407c09015e589a47ecb6bd7, Flutter 3.50.1 on Pop!_OS, 520×1450 dark theme with synthetic local ambience selected through real Library chooser. Native timeline and journey continuous stereo PCM, source-free blocks, portable ZIP and managed-source restore tested separately. Not installed-device evidence."
   }
 }

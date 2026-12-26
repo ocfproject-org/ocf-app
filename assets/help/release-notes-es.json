@@ -2,6 +2,18 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.286": {
+      "title": "0.1.0-alpha.286 — prelanzamiento público",
+      "source_sha256": "fc3a685888c1e6fbc9b829d4bc813b4ae6e143ca163ae9561e492e515fa5e768",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Controles coherentes de Biblioteca, Preajustes y Elegir archivo cuando corresponda en editores de secuencia y recorridos, mezclas, pistas de afirmaciones, sustitución de audio y reproducción local. Las opciones duraderas conservan copias en la biblioteca; los archivos directos de reproducción local son temporales.",
+        "• Las secuencias y recorridos Focus admiten un fondo personalizado continuo de la biblioteca o de un archivo elegido, conservando el audio exacto en sesiones guardadas y ZIP portátiles. Se repite durante bloques cronometrados sin fuentes; las opciones incluidas siguen disponibles.",
+        "Correcciones",
+        "• Las referencias de audio de recorridos Focus editables están protegidas contra la eliminación y sustitución global silenciosa. El preajuste de preparación experimental anterior de Focus 11 requiere confirmación explícita y nunca afirma un nivel Focus verificado."
+      ]
+    },
     "0.1.0-alpha.285": {
       "source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
       "title": "0.1.0-alpha.285 — prelanzamiento público",
