@@ -151,9 +151,41 @@ class PolicyLedgerTests(unittest.TestCase):
         with self.assertRaises(Hold):
             l.record(dict(row,delivery_scope="ordinary"))
 
-    def test_checked_in_policy_disabled(self):
-        with self.assertRaisesRegex(Hold,"unadmitted"):
-            a.policy(actual=False)
+    def test_admitted_policy_requires_exact_initial_bootstrap(self):
+        cfg=json.loads((a.ROOT/"packaging/play/policy.json").read_text())
+        cfg.update(admitted=True,track="alpha",exclusive_release_operator=True,
+                   maximum_baseline=288,alpha_baseline_code=286,bootstrap=None,
+                   owner_scope_receipt_sha256="a"*64,provider_baseline_receipt_sha256="b"*64)
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"policy.json"
+            path.write_text(json.dumps(cfg))
+            with self.assertRaisesRegex(Hold,"initial .289 bootstrap required"):
+                a.policy(path,actual=False)
+            cfg["bootstrap"]=a.bootstrap_definition()
+            path.write_text(json.dumps(cfg))
+            self.assertEqual(a.policy(path,actual=False),cfg)
+            cfg["publishing_overview"]="verified-empty"
+            path.write_text(json.dumps(cfg))
+            with self.assertRaisesRegex(Hold,"unobservable Publishing overview"):
+                a.policy(path,actual=False)
+            cfg["publishing_overview"]="unobservable-owner-authorized-proceed"
+            cfg["maximum_baseline"]=289
+            path.write_text(json.dumps(cfg))
+            with self.assertRaisesRegex(Hold,"already allocated"):
+                a.policy(path,actual=False)
+
+    def test_disabled_policy_refuses_even_when_actual_baseline_is_available(self):
+        checked=json.loads((a.ROOT/"packaging/play/policy.json").read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"policy.json"
+            disabled=dict(checked,admitted=False)
+            path.write_text(json.dumps(disabled))
+            with self.assertRaisesRegex(Hold,"unadmitted"):
+                a.policy(path,actual=False)
+        if checked["admitted"]:
+            # A separately reviewed owner/provider admission is valid source;
+            # actual delivery still requires both repository flags and protected main.
+            self.assertEqual(a.policy(actual=False),checked)
 
     def test_actual_pinned_rule_readonly_omission_and_actor_timestamp(self):
         baseline=json.loads((a.ROOT/"packaging/play/immutable-rule-baseline.json").read_text())

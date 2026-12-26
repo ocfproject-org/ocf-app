@@ -1,4 +1,4 @@
-# Google Play closed Alpha automation (unadmitted source)
+# Google Play closed Alpha automation (reviewed scope, upload flags disabled)
 
 This is a held first-party OCF publishing workflow, not an APK/AAB release or
 an assertion about current Play Console state. It does not create an app,
@@ -41,7 +41,7 @@ gcloud iam workload-identity-pools create "$POOL" \
   --project="$PROJECT_ID" --location=global --display-name='OCF GitHub Actions'
 
 MAPPING='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.workflow_ref=assertion.workflow_ref,attribute.environment=assertion.environment'
-CONDITION="assertion.repository_owner_id=='355453981' && assertion.repository_id=='1481042039' && assertion.repository=='ocfproject-org/ocf-app' && assertion.ref=='refs/heads/main' && assertion.workflow_ref=='ocfproject-org/ocf-app/.github/workflows/google-play-closed-alpha.yml@refs/heads/main' && assertion.environment=='google-play-closed-alpha' && assertion.sub=='repo:ocfproject-org/ocf-app:environment:google-play-closed-alpha'"
+CONDITION="assertion.repository_owner_id=='355453981' && assertion.repository_id=='1481042039' && assertion.repository=='ocfproject-org/ocf-app' && assertion.ref=='refs/heads/main' && assertion.workflow_ref=='ocfproject-org/ocf-app/.github/workflows/google-play-closed-alpha.yml@refs/heads/main' && assertion.environment=='google-play-closed-alpha' && assertion.sub=='repo:ocfproject-org@355453981/ocf-app@1481042039:environment:google-play-closed-alpha'"
 
 gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
   --project="$PROJECT_ID" --location=global --workload-identity-pool="$POOL" \
@@ -55,6 +55,16 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" \
 printf 'GOOGLE_PLAY_WIF_PROVIDER=projects/%s/locations/global/workloadIdentityPools/%s/providers/%s\nGOOGLE_PLAY_SERVICE_ACCOUNT=%s\n' \
   "$PROJECT_NUMBER" "$POOL" "$PROVIDER" "$SA"
 ```
+
+The repository was created on 2026-12-02, after GitHub's 2026-07-15
+immutable subject change. The actual repository Actions OIDC customization
+readback confirms `use_default: true`, `use_immutable_subject: true`,
+and prefix `repo:ocfproject-org@355453981/ocf-app@1481042039`. A legacy
+name-only subject is rejected by Google's exact condition; the ID-bearing
+subject above is intentional. If correcting an existing provider, update
+only its attribute condition with the exact same checks and replacement
+subject, rather than broadening the provider or changing GitHub's subject
+configuration. See [GitHub immutable OIDC subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims).
 
 The two printed lines are nonsecret configuration. The workload provider
 binds a durable GitHub organization/repository ID, exact protected branch,
@@ -74,9 +84,12 @@ administration. No human user password or verification code is needed.
 The service account must be invited/granted in Play Console, not merely
 created in Google Cloud.
 
-Confirm the existing Closed testing Alpha track in Play Console and ensure
-the Publishing overview has no unrelated draft/pending changes that could
-be included in the app-wide API edit. The initial automation only accepts the
+The existing Closed testing Alpha track is verified through the live API.
+The Publishing overview is not observable through these release API reads;
+its absence of unrelated draft/pending changes was not independently verified.
+In response to this specific limitation the account owner explicitly
+authorized proceeding with the closed Alpha attempt, not a statement that
+the overview is empty. Keep the scope limited to the approved release edit. The initial automation only accepts the
 actual built-in API track identifier `alpha` returned by the provider, not a
 guessed label or a new track. If live inspection returns a custom identifier
 or other status, stop for a narrow policy review. App-wide edits cannot prove
@@ -128,7 +141,24 @@ are accepted, with only the inspection flag enabled, dispatch the workflow's
 `inspect` mode. It authenticates through WIF, creates an ephemeral *own*
 inspection edit, reads the actual track/code/status inventory, checks the lifecycle API, and reports only the requested Alpha and maximum visible code (not other track identities), then discards
 that edit without a commit. This is not an upload or rollout. Confirm
-actual access, track ID, current Alpha code and highest existing allocated code. If the user
+actual access, track ID, current Alpha code and highest existing allocated code.
+
+Actual protected-main inspection run 51983530637/job 160725269567 on
+2afc1ed867027c7ff03d9e5ff7b4b748196290b4 succeeded after the owner corrected
+the immutable GitHub subject condition. The keyless access and all four
+read APIs succeeded; the existing `alpha` is completed/published with
+active code 288, and the maximum visible allocated code is 288. No pending
+release lifecycle was reported. The canonical nonsecret provider receipt
+SHA-256 is `04d12e9273be5d848207791beb1a5be859067d2a8bfbaac068c37b07df9b795d`.
+The own inspection edit was discarded successfully and all signing/upload
+jobs skipped. The temporary inspection flag was retired. This is actual
+provider baseline evidence only, not a release, upload or proof of unrelated
+Publishing overview changes. The separate owner instruction explicitly
+authorizes the attempt despite this limitation; the policy stores the
+nonsecret digest of the private authorization record, rather than falsely
+claiming a verified empty overview. If the provider detects a conflict,
+stop; reject staged, pending, or nonpublished release states in preflight.
+If the user
 already has a draft or release in review, do not overwrite it.
 
 Before admission, independently verify real hosted runner/source guards,
@@ -151,10 +181,12 @@ of manually uploading it. This is a single explicit bootstrap, not permission
 to select arbitrary older products. The held exact public descriptor
 `packaging/play/bootstrap-candidate-289.json` binds the original main product
 source, ordinary frozen tag, release ID, original successful run, exact AAB
-artifact ID/SHA, frozen notes and required CI checks. Initial policy remains
-unadmitted and `bootstrap: null`; only after actual WIF inspection confirms a
-lower allocated code, the existing closed Alpha state and no pending changes
-may the exact descriptor be copied into the reviewed protected policy.
+artifact ID/SHA, frozen notes and required CI checks. Initial policy was unadmitted with `bootstrap: null`. Actual WIF inspection
+confirmed a lower allocated code, the existing closed Alpha state and no
+pending release lifecycle; the owner acknowledged the unobservable overview
+limitation and authorized proceeding. The exact descriptor is now copied
+into reviewed source, while repository upload flags remain disabled until
+protected merge and controlled delivery.
 A manual `deliver` dispatch may then use **only run 51975847735** while the
 separate current writer workflow is on protected main. The old product
 source must be an ancestor of that current control source. The candidate
