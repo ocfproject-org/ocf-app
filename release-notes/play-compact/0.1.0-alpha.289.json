@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",
+  "notes": {
+    "en-US": "• Optional Focus count-up narration, silent count and then selected sweep.\n• Guided preparation can fit verified narration and keep explicit durations.\n• Long audio import shows progress, checks space and supports verified reuse and cancellation.\n• Saved-session notice expires; bedtime tone and timeline Help clarified.\n• Provisional Simplified Chinese app text; manual language choice and safer device-language fallback. Official recordings remain unchanged.",
+    "es": "• Narración opcional de cuenta ascendente, conteo en silencio y luego barrido elegido.\n• La preparación guiada se ajusta a la narración y respeta duraciones fijas.\n• Importar audio largo muestra progreso, comprueba espacio y permite reutilizar y cancelar.\n• Aviso de sesión guardada temporal; ayuda de tonos nocturnos y cronologías más clara.\n• Texto provisional en chino simplificado y selección de idioma más segura. Grabaciones oficiales sin cambios.",
+    "pt-BR": "• Narração opcional de contagem ascendente, contagem silenciosa e depois varredura escolhida.\n• A preparação guiada se ajusta à narração e mantém durações fixas.\n• Importação de áudio longo mostra progresso, verifica espaço e permite reutilizar e cancelar.\n• Aviso de sessão salva temporário; Ajuda de tons noturnos e linhas do tempo mais clara.\n• Texto provisório em chinês simplificado e seleção de idioma mais segura. Gravações oficiais inalteradas.",
+    "fr": "• Narration facultative de comptage croissant, comptage silencieux puis balayage choisi.\n• La préparation guidée s'ajuste à la narration et préserve les durées fixes.\n• Import audio long : progression, espace vérifié, réutilisation et annulation.\n• Avis de session enregistrée temporaire ; aide des sons du coucher et chronologies clarifiée.\n• Texte provisoire en chinois simplifié et sélection de langue plus sûre. Enregistrements officiels inchangés.",
+    "zh-Hans": "• 可选的 Focus 递增计数旁白、静默计数及随后选择的扫频。\n• 引导准备可适配经过验证的旁白时长，并保留明确设定的时长。\n• 长音频导入显示进度、检查存储空间，支持验证后复用与取消。\n• 已保存会话通知自动消失，睡前提示音及时间线帮助更清晰。\n• 简体中文应用文本为暂定译文，支持更安全的设备语言回退和手动选择。官方录音不变。"
+  }
+}

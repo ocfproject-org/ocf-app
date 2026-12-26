@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Credential-free admission of a frozen ordinary Play signing input."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+
+from publisher import PACKAGE, TRACK, Hold, require, decode, sha, sha_file, canonical, code, HEX
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
+history = importlib.import_module("public_release_history")
+localized = importlib.import_module("check-localized-release-notes")
+receipt = importlib.import_module("release_plan_receipt")
+REPO = "ocfproject-org/ocf-app"
+REPO_ID = 1481042039
+WORKFLOW = ".github/workflows/google-play-closed-alpha.yml"
+BUILD_WORKFLOW = ".github/workflows/app-release-candidates.yml"
+ENVIRONMENT = "google-play-closed-alpha"
+LEDGER = "ocf-play-ledger/v1/"
+MAIN = "refs/heads/main"
+TAG = re.compile(r"v0\.1\.0-alpha\.([1-9][0-9]{0,8})\Z")
+SHA = re.compile(r"[a-f0-9]{40}\Z")
+REQUIRED = {"Flutter analysis and Linux widget regression", "Measured Visualizer regressions",
+            "Check feature documentation and screenshot links"}
+LOCALES = {"en-US": "en-US", "es": "es-419", "pt-BR": "pt-BR", "fr": "fr-FR", "zh-Hans": "zh-CN"}
+FOOTER = {
+    "en-US": "See the app's release notes for the complete list.",
+    "es": "Consulta las notas de versión de la aplicación para ver la lista completa.",
+    "pt-BR": "Veja as notas da versão no aplicativo para a lista completa.",
+    "fr": "Voir les notes de version de l'application pour la liste complète.",
+    "zh-Hans": "完整更新列表请查看应用内的版本说明。",
+}
+MAX_ZIP = 300 * 1024 ** 2
+V2_PROOF_SHA = "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2"
+
+
+def git(*args):
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", str(ROOT), *args],
+                                   stderr=subprocess.DEVNULL, text=True).strip()
+
+
+def gh(path, *, pages=False):
+    # Only fixed repository paths; never echo an error body.
+    cmd = ["gh", "api", "-H", "Cache-Control: no-cache, no-store", "-H", "Pragma: no-cache"]
+    if pages:
+        cmd += ["--paginate", "--slurp"]
+    result = subprocess.run(cmd + [f"repos/{REPO}/{path}"], stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, check=False)
+    require(result.returncode == 0, "Actual GitHub metadata unavailable")
+    return decode(result.stdout)
+
+
+def context(env=os.environ, *, inspect=False):
+    expected = {
+        "GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": REPO, "GITHUB_REPOSITORY_ID": str(REPO_ID),
+        "GITHUB_REF": MAIN, "GITHUB_REF_PROTECTED": "true",
+        "GITHUB_WORKFLOW_REF": f"{REPO}/{WORKFLOW}@{MAIN}",
+        "GITHUB_RUN_ATTEMPT": "1",
+    }
+    require(all(env.get(k) == v for k, v in expected.items()), "Wrong protected workflow context")
+    require(env.get("GITHUB_EVENT_NAME") in ("workflow_run", "workflow_dispatch"),
+            "Unsupported workflow trigger")
+    require(bool(re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", ""))),
+            "Invalid workflow run")
+    require(SHA.fullmatch(env.get("GITHUB_SHA", "")) and git("rev-parse", "HEAD") == env["GITHUB_SHA"],
+            "Workflow checkout changed")
+    require(git("remote", "get-url", "origin") in ("https://github.com/ocfproject-org/ocf-app", "https://github.com/ocfproject-org/ocf-app.git"),
+            "Noncanonical Git transport remote")
+    if inspect:
+        protections(decode((ROOT / "packaging/play/policy.json").read_bytes()))
+        require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+                and env.get("OCF_PLAY_INSPECTION_ENABLED") == "true", "Inspection disabled")
+    else:
+        require(env.get("OCF_PLAY_AUTOMATION_ENABLED") == "true"
+                and env.get("OCF_PLAY_UPLOAD_ENABLED") == "true", "Play upload disabled")
+    require(gh("git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"],
+            "Current protected main moved; stop instead of delivering older source")
+
+
+def policy(path=ROOT / "packaging/play/policy.json", *, actual=True):
+    cfg = decode(path.read_bytes())
+    keys = {"schema", "admitted", "package", "track", "maximum_baseline", "upload_cert_sha256",
+            "exclusive_release_operator", "owner_scope_receipt_sha256", "provider_baseline_receipt_sha256",
+            "environment_id", "branch_policy_id", "immutable_rule_id", "immutable_storage_receipt_sha256",
+            "storage_format", "alpha_baseline_code", "bootstrap"}
+    require(isinstance(cfg, dict) and set(cfg) == keys and cfg["schema"] == 1
+            and cfg["admitted"] is True and cfg["package"] == PACKAGE and cfg["track"] == TRACK
+            and cfg["exclusive_release_operator"] is True
+            and cfg["storage_format"] == "canonical-git-blob-v2", "Play owner policy is unadmitted")
+    require(type(cfg["maximum_baseline"]) is int and cfg["maximum_baseline"] > 0
+            and type(cfg["alpha_baseline_code"]) is int
+            and 0 < cfg["alpha_baseline_code"] <= cfg["maximum_baseline"],
+            "Missing verified provider baseline")
+    for key in ("upload_cert_sha256", "owner_scope_receipt_sha256",
+                "provider_baseline_receipt_sha256", "immutable_storage_receipt_sha256"):
+        require(isinstance(cfg[key], str) and HEX.fullmatch(cfg[key]), "Missing policy receipt")
+    for key in ("environment_id", "branch_policy_id", "immutable_rule_id"):
+        require(type(cfg[key]) is int and cfg[key] > 0, "Missing exact live protection ID")
+    require(cfg["immutable_storage_receipt_sha256"] == V2_PROOF_SHA, "Exact hosted v2 direct blob proof not admitted")
+    if cfg["bootstrap"] is not None:
+        require(cfg["bootstrap"] == bootstrap_definition()
+                and cfg["maximum_baseline"] < cfg["bootstrap"]["build"],
+                "Unapproved or already allocated initial Play bootstrap")
+    if actual:
+        protections(cfg)
+    return cfg
+
+
+def bootstrap_definition():
+    c = decode((ROOT / "packaging/play/bootstrap-candidate-289.json").read_bytes())
+    require(isinstance(c, dict)
+            and set(c) == {"schema", "scope", "source", "tag", "build", "version", "run_id",
+                           "release_id", "artifact_id", "artifact_sha256", "public_notes_sha256",
+                           "bundled_notes_sha256", "ci"}
+            and c["schema"] == 1 and c["scope"] == "initial-owner-requested-closed-alpha-289-only"
+            and c["source"] == "3bd4fa4437f7e01f83ca78e7309850e02a096229"
+            and c["build"] == 289 and c["tag"] == "v0.1.0-alpha.289"
+            and c["version"] == "0.1.0-alpha.289" and c["run_id"] == 51975847735
+            and c["release_id"] == 498621256 and c["artifact_id"] == 17923545729
+            and all(isinstance(c[k], str) and HEX.fullmatch(c[k]) for k in
+                    ("artifact_sha256", "public_notes_sha256", "bundled_notes_sha256"))
+            and c["ci"].get("head") == "b1219f50cf9559540b9c70a9efbb8bf138a1707a"
+            and set(c["ci"].get("checks", {})) == REQUIRED
+            and all(type(n) is int and n > 0 for n in c["ci"]["checks"].values()),
+            "No arbitrary stale product bootstrap")
+    return c
+
+
+def candidate_scope(source, run_id, control, cfg, env):
+    require(isinstance(source, str) and SHA.fullmatch(source) and SHA.fullmatch(control),
+            "Malformed release or protected writer source")
+    if source == control:
+        return "ordinary"
+    permitted = cfg.get("bootstrap")
+    require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and permitted is not None and permitted == bootstrap_definition()
+            and source == permitted["source"] and int(run_id) == permitted["run_id"],
+            "Stale product not the one owner-requested initial .289 bootstrap")
+    return "bootstrap-289"
+
+
+def verify_bootstrap_candidate(c, cfg):
+    if c["delivery_scope"] == "bootstrap-289":
+        expected = cfg.get("bootstrap")
+        require(expected is not None and expected == bootstrap_definition()
+                and all(c.get(k) == v for k, v in expected.items() if k not in ("schema", "scope")),
+                "Exact initial .289 release/artifact/CI receipt changed")
+
+
+def visible_rule(rule):
+    require(isinstance(rule, dict) and rule.get("target") == "tag"
+            and rule.get("enforcement") == "active"
+            and rule.get("conditions") == {"ref_name": {"include": [f"refs/tags/{LEDGER}**"], "exclude": []}},
+            "Play ledger namespace protection changed")
+    changes = rule.get("rules")
+    require(isinstance(changes, list) and len(changes) == 2
+            and {r.get("type") for r in changes} == {"update", "deletion"}
+            and all(set(r) == {"type"} or
+                    (r["type"] == "update" and r.get("parameters") == {"update_allows_fetch_and_merge": False}
+                     and set(r) == {"type", "parameters"}) for r in changes),
+            "Play ledger mutation permission changed")
+    stamp = rule.get("updated_at", "")
+    require(isinstance(stamp, str) and re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})", stamp),
+        "No actual ruleset update timestamp")
+    instant = dt.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(dt.timezone.utc).isoformat()
+    return {"id": rule["id"], "target": "tag", "enforcement": "active",
+            "conditions": rule["conditions"], "rules": sorted(r["type"] for r in changes),
+            "updated_at": instant}
+
+
+def verify_immutable_rule(actual, baseline):
+    # Read-only GitHub Actions tokens can omit bypass actors. Use the exact
+    # independently administrator-verified full rule and uncached server update
+    # timestamp; the hosted capability rehearsal must prove actor changes
+    # invalidate the visible timestamp before admission.
+    require(baseline.get("bypass_actors") == [], "Pinned Play rule permits bypass")
+    require(visible_rule(actual) == visible_rule(baseline), "Play immutable ruleset changed")
+    if "bypass_actors" in actual:
+        require(actual["bypass_actors"] == [], "Play immutable rule now permits bypass")
+
+
+def protections(cfg):
+    nonce = time.time_ns()
+    meta = gh(f"environments/{ENVIRONMENT}?ocf_probe={nonce}")
+    branches = gh(f"environments/{ENVIRONMENT}/deployment-branch-policies?ocf_probe={nonce}")
+    require(meta.get("id") == cfg["environment_id"] and meta.get("name") == ENVIRONMENT
+            and meta.get("can_admins_bypass") is False
+            and meta.get("deployment_branch_policy") ==
+                {"protected_branches": False, "custom_branch_policies": True}
+            and [r.get("type") for r in meta.get("protection_rules", [])] == ["branch_policy"],
+            "Dedicated main-only Play environment protection changed")
+    require(branches.get("total_count") == 1 and len(branches.get("branch_policies", [])) == 1
+            and branches["branch_policies"][0].get("id") == cfg["branch_policy_id"]
+            and branches["branch_policies"][0].get("name") == "main"
+            and branches["branch_policies"][0].get("type") == "branch", "Play environment branch changed")
+    baseline = decode((ROOT / "packaging/play/immutable-rule-baseline.json").read_bytes())
+    require(baseline.get("id") == cfg["immutable_rule_id"], "Pinned Play rule ID changed")
+    rule = gh(f"rulesets/{cfg['immutable_rule_id']}?ocf_probe={time.time_ns()}")
+    verify_immutable_rule(rule, baseline)
+
+
+def ci_source(source):
+    rules = gh("rules/branches/main")
+    required = set()
+    for rule in rules:
+        if rule.get("type") == "required_status_checks":
+            for row in rule.get("parameters", {}).get("required_status_checks", []):
+                require(row.get("integration_id") == 15368, "Unexpected protected CI integration")
+                required.add(row.get("context"))
+    require(REQUIRED <= required, "Existing required main CI gate changed")
+    candidates = [source]
+    # A protected merge commit may share the exact reviewed PR HEAD tree.
+    pulls = gh(f"commits/{source}/pulls?per_page=100")
+    for row in pulls:
+        if row.get("merged_at") and row.get("merge_commit_sha") == source and row.get("base", {}).get("ref") == "main":
+            head = row.get("head", {}).get("sha")
+            require(isinstance(head, str) and SHA.fullmatch(head), "Invalid reviewed PR head")
+            if gh(f"git/commits/{head}").get("tree", {}).get("sha") == git("rev-parse", source + "^{tree}"):
+                candidates.append(head)
+    for candidate in dict.fromkeys(candidates):
+        pages = gh(f"commits/{candidate}/check-runs?per_page=100&filter=latest", pages=True)
+        checks = [row for page in pages for row in page.get("check_runs", [])]
+        accepted = {}
+        for name in required:
+            found = [row for row in checks if row.get("name") == name]
+            if len(found) == 1 and found[0].get("head_sha") == candidate and found[0].get("status") == "completed" and found[0].get("conclusion") == "success" and found[0].get("app", {}).get("id") == 15368:
+                accepted[name] = found[0]["id"]
+        if set(accepted) == required:
+            return {"head": candidate, "checks": accepted}
+    raise Hold("Exact protected CI checks not successful on release source or identical merged tree")
+
+
+def candidate(run_id, cfg):
+    require(re.fullmatch(r"[1-9][0-9]*", str(run_id)), "Invalid release candidate run ID")
+    row = gh(f"actions/runs/{run_id}")
+    source = row.get("head_sha")
+    control = git("rev-parse", "HEAD")
+    scope = candidate_scope(source, run_id, control, cfg, os.environ)
+    if scope == "bootstrap-289":
+        subprocess.run(["git","--no-replace-objects","-C",str(ROOT),"merge-base","--is-ancestor",source,control],
+                       check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    require(row.get("id") == int(run_id) and row.get("path", "").split("@")[0] == BUILD_WORKFLOW
+            and row.get("repository", {}).get("id") == REPO_ID
+            and row.get("head_repository", {}).get("id") == REPO_ID
+            and row.get("event") == "push" and row.get("head_branch") == "main"
+            and row.get("conclusion") == "success" and row.get("status") == "completed"
+            and row.get("run_attempt") == 1,
+            "Not a successful original protected-main release candidate run")
+    tags = [tag for tag in git("tag", "--points-at", source).splitlines() if TAG.fullmatch(tag)]
+    require(len(tags) == 1, "No unique ordinary alpha tag at candidate source")
+    tag = tags[0]
+    build = int(TAG.fullmatch(tag)[1])
+    remote = gh("git/ref/tags/" + tag)
+    require(remote.get("object", {}).get("type") == "commit" and remote["object"].get("sha") == source,
+            "Published ordinary lightweight tag identity changed")
+    release = gh("releases/tags/" + tag)
+    history.verified_entry(release, source)
+    marker = [m for line in release["body"].splitlines() if (m := receipt.LINE.fullmatch(line))]
+    require(len(marker) == 1, "No unique frozen ordinary release receipt")
+    _, _, _, notes_sha, bundled_sha = marker[0].groups()
+    jobs = [job for page in gh(f"actions/runs/{run_id}/attempts/1/jobs?per_page=100", pages=True)
+            for job in page.get("jobs", [])]
+    aab_jobs = [j for j in jobs if j.get("name") == "Android unsigned aab signing input"]
+    require(len(aab_jobs) == 1 and aab_jobs[0].get("status") == "completed"
+            and aab_jobs[0].get("conclusion") == "success" and aab_jobs[0].get("runner_name"),
+            "Exact ordinary unsigned AAB job did not pass")
+    name = f"ocf-android-unsigned-aab-{source}-{run_id}-1"
+    artifacts = [a for page in gh(f"actions/runs/{run_id}/artifacts?per_page=100", pages=True)
+                 for a in page.get("artifacts", []) if a.get("name") == name]
+    require(len(artifacts) == 1, "No unique ordinary Play signing input")
+    art = artifacts[0]
+    require(art.get("expired") is False and re.fullmatch(r"sha256:[a-f0-9]{64}", art.get("digest", ""))
+            and type(art.get("size_in_bytes")) is int and 0 < art["size_in_bytes"] <= MAX_ZIP,
+            "Unsigned signing artifact absent or invalid")
+    meta = gh(f"actions/artifacts/{art['id']}")
+    require(meta.get("name") == name and meta.get("digest") == art["digest"]
+            and meta.get("expired") is False and meta.get("workflow_run", {}).get("id") == int(run_id)
+            and meta["workflow_run"].get("head_sha") == source, "Artifact provenance changed")
+    result = {"source": source, "control_source": control, "delivery_scope": scope,
+              "run_id": int(run_id), "build": build, "version": tag[1:], "tag": tag,
+              "release_id": release["id"], "public_notes_sha256": notes_sha,
+              "bundled_notes_sha256": bundled_sha, "artifact_id": art["id"],
+              "artifact_sha256": art["digest"][7:], "ci": ci_source(source)}
+    verify_bootstrap_candidate(result, cfg)
+    return result
+
+
+def product_snapshot(c, stage):
+    """Extract exactly the public product commit, not the possibly newer control checkout."""
+    product = stage / "product-source"
+    product.mkdir(mode=0o700)
+    producer = subprocess.Popen(["git", "--no-replace-objects", "-C", str(ROOT), "archive", c["source"]],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        status = subprocess.run(["tar", "-xf", "-", "-C", str(product)], stdin=producer.stdout,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    finally:
+        producer.stdout.close()
+    require(producer.wait() == 0 and status.returncode == 0, "Exact public product source extraction failed")
+    return product
+
+
+def download(c, stage):
+    require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
+    name = f"ocf_{c['version']}_android_arm64-x64_unsigned.aab"
+    expected = {name, "SHA256SUMS.txt", "eyes-open-native-SHA256SUMS.txt",
+                "eyes-open-source-notices.txt", "locale-package-receipt.json",
+                "bundled-changelog.md", "release-notes.md"}
+    archive = stage / "artifact.zip"
+    with archive.open("xb") as output:
+        result = subprocess.run(["gh", "api", f"repos/{REPO}/actions/artifacts/{c['artifact_id']}/zip"],
+                                stdout=output, stderr=subprocess.DEVNULL, check=False)
+    require(result.returncode == 0 and archive.stat().st_size <= MAX_ZIP
+            and sha_file(archive) == c["artifact_sha256"], "Exact Actions signing archive digest failed")
+    with zipfile.ZipFile(archive) as z:
+        require(len(z.infolist()) == len(expected) and set(z.namelist()) == expected,
+                "Unexpected or duplicate signing archive members")
+        for item in z.infolist():
+            require(not item.is_dir() and 0 < item.file_size <= (256 * 1024 ** 2 if item.filename == name else 2 * 1024 ** 2)
+                    and ((item.external_attr >> 16) & 0o170000) in (0, 0o100000),
+                    "Unsafe signing archive member")
+            with z.open(item) as src, (stage / item.filename).open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+    product = product_snapshot(c, stage)
+    unsigned = stage / name
+    unsigned_sha = sha_file(unsigned)
+    require((stage / "SHA256SUMS.txt").read_text() == f"{unsigned_sha}  {name}\n",
+            "Unsigned bundle differs from same-run checksum")
+    changelog = (stage / "bundled-changelog.md").read_bytes()
+    require(sha(changelog) == c["bundled_notes_sha256"] and
+            sha_file(stage / "release-notes.md") == c["public_notes_sha256"], "Frozen notes bytes changed")
+    with zipfile.ZipFile(unsigned) as z:
+        require(len(z.namelist()) == len(set(z.namelist())) and z.testzip() is None,
+                "Duplicate or corrupt AAB members")
+        prefix = "base/assets/flutter_assets/"
+        require(z.read(prefix + "CHANGELOG.md") == changelog and
+                z.read(prefix + "assets/locale-package/receipt.json") == (stage / "locale-package-receipt.json").read_bytes(),
+                "Bundled changelog or locale receipt changed")
+        require(not any(re.fullmatch(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)", n, re.I) for n in z.namelist()),
+                "Unsigned input unexpectedly contains signature")
+        libraries = {n for n in z.namelist() if re.fullmatch(r"base/lib/[^/]+/[^/]+\.so", n)}
+        require({n.split("/")[2] for n in libraries} == {"arm64-v8a", "x86_64"},
+                "Ordinary Play native ABI set changed")
+        for abi in ("arm64-v8a", "x86_64"):
+            for library in ("app", "flutter", "ocf_engine", "ocf_labs_projectm", "projectM-4", "c++_shared"):
+                require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
+        packs = {}
+        pins = decode((product / "packaging/regular-locale-pins.json").read_bytes())
+        require(pins.get("locale_order") == list(LOCALES)[1:], "Admitted locales changed; update Play language mapping")
+        for lang in list(LOCALES)[1:]:
+            asset = f"assets/help/release-notes-{lang}.json"
+            raw = z.read(prefix + asset)
+            require(raw == (product / asset).read_bytes(), "Packaged localized notes differ from exact product source")
+            packs[lang] = decode(raw)
+    notes, selected, omitted = play_notes(changelog, packs, c["version"])
+    c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
+             note_indices=selected, omitted_note_indices=omitted,
+             play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
+    archive.unlink()
+    (stage / "play-notes.json").write_bytes(canonical(notes))
+    (stage / "candidate.json").write_bytes(canonical(c))
+    subprocess.run([sys.executable, str(product / "packaging/regular-locale-payload.py"),
+                    "--channel", "play", "--app-revision", c["source"], "--version-name", c["version"],
+                    "--version-code", str(c["build"]), "verify", "--archive-format", "aab", str(unsigned)],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def play_notes(changelog, packs, version):
+    source = localized.parse_release_notes(changelog.decode("utf-8"))
+    require(version in source and set(packs) == set(LOCALES) - {"en-US"},
+            "Missing exact complete locale release-note set")
+    original = source[version]
+    blocks = {"en-US": original["blocks"]}
+    for lang, pack in packs.items():
+        localized.validate(source, pack, lang, [version])
+        blocks[lang] = pack["notes"][version]["blocks"]
+    # Exact translated bullet correspondence, never machine-generate or truncate mid-bullet.
+    indices = [i for i, block in enumerate(blocks["en-US"]) if block.startswith("• ")]
+    require(indices, "No publishable changelog bullets")
+    for lang in blocks:
+        require([i for i, b in enumerate(blocks[lang]) if b.startswith("• ")] == indices,
+                "Localized bullet alignment changed")
+        require(all(0 < len(blocks[lang][i]) <= 500 and not re.search(r"[<>]|https?://|[\x00-\x08\x0b\x0c\x0e-\x1f]", blocks[lang][i])
+                    for i in indices), "Release note bullet is invalid for Play")
+    def format_notes(chosen, complete):
+        return {lang: "\n".join([blocks[lang][i] for i in sorted(chosen)] +
+                                ([] if complete else [FOOTER[lang]])) for lang in LOCALES}
+    full = format_notes(indices, True)
+    if all(len(text) <= 500 for text in full.values()):
+        chosen, result = indices, full
+    else:
+        # A matching compact source translation can be supplied in a version-bound pack,
+        # but ordinary notes need no manual copy/paste. Otherwise keep the largest possible
+        # aligned set of whole approved bullets, seeking each heading's coverage first.
+        short_path = ROOT / "release-notes" / "play-compact" / f"{version}.json"
+        if short_path.is_file():
+            short = decode(short_path.read_bytes())
+            require(set(short) == {"schema", "source_sha256", "notes"} and short["schema"] == 1
+                    and short["source_sha256"] == localized.fingerprint(original["title"], original["blocks"])
+                    and set(short["notes"]) == set(LOCALES), "Compact Play note pack is not source-bound")
+            result = short["notes"]
+            require(all(isinstance(t, str) and 0 < len(t) <= 500 and
+                        not re.search(r"[<>]|https?://|[\x00-\x08\x0b\x0c\x0e-\x1f]", t)
+                        for t in result.values()), "Invalid compact Play note pack")
+            return [{"language": LOCALES[l], "text": result[l]} for l in LOCALES], [], indices
+        # Group by preceding section heading. Choose short representatives first, then fill.
+        groups = {}
+        heading = ""
+        for i, block in enumerate(blocks["en-US"]):
+            if i in indices:
+                groups.setdefault(heading, []).append(i)
+            else:
+                heading = block
+        cost = lambda i: max(len(blocks[lang][i]) for lang in LOCALES)
+        priority = [min(group, key=lambda i: (cost(i), i)) for group in groups.values()]
+        ordered = sorted(priority, key=lambda i: (cost(i), i)) + sorted(set(indices) - set(priority), key=lambda i: (cost(i), i))
+        chosen = []
+        for i in ordered:
+            proposed = format_notes(chosen + [i], False)
+            if all(len(text) <= 500 for text in proposed.values()):
+                chosen.append(i)
+        require(chosen, "No complete translated note bullet fits Play limits")
+        result = format_notes(chosen, False)
+    return [{"language": LOCALES[l], "text": result[l]} for l in LOCALES], sorted(chosen), sorted(set(indices) - set(chosen))
+
+
+def prepare(run_id, stage):
+    context()
+    cfg = policy()
+    c = candidate(run_id, cfg)
+    require(c["build"] > cfg["maximum_baseline"], "Candidate version not above admitted baseline")
+    download(c, stage)
+    return c
+
+
+if __name__ == "__main__":
+    try:
+        if sys.argv[1] == "inspect-context":
+            context(inspect=True)
+        elif sys.argv[1] == "prepare":
+            c = prepare(sys.argv[2], Path(sys.argv[3]))
+            print(json.dumps(c, sort_keys=True))
+        else:
+            raise Hold("Unknown public admission operation")
+    except (Hold, OSError, ValueError, KeyError, TypeError, IndexError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
+        sys.exit(str(error) if isinstance(error, Hold) else "Exact Play admission failed; no upload")

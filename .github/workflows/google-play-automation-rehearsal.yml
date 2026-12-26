@@ -1,0 +1,34 @@
+name: Google Play automation rehearsal (no credentials)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/google-play-*.yml'
+      - 'packaging/play/**'
+      - 'docs/milestones/GOOGLE_PLAY_AUTOMATION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Lint actual GitHub workflow contexts (public tool, pinned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz' -o "$tool"
+          printf '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  %s\n' "$tool" | sha256sum --check --status
+          tar -xOf "$tool" actionlint > "$RUNNER_TEMP/actionlint"
+          chmod 700 "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/actionlint" -color=false -shellcheck= .github/workflows/google-play-closed-alpha.yml .github/workflows/google-play-automation-rehearsal.yml
+      - name: Source-only workflow, provider and disposable signer tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s packaging/play -p 'test_*.py' -v
+          for script in packaging/play/sign.sh packaging/play/verify_signed.sh packaging/play/pin-gh.sh; do bash -n "$script"; done

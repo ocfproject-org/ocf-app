@@ -85,6 +85,7 @@ case "${1:-}" in
     python3 -c 'import plistlib,sys; assert plistlib.load(open(sys.argv[1], "rb")) == plistlib.load(open(sys.argv[2], "rb"))' "$app/PrivacyInfo.xcprivacy" "$work/ios/Runner/PrivacyInfo.xcprivacy" ||
       die 'Packaged privacy manifest differs from reviewed source.'
     plutil -lint "$app/PrivacyInfo.xcprivacy" > "$root/privacy.log" 2>&1 || die 'Malformed packaged privacy manifest.'
+    python3 "$control/packaging/apple/verify-native-localized-permissions.py" "$work" "$app" ios || die 'Exact native localized microphone permission resource mismatch.'
     cp "$app/Info.plist" "$root/info.plist"
     exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$root/info.plist")
     [[ "$exe" =~ ^[a-zA-Z0-9_.-]+$ && "$exe" != . && "$exe" != .. && -f "$app/$exe" ]] ||

@@ -9,7 +9,7 @@ D='a'*64;S='a'*40
 
 class AdmissionTests(unittest.TestCase):
     def setUp(self):
-        self.cfg={'schema':1,'admitted':True,'standing_policy':{'epoch':D,'owner_receipt_sha256':D,'exclusive_uploader':True,'audience':'INTERNAL_ONLY','active':True,'environment_id':32217001899,'branch_policy_id':72734280},'baseline':{'app_record':'123','bundle':'org.ocfproject.ocf','team':'B4N594FPL6','platform':'IOS','version':'0.1.0','maximum_allocated':285,'completed':{},'uploads':[],'evidence_sha256':D},'ledger':{'immutable_rule':2,'pinned_rules':None,'capability_receipt_sha256':D},'candidate':{'source':S,'tag':'v0.1.0-alpha.286','build':286,'release_receipt_sha256':D,'ci_receipt_sha256':D,'runner_receipt_sha256':D,'runner_label':'macos-26-intel','ci_head':S,'ci_check_ids':[1,2,3],'runner_job_id':1}}
+        self.cfg={'schema':1,'admitted':True,'standing_policy':{'epoch':D,'owner_receipt_sha256':D,'exclusive_uploader':True,'audience':'INTERNAL_ONLY','active':True,'environment_id':32217001899,'branch_policy_id':72734280},'baseline':{'app_record':'123','bundle':'org.ocfproject.ocf','team':'B4N594FPL6','platform':'IOS','version':'0.1.0','maximum_allocated':285,'completed':{},'uploads':[],'evidence_sha256':D},'ledger':{'immutable_rule':2,'pinned_rules':{'direct_blob_immutability_proof':D},'capability_receipt_sha256':D},'candidate':{'source':S,'tag':'v0.1.0-alpha.286','build':286,'release_receipt_sha256':D,'ci_receipt_sha256':D,'runner_receipt_sha256':D,'runner_label':'macos-26-intel','ci_head':S,'ci_check_ids':[1,2,3],'runner_job_id':1}}
         self.env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1','OCF_AUTONOMOUS_QA_ENABLED':'true','OCF_AUTONOMOUS_QA_UPLOAD_ENABLED':'true','OCF_INTERNAL_QA_SCOPE':'owner-only-ios-autonomous','OCF_REVIEWED_SHA':S,'OCF_APPLE_VERSION':'0.1.0','OCF_APPLE_BUILD_NUMBER':'286','OCF_APPROVED_WORKFLOW_SHA':S,'GITHUB_SHA':S,'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/apple-autonomous-qa.yml@refs/heads/main','GITHUB_RUN_ID':'1'}
     def read(self,cfg):
         with tempfile.TemporaryDirectory() as d:
@@ -19,7 +19,11 @@ class AdmissionTests(unittest.TestCase):
         policy=self.read(self.cfg|{'candidate':None});policy['candidate']=a.candidate_receipt(env,policy['baseline']);return policy,env
     def test_default_unadmitted_hold_and_actual_standing_policy_shape(self):
         with self.assertRaises(ValueError):self.read({'schema':1,'admitted':False,'standing_policy':None,'baseline':None,'ledger':None,'candidate':None})
-        actual=a.read_policy();self.assertTrue(actual['admitted']);self.assertIsNone(actual['candidate']);self.assertTrue(actual['standing_policy']['exclusive_uploader'])
+        import json
+        current=json.loads(a.POLICY.read_text());self.assertIsNone(current['candidate']);self.assertTrue(current['standing_policy']['exclusive_uploader'])
+        if current['ledger']['pinned_rules']['direct_blob_immutability_proof'] is None:
+            with self.assertRaises(ValueError):a.read_policy()
+        else:self.assertTrue(a.read_policy()['admitted'])
     def test_exact_standing_candidate_context(self):
         cfg,env=self.dynamic();self.assertEqual(a.check_context(cfg,env),S)
         for patch in ({'GITHUB_RUN_ATTEMPT':'2'},{'GITHUB_REF':'refs/heads/other'},{'OCF_AUTONOMOUS_QA_UPLOAD_ENABLED':'false'},{'OCF_APPLE_BUILD_NUMBER':'285'},{'OCF_APPLE_BUNDLE_ID':'org.ocfproject.ocfPreview'}):

@@ -1,0 +1,17 @@
+{
+  "id": 30568725,
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": ["refs/tags/ocf-play-ledger/v1/**"]
+    }
+  },
+  "rules": [
+    {"type": "update"},
+    {"type": "deletion"}
+  ],
+  "bypass_actors": [],
+  "updated_at": "2026-12-26T11:19:54.720-05:00"
+}

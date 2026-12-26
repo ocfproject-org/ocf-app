@@ -3,8 +3,9 @@
 
 Future caller must provide reviewed policy and actual protected rule IDs. Writer
 runs in an isolated no-Apple-secret job with only GitHub contents/attestations
-write. Every record is a canonical attested JSON message in an annotated tag
-pointing to its exact protected workflow commit, not a public signed artifact.
+write. Every record is a canonical attested JSON blob directly referenced by its
+nonrelease tag. Never use an annotated tag pointing at a commit: same-peeled
+commit updates can bypass GitHub tag-update enforcement.
 """
 import hashlib
 import importlib.util
@@ -14,7 +15,6 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-import time
 
 P = Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('github_guard',P/'autonomous-qa-github-guard.py')
@@ -48,13 +48,10 @@ def parse_refs(raw, prefix):
     return ordered
 
 
-def parse_tag(raw, ref):
-    header, sep, body=raw.partition(b'\n\n')
-    require(sep and body.endswith(b'\n'),'Malformed ledger annotated tag')
-    lines=header.decode().splitlines()
-    require(len(lines)==4 and lines[0].startswith('object ') and lines[1]=='type commit' and lines[2]=='tag '+ref.removeprefix('refs/tags/') and lines[3].startswith('tagger OCF Release Ledger <ledger@ocfproject.org> '),'Unexpected ledger tag metadata')
-    row=json.loads(body[:-1]); require(isinstance(row,dict) and canonical(row)==body[:-1],'Noncanonical ledger tag message')
-    require(re.fullmatch(r'[0-9a-f]{40}',row.get('writer_workflow','')) and lines[0]=='object '+row['writer_workflow'],'Ledger tag does not bind exact workflow commit')
+def parse_blob(raw):
+    row=json.loads(raw)
+    require(isinstance(row,dict) and canonical(row)==raw,'Noncanonical direct ledger blob')
+    require(re.fullmatch(r'[0-9a-f]{40}',row.get('writer_workflow','')),'Missing attested protected writer workflow')
     return row
 
 
@@ -81,7 +78,7 @@ class GitHubLedger:
 
     def verified_capabilities(self):
         self.verify_context()
-        require(isinstance(self.pinned_rules,dict) and set(self.pinned_rules)=={'immutable','actor_edit_timestamp_proof','synthetic_attestation_proof'} and all(re.fullmatch(r'[0-9a-f]{64}',self.pinned_rules[k]) for k in ('actor_edit_timestamp_proof','synthetic_attestation_proof')),'No separately verified immutable/provenance setup')
+        require(isinstance(self.pinned_rules,dict) and set(self.pinned_rules)=={'immutable','actor_edit_timestamp_proof','synthetic_attestation_proof','direct_blob_immutability_proof'} and all(re.fullmatch(r'[0-9a-f]{64}',self.pinned_rules[k]) for k in ('actor_edit_timestamp_proof','synthetic_attestation_proof','direct_blob_immutability_proof')),'No separately verified immutable/provenance setup')
         immutable=self.pinned_rules['immutable']
         require(immutable['id']==self.immutable_rule,'Pinned ruleset identity changed')
         guard.verify_remote_pinned_protection(immutable,self.run)
@@ -93,8 +90,10 @@ class GitHubLedger:
         rows=[]
         for ref,obj in refs:
             self.git('fetch','--no-tags','origin',ref)
-            raw=self.git('cat-file','tag',obj).stdout
-            row=parse_tag(raw,ref)
+            require(self.git('cat-file','-t',obj).stdout.strip()==b'blob','Ledger ref is not a direct canonical blob; annotated tags prohibited')
+            raw=self.git('cat-file','blob',obj).stdout
+            row=parse_blob(raw)
+            self.git('merge-base','--is-ancestor',row['writer_workflow'],self.env['GITHUB_SHA'])
             with tempfile.TemporaryDirectory() as directory:
                 record=Path(directory)/'ledger.json';record.write_bytes(canonical(row))
                 guard.verify_attestation(record,row['writer_workflow'],self.run)
@@ -117,11 +116,10 @@ class GitHubLedger:
             record=Path(directory)/'ledger.json';record.write_bytes(canonical(row))
             guard.verify_attestation(record,row['writer_workflow'],self.run)
         ref=f'{self.prefix}{len(rows)+1:012d}'
-        # Never force or update. A successful push must explicitly report a new
-        # ref; an up-to-date response (including same object) is not a CAS win.
-        payload=(f"object {row['writer_workflow']}\ntype commit\ntag {ref.removeprefix('refs/tags/')}\ntagger OCF Release Ledger <ledger@ocfproject.org> {int(time.time())} +0000\n\n").encode()+canonical(row)+b'\n'
-        obj=self.git('mktag',data=payload).stdout.decode().strip()
-        require(re.fullmatch(r'[0-9a-f]{40}',obj),'Invalid annotated tag object')
+        # Direct canonical blob ref: different records have different object
+        # hashes, no peeled commit equality loophole. Never force or update.
+        obj=self.git('hash-object','-w','--stdin',data=canonical(row)).stdout.decode().strip()
+        require(re.fullmatch(r'[0-9a-f]{40}',obj) and self.git('cat-file','-t',obj).stdout.strip()==b'blob','Invalid direct ledger blob')
         result=self.git('push','--porcelain','origin',obj+':'+ref,check=False)
         if result.returncode!=0:return False
         line=[s for s in result.stdout.decode().splitlines() if s.startswith('*\t') and ('\t[new tag]' in s or '\t[new reference]' in s)]

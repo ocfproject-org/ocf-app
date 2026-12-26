@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "admitted": false,
+  "package": "org.ocfproject.ocf",
+  "track": null,
+  "maximum_baseline": null,
+  "upload_cert_sha256": "bcdc7f1e52cd316eb1978017ea2ef05939f03bbec4fb1fc465f5ae666b21dc66",
+  "exclusive_release_operator": false,
+  "owner_scope_receipt_sha256": null,
+  "provider_baseline_receipt_sha256": null,
+  "environment_id": 32221726028,
+  "branch_policy_id": 72742411,
+  "immutable_rule_id": 30568725,
+  "immutable_storage_receipt_sha256": "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2",
+  "storage_format": "canonical-git-blob-v2",
+  "alpha_baseline_code": null,
+  "bootstrap": null
+}
