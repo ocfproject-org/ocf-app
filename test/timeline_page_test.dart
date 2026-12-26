@@ -592,11 +592,17 @@ void main() {
     // small drags calibrated to the previous screen. A lazily built action
     // still has to become physically hit-testable before we tap it.
     Future<void> reach(Finder target) async {
-      for (var i = 0; i < 64 && target.hitTestable().evaluate().isEmpty; i++) {
+      bool fullyVisible() {
+        if (target.hitTestable().evaluate().length != 1) return false;
+        final viewport = tester.getRect(vertical);
+        final control = tester.getRect(target);
+        return control.top >= viewport.top && control.bottom <= viewport.bottom;
+      }
+      for (var i = 0; i < 64 && !fullyVisible(); i++) {
         if (target.evaluate().length == 1) {
           await tester.ensureVisible(target);
           await tester.pumpAndSettle();
-          if (target.hitTestable().evaluate().isNotEmpty) break;
+          if (fullyVisible()) break;
         }
         final viewport = tester.getRect(vertical);
         await tester.dragFrom(

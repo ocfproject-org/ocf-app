@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/library_copy.dart';
 import 'l10n/strings.dart';
 import 'mix.dart';
 import 'recording_removal.dart';
@@ -15,6 +16,7 @@ import 'timeline.dart';
 import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
+import 'personal_takes.dart';
 import 'listening_help.dart';
 import 'timeline_reusable_blocks.dart';
 
@@ -1318,6 +1320,33 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   late bool _fit =
       widget.initial != null && widget.initial!.fixedFrames == null;
   String Function(AppLocalizations)? _error;
+  // Pre-origin accepted takes are still prompt-bound. Read their existing
+  // index before offering new choices, but never remove a stored reference.
+  Set<String>? _acceptedTakeKeys;
+  bool _acceptedTakeIndexUnavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAcceptedTakeKeys();
+  }
+
+  Future<void> _loadAcceptedTakeKeys() async {
+    try {
+      final keys = (await PersonalTakeIndex(
+        widget.library.root,
+      ).read()).values.toSet();
+      if (mounted) setState(() => _acceptedTakeKeys = keys);
+    } catch (_) {
+      // A corrupt index does not prevent editing the existing block or its bed.
+      // Do not offer potentially prompt-bound old takes as new voice choices.
+      if (mounted)
+        setState(() {
+          _acceptedTakeIndexUnavailable = true;
+          _acceptedTakeKeys = const {};
+        });
+    }
+  }
 
   Widget _picker(
     String label,
@@ -1326,6 +1355,24 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     bool bed = false,
   }) {
     final copy = ocfStrings(context);
+    bool promptBound(LocalAudio item) =>
+        item.origin == MediaOrigin.templateTake ||
+        (item.origin != MediaOrigin.excerpt &&
+            (_acceptedTakeKeys?.contains(item.key) ?? false));
+    bool eligible(LocalAudio item) =>
+        !promptBound(item) &&
+        (bed
+            ? const {
+                MediaRole.signalBed,
+                MediaRole.ambience,
+              }.contains(item.role)
+            : !_acceptedTakeIndexUnavailable &&
+                  _acceptedTakeKeys != null &&
+                  const {
+                    MediaRole.narration,
+                    MediaRole.affirmation,
+                  }.contains(item.role));
+    final existing = widget.media[current];
     return DropdownButtonFormField<String>(
       key: bed ? ValueKey(current) : null,
       isExpanded: true,
@@ -1335,13 +1382,27 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         DropdownMenuItem(value: '', child: Text(copy.segNone)),
         if (current != null && !widget.media.containsKey(current))
           DropdownMenuItem(value: current, child: Text(copy.segMissing)),
-        for (final item in widget.media.values)
+        // Keep an already referenced legacy item without offering it as a
+        // new choice in this or another slot. Its actual Library role is
+        // visible, and choosing another item or None removes the exception.
+        if (existing != null && !eligible(existing))
+          DropdownMenuItem(
+            value: existing.key,
+            enabled: false,
+            child: Text(
+              '${existing.title} · ${promptBound(existing) ? copy.libraryUseAcceptedTake : libraryRoleName(copy, existing.role)}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        for (final item in widget.media.values.where(eligible))
           DropdownMenuItem(
             value: item.key,
             child: Text(item.title, overflow: TextOverflow.ellipsis),
           ),
       ],
-      onChanged: (value) => onChanged(value == '' ? null : value),
+      onChanged: !bed && _acceptedTakeKeys == null
+          ? null
+          : (value) => onChanged(value == '' ? null : value),
     );
   }
 
