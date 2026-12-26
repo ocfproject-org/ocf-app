@@ -6,9 +6,9 @@
   "previous_frozen_body_sha256": "c5e2bd8b633bc1b4406c7cd9bbba343fbdec55f9cc7861c63dceb91b5476928f",
   "previous_bundled_sha256": "8858d1d01d2641ede2a14f7098075b7fbf39e450c03d1ff84f5a1e5ac18e6d0e",
   "conditional_candidate_version": "0.1.0-alpha.288",
-  "fragment_source": "718ed0d7e3866af4d7b4ae4eda94308dd17a9a8e",
-  "synthetic_normal_merge": "b3429f435fb2a797119a393229d36de1f65bd5d2",
-  "english_source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+  "fragment_source": "bb5b6c35070291eaea702c11a3ff85f70e541321",
+  "synthetic_normal_merge": "debd473847e6e607bbd5477aaa2983d8fdf3e01e",
+  "english_source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
   "prior_entry_count": 186,
   "prior_archive_suffix_sha256": {
     "es": "cdabb7694a8dc4bcbc6b677c2521b24b2405365dbc30ecbc94659dc85a390b54",
@@ -44,7 +44,8 @@
   "ordered_fragments": [
     "feature-bedtime-library-tone-sources.txt",
     "feature-cross-platform-practice-reminders.txt",
-    "feature-native-reminder-platform-limits.txt"
+    "feature-native-reminder-platform-limits.txt",
+    "fix-timeline-duration-edit-focus.txt"
   ],
   "fragments": {
     "feature-cross-platform-practice-reminders.txt": {
@@ -72,6 +73,15 @@
         "es": "Las señales nocturnas de Android ofrecen Biblioteca, Preajustes y Elegir archivo para sonidos breves compatibles (hasta 8 segundos). La vista previa usa una copia local suave; los originales de la Biblioteca no cambian. Apple y Linux usan tonos incluidos; Windows usa su sonido de notificación del sistema.",
         "pt-BR": "Os sinais noturnos do Android oferecem Biblioteca, Predefinições e Escolher arquivo para sons curtos compatíveis (até 8 segundos). A prévia usa uma cópia local suave; os originais da Biblioteca permanecem intactos. Apple e Linux usam tons incluídos; Windows usa o som de notificação do sistema.",
         "fr": "Les signaux au coucher sur Android proposent Bibliothèque, Préréglages et Choisir un fichier pour les sons courts compatibles (8 secondes maximum). L’aperçu utilise une copie locale douce ; les originaux de la Bibliothèque restent inchangés. Apple et Linux utilisent les tonalités incluses ; Windows utilise le son de notification du système."
+      }
+    },
+    "fix-timeline-duration-edit-focus.txt": {
+      "english": "Timeline block duration and voice-fit tail fields keep keyboard focus and the cursor while the measured bed-length guidance updates, so users can continue typing without tapping the field again.",
+      "source_sha256": "b0de40bbabec9720592d765f91d770f0eb574c3d864601fec070dfd756574911",
+      "translations": {
+        "es": "Los campos de duración de bloque y de margen tras la voz en las cronologías conservan el foco del teclado y el cursor al actualizarse la orientación sobre la duración medida del fondo, para que puedas seguir escribiendo sin tocar el campo de nuevo.",
+        "pt-BR": "Os campos de duração do bloco e do tempo após a voz nas cronologias mantêm o foco do teclado e o cursor enquanto a orientação sobre a duração medida da base é atualizada, permitindo continuar digitando sem tocar novamente no campo.",
+        "fr": "Les champs de durée de bloc et de temps après la voix dans les chronologies conservent le focus clavier et le curseur pendant la mise à jour des indications de durée mesurée du fond, pour continuer à saisir sans toucher de nouveau le champ."
       }
     }
   },
@@ -248,7 +258,7 @@
     "locale-timeline-form-feedback.txt",
     "locale-timeline-segment.txt"
   ],
-  "conditional_bundled_sha256": "1db74ee241dacbaaecaabaa4f56cd4441d98989891bef920bfc399c86b094b11",
+  "conditional_bundled_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
   "historical_english_chapters_sha256": "7cbe938870ef3388a1fa5a1a865abef9744039f3078c15d59912e3a750ecae1f",
   "unreleased_placeholder_preserved_sha256": "6474e0baaf7c99958d3747478a80f35e21ad3d900d0177e9dc7a5ed63681e2f9"
 }

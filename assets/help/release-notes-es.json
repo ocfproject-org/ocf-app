@@ -4,13 +4,15 @@
   "notes": {
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — prelanzamiento público",
-      "source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+      "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
       "blocks": [
         "Versión de prueba.",
         "Novedades",
         "• Las señales nocturnas de Android ofrecen Biblioteca, Preajustes y Elegir archivo para sonidos breves compatibles (hasta 8 segundos). La vista previa usa una copia local suave; los originales de la Biblioteca no cambian. Apple y Linux usan tonos incluidos; Windows usa su sonido de notificación del sistema.",
         "• Las versiones nativas compatibles incorporan recordatorios locales opcionales de afirmaciones, Mi mañana, comprobaciones de realidad, señales nocturnas y sueños puntuales en iOS/iPadOS, macOS, Linux instalado y Windows Setup. Los horarios nuevos empiezan desactivados; guarda para activarlos. Los recordatorios nunca inician el audio.",
-        "• Los recordatorios de Linux requieren el bus de notificaciones estándar del mismo usuario y un gestor de usuario systemd activo, sin persistencia fuera de sesión ni cambios de entorno globales. Windows Setup tiene una cola finita de 18 días, más un sueño hasta 30 días. Abre OCF para renovar las colas fechadas; los ajustes del sistema controlan la entrega."
+        "• Los recordatorios de Linux requieren el bus de notificaciones estándar del mismo usuario y un gestor de usuario systemd activo, sin persistencia fuera de sesión ni cambios de entorno globales. Windows Setup tiene una cola finita de 18 días, más un sueño hasta 30 días. Abre OCF para renovar las colas fechadas; los ajustes del sistema controlan la entrega.",
+        "Correcciones",
+        "• Los campos de duración de bloque y de margen tras la voz en las cronologías conservan el foco del teclado y el cursor al actualizarse la orientación sobre la duración medida del fondo, para que puedas seguir escribiendo sin tocar el campo de nuevo."
       ]
     },
     "0.1.0-alpha.287": {

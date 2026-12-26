@@ -4,13 +4,15 @@
   "notes": {
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — pré-lançamento público",
-      "source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+      "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
       "blocks": [
         "Versão de teste.",
         "Novidades",
         "• Os sinais noturnos do Android oferecem Biblioteca, Predefinições e Escolher arquivo para sons curtos compatíveis (até 8 segundos). A prévia usa uma cópia local suave; os originais da Biblioteca permanecem intactos. Apple e Linux usam tons incluídos; Windows usa o som de notificação do sistema.",
         "• As versões nativas compatíveis oferecem lembretes locais opcionais de afirmações, Minha manhã, verificações de realidade, sinais noturnos e sonhos pontuais no iOS/iPadOS, macOS, Linux instalado e Windows Setup. Novos horários começam desativados; salve para ativá-los. Lembretes nunca iniciam o áudio.",
-        "• Os lembretes do Linux exigem o barramento padrão de notificações do mesmo usuário e um gerenciador systemd de usuário ativo, sem persistência após a saída nem alterações globais de ambiente. O Windows Setup tem uma fila finita de 18 dias, além de um sonho em até 30 dias. Reabra o OCF para atualizar as filas datadas; o sistema controla a entrega."
+        "• Os lembretes do Linux exigem o barramento padrão de notificações do mesmo usuário e um gerenciador systemd de usuário ativo, sem persistência após a saída nem alterações globais de ambiente. O Windows Setup tem uma fila finita de 18 dias, além de um sonho em até 30 dias. Reabra o OCF para atualizar as filas datadas; o sistema controla a entrega.",
+        "Correções",
+        "• Os campos de duração do bloco e do tempo após a voz nas cronologias mantêm o foco do teclado e o cursor enquanto a orientação sobre a duração medida da base é atualizada, permitindo continuar digitando sem tocar novamente no campo."
       ]
     },
     "0.1.0-alpha.287": {

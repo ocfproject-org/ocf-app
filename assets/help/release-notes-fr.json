@@ -4,13 +4,15 @@
   "notes": {
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — préversion publique",
-      "source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+      "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",
       "blocks": [
         "Version de test.",
         "Nouveautés",
         "• Les signaux au coucher sur Android proposent Bibliothèque, Préréglages et Choisir un fichier pour les sons courts compatibles (8 secondes maximum). L’aperçu utilise une copie locale douce ; les originaux de la Bibliothèque restent inchangés. Apple et Linux utilisent les tonalités incluses ; Windows utilise le son de notification du système.",
         "• Les versions natives compatibles proposent des rappels locaux facultatifs pour les affirmations, Ma routine du matin, les tests de réalité, le coucher et un rêve ponctuel sur iOS/iPadOS, macOS, Linux installé et Windows Setup. Les nouveaux horaires sont désactivés ; enregistrez pour les activer. Les rappels ne démarrent jamais l’audio.",
-        "• Les rappels Linux nécessitent le bus de notifications standard du même utilisateur et un gestionnaire systemd utilisateur actif, sans persistance hors session ni modification de l’environnement global. Windows Setup utilise une file limitée à 18 jours, plus un rêve jusqu’à 30 jours. Rouvrez OCF pour renouveler les files datées ; le système contrôle la livraison."
+        "• Les rappels Linux nécessitent le bus de notifications standard du même utilisateur et un gestionnaire systemd utilisateur actif, sans persistance hors session ni modification de l’environnement global. Windows Setup utilise une file limitée à 18 jours, plus un rêve jusqu’à 30 jours. Rouvrez OCF pour renouveler les files datées ; le système contrôle la livraison.",
+        "Corrections",
+        "• Les champs de durée de bloc et de temps après la voix dans les chronologies conservent le focus clavier et le curseur pendant la mise à jour des indications de durée mesurée du fond, pour continuer à saisir sans toucher de nouveau le champ."
       ]
     },
     "0.1.0-alpha.287": {
