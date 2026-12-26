@@ -2,6 +2,23 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.287": {
+      "source_sha256": "0cab335469967c8625a6851d01754a599672f3e360ac5b050df2e935cd533ed3",
+      "title": "0.1.0-alpha.287 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Controles consistentes de Biblioteca, Predefinições e Escolher arquivo, quando aplicáveis, nos editores de cronologias e jornadas, mixagens, faixas de afirmações, substituição de áudio e Reprodução local. As escolhas duradouras mantêm cópias na Biblioteca; arquivos reproduzidos diretamente permanecem temporários.",
+        "• Cronologias e jornadas Focus aceitam um fundo personalizado contínuo da Biblioteca ou de um arquivo escolhido, preservando o áudio exato em sessões salvas e ZIPs portáteis. O fundo se repete nos blocos temporizados sem fontes; as opções de fundo integradas continuam disponíveis.",
+        "• Os lembretes periódicos opcionais tocam um gongo suave, sino ou som curto (até 8 segundos) da Biblioteca ou de um arquivo a cada 1–60 minutos de reprodução efetiva em blocos com base, etapas Focus e Reprodução rápida. Vêm desativados por padrão; pausar ou buscar respeita o relógio da reprodução.",
+        "• Salve favoritos nomeados de Reprodução rápida na configuração ou em Reprodução, mantendo áudio, níveis independentes, repetição e temporizador. Revise antes de reproduzir. Arquivos abertos diretamente só são copiados para a Biblioteca ao salvar explicitamente; os backups de sessões incluem o áudio disponível dos favoritos.",
+        "Correções",
+        "• Os seletores de áudio aceitam M4A compatíveis e também OGG no Android e Linux. Os arquivos são decodificados localmente; a reprodução temporária permanece separada do áudio salvo na Biblioteca.",
+        "• As referências de áudio das jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental anterior de preparação do Focus 11 exige confirmação explícita e nunca é apresentada como um nível Focus verificado.",
+        "• A seleção de áudio mostra imediatamente o arquivo escolhido. Cada controle de nível da base Focus e do fundo fica logo após seu seletor; cancelar ou falhar uma nova seleção mantém o áudio anterior. Os níveis independentes continuam ajustáveis ao vivo sem reiniciar a reprodução.",
+        "• A Reprodução rápida e a configuração das funções pessoais e personalizadas usam as mesmas ações Biblioteca, Predefinições e Escolher arquivo, quando aplicáveis. Arquivos abertos diretamente na Reprodução rápida permanecem temporários; fontes duradouras de funções mantêm referências exatas ao áudio gerenciado."
+      ]
+    },
     "0.1.0-alpha.286": {
       "source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
       "title": "0.1.0-alpha.286 — pré-lançamento público",
