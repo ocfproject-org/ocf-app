@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/media.dart';
@@ -412,10 +413,7 @@ void main() {
           final library = ManagedLibrary(root);
           final copy = await AppLocalizations.delegate.load(locale);
           final save = find.widgetWithText(OutlinedButton, copy.timelineSave);
-          final noise = find.widgetWithText(
-            DropdownButtonFormField<int>,
-            copy.timelineBackgroundLabel,
-          );
+          final noise = find.byKey(const ValueKey('timeline-background'));
           final endFade = find.byWidgetPredicate((w) =>
             w is DropdownMenu<int> && (w.label as Text?)?.data == copy.timelineEndFadeLabel);
           Future<void> mount({required int expectedFade, bool chooseFade = false}) async {
@@ -444,8 +442,8 @@ void main() {
           }
 
           await mount(expectedFade: 0, chooseFade: true);
-          expect(tester.state<FormFieldState<int>>(noise).value, -1);
-          await _tap(tester, noise);
+          expect(tester.widget<AudioSourceChooser<Object>>(noise).selection, isNull);
+          await _tap(tester, find.descendant(of: noise, matching: find.text(copy.audioSourcePresets)));
           await _tap(
             tester,
             find.text(selected.label(copy)).hitTestable().last,
@@ -474,8 +472,8 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await mount(expectedFade: 5 * timelineRate);
           expect(
-            tester.state<FormFieldState<int>>(noise).value,
-            TimelineBackground.values.byName(selected.name).index,
+            tester.widget<AudioSourceChooser<Object>>(noise).selection!.value,
+            TimelineBackground.values.byName(selected.name),
           );
           expect(tester.takeException(), isNull);
         },
