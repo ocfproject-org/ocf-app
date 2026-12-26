@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Actual standard-user systemd manager + exact installed DEB helper, only on a
+# disposable GitHub-hosted VM. No existing user/session or real notification
+# service is used. This never runs on a personal computer or self-hosted runner.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
+[[ $# == 2 && $2 =~ ^[a-f0-9]{64}$ ]]
+package=$(realpath -e -- "$1")
+[[ $(sha256sum "$package" | cut -d' ' -f1) == "$2" ]]
+[[ $(dpkg-deb -f "$package" Package) == ocf-preview ]]
+[[ $(dpkg-query -W -f='${db:Status-Status}' ocf-preview) == installed ]]
+[[ $(dpkg-query -W -f='${Version}' ocf-preview) == "$(dpkg-deb -f "$package" Version)" ]]
+root=$(cd "$(dirname "$0")/../.." && pwd)
+test -d "${RUNNER_TEMP:?}"
+work=$(mktemp -d /tmp/ocf-linux-reminder-user.XXXXXXXX)
+chmod 755 "$work"
+home="$work/home"
+user="ocfreminder$(printf '%08x' "$RANDOM")"
+uid=''
+server=''
+cleanup() {
+  if [[ -n $uid ]]; then
+    sudo -n systemctl stop "user@$uid.service" || true
+    sudo -n pkill -TERM -u "$uid" || true
+    sudo -n systemctl stop "user-runtime-dir@$uid.service" || true
+    sudo -n userdel --remove "$user" || true
+  fi
+  if [[ -n $server ]]; then wait "$server" 2>/dev/null || true; fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+if getent passwd "$user" >/dev/null; then exit 1; fi
+dpkg-deb --fsys-tarfile "$package" | tar -xOf - ./usr/lib/ocf-preview/ocf_reminder_helper > "$work/helper"
+cmp "$work/helper" /usr/lib/ocf-preview/ocf_reminder_helper
+dart compile exe "$root/packaging/test/linux-reminder-user-manager-probe.dart" -o "$work/probe"
+chmod 755 "$work/probe"
+cp "$root/packaging/test/linux-reminder-user-daemon.py" "$work/daemon.py"
+chmod 644 "$work/daemon.py"
+sudo -n useradd --create-home --home-dir "$home" --shell /usr/sbin/nologin "$user"
+uid=$(id -u "$user")
+[[ "$uid" != 0 && "$uid" != "$(id -u)" ]]
+as_user() {
+  sudo -n -u "$user" env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$home" \
+    XDG_CONFIG_HOME="$home/.config" XDG_RUNTIME_DIR="/run/user/$uid" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" OCF_SYNTHETIC_REMINDER_USER=1 "$@"
+}
+manager_start() {
+  sudo -n systemctl start "user-runtime-dir@$uid.service" "user@$uid.service"
+  for i in {1..40}; do
+    if as_user systemctl --user show --property=Version --value >/dev/null 2>&1 && [[ -S /run/user/$uid/bus ]]; then break; fi
+    sleep .25
+  done
+  as_user systemctl --user show --property=Version --value
+  [[ ! -e "/var/lib/systemd/linger/$user" ]]
+  if linger=$(loginctl show-user "$user" -p Linger --value 2>/dev/null); then [[ "$linger" == no ]]; fi
+  as_user rm -f "$home/daemon-ready"
+  as_user /usr/bin/python3 "$work/daemon.py" "$home" &
+  server=$!
+  for i in {1..40}; do as_user test -s "$home/daemon-ready" && break; sleep .25; done
+  as_user test -s "$home/daemon-ready"
+}
+manager_start
+as_user "$work/probe" "$home" schedule
+# The scheduling process is now gone. The actual systemd timer invokes the
+# actual installed helper. The private synthetic daemon sends no OS toast.
+for i in {1..180}; do
+  if as_user test -e "$home/daemon-error"; then exit 1; fi
+  if as_user test -s "$home/notification-received" && as_user test -s "$home/route-received" && as_user test -s "$home/notification-closed"; then break; fi
+  sleep .25
+done
+as_user test -s "$home/notification-received"
+as_user test -s "$home/route-received"
+as_user test -s "$home/notification-closed"
+if as_user test -e "$home/daemon-error"; then exit 1; fi
+echo OCF_LINUX_REAL_USER_CLOSED_PROCESS_DELIVERY_PASS
+# Let the one-shot service return before cancellation/status.
+sleep 1
+as_user "$work/probe" "$home" after-delivery
+sudo -n systemctl stop "user@$uid.service"
+sudo -n pkill -TERM -u "$uid" || true
+wait "$server" 2>/dev/null || true
+server=''
+manager_start
+as_user "$work/probe" "$home" after-manager-restart
+if as_user test -e "$home/daemon-error"; then exit 1; fi
+echo OCF_LINUX_INSTALLED_USER_MANAGER_PROOF_PASS

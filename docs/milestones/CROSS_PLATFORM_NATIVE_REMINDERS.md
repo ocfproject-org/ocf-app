@@ -87,3 +87,22 @@ release, verify real Settings save/deny, pending receipts, delivery while app
 closed, cold/warm tap, cancellation, bedtime cap/time-zone changes, data
 isolation and a real signed Apple device as applicable. Existing Apple signing
 and distribution hold is not modified. Linux local native helper/route and private D-Bus action proof, isolated simulated user-manager transaction tests, and real calendar parser checks are independent of actual installed systemd/desktop acceptance. Windows exact native standard-user scheduling/delivery, responsive 600-row queue, direct COM callback and installer cleanup passed as documented in [the native evidence](WINDOWS_NATIVE_REMINDER_CANDIDATE.md). The isolated combined draft still requires real physical user notification interaction and release admission. Native build/calendar/parser evidence is not equivalent to Apple permission, closed-app delivery, or installed Linux user-session acceptance.
+
+## Installed Linux user-manager acceptance rehearsal
+
+The forward aggregate reconciliation adds a hosted-only, disposable standard
+user proof to the exact installed marked DEB lane. The test byte-compares the
+installed helper against the candidate package, starts only the synthetic
+account’s real systemd user manager with no linger, and owns only a synthetic
+D-Bus notification/action server on that account’s bus. Actual Dart scheduling
+commands, timer files and ownership receipts are checked, then the scheduling
+process exits. The actual OS timer must invoke the actual installed helper,
+receive locale/sound-hint and action acknowledgements on the synthetic server,
+and close the owned notification. Selective cancellation, user-manager
+restart retention and final cancellation require actual native readback; an
+unrelated synthetic unit file must remain unchanged. All test-owned user state
+is removed; no existing user account, display, notification daemon, app data,
+network or audio is used. This is a new exact hosted gate, not yet an observed
+receipt, and is not a human desktop notification click or physical
+logout/suspend/reboot acceptance. Those, Apple signed-device authorization
+and closed-app delivery, and Windows human click remain separate release gates.
