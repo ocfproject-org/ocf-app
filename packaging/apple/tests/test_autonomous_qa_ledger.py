@@ -19,7 +19,7 @@ class Store:
 
 class LedgerTests(unittest.TestCase):
     def setUp(self):
-        self.policy=ledger.Policy(ledger.Train('123','org.ocfproject.ocf','B4N594FPL6','IOS','0.1.0'),D,285,D,True,True,True)
+        self.policy=ledger.Policy(ledger.Train('123','org.ocfproject.ocf','B4N594FPL6','IOS','0.1.0'),D,285,D,(),True,True,True)
         self.args=dict(source=S,workflow=S,run=1,build=286,audience='INTERNAL_ONLY',release_receipt=D,ci_receipt=D,known_server_builds=[],pending_state='BOTH_EXACT_SCOPE_MISMATCHES')
     def reserve(self,rows=None,**change):return ledger.prepare_reservation(self.policy, rows or [], **(self.args|change))
     def test_queue_delay_has_no_clock_but_requires_active_policy(self):
@@ -28,7 +28,7 @@ class LedgerTests(unittest.TestCase):
         for field in ('exclusive','standing_active','storage_verified'):
             with self.assertRaises(ValueError):ledger.prepare_reservation(replace(self.policy,**{field:False}),[],**self.args)
     def test_duplicate_and_external_build_fail(self):
-        for change in ({'build':285},{'known_server_builds':[286]},{'audience':'APP_STORE_ELIGIBLE'},{'pending_state':'HTTP500'}):
+        for change in ({'build':285},{'known_server_builds':[286]},{'known_server_builds':[284]},{'known_server_builds':[285]},{'audience':'APP_STORE_ELIGIBLE'},{'pending_state':'HTTP500'}):
             with self.assertRaises(ValueError):self.reserve(**change)
     def test_intent_unknown_blocks_train_and_no_number_reuse(self):
         a=self.reserve();b=ledger.transition(self.policy,[a],'UPLOAD_INTENT');c=ledger.transition(self.policy,[a,b],'UNKNOWN',witness=D)

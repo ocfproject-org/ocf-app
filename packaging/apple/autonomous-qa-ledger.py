@@ -49,6 +49,7 @@ class Policy:
     epoch: str
     baseline_max: int
     baseline_receipt: str
+    baseline_builds: tuple
     exclusive: bool
     standing_active: bool
     storage_verified: bool
@@ -57,6 +58,7 @@ class Policy:
         self.train.validate()
         require(DIGEST.fullmatch(self.epoch) and DIGEST.fullmatch(self.baseline_receipt), 'Invalid immutable policy/baseline receipt')
         require(type(self.baseline_max) is int and self.baseline_max >= 0, 'Invalid baseline allocation')
+        require(isinstance(self.baseline_builds, tuple) and all(type(n) is int and 0<n<=self.baseline_max for n in self.baseline_builds) and len(set(self.baseline_builds))==len(self.baseline_builds),'Invalid authoritative completed build baseline')
         require(self.exclusive is True and self.standing_active is True and self.storage_verified is True, 'No verified standing exclusive-writer policy and immutable storage')
         return self
 
@@ -113,8 +115,8 @@ def prepare_reservation(policy, rows, *, source, workflow, run, build, audience,
     require(last is None or last['event'] in TERMINAL, 'Unresolved allocation blocks new uploads')
     require(isinstance(known_server_builds, list) and all(type(n) is int and n > 0 for n in known_server_builds), 'Unknown completed history')
     # Server builds above bootstrap must be exactly reconciled processed records.
-    for number in known_server_builds:
-        require(number <= policy.baseline_max or number in records and records[number]['event'] == 'PROCESSED', 'Unexpected external/unknown server build')
+    expected_server=set(policy.baseline_builds)|{n for n,row in records.items() if row['event']=='PROCESSED'}
+    require(len(set(known_server_builds))==len(known_server_builds) and set(known_server_builds)==expected_server,'Unexpected or missing server build relative to authoritative baseline and processed receipts')
     require(pending_state in {'AUTHORITATIVE_RECONCILED', 'BOTH_EXACT_SCOPE_MISMATCHES'}, 'Pending API unknown or unreconciled')
     require(type(build) is int and build > max([maximum] + known_server_builds), 'Build already allocated or not monotone')
     require(policy.train.platform == 'IOS' and audience == 'INTERNAL_ONLY', 'This standing authority admits only iOS internal QA')
