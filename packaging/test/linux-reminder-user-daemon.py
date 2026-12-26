@@ -39,6 +39,7 @@ route_info = Gio.DBusNodeInfo.new_for_xml(route_xml)
 
 def mark(name):
     (home / name).write_text("PASS\n", encoding="utf-8")
+    print("OCF_LINUX_SYNTHETIC_WITNESS", name, flush=True)
 
 def desktop(_connection, _sender, _path, _interface, method, params, invocation):
     try:

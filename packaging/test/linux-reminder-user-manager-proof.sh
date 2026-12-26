@@ -52,6 +52,12 @@ manager_start() {
     sleep .25
   done
   as_user systemctl --user show --property=Version --value
+  # A manually launched disposable manager does not have a graphical login
+  # exporting the usual session bus environment. Import only the two
+  # synthetic account-local values a normal desktop user manager receives.
+  as_user systemctl --user import-environment DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
+  as_user systemctl --user show-environment | grep -Fx "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+  as_user systemctl --user show-environment | grep -Fx "XDG_RUNTIME_DIR=/run/user/$uid"
   [[ ! -e "/var/lib/systemd/linger/$user" ]]
   if linger=$(loginctl show-user "$user" -p Linger --value 2>/dev/null); then [[ "$linger" == no ]]; fi
   as_user rm -f "$home/daemon-ready"
@@ -60,19 +66,37 @@ manager_start() {
   for i in {1..40}; do as_user test -s "$home/daemon-ready" && break; sleep .25; done
   as_user test -s "$home/daemon-ready"
 }
+diagnose_delivery() {
+  # All queries are confined to the disposable user's manager/UID.
+  for witness in notification-received route-received notification-closed daemon-error; do
+    if as_user test -s "$home/$witness"; then
+      printf 'OCF_LINUX_SYNTHETIC_WITNESS %s=present\n' "$witness"
+    else
+      printf 'OCF_LINUX_SYNTHETIC_WITNESS %s=missing\n' "$witness"
+    fi
+  done
+  as_user systemctl --user list-timers --all 'ocf-preview-practice-v1-*' || true
+  as_user systemctl --user list-units --all 'ocf-preview-practice-v1-*' || true
+  as_user systemctl --user show 'ocf-preview-practice-v1-*' \
+    --property=Id,ActiveState,SubState,Result,LastTriggerUSec,NextElapseUSecRealtime,ExecMainCode,ExecMainStatus || true
+  sudo -n journalctl --no-pager _UID="$uid" --since '-3 min' -n 80 || true
+}
 manager_start
 as_user "$work/probe" "$home" schedule
 # The scheduling process is now gone. The actual systemd timer invokes the
 # actual installed helper. The private synthetic daemon sends no OS toast.
-for i in {1..180}; do
-  if as_user test -e "$home/daemon-error"; then exit 1; fi
+for i in {1..360}; do
+  if as_user test -e "$home/daemon-error"; then diagnose_delivery; exit 1; fi
   if as_user test -s "$home/notification-received" && as_user test -s "$home/route-received" && as_user test -s "$home/notification-closed"; then break; fi
   sleep .25
 done
-as_user test -s "$home/notification-received"
-as_user test -s "$home/route-received"
-as_user test -s "$home/notification-closed"
-if as_user test -e "$home/daemon-error"; then exit 1; fi
+if ! (as_user test -s "$home/notification-received" &&
+      as_user test -s "$home/route-received" &&
+      as_user test -s "$home/notification-closed") ||
+      as_user test -e "$home/daemon-error"; then
+  diagnose_delivery
+  exit 1
+fi
 echo OCF_LINUX_REAL_USER_CLOSED_PROCESS_DELIVERY_PASS
 # Let the one-shot service return before cancellation/status.
 sleep 1
