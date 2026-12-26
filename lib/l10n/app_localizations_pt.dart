@@ -7418,6 +7418,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get audioSourceRemove => 'Remover áudio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Escolher um arquivo ou uma predefinição de gravação aqui mantém uma cópia local na Biblioteca, mesmo se você cancelar a edição depois.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Escolher arquivo reproduz o áudio temporariamente sem adicioná-lo à Biblioteca. A seleção do arquivo é limpa quando a reprodução começa.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

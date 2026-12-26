@@ -104,10 +104,9 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
         if (block.voices.any((voice) => voice.audioKey == widget.oldBed.key))
           (index: index, title: block.title),
     ];
-    bool accepts(LocalAudio item) => item.key != widget.oldBed.key && isReplacementBed(item);
-    final choices = _media.values.where(
-      accepts,
-    );
+    bool accepts(LocalAudio item) =>
+        item.key != widget.oldBed.key && isReplacementBed(item);
+    final choices = _media.values.where(accepts);
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -158,9 +157,12 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
             ],
             if (_uses.direct.isNotEmpty) ...[
               const SizedBox(height: 16),
+              Text(l10n.managedSourceImportHelp),
               AudioSourceChooser<String>(
                 label: l10n.audioReplaceChoose,
-                selection: proposed == null ? null : managedSourceChoice(proposed, _kind),
+                selection: proposed == null
+                    ? null
+                    : managedSourceChoice(proposed, _kind),
                 libraryChoices: choices.map(managedSourceChoice).toList(),
                 presetPicker: (choose) => ManagedSourcePresets(
                   library: widget.library,
@@ -177,7 +179,8 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
                 ),
                 chooseFile: () async {
                   final item = await chooseManagedAudio(
-                    context, widget.library,
+                    context,
+                    widget.library,
                     {MediaRole.signalBed, MediaRole.ambience},
                     accepts: accepts,
                   );

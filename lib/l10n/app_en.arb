@@ -3988,5 +3988,7 @@
   "audioSourceFailed": "Could not open the audio. The previous selection was kept.",
   "audioSourceUnavailable": "No compatible audio source is available.",
   "audioSourceReplace": "Replace audio",
-  "audioSourceRemove": "Remove audio"
+  "audioSourceRemove": "Remove audio",
+  "managedSourceImportHelp": "Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.",
+  "localSourceTemporaryHelp": "Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts."
 }

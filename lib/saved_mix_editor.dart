@@ -20,8 +20,15 @@ Future<void> openSavedMixEditor(
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute(
     settings: const RouteSettings(name: 'create/saved-sessions/edit-mix'),
-    builder: (_) =>
-        SavedMixEditor(title: title, mix: mix, media: media, library: library, focusDownloads: focusDownloads, onMediaAdded: onMediaAdded, onSave: onSave),
+    builder: (_) => SavedMixEditor(
+      title: title,
+      mix: mix,
+      media: media,
+      library: library,
+      focusDownloads: focusDownloads,
+      onMediaAdded: onMediaAdded,
+      onSave: onSave,
+    ),
   ),
 );
 

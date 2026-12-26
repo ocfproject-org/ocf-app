@@ -383,6 +383,7 @@ class ListeningPage extends StatefulWidget {
     super.key,
     this.createEngine,
     this.openLibrary,
+    this.pickLocalAudio,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -400,6 +401,8 @@ class ListeningPage extends StatefulWidget {
   });
   final NativeEngine Function()? createEngine;
   final Future<ManagedLibrary> Function()? openLibrary;
+  // The production adapter is the same operation-scoped picker as Quick Play.
+  final Future<QuickPlayFileLease?> Function()? pickLocalAudio;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -543,6 +546,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   void _upFromSetup() => setState(() {
+    _releaseLocalPending();
     _tab = _setupParent;
     _showCreateSetup = false;
   });
@@ -3795,7 +3799,10 @@ class _ListeningPageState extends State<ListeningPage>
         ),
         body: AdaptiveShell(
           selectedIndex: _tab,
-          onSelected: (value) => setState(() => _tab = value),
+          onSelected: (value) => setState(() {
+            if (value != 2) _releaseLocalPending();
+            _tab = value;
+          }),
           transport: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3918,44 +3925,39 @@ class _ListeningPageState extends State<ListeningPage>
                                   : null,
                               child: Text(l10n.saveMix),
                             ),
+                          if (!_useMix && ManagedLibrary.quickExternalPickerAvailable)
+                            Text(l10n.localSourceTemporaryHelp),
                           if (!_useMix)
                             AudioSourceChooser<Object>(
                               label: l10n.mixUiSource,
                               selection: AudioSourceChoice<Object>(
                                 (_localPending as Object?) ?? source ?? _noise,
-                                source?.title ?? playbackWords.noiseSource(_noise.name),
+                                source?.title ?? localSourceNoiseLabel(l10n, _noise),
                                 source == null ? AudioSourceKind.preset : _localSourceKind,
                               ),
                               libraryChoices: [
                                 for (final item in _media)
                                   AudioSourceChoice<Object>(item, item.title, AudioSourceKind.library),
                               ],
-                              presetPicker: (choose) => Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (_library case final library?)
-                                    ManagedSourcePresets(
-                                      library: library,
-                                      focus: true,
-                                      focusDownloads: _quickPresetDownloads,
-                                      accepts: (item) => item.role == MediaRole.signalBed,
-                                      onSelected: (item) {
-                                        _rememberManagedSource(item);
-                                        choose(AudioSourceChoice<Object>(item, item.title, AudioSourceKind.preset));
-                                      },
-                                    ),
-                                  for (final color in NoiseColor.values)
-                                    ListTile(
-                                      title: Text(playbackWords.noiseSource(color.name)),
-                                      onTap: () => choose(AudioSourceChoice<Object>(
-                                        color, playbackWords.noiseSource(color.name), AudioSourceKind.preset,
-                                      )),
-                                    ),
-                                ],
+                              presetChoices: [
+                                for (final color in NoiseColor.values)
+                                  AudioSourceChoice<Object>(
+                                    color, localSourceNoiseLabel(l10n, color), AudioSourceKind.preset,
+                                  ),
+                              ],
+                              presetPicker: _library == null ? null : (choose) => ManagedSourcePresets(
+                                library: _library!,
+                                focus: true,
+                                focusDownloads: _quickPresetDownloads,
+                                accepts: (item) => item.role == MediaRole.signalBed,
+                                onSelected: (item) {
+                                  _rememberManagedSource(item);
+                                  choose(AudioSourceChoice<Object>(item, item.title, AudioSourceKind.preset));
+                                },
                               ),
                               chooseFile: _library != null && ManagedLibrary.quickExternalPickerAvailable
                                   ? () async {
-                                      final lease = await _library!.pickQuickPlayFile();
+                                      final lease = await (widget.pickLocalAudio?.call() ?? _library!.pickQuickPlayFile());
                                       if (lease == null) return null;
                                       if (!mounted || _preparing || _importing || _hasPlayback(_state)) {
                                         await lease.close();

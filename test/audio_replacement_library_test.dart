@@ -129,8 +129,9 @@ void main() {
       await reveal(all);
       final choose = find.text('Choose replacement audio');
       await trigger(all, choose);
-      await reveal(choose);
-      await tester.tap(choose);
+      final libraryChoice = find.widgetWithText(OutlinedButton, 'Library');
+      await reveal(libraryChoice);
+      await tester.tap(libraryChoice);
       await tester.pumpAndSettle();
       final freshLabel = find.descendant(
         of: find.byType(AlertDialog),

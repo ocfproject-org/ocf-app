@@ -12281,6 +12281,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove audio'**
   String get audioSourceRemove;
+
+  /// No description provided for @managedSourceImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.'**
+  String get managedSourceImportHelp;
+
+  /// No description provided for @localSourceTemporaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.'**
+  String get localSourceTemporaryHelp;
 }
 
 class _AppLocalizationsDelegate

@@ -41,8 +41,10 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
   bool _busy = false;
   bool _failed = false;
 
-  bool _accepts(LocalAudio row) => ReplaceAudioReferences.compatible(widget.original, row)
-      && (widget.library?.isStandalone(row) ?? true);
+  bool _accepts(LocalAudio row) =>
+      row.role == widget.original.role &&
+      ReplaceAudioReferences.compatible(widget.original, row) &&
+      (widget.library?.isStandalone(row) ?? true);
 
   Future<void> _choose(AudioSourceChoice<String>? choice) async {
     if (_busy || choice == null) return;
@@ -98,36 +100,45 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
             children: [
               Text(copy.audioReplaceFor(widget.original.title)),
               const SizedBox(height: 12),
+              if (widget.library != null) Text(copy.managedSourceImportHelp),
               AudioSourceChooser<String>(
                 label: copy.audioReplaceChoose,
-                selection: _selected == null ? null : managedSourceChoice(_selected!, _kind),
-                libraryChoices: _choices.values.where(_accepts).map(managedSourceChoice).toList(),
-                presetPicker: widget.library != null && isReplacementBed(widget.original)
+                selection: _selected == null
+                    ? null
+                    : managedSourceChoice(_selected!, _kind),
+                libraryChoices: _choices.values
+                    .where(_accepts)
+                    .map(managedSourceChoice)
+                    .toList(),
+                presetPicker:
+                    widget.library != null && isReplacementBed(widget.original)
                     ? (choose) => ManagedSourcePresets(
-                      library: widget.library!,
-                      focus: true,
-                      ambience: true,
-                      focusDownloads: widget.focusDownloads,
-                      accepts: _accepts,
-                      onSelected: (item) {
-                        _choices[item.key] = item;
-                        choose(managedSourceChoice(item, AudioSourceKind.preset));
-                      },
-                    )
+                        library: widget.library!,
+                        focus: widget.original.role == MediaRole.signalBed,
+                        ambience: widget.original.role == MediaRole.ambience,
+                        focusDownloads: widget.focusDownloads,
+                        accepts: _accepts,
+                        onSelected: (item) {
+                          _choices[item.key] = item;
+                          choose(
+                            managedSourceChoice(item, AudioSourceKind.preset),
+                          );
+                        },
+                      )
                     : null,
-                chooseFile: widget.library == null ? null : () async {
-                  final item = await chooseManagedAudio(
-                    context,
-                    widget.library!,
-                    isReplacementBed(widget.original)
-                      ? {MediaRole.signalBed, MediaRole.ambience}
-                      : {widget.original.role},
-                    accepts: _accepts,
-                  );
-                  if (!mounted || item == null) return null;
-                  _choices[item.key] = item;
-                  return managedSourceChoice(item, AudioSourceKind.file);
-                },
+                chooseFile: widget.library == null
+                    ? null
+                    : () async {
+                        final item = await chooseManagedAudio(
+                          context,
+                          widget.library!,
+                          {widget.original.role},
+                          accepts: _accepts,
+                        );
+                        if (!mounted || item == null) return null;
+                        _choices[item.key] = item;
+                        return managedSourceChoice(item, AudioSourceKind.file);
+                      },
                 enabled: !_busy,
                 onChanged: _choose,
               ),

@@ -177,18 +177,30 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     final library = widget.library;
     final clip = library != null
         ? await chooseManagedAudio(
-            context, library,
+            context,
+            library,
             voice
-                ? {MediaRole.affirmation, MediaRole.narration, MediaRole.completeRecording}
+                ? {
+                    MediaRole.affirmation,
+                    MediaRole.narration,
+                    MediaRole.completeRecording,
+                  }
                 : {MediaRole.signalBed, MediaRole.ambience},
           )
         : await (voice ? widget.importVoice?.call() : widget.importBed());
     if (!mounted || clip == null) return null;
     await _reload();
     if (!mounted) return null;
-    final actual = _media.where((row) => row.key == clip.key &&
-      (voice ? _canUseAsVoice(row) : _isBed(row))).firstOrNull;
-    return actual == null ? null : managedSourceChoice(actual, AudioSourceKind.file);
+    final actual = _media
+        .where(
+          (row) =>
+              row.key == clip.key &&
+              (voice ? _canUseAsVoice(row) : _isBed(row)),
+        )
+        .firstOrNull;
+    return actual == null
+        ? null
+        : managedSourceChoice(actual, AudioSourceKind.file);
   }
 
   SessionTimeline _track() {
@@ -251,13 +263,15 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                 labelText: ocfStrings(context).atTrackName,
               ),
             ),
+            if (widget.library != null) Text(copy.managedSourceImportHelp),
             Text(copy.atReuseVoice),
             AudioSourceChooser<String>(
               label: copy.atVoiceClip,
               selection: _selection(_voice, _voiceKind),
               libraryChoices: voices.map(managedSourceChoice).toList(),
               chooseFile: widget.library != null || widget.importVoice != null
-                  ? () => _importSource(true) : null,
+                  ? () => _importSource(true)
+                  : null,
               enabled: !_busy,
               allowNone: true,
               onChanged: (choice) => setState(() {
@@ -346,22 +360,28 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
               label: copy.atBackground,
               selection: _selection(_bed, _bedKind),
               libraryChoices: beds.map(managedSourceChoice).toList(),
-              presetPicker: widget.library == null ? null : (choose) => ManagedSourcePresets(
-                library: widget.library!,
-                focus: true,
-                ambience: true,
-                focusDownloads: widget.focusDownloads,
-                accepts: _isBed,
-                onSelected: (item) {
-                  if (!mounted) return;
-                  setState(() => _media = [
-                    for (final previous in _media)
-                      if (previous.key != item.key) previous,
-                    item,
-                  ]);
-                  choose(managedSourceChoice(item, AudioSourceKind.preset));
-                },
-              ),
+              presetPicker: widget.library == null
+                  ? null
+                  : (choose) => ManagedSourcePresets(
+                      library: widget.library!,
+                      focus: true,
+                      ambience: true,
+                      focusDownloads: widget.focusDownloads,
+                      accepts: _isBed,
+                      onSelected: (item) {
+                        if (!mounted) return;
+                        setState(
+                          () => _media = [
+                            for (final previous in _media)
+                              if (previous.key != item.key) previous,
+                            item,
+                          ],
+                        );
+                        choose(
+                          managedSourceChoice(item, AudioSourceKind.preset),
+                        );
+                      },
+                    ),
               chooseFile: () => _importSource(false),
               enabled: !_busy,
               allowNone: true,

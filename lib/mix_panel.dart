@@ -40,12 +40,14 @@ class MixPanel extends StatefulWidget {
 
 class _MixPanelState extends State<MixPanel> {
   final _added = <String, LocalAudio>{};
-  final _sourceKinds = <int, AudioSourceKind>{};
+  final _sourceKinds = <int, (String, AudioSourceKind)>{};
 
   @override
   void didUpdateWidget(covariant MixPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    for (final item in widget.media) { _added.remove(item.key); }
+    for (final item in widget.media) {
+      _added.remove(item.key);
+    }
   }
 
   AudioSourceChoice<String> _accept(LocalAudio audio, AudioSourceKind kind) {
@@ -53,6 +55,7 @@ class _MixPanelState extends State<MixPanel> {
     widget.onMediaAdded?.call(audio);
     return managedSourceChoice(audio, kind);
   }
+
   String _title(AppLocalizations copy, int lane) => switch (lane) {
     0 => copy.libraryRoleAmbience,
     1 => copy.mixUiRecorded,
@@ -74,7 +77,10 @@ class _MixPanelState extends State<MixPanel> {
       };
 
   List<LocalAudio> _eligible(int lane) => mixLaneChoices(
-    {for (final item in widget.media) item.key: item, ..._added}.values.toList(),
+    {
+      for (final item in widget.media) item.key: item,
+      ..._added,
+    }.values.toList(),
     lane,
   );
 
@@ -143,32 +149,45 @@ class _MixPanelState extends State<MixPanel> {
               ? null
               : AudioSourceChoice(
                   selected,
-                  missing ? copy.mixUiMissing : eligible.firstWhere((row) => row.key == selected).title,
-                  _sourceKinds[i] ?? AudioSourceKind.library,
+                  missing
+                      ? copy.mixUiMissing
+                      : eligible.firstWhere((row) => row.key == selected).title,
+                  _sourceKinds[i]?.$1 == selected
+                      ? _sourceKinds[i]!.$2
+                      : AudioSourceKind.library,
                 ),
           libraryChoices: eligible.map(managedSourceChoice).toList(),
           presetPicker: widget.library != null && i != 2
               ? (choose) => ManagedSourcePresets(
-                    library: widget.library!,
-                    focus: i == 1,
-                    ambience: i == 0,
-                    focusDownloads: widget.focusDownloads,
-                    accepts: (item) => mixLaneRoles(i).contains(item.role),
-                    onSelected: (item) => choose(_accept(item, AudioSourceKind.preset)),
-                  )
+                  library: widget.library!,
+                  focus: i == 1,
+                  ambience: i == 0,
+                  focusDownloads: widget.focusDownloads,
+                  accepts: (item) => mixLaneRoles(i).contains(item.role),
+                  onSelected: (item) =>
+                      choose(_accept(item, AudioSourceKind.preset)),
+                )
               : null,
-          chooseFile: widget.library == null ? null : () async {
-            final item = await chooseManagedAudio(context, widget.library!, mixLaneRoles(i));
-            if (!mounted || item == null) return null;
-            return _accept(item, AudioSourceKind.file);
-          },
+          chooseFile: widget.library == null
+              ? null
+              : () async {
+                  final item = await chooseManagedAudio(
+                    context,
+                    widget.library!,
+                    mixLaneRoles(i),
+                  );
+                  if (!mounted || item == null) return null;
+                  return _accept(item, AudioSourceKind.file);
+                },
           allowNone: true,
           emptyLabel: copy.mixUiOff,
           enabled: !widget.active,
           onChanged: (choice) => setState(() {
             draft.files[i] = choice?.value;
-            if (choice == null) _sourceKinds.remove(i);
-            else _sourceKinds[i] = choice.kind;
+            if (choice == null)
+              _sourceKinds.remove(i);
+            else
+              _sourceKinds[i] = (choice.value, choice.kind);
           }),
         ),
         if (present) ...[
@@ -248,16 +267,25 @@ class _MixPanelState extends State<MixPanel> {
             widget.onLiveGain == null ? copy.mixUiNextMix : copy.mixUiLiveMix,
           ),
         ],
+        if (widget.library != null) Text(copy.managedSourceImportHelp),
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _fileLane(i),
         AudioSourceChooser<NoiseColor>(
           label: copy.mixUiGenerated,
-          selection: draft.noise == null ? null : AudioSourceChoice(
-            draft.noise!, _noiseColor(copy, draft.noise!), AudioSourceKind.preset,
-          ),
+          selection: draft.noise == null
+              ? null
+              : AudioSourceChoice(
+                  draft.noise!,
+                  _noiseColor(copy, draft.noise!),
+                  AudioSourceKind.preset,
+                ),
           presetChoices: [
             for (final color in NoiseColor.values)
-              AudioSourceChoice(color, _noiseColor(copy, color), AudioSourceKind.preset),
+              AudioSourceChoice(
+                color,
+                _noiseColor(copy, color),
+                AudioSourceKind.preset,
+              ),
           ],
           allowNone: true,
           emptyLabel: copy.mixUiOff,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'audio_source_chooser.dart';
 import 'engine.dart';
 import 'l10n/library_copy.dart';
+import 'l10n/app_localizations.dart';
 import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
 import 'library_action_issue.dart';
@@ -17,6 +18,20 @@ AudioSourceChoice<String> managedSourceChoice(
   LocalAudio item, [
   AudioSourceKind kind = AudioSourceKind.library,
 ]) => AudioSourceChoice(item.key, item.title, kind);
+
+// Preserve the existing Create sound-type names, including English casing.
+String localSourceNoiseLabel(AppLocalizations copy, NoiseColor color) =>
+    switch (color) {
+      NoiseColor.white => copy.quickWhiteNoise,
+      NoiseColor.pink => copy.quickPinkNoise,
+      NoiseColor.brown => copy.quickBrownNoise,
+      NoiseColor.rain => copy.quickRain,
+      NoiseColor.ocean => copy.quickOcean,
+      NoiseColor.sweepingPink => copy.quickSweepingPinkNoise,
+      NoiseColor.rainFieldV1 => copy.quickRainField,
+      NoiseColor.oceanFieldV1 => copy.quickOceanField,
+      NoiseColor.seaFieldV1 => copy.quickSeaField,
+    };
 
 List<LocalAudio> mixLaneChoices(List<LocalAudio> media, int lane) =>
     media.where((item) => mixLaneRoles(lane).contains(item.role)).toList();
@@ -43,7 +58,7 @@ void requireManagedSource(
 
 /// Intentional durable import. The chosen role is explicit, and if the same
 /// bytes already exist in another role, preserve that record and reject it
-/// unless it is actually compatible with this lane.
+/// unless it retains the explicitly chosen role and is compatible with this lane.
 Future<LocalAudio?> chooseManagedAudio(
   BuildContext context,
   ManagedLibrary library,
@@ -69,8 +84,11 @@ Future<LocalAudio?> chooseManagedAudio(
   if (role == null || !context.mounted) return null;
   final item = await library.pickAndImport(role);
   if (item == null) return null;
-  requireManagedSource(library, item, (row) =>
-      roles.contains(row.role) && (accepts?.call(row) ?? true));
+  requireManagedSource(
+    library,
+    item,
+    (row) => row.role == role && (accepts?.call(row) ?? true),
+  );
   return item;
 }
 
@@ -97,9 +115,15 @@ Future<LocalAudio> importManagedAmbience(
   final path = await quickPlayAmbiencePath(library.root, asset);
   final filename = asset.split('/').last;
   final selected = await library.importFile(
-    File(path), filename, MediaRole.ambience,
+    File(path),
+    filename,
+    MediaRole.ambience,
   );
-  requireManagedSource(library, selected, (item) => item.role == MediaRole.ambience);
+  requireManagedSource(
+    library,
+    selected,
+    (item) => item.role == MediaRole.ambience,
+  );
   return selected;
 }
 
@@ -147,14 +171,21 @@ class _ManagedSourcePresetsState extends State<ManagedSourcePresets> {
 
   Future<void> _ambience(NoiseColor sound) async {
     if (_busy) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final selected = await importManagedAmbience(widget.library, sound);
       if (mounted) _selected(selected);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = libraryActionMessage(ocfStrings(context), error));
+      if (mounted)
+        setState(
+          () => _error = libraryActionMessage(ocfStrings(context), error),
+        );
     } catch (_) {
-      if (mounted) setState(() => _error = ocfStrings(context).libraryImportFailed);
+      if (mounted)
+        setState(() => _error = ocfStrings(context).libraryImportFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
