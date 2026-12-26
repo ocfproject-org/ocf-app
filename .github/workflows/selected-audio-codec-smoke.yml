@@ -83,7 +83,7 @@ jobs:
           # Ad-hoc local simulator executable, not a distribution-signed build.
           directory="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/tmp/ocf-codec-smoke"
           mkdir -p "$directory"
-          cp "$RUNNER_TEMP/ios-native/ocf_selected_audio_smoke" "$directory/"
+          cp "$RUNNER_TEMP/ios-native/ocf_selected_audio_smoke.app/ocf_selected_audio_smoke" "$directory/"
           codesign --force --sign - "$directory/ocf_selected_audio_smoke"
           cp "$RUNNER_TEMP/codec-fixtures/"*.m4a "$directory/"
           for codec in aac alac; do
