@@ -2,6 +2,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_replacement.dart';
+import 'audio_source_chooser.dart';
+import 'managed_source_picker.dart';
+import 'official_focus_beds.dart';
+import 'saved_bed_replacement.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 
@@ -14,10 +18,14 @@ class AudioReplacementPage extends StatefulWidget {
     required this.choices,
     required this.review,
     required this.apply,
+    this.library,
+    this.focusDownloads,
   });
 
   final LocalAudio original;
   final List<LocalAudio> choices;
+  final ManagedLibrary? library;
+  final QuickPresetDownloads? focusDownloads;
   final Future<AudioSwapPlan> Function(LocalAudio) review;
   final Future<ReplaceAudioResult> Function(AudioSwapPlan) apply;
 
@@ -27,37 +35,20 @@ class AudioReplacementPage extends StatefulWidget {
 
 class _AudioReplacementPageState extends State<AudioReplacementPage> {
   LocalAudio? _selected;
+  AudioSourceKind _kind = AudioSourceKind.library;
+  late final _choices = {for (final item in widget.choices) item.key: item};
   AudioSwapPlan? _plan;
   bool _busy = false;
   bool _failed = false;
 
-  Future<void> _choose() async {
-    final copy = ocfStrings(context);
-    final selected = await showDialog<LocalAudio>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(copy.audioReplaceChoose),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final candidate in widget.choices)
-              ListTile(
-                title: Text(candidate.title),
-                onTap: () => Navigator.pop(context, candidate),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(copy.reminderCancel),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || selected == null) return;
+  bool _accepts(LocalAudio row) => ReplaceAudioReferences.compatible(widget.original, row)
+      && (widget.library?.isStandalone(row) ?? true);
+
+  Future<void> _choose(AudioSourceChoice<String>? choice) async {
+    if (_busy || choice == null) return;
+    final selected = _choices[choice.value];
+    if (selected == null || !_accepts(selected)) return;
+    _kind = choice.kind;
     setState(() {
       _selected = selected;
       _busy = true;
@@ -107,13 +98,39 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
             children: [
               Text(copy.audioReplaceFor(widget.original.title)),
               const SizedBox(height: 12),
-              if (widget.choices.isEmpty)
-                Text(copy.audioReplaceNoCandidates)
-              else
-                OutlinedButton(
-                  onPressed: _busy ? null : _choose,
-                  child: Text(_selected?.title ?? copy.audioReplaceChoose),
-                ),
+              AudioSourceChooser<String>(
+                label: copy.audioReplaceChoose,
+                selection: _selected == null ? null : managedSourceChoice(_selected!, _kind),
+                libraryChoices: _choices.values.where(_accepts).map(managedSourceChoice).toList(),
+                presetPicker: widget.library != null && isReplacementBed(widget.original)
+                    ? (choose) => ManagedSourcePresets(
+                      library: widget.library!,
+                      focus: true,
+                      ambience: true,
+                      focusDownloads: widget.focusDownloads,
+                      accepts: _accepts,
+                      onSelected: (item) {
+                        _choices[item.key] = item;
+                        choose(managedSourceChoice(item, AudioSourceKind.preset));
+                      },
+                    )
+                    : null,
+                chooseFile: widget.library == null ? null : () async {
+                  final item = await chooseManagedAudio(
+                    context,
+                    widget.library!,
+                    isReplacementBed(widget.original)
+                      ? {MediaRole.signalBed, MediaRole.ambience}
+                      : {widget.original.role},
+                    accepts: _accepts,
+                  );
+                  if (!mounted || item == null) return null;
+                  _choices[item.key] = item;
+                  return managedSourceChoice(item, AudioSourceKind.file);
+                },
+                enabled: !_busy,
+                onChanged: _choose,
+              ),
               if (_busy) const LinearProgressIndicator(),
               if (_failed) Text(copy.audioReplaceReviewAgain),
               if (plan != null) ...[

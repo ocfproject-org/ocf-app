@@ -6,18 +6,22 @@ import 'l10n/strings.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'mix_panel.dart';
+import 'official_focus_beds.dart';
 
 Future<void> openSavedMixEditor(
   BuildContext context, {
   required String title,
   required MixDraft mix,
   required List<LocalAudio> media,
+  ManagedLibrary? library,
+  QuickPresetDownloads? focusDownloads,
+  ValueChanged<LocalAudio>? onMediaAdded,
   required Future<void> Function(String title, MixDraft mix) onSave,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute(
     settings: const RouteSettings(name: 'create/saved-sessions/edit-mix'),
     builder: (_) =>
-        SavedMixEditor(title: title, mix: mix, media: media, onSave: onSave),
+        SavedMixEditor(title: title, mix: mix, media: media, library: library, focusDownloads: focusDownloads, onMediaAdded: onMediaAdded, onSave: onSave),
   ),
 );
 
@@ -29,11 +33,17 @@ class SavedMixEditor extends StatefulWidget {
     required this.mix,
     required this.media,
     required this.onSave,
+    this.library,
+    this.focusDownloads,
+    this.onMediaAdded,
   });
 
   final String title;
   final MixDraft mix;
   final List<LocalAudio> media;
+  final ManagedLibrary? library;
+  final QuickPresetDownloads? focusDownloads;
+  final ValueChanged<LocalAudio>? onMediaAdded;
   final Future<void> Function(String title, MixDraft mix) onSave;
 
   @override
@@ -105,6 +115,9 @@ class _SavedMixEditorState extends State<SavedMixEditor> {
                 ),
                 MixPanel(
                   media: widget.media,
+                  library: widget.library,
+                  focusDownloads: widget.focusDownloads,
+                  onMediaAdded: widget.onMediaAdded,
                   draft: _draft,
                   active: _saving,
                   editingNamedMix: true,
