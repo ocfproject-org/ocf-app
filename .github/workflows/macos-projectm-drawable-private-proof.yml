@@ -1,0 +1,48 @@
+name: Private macOS ProjectM drawable compatibility proof (no admission)
+on:
+  pull_request:
+    paths:
+      - 'native/visualizer_macos_candidate/**'
+      - '.github/workflows/macos-projectm-drawable-private-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-mac-drawable:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build exact pinned desktop ProjectM and native drawable
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-private-drawable.XXXXXX")
+          echo "OCF_DRAWABLE_WORK=$work" >> "$GITHUB_ENV"
+          git clone --depth 1 --branch v4.1.8 --no-checkout https://github.com/projectM-visualizer/projectm.git "$work/src"
+          test "$(git -C "$work/src" rev-parse HEAD)" = 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$work/src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          test "$(git -C "$work/src" rev-parse HEAD:vendor/projectm-eval)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+          git -C "$work/src" submodule update --init --depth 1 -- vendor/projectm-eval
+          test "$(git -C "$work/src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+          test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
+          cmake -S native/visualizer_macos_candidate -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DOCF_PROJECTM_SOURCE="$work/src"
+          cmake --build "$work/build" --parallel 2
+          test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
+      - name: Tiny private native drawable pixels or fail-closed unavailable context
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          "$OCF_DRAWABLE_WORK/build/ocf_macos_drawable_probe"
+          result=$?
+          set -e
+          if [[ "$result" == 77 ]]; then
+            echo '::warning::Real native AppKit OpenGL drawable unavailable. No pixels or macOS runtime admission.'
+            echo 'Native drawable unavailable, no runtime proof. Production and Store admission disabled.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$result" == 0 ]]; then
+            echo 'Actual in-memory native ProjectM pixels and private compatibility lifecycle passed; not production/Store/AppKitView admission.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Real native drawable proof failed ($result)" >&2
+            exit "$result"
+          fi
