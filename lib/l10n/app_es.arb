@@ -2066,5 +2066,8 @@
   "reminderWindowsDreamHelp": "Una notificación de Windows programada a la hora elegida. El sistema controla el sonido y la entrega; el aviso puede perderse si el equipo está apagado.",
   "reminderWindowsSchedule": "Windows programa una cola finita de hasta 18 días, más un recordatorio de sueños único de hasta 30 días. Abre OCF regularmente para renovarla. Las notificaciones pueden llegar con OCF cerrado; Windows puede descartar avisos si el equipo estuvo apagado más allá de su ventana de entrega. Si están bloqueadas, habilita OCF en los ajustes de notificaciones de Windows y vuelve a guardar.",
   "reminderWindowsCustomUnsupported": "El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.",
-  "reminderWindowsSaving": "Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar."
+  "reminderWindowsSaving": "Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar.",
+  "reminderLibraryToneHelp": "Elige un sonido ambiental o una grabación completa independiente de la biblioteca (0,05–8 segundos, hasta 2 MiB), un tono incluido o un archivo WAV, MP3 o FLAC compatible. OCF prepara una copia local suave para la señal; el audio de la biblioteca no cambia. La vista previa no activa los recordatorios; guarda para aplicar.",
+  "reminderLibraryToneEmpty": "No hay clips cortos compatibles en la biblioteca. Puedes usar un ajuste preestablecido o elegir un archivo.",
+  "reminderBedtimePresetOnly": "Esta plataforma solo admite los tonos nocturnos incluidos. Aquí no se pueden programar sonidos personalizados de la biblioteca ni archivos."
 }

@@ -87,3 +87,22 @@ release, verify real Settings save/deny, pending receipts, delivery while app
 closed, cold/warm tap, cancellation, bedtime cap/time-zone changes, data
 isolation and a real signed Apple device as applicable. Existing Apple signing
 and distribution hold is not modified. Linux local native helper/route and private D-Bus action proof, isolated simulated user-manager transaction tests, and real calendar parser checks are independent of actual installed systemd/desktop acceptance. Windows exact native standard-user scheduling/delivery, responsive 600-row queue, direct COM callback and installer cleanup passed as documented in [the native evidence](WINDOWS_NATIVE_REMINDER_CANDIDATE.md). The isolated combined draft still requires real physical user notification interaction and release admission. Native build/calendar/parser evidence is not equivalent to Apple permission, closed-app delivery, or installed Linux user-session acceptance.
+
+## Android bedtime Library tone adapter (separate chooser draft)
+
+The actual shared source chooser uses Library, Presets and Choose file on
+Android. Library offers only standalone short ambience or complete-recording
+assets, 0.05–8 seconds, up to 2 MiB, never Focus/signal-bed, narration,
+affirmation, template-take, session-pack or arbitrary paths. Native staging
+independently checks exact app-private canonical source/sidecar paths, role,
+duration and origin, bounded input and SHA-256 identity, then runs the same
+existing decoder, non-silent PCM limits, gentle -12 dBFS peak/no amplification
+and edge fades as the direct file picker. The normalized content-addressed
+draft is the sole saved tone reference; no Library source path or personal
+metadata is scheduled or embedded in the reminder backup. An audition is
+not consent or scheduling; cancellation/failure keeps the prior selection,
+Save commits the rule, and removal cleans only unneeded owned cue drafts
+after a successful Save. Library bytes and sidecars are never changed.
+Apple/Linux offer bundled presets only; Windows uses system sound. The
+existing cross-platform delivery gates and Android real-device chooser/
+decoder playback acceptance remain distinct.

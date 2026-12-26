@@ -4039,5 +4039,8 @@
   "reminderWindowsDreamHelp": "Une notification Windows programmée à l’heure choisie. Le système contrôle le son et la livraison ; l’alerte peut être manquée si l’ordinateur est éteint.",
   "reminderWindowsSchedule": "Windows programme une file limitée à 18 jours, plus un rappel de rêve unique jusqu’à 30 jours. Ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé ; Windows peut ignorer des alertes si l’ordinateur est resté éteint au-delà de sa fenêtre de livraison. Si elles sont bloquées, autorisez OCF dans les paramètres de notifications Windows, puis enregistrez à nouveau.",
   "reminderWindowsCustomUnsupported": "L’audio personnalisé du coucher ne peut pas encore être programmé sous Windows. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.",
-  "reminderWindowsSaving": "Enregistrement des rappels Windows. Une programmation importante peut prendre une minute ou plus. Attendez le résultat avant de réenregistrer."
+  "reminderWindowsSaving": "Enregistrement des rappels Windows. Une programmation importante peut prendre une minute ou plus. Attendez le résultat avant de réenregistrer.",
+  "reminderLibraryToneHelp": "Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3 ou FLAC compatible. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.",
+  "reminderLibraryToneEmpty": "Aucun extrait court compatible dans la Bibliothèque. Vous pouvez utiliser un préréglage ou choisir un fichier.",
+  "reminderBedtimePresetOnly": "Cette plateforme prend uniquement en charge les tonalités du coucher incluses. Les sons personnalisés de la Bibliothèque et les fichiers ne peuvent pas être programmés ici."
 }

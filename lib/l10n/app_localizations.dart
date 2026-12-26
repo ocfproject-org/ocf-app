@@ -12335,6 +12335,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.'**
   String get localSourceTemporaryHelp;
+
   /// No description provided for @reminderAppleInstruction.
   ///
   /// In en, this message translates to:
@@ -12466,6 +12467,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.'**
   String get reminderWindowsSaving;
+
+  /// No description provided for @reminderLibraryToneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3 or FLAC file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.'**
+  String get reminderLibraryToneHelp;
+
+  /// No description provided for @reminderLibraryToneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible short clip in Library. You can use a preset or choose a file instead.'**
+  String get reminderLibraryToneEmpty;
+
+  /// No description provided for @reminderBedtimePresetOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.'**
+  String get reminderBedtimePresetOnly;
 }
 
 class _AppLocalizationsDelegate

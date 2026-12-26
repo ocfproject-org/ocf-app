@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'navigation_path.dart';
+import 'audio_source_chooser.dart';
+import 'media.dart';
 import 'custom_reality_check.dart';
 import 'custom_reality_editor.dart';
 import 'reminder_backup_restore.dart';
@@ -54,6 +56,20 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   String? _savedSound;
   final _pendingRemovals = <String>{};
   bool _choosingSound = false;
+  bool _fileSourceBusy = false;
+  List<LocalAudio> _bedtimeLibrarySounds = const [];
+  AudioSourceKind _customToneSource = AudioSourceKind.file;
+  BedtimeLibrarySoundPlatform? get _libraryTonePlatform {
+    final bridge = widget.platform;
+    return _delivery == NativeReminderDelivery.android &&
+            bridge is BedtimeLibrarySoundPlatform
+        ? bridge as BedtimeLibrarySoundPlatform
+        : null;
+  }
+
+  bool get _sharedToneChooser =>
+      _libraryTonePlatform != null || _apple || _linux;
+
   BedtimeSoundPlatform? get _soundPlatform {
     final bridge = widget.platform;
     return !_nativeDesktop && bridge is BedtimeSoundPlatform
@@ -167,7 +183,18 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         }
       });
       final capabilities = await widget.platform.status();
-      if (mounted) setState(() => _capabilities = capabilities);
+      List<LocalAudio> librarySounds = const [];
+      try {
+        librarySounds =
+            await _libraryTonePlatform?.bedtimeLibrarySounds() ?? const [];
+      } catch (_) {
+        // Library discovery failure cannot block preset or direct-file choices.
+      }
+      if (mounted)
+        setState(() {
+          _capabilities = capabilities;
+          _bedtimeLibrarySounds = librarySounds;
+        });
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -660,21 +687,91 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     _savedSound = isCustomBedtimeSound(saved) ? saved : null;
   }
 
+  Future<void> _acceptBedtimeDraft(String chosen, AudioSourceKind kind) async {
+    if (!mounted) return;
+    setState(() {
+      if (_customSound case final previous?) {
+        if (previous != chosen) _pendingRemovals.add(previous);
+      }
+      _customSound = chosen;
+      _customToneSource = kind;
+      _pendingRemovals.remove(chosen);
+    });
+    await _previewBedtimeTone(chosen);
+  }
+
+  Future<AudioSourceChoice<String>?> _chooseBedtimeFile(
+    AppLocalizations copy,
+  ) async {
+    final bridge = _soundPlatform;
+    if (!_editable || bridge == null) return null;
+    setState(() {
+      _choosingSound = true;
+      _fileSourceBusy = true;
+    });
+    try {
+      final chosen = await bridge.pickBedtimeSound(_savedSound);
+      return chosen == null
+          ? null
+          : AudioSourceChoice(
+              chosen,
+              copy.reminderCustomSound,
+              AudioSourceKind.file,
+            );
+    } finally {
+      if (mounted)
+        setState(() {
+          _choosingSound = false;
+          _fileSourceBusy = false;
+        });
+    }
+  }
+
+  Future<void> _selectBedtimeSource(AudioSourceChoice<String>? choice) async {
+    if (choice == null || !_editable) return;
+    if (choice.kind == AudioSourceKind.preset) {
+      if (_customSound != null) _removeBedtimeSound();
+      await _previewBedtimeTone(choice.value);
+      return;
+    }
+    final bridge = _soundPlatform;
+    final saved = _savedSound;
+    setState(() => _choosingSound = true);
+    try {
+      final chosen = choice.kind == AudioSourceKind.library
+          ? await _libraryTonePlatform!.stageBedtimeLibrarySound(
+              choice.value,
+              _savedSound,
+            )
+          : choice.value;
+      if (!mounted) {
+        if (chosen != saved) await bridge?.discardBedtimeSound(chosen);
+        return;
+      }
+      await _acceptBedtimeDraft(chosen, choice.kind);
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _tonePreviewStatus = (copy) => copy.reminderCustomFailed,
+        );
+    } finally {
+      if (mounted) setState(() => _choosingSound = false);
+    }
+  }
+
   Future<void> _pickBedtimeSound() async {
     final bridge = _soundPlatform;
     if (!_editable || bridge == null) return;
+    final saved = _savedSound;
     setState(() => _choosingSound = true);
     try {
-      final chosen = await bridge.pickBedtimeSound(_savedSound);
-      if (!mounted || chosen == null) return;
-      setState(() {
-        if (_customSound case final previous?) {
-          if (previous != chosen) _pendingRemovals.add(previous);
-        }
-        _customSound = chosen;
-        _pendingRemovals.remove(chosen);
-      });
-      await _previewBedtimeTone(chosen);
+      final chosen = await bridge.pickBedtimeSound(saved);
+      if (chosen == null) return;
+      if (!mounted) {
+        if (chosen != saved) await bridge.discardBedtimeSound(chosen);
+        return;
+      }
+      await _acceptBedtimeDraft(chosen, AudioSourceKind.file);
     } catch (_) {
       if (mounted)
         setState(() {
@@ -804,6 +901,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     final l10n = ocfStrings(context);
     final style = Theme.of(context).textTheme.titleMedium;
     final available = _capabilities?.supported == true;
+    final soundBridge = _soundPlatform;
+    final savedTone = _savedSound;
     return Scaffold(
       appBar: AppBar(
         leading: NamedPageBack(l10n.reminderBack),
@@ -1025,7 +1124,69 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                     : l10n.reminderBedtimeHelp,
               ),
               if (_windows) Text(l10n.reminderWindowsTone),
-              if (!_windows)
+              if (_sharedToneChooser) ...[
+                AudioSourceChooser<String>(
+                  key: const ValueKey('bedtime-tone-source'),
+                  label: l10n.reminderBedtimeTone,
+                  selection: AudioSourceChoice(
+                    _bedtimeTone,
+                    _toneLabel(l10n, _bedtimeTone),
+                    isCustomBedtimeSound(_bedtimeTone)
+                        ? _customToneSource
+                        : AudioSourceKind.preset,
+                  ),
+                  presetChoices: [
+                    for (final tone in ['soft-chime', 'soft-bell'])
+                      AudioSourceChoice(
+                        tone,
+                        _toneLabel(l10n, tone),
+                        AudioSourceKind.preset,
+                      ),
+                  ],
+                  libraryChoices: [
+                    for (final audio in _bedtimeLibrarySounds)
+                      AudioSourceChoice(
+                        audio.key,
+                        audio.title,
+                        AudioSourceKind.library,
+                      ),
+                  ],
+                  chooseFile: _libraryTonePlatform == null
+                      ? null
+                      : () => _chooseBedtimeFile(l10n),
+                  discardChoice: (choice) async {
+                    if (choice.kind == AudioSourceKind.file &&
+                        isCustomBedtimeSound(choice.value) &&
+                        choice.value != savedTone) {
+                      await soundBridge?.discardBedtimeSound(choice.value);
+                    }
+                  },
+                  onChanged: (choice) => _selectBedtimeSource(choice),
+                  enabled:
+                      available &&
+                      !_busy &&
+                      !_blocked &&
+                      (!_choosingSound || _fileSourceBusy),
+                ),
+                Text(
+                  _libraryTonePlatform == null
+                      ? l10n.reminderBedtimePresetOnly
+                      : l10n.reminderLibraryToneHelp,
+                ),
+                if (_libraryTonePlatform != null &&
+                    _bedtimeLibrarySounds.isEmpty)
+                  Text(l10n.reminderLibraryToneEmpty),
+                if (_choosingSound)
+                  LinearProgressIndicator(
+                    semanticsLabel: l10n.audioSourceLoading,
+                  ),
+                if (_customSound != null)
+                  TextButton(
+                    onPressed: _editable ? _removeBedtimeSound : null,
+                    child: Text(l10n.reminderCustomRemove),
+                  ),
+              ],
+              if (!_windows && !_sharedToneChooser)
                 KeyedSubtree(
                   key: const ValueKey('bedtime-tone'),
                   child: DropdownButtonFormField<String>(
@@ -1053,7 +1214,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         : null,
                   ),
                 ),
-              if (available && _soundPlatform != null) ...[
+              if (available &&
+                  _soundPlatform != null &&
+                  !_sharedToneChooser) ...[
                 OutlinedButton(
                   onPressed: _editable ? _pickBedtimeSound : null,
                   child: Text(

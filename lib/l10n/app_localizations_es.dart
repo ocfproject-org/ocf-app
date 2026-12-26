@@ -7573,4 +7573,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderWindowsSaving =>
       'Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Elige un sonido ambiental o una grabación completa independiente de la biblioteca (0,05–8 segundos, hasta 2 MiB), un tono incluido o un archivo WAV, MP3 o FLAC compatible. OCF prepara una copia local suave para la señal; el audio de la biblioteca no cambia. La vista previa no activa los recordatorios; guarda para aplicar.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'No hay clips cortos compatibles en la biblioteca. Puedes usar un ajuste preestablecido o elegir un archivo.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'Esta plataforma solo admite los tonos nocturnos incluidos. Aquí no se pueden programar sonidos personalizados de la biblioteca ni archivos.';
 }
