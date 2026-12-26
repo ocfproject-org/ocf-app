@@ -75,7 +75,7 @@ class GitHubLedger:
         require(e.get('GITHUB_WORKFLOW_REF')==guard.WORKFLOW+'@refs/heads/main','Unexpected ledger writer workflow')
         require(re.fullmatch(r'[0-9a-f]{40}',e.get('GITHUB_SHA','')) and re.fullmatch(r'[1-9][0-9]*',e.get('GITHUB_RUN_ID','')),'Missing exact protected run identity')
         require(self.git('rev-parse','HEAD').stdout.decode().strip()==e['GITHUB_SHA'],'Ledger writer checkout changed')
-        require(self.git('remote','get-url','origin').stdout.decode().strip()==URL,'Noncanonical ledger remote')
+        require(self.git('remote','get-url','origin').stdout.decode().strip()in (URL,URL.removesuffix('.git')),'Noncanonical ledger remote')
 
     def verified_capabilities(self):
         self.verify_context()

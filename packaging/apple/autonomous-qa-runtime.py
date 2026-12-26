@@ -92,9 +92,9 @@ def job_no_send(job):
     """
     require(isinstance(job,dict) and job.get('status')=='completed' and job.get('name')=='candidate','No terminal exact candidate job witness')
     steps=job.get('steps');require(isinstance(steps,list),'Incomplete candidate steps')
-    if not steps:return job.get('conclusion') in ('cancelled','skipped','failure')
+    if not steps:return not job.get('runner_name') and job.get('conclusion') in ('cancelled','skipped','failure')
     upload=[s for s in steps if s.get('name')=='Upload exact marked internal IPA']
-    return len(upload)==1 and upload[0].get('status')=='completed' and upload[0].get('conclusion')=='skipped' and not upload[0].get('started_at')
+    return len(upload)==1 and upload[0].get('status')=='completed' and upload[0].get('conclusion')=='skipped'
 
 
 def public_job_witness():

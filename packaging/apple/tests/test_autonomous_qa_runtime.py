@@ -6,6 +6,7 @@ class RuntimeTests(unittest.TestCase):
     def test_zero_steps_or_proven_skipped_only(self):
         base={'name':'candidate','status':'completed','conclusion':'cancelled','steps':[]}
         self.assertTrue(m.job_no_send(base))
+        self.assertFalse(m.job_no_send(base|{"runner_name":"GitHub Actions"}))
         self.assertTrue(m.job_no_send(base|{'steps':[{'name':'Upload exact marked internal IPA','status':'completed','conclusion':'skipped','started_at':None}]}))
         self.assertFalse(m.job_no_send(base|{'steps':[{'name':'Upload exact marked internal IPA','status':'completed','conclusion':'failure','started_at':'2026-12-26T14:00:00Z'}]}))
         self.assertFalse(m.job_no_send(base|{'steps':[{'name':'Other step','status':'completed','conclusion':'failure'}]}))

@@ -45,11 +45,18 @@ def verify_checks(cfg,read=receive):
     require(digest(sorted(checks,key=lambda x:x['id']))==c['ci_receipt_sha256'],'Protected CI receipt digest changed')
 
 
-def verify_runner(cfg,read=receive):
+def verify_runner(cfg,read=receive,verify_workflow=None):
     c=cfg['candidate'];job=read(f"actions/jobs/{c['runner_job_id']}")
     require(job.get('id')==c['runner_job_id'] and job.get('name')=='device-package' and job.get('status')=='completed' and job.get('conclusion')=='success' and job.get('labels')==[c['runner_label']] and job.get('runner_name'),'Actual exact chosen runner rehearsal unsuccessful')
     run=read(f"actions/runs/{job['run_id']}")
-    require(run.get('path','').split('@')[0]==RUNNER_WORKFLOW and run.get('status')=='completed' and run.get('conclusion')=='success' and run.get('head_sha')==job.get('head_sha'),'Unexpected no-secret runner rehearsal workflow')
+    require(run.get('path','').split('@')[0]==RUNNER_WORKFLOW and run.get('status')=='completed' and run.get('conclusion')=='success' and run.get('head_sha')==job.get('head_sha') and run.get('head_branch')=='main' and run.get('event')=='workflow_dispatch','Unexpected no-secret runner rehearsal workflow')
+    if verify_workflow is None:
+        def verify_workflow(source):
+            require(re.fullmatch(r'[0-9a-f]{40}',source),'Invalid actual rehearsal control SHA')
+            subprocess.run(['git','--no-replace-objects','-C',str(ad.ROOT),'merge-base','--is-ancestor',source,'HEAD'],check=True)
+            read_blob=lambda rev:subprocess.check_output(['git','--no-replace-objects','-C',str(ad.ROOT),'rev-parse',rev+':'+RUNNER_WORKFLOW],text=True).strip()
+            require(read_blob(source)==read_blob('HEAD'),'Actual runner rehearsal workflow changed')
+    verify_workflow(run['head_sha'])
     raw=read(f"actions/jobs/{job['id']}/logs",raw=True)
     require(hashlib.sha256(raw).hexdigest()==c['runner_receipt_sha256'],'Actual native proof log digest changed')
     line=f"AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS {c['source']} {c['build']} {c['runner_label']} XCODE_26_5_17F42"
