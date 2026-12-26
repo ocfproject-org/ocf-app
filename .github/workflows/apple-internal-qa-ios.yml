@@ -57,6 +57,11 @@ jobs:
           set -euo pipefail
           python3 packaging/apple/internal-qa-admission.py
           [[ "$OCF_INTERNAL_QA_UPLOAD_REQUESTED" != true || "$OCF_INTERNAL_QA_UPLOAD_ENABLED" == true ]]
+          # Same pinned isolated public projection dependencies as ordinary release CI.
+          python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
+          "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-regular-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-regular-python/bin/python"
           source="$RUNNER_TEMP/ocf-apple-product"
           git worktree add --detach "$source" "$OCF_REVIEWED_SHA"
           cd "$source"

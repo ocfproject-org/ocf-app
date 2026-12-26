@@ -82,6 +82,8 @@ class InternalQaTest(unittest.TestCase):
         self.assertIn('APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED',workflow)
         self.assertIn('APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED',workflow)
         self.assertIn('reviewed_workflow_sha == github.sha',workflow)
+        self.assertIn('referencing==0.37.0',workflow)
+        self.assertLess(workflow.index('pip install'),workflow.index('stage-production.sh'))
         self.assertNotIn('pull_request:',workflow)
         self.assertNotIn('APPLE_SIGNING_ENABLED',workflow)
         self.assertNotIn('APPLE_UPLOAD_ENABLED',workflow)
