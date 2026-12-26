@@ -16,6 +16,7 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
     registerRegularLocaleChannel(messenger: flutterViewController.engine.binaryMessenger)
+    OcfReminderChannel.shared.register(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

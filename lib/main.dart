@@ -409,6 +409,11 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (NativeReminderPlatform.apple) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshRemindersIfNeeded());
+      });
+    }
     final copy = ocfStrings(context);
     _quickPresetDownloads.updateNotificationCopy(copy);
     _officialSaveDownload.updateNotificationCopy(copy);
@@ -729,7 +734,7 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) {
+    if (NativeReminderPlatform.available) {
       WidgetsBinding.instance.addObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler((call) async {
         if (call.method == 'openAction' && call.arguments is String) {
@@ -737,6 +742,8 @@ class _ListeningPageState extends State<ListeningPage>
         }
       });
       unawaited(_takeReminderAction());
+    }
+    if (Platform.isAndroid) {
       unawaited(_loadDirectUpdates());
     }
     unawaited(_loadLibrary());
@@ -2644,11 +2651,13 @@ class _ListeningPageState extends State<ListeningPage>
       return;
     }
     final now = DateTime.now();
-    final marker = '${now.year}-${now.month}-${now.day}-${now.timeZoneOffset}';
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final marker = '${now.year}-${now.month}-${now.day}-${now.timeZoneOffset}'
+        '${NativeReminderPlatform.apple ? "-$locale" : ""}';
     if (_lastReminderRefresh == marker) return;
     _refreshingReminders = true;
     try {
-      const platform = NativeReminderPlatform();
+      final platform = NativeReminderPlatform(noticeLocale: locale);
       final rules = await LocalReminderRules(library.root).load();
       if (!mounted || _reminderSettingsRoute?.isActive == true) return;
       if (!rules.any((rule) => rule.enabled)) return;
@@ -2683,6 +2692,9 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       builder: (_) => ReminderSettingsPage(
         store: LocalReminderRules(library.root),
+        platform: NativeReminderPlatform(
+          noticeLocale: Localizations.localeOf(context).toLanguageTag(),
+        ),
         realityOnly: realityOnly,
       ),
     );
@@ -2729,7 +2741,7 @@ class _ListeningPageState extends State<ListeningPage>
             widget.regularLocales!.presentation(Localizations.localeOf(routeContext)),
         importBackup: _openWebsiteBackup,
         openReminders:
-            Platform.isAndroid &&
+            NativeReminderPlatform.available &&
                 destination != PracticeReaderDestination.reality
             ? _openReminderSettings
             : null,
@@ -2762,7 +2774,7 @@ class _ListeningPageState extends State<ListeningPage>
               }
             : null,
         openRealitySettings:
-            Platform.isAndroid &&
+            NativeReminderPlatform.available &&
                 destination == PracticeReaderDestination.reality
             ? () => _openReminderSettings(realityOnly: true)
             : null,
@@ -3201,7 +3213,7 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.headphones),
             label: Text(l10n.stereoCheck),
           ),
-          if (Platform.isAndroid)
+          if (NativeReminderPlatform.available)
             OutlinedButton.icon(
               onPressed: browsable ? _openReminderSettings : null,
               icon: const Icon(Icons.notifications_outlined),
@@ -3465,7 +3477,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   void dispose() {
-    if (Platform.isAndroid) {
+    if (NativeReminderPlatform.available) {
       WidgetsBinding.instance.removeObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler(null);
     }

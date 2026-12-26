@@ -377,6 +377,7 @@ final _appGuides = [
     _nativeSection('reminder-controls', 'Choose when reminders are useful', [
       'On Android, open Settings → Practice reminders. Turn on only the reminders you want and allow notifications if Android asks. Use the schedule controls to choose when they can arrive.',
       'A reminder does not start audio. Turn off a reminder you no longer want. Settings and schedules stay local.',
+      'On iPhone, iPad and Mac, eligible builds also offer Practice reminders in Settings. Allow notifications only when you save an enabled schedule. Daily, hourly and bedtime times repeat on the local clock. Random checks use a limited queue of up to 60 requests; open OCF regularly to refresh it. The operating system may delay or skip alerts. Custom bedtime clips and exact alarm settings are not available on Apple.',
     ]),
     _nativeSection('bedtime-cues', 'Use a gentle cue in a bedtime window', [
       'On Android, open Settings → Practice reminders → Bedtime cues. Turn them on only if you want notifications during the window you choose. Pick an interval, a maximum per night, and Soft chime or Soft bell. Use Preview tone first.',
@@ -389,6 +390,7 @@ final _appGuides = [
       'A reality check is a short pause to consider whether you could be dreaming. Stop, look around, and do a check rather than just dismissing the reminder.',
       'For example, read a short line, look away and read it again; or think through how you got to where you are. Do this only when it is safe to pause.',
       'On Android, open Play → Reality checks → Choose check and reminders. Pick a Check type, read the Notification preview, then set the timing and save. The reminder will show the instruction you chose. Notifications are optional; the practice cards work without them.',
+      'On Apple devices, choose your checks and timing in the same practice settings. Notifications contain only general practice copy; tap one to open the corresponding practice page. Personal check text remains in OCF, not on the lock screen.',
     ]),
     _nativeSection('check-combinations', 'Combine checks in one reminder', [
       'On Android, go to Play → Reality checks → Choose check and reminders. Pick several checks to show together, or shuffle two or three per reminder from your selection. Expand the notification to see the list.',

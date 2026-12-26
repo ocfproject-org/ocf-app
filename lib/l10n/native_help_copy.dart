@@ -167,6 +167,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'En Android, abre {{settingsTab}} → Recordatorios de práctica. Activa solo los recordatorios que quieras y permite las notificaciones si Android lo solicita. Usa los controles de horario para elegir cuándo pueden llegar.',
             'Un recordatorio no inicia audio. Desactiva los recordatorios que ya no quieras. La configuración y los horarios se guardan en el dispositivo.',
+            "En iPhone, iPad y Mac, las versiones compatibles también ofrecen Recordatorios de práctica en Ajustes. Permite las notificaciones solo al guardar un horario activado. Las horas diarias, por hora y de acostarse se repiten según el reloj local. Las comprobaciones aleatorias usan una cola limitada de hasta 60 solicitudes; abre OCF regularmente para renovarla. El sistema puede retrasar u omitir alertas. Los clips personalizados de acostarse y los ajustes de alarmas exactas no están disponibles en Apple.",
           ],
         ),
         'bedtime-cues': (
@@ -188,6 +189,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Una comprobación de realidad es una breve pausa para considerar si podrías estar soñando. Detente, mira a tu alrededor y haz una comprobación en vez de descartar el recordatorio sin más.',
             'Por ejemplo, lee una línea breve, aparta la mirada y vuelve a leerla, o recuerda cómo llegaste al lugar en el que estás. Hazlo solo si puedes detenerte sin peligro.',
             'En Android, abre {{playTab}} → {{realityChecks}} → Elegir comprobación y recordatorios. Elige un tipo de comprobación, lee la vista previa de la notificación y configura y guarda el horario. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales. Las tarjetas de práctica funcionan sin ellas.',
+            "En dispositivos Apple, elige tus comprobaciones y horarios en los mismos ajustes de práctica. Las notificaciones solo contienen texto general de práctica; toca una para abrir la página correspondiente. El texto personal de las comprobaciones permanece en OCF, no en la pantalla bloqueada.",
           ],
         ),
         'check-combinations': (
@@ -413,6 +415,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'No Android, abra {{settingsTab}} → Lembretes de prática. Ative apenas os lembretes que quiser e permita as notificações se o Android pedir. Use os controles de horário para definir quando eles podem chegar.',
             'Um lembrete não inicia a reprodução de áudio. Desative os lembretes que não quiser mais. Os ajustes e horários ficam no dispositivo.',
+            "No iPhone, iPad e Mac, as versões compatíveis também oferecem Lembretes de prática em Configurações. Permita notificações apenas ao salvar um horário ativado. Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada de até 60 solicitações; abra o OCF regularmente para renová-la. O sistema pode atrasar ou pular avisos. Clipes personalizados de dormir e configurações de alarmes exatos não estão disponíveis na Apple.",
           ],
         ),
         'bedtime-cues': (
@@ -434,6 +437,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Uma verificação de realidade é uma pausa curta para pensar se você pode estar sonhando. Pare, observe ao redor e faça uma verificação em vez de apenas dispensar o lembrete.',
             'Por exemplo, leia uma linha curta, desvie o olhar e leia de novo. Ou pense em como chegou ao lugar onde está. Faça isso apenas quando for seguro parar.',
             'No Android, abra {{playTab}} → {{realityChecks}} → Escolher verificação e lembretes. Escolha o tipo de verificação, leia a prévia da notificação, defina o horário e salve. O lembrete mostra a instrução que você escolheu. As notificações são opcionais. Os cartões de prática funcionam sem elas.',
+            "Nos dispositivos Apple, escolha suas verificações e horários nas mesmas configurações de prática. As notificações contêm apenas texto geral de prática; toque em uma delas para abrir a página correspondente. O texto pessoal das verificações permanece no OCF, não na tela bloqueada.",
           ],
         ),
         'check-combinations': (
@@ -659,6 +663,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique. Activez uniquement les rappels souhaités et autorisez les notifications si Android le demande. Utilisez les commandes de planification pour définir les moments de réception possibles.",
             "Un rappel ne démarre pas l’audio. Désactivez un rappel dont vous ne voulez plus. Les réglages et les horaires restent locaux.",
+            "Sur iPhone, iPad et Mac, les versions compatibles proposent également les rappels de pratique dans les paramètres. Autorisez les notifications uniquement lorsque vous enregistrez un horaire activé. Les horaires quotidiens, horaires et du coucher se répètent selon l’horloge locale. Les tests aléatoires utilisent une file limitée à 60 demandes ; ouvrez OCF régulièrement pour la renouveler. Le système peut retarder ou ignorer des alertes. Les extraits personnalisés du coucher et les réglages d’alarme exacte ne sont pas disponibles sur Apple.",
           ],
         ),
         'bedtime-cues': (
@@ -680,6 +685,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             "Un test de réalité est une courte pause pour envisager que vous pourriez rêver. Arrêtez-vous, observez votre environnement et faites un test plutôt que de simplement ignorer le rappel.",
             "Par exemple, lisez une courte ligne, détournez le regard puis relisez-la ; ou réfléchissez à la manière dont vous êtes arrivé là où vous êtes. Faites-le uniquement lorsqu’il est possible de faire une pause sans danger.",
             "Sur Android, ouvrez {{playTab}} → {{realityChecks}} → Choisir le test et les rappels. Sélectionnez un type de test, lisez l’aperçu de notification, puis définissez l’horaire et enregistrez. Le rappel affichera l’instruction choisie. Les notifications sont facultatives ; les fiches de pratique fonctionnent sans elles.",
+            "Sur les appareils Apple, choisissez vos tests et horaires dans les mêmes paramètres de pratique. Les notifications contiennent uniquement du texte de pratique général ; touchez-en une pour ouvrir la page correspondante. Le texte personnel des tests reste dans OCF, pas sur l’écran verrouillé.",
           ],
         ),
         'check-combinations': (

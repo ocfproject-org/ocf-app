@@ -13,6 +13,7 @@ private let regularLocaleBuild: (revision: String, version: String, build: Strin
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    OcfReminderChannel.shared.installDelegate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -20,6 +21,7 @@ private let regularLocaleBuild: (revision: String, version: String, build: Strin
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    OcfReminderChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func registerRegularLocaleChannel(messenger: FlutterBinaryMessenger) {

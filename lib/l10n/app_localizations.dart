@@ -12119,6 +12119,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
   String get fjHelpTemplates;
+
+  /// No description provided for @reminderAppleInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple devices, notifications show only a general practice reminder. Tap one to open your selected checks in OCF.'**
+  String get reminderAppleInstruction;
+
+  /// No description provided for @reminderAppleBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short tones in your chosen clock window. OCF does not detect sleep. Focus, notification settings and system volume still apply. The operating system may delay or skip a cue.'**
+  String get reminderAppleBedtimeHelp;
+
+  /// No description provided for @reminderApplePreviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples use the current audio output. Scheduled cues use Apple notification and sound settings.'**
+  String get reminderApplePreviewPolicy;
+
+  /// No description provided for @reminderAppleDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One scheduled notification with a short tone. Focus and notification settings still apply; exact timing and sound are not guaranteed.'**
+  String get reminderAppleDreamHelp;
+
+  /// No description provided for @reminderAppleSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily, hourly and bedtime schedules repeat on the device clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Notifications can arrive while OCF is closed, subject to system settings.'**
+  String get reminderAppleSchedule;
+
+  /// No description provided for @reminderAppleCustomUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.'**
+  String get reminderAppleCustomUnsupported;
 }
 
 class _AppLocalizationsDelegate

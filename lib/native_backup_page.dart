@@ -254,7 +254,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           workParent: await _workParent(export: true),
           capturedAt: capturedAt,
           categories: categories,
-          captureReminders: Platform.isAndroid ? _captureReminders : null,
+          captureReminders: NativeReminderPlatform.available ? _captureReminders : null,
           cancelled: () => _cancelled || !mounted,
           onProgress: (event) {
             if (mounted && !_cancelled) setState(() => _exportProgress = event);
@@ -416,7 +416,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           availableBytes: widget.availableRestoreBytes ??
               (Platform.isAndroid ? _android.availableRestoreBytes : null),
         );
-        _remindersReady = remindersIncluded && Platform.isAndroid;
+        _remindersReady = remindersIncluded && NativeReminderPlatform.available;
         if (Platform.isAndroid)
           unawaited(NativeReminderPlatform.clearRestoreReviewReady());
         _job.takeReview();
@@ -681,6 +681,9 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                             MaterialPageRoute(
                               builder: (_) => ReminderSettingsPage(
                                 store: LocalReminderRules(widget.root),
+                                platform: NativeReminderPlatform(
+                                  noticeLocale: Localizations.localeOf(context).toLanguageTag(),
+                                ),
                               ),
                             ),
                           );

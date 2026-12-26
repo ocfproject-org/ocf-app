@@ -7363,4 +7363,28 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
+
+  @override
+  String get reminderAppleInstruction =>
+      'En dispositivos Apple, las notificaciones muestran solo un recordatorio general de práctica. Toca uno para abrir tus comprobaciones elegidas en OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tonos breves opcionales en el horario que elijas. OCF no detecta el sueño. Se aplican los ajustes de Concentración, notificaciones y volumen del sistema. El sistema operativo puede retrasar u omitir un aviso.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Las muestras utilizan la salida de audio actual. Los avisos programados utilizan los ajustes de sonido y notificaciones de Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Una notificación programada con un tono breve. Se aplican los ajustes de Concentración y notificaciones; no se garantizan el momento exacto ni el sonido.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Los horarios diarios, por hora y de acostarse se repiten según el reloj del dispositivo. Las comprobaciones aleatorias usan una cola limitada (hasta 60 solicitudes en total); abre OCF con regularidad para renovarla. Las notificaciones pueden llegar con OCF cerrado, según los ajustes del sistema.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Apple. No se ha aplicado esta configuración importada; la copia de seguridad y los recordatorios guardados no han cambiado.';
 }

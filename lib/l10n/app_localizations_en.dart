@@ -7206,4 +7206,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
+
+  @override
+  String get reminderAppleInstruction =>
+      'On Apple devices, notifications show only a general practice reminder. Tap one to open your selected checks in OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Optional short tones in your chosen clock window. OCF does not detect sleep. Focus, notification settings and system volume still apply. The operating system may delay or skip a cue.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Samples use the current audio output. Scheduled cues use Apple notification and sound settings.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'One scheduled notification with a short tone. Focus and notification settings still apply; exact timing and sound are not guaranteed.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Daily, hourly and bedtime schedules repeat on the device clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Notifications can arrive while OCF is closed, subject to system settings.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.';
 }

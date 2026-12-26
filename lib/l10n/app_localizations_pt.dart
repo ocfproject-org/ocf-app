@@ -7326,6 +7326,30 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get reminderAppleInstruction =>
+      'Em dispositivos Apple, as notificações mostram apenas um lembrete geral de prática. Toque em um deles para abrir suas verificações escolhidas no OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tons curtos opcionais no horário escolhido. OCF não detecta o sono. As configurações de Foco, notificações e volume do sistema continuam valendo. O sistema pode atrasar ou pular um aviso.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'As amostras usam a saída de áudio atual. Os avisos agendados usam as configurações de som e notificações da Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Uma notificação agendada com um tom curto. As configurações de Foco e notificações continuam valendo; o horário exato e o som não são garantidos.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Os horários diários, de hora em hora e de dormir se repetem pelo relógio do dispositivo. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. As notificações podem chegar com o OCF fechado, conforme as configurações do sistema.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado na Apple. Esta configuração importada não foi aplicada; seu backup e lembretes salvos permanecem inalterados.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

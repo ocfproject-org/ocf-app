@@ -7389,4 +7389,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
+
+  @override
+  String get reminderAppleInstruction =>
+      'Sur les appareils Apple, les notifications affichent uniquement un rappel général de pratique. Touchez-le pour ouvrir les tests choisis dans OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tons courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Les réglages Concentration, notifications et volume du système restent applicables. Le système peut retarder ou ignorer un signal.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Les échantillons utilisent la sortie audio actuelle. Les signaux programmés utilisent les réglages de son et de notifications Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Une notification programmée avec un ton court. Les réglages Concentration et notifications restent applicables ; ni l’heure exacte ni le son ne sont garantis.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Les horaires quotidiens, horaires et du coucher se répètent selon l’horloge de l’appareil. Les tests aléatoires utilisent une file limitée (60 demandes au total au maximum) ; ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé, selon les réglages du système.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sur Apple. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
 }

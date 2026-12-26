@@ -56,7 +56,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   bool _choosingSound = false;
   BedtimeSoundPlatform? get _soundPlatform {
     final bridge = widget.platform;
-    return bridge is BedtimeSoundPlatform
+    return !_apple && bridge is BedtimeSoundPlatform
         ? bridge as BedtimeSoundPlatform
         : null;
   }
@@ -179,6 +179,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  bool get _apple => widget.platform is NativeReminderPlatform &&
+      NativeReminderPlatform.apple;
 
   bool get _editable => !_busy && !_blocked && !_choosingSound;
 
@@ -430,7 +433,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       ),
                     ),
                   if (pending.payload.customToneId != null)
-                    Text(l10n.reminderBackupSoundIncluded),
+                    Text(_apple ? l10n.reminderAppleCustomUnsupported : l10n.reminderBackupSoundIncluded),
                 ],
               ),
         actions: [
@@ -448,6 +451,10 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       ),
     );
     if (!mounted || confirmed != true || !_editable) return;
+    if (_apple && !discard && pending.payload.customToneId != null) {
+      setState(() => _status = (copy) => copy.reminderAppleCustomUnsupported);
+      return;
+    }
     setState(() {
       _busy = true;
       _status = null;
@@ -820,7 +827,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
             if (_busy)
               LinearProgressIndicator(semanticsLabel: l10n.reminderChecking),
             if (!_busy && !available && !_blocked)
-              Text(l10n.reminderAndroidOnly),
+              Text(_apple ? l10n.reminderUnsupported : l10n.reminderAndroidOnly),
             if (available) ...[
               const SizedBox(height: 12),
               if (!widget.realityOnly) ...[
@@ -845,7 +852,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 const SizedBox(height: 20),
               ],
               Text(l10n.reminderReality, style: style),
-              if (widget.realityOnly) Text(l10n.reminderSafeCheck),
+              if (widget.realityOnly) Text(_apple ? l10n.reminderAppleInstruction : l10n.reminderSafeCheck),
               OutlinedButton(
                 onPressed: _editable ? _chooseRealityChecks : null,
                 child: Text(l10n.reminderChooseChecks),
@@ -890,7 +897,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         : l10n.reminderNotificationExample,
                   ),
                   subtitle: Text(
-                    selectedRealityCheckPreview(
+                    _apple ? l10n.reminderAppleInstruction : selectedRealityCheckPreview(
                       l10n,
                       _selection,
                       _realityChecks
@@ -957,7 +964,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 _bedtime,
                 (v) => _bedtime = v,
               ),
-              Text(l10n.reminderBedtimeHelp),
+              Text(_apple ? l10n.reminderAppleBedtimeHelp : l10n.reminderBedtimeHelp),
               KeyedSubtree(
                 key: const ValueKey('bedtime-tone'),
                 child: DropdownButtonFormField<String>(
@@ -1007,7 +1014,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       : null,
                   child: Text(l10n.reminderPreviewTone),
                 ),
-              Text(l10n.reminderPreviewPolicy),
+              Text(_apple ? l10n.reminderApplePreviewPolicy : l10n.reminderPreviewPolicy),
               if (_tonePreviewStatus case final notice?)
                 Semantics(liveRegion: true, child: Text(notice(l10n))),
               if (_bedtime) ...[
@@ -1079,7 +1086,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 Text(l10n.reminderDream, style: style),
                 _toggle(l10n.reminderDreamOnce, _dream, (v) => _dream = v),
                 if (_dream) ...[
-                  Text(l10n.reminderDreamHelp),
+                  Text(_apple ? l10n.reminderAppleDreamHelp : l10n.reminderDreamHelp),
                   OutlinedButton(
                     onPressed: _editable ? _dreamDate : null,
                     child: Text(
@@ -1105,7 +1112,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         ? (value) => setState(() => _tone = value ?? _tone)
                         : null,
                   ),
-                  if (_capabilities?.exactAlarmAllowed == false)
+                  if (!_apple && _capabilities?.exactAlarmAllowed == false)
                     TextButton(
                       onPressed: _editable ? _exactAlarmSettings : null,
                       child: Text(l10n.reminderPrecise),
@@ -1114,7 +1121,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
               ],
               const SizedBox(height: 24),
               Text(
-                _capabilities?.recurrenceSupported == true
+                _apple ? l10n.reminderAppleSchedule : _capabilities?.recurrenceSupported == true
                     ? l10n.reminderDeliveryLate
                     : l10n.reminderRefill,
               ),

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'apple_reminder_plan.dart';
 import 'portable_store_access.dart';
 import 'reminder_schedule.dart';
 
@@ -41,12 +42,15 @@ abstract interface class BedtimeSoundPlatform {
 }
 
 class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
-  const NativeReminderPlatform();
+  const NativeReminderPlatform({this.noticeLocale = 'en'});
+  final String noticeLocale;
+  static bool get apple => Platform.isIOS || Platform.isMacOS;
+  static bool get available => Platform.isAndroid || apple;
   static const channel = MethodChannel('org.ocfproject.ocf/reminders');
 
   @override
   Future<ReminderCapabilities> status() async {
-    if (Platform.isAndroid) {
+    if (available) {
       final raw = await channel.invokeMapMethod<String, Object?>('status');
       if (raw != null) {
         return (
@@ -83,8 +87,13 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
     final raw = await channel.invokeMapMethod<String, Object?>(
       'replaceSchedule',
       {
-        'events': events,
-        'rules': [for (final rule in rules) rule.toJson()],
+        if (apple) ...{
+          'requests': buildAppleReminderRequests(rules, events, DateTime.now()),
+          'locale': noticeLocale,
+        } else ...{
+          'events': events,
+          'rules': [for (final rule in rules) rule.toJson()],
+        },
       },
     );
     if (raw == null || raw['notificationsEnabled'] != true) {
