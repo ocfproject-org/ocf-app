@@ -142,6 +142,15 @@ jobs:
               -DANDROID_STL=c++_static -DOCF_TEST_SELECTED_AUDIO=ON
             cmake --build "$out" --target ocf_selected_audio_smoke --parallel 2
           done
+          # The hosted QEMU executable links libpulse even with -no-audio.
+          # This is an emulator runtime dependency on the disposable CI host,
+          # never a user-machine install or an OCF app codec dependency.
+          sudo apt-get update
+          sudo apt-get install -y libpulse0
+          if ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found'; then
+            echo 'Unresolved hosted emulator runtime dependency'
+            exit 1
+          fi
           sudo chmod a+rw /dev/kvm
           export ANDROID_AVD_HOME="$RUNNER_TEMP/codec-avd"
           mkdir -p "$ANDROID_AVD_HOME"
