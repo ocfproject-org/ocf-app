@@ -1,0 +1,61 @@
+name: Windows native reminder candidate (no admission or publication)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-native-reminder-candidate.yml'
+      - 'native/windows_reminders/**'
+      - 'windows/runner/reminder_channel.*'
+      - 'windows/runner/flutter_window.*'
+      - 'windows/runner/main.cpp'
+      - 'windows/runner/CMakeLists.txt'
+      - 'lib/windows_reminder_plan.dart'
+      - 'test/windows_reminder_plan_test.dart'
+      - 'packaging/windows/preview.iss'
+      - 'packaging/test/windows-reminders/**'
+permissions:
+  contents: read
+jobs:
+  native-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Native validation and actual WinRT library compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake -S packaging/test/windows-reminders -B build/windows-reminder-proof -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Native candidate configure failed.' }
+          cmake --build build/windows-reminder-proof --config Release
+          if ($LASTEXITCODE -ne 0) { throw 'Native candidate compile failed.' }
+          & build/windows-reminder-proof/Release/reminder_plan_probe.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Native plan validation failed.' }
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'ocf-reminder-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') { throw 'Unexpected Flutter revision.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Planner and native candidate Setup compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
+          flutter test --no-pub test/windows_reminder_plan_test.dart test/reminder_schedule_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Planner tests failed.' }
+          flutter build windows --release --no-pub --build-name=0.1.0-alpha.9001 --build-number=9001 --dart-define=OCF_APP_VERSION=0.1.0-alpha.9001
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Windows runner build failed.' }
+          $zip = Join-Path $env:RUNNER_TEMP 'ocf-reminder-candidate.zip'
+          Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath $zip
+          $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          .\packaging\build-windows-setup.ps1 -Zip $zip -ZipSha256 $sha -PlannedVersion '0.1.0-alpha.9001+9001' -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ocf-reminder-setup')
+      - name: Actual OS-owned scheduling, delivery, cancellation and COM activation on disposable standard account
+        shell: pwsh
+        run: |
+          .\packaging\test\windows-reminders\hosted-standard.ps1 -Setup (Join-Path $env:RUNNER_TEMP 'ocf-reminder-setup\ocf-preview_0.1.0-alpha.9001_windows-x64-setup.exe') -Probe (Resolve-Path 'build/windows-reminder-proof/Release/reminder_native_probe.exe').Path

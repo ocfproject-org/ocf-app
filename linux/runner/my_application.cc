@@ -1,5 +1,6 @@
 #include "my_application.h"
 #include "stall_monitor.h"
+#include "ocf_reminder_route.h"
 #ifdef OCF_EYES_OPEN_LINUX
 #include "ocf_linux_visualizer.h"
 #include "ocf_linux_pack_channel.h"
@@ -141,6 +142,7 @@ static void my_application_activate(GApplication* application) {
   self->visualizer_channel = ocf_linux_attach_visualizer(fl_view_get_engine(view));
 #endif
 
+  ocf_reminder_route_attach(fl_view_get_engine(view));
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -153,6 +155,7 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  ocf_reminder_route_arguments(*arguments + 1);
 
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
@@ -175,6 +178,7 @@ static void my_application_startup(GApplication* application) {
 
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
   gdk_event_handler_set(observe_input, nullptr, nullptr);
+  ocf_reminder_route_start(GTK_APPLICATION(application));
 }
 
 // Implements GApplication::shutdown.
@@ -183,6 +187,7 @@ static void my_application_shutdown(GApplication* application) {
 
   // Perform any actions required at application shutdown.
 
+  ocf_reminder_route_stop();
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 

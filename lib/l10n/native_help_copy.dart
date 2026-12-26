@@ -168,6 +168,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'En Android, abre {{settingsTab}} → Recordatorios de práctica. Activa solo los recordatorios que quieras y permite las notificaciones si Android lo solicita. Usa los controles de horario para elegir cuándo pueden llegar.',
             'Un recordatorio no inicia audio. Desactiva los recordatorios que ya no quieras. La configuración y los horarios se guardan en el dispositivo.',
+            "En iPhone, iPad y Mac, las versiones compatibles también ofrecen Recordatorios de práctica en Ajustes. Permite las notificaciones solo al guardar un horario activado. Las horas diarias, por hora y de acostarse se repiten según el reloj local. Las comprobaciones aleatorias usan una cola limitada de hasta 60 solicitudes; abre OCF regularmente para renovarla. El sistema puede retrasar u omitir alertas. Los clips personalizados de acostarse y los ajustes de alarmas exactas no están disponibles en Apple.",
+            "En el paquete de Linux instalado, Guardar crea explícitamente temporizadores locales de usuario de systemd; no se necesita una app de audio residente, privilegios de administrador ni red. Desactiva todos los recordatorios y guarda antes de desinstalar. Se requiere una sesión local de usuario y un servicio de notificaciones del escritorio. Los avisos vencidos se omiten en lugar de reproducirse después de suspender. Los ajustes del escritorio de Linux determinan si funcionan los sonidos y las acciones de notificación.",
+            "En las versiones instaladas con Windows Setup que admiten notificaciones nativas, el sistema programa una cola finita de hasta 18 días, más un recordatorio de sueños único dentro de 30 días. Abre OCF regularmente para renovarla. Los ajustes de notificaciones y Concentración del sistema determinan la entrega y el sonido; pueden perderse avisos si el equipo está apagado. Las copias ZIP portátiles no registran notificaciones.",
           ],
         ),
         'bedtime-cues': (
@@ -189,6 +192,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Una comprobación de realidad es una breve pausa para considerar si podrías estar soñando. Detente, mira a tu alrededor y haz una comprobación en vez de descartar el recordatorio sin más.',
             'Por ejemplo, lee una línea breve, aparta la mirada y vuelve a leerla, o recuerda cómo llegaste al lugar en el que estás. Hazlo solo si puedes detenerte sin peligro.',
             'En Android, abre {{playTab}} → {{realityChecks}} → Elegir comprobación y recordatorios. Elige un tipo de comprobación, lee la vista previa de la notificación y configura y guarda el horario. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales. Las tarjetas de práctica funcionan sin ellas.',
+            "En dispositivos Apple, elige tus comprobaciones y horarios en los mismos ajustes de práctica. Las notificaciones solo contienen texto general de práctica; toca una para abrir la página correspondiente. El texto personal de las comprobaciones permanece en OCF, no en la pantalla bloqueada.",
+            "Linux también utiliza texto general de práctica. Si el escritorio permite acciones de notificación, toca el aviso para abrir la página de práctica correspondiente; si no, abre OCF manualmente.",
+            "En instalaciones compatibles de Windows, tocar una notificación abre la página de práctica correspondiente con tus comprobaciones elegidas. Windows controla el sonido. Los tonos incluidos y personalizados de OCF no se utilizan para las notificaciones de Windows.",
           ],
         ),
         'check-combinations': (
@@ -415,6 +421,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'No Android, abra {{settingsTab}} → Lembretes de prática. Ative apenas os lembretes que quiser e permita as notificações se o Android pedir. Use os controles de horário para definir quando eles podem chegar.',
             'Um lembrete não inicia a reprodução de áudio. Desative os lembretes que não quiser mais. Os ajustes e horários ficam no dispositivo.',
+            "No iPhone, iPad e Mac, as versões compatíveis também oferecem Lembretes de prática em Configurações. Permita notificações apenas ao salvar um horário ativado. Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada de até 60 solicitações; abra o OCF regularmente para renová-la. O sistema pode atrasar ou pular avisos. Clipes personalizados de dormir e configurações de alarmes exatos não estão disponíveis na Apple.",
+            "No pacote Linux instalado, Salvar cria explicitamente temporizadores locais de usuário do systemd; não é necessário um app de áudio residente, privilégios de administrador nem rede. Desative todos os lembretes e salve antes de desinstalar. É necessária uma sessão local de usuário e um serviço de notificações do ambiente de trabalho. Avisos atrasados são ignorados em vez de reproduzidos após a suspensão. As configurações do ambiente de trabalho Linux determinam se os sons e ações de notificações funcionam.",
+            "Nas versões instaladas com Windows Setup que oferecem notificações nativas, o sistema agenda uma fila finita de até 18 dias, além de um lembrete único de sonho em até 30 dias. Abra o OCF regularmente para renová-la. As configurações de notificações e Foco do sistema determinam a entrega e o som; avisos podem ser perdidos com o computador desligado. Cópias ZIP portáteis não registram notificações.",
           ],
         ),
         'bedtime-cues': (
@@ -436,6 +445,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Uma verificação de realidade é uma pausa curta para pensar se você pode estar sonhando. Pare, observe ao redor e faça uma verificação em vez de apenas dispensar o lembrete.',
             'Por exemplo, leia uma linha curta, desvie o olhar e leia de novo. Ou pense em como chegou ao lugar onde está. Faça isso apenas quando for seguro parar.',
             'No Android, abra {{playTab}} → {{realityChecks}} → Escolher verificação e lembretes. Escolha o tipo de verificação, leia a prévia da notificação, defina o horário e salve. O lembrete mostra a instrução que você escolheu. As notificações são opcionais. Os cartões de prática funcionam sem elas.',
+            "Nos dispositivos Apple, escolha suas verificações e horários nas mesmas configurações de prática. As notificações contêm apenas texto geral de prática; toque em uma delas para abrir a página correspondente. O texto pessoal das verificações permanece no OCF, não na tela bloqueada.",
+            "O Linux também usa texto geral de prática. Quando o ambiente de trabalho aceita ações de notificação, toque para abrir a página de prática correspondente; caso contrário, abra o OCF manualmente.",
+            "Nas instalações compatíveis do Windows, tocar uma notificação abre a página de prática correspondente com as verificações escolhidas. O Windows controla o som. Os tons incluídos e personalizados do OCF não são utilizados para notificações do Windows.",
           ],
         ),
         'check-combinations': (
@@ -662,6 +674,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique. Activez uniquement les rappels souhaités et autorisez les notifications si Android le demande. Utilisez les commandes de planification pour définir les moments de réception possibles.",
             "Un rappel ne démarre pas l’audio. Désactivez un rappel dont vous ne voulez plus. Les réglages et les horaires restent locaux.",
+            "Sur iPhone, iPad et Mac, les versions compatibles proposent également les rappels de pratique dans les paramètres. Autorisez les notifications uniquement lorsque vous enregistrez un horaire activé. Les horaires quotidiens, horaires et du coucher se répètent selon l’horloge locale. Les tests aléatoires utilisent une file limitée à 60 demandes ; ouvrez OCF régulièrement pour la renouveler. Le système peut retarder ou ignorer des alertes. Les extraits personnalisés du coucher et les réglages d’alarme exacte ne sont pas disponibles sur Apple.",
+            "Dans le paquet Linux installé, Enregistrer crée explicitement des minuteurs locaux systemd de l’utilisateur ; aucune application audio résidente, aucun privilège administrateur ni réseau ne sont nécessaires. Désactivez tous les rappels et enregistrez avant la désinstallation. Une session utilisateur locale et un service de notifications du bureau sont nécessaires. Les signaux échus sont ignorés plutôt que rejoués après la veille. Les réglages du bureau Linux déterminent si les sons et actions des notifications fonctionnent.",
+            "Dans les versions installées avec Windows Setup qui prennent en charge les notifications natives, le système programme une file limitée à 18 jours, plus un rappel de rêve unique dans les 30 jours. Ouvrez OCF régulièrement pour la renouveler. Les réglages de notifications et de concentration du système déterminent la livraison et le son ; des alertes peuvent être manquées si l’ordinateur est éteint. Les copies ZIP portables n’enregistrent pas de notifications.",
           ],
         ),
         'bedtime-cues': (
@@ -684,6 +699,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             "Un test de réalité est une courte pause pour envisager que vous pourriez rêver. Arrêtez-vous, observez votre environnement et faites un test plutôt que de simplement ignorer le rappel.",
             "Par exemple, lisez une courte ligne, détournez le regard puis relisez-la ; ou réfléchissez à la manière dont vous êtes arrivé là où vous êtes. Faites-le uniquement lorsqu’il est possible de faire une pause sans danger.",
             "Sur Android, ouvrez {{playTab}} → {{realityChecks}} → Choisir le test et les rappels. Sélectionnez un type de test, lisez l’aperçu de notification, puis définissez l’horaire et enregistrez. Le rappel affichera l’instruction choisie. Les notifications sont facultatives ; les fiches de pratique fonctionnent sans elles.",
+            "Sur les appareils Apple, choisissez vos tests et horaires dans les mêmes paramètres de pratique. Les notifications contiennent uniquement du texte de pratique général ; touchez-en une pour ouvrir la page correspondante. Le texte personnel des tests reste dans OCF, pas sur l’écran verrouillé.",
+            "Linux utilise également du texte de pratique général. Si le bureau prend en charge les actions de notification, touchez le rappel pour ouvrir la page correspondante ; sinon, ouvrez OCF manuellement.",
+            "Dans les installations Windows compatibles, toucher une notification ouvre la page de pratique correspondante avec les tests choisis. Windows contrôle le son. Les tons inclus et personnalisés d’OCF ne sont pas utilisés pour les notifications Windows.",
           ],
         ),
         'check-combinations': (
