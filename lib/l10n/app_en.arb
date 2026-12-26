@@ -3967,5 +3967,12 @@
   "reminderApplePreviewPolicy": "Samples use the current audio output. Scheduled cues use Apple notification and sound settings.",
   "reminderAppleDreamHelp": "One scheduled notification with a short tone. Focus and notification settings still apply; exact timing and sound are not guaranteed.",
   "reminderAppleSchedule": "Daily, hourly and bedtime schedules repeat on the device clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Notifications can arrive while OCF is closed, subject to system settings.",
-  "reminderAppleCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged."
+  "reminderAppleCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.",
+  "reminderLinuxInstruction": "Linux notifications show a general practice reminder. When the desktop supports actions, tap it to open your selected checks in OCF.",
+  "reminderLinuxBedtimeHelp": "Optional short reminders in your chosen clock window. OCF does not detect sleep. The desktop may ignore the selected sound or delay or skip a reminder.",
+  "reminderLinuxPreviewPolicy": "Tone samples use your current audio output if the local sound utility is available. The desktop notification service decides whether scheduled reminders play a sound.",
+  "reminderLinuxDreamHelp": "One scheduled notification at the chosen time. Timing and sound are controlled by the desktop, and alerts may be missed while logged out, asleep or powered off.",
+  "reminderLinuxSchedule": "Daily, hourly and bedtime schedules repeat using the local clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Delivery requires a running user session with a notification service.",
+  "reminderLinuxCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Linux. This imported setup has not been applied; the backup and saved reminders are unchanged.",
+  "reminderLinuxOptIn": "Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used."
 }

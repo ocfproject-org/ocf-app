@@ -7387,4 +7387,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderAppleCustomUnsupported =>
       'El audio personalizado de acostarse aún no se puede programar en Apple. No se ha aplicado esta configuración importada; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Las notificaciones de Linux muestran un recordatorio general de práctica. Si el escritorio permite acciones, tócalo para abrir tus comprobaciones elegidas en OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Recordatorios breves opcionales en el horario que elijas. OCF no detecta el sueño. El escritorio puede ignorar el sonido elegido, retrasar u omitir un aviso.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Las muestras de tonos utilizan la salida de audio actual si está disponible la utilidad local de sonido. El servicio de notificaciones del escritorio decide si los recordatorios programados emiten sonido.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Una notificación programada a la hora elegida. El escritorio controla la hora y el sonido; los avisos pueden perderse al cerrar sesión, suspender o apagar.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Los horarios diarios, por hora y de acostarse se repiten según el reloj local. Las comprobaciones aleatorias usan una cola limitada (hasta 60 solicitudes en total); abre OCF regularmente para renovarla. La entrega requiere una sesión de usuario activa con un servicio de notificaciones.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Linux. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Guardar recordatorios activados crea temporizadores locales de usuario de systemd. OCF no tiene que permanecer abierto. Desactiva todos los recordatorios y guarda para quitar sus temporizadores, incluso antes de desinstalar. No se utiliza acceso de administrador ni red.';
 }

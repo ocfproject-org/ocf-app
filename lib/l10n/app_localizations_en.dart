@@ -7230,4 +7230,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderAppleCustomUnsupported =>
       'Custom bedtime audio cannot yet be scheduled on Apple. This imported setup has not been applied; the backup and your saved reminders are unchanged.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Linux notifications show a general practice reminder. When the desktop supports actions, tap it to open your selected checks in OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Optional short reminders in your chosen clock window. OCF does not detect sleep. The desktop may ignore the selected sound or delay or skip a reminder.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Tone samples use your current audio output if the local sound utility is available. The desktop notification service decides whether scheduled reminders play a sound.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'One scheduled notification at the chosen time. Timing and sound are controlled by the desktop, and alerts may be missed while logged out, asleep or powered off.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Daily, hourly and bedtime schedules repeat using the local clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Delivery requires a running user session with a notification service.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Linux. This imported setup has not been applied; the backup and saved reminders are unchanged.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.';
 }

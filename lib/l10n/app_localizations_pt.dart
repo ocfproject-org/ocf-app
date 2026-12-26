@@ -7350,6 +7350,34 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderAppleCustomUnsupported =>
       'O áudio personalizado de dormir ainda não pode ser agendado na Apple. Esta configuração importada não foi aplicada; seu backup e lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'As notificações do Linux mostram um lembrete geral de prática. Quando o ambiente de trabalho aceita ações, toque para abrir suas verificações escolhidas no OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Lembretes breves opcionais no horário escolhido. OCF não detecta o sono. O ambiente de trabalho pode ignorar o som escolhido, atrasar ou pular um aviso.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'As amostras de tons usam a saída de áudio atual se o utilitário local de som estiver disponível. O serviço de notificações do ambiente de trabalho decide se os lembretes agendados emitem som.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Uma notificação agendada no horário escolhido. O ambiente de trabalho controla o horário e o som; avisos podem ser perdidos ao sair da sessão, suspender ou desligar.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. A entrega exige uma sessão de usuário ativa com um serviço de notificações.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado no Linux. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -683,6 +683,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                                 store: LocalReminderRules(widget.root),
                                 platform: NativeReminderPlatform(
                                   noticeLocale: Localizations.localeOf(context).toLanguageTag(),
+                                  reminderRoot: widget.root,
                                 ),
                               ),
                             ),

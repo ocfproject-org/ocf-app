@@ -1983,5 +1983,12 @@
   "reminderApplePreviewPolicy": "As amostras usam a saída de áudio atual. Os avisos agendados usam as configurações de som e notificações da Apple.",
   "reminderAppleDreamHelp": "Uma notificação agendada com um tom curto. As configurações de Foco e notificações continuam valendo; o horário exato e o som não são garantidos.",
   "reminderAppleSchedule": "Os horários diários, de hora em hora e de dormir se repetem pelo relógio do dispositivo. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. As notificações podem chegar com o OCF fechado, conforme as configurações do sistema.",
-  "reminderAppleCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado na Apple. Esta configuração importada não foi aplicada; seu backup e lembretes salvos permanecem inalterados."
+  "reminderAppleCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado na Apple. Esta configuração importada não foi aplicada; seu backup e lembretes salvos permanecem inalterados.",
+  "reminderLinuxInstruction": "As notificações do Linux mostram um lembrete geral de prática. Quando o ambiente de trabalho aceita ações, toque para abrir suas verificações escolhidas no OCF.",
+  "reminderLinuxBedtimeHelp": "Lembretes breves opcionais no horário escolhido. OCF não detecta o sono. O ambiente de trabalho pode ignorar o som escolhido, atrasar ou pular um aviso.",
+  "reminderLinuxPreviewPolicy": "As amostras de tons usam a saída de áudio atual se o utilitário local de som estiver disponível. O serviço de notificações do ambiente de trabalho decide se os lembretes agendados emitem som.",
+  "reminderLinuxDreamHelp": "Uma notificação agendada no horário escolhido. O ambiente de trabalho controla o horário e o som; avisos podem ser perdidos ao sair da sessão, suspender ou desligar.",
+  "reminderLinuxSchedule": "Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. A entrega exige uma sessão de usuário ativa com um serviço de notificações.",
+  "reminderLinuxCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado no Linux. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.",
+  "reminderLinuxOptIn": "Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede."
 }

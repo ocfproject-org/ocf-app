@@ -409,7 +409,7 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (NativeReminderPlatform.apple) {
+    if (NativeReminderPlatform.apple || NativeReminderPlatform.linux) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_refreshRemindersIfNeeded());
       });
@@ -2653,11 +2653,11 @@ class _ListeningPageState extends State<ListeningPage>
     final now = DateTime.now();
     final locale = Localizations.localeOf(context).toLanguageTag();
     final marker = '${now.year}-${now.month}-${now.day}-${now.timeZoneOffset}'
-        '${NativeReminderPlatform.apple ? "-$locale" : ""}';
+        '${Platform.isAndroid ? "" : "-$locale"}';
     if (_lastReminderRefresh == marker) return;
     _refreshingReminders = true;
     try {
-      final platform = NativeReminderPlatform(noticeLocale: locale);
+      final platform = NativeReminderPlatform(noticeLocale: locale,reminderRoot: library.root);
       final rules = await LocalReminderRules(library.root).load();
       if (!mounted || _reminderSettingsRoute?.isActive == true) return;
       if (!rules.any((rule) => rule.enabled)) return;
@@ -2694,6 +2694,7 @@ class _ListeningPageState extends State<ListeningPage>
         store: LocalReminderRules(library.root),
         platform: NativeReminderPlatform(
           noticeLocale: Localizations.localeOf(context).toLanguageTag(),
+          reminderRoot: library.root,
         ),
         realityOnly: realityOnly,
       ),

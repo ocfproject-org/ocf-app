@@ -7413,4 +7413,32 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderAppleCustomUnsupported =>
       'L’audio personnalisé du coucher ne peut pas encore être programmé sur Apple. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Les notifications Linux affichent un rappel général de pratique. Si le bureau prend en charge les actions, touchez-le pour ouvrir les tests choisis dans OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Rappels courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Le bureau peut ignorer le son choisi, retarder ou omettre un rappel.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Les échantillons utilisent la sortie audio actuelle si l’utilitaire audio local est disponible. Le service de notifications du bureau décide si les rappels programmés émettent un son.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Une notification programmée à l’heure choisie. Le bureau contrôle l’heure et le son ; des alertes peuvent être manquées lorsque la session est fermée, l’ordinateur en veille ou éteint.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Les horaires quotidiens, toutes les heures et du coucher se répètent selon l’horloge locale. Les tests aléatoires utilisent une file limitée à 60 demandes au total ; ouvrez OCF régulièrement pour la renouveler. La livraison exige une session utilisateur active avec un service de notifications.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sous Linux. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Enregistrer des rappels activés crée des minuteurs locaux systemd de l’utilisateur. OCF n’a pas besoin de rester ouvert. Désactivez tous les rappels et enregistrez pour supprimer ses minuteurs, y compris avant la désinstallation. Aucun accès administrateur ni réseau n’est utilisé.';
 }

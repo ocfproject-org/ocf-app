@@ -1,24 +1,21 @@
 # Cross-platform native practice reminders
 
 Status: **source draft; not a release or signing admission.** The Android
-implementation remains unchanged. The first native extension is Apple; desktop
-backends need separate honest platform verification. Settings and practice
-reader entry points are exposed only for Android and this Apple native adapter,
-not merely because Flutter shares the editor.
+implementation remains unchanged. The Apple and Linux native extensions are source drafts; Windows requires separate honest platform verification. Settings and practice reader entry points are exposed for Android, Apple and the installed Linux native adapter only, not merely because Flutter shares the editor.
 
 ## Capability and platform constraints
 
-| Capability | Android (existing) | iOS/iPadOS/macOS (this source) | Linux (next native lane) | Windows (next native lane) |
+| Capability | Android (existing) | iOS/iPadOS/macOS (this source) | Linux (this stacked source) | Windows (next native lane) |
 |---|---|---|---|---|
 | App-closed delivery | AlarmManager, receiver replenishes | UserNotifications framework owns repeats/one-shot queue after save | A user-session systemd calendar timer + separate notification helper, not a Flutter UI timer | Native scheduled Windows toast, not a Flutter UI timer |
 | Permission | Android notification permission; exact alarm settings separate | Explicit alert/sound authorization only when saving enabled reminders; no APNs, background mode or entitlements | Explicit user timer opt-in and detectable notifications service; no administrator privileges, no linger enable | Installed application identity and actual OS notifications setting; no elevation or automatic registry registration from a portable app |
-| Daily/hourly/bedtime | Native local recurrence; Android doze/settings apply | OS calendar repeats at selected wall-clock minute; bedtime starts after first interval, ends quiet, nightly cap; OS may delay/skip | Calendar timer; no waking suspended computer or catch-up burst | Scheduled toast queue; finite horizon and refill on launch; power-off may drop delivery |
-| Random daytime | Native deterministic day choices and replenishment | Existing deterministic dated planner; 60 total request budget, nearest random events after reserving repeat slots/dream; reopen regularly | Bounded dated requests, refill on launch | Bounded dated requests; refill on launch |
+| Daily/hourly/bedtime | Native local recurrence; Android doze/settings apply | OS calendar repeats at selected wall-clock minute; bedtime starts after first interval, ends quiet, nightly cap; OS may delay/skip | Calendar timer, no wake capability; helper skips overdue slots and does not replay stale cues | Scheduled toast queue; finite horizon and refill on launch; power-off may drop delivery |
+| Random daytime | Native deterministic day choices and replenishment | Existing deterministic dated planner; 60 total request budget, nearest random events after reserving repeat slots/dream; reopen regularly | 60 total calendar requests, refill dated random checks on open | Bounded dated requests; refill on launch |
 | One-time dream | One instant; exact-alarm fallback | UTC date components, one instant; no exact-alarm entitlement or guarantee | Absolute UTC calendar instant | Absolute scheduled instant |
 | Time-zone/DST | Native time-change receiver; recurring local wall clock | OS recurring calendar wall clock; refresh local finite queue on open/resume/date/offset/language changes; OS chooses actual repeated/skipped minute behavior | Local calendar timer semantics and refresh; no claim before test | Absolute dated toast delivery; refresh local plan on time-zone change/app reopen |
-| Actions | Validated native routes (warm/cold), no automatic audio | Default tap opens whitelisted existing practice/Settings destination; foreground and cold response; no automatic audio | Desktop daemon may not support interaction; validate capabilities and route to existing process or cold launch | Installer-owned AUMID and activation registration; verify warm/cold and uninstall behavior |
-| Content and tones | Four-language native notification resources, device and bundled tones, selected checks, custom bedtime clip | Four-language public fixed copy, no personal text/paths; default or same two bundled short tones; selected checks opened in-app, custom bedtime audio rejected on explicit restore review | Fixed localized copy; real audio/tap capability not assumed | Fixed localized copy; real sound/activation capability not assumed |
-| Reboot / cancel / privacy | Native restart recovery, local rules and explicit opt-out | OS-owned pending requests; app re-registers enabled rules on open. Cancel only OCF practice prefix; no destructive removal of foreign notifications | User units retained/removed only on explicit Save/disable; user login required, no guaranteed off-session alert; no background resident application | OS-owned finite scheduled requests; remove exact owned tags on disable/uninstall; no guarantee after computer off |
+| Actions | Validated native routes (warm/cold), no automatic audio | Default tap opens whitelisted existing practice/Settings destination; foreground and cold response; no automatic audio | Actual D-Bus action capability checked; own installed warm route, strict cold argument if unavailable; manual open on servers without actions | Installer-owned AUMID and activation registration; verify warm/cold and uninstall behavior |
+| Content and tones | Four-language native notification resources, device and bundled tones, selected checks, custom bedtime clip | Four-language public fixed copy, no personal text/paths; default or same two bundled short tones; selected checks opened in-app, custom bedtime audio rejected on explicit restore review | Four-language generic copy; sound-file hint, desktop may ignore; local preview utility optional; unsupported custom sound import fails closed | Fixed localized copy; real sound/activation capability not assumed |
+| Reboot / cancel / privacy | Native restart recovery, local rules and explicit opt-out | OS-owned pending requests; app re-registers enabled rules on open. Cancel only OCF practice prefix; no destructive removal of foreign notifications | User units retained/removed only on explicit Save/disable; no linger, wake or guaranteed off-session alert. Disable before uninstall; orphan timers inert while package is absent | OS-owned finite scheduled requests; remove exact owned tags on disable/uninstall; no guarantee after computer off |
 
 The Apple adapter sets no permission merely on launch. It schedules at most 60
 native requests (a deliberately conservative application bound, not a claim
@@ -37,6 +34,33 @@ ordinary reminder backup capture and restores through the same schedule
 admission. Imported custom bedtime clip cannot be applied on Apple; the
 pending setup and existing reminders remain unchanged. No Apple background
 permission, push/account, advertising, analytics, or new audio generation.
+
+## Native Linux source extension
+
+Linux uses actual user-scoped systemd calendar timer/service pairs, not a
+long-running Flutter process. Users see an explicit opt-in explanation before
+Save. An installed helper and reachable systemd user manager are required;
+if the desktop service becomes unavailable, owned opt-out still works.
+Fixed command arguments contain only whitelisted action, locale, tone, and
+calendar identifiers. The helper verifies the planned local minute or UTC
+instant before presenting a real freedesktop notification; an overdue cue is
+skipped even if the manager wakes after suspend. When the desktop advertises
+actions, the owned sender waits at most 95 seconds, closes its notification,
+and routes a tap over an app-specific user D-Bus action or cold executable.
+No administrator actions, linger, sleep detection, network, private text,
+or automatic playback. A desktop that cannot act on a notification still
+shows the generic reminder; open OCF manually. The selected bundled sound
+is a desktop notification hint, not forced audio.
+
+A private receipt names only OCF's owned user timer files. On explicit Save,
+validate the old exact unit content and all collisions, replace atomically
+at the file level, verify active/enabled native timer IDs, and restore prior
+owned units on failure. Cancellation addresses only receipt-owned units.
+Disable and save before uninstall; user unit files outside package ownership
+cannot be safely deleted across every user's home by the privileged package
+manager. Conditions prevent orphan units running while the package is absent.
+Actual package-install, user-systemd schedule across logout/reboot, real
+desktop display/tap and OS sound still need installed-device acceptance.
 
 ## Primary references
 
@@ -62,6 +86,4 @@ not an OS authorization/notification delivery or physical-device claim. Before
 release, verify real Settings save/deny, pending receipts, delivery while app
 closed, cold/warm tap, cancellation, bedtime cap/time-zone changes, data
 isolation and a real signed Apple device as applicable. Existing Apple signing
-and distribution hold is not modified. Native desktop lanes require their own
-package registration, scheduling, integration and uninstall receipts; until
-then desktop reminder access remains unsupported, not a faux parity flag.
+and distribution hold is not modified. Linux local native helper/route and private D-Bus action proof, isolated simulated user-manager transaction tests, and real calendar parser checks are independent of actual installed systemd/desktop acceptance. Windows requires its own package registration, scheduling, integration and uninstall receipts; until then Windows reminder access remains unsupported, not a faux parity flag.

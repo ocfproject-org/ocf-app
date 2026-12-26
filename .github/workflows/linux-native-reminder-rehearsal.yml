@@ -1,0 +1,41 @@
+name: Linux native reminder rehearsal (no host enrollment)
+
+on:
+  pull_request:
+    paths:
+      - 'native/linux/ocf_reminder_helper.cc'
+      - 'linux/runner/ocf_reminder_route.*'
+      - 'lib/linux_reminder_scheduler.dart'
+      - 'packaging/test/linux-reminder-dbus-probe.py'
+      - '.github/workflows/linux-native-reminder-rehearsal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-dbus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install hosted native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ pkg-config libglib2.0-dev dbus python3-gi
+      - name: Compile real sender and verify D-Bus action protocol privately
+        shell: bash
+        run: |
+          set -euo pipefail
+          sender="$RUNNER_TEMP/ocf-reminder-helper"
+          c++ -std=c++14 -Wall -Werror $(pkg-config --cflags gio-2.0) \
+            native/linux/ocf_reminder_helper.cc -o "$sender" $(pkg-config --libs gio-2.0)
+          dbus-run-session -- /usr/bin/python3 packaging/test/linux-reminder-dbus-probe.py "$sender" |
+            tee "$RUNNER_TEMP/ocf-reminder-proof.log"
+          grep -Fxq OCF_LINUX_PRIVATE_DBUS_REMINDER_PASS "$RUNNER_TEMP/ocf-reminder-proof.log"
+      - name: Validate local and absolute UTC calendar syntax without a user manager
+        run: |
+          set -euo pipefail
+          systemd-analyze calendar '*-*-* 07:30:00' '2030-01-02 04:30:00 UTC'
