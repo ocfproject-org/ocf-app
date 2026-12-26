@@ -10,7 +10,7 @@ set -euo pipefail
 root=$1 archive=$2 format=$3 channel=$4 revision=$5 version=$6 code=$7 digest=$8
 [[ $revision =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
 [[ $code =~ ^[1-9][0-9]{0,8}$ ]]
-case "$channel:$format" in github-preview:apk|play:aab) ;; *) exit 2 ;; esac
+case "$channel:$format" in github-preview:apk|play:aab|private-labs:apk) ;; *) exit 2 ;; esac
 python3 "$root/packaging/regular-locale-payload.py" --channel "$channel" \
   --app-revision "$revision" --version-name "$version" --version-code "$code" \
   verify --archive-format "$format" "$archive"
@@ -31,6 +31,11 @@ for marker in "OCF_REGULAR_LOCALE_CHANNEL = \"$channel\";" \
   "OCF_REGULAR_LOCALE_APP_REVISION = \"$revision\";"; do
   grep -F "$marker" "${configs[0]}"
 done
+if [[ $channel == private-labs ]]; then
+  grep -F 'APPLICATION_ID = "org.ocfproject.ocf.labs";' "${configs[0]}"
+  grep -F 'OCF_PRIVATE_LABS = true;' "${configs[0]}"
+  grep -F 'OCF_DIRECT_GITHUB_PREVIEW = false;' "${configs[0]}"
+fi
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT

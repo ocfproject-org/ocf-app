@@ -26,6 +26,7 @@ const _historicalSourceSha =
     '27e7d4bc369e98f9f9d7cc3c3be5db8cee52463c3c7966921ee53e2e3e1dc0fb';
 final _shaFormat = RegExp(r'^[a-f0-9]{64}$');
 final _revisionFormat = RegExp(r'^[a-f0-9]{40}$');
+final _labsVersionFormat = RegExp(r'^0\.1\.0-labs\.[1-9][0-9]{0,8}$');
 final _versionFormat = RegExp(r'^0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?$');
 
 Future<Map<String, String>?> _readInstalledEvidence() async {
@@ -103,6 +104,7 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
   final package = switch ((platform, expectedChannel)) {
     (TargetPlatform.android, 'github-preview') => 'org.ocfproject.ocf.preview',
     (TargetPlatform.android, 'play') => 'org.ocfproject.ocf',
+    (TargetPlatform.android, 'private-labs') => 'org.ocfproject.ocf.labs',
     (TargetPlatform.linux, 'github-linux-deb') => 'ocf-preview',
     (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
     (TargetPlatform.macOS, 'apple-macos-preview') => 'org.ocfproject.ocfPreview',
@@ -131,9 +133,12 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
     final rawCode = native['versionCode']!;
     final code = int.tryParse(rawCode);
     final receiptSha = native['receiptSha256']!;
-    if (!_revisionFormat.hasMatch(revision) || !_versionFormat.hasMatch(version) ||
+    if (!_revisionFormat.hasMatch(revision) ||
+        !(expectedChannel == 'private-labs' ? _labsVersionFormat : _versionFormat).hasMatch(version) ||
         code == null || code.toString() != rawCode || code <= 0 ||
         code > _versionLimit || !_shaFormat.hasMatch(receiptSha)) return null;
+    if (expectedChannel == 'private-labs' &&
+        code != 5000 + int.parse(version.split('.').last)) return null;
     if (expectedChannel == 'github-preview' &&
         ('.'.allMatches(version).length != 3 ||
          code != 2000 + int.parse(version.split('.').last))) return null;

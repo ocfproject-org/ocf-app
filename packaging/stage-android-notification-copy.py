@@ -41,7 +41,7 @@ def keys(content):
 
 
 def stage(root, channel, revision, version, code, digest, pins=None):
-    require(channel in ("github-preview", "play"), "Ordinary Android channel required")
+    require(channel in ("github-preview", "play", "private-labs"), "Ordinary Android channel required")
     require(root.is_dir() and not root.is_symlink() and not (root / ".git").exists()
             and not (root / ".git").is_symlink(), "Use a disposable source archive")
     expected = gate["receipt"](pins or gate["load_pins"](), channel, revision, version, code)
@@ -92,7 +92,7 @@ def stage(root, channel, revision, version, code, digest, pins=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("channel", choices=("github-preview", "play"))
+    parser.add_argument("channel", choices=("github-preview", "play", "private-labs"))
     parser.add_argument("revision")
     parser.add_argument("version")
     parser.add_argument("code", type=int)

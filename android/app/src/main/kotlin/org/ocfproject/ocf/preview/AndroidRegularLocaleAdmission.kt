@@ -12,6 +12,7 @@ import java.security.MessageDigest
 internal object AndroidRegularLocaleAdmission {
     private const val preview = "org.ocfproject.ocf.preview"
     private const val play = "org.ocfproject.ocf"
+    private const val labs = "org.ocfproject.ocf.labs"
     private const val previewSigner =
         "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c"
     private const val receipt = "flutter_assets/assets/locale-package/receipt.json"
@@ -28,9 +29,10 @@ internal object AndroidRegularLocaleAdmission {
         val identity = when (channel) {
             "github-preview" -> preview
             "play" -> play
+            "private-labs" -> labs
             else -> return null
         }
-        if (BuildConfig.DEBUG || BuildConfig.OCF_PRIVATE_LABS ||
+        if (BuildConfig.DEBUG || BuildConfig.OCF_PRIVATE_LABS != (channel == "private-labs") ||
             BuildConfig.APPLICATION_ID != identity || context.packageName != identity ||
             (channel == "github-preview") != BuildConfig.OCF_DIRECT_GITHUB_PREVIEW ||
             !expectedReceipt.matches(Regex("[a-f0-9]{64}")) ||
@@ -40,7 +42,9 @@ internal object AndroidRegularLocaleAdmission {
             // The private Preview proof already requires the real distribution
             // certificate. Play's signer is verified by the separate delivery
             // gate; never reuse the Preview or upload certificate for Play.
-            if (channel == "github-preview") {
+            // The actual historical Labs certificate matches Preview, but
+            // only the separate installed Labs identity and receipt admit it.
+            if (channel == "github-preview" || channel == "private-labs") {
                 val signers = if (Build.VERSION.SDK_INT >= 28) {
                     context.packageManager.getPackageInfo(identity, PackageManager.GET_SIGNING_CERTIFICATES)
                         .signingInfo?.apkContentsSigners
@@ -51,6 +55,11 @@ internal object AndroidRegularLocaleAdmission {
             }
             if (context.assets.open(receipt).use(::boundedDigest) != expectedReceipt) return null
             val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+            if (channel == "private-labs") {
+                val match = Regex("0\\.1\\.0-labs\\.([1-9][0-9]{0,8})").matchEntire(info.versionName ?: return null)
+                    ?: return null
+                if (code != 5000L + match.groupValues[1].toLong()) return null
+            }
             mapOf(
                 "channel" to channel,
                 "package" to identity,
