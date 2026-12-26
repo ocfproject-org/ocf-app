@@ -154,6 +154,29 @@ Feature graphic alt: "OCF Cosmic Path emblem and Open Consciousness Functions wo
 Reconfirm same asset is approved for the actual production package; the
 existing README's branding evidence concerns preview assets.
 
+## Next candidate — unified wordmarked OCF icon (not Alpha.284)
+
+[Branding PR #464](https://github.com/ocfproject-org/ocf-app/pull/464), exact source
+`8f95f8781da02471df84247fcff54e12c5566e0e`, preserves the Cosmic Path
+geometry and adds an OCF wordmark to Android (including adaptive and themed),
+iOS/iPadOS, macOS, Windows and Linux artwork. Treat this as an artwork candidate,
+not a change to the Alpha.284 evidence or to an existing store record.
+
+| Asset | SHA-256 |
+| --- | --- |
+| `assets/branding/ocf-app-icon-full-1024.png` (RGB; Apple catalog master shared on iOS/macOS) | `8f05188a1752422744d10a57712e7e6314b9d47142a8c6c784d90d653cb95c94` |
+| Newly generated Play 512×512 icon | `9858b39b362d834619a9599ea6461009313328d61dcb5ff790d51db02e2fb959` |
+| Existing unchanged Play feature graphic 1024×500 | `7708b655908abe3bb90c7ba5a7858f1a8420ca4697d438228e3152e76a6b4f48` |
+
+Exact source generation and manifest checks passed; native compiled catalog and
+full installer/AAB gates remain separate. Do not use this candidate artwork in a
+store listing until the actual matching source is integrated, packaged, and
+admitted. Replace the original review archive's placeholder Apple icon and old
+Play artwork with the verified new assets at that point. The App Store derives
+its icon from the built app; do not substitute manually resized screenshots or
+a fake device mockup. Capture actual installed screens again on all supported
+platforms after packaging; the earlier three .284 screenshots remain .284-only.
+
 ## Actual screenshot capture plan (not a completed store screenshot set)
 
 ### Size targets (checked against current platform documentation)
