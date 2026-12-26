@@ -2,6 +2,7 @@
 """One-time local-only GitHub sealed ciphertext handoff; no clear password."""
 import importlib.util
 import io
+import base64
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,7 @@ def private_file(path):
 def prepare_local(directory,request_path):
     # Only invoke after actual owner approval. No secret source access.
     key=destination();m.require(not directory.exists() and not request_path.exists(),'One-time transfer path already exists')
+    protected=Path.home()/'.local/share/ocf-apple-signing';root=protected.lstat();m.require(directory.parent.resolve()==protected.resolve() and stat.S_ISDIR(root.st_mode) and stat.S_IMODE(root.st_mode)==0o700 and root.st_uid==os.getuid() and not protected.is_symlink(),'Ephemeral private key must stay in protected local signing directory')
     os.umask(0o077);directory.mkdir(mode=0o700)
     pk,sk=m.crypto.Sodium().pair();fd=os.open(directory/'outer-private.key',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,'wb') as f:f.write(sk)
@@ -57,6 +59,9 @@ def prepare_local(directory,request_path):
 def actual_run(run_id,workflow_sha,read=gh):
     run=read(f'{BASE}/actions/runs/{run_id}')
     m.require(run['id']==run_id and run['head_sha']==workflow_sha and run['head_branch']=='main' and run['event']=='workflow_dispatch' and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success' and run['path'].split('@')[0]=='.github/workflows/apple-password-transfer-once.yml','No exact successful protected transfer run')
+    shared=read(f'{BASE}/environments/apple-testflight')
+    m.require(shared['id']==32158349917 and shared['can_admins_bypass'] is False and shared['deployment_branch_policy']=={'protected_branches':False,'custom_branch_policies':True} and any(r.get('type')=='required_reviewers' and any(x.get('reviewer',{}).get('login')=='meramsey' for x in r.get('reviewers',[])) for r in shared['protection_rules']),'Existing shared owner-review protection changed')
+    branches=read(f'{BASE}/environments/apple-testflight/deployment-branch-policies');m.require(len(branches['branch_policies'])==1 and branches['branch_policies'][0]['name']=='main','Existing shared branch scope changed')
     approvals=read(f'{BASE}/actions/runs/{run_id}/approvals')
     m.require(any(x.get('state')=='approved' and x.get('user',{}).get('login')=='meramsey' and any(e.get('name')=='apple-testflight' for e in x.get('environments',[])) for x in approvals),'Missing genuine shared environment owner approval')
     artifacts=read(f'{BASE}/actions/runs/{run_id}/artifacts');m.require(artifacts['total_count']==1 and len(artifacts['artifacts'])==1,'Unexpected transfer artifact set')
@@ -73,6 +78,9 @@ def extract_outer(blob,expected_digest):
 
 def transfer(run_id,workflow_sha,request_path,key_path,read=gh):
     cfg,dest,outer=m.request(request_path)
+    consumed=key_path.parent/'consumed.json';m.require(not consumed.exists() and not consumed.is_symlink(),'One-time nonce already consumed')
+    reviewed=read(f'{BASE}/contents/packaging/apple/password-transfer-request.json?ref={workflow_sha}')
+    m.require(reviewed.get('encoding')=='base64' and json.loads(base64.b64decode(reviewed['content']))==cfg,'Local request differs from exact reviewed remote source')
     current=destination(read=read);m.require(current['key_id']==cfg['destination_key_id'] and current['key']==cfg['destination_public_key'],'Destination public key rotated')
     artifact=actual_run(run_id,workflow_sha,read)
     raw=read(f"{BASE}/actions/artifacts/{artifact['id']}/zip",raw=True)
@@ -82,6 +90,10 @@ def transfer(run_id,workflow_sha,request_path,key_path,read=gh):
     # No plaintext source password is ever available to this local process.
     read(f'{BASE}/environments/{m.DEST}/secrets/{m.SECRET}',method='PUT',body=put)
     destination(put_already=True,read=read)
+    # Persist nonsecret consumed nonce before cleanup; a cleanup error must not
+    # permit a second PUT even if destination secret is later manually removed.
+    os.umask(0o077)
+    with consumed.open('xb') as f:f.write(m.crypto.canonical({'request_id':cfg['request_id'],'run_id':run_id,'workflow_sha':workflow_sha,'destination_environment':m.DEST,'secret_name':m.SECRET,'artifact_id':artifact['id']}))
     # Only after exact present-name readback, delete owned public ciphertext
     # artifact and ephemeral private key. No other artifact or shared secret.
     read(f"{BASE}/actions/artifacts/{artifact['id']}",method='DELETE')
