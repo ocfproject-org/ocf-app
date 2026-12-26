@@ -1,0 +1,42 @@
+{
+  "official_page": {
+    "introductorySession":"入门会话",
+    "LearnedLabel.exactRecording":"录音已掌握",
+    "LearnedLabel.personalFunction":"通过您的个人功能掌握",
+    "LearnedLabel.anotherEdition":"掌握历史中的其他版本",
+    "LearnedLabel.guide":"掌握历史中的指南",
+    "completedListens":"{count} 次完整收听",
+    "preparationScript":"阅读简体中文引导脚本",
+    "preparationDisclaimer":"暂定翻译的引导脚本。它不是英语官方录音的同步文字稿。",
+    "fullScript":"阅读完整简体中文引导脚本",
+    "originalTranscriptLanguage":"英语"
+  },
+  "regular_function_transcript":{
+    "failed":"无法打开本地化引导脚本。",
+    "retry":"重试",
+    "disclaimer":"暂定翻译的完整引导脚本，不含时间标记。官方录音及其对应版本的文字稿仍为英语。"
+  },
+  "regular_guide_preview":{
+    "preparationInstructions":"使用任何 OCF 功能前，请完成准备学习。只有已经掌握官方 Human Plus 准备录音的人才可以跳过此步骤。",
+    "badge":"暂定翻译"
+  },
+  "regular_morning_cues":{
+    "OCF · current guide":"OCF · 当前指南",
+    "OCF · learned guide":"OCF · 已掌握的指南",
+    "OCF · favorite function":"OCF · 收藏的功能",
+    "Original Human Plus · Project-recorded":"原始 Human Plus · 项目记录 · 英语",
+    "Original Human Plus · Archive command corroborated":"原始 Human Plus · 归档佐证的指令 · 英语"
+  },
+  "reality_practice":{
+    "question":"我在做梦吗？",
+    "intro":"停下来，留意自己实际观察到的事物。仅在安全地停下并专心观察时进行检验。",
+    "choose":"选择检验和提醒",
+    "heading":"培养习惯",
+    "other":"可以尝试的其他检验",
+    "tips":[
+      ["将异常时刻作为提示","当感到某件事不对劲时，即使确信自己清醒，也停下来进行检验。提醒提供另一种练习机会；目标是无需提醒也能记得执行检验。寻找出乎意料的结果，不要假设一次检验就能证明什么。"],
+      ["将屋顶作为心理提示","注意到屋顶或天花板时，站在地面上，想象自己朝它漂浮。这只是思维练习：切勿跳跃、攀爬或接近边缘。重复练习可能有助于在梦中记起同样的检验。"],
+      ["当噩梦似曾相识时","反复出现的噩梦或不可能的场景可以提醒您思考自己是否正在做梦。如果意识到自己在做梦，并觉得准备好了，可以尝试改变一个小细节，或想象一个更平静的地方。不必停留在令人恐惧的场景中，意识到自己在做梦也不保证能够控制它。"]
+    ]
+  }
+}

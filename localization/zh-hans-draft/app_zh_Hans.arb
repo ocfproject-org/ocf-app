@@ -1,0 +1,4086 @@
+{
+  "@@locale": "zh_Hans",
+  "tabPlay": "播放",
+  "@tabPlay": {
+    "description": "Main navigation tab for choosing audio to listen to, not a transport button."
+  },
+  "tabLibrary": "媒体库",
+  "tabCreate": "创建",
+  "@tabCreate": {
+    "description": "Main navigation tab for creating sessions, recordings, and mixes."
+  },
+  "tabSettings": "设置",
+  "listenHeading": "收听",
+  "listenDescription": "选择一段 OCF 官方录音并开始收听。",
+  "checkStereo": "检查左右声道",
+  "hideStereoTip": "隐藏立体声提示",
+  "browseOfficial": "浏览官方录音",
+  "playTabPaths": "在媒体库中使用自己添加的音频，或在创建中制作自定义会话。",
+  "personalPractice": "个人练习",
+  "affirmations": "肯定语",
+  "myMorning": "我的早晨",
+  "@myMorning": {
+    "description": "Name of the personal morning practice dashboard."
+  },
+  "newToOcf": "初次使用 OCF？",
+  "quickTourDescription": "了解如何收听、创建和更改设置。",
+  "takeQuickTour": "查看快速导览",
+  "dismiss": "关闭",
+  "realityChecks": "现实检验",
+  "addAudio": "添加 WAV、FLAC、MP3 或 M4A",
+  "trimAudio": "打开音频进行裁剪",
+  "addSyntheticReference": "添加合成立体声参考信号",
+  "officialAudio": "OCF 官方音频",
+  "@officialAudio": {
+    "description": "Label for the library of project-published official audio."
+  },
+  "templateRecordings": "模板录音",
+  "libraryEmpty": "导入或录制的音频会显示在这里。",
+  "createDescription": "将声底与自己的音频混合、制作时间线，或打开已保存的会话。",
+  "customMix": "自定义混音",
+  "buildMix": "制作自定义混音",
+  "buildTimeline": "制作会话时间线",
+  "playLocal": "播放本地音频或背景声音",
+  "buildPersonalFunction": "制作个人功能",
+  "acceptedTakesTitle": "管理已采纳的录音",
+  "acceptedTakesHelp": "解除录音关联后，该提示将不再重复使用这段录音。录音仍保留在媒体库中，已使用它的会话不受影响。",
+  "acceptedTakesEmpty": "没有可管理的已采纳录音。",
+  "acceptedTakeUnavailable": "录音不可用",
+  "acceptedTakePrompt": "提示：{prompt} · {locale}",
+  "@acceptedTakePrompt": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptedTakeWording": "显示已录制的措辞",
+  "acceptedTakeUnassign": "解除录音关联",
+  "acceptedTakeUnassignTitle": "解除这段录音的关联？",
+  "acceptedTakeUnassignConfirm": "不再将“{title}”用于 {prompt} 提示（{locale}）？录音和现有会话仍会保留。",
+  "@acceptedTakeUnassignConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prompt": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptedTakeUnassigned": "已解除录音关联。录音和会话均未更改。",
+  "acceptedTakeUnassignFailed": "无法解除这段录音的关联。请检查当前关联后重试。",
+  "acceptedTakeCancel": "取消",
+  "acceptedTakeRetry": "重新加载已采纳的录音",
+  "sharedVoice": "设置共享语音",
+  "recordClip": "录制语音片段",
+  "importExportSession": "导入或导出会话",
+  "openQuickTour": "打开快速导览",
+  "listeningHelp": "收听帮助",
+  "appearance": "外观",
+  "appTheme": "应用主题",
+  "systemTheme": "跟随系统",
+  "lightTheme": "浅色",
+  "darkTheme": "深色",
+  "themeDescription": "跟随系统采用设备的浅色或深色设置。",
+  "stereoCheck": "立体声检查",
+  "practiceReminders": "练习提醒",
+  "importWebsiteBackup": "导入网站备份",
+  "backupRestore": "应用备份和恢复",
+  "manageStorage": "管理本地存储",
+  "openSessionPortability": "打开会话导入和导出",
+  "licenses": "开源许可证",
+  "nowPlaying": "正在播放",
+  "backToBrowsing": "返回浏览",
+  "preparingPlayback": "正在准备播放",
+  "playing": "正在播放",
+  "paused": "已暂停",
+  "stopped": "已停止",
+  "timerEnded": "计时结束",
+  "decodeFailed": "播放已停止。无法解码某个音频源。",
+  "localPlayback": "本地播放",
+  "localPlaybackIntro": "本地音频、立体声噪声、雨声和海浪声。不需要账户或网络连接。",
+  "importingAudio": "正在导入音频…",
+  "sessionsPortability": "会话和移植",
+  "mixLayers": "混合多个声音层",
+  "saveMix": "将混音保存为命名会话",
+  "repeatRecording": "循环整段录音",
+  "fadeSleep": "计时结束前淡出",
+  "stop": "停止",
+  "cancel": "取消",
+  "languageLabel": "应用语言",
+  "systemLanguage": "跟随设备",
+  "@systemLanguage": {
+    "description": "Language option that follows the device preference."
+  },
+  "languageHelp": "更改应用菜单和已翻译的控件。录音语言和提示词不变。",
+  "@languageHelp": {
+    "description": "Explains that app interface language does not replace recordings or cue wording."
+  },
+  "regularLanguageHelp": "西班牙语、巴西葡萄牙语和法语包含供个人练习使用的暂定翻译文字和提示词。官方录音保持原始语言。在支持本地化通知的 Android 版本中，内置播放和提醒消息跟随应用语言，必要时使用英语。自己的文字不变。使用西班牙语、巴西葡萄牙语或法语时，可从功能指南索引、已翻译的指南或脚本以及收听帮助中报告翻译问题。不会自动发送任何内容。",
+  "languageLoadError": "无法读取已保存的应用语言。",
+  "languageSaveError": "无法保存应用语言。请重试。",
+  "couldNotSavePreference": "无法保存该偏好设置。请重试。",
+  "backToDestination": "返回{destination}",
+  "@backToDestination": {
+    "description": "Accessibility tooltip for a back button with a localized destination label.",
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "savedTakes": "{count, plural, one{1 段已保存录音} other{{count} 段已保存录音}}",
+  "@savedTakes": {
+    "description": "Number of saved template voice recordings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guideIndexTitle": "功能指南",
+  "guideIndexButton": "功能指南和功能链",
+  "guideHowTo": "如何使用此功能",
+  "guideStackCue": "选定的组合提示词",
+  "guidePrimaryCue": "主要启动指令",
+  "guideSecondaryCue": "次要指令",
+  "guideStepsPending": "此指令尚未发布启动步骤。",
+  "guideStepsAbsent": "尚未规定启动步骤。请勿根据提示词推断操作流程。",
+  "guideDuration": "用法和时长",
+  "guideAphantasia": "适合心盲症人士的提示",
+  "guidePreparationTitle": "准备学习",
+  "guidePreparationFirst": "先进行准备",
+  "guideOpenPreparation": "打开准备学习",
+  "guidePrior": "可选的前置练习",
+  "guideEnergyPrior": "如果已经掌握，可在练习能量球时使用。也可以单独学习能量球。",
+  "guideRelated": "探索相关练习",
+  "guideNoRelated": "未列出相关练习。可以独立选择本练习。",
+  "guideRelatedOptional": "这些链接只是可选的单向建议，并非必备条件。",
+  "guideChains": "功能链",
+  "guideChainDescription": "可选的练习顺序。可以使用整个功能链，也可以选择单项练习。不会自动播放。",
+  "guideHistory": "功能变更历史",
+  "guideHistoryNotes": "截至 {revision}，最多显示五次规范文件源修订。不包括更早的变更或共享文件的变更，也不表示有新录音发布。",
+  "@guideHistoryNotes": {
+    "description": "Scope of function source history, not audio publication history.",
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "guideNoHistory": "此修订版本没有可用的源修订记录。",
+  "guideOpenRecordings": "打开可用录音",
+  "guideNoRecordings": "此应用的目录中未列出已发布的录音。",
+  "guideAll": "全部功能指南",
+  "guideEnglishProse": "部分指南详情目前为英语。",
+  "guideEnglishOnly": "此功能指南尚未翻译，现以英语显示。",
+  "guideNumberedEntry": "{index}. {title}",
+  "@guideNumberedEntry": {
+    "description": "Numbered entry in an ordered cue chain.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "browseHelp": "从列表播放最新录音，或打开会话以查看旧版和智能播放选项。保存离线副本以便稍后收听。",
+  "browseRetryFormat": "重试读取音频格式偏好设置",
+  "browseCatalogOpening": "正在打开官方目录",
+  "browseCatalogLoad": "加载官方目录",
+  "browseCatalogRefresh": "刷新目录",
+  "browseEditionDownload": "离线版本",
+  "browseExternalPreparationLearned": "官方 Human Plus 准备练习已标记为掌握",
+  "browseSearch": "搜索会话",
+  "browseFilter": "筛选会话",
+  "browseSurprise": "随机推荐",
+  "browseLearnedDescription": "显示每个会话最新的已标记版本。",
+  "browseUnlearnedDescription": "显示最新版本尚未标记为掌握的会话。",
+  "browseNoMatches": "没有符合搜索和筛选条件的会话。",
+  "browseCount": "{count, plural, one{1 个会话} other{{count} 个会话}}",
+  "@browseCount": {
+    "description": "Number of sessions matching the current search and filter.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browseBack": "返回会话列表",
+  "browsePlayLatest": "播放最新版 {title}",
+  "@browsePlayLatest": {
+    "description": "Play button tooltip. Keep the authored recording title unchanged.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "browsePlayEdition": "播放 {title}，第 {edition} 版",
+  "@browsePlayEdition": {
+    "description": "Tooltip. Title and version are authored recording metadata, not translated UI.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "browseAll": "全部会话",
+  "browseUnlearned": "未掌握",
+  "browseLearned": "已掌握",
+  "browseTodo": "待完成",
+  "browseFavorites": "收藏",
+  "browseNoListens": "尚未完整收听",
+  "browseListenedOnce": "已完整收听一次",
+  "browseListenedAgain": "已完整收听至少两次",
+  "detailCuesAndPractice": "提示词和练习方式",
+  "detailCues": "提示词",
+  "detailEditionLabel": "录音版本",
+  "detailEditionIdentity": "第 {edition} 版 · {locale} · {voice}",
+  "@detailEditionIdentity": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      },
+      "voice": {
+        "type": "String"
+      }
+    }
+  },
+  "detailReadingFormat": "正在读取首选音频格式…",
+  "detailOriginal": "原始录音 · {format} · {size} MB",
+  "@detailOriginal": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "size": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "detailFormatUnavailable": "此录音没有 {format} 格式。可以在下方选择其他已发布的格式。",
+  "@detailFormatUnavailable": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailSource": "源修订版本 {revision}",
+  "@detailSource": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "detailPlayOffline": "播放离线录音",
+  "detailWillFetch": "如果未提前保存离线副本，播放时将获取 {format}。",
+  "@detailWillFetch": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailPlaySavedFormat": "改为播放已保存的 {format}",
+  "@detailPlaySavedFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailPlayPublishedFormat": "改为播放已发布的 {format}",
+  "@detailPlayPublishedFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailReadTranscript": "阅读文字稿 · 第 {edition} 版",
+  "@detailReadTranscript": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "detailNoTranscript": "应用中未列出此录音经验证的文字稿。",
+  "detailReleaseNotes": "录音发布说明",
+  "detailReleaseScope": "音频版本：{release}。这些说明适用于整个版本，不一定涉及此功能。",
+  "@detailReleaseScope": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "detailNoReleaseNotes": "应用中没有此版本的音频发布说明。",
+  "detailSavedFormats": "已保存在此设备上：{formats}。",
+  "@detailSavedFormats": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "formats": {
+        "type": "String"
+      }
+    }
+  },
+  "detailFavorite": "收藏",
+  "detailImportedLearned": "此版本在导入的媒体库中已标记为掌握。",
+  "detailClearPersonalLearned": "清除个人功能的掌握标记",
+  "detailClearPersonalLearnedTitle": "清除此个人功能的掌握标记？",
+  "detailClearPersonalLearnedConfirm": "移除“{title}”的个人功能掌握标记？其他掌握标记、收听历史、录音和会话均会保留。",
+  "@detailClearPersonalLearnedConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "detailClearPersonalLearnedCancel": "取消",
+  "detailUnmarkLearned": "取消此版本的掌握标记",
+  "detailMarkLearned": "将此版本标记为掌握",
+  "detailPlaybackActive": "请停止当前会话后再启动其他会话。",
+  "detailEditableCopy": "制作可编辑副本",
+  "detailSmartSettings": "智能播放设置",
+  "detailCopyToFolder": "将录音复制到文件夹",
+  "detailKeepOffline": "保存离线副本",
+  "detailVerifyFormat": "验证或重新下载 {format}",
+  "@detailVerifyFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailKeepFormat": "将 {format} 保存为离线副本",
+  "@detailKeepFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailKeepAlternate": "改为保存 {format} 的离线副本",
+  "@detailKeepAlternate": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailProgress": "官方下载进度",
+  "transcriptTitle": "录音文字稿",
+  "transcriptFailed": "无法加载与此版本对应的经验证文字稿。请检查连接后重试。不会以其他版本替代。",
+  "transcriptRetry": "重试加载文字稿",
+  "transcriptProgress": "正在加载与版本匹配的文字稿",
+  "detailCopyTitle": "复制录音",
+  "detailCopyIntro": "选择此次复制的格式。音频偏好设置不会改变。",
+  "detailCopyFormat": "复制格式",
+  "detailCopyNotPublished": "此录音没有已发布的 {format}。",
+  "@detailCopyNotPublished": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCopyDownloadFirst": "下载并保存原始 {format} 以供离线收听，然后选择复制位置。",
+  "@detailCopyDownloadFirst": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCopyWithoutConversion": "直接复制原始 {format}，不进行转换。",
+  "@detailCopyWithoutConversion": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCopyChooseFolder": "选择文件夹",
+  "detailCopyDownloadAndCopy": "下载并复制",
+  "offlineEditionTitle": "下载离线版本",
+  "offlineEditionMissing": "加载官方目录后选择录音版本。",
+  "offlineEditionAndroidIntro": "下载此版本时可以切换应用。如果 Android 停止该应用或网络连接断开，请重新打开 OCF，以相同版本和格式继续下载。已验证的录音无需联网即可播放。",
+  "offlineEditionBackgroundUnavailable": "Android 无法保持下载运行。请重新打开 OCF 并继续下载；已下载的数据会保留。",
+  "offlineEditionIntro": "选择一个版本保存到 OCF。下载期间请保持应用开启，也可以暂停后继续。验证完成后可离线播放其中的录音。",
+  "offlineEditionSelector": "录音版本",
+  "offlineEditionFormat": "原始录音格式",
+  "offlineEditionInventory": "{count, plural, one{{count} 段原始录音} other{{count} 段原始录音}}（{format}）· {size}",
+  "@offlineEditionInventory": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionFormatUnavailable": "此版本并非所有录音都有 {format}。请选择其他格式下载。",
+  "@offlineEditionFormatUnavailable": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionExtrasSize": "智能播放和文字稿 · {size}",
+  "@offlineEditionExtrasSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionTotalSize": "完整下载包大小 · {size}",
+  "@offlineEditionTotalSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionTranscripts": "如已列出相应的已发布文字稿，则一并包含。",
+  "offlineEditionIncludeFocusBeds": "包含 Focus 声底以供离线定制",
+  "offlineEditionFocusBedsHelp": "只需下载一次不含旁白的共享 Focus 声底，就可以在各版本的自定义会话中重复使用。关闭此选项可获得体积更小的仅播放下载包。",
+  "offlineEditionFocusBedsSize": "Focus 声底 · {size}（跨版本共享）",
+  "@offlineEditionFocusBedsSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionFocusBedsRemaining": "还需下载 {size} 的 Focus 声底。",
+  "@offlineEditionFocusBedsRemaining": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionFocusBedsReady": "Focus 声底已准备好，可进行离线定制。",
+  "offlineEditionAddFocusBeds": "添加 Focus 声底",
+  "offlineEditionFocusBedProgress": "正在保存 Focus {level} 声底以供离线使用",
+  "@offlineEditionFocusBedProgress": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionAddTranscripts": "添加可用文字稿",
+  "offlineEditionTranscriptsProgress": "正在保存文字稿以供离线使用",
+  "offlineEditionTranscriptsReady": "文字稿可离线使用。",
+  "offlineEditionOriginalsReady": "原始录音已下载。",
+  "offlineEditionAddSmart": "添加智能播放",
+  "offlineEditionIncludeSmart": "包含智能播放",
+  "offlineEditionSmartDownloadHelp": "仅在 OCF 中增加离线播放选择。",
+  "offlineEditionNoMp3Smart": "此版本未发布 MP3 智能播放文件。不会下载 FLAC 智能播放文件。",
+  "offlineEditionNoSmart": "此版本不支持下载智能播放内容。",
+  "offlineEditionSmartUnavailable": "此版本的经验证智能播放清单在当前构建中不可用。",
+  "offlineEditionMetered": "允许按流量计费的网络下载",
+  "offlineEditionMeteredHelp": "默认关闭。移动数据可能计入套餐流量。",
+  "offlineEditionVerified": "已下载并验证。",
+  "offlineEditionResume": "继续下载或修复此版本",
+  "offlineEditionDownload": "下载此版本",
+  "offlineEditionPause": "暂停下载",
+  "offlineEditionCopy": "将 {format} 录音复制到文件夹",
+  "@offlineEditionCopy": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionTranscriptSize": "文字稿 · {size}",
+  "@offlineEditionTranscriptSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionRemoveDownload": "移除此版本的下载内容",
+  "offlineEditionPausing": "正在暂停。已完成的文件将保留。",
+  "offlineEditionPaused": "已暂停。继续时无需重新下载已完成的文件。",
+  "offlineEditionInternet": "请连接可访问互联网的网络以继续。",
+  "offlineEditionUnmetered": "请使用不按流量计费的网络，或选择允许按流量计费的网络下载。",
+  "offlineEditionSpace": "可用空间不足。下载仍大约需要 {size}，另需工作空间。",
+  "@offlineEditionSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionCheck": "正在检查版本和可用空间…",
+  "offlineEditionConnectionChanged": "网络连接已变更。已完成的文件会保留；请在允许的网络上继续。",
+  "offlineEditionReady": "第 {version} 版已准备好，可离线使用。",
+  "@offlineEditionReady": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionFailed": "下载已停止。请检查连接和可用空间后继续。已完成的文件会保留。",
+  "offlineEditionRemoveTitle": "移除第 {version} 版？",
+  "@offlineEditionRemoveTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionDownloadedHeading": "已下载的版本",
+  "offlineEditionRemoveHelp": "这将移除此版本在应用中的所有下载内容，包括两种录音格式以及所有智能播放文件和文字稿。单独保存的离线录音和已导出的文件夹不受影响。自定义会话、模板、语音录音、其他版本以及共享 Focus 声底仍保留在此设备上。",
+  "offlineEditionKeep": "保留",
+  "offlineEditionRemove": "移除版本",
+  "offlineEditionRemoved": "已移除版本。",
+  "offlineEditionRemoveFailed": "无法移除此版本。请停止播放或传输后重试。",
+  "offlineEditionCopyFailed": "无法复制此版本。请检查目标位置和可用空间。",
+  "offlineEditionCheckingRecordings": "正在检查第 {current}/{total} 段录音",
+  "@offlineEditionCheckingRecordings": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "offlineEditionTrack": "第 {current}/{total} 段录音：{title}",
+  "@offlineEditionTrack": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionSmartProgress": "正在保存智能播放内容以供离线使用",
+  "offlineEditionVerifiedProgress": "版本已验证",
+  "officialStatusCheckOffline": "无法检查离线副本。",
+  "officialStatusListFailed": "无法保存列表变更。请重试。",
+  "officialStatusMissingCatalog": "没有可用的本地目录。请尝试加载官方目录。",
+  "officialStatusCheckRelease": "正在检查版本并开始下载 {format}…",
+  "@officialStatusCheckRelease": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCheckCatalog": "正在检查官方目录…",
+  "officialStatusDownloading": "正在下载经验证的 {format}…",
+  "@officialStatusDownloading": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusSaved": "{format} 已保存，可离线收听。",
+  "@officialStatusSaved": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCatalogCheckingGuides": "目录已更新。正在检查会话指南…",
+  "officialStatusCatalogUpdated": "目录和指南已更新。未下载音频。",
+  "officialStatusGuidesCancelled": "指南刷新已取消。现有指南已保留。",
+  "officialStatusGuidesFailed": "目录已更新。无法刷新会话指南。",
+  "officialStatusCancelled": "已取消。现有离线音频已保留。",
+  "officialStatusReleaseFailed": "无法访问官方版本。已有离线音频已保留。",
+  "officialStatusReleaseInvalid": "无法验证官方版本。已有离线音频已保留。",
+  "officialStatusEditionInvalid": "无法打开离线版本。请刷新官方目录后重试。",
+  "officialStatusVerifyingCopy": "正在验证已保存的 {format}…",
+  "@officialStatusVerifyingCopy": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyFailed": "无法复制此 {format}。请检查目标位置和可用空间。",
+  "@officialStatusCopyFailed": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyInvalid": "无法验证已保存的 {format}。请重新下载后再复制。",
+  "@officialStatusCopyInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyOne": "已将 {name} 复制到 {folder}。",
+  "@officialStatusCopyOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyProgress": "正在复制录音：已验证 {count}/{total}",
+  "@officialStatusCopyProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "officialStatusCopyMany": "已将 {count} 段录音复制到 {folder}。",
+  "@officialStatusCopyMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyPartial": "复制停止前已复制 {count} 个文件。请检查离线文件、文件夹访问权限和可用空间。选定的文件夹中可能残留未完成的文件。",
+  "@officialStatusCopyPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "officialStatusPreparing": "正在准备 {format}…",
+  "@officialStatusPreparing": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusSavedInvalid": "无法验证已保存的 {format}。未开始下载。",
+  "@officialStatusSavedInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusDownloadingTemporary": "正在下载仅供本次播放的 {format}…",
+  "@officialStatusDownloadingTemporary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusPlaybackCancelled": "已取消播放下载。",
+  "officialStatusPlaybackFailed": "无法播放 {format} 录音。请检查网络连接，或选择已保存的格式。",
+  "@officialStatusPlaybackFailed": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusPlaybackInvalid": "无法验证 {format} 录音。请尝试刷新目录，或选择已保存的格式。",
+  "@officialStatusPlaybackInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusTemplateInvalid": "无法打开此录音的可编辑副本。",
+  "helpTopic": "帮助：{topic}",
+  "@helpTopic": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "helpTitle": "收听帮助",
+  "helpBackSettings": "返回设置",
+  "helpBackArticle": "返回上一帮助页面",
+  "helpLoadFailed": "无法读取随应用附带的指南。",
+  "helpIntro": "了解如何收听、使用智能播放以及在此应用中制作会话。这些指南可离线阅读。",
+  "helpSearch": "搜索收听帮助",
+  "helpReference": "OCF 参考资料",
+  "helpNoMatch": "没有匹配的指南章节。",
+  "helpOpenCreate": "打开创建",
+  "helpOpenOfficial": "在应用中浏览官方录音",
+  "helpOpenStereo": "打开立体声检查",
+  "helpOpenFailed": "无法打开网站。",
+  "helpWebsitePlayerNote": "此参考资料介绍网站播放器。在本应用中，从支持的录音详情中打开智能播放设置。",
+  "helpWebsiteSmartPlay": "网站智能播放参考资料",
+  "helpWebsiteOriginal": "在 OCF 网站打开原文",
+  "helpEnglishGuideNotice": "指南文字和搜索目前为英语。",
+  "helpTopicListen": "入门",
+  "helpTopicPlayer": "播放和计时器",
+  "helpTopicSmartPlay": "智能播放",
+  "helpTopicOffline": "官方录音和离线收听",
+  "helpTopicStereo": "立体声检查",
+  "helpTopicLibrary": "媒体库",
+  "helpTopicTrim": "裁剪音频",
+  "helpTopicCreate": "混音和时间线",
+  "helpTopicVoices": "录音和可重复使用的语音",
+  "helpTopicPractice": "肯定语和我的早晨",
+  "helpTopicReminders": "练习提醒",
+  "helpTopicReality": "现实检验",
+  "helpTopicSessionFiles": "会话文件和导出",
+  "helpTopicAppBackup": "应用备份和恢复",
+  "helpTopicWebsiteBackup": "网站备份导入",
+  "reminderBack": "返回上一页面",
+  "reminderRealityPage": "现实检验提醒",
+  "reminderTitle": "练习提醒",
+  "reminderRealityPath": "现实检验",
+  "reminderPath": "提醒",
+  "reminderPrivacy": "所有提醒均为可选。提醒保留在此设备上，不会在锁屏上显示个人文字。",
+  "reminderChecking": "正在检查提醒",
+  "reminderAndroidOnly": "目前仅 Android 支持发送提醒。",
+  "reminderAffirmation": "每日肯定语提醒",
+  "reminderAffirmationTime": "肯定语时间",
+  "reminderMorning": "每日“我的早晨”提醒",
+  "reminderMorningTime": "“我的早晨”时间",
+  "reminderReality": "现实检验",
+  "reminderSafeCheck": "请选择能在当前环境安全进行的检验。提醒会采用对应的说明。",
+  "reminderChooseChecks": "选择现实检验",
+  "reminderChecksPer": "每条通知的检验数量",
+  "reminderAllChecks": "所有已选检验",
+  "reminderShuffle": "随机抽取 {count} 项检验",
+  "@reminderShuffle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "reminderNotificationPreview": "通知预览",
+  "reminderNotificationExample": "通知预览（组合示例）",
+  "reminderCadence": "频率",
+  "reminderHourly": "每小时",
+  "reminderRandom": "随机时间",
+  "reminderDayStart": "检验时段开始",
+  "reminderDayEnd": "检验时段结束",
+  "reminderRandomCount": "每日随机检验次数",
+  "reminderQuietDay": "选定的白天时段之外不发送现实检验提醒。",
+  "reminderBedtime": "睡前提示音",
+  "reminderEnableBedtime": "启用睡前提示音",
+  "reminderBedtimeHelp": "在自行选择的时间段内发出可选短音。OCF 不检测睡眠。Android 可能延迟或跳过提示；仍受通知音量和勿扰模式限制。",
+  "reminderBedtimeTone": "睡前提示音",
+  "reminderPreviewTone": "试听提示音",
+  "reminderPreviewPolicy": "试听采用媒体音量和当前音频输出。定时提示采用 Android 通知设置。",
+  "reminderBedtimeStart": "睡前时段开始",
+  "reminderBedtimeEnd": "睡前时段结束",
+  "reminderInterval": "间隔",
+  "reminderMinutes": "{count, plural, one{{count} 分钟} other{{count} 分钟}}",
+  "@reminderMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "reminderCap": "每晚提示音最多次数",
+  "reminderPair": "搭配一项检验（可选）",
+  "reminderNoPreference": "无偏好",
+  "reminderBedtimeQuiet": "首个提示音计划在时段开始后的一个间隔发出。结束时间不再发声。",
+  "reminderDream": "梦境提醒",
+  "reminderDreamOnce": "一次性梦境提示音",
+  "reminderDreamHelp": "播放一次短音，无需循环或关闭。仍受手机音量、通知和勿扰模式设置限制。",
+  "reminderChooseDate": "选择日期和时间",
+  "reminderDreamTone": "梦境提示音",
+  "reminderPrecise": "Android 精确闹钟设置",
+  "reminderDeliveryLate": "Android 可能延迟发送普通提醒。",
+  "reminderRefill": "每日提醒和现实检验最多提前 18 天安排。打开 OCF 会刷新提醒。Android 可能延迟发送普通提醒。",
+  "reminderSave": "保存提醒",
+  "reminderDeviceTone": "设备通知音",
+  "reminderChime": "柔和风铃音",
+  "reminderBell": "柔和铃声",
+  "reminderPreviewing": "正在试听 {tone}…",
+  "@reminderPreviewing": {
+    "placeholders": {
+      "tone": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderMuted": "媒体音量已静音。请调高音量，再次试听提示音。",
+  "reminderPreviewFailed": "无法播放此示例。请检查音频输出后重试。",
+  "reminderClockLabel": "{label}：{time}",
+  "@reminderClockLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOpenFailed": "无法打开提醒设置。没有更改任何设置。",
+  "reminderBedtimeOff": "睡前提示音已关闭。其他更改需获得通知权限才能保存。",
+  "reminderRealityOff": "现实检验已保存。提醒已关闭。",
+  "reminderOff": "提醒已关闭。",
+  "reminderInexact": "已保存。除非在 Android 设置中允许精确闹钟，否则梦境提示音可能延迟。",
+  "reminderSaved": "提醒已保存。",
+  "reminderSaveFailed": "无法安排提醒。请检查通知设置后重试。",
+  "reminderAlarmSettingsFailed": "无法打开 Android 闹钟设置。",
+  "reminderClockSkipped": "由于时钟调整，该本地时间被跳过。请选择其他时间。",
+  "reminderInvalidDraft": "无法保存这些提醒设置。请检查选择后重试。",
+  "reminderUnsupported": "此构建不支持通知。",
+  "reminderDenied": "未启用通知。此前的设置保持不变。",
+  "reminderDreamFuture": "请选择未来 30 天内的梦境提醒时间。",
+  "reminderShortWindow": "请选择同一天内至少 15 分钟的检验时段。",
+  "reminderRandomFit": "请选择 1 至 12 次适合选定时段的随机检验。",
+  "reminderWindowAndCap": "请选择长于提示间隔的睡前时段，最多四次提示。",
+  "reminderCheckDialog": "提醒中的现实检验",
+  "reminderCheckDialogHelp": "至少选择一项。通知可显示全部选中检验，也可随机抽取较小的组合。",
+  "reminderManageCheck": "管理 {name}",
+  "@reminderManageCheck": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderEditCheck": "编辑",
+  "reminderRemoveCheck": "移除",
+  "reminderAddCheck": "添加自定义检验",
+  "reminderCancel": "取消",
+  "reminderUseChecks": "使用已选检验",
+  "reminderDateTime": "{date}，{time}",
+  "@reminderDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "realityCheckStandardLabel": "提问并观察",
+  "realityCheckStandardPrompt": "我在做梦吗？停下来，观察周围发生的事情。",
+  "realityCheckFingerThroughPalmLabel": "手指穿过手掌",
+  "realityCheckFingerThroughPalmPrompt": "用一根手指轻轻按压另一只手的手掌。它是否意外穿了过去？切勿用力。",
+  "realityCheckStretchFingerLabel": "手指拉伸",
+  "realityCheckStretchFingerPrompt": "轻轻拉一根手指，不要弯折或用力。它看起来是否以不可能的方式伸长了？",
+  "realityCheckPinchNoseLabel": "捏鼻呼吸",
+  "realityCheckPinchNosePrompt": "轻轻捏住鼻孔，试着用鼻子轻轻吸一次气。立即松手。空气是否仍能通过？",
+  "realityCheckReadTwiceLabel": "读两遍",
+  "realityCheckReadTwicePrompt": "读一小行文字。移开视线，再读一遍。有变化吗？",
+  "realityCheckCountFingersLabel": "数手指",
+  "realityCheckCountFingersPrompt": "看着一只手，慢慢数手指。再看一遍。有没有异常？",
+  "realityCheckCheckTimeLabel": "看两次时间",
+  "realityCheckCheckTimePrompt": "看一下时钟，移开视线，再看一次。时间或显示内容是否发生意外变化？",
+  "realityCheckSimpleMathLabel": "做简单算术",
+  "realityCheckSimpleMathPrompt": "在脑中算一道简单的加法题，再检查一遍。答案是否一致？",
+  "realityCheckMentalFlightLabel": "想象漂浮",
+  "realityCheckMentalFlightPrompt": "双脚站在地面上，想象漂浮或飞行。留意发生的事情。切勿真的跳跃。",
+  "realityCheckCheckReflectionLabel": "检查倒影",
+  "realityCheckCheckReflectionPrompt": "如果附近有镜子，移开视线后再看。倒影有异常吗？",
+  "realityCheckPersonalTotemLabel": "个人图腾",
+  "realityCheckPersonalTotemPrompt": "想一想自己平时用来进行现实检验的物件。它的外观或表现是否符合预期？",
+  "realityCheckTraceStepsLabel": "回顾行踪",
+  "realityCheckTraceStepsPrompt": "回想几分钟前。你刚才在做什么，又是如何来到这里的？",
+  "stereoCheckTitle": "立体声检查",
+  "stereoCheckBack": "返回立体声检查之前的页面",
+  "stereoCheckInstructions": "戴上耳机，将音量设为舒适的水平。依次播放两个提示音。应仅在左侧听到左声道音，仅在右侧听到右声道音。",
+  "stereoCheckPlayLeft": "播放左声道音",
+  "stereoCheckPlayRight": "播放右声道音",
+  "stereoCheckStop": "停止检查",
+  "stereoCheckStopped": "立体声检查已停止。",
+  "stereoCheckBusy": "请停止当前会话后再检查立体声。",
+  "stereoCheckLeftSent": "已发出左声道音。应仅在左侧听到。",
+  "stereoCheckRightSent": "已发出右声道音。应仅在右侧听到。",
+  "stereoCheckNotStarted": "提示音未启动。请停止所有正在播放的音频后重试。",
+  "stereoCheckFailed": "无法播放测试音。请检查音频输出后重试。",
+  "stereoCheckTroubleshooting": "如果左右两侧均能听到两个提示音，请检查是否启用了单声道音频。如果左右颠倒，请检查耳机佩戴方式。这是一项可选的离线测试。",
+  "affirmationRecorderScript": "朗读稿（可选）",
+  "affirmationRecorderNoScript": "无朗读稿",
+  "affirmationRecorderMorning": "“我的早晨”肯定语",
+  "affirmationRecorderCustom": "自定义文字",
+  "affirmationRecorderEnterScript": "录音时朗读的文字",
+  "affirmationRecorderEmptyMorning": "“我的早晨”中没有可用的肯定语。请添加肯定语、选择自定义文字，或选择无朗读稿。",
+  "savedSessionsTitle": "已保存的会话",
+  "savedSessionsConfirmation": "会话已保存在创建 → 已保存的会话中。",
+  "savedSessionsEmpty": "尚未保存命名会话。",
+  "savedSessionsRetry": "无法加载已保存的会话。重试",
+  "savedSessionsPlayError": "无法播放此已保存会话。",
+  "savedSessionsTimeline": "自定义时间线",
+  "savedSessionsMix": "自定义混音",
+  "detailMoreRecordingDetails": "更多录音详情",
+  "detailQuickUse": "如何使用提示词",
+  "detailRecommendedFirst": "建议先练习：{title}",
+  "@detailRecommendedFirst": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSessionsManage": "管理已保存的会话",
+  "savedSessionsEdit": "编辑会话",
+  "savedSessionsDelete": "删除已保存的会话",
+  "savedSessionsConfirmDelete": "删除“{title}”？它也将从“我的早晨”中移除。媒体库音频和当前时间线不会被删除。",
+  "@savedSessionsConfirmDelete": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSessionsProtected": "此会话没有可编辑的本地配方。",
+  "savedSessionsManageError": "无法修改此已保存会话。请重新打开已保存的会话后重试。",
+  "reminderCustomSound": "自定义声音",
+  "reminderCustomChoose": "选择声音文件",
+  "reminderCustomReplace": "替换自定义声音",
+  "reminderCustomRemove": "移除自定义声音",
+  "reminderCustomMissing": "已保存的自定义声音缺失。请选择声音并保存后使用。",
+  "reminderCustomFailed": "请选择兼容的 WAV、MP3、FLAC、M4A 或 OGG 片段，时长不超过 8 秒。此前的提示音未被更改。",
+  "reminderCustomRemovePending": "保存后将移除自定义声音。在此之前，已保存的提示音保持不变。",
+  "morningPinMoveEarlier": "将 {title} 前移",
+  "@morningPinMoveEarlier": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "morningPinMoveLater": "将 {title} 后移",
+  "@morningPinMoveLater": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "morningPinMoved": "{title} 已移至位置 {position}。",
+  "@morningPinMoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "morningPinOrderChanged": "“我的早晨”快捷方式已更改。请检查当前顺序后重试。",
+  "savedSessionsProtectedMix": "受保护的混音",
+  "savedMixEditTitle": "编辑已保存的混音",
+  "savedMixEditHelp": "更改仅适用于此已保存的混音。正在编辑的混音和媒体库中的音频保持不变。",
+  "savedMixLayerHelp": "从媒体库中为各声音层选择音频源。不会将完整录音分离成独立音轨。",
+  "savedMixName": "会话名称",
+  "savedMixNameRequired": "请输入会话名称。",
+  "savedMixTimer": "睡眠计时器（秒）",
+  "savedMixTimerHelp": "输入 0 表示不计时。最多输入 86,400 秒。",
+  "savedMixTimerInvalid": "请输入 0 至 86,400 之间的整数。",
+  "savedMixSave": "保存更改",
+  "savedMixCheckFields": "保存前检查突出显示的字段。",
+  "savedMixSaveError": "无法保存此混音。更改仍保留在这里，您可以重试。",
+  "savedSessionsImportedCopy": "已导入的副本",
+  "savedSessionsRemoveImport": "移除已导入的副本",
+  "savedSessionsConfirmRemoveImport": "从此设备移除“{title}”的 OCF 副本？其中包含的音频和“我的早晨”快捷方式也会移除。原文件及其他副本不会更改。",
+  "@savedSessionsConfirmRemoveImport": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSessionsStopToRemoveImport": "请停止播放，并等待当前导入完成后再移除此副本。",
+  "savedSessionsImportInUse": "导入的音频仍在使用中",
+  "savedSessionsImportInUseDetails": "未移除“{title}”。请先移除或替换下列项目中的音频，再重试。",
+  "@savedSessionsImportInUseDetails": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBedSwapAction": "替换此会话中的声底",
+  "savedBedSwapFrom": "当前声底：{title}",
+  "@savedBedSwapFrom": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBedSwapTo": "替换为：{title}",
+  "@savedBedSwapTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBedSwapCount": "{count, plural, =0{没有可一起替换的区块。} =1{将修改 1 个区块} other{将修改 {count} 个区块}}",
+  "@savedBedSwapCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedBedSwapBlock": "区块 {number}：{title}",
+  "@savedBedSwapBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBedSwapLinked": "{count, plural, =1{1 个区块使用关联片段。请单独编辑以替换该声底。} other{{count} 个区块使用关联片段。请分别编辑以替换这些声底。}}",
+  "@savedBedSwapLinked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedBedSwapEditBlock": "编辑区块 {number}：{title}",
+  "@savedBedSwapEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "savedBedSwapVoices": "{count, plural, =1{1 个区块也将此录音用作语音，仍需要原文件。} other{{count} 个区块也将此录音用作语音，仍需要原文件。}}",
+  "@savedBedSwapVoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedBedSwapPicker": "从媒体库选择替换声底",
+  "savedBedSwapNoBeds": "媒体库中没有其他背景声底。请先选择一个官方 Focus 声底，或导入一个声底。",
+  "savedBedSwapDoesNotFit": "此替换声底太短，无法满足这些区块中已保存的声底时序。请选择更长的声底。",
+  "savedBedSwapKeep": "语音和其他设置保持不变。不会从媒体库删除音频。",
+  "savedBedSwapApply": "替换并保存",
+  "savedBedSwapFailed": "无法替换声底。请重新打开已保存的会话后重试。",
+  "savedBedSwapSaved": "已更新保存的会话。原录音仍保留在媒体库中。",
+  "savedBedSwapStopPlayback": "请先停止播放，再替换声底。",
+  "backupFileType": "OCF 应用备份",
+  "backupPrivateStorage": "私有备份存储不可用。",
+  "backupOperationCancelled": "备份操作已取消。",
+  "backupLocalBusy": "本地数据正忙。请完成其他更改后重试。",
+  "backupPickerFailed": "文件选择器无法完成操作。",
+  "backupSaveUnverified": "无法验证已保存的备份。请勿将其用于迁移。",
+  "backupOperationFailed": "无法完成备份操作。请检查可用存储空间后重试。",
+  "maintenanceBackupInvalid": "无法验证此备份。请检查文件后再次审核。",
+  "backupExportCopying": "正在复制备份数据",
+  "backupExportBuilding": "正在创建备份文件",
+  "backupExportVerifying": "正在验证备份文件",
+  "backupExportReviewing": "正在检查录音和会话",
+  "backupPreparing": "正在准备并验证备份",
+  "backupSaving": "正在保存并验证备份",
+  "backupSaveCancelled": "已取消保存。可以选择其他位置。",
+  "backupSaved": "已保存并验证 {name}。",
+  "@backupSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOpening": "正在打开备份",
+  "backupOpenCancelled": "已取消打开。",
+  "backupChooseFileType": "请选择 OCF 应用备份（.ocfbackup）。",
+  "backupRestoring": "正在恢复已审核的数据",
+  "backupStopPlayback": "请在恢复应用备份前停止播放。",
+  "backupReopenAfterRestore": "备份已恢复。请重新打开 OCF 以刷新恢复的数据。",
+  "backupRestoredFiles": "{count} {count, plural, =1{个文件} other{个文件}}",
+  "@backupRestoredFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredTakes": "{count} {count, plural, =1{段可重复使用的语音录音} other{段可重复使用的语音录音}}",
+  "@backupRestoredTakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredRecords": "{count} {count, plural, =1{条媒体库记录} other{条媒体库记录}}",
+  "@backupRestoredRecords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredNoAdditions": "恢复完成。未添加新项目。",
+  "backupRestoredAdditions": "恢复完成。已添加 {items}。",
+  "@backupRestoredAdditions": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOpeningSavedReview": "正在打开已保存的备份审核",
+  "backupChecking": "正在检查备份",
+  "backupReviewingLocalChanges": "正在审核本地更改",
+  "backupPreparingSelected": "正在准备选定项目",
+  "backupCheckingChanges": "正在检查备份并审核更改",
+  "backupCareNote": "卸载应用或在预览版和商店版之间切换前，请在应用外保留一份备份。备份可能包含个人语音片段、会话、设置和练习数据，不包含已下载的官方音频。",
+  "backupExportSection": "备份",
+  "backupRestoreSection": "从备份恢复",
+  "backupAllPortable": "全部可移植数据",
+  "backupFullScope": "全选还会包含当前混音、时间线和已导入的音频。",
+  "backupSelectedCategories": "所选类别：{categories}。",
+  "@backupSelectedCategories": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSettingsScope": "包含已保存的外观、智能播放和受支持的网站偏好设置。不包含应用语言、可视化器偏好设置和 Android 系统设置。",
+  "backupSettingsSavedScope": "包含的设置：{settings}。",
+  "@backupSettingsSavedScope": {
+    "placeholders": {
+      "settings": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPortableAppearance": "外观",
+  "backupPortableSmartPlay": "智能播放",
+  "backupPortableWebsite": "兼容的网站偏好设置",
+  "backupPortableWelcome": "欢迎提示",
+  "backupSettingsEmpty": "未找到可包含的已保存外观或智能播放偏好设置。",
+  "backupSettingsNotSelected": "未选择外观和智能播放设置。",
+  "backupRestoreFullScope": "如果可用，则将“我的早晨”固定项目、当前混音和时间线与其他备份内容一并恢复。",
+  "atReuseVoice": "使用媒体库中的现有语音录音、导入文件，或录制新的语音。",
+  "atImportVoice": "导入语音录音",
+  "backupPrepare": "准备应用备份",
+  "backupSelectExport": "选择要备份的内容",
+  "backupOpen": "打开应用备份",
+  "backupSelectRestore": "选择要恢复的内容",
+  "backupNotifyReview": "下次备份可审核时通知",
+  "backupNotifyReviewHelp": "可选。通知不会包含备份详情。如果 Android 在准备完成前停止应用，请重新打开备份后重试。",
+  "backupRecheck": "重新检查已保存的备份",
+  "backupDiscardingSavedReview": "正在丢弃已保存的备份审核",
+  "backupDiscardSavedReview": "丢弃已保存的备份审核",
+  "backupCancelPreparation": "取消准备",
+  "backupReadyToSave": "可以保存：{sessions} 个会话和 {takes} 段可重复使用的语音录音。",
+  "@backupReadyToSave": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupIncludedCategories": "包含的类别：{categories}。",
+  "@backupIncludedCategories": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSessionsAudio": "备份可能包含这些会话使用的录音。",
+  "backupMediaNotIncluded": "有 {count} 个媒体引用无法包含在备份中。",
+  "@backupMediaNotIncluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupSaveAs": "将备份另存为…",
+  "backupReviewName": "审核：{name}",
+  "@backupReviewName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictHelp": "将保留现有的冲突文件和录音。仅恢复已审核的新增内容及兼容记录。",
+  "backupReviewCounts": "备份中有 {sessions} 个会话 · {takes} 段新的可重复使用语音录音",
+  "@backupReviewCounts": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewConflicts": "保持 {groups} 组冲突文件和 {takes} 段冲突录音原样不变",
+  "@backupReviewConflicts": {
+    "placeholders": {
+      "groups": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewMediaNeeded": "仍有 {count} 个媒体引用需要其源文件。",
+  "@backupReviewMediaNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewLibraryCounts": "媒体库记录：新增 {added}，已有 {duplicates}，冲突 {conflicts}。",
+  "@backupReviewLibraryCounts": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "duplicates": {
+        "type": "int"
+      },
+      "conflicts": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoreReviewed": "恢复已审核的数据",
+  "backupClosingReview": "正在关闭备份审核",
+  "backupDiscardReview": "丢弃备份审核",
+  "backupCategoryVoice": "可重复使用的语音录音",
+  "backupCategoryAffirmations": "肯定语和收藏",
+  "backupCategoryLearned": "掌握进度",
+  "backupCategorySessions": "已保存的会话及其音频",
+  "backupCategorySettings": "外观和智能播放设置",
+  "backupExportSelectionHelp": "此次备份仅包含选定的项目。如果录音可用，即使未选择可重复使用的语音录音，已保存的会话也会包含其使用的录音。",
+  "backupRestoreSelectionHelp": "将先检查备份。现有项目会保留。确认前不会恢复任何内容。",
+  "backupPrepareSelected": "准备选定内容的备份",
+  "backupChooseFile": "选择备份文件",
+  "backupInterruptedTitle": "备份恢复已中断",
+  "backupInterruptedHelp": "OCF 无法安全完成中断的恢复操作，因此未打开媒体库。",
+  "backupInterruptedPreserve": "请勿卸载 OCF、清除应用数据或删除备份。如果应用数据位于已断开的驱动器，请重新连接后打开 OCF。如果问题持续存在，请保持数据文件夹和外部备份原样不变。",
+  "storageActionFailed": "无法完成存储操作。",
+  "storageChecking": "正在检查…",
+  "storageBytes": "{size} B",
+  "@storageBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageKib": "{size} KiB",
+  "@storageKib": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageMib": "{size} MiB",
+  "@storageMib": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRemoveOfflineConfirm": "移除离线录音？",
+  "storageRemoveOfflineHelp": "单独固定的录音将被移除。完整版本、已导出副本、自己的音频、会话及设置将保留。",
+  "storageRemoveDownloads": "移除下载内容",
+  "storageFreed": "已释放 {size}。",
+  "@storageFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFreedWithSkipped": "已释放 {size}。有 {skipped} 个文件无法移除。",
+  "@storageFreedWithSkipped": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "storageCopyDataConfirm": "将应用数据复制到其他文件夹？",
+  "storageCopyDataHelp": "退出并重新打开应用后，OCF 将使用新文件夹。现有数据保留在原位置作为备份。新位置需要容纳所有应用数据，包括离线录音。",
+  "storageChooseParent": "选择上级文件夹",
+  "storageTitle": "本地存储",
+  "storageTemporaryOfficial": "临时官方音频",
+  "storageTemporaryHelp": "清除临时播放音频和可重复使用的智能播放音频。保留目录列表、离线下载、自己的录音、会话和设置。",
+  "storagePausedFocus": "已暂停的音频下载",
+  "storageDiscardPausedFocus": "丢弃已暂停的音频下载",
+  "storageDiscardPausedFocusHelp": "只丢弃未完成的单独录音、Focus 声底和智能播放音频下载。下次下载将重新开始。已完成的下载和个人录音会保留。",
+  "storageClearTemporary": "清除临时音频",
+  "storageIndividuallyOffline": "单独保存的离线录音",
+  "storageEditionHelp": "若要移除或复制整个版本，请前往 {tab} → {catalog} → {download}。",
+  "@storageEditionHelp": {
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      },
+      "catalog": {
+        "type": "String"
+      },
+      "download": {
+        "type": "String"
+      }
+    }
+  },
+  "storageOfflineHelp": "明确选择保存在此设备上的官方录音。",
+  "storageRemoveOffline": "移除离线下载",
+  "storageRefreshSizes": "刷新存储占用",
+  "storageExportFolder": "会话导出文件夹",
+  "storageExportUnavailable": "此文件夹不可用。另存为会使用其他位置。",
+  "storageExportHelp": "会话 ZIP 和 JSON 导出的建议文件夹。保存时仍可选择其他文件夹。现有文件和应用数据不会移动。",
+  "storageAppleExportHelp": "在 Apple 设备上，每次导出时在系统文件或保存对话框中选择目标位置。现有文件和应用私有数据不会移动。",
+  "storageChooseExport": "选择导出文件夹",
+  "storageResetExport": "重置导出文件夹",
+  "storageDataFolder": "应用数据文件夹",
+  "storagePreviousFolder": "原文件夹（作为备份保留）：",
+  "storagePendingFolder": "退出并重新打开 OCF，以复制应用数据并切换到：",
+  "storageCancelFolderChange": "取消文件夹变更",
+  "storageChooseDataFolder": "选择应用数据文件夹",
+  "storageAndroidPrivateHelp": "Android 将应用的录音、设置和会话保存在私有应用存储中。如需移到其他位置，请导出会话。",
+  "storageCheckingSemantics": "正在检查本地存储",
+  "storageAndroidPicker": "Android 文件选择器",
+  "storageSystemPicker": "系统文件选择器",
+  "storageStopPlaybackTransfer": "请停止播放并等待所有传输完成。",
+  "storageStopPlaybackBeforeClear": "请停止播放后再清除音频。",
+  "storagePlaybackStarted": "播放已开始；清理已停止。",
+  "storageTargetUnavailable": "选定的文件夹不可用。",
+  "storageChooseOutsideCurrent": "请选择当前应用数据文件夹之外的文件夹。",
+  "storageCancelPendingTarget": "请取消待处理的更改，再选择其他文件夹。",
+  "personalDraftTitle": "个人功能脚本预览",
+  "personalDraftNotBundled": "此语言未附带个人功能脚本预览。",
+  "personalDraftInvalid": "无法验证本地脚本预览。",
+  "personalDraftFunctionUnavailable": "此功能没有所选语言的脚本预览。",
+  "personalDraftGated": "此脚本预览不可用。引用的语音提示词 {reference} 尚未通过此语言的 Core 源检查。",
+  "@personalDraftGated": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "personalDraftReadFailed": "无法读取本地脚本或已保存的录音。未更改任何数据。",
+  "personalDraftReadOnly": "仅为暂定翻译文字。此预览不支持录音和播放。",
+  "personalDraftSavedTake": "{section} · 已保存的录音",
+  "@personalDraftSavedTake": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAudioKind": "这是什么类型的音频？",
+  "libraryRoleAmbience": "环境声",
+  "libraryRoleNarration": "旁白",
+  "libraryRoleAffirmation": "肯定语",
+  "libraryRoleSignalBed": "信号声底",
+  "libraryRoleComplete": "完整录音",
+  "libraryImportFailed": "无法导入音频。请检查文件和可用存储空间后重试。",
+  "libraryRenamed": "录音已重命名。",
+  "libraryRenameFailed": "无法重命名此录音。",
+  "libraryDeleteConfirmation": "删除此录音？",
+  "libraryDeleteWarning": "“{title}”将从此设备的 OCF 媒体库移除。原文件和已导出副本不会更改。",
+  "@libraryDeleteWarning": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryRemoveTitle": "删除录音",
+  "libraryDeleted": "录音已删除。",
+  "libraryRemoveFailed": "无法移除录音。请重新打开媒体库后重试。",
+  "libraryReferencedSessionStale": "此已保存的会话无法再编辑。",
+  "libraryOpenSessionFailed": "无法打开已保存的会话。",
+  "libraryReadAudioFailed": "无法读取此音频文件。",
+  "libraryOpenAudioFailed": "无法打开此音频文件。",
+  "libraryOpenAudioRetry": "无法打开此音频文件。请检查格式和可用空间。",
+  "libraryStarterFailed": "无法加载入门声音。",
+  "libraryExcerptBadge": "摘录",
+  "libraryRecordingOptions": "{title} 的选项",
+  "@libraryRecordingOptions": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryRenameMenu": "重命名…",
+  "libraryTrimMenu": "裁剪副本…",
+  "libraryDeleteMenu": "删除录音…",
+  "libraryRenameTitle": "重命名录音",
+  "libraryRecordingName": "录音名称",
+  "libraryRenameAction": "重命名",
+  "libraryAudioInUse": "音频仍在使用中",
+  "libraryAudioInUseHelp": "未删除“{title}”。请在下列可以编辑的项目中移除或替换它。",
+  "@libraryAudioInUseHelp": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryEditReference": "编辑",
+  "libraryProtectedImport": "受保护的导入会话",
+  "libraryNotEditableHere": "无法在此处编辑",
+  "libraryEditBlock": "编辑区块",
+  "libraryDone": "完成",
+  "libraryTimelineReference": "当前时间线“{title}”· 区块 {number}：“{block}”",
+  "@libraryTimelineReference": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryPresetReference": "已保存的构建区块 {number}：“{block}”",
+  "@libraryPresetReference": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryUseAcceptedTake": "已采纳的模板录音",
+  "libraryUseSavedMix": "已保存的混音",
+  "libraryUseOpenMix": "当前打开的混音",
+  "libraryNameLimit": "请输入不超过 120 个字符的录音名称。",
+  "libraryImportedRenameGuard": "无法重命名导入会话内部的音频。",
+  "libraryRecordingUnavailable": "选定的录音不可用。",
+  "libraryRecordingMetadataMismatch": "选定录音的元数据不匹配。",
+  "libraryChooseAudioFormat": "请选择 WAV、FLAC、MP3 或 M4A 文件（Android 和 Linux 也支持 OGG）。",
+  "libraryUnsupportedEncoding": "此音频已损坏，或使用此设备不支持的编解码器。请尝试 WAV、FLAC 或 MP3。",
+  "libraryLocalCopyChanged": "本地副本已更改。未覆盖。",
+  "libraryAndroidPickerRetry": "Android 文件选择器无法打开选定的文件。请重新选择。",
+  "libraryProtectedAudioGuard": "此音频属于已导入的会话。其文件未被更改。",
+  "libraryReopenBeforeDelete": "请重新打开媒体库后再试。",
+  "libraryVerifyReferencesFailed": "无法验证已保存的会话或模板。音频未删除。",
+  "diagTitle": "应用诊断",
+  "diagCleared": "诊断记录已清除。",
+  "diagClearFailed": "无法清除已保存的诊断记录。",
+  "diagReading": "正在读取诊断记录",
+  "diagIntro": "诊断默认关闭。开启后，OCF 会在本地保留一小份应用操作步骤和失败代码日志。不包含标题、录音、设置、文件路径或原始错误。不会自动发送任何内容。关闭诊断后将停止收集和报告审核。可随时清除已保存的事件。",
+  "diagReview": "审核问题报告",
+  "diagRefresh": "刷新",
+  "diagClear": "清除诊断记录",
+  "diagDiskUnavailable": "已保存的诊断记录不可用。部分近期事件可能只在应用关闭前可用。",
+  "diagRecent": "近期应用事件",
+  "diagEmpty": "尚无诊断事件。",
+  "diagScreenshotFailed": "无法预览该截图。请选择小于 8 MB 的静态 PNG 或 JPEG 图片。",
+  "diagActionFailed": "无法完成该操作。可以选择下方的报告文字。",
+  "diagShareUnavailable": "Android 分享不可用。",
+  "diagShareCanceled": "分享已取消。",
+  "diagScreenshotEncodingFailed": "无法准备截图。请移除截图后重试，或自行添加附件。",
+  "diagShareOpened": "已打开 Android 分享面板。",
+  "diagShareFailed": "无法打开分享面板。请复制报告或自行添加图片附件。",
+  "diagCopied": "已复制审核过的报告。",
+  "diagEmailOpened": "已打开电子邮件草稿。OCF 未发送邮件。",
+  "diagEmailLaunchFailed": "无法打开电子邮件草稿。请复制报告并发送至 {address}。",
+  "@diagEmailLaunchFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubOpened": "已打开 GitHub。如果您选择发布，可粘贴报告。",
+  "diagGithubFailed": "无法打开 GitHub。请复制报告并访问 OCF 应用的 Issues 页面。",
+  "diagPreparing": "正在准备报告",
+  "diagReviewInstructions": "请审核下方的确切报告。请在草稿中补充发生的情况，并省略私人信息。电子邮件会打开草稿。GitHub 问题是公开的：复制此报告，再打开 GitHub，仅在想分享时粘贴。OCF 不会发送或发布任何内容。",
+  "diagNoteLabel": "当时想进行什么操作？（可选）",
+  "diagNoteHelp": "请勿填写个人信息、密码和私人链接。",
+  "diagIncludeModel": "包含设备品牌和型号",
+  "diagReadingModel": "正在读取品牌和型号…",
+  "diagModelUnavailable": "此设备的品牌和型号不可用。",
+  "diagModelOptional": "可选。除非您主动包含，否则保持关闭。",
+  "diagReportText": "报告文字",
+  "diagEmailRecipient": "发送邮件至：{address}",
+  "@diagEmailRecipient": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagDraftSubject": "电子邮件主题和 GitHub 标题：{subject}",
+  "@diagDraftSubject": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubAddress": "GitHub：{address}",
+  "@diagGithubAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubDraft": "GitHub 草稿文字：{body}",
+  "@diagGithubDraft": {
+    "placeholders": {
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "diagScreenshotHelp": "截图为可选项：请检查是否含有个人信息。电子邮件和 GitHub 草稿按钮不会添加图片附件。如需添加，请在打开草稿后从设备附加图片。",
+  "diagChooseScreenshot": "预览截图",
+  "diagReplaceScreenshot": "选择其他截图",
+  "diagRemoveScreenshot": "移除截图",
+  "diagNoScreenshot": "此平台不支持应用内截图预览。",
+  "diagScreenshotSemantics": "选定的截图，仅供本地审核",
+  "diagShareInstructions": "在此设备上分享会打开 Android 分享面板，包含已审核的文字，以及已选的预览图片（如有）。由您选择接收应用。接收应用可能保留副本。",
+  "diagShare": "在此设备上分享",
+  "diagCopy": "复制报告",
+  "diagEmail": "打开电子邮件草稿",
+  "diagGithub": "打开 GitHub 草稿",
+  "diagFallback": "此页面未能完成加载。查看详情，请打开设置 → 关于 OCF → 应用诊断。",
+  "maintenanceDiagSubject": "OCF 应用问题",
+  "maintenanceDiagGitHubBody": "请在此处粘贴您已在 OCF 中审核的报告。发布前补充操作步骤并检查私人信息。",
+  "maintenanceDiagNotRecorded": "未记录",
+  "maintenanceDiagOther": "其他",
+  "maintenanceDiagWhatHappened": "发生了什么：",
+  "maintenanceDiagWhatExpected": "我期待的结果：",
+  "maintenanceDiagSteps": "复现步骤：",
+  "maintenanceDiagVersion": "OCF 版本：{version}（构建号 {build}）",
+  "@maintenanceDiagVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagOS": "操作系统：{platform} {release}",
+  "@maintenanceDiagOS": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagArch": "架构：{arch}",
+  "@maintenanceDiagArch": {
+    "placeholders": {
+      "arch": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagRecent": "近期诊断事件（最新在前）：",
+  "maintenanceDiagNoEvents": "未记录事件。",
+  "maintenanceDiagNote": "我当时想进行的操作：\n{note}\n",
+  "@maintenanceDiagNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagDevice": "设备品牌和型号：{device}",
+  "@maintenanceDiagDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "recMicDenied": "未授予麦克风权限。仍可使用播放功能。",
+  "recStartFailed": "无法开始录音。请检查麦克风和可用空间。",
+  "recFinishFailed": "录音未正常完成。草稿已保留。",
+  "recSpokenClip": "语音片段",
+  "recAdjustedPreview": "调整后的录音预览",
+  "recPreview": "录音预览",
+  "recDraftDidNotPlay": "此草稿未能成功播放。",
+  "recAdjustFailed": "无法准备调整后的副本。原始录音保持不变。",
+  "recPlayFailed": "无法播放此录音。",
+  "recPauseFailed": "无法暂停或继续此次试听。",
+  "recNameFirst": "请先为此录音命名。",
+  "recNoSignal": "未采集到麦克风信号。请检查麦克风访问权限后重试。之前的录音保持不变。",
+  "recStoreBusy": "已保存的数据正在使用中。请在当前操作完成后重试。",
+  "recSaveFailed": "无法保存此录音。请检查可用空间。本地草稿已保留。",
+  "recBeforeLeaving": "离开前请停止录音，然后保存或丢弃草稿。",
+  "recBackToSetup": "返回功能设置",
+  "recAffirmations": "录制肯定语",
+  "recPrivacyHelp": "录音保留在此设备上。试听时请使用耳机。",
+  "recStop": "停止录音",
+  "recRecord": "录音",
+  "recStopAudition": "停止试听",
+  "recAudition": "试听录音",
+  "recSave": "保存录音",
+  "recAccept": "采纳此录音",
+  "recRecordingLive": "正在通过麦克风录音",
+  "recClipName": "片段名称",
+  "recIsAffirmation": "此片段为肯定语",
+  "recAffirmationNote": "肯定语文字或备注（可选）",
+  "recResumeAudition": "继续试听",
+  "recPauseAudition": "暂停试听",
+  "recProgress": "录音试听进度",
+  "recStarting": "正在开始",
+  "recProgressOf": "{elapsed}/{duration}",
+  "@recProgressOf": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recStartingAudition": "正在开始试听…",
+  "recAuditionComplete": "试听完成。现在可以采纳此录音。",
+  "recAuditionRequired": "将草稿播放到结束后，才能选择采纳此录音。",
+  "recOptionalAdjustments": "可选的语音调整",
+  "recAuditionAdjusted": "试听调整后的音频",
+  "recOriginalAudio": "原始音频",
+  "recReduceRumble": "减轻低频隆隆声",
+  "recReduceRumbleHelp": "减少低频噪声，不会移除背景人声。",
+  "recLevelVolume": "均衡录音音量",
+  "recLevelVolumeHelp": "调整整段录音，不会剪去停顿。",
+  "recReadjustHelp": "更改后请再次试听。如果采纳调整后的音频，原始录音也会保留在媒体库中。",
+  "recDiscard": "丢弃此草稿",
+  "recReadAloud": "朗读此文字",
+  "recSmaller": "缩小脚本字号",
+  "recLarger": "增大脚本字号",
+  "pfBackCreate": "返回创建",
+  "pfBack": "返回",
+  "pfBackSetup": "返回功能设置",
+  "pfTitle": "个人功能",
+  "pfCustom": "自定义功能",
+  "pfLoadFailed": "无法加载本地提示或录音。已保存的材料未更改。",
+  "pfRoleConflict": "媒体库中已有此文件，但用途不同。",
+  "pfImportFailed": "无法导入此本地音频。",
+  "pfChooseOptions": "完成声底选择，并确认结束方式和准备方式。",
+  "pfChooseBeds": "请选择可用于 Focus 10 和 Focus 11 的本地声底。",
+  "pfChoosePremix": "请选择预混合的准备录音。",
+  "pfTimingOverlap": "一段语音跨越了可编辑区块的边界。",
+  "pfUnknownSection": "未知的 OCF 会话章节。",
+  "pfRequiresOwnPrep": "请录制此功能的准备部分，以保持引导练习的顺序。",
+  "pfNeedsSleep": "选择保持睡眠需要包含睡眠阶段。",
+  "pfPremixDoesNotFit": "所选预混合准备录音无法适配。",
+  "pfTimingLinks": "个人功能方案的时序关联已损坏。",
+  "pfMissingTake": "缺少所需的一段语音录音。",
+  "pfTakesOverlap": "已录制的语音相互重叠或超出时间线限制。",
+  "pfInvalidName": "请使用 1 至 120 个字符的名称。",
+  "pfInvalidAudio": "请从媒体库选择音频文件。",
+  "pfInvalidTime": "请设置零至 24 小时之间的时长。",
+  "pfInvalidLevels": "请将音频级别设为零至 100%。",
+  "pfInvalidBlock": "请选择声底和时长，或添加语音以适配时长。",
+  "pfVoicePastEnd": "一段语音片段超出“{title}”的结束时间。",
+  "@pfVoicePastEnd": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfAssembleFailed": "无法组装此会话。",
+  "pfRetry": "重试",
+  "pfAcceptedTake": "已采纳的录音已就绪",
+  "pfNeedsTake": "需要录音",
+  "pfSetupHelp": "共享语音只需录制一次。每个功能保留自己的开场、主体和结束语。一切均保留在此设备上。",
+  "pfSeedHelp": "基于 {title} 自定义。请使用自己的录音和声底。这不会更改官方录音。",
+  "@pfSeedHelp": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfTemplate": "功能模板",
+  "pfSessionName": "会话名称",
+  "pfFocusBed": "Focus {level} 声底",
+  "@pfFocusBed": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "pfImportFocus": "导入 Focus {level} 声底",
+  "@pfImportFocus": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "pfEnding": "结束方式",
+  "pfSleepWake": "睡眠强化，然后唤醒返回",
+  "pfWakeOnly": "不进入睡眠，唤醒返回",
+  "pfLeaveAsleep": "保持睡眠",
+  "pfSleepConfirm": "我已检查此功能的结束语适合睡眠",
+  "pfSleepHelp": "结束语仍会播放，但不会播放唤醒返回和 C1 信号。",
+  "pfPremix": "改用预混合准备录音",
+  "pfPremixHelp": "仅选择结束于 Focus 10 的准备片段。不要使用带有唤醒返回的完整会话。它替代从安定到 Focus 10 计数的部分，不替代其他共享旁白。",
+  "pfPrepExcerpt": "准备录音片段",
+  "pfImportPrep": "导入准备录音片段",
+  "pfPremixConfirm": "此片段结束于 Focus 10，且没有唤醒返回",
+  "pfUsePrompts": "使用已录制的准备提示",
+  "pfReadyCount": "所需录音已就绪 {ready}/{total}",
+  "@pfReadyCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfPracticeCount": "特定功能引导练习（{ready}/{total}）",
+  "@pfPracticeCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfSharedCount": "可重复使用的共享语音（{ready}/{total}）",
+  "@pfSharedCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfReview": "在时间线中审核",
+  "pfChoose": "选择功能",
+  "pfSearch": "搜索功能",
+  "pfNoMatch": "没有匹配的功能",
+  "pfWordingHelp": "录音前可编辑措辞。更改后的文字仅匹配针对完全相同措辞采纳的录音。",
+  "pfWords": "要朗读的文字",
+  "pfRestore": "恢复 OCF 措辞",
+  "pfAcceptedWords": "加载之前采纳的措辞：{title}",
+  "@pfAcceptedWords": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfUseWords": "使用此措辞",
+  "pfOpenRecorder": "打开录音器",
+  "pfOpener": "功能开场",
+  "pfBody": "功能主体",
+  "pfCloser": "功能结束语",
+  "pfLabelBodyComfort": "身体舒适",
+  "pfLabelFocus10Approach": "进入 Focus 10",
+  "pfLabelFocus10Ready": "Focus 10 就绪",
+  "pfLabelFocus10ReturnReady": "Focus 10 返回就绪",
+  "pfLabelFocus11Close": "关闭 Focus 11",
+  "pfLabelFocus11ClosePrepare": "准备关闭 Focus 11",
+  "pfLabelFocus11Closed": "Focus 11 已关闭",
+  "pfLabelFocus11Open": "打开 Focus 11",
+  "pfLabelFocus11OpenPrepare": "准备打开 Focus 11",
+  "pfLabelFocus11Ready": "Focus 11 就绪",
+  "pfLabelFocus20CloseReady": "关闭 Focus 20 就绪",
+  "pfLabelFocus20Enter": "进入 Focus 20",
+  "pfLabelRelaxationShortOne": "简短放松一",
+  "pfLabelRelaxationShortTwo": "简短放松二",
+  "pfLabelRelaxationShortThree": "简短放松三",
+  "pfLabelRelaxationShortFour": "简短放松四",
+  "pfLabelRelaxationShortFive": "简短放松五",
+  "pfLabelRelaxationShortSix": "简短放松六",
+  "pfLabelRelaxationShortSeven": "简短放松七",
+  "pfLabelRelaxationShortEight": "简短放松八",
+  "pfLabelRelaxationShortNine": "简短放松九",
+  "pfLabelRelaxationShortTen": "简短放松十",
+  "pfLabelResonantTuningV3Begin": "共振调谐 v3 开始",
+  "pfLabelResonantTuningV3Complete": "共振调谐 v3 完成",
+  "pfLabelSettlingAbdomenLowerBack": "安定腹部和腰背部",
+  "pfLabelSettlingBegin": "开始安定",
+  "pfLabelSettlingChestBreathing": "安定胸部和呼吸",
+  "pfLabelSettlingFace": "安定面部",
+  "pfLabelSettlingHands": "安定双手",
+  "pfLabelSettlingHipsThighs": "安定髋部和大腿",
+  "pfLabelSettlingJawNeck": "安定下颌和颈部",
+  "pfLabelSettlingLowerLegsFeet": "安定小腿和双脚",
+  "pfLabelSettlingShoulders": "安定肩部",
+  "pfLabelSettlingSupport": "安定身体支撑",
+  "pfLabelSettlingWholeBodyAwareness": "安定全身觉察",
+  "pfLabelTransmutationBoxBegin": "转化箱开始",
+  "pfLabelTransmutationBoxComplete": "转化箱完成",
+  "pfLabelTransmutationBoxPlace": "放置转化箱",
+  "pfLabelWakingBegin": "开始唤醒",
+  "pfLabelAccessClosePrepare": "准备关闭访问",
+  "pfLabelGuidedContinuation": "继续引导",
+  "pfLabelGuidedFirst": "首段引导",
+  "pfLabelGuidedHealingStart": "引导疗愈开始",
+  "pfLabelGuidedHealing2": "引导疗愈 2",
+  "pfLabelGuidedHealing3": "引导疗愈 3",
+  "pfLabelGuidedHealing4": "引导疗愈 4",
+  "pfLabelGuidedHealing5": "引导疗愈 5",
+  "pfLabelGuidedHealing6": "引导疗愈 6",
+  "pfLabelGuidedProtectionStart": "引导保护开始",
+  "pfLabelGuidedProtection2": "引导保护 2",
+  "pfLabelGuidedProtection3": "引导保护 3",
+  "pfLabelGuidedProtection4": "引导保护 4",
+  "pfLabelGuidedSecond": "第二段引导",
+  "pfLabelGuidedWithdrawal": "引导退出",
+  "pfLabelWakingAlert": "唤醒提醒",
+  "pfLabelWakingCountToOne": "唤醒数至一",
+  "pfLabelWakingDescent": "唤醒下降",
+  "pfLabelWakingTen": "唤醒数至十",
+  "ofbedChoose": "选择官方 Focus 声底",
+  "ofbedChooseLevel": "选择官方 Focus {level} 声底",
+  "@ofbedChooseLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "ofbedTitle": "官方 Focus 声底",
+  "ofbedHelp": "不含旁白的立体声背景。声底可以循环，以支持更长的会话。下载内容保存在媒体库中，可离线使用。也可导入自己的音频。",
+  "ofbedGone": "此声底已不在媒体库中。请重新打开选择器再次下载。",
+  "ofbedSavedRead": "无法从媒体库读取已保存的 Focus 声底。",
+  "ofbedCanceled": "下载已取消。可以重试。",
+  "ofbedDownloadFailed": "无法下载 Focus 声底。请检查网络连接和可用空间后重试。",
+  "ofbedDownloading": "正在下载 Focus 声底",
+  "ofbedVerifying": "正在验证并保存…",
+  "ofbedCancel": "取消下载",
+  "ofbedListError": "无法在媒体库中检查已下载的 Focus 声底。",
+  "ofbedChecking": "正在检查媒体库中已保存的 Focus 声底",
+  "ofbedSaved": "{duration} 分钟 · 已保存于媒体库 · 可离线使用",
+  "@ofbedSaved": {
+    "placeholders": {
+      "duration": {
+        "type": "int"
+      }
+    }
+  },
+  "ofbedSize": "{duration} 分钟 · {size} MB",
+  "@ofbedSize": {
+    "placeholders": {
+      "duration": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "ofbedUnavailable": "无法用作声底",
+  "ofbedUseSaved": "使用已保存的声底",
+  "ofbedDownload": "下载声底",
+  "ofbedConflictNarration": "此媒体库录音标记为旁白，不能用作 Focus 声底。",
+  "ofbedConflictAffirmation": "此媒体库录音标记为肯定语，不能用作 Focus 声底。",
+  "ofbedConflictComplete": "此媒体库录音标记为完整录音，不能用作 Focus 声底。",
+  "ofbedConflictOther": "此媒体库录音不能用作 Focus 声底。",
+  "ofbedChanged": "媒体库副本已更改。请从媒体库移除后再下载。",
+  "ofbedBadDuration": "此设备无法验证 Focus 声底的时长。",
+  "ofbedWrongInstall": "已安装的声底与官方目录条目不匹配。",
+  "ofbedBadPin": "固定的 OCF 资源无效。",
+  "ofbedBadSize": "音频大小与发布版本不匹配。",
+  "ofbedExceededSize": "音频大小超过了发布版本。",
+  "ofbedBadDigest": "下载校验和不匹配。未安装任何内容。",
+  "segName": "构建区块",
+  "segDefaultBlockName": "区块 {number}",
+  "@segDefaultBlockName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segBlockName": "区块名称",
+  "segBed": "声底",
+  "segNone": "无",
+  "segMissing": "音频缺失",
+  "segBedStart": "声底起点（秒或 mm:ss）",
+  "segCompactTime": "时间相对于包含的精简音频。",
+  "segBedExample": "例如，5:00 表示跳过前五分钟。",
+  "segLoop": "声底提前结束时循环播放",
+  "segLoopHelp": "起始偏移仅在进入区块时生效。循环将从音频源开头重新播放。",
+  "segBedVolume": "声底音量",
+  "segFocusLevel": "Focus 级别（可选）",
+  "segUnspecified": "未指定",
+  "segFocus": "Focus {number}",
+  "@segFocus": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segSleepFocus": "Focus 20（睡眠）",
+  "segSweep": "立体声扫频进入下一区块",
+  "segSweepHelp": "用于两个不同的 Focus 级别：10、11、12、15 或 21。扫频在衔接前 30 秒开始，并在下一区块的前 4 秒淡出。这与声底间淡化独立。",
+  "segExit": "退出信号",
+  "segExitHelp": "在此区块接近结束时播放唤醒 C1 音。下一区块仍会播放。",
+  "segExitDuration": "退出信号时长（秒或 mm:ss）",
+  "segExitExample": "例如，30 或 1:00。",
+  "segVoice": "语音片段 {number}",
+  "@segVoice": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segVoiceStart": "语音起点（秒或 mm:ss）",
+  "segVoiceVolume": "语音片段 {number} 音量",
+  "@segVoiceVolume": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segRemoveVoice": "移除语音片段 {number}",
+  "@segRemoveVoice": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segAddVoice": "添加语音片段",
+  "segFit": "时长适配语音",
+  "segFitHelp": "使用最后一段语音的结束时间，加上所选尾部时长。",
+  "segTail": "最后一段语音后的尾部时长（秒或 mm:ss）",
+  "segLength": "区块时长（秒或 mm:ss）",
+  "segKeepOrder": "保留区块并添加到播放顺序",
+  "segKeepOnly": "仅保留在构建区块中",
+  "segSave": "保存区块",
+  "segPercent": "{label}：{number}%",
+  "@segPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segNeedVoice": "请为每个语音片段选择音频文件。",
+  "segTimeInvalid": "请输入秒数或分钟:秒，例如 5:00。",
+  "segItemsInvalid": "此时间线的项目过多或内容无效。",
+  "segSweepInvalid": "请选择 Focus 10、11、12、15 或 21 用于此区块的立体声扫频。",
+  "segSweepNextInvalid": "对于“{block}”之后的立体声扫频，请为下一区块选择不同的 Focus 级别：10、11、12、15 或 21。",
+  "@segSweepNextInvalid": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "segSweepOrExit": "请在此区块结束时的退出信号和立体声扫频中二选一。",
+  "segMissingBed": "请恢复“{title}”缺失的声底。",
+  "@segMissingBed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segBadBedRange": "“{title}”中的声底起点或范围不可用。",
+  "@segBadBedRange": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segMissingVoice": "请恢复“{title}”缺失的语音片段。",
+  "@segMissingVoice": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segCompactShort": "“{title}”需要的音频多于此精简副本所包含的内容。请选择完整声底或缩短区块。",
+  "@segCompactShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segSaveFailed": "无法保存此区块。",
+  "clipCouldNotPlay": "无法从此位置开始播放。",
+  "clipInvalidRange": "请在原始音频范围内选择起点和终点。终点必须在起点之后。",
+  "clipNameLimit": "请输入不超过 120 个字符的名称。",
+  "clipSaving": "正在保存音频摘录…",
+  "clipExporting": "正在导出音频摘录…",
+  "clipWav": "WAV 音频",
+  "clipCanceled": "导出已取消。",
+  "clipFileExists": "已有同名文件。请选择新名称。",
+  "clipSaved": "WAV 摘录已保存。",
+  "clipSaveFailed": "无法保存摘录。",
+  "clipPrepareFailed": "无法准备此摘录。请检查可用存储空间。",
+  "clipPosition": "播放位置：{time} 秒",
+  "@clipPosition": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clipPlot": "音频图",
+  "clipPlotHelp": "使用范围滑块或精确时间调整剪辑范围。",
+  "clipViewRange": "{start}–{end} 秒 · {view}",
+  "@clipViewRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "clipUnavailable": "音频视图不可用",
+  "clipReading": "正在读取音频视图…",
+  "clipSpectrumDetail": "频谱图（0–12 kHz）",
+  "clipStereoWave": "立体声波形",
+  "clipSeconds": "{time} 秒",
+  "@clipSeconds": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clipMarks": "起点 {start} 秒 · 终点 {end} 秒",
+  "@clipMarks": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "clipInvalidPreview": "请选择有效的起点和终点进行预览。",
+  "clipPause": "暂停",
+  "clipFromPlayhead": "从播放头开始播放",
+  "clipPreview": "预览选定范围",
+  "clipZoomIn": "放大播放头附近",
+  "clipZoomOut": "缩小播放头附近",
+  "clipTools": "更多时间线工具",
+  "clipEarlier": "查看前段",
+  "clipLater": "查看后段",
+  "clipFit": "适应整条音轨",
+  "clipWaveform": "波形",
+  "clipSpectrogram": "频谱图",
+  "clipSetStart": "将播放头位置设为起点",
+  "clipSetEnd": "将播放头位置设为终点",
+  "clipPrecise": "精确时间",
+  "clipHead": "播放头位置",
+  "clipStart": "开始时间",
+  "clipEnd": "结束时间",
+  "clipTimeExample": "请输入秒数或分钟:秒，例如 1:30.5。",
+  "clipDetails": "摘录详情",
+  "clipExcerptName": "摘录名称",
+  "clipRole": "摘录用途",
+  "clipBed": "双耳节拍或声底",
+  "clipSaveTrim": "保存裁剪后的副本",
+  "clipSaveLibrary": "将摘录保存到媒体库",
+  "clipExport": "导出 WAV 摘录",
+  "clipTrim": "裁剪副本",
+  "clipCreate": "制作音频摘录",
+  "settingsCopyPrivacyTitle": "本地存储和隐私",
+  "settingsCopyPrivacy": "无需账户，不含分析、广告或自动上传。录音、导入的文件和混音保留在此设备上。只有在您要求检查或下载公开的 OCF 录音时才使用网络。",
+  "settingsCopyPortable": "导出配方 JSON 会分享设置和音频引用。导出会话 ZIP 包含封面和您选择的音频。分享前请检查个人封面和备注。",
+  "settingsCopyToneNotice": "通用噪声和合成测试音不是 OCF 或 Farfield 配置。已下载的官方音轨以完整录音形式播放。",
+  "settingsCopyClosingDesktop": "在桌面端，关闭窗口会停止播放并退出。",
+  "settingsCopyCopyingAudio": "正在将音频复制到此设备",
+  "settingsCopyThemeLoadFailed": "无法加载已保存的主题。",
+  "settingsCopyThemeSaveFailed": "无法保存主题。请重试。",
+  "settingsCopyFormatTitle": "官方录音格式",
+  "settingsCopyPreferredFormat": "首选官方录音格式",
+  "settingsCopyFormatReading": "正在读取格式偏好设置…",
+  "settingsCopyFormatHelp": "FLAC 为无损格式，占用更多空间。MP3 占用空间较少。此设置适用于原始官方录音的播放和保存离线副本。现有副本和完整版本下载包保持不变。",
+  "settingsCopyFormatLoadFailed": "无法读取音频格式偏好设置。",
+  "settingsCopyFormatSaveFailed": "无法保存音频格式偏好设置。请重试。",
+  "settingsCopyFormatRetry": "重试格式偏好设置",
+  "settingsCopyPracticeTitle": "练习历史",
+  "settingsCopyPracticeCount": "统计完整收听次数",
+  "settingsCopyPracticeHelp": "新的本地媒体库默认开启计数。除非导出备份，否则计数保留在此设备上。完整收听一段原始官方录音会为该版本计数一次。智能播放、提前停止和跳过未收听音频均不计数。不会更改您的掌握标记。",
+  "settingsCopyPracticeClear": "清除完整收听次数",
+  "settingsCopyPracticeConfirm": "清除完整收听次数？",
+  "settingsCopyPracticeClearAction": "清除计数",
+  "settingsCopyPracticeClearHelp": "此操作将移除此设备中的收听次数。掌握标记、收藏、音频及已导出备份保持不变。",
+  "settingsCopyPracticeLoadFailed": "无法读取本地练习设置。",
+  "settingsCopyPracticeSaveFailed": "无法更改本地练习设置。",
+  "settingsCopyAbout": "关于 OCF",
+  "settingsCopyBuildReading": "正在读取构建信息…",
+  "settingsCopyBuildVersion": "版本：{value}",
+  "@settingsCopyBuildVersion": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildNumber": "构建号：{value}",
+  "@settingsCopyBuildNumber": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildDate": "构建日期（UTC）：{value}",
+  "@settingsCopyBuildDate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildMissing": "未记录",
+  "settingsCopyChangelog": "应用更新日志",
+  "settingsCopyBuildCopied": "已复制构建详情。",
+  "settingsCopyBuildCopy": "复制构建详情",
+  "settingsCopyAndroidPrivacy": "Android 应用隐私政策",
+  "settingsCopySource": "源代码和参与贡献",
+  "settingsCopyDiscord": "OCF 社区 Discord",
+  "playerOpen": "打开正在播放",
+  "playerOpenNamed": "打开正在播放：{title}",
+  "@playerOpenNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerResume": "继续",
+  "playerRemaining": "剩余 {time}",
+  "@playerRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerCover": "{title} 的封面图片",
+  "@playerCover": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsed": "已播放：{time}",
+  "@playerElapsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTimer": "睡眠计时器：{time}",
+  "@playerTimer": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLimit": "总时长限制：{time}",
+  "@playerLimit": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolume": "音量",
+  "playerMuted": "音量：静音（0%）",
+  "playerLevel": "音量：{percent}",
+  "@playerLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolumeHelp": "仅更改 OCF 音频。请使用设备控件调整系统音量。",
+  "playerTimerHelp": "仅在播放时倒计时。暂停播放也会暂停计时。",
+  "playerRestart": "停止并设置新会话",
+  "playerDetails": "会话详情",
+  "playerPosition": "播放位置",
+  "playerPositionValue": "{current}/{total}",
+  "@playerPositionValue": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsedTime": "已播放时间：{time}",
+  "@playerElapsedTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTotalTime": "总时长：{time}",
+  "@playerTotalTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeeking": "正在跳转…",
+  "playerHours": "{count, plural, one{{count} 小时} other{{count} 小时}}",
+  "@playerHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMinutes": "{count, plural, one{{count} 分钟} other{{count} 分钟}}",
+  "@playerMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSeconds": "{count, plural, one{{count} 秒} other{{count} 秒}}",
+  "@playerSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerPercentSpoken": "百分之 {count}",
+  "@playerPercentSpoken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerLocal": "本地音频",
+  "playerTimeline": "自定义时间线",
+  "playerSavedMix": "已保存的自定义混音",
+  "playerOriginal": "原始录音",
+  "playerBasedOn": "自定义 · 基于 {origin}",
+  "@playerBasedOn": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeekFailed": "无法跳转。播放位置未更改。",
+  "workingBedSwapAction": "替换当前时间线内的声底",
+  "workingTimelineSeparate": "当前时间线是独立的草稿，即使删除命名会话后也如此。这些更改不会编辑任何命名会话。",
+  "workingBedSwapSaved": "当前时间线已更新。原始录音仍保留在媒体库中。",
+  "workingTimelineChanged": "当前时间线已更改。请重新打开并审核当前草稿。",
+  "workingTimelineReset": "重置当前时间线",
+  "workingTimelineResetHelp": "清除当前草稿，包括尚未保存的更改及封面？命名会话、已保存的区块和媒体库录音将保留。",
+  "workingTimelineResetApply": "重置草稿",
+  "workingTimelineResetDone": "当前时间线已重置。已保存的会话和录音已保留。",
+  "workingTimelineResetFailed": "无法重置当前时间线。草稿已保留。",
+  "backupCategoryReminders": "提醒和睡前声音",
+  "reminderBackupPending": "您的备份包含提醒。请先审核，提醒才能发送通知。",
+  "reminderBackupReview": "审核已导入的提醒",
+  "reminderBackupReviewHelp": "备份中的提醒保留其保存的设置及开关状态。其他提醒保持不变。重复提醒采用新设备的本地时钟；一次性提醒保持原定的绝对时间，并以本地时间显示。",
+  "reminderBackupEnabled": "开启",
+  "reminderBackupDisabled": "关闭",
+  "reminderBackupExpired": "已过期。不会安排此提醒。",
+  "reminderBackupScheduledAt": "开启：{dateTime}",
+  "@reminderBackupScheduledAt": {
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBackupSoundIncluded": "包含自定义睡前声音。",
+  "reminderBackupApply": "恢复这些提醒",
+  "reminderBackupDiscard": "丢弃导入的设置",
+  "reminderBackupDiscardHelp": "丢弃此待处理设置？当前提醒和原始备份保持不变。",
+  "reminderBackupApplied": "提醒已恢复。",
+  "reminderBackupFailed": "无法恢复此提醒设置。可以审核后重试。",
+  "audioReplaceAll": "替换所有使用位置",
+  "audioReplaceFor": "请选择用于替换“{title}”的音频。继续之前，请审核将更改的位置。",
+  "@audioReplaceFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "audioReplaceChoose": "选择替换音频",
+  "audioReplaceNoCandidates": "媒体库尚无兼容的录音。请先添加录音。",
+  "audioReplaceReviewAgain": "无法完成替换。请重新选择录音并审核当前使用位置。",
+  "audioReplaceWorkingCount": "当前时间线区块：{count}",
+  "@audioReplaceWorkingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "audioReplacePresetCount": "可重复使用的区块：{count}",
+  "@audioReplacePresetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "audioReplaceIncomplete": "无法安全替换的使用位置：{count}。原始录音将保留在媒体库中。",
+  "@audioReplaceIncomplete": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "audioReplaceAndDelete": "替换并删除原录音",
+  "audioReplaceEditable": "替换可编辑的使用位置",
+  "audioReplaceDeleted": "音频已替换。原始录音已删除。",
+  "audioReplaceKept": "已在可行的位置替换音频。原始录音仍在媒体库中。",
+  "smartDefaultTitle": "智能播放默认设置",
+  "smartDefaultHelp": "打开录音的智能播放设置，选择用作应用默认设置。其他受支持的会话将在适用时采用相同选项启动。单个会话保存的选项优先。这不会更改原始播放按钮或下载音频。",
+  "smartDefaultNone": "未保存应用范围的选项。",
+  "smartDefaultClear": "清除应用默认设置",
+  "smartDefaultCleared": "已清除应用默认设置。单个会话的选项未更改。",
+  "smartDefaultUse": "用作应用默认设置",
+  "smartDefaultSaved": "已保存应用默认设置。未下载任何内容。",
+  "smartDefaultApplied": "在适用时使用应用默认设置。",
+  "smartDefaultLoadFailed": "无法读取智能播放默认设置。",
+  "smartDefaultSaveFailed": "无法保存智能播放选项。请重试。",
+  "smartSessionOverrideHelp": "此会话有自己保存的选项。",
+  "smartSessionUseDefault": "移除已保存的会话选项",
+  "smartSessionReset": "已移除此会话保存的选项。适用时采用应用默认设置。",
+  "smartSessionRememberOriginal": "记住此会话的原始录音选项",
+  "smartSessionOriginalSaved": "已为此会话保存原始录音选项。应用默认设置不变。",
+  "clOpenError": "无法打开更新日志。请重试",
+  "clOpening": "正在打开应用更新日志",
+  "clInstalled": "已安装版本",
+  "clInstalledVersion": "已安装版本：{version}",
+  "@clInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clNoInstalledNotes": "未附带此已安装版本的说明。",
+  "clNoNotes": "未附带发布说明。",
+  "clLatest": "最新随附版本",
+  "clOlder": "较早版本",
+  "clEnglishNotes": "发布说明为英语。",
+  "privacyOpenError": "无法打开政策。请重试",
+  "privacyOpening": "正在打开隐私政策",
+  "privacyWebsite": "网站：{url}",
+  "@privacyWebsite": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyEnglishPolicy": "随附政策为英语。",
+  "morningCuePickerTitle": "选择指南提示词",
+  "morningCuePickerHistorical": "原始 Human Plus",
+  "morningCuePickerSearch": "搜索提示词",
+  "morningCuePickerLoadError": "无法打开提示词目录。现有提示词未更改。",
+  "morningCuePickerLoading": "正在加载指南提示词",
+  "morningCuePickerEmpty": "没有匹配的提示词。",
+  "morningCuePickerAlreadyAdded": "已添加",
+  "prFavoriteFailed": "无法更改收藏。",
+  "prDeleteConfirm": "删除此肯定语？",
+  "prDeleteBody": "这将移除此设备上的个人肯定语及收藏标记。备份中的副本不受影响。",
+  "prCancel": "取消",
+  "prDelete": "删除肯定语",
+  "prDeleted": "肯定语已删除。",
+  "prDeleteFailed": "无法删除肯定语。请查看已保存的项目后重试。",
+  "prSavedItemsError": "无法打开已保存的项目。未更改任何内容。",
+  "prOfflineCatalogError": "无法打开离线公共肯定语库。",
+  "prRetry": "重试",
+  "prLoading": "正在加载练习项目",
+  "prEditOrCopy": "编辑个人肯定语，或制作已发布肯定语的副本。",
+  "prAdd": "添加肯定语",
+  "prRecord": "录制肯定语音轨",
+  "prSearch": "搜索肯定语",
+  "prBrowse": "浏览",
+  "prFavorites": "收藏",
+  "prPersonal": "我的肯定语",
+  "prCategory": "类别",
+  "prAllCategories": "全部类别",
+  "prSort": "排序方式",
+  "prRecommended": "推荐",
+  "prAscending": "A–Z",
+  "prDescending": "Z–A",
+  "prNoMatch": "没有匹配的肯定语。",
+  "prNoFavorites": "没有可显示的收藏。",
+  "prNoPersonal": "尚无个人肯定语。",
+  "prNoAffirmations": "没有可用的肯定语。",
+  "prFavoriteSuffix": " · 已收藏",
+  "prPersonalOptions": "个人肯定语选项",
+  "prOptions": "肯定语选项",
+  "prEdit": "编辑肯定语",
+  "prCopy": "制作个人副本",
+  "prUnfavorite": "取消收藏",
+  "prFavorite": "添加到收藏",
+  "prRecordThis": "录制此肯定语",
+  "prCueMissing": "提示词文字不可用",
+  "prOcfFunction": "OCF 功能",
+  "prHistorical": "历史 Human Plus",
+  "prCustomCue": "自定义提示词",
+  "prRoutineIntro": "按照已保存的顺序显示早晨提示词。",
+  "prEditMorning": "编辑早晨流程",
+  "prEmptyMorningImport": "尚无流程。请导入含“我的早晨”流程的网站备份。",
+  "prEmptyMorningEdit": "尚无流程。请编辑以添加个人提示词，或导入网站备份。",
+  "prMorningAffirmations": "早晨肯定语",
+  "prFavoriteToAdd": "在肯定语中收藏一句文字，即可在此显示。",
+  "prEditToAdd": "使用编辑早晨流程来选择在此显示的肯定语。",
+  "prOpenAffirmations": "打开肯定语",
+  "prBack": "返回上一页面",
+  "prAdded": "肯定语已添加。",
+  "prUpdated": "肯定语已更新。",
+  "prEnterAffirmation": "请输入肯定语。",
+  "prLength": "请使用不超过 500 个字符。",
+  "prSaveFailed": "无法保存。草稿仍在这里。",
+  "prNew": "新肯定语",
+  "prPrivateWording": "除非导出备份，否则您的文字保留在此设备上。",
+  "prYourAffirmation": "您的肯定语",
+  "prAffirmationCategory": "肯定语类别",
+  "prSaving": "正在保存…",
+  "prSave": "保存肯定语",
+  "mrAddCue": "添加个人提示词",
+  "mrEditCue": "编辑个人提示词",
+  "mrCueText": "提示词文字",
+  "mrKeepCue": "保留提示词",
+  "mrSaveError": "无法保存。更改仍在这里。",
+  "mrChooseCue": "选择指南提示词",
+  "mrSave": "保存流程",
+  "mrReorderHelp": "重新排序或移除任意提示词。官方措辞保持不变；个人提示词可以编辑。保存前不会更改任何内容。",
+  "mrEditShort": "编辑提示词",
+  "mrRemove": "从流程中移除",
+  "mrAffirmationHelp": "选择并排列想在此阅读的肯定语。从“我的早晨”移除一句文字后，它仍保留在肯定语中。",
+  "mrAddAffirmations": "添加肯定语",
+  "mrUnavailable": "肯定语不可用",
+  "mrChooseAffirmations": "选择肯定语",
+  "mrNoMore": "没有更多符合条件的肯定语可添加。",
+  "prMissingFavorites": "有 {count} 个已保存的收藏不在此离线目录中。其引用仍然保留。",
+  "@prMissingFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mrOptionsFor": "{wording} 的选项",
+  "@mrOptionsFor": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAffirmationOrdinal": "{position}. 肯定语",
+  "@mrAffirmationOrdinal": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "mrMoveUp": "上移：{wording}",
+  "@mrMoveUp": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrMoveDown": "下移：{wording}",
+  "@mrMoveDown": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAddSelected": "添加已选项目（{count}）",
+  "@mrAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mpActionFailed": "无法完成该操作。请检查已保存的会话。",
+  "mpNoMoreSessions": "没有其他已保存的会话。请先保存自定义混音、时间线或录制的肯定语音轨。",
+  "mpSessionAdded": "会话已添加到“我的早晨”。",
+  "mpPlaySession": "播放会话",
+  "mpRemoved": "快捷方式已移除。已保存的会话仍在媒体库中。",
+  "mpPinned": "已固定的会话",
+  "mpHelp": "启动添加在此的任意已保存会话。不会自动播放。",
+  "mpEmpty": "尚未固定任何会话。",
+  "mpAddSession": "添加已保存的会话",
+  "mpPinSession": "固定已保存的会话",
+  "mpSearchSession": "搜索已保存的会话",
+  "mpNoMatch": "没有匹配项。",
+  "mpNarrow": "搜索以缩小结果范围。",
+  "atFailed": "无法完成。录音和已保存的会话保持不变。",
+  "atChooseVoiceAndBed": "请选择语音和可用的声底，或不使用声底。",
+  "atHeading": "录制的肯定语音轨",
+  "atBreadcrumb": "录制音轨",
+  "atDescription": "录制自己的文字，或选择已经录制的语音片段。可选用本地背景声或双耳节拍声底。",
+  "atTrackName": "音轨名称",
+  "atRecordVoice": "录制自己的语音",
+  "atVoiceClip": "肯定语录音",
+  "atVoiceLevel": "语音音量",
+  "atBackground": "背景声底",
+  "atNoBackground": "无背景声",
+  "atImport": "导入声底",
+  "atBackgroundLevel": "背景音量",
+  "atLoop": "声底根据需要循环播放，并与录音同时结束。",
+  "atPin": "保存时将此音轨固定到“我的早晨”",
+  "atPreview": "预览音轨",
+  "atPinned": "音轨已保存并固定到“我的早晨”。",
+  "atSaved": "音轨已保存在此设备上。",
+  "atSave": "保存肯定语音轨",
+  "atWorking": "正在处理肯定语音轨",
+  "mpRemoveNamed": "从“我的早晨”移除 {title}",
+  "@mpRemoveNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedVoiceLoadFailed": "无法检查已保存的录音。请重试。",
+  "sharedVoiceRecordFailed": "无法打开录音器。已保存的录音未更改。",
+  "sharedVoiceDone": "暂时完成",
+  "sharedVoiceRetry": "重试",
+  "sharedVoiceProgress": "共享录音已就绪 {ready}/{total}",
+  "@sharedVoiceProgress": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedVoiceRecordNext": "录制下一段：{label}",
+  "@sharedVoiceRecordNext": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedVoiceComplete": "所有标准共享录音均已就绪。",
+  "sharedVoiceHowTo": "这些标准提示只需录制一次，即可在个人功能中重复使用。可按需要录制任意数量，随时回来继续。特定功能的脚本仍在构建器中。",
+  "sharedVoiceIndividual": "查看各个共享提示",
+  "sharedVoiceAccepted": "已采纳的录音已就绪",
+  "sharedVoiceMissing": "需要录音",
+  "sharedVoicePromptNumber": "共享提示 {number}",
+  "@sharedVoicePromptNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "helpQuickPlaySourceTitle": "选择音频和背景声音",
+  "helpQuickPlaySource": "打开播放 → 快速播放。使用预设选择确切的 Focus 声底或 Farfield 预设，使用媒体库选择已保存的音轨，或在 Android、Linux、Windows、macOS 和 iOS 上选择文件，直接播放 WAV、FLAC、MP3 或 M4A，无需添加到媒体库。快速播放不会创建已保存会话。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 会在本地解码为临时 WAV 文件，可能需要更多存储空间。",
+  "helpQuickPlayOffline": "联网时下载一次预设。带编号的 Focus 声底及其 MSS 变体分组显示。已保存的预设和媒体库中的音频可离线使用。",
+  "helpQuickPlayBackground": "选择粉红、棕色或白噪声、缓慢立体声扫动的粉红噪声、雨声或海浪声。只有扫动粉红噪声会在 20 秒内从左向右再轻缓返回；主音频保持原有立体声平衡。调整背景音量，或选择移除音频以只收听自己的音频。现场录音（立体声雨声和海洋声；单声道海声）与合成雨声和海浪声不同。请在设置 → 开源许可证中查阅创作者和 CC0 署名信息。",
+  "helpQuickPlayTimerTitle": "选择何时停止播放",
+  "helpQuickPlayTimer": "关闭循环音频以仅播放一次。选择播放指定时长或在指定时间结束。时长统计实际播放时间，随音频暂停。即使暂停，时钟时间仍固定不变。计时器最多可设为未来 24 小时。",
+  "helpQuickPlayUntimed": "若要不受时间限制地循环播放，请启用循环音频并选择直至停止。在正在播放中使用停止来结束播放。",
+  "helpQuickPlayScreenshot": "快速播放设置显示 Focus 声底音量 25%、背景音量 80%，并已选择海浪声和直至停止。",
+  "helpQuickCustomBackgroundScreenshot": "快速播放使用外部自定义背景文件，已启用背景循环，并设有独立音量。",
+  "quickPlay": "快速播放",
+  "quickSaveFavorite": "保存到收藏",
+  "quickFavoriteName": "收藏名称",
+  "quickFavoriteTemporaryHelp": "选择文件仅为临时使用。保存收藏需确认后才会将选定文件复制到媒体库。",
+  "quickFavoriteCopyFiles": "保存此收藏会将选定的外部音频复制到媒体库。原始文件不会更改。",
+  "quickFavoriteSaving": "正在保存收藏…",
+  "quickFavoriteSaved": "快速播放收藏已保存。",
+  "quickFavoriteMissing": "音频不可用。请恢复或下载原始音频后使用此收藏。",
+  "helpQuickFavoriteScreenshot": "快速播放收藏命名对话框，需明确确认将外部文件复制到媒体库。",
+  "helpQuickPlayFavorites": "在快速播放中选择保存到收藏，或在正在播放中点击心形图标，以保留音频源、背景、音量、循环选项和计时器。仅在明确保存时，直接打开的文件才会复制到媒体库。打开播放 → 收藏，审核并启动已保存的设置。按时钟停止时采用下一个对应时间。已保存设置及其可用音频会随已保存会话备份一同移植；普通快速播放仍为临时使用。",
+  "helpQuickIntervalReminder": "在含声底的区块、可重复使用的区块或单个实例、Focus 旅程保持阶段或快速播放中启用间隔提醒。默认关闭。选择锣声、风铃音或媒体库/文件中最多 8 秒的声音，设置 1–60 分钟的间隔及独立音量。暂停时播放时钟停止；跳转不会补播错过的提醒。提醒不能与结束淡出、计时器或明确的过渡音或唤醒音重叠。选择文件会明确将短音添加到媒体库；已保存配置保留其引用。",
+  "quickPlayHelp": "无需创建会话即可播放或循环音频。",
+  "quickFocus": "Focus 或预设",
+  "quickAudioFile": "音频文件",
+  "quickLibrary": "从媒体库选择",
+  "quickImport": "打开音频文件",
+  "quickImportFailed": "无法打开该音频文件。",
+  "quickNoBackground": "无背景声",
+  "quickPinkNoise": "粉红噪声",
+  "quickSweepingPinkNoise": "缓慢立体声扫动粉红噪声",
+  "quickBrownNoise": "棕色噪声",
+  "quickWhiteNoise": "白噪声",
+  "quickRainField": "雨声（现场录音，立体声）",
+  "quickOceanField": "海洋声（现场录音，立体声）",
+  "quickSeaField": "海声（现场录音，单声道）",
+  "quickRain": "雨声",
+  "quickOcean": "海浪声",
+  "quickLoop": "循环音频",
+  "quickBackground": "背景声音",
+  "quickBackgroundVolume": "背景音量",
+  "quickCustomBackground": "自定义背景音频",
+  "quickBackgroundLibrary": "从媒体库选择背景声",
+  "quickOpenBackground": "打开背景音频文件",
+  "quickClearBackground": "清除背景声选择",
+  "quickLoopBackground": "循环背景音频",
+  "quickLoopBackgroundHelp": "关闭后，背景音频仅播放一次，主音频继续独立播放。",
+  "quickChooseBackground": "请先选择自定义背景音频文件。",
+  "quickBackgroundOpenFailed": "无法打开该背景音频文件。",
+  "quickBackgroundUnavailable": "所选背景音频不可用。请重新选择。",
+  "helpQuickCustomBackground": "在背景声音中，使用预设选择内置声音，使用媒体库选择已保存的音轨，或选择文件，从系统选择器打开 WAV、FLAC、MP3 或 M4A 文件。它是独立的立体声音频层，不会替换 Focus 声底。循环背景音频默认开启；关闭后背景声可结束，而主音频继续播放。开始前可清除选择或选择其他文件。直接选择的文件仅临时使用，除非明确保存为收藏。音频源和背景声的音量仍可独立调整。自定义背景名称仅显示在应用播放器中；系统播放控件和通知显示通用背景标签。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 会在本地解码为临时 WAV 文件，可能需要更多存储空间。",
+  "quickFocusBedVolume": "Focus 声底音量",
+  "quickSourceVolume": "音频源音量",
+  "helpQuickPlayLevels": "独立于背景声音，将 Focus 声底（或音频源）的音量调整为 0% 至 100%。选择背景声音后，两种音量均可在正在播放中调整。每次新建快速播放设置时，音频源音量从 100% 开始。音量控制整个混音；降低音频源音量会保留其立体声平衡，不会提升背景音量。普通快速播放不会保存会话，这些临时音量也不包含在备份中，除非明确保存为收藏。移除背景声音，即可按通常的完整音量播放音频源。",
+  "quickDuration": "播放指定时长",
+  "quickUntilStopped": "直至停止",
+  "quickEndAt": "在指定时间结束",
+  "quickPickTime": "选择结束时间",
+  "quickHours": "小时",
+  "quickMinutes": "分钟",
+  "quickChooseSource": "请先选择 Focus 声底或音频文件。",
+  "quickInvalidDuration": "请输入 1 分钟至 24 小时之间的时长。",
+  "quickInvalidEnd": "请选择未来 24 小时内的有效结束时间。",
+  "quickStart": "开始播放",
+  "quickStartFailed": "无法启动快速播放。请检查音频后重试。",
+  "quickEndsAt": "结束于 {time}",
+  "@quickEndsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quickWallTimerHelp": "暂停时，结束时间保持固定。",
+  "quickPresetPicker": "选择 Focus 声底或 Farfield 预设",
+  "quickPresetSearch": "搜索 Focus 和 Farfield",
+  "quickPresetDownloading": "正在下载 {name}（{current}/{total}）",
+  "@quickPresetDownloading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetVerifying": "正在验证 {name}（{current}/{total}）…",
+  "@quickPresetVerifying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetDownloadMissing": "下载缺失的预设",
+  "quickPresetBatchConfirm": "下载 {count} 个缺失的预设？仍需传输约 {size}。已保存的预设将被跳过。",
+  "@quickPresetBatchConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetBatchSaved": "已保存 {count} 个预设以供离线使用。",
+  "@quickPresetBatchSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetSaved": "已保存以供离线使用：{name}",
+  "@quickPresetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetQueued": "已加入队列：{name}",
+  "@quickPresetQueued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetPaused": "下载已暂停。再次启动以继续下载剩余数据。",
+  "quickPresetForegroundOnly": "Android 后台下载目前不可用。请保持 OCF 打开以继续。",
+  "helpQuickPlayDownloads": "使用下载缺失的预设，在开始前查看剩余数据量。下载期间可继续浏览、播放已保存的预设，或退出选择器。下载完成时会显示简短消息。在 Android 上，如有下载通知，可查看该通知。如果下载中断，请重新选择预设或下载缺失的预设，以重复使用已保存文件和部分下载内容。",
+  "quickPresetStorageBusy": "请等待存储清理完成后重试。",
+  "officialSaveQueued": "已加入离线下载队列",
+  "officialSaveWaiting": "队列中等待：{count}",
+  "@officialSaveWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "officialSaveQueuedCopy": "此次下载将在队列中等待。保存完成后，再次选择复制到文件夹。",
+  "officialSavePause": "暂停下载",
+  "officialSavePaused": "下载已暂停。再次选择保存离线副本以继续。",
+  "officialSaveBackgroundPaused": "Android 已暂停后台下载。再次选择保存离线副本以继续。",
+  "smartDownloadAudio": "正在下载 {name}…",
+  "@smartDownloadAudio": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pfBlockOpener": "开场",
+  "pfBlockSettleIn": "安定下来",
+  "pfBlockTransmutationBox": "转化箱",
+  "pfBlockRelaxation": "放松",
+  "pfBlockFocusTen": "Focus 10",
+  "pfBlockResonantTuning": "共振调谐",
+  "pfBlockGuidedPractice": "引导练习",
+  "pfBlockOpenFocusEleven": "打开 Focus 11",
+  "pfBlockFunctionPractice": "Focus 11：功能练习",
+  "pfBlockReturnToFocusTen": "返回 Focus 10",
+  "pfBlockFocusTenRest": "Focus 10 休息",
+  "pfBlockEnterFocusTwenty": "进入 Focus 20",
+  "pfBlockQuietRepetitions": "Focus 20：安静重复",
+  "pfBlockLeaveFocusTwenty": "离开 Focus 20",
+  "pfBlockWakingReturn": "唤醒返回",
+  "pfBlockCloser": "结束语",
+  "pfBlockFinish": "完成",
+  "pfBlockPremixedPreparation": "预混合准备阶段",
+  "labsOpenEyesOpen": "可视化器",
+  "labsExitFullScreen": "退出全屏",
+  "labsPauseVisuals": "暂停视觉效果",
+  "labsResumeVisuals": "继续视觉效果",
+  "labsReduceMotion": "减少动态效果已开启",
+  "labsVisualFailed": "Eyes Open 无法启动。音频未更改。",
+  "labsShowVisualControls": "显示视觉控件",
+  "labsEnterFullScreen": "打开全屏",
+  "labsCloseVisual": "关闭 Eyes Open",
+  "labsSelectPreset": "选择视觉预设",
+  "labsPresetSquares": "漂浮方块",
+  "labsPresetOrbit": "轨道辉光",
+  "labsPresetRibbons": "流动丝带",
+  "labsPresetRotation": "自动轮换预设",
+  "labsRotationOff": "关闭",
+  "labsRotationSeconds": "每 {seconds} 秒",
+  "@labsRotationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineEditionRestoreParkedOptions": "恢复暂停的下载选项",
+  "offlineEditionResumeTranscripts": "继续下载文字稿",
+  "offlineEditionFileActionsQueued": "下载在队列中时，不可复制和移除。",
+  "offlineEditionQueueSession": "应用打开时，等待的下载保持在队列中。重启后只有活动版本可继续下载。",
+  "offlineEditionQueueAdd": "加入下载队列",
+  "backupChooseDestination": "选择保存位置",
+  "backupChoosingDestination": "正在打开保存位置选择器…",
+  "backupSavedSummary": "备份包含 {sessions} 个会话和 {takes} 段可重复使用的语音录音。",
+  "@backupSavedSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupSavedAt": "已保存并验证 {name}。位置：{location}。",
+  "@backupSavedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBedTransitionLabel": "声底过渡淡化",
+  "timelineBedTransitionAuto": "自动",
+  "timelineBedTransitionDuration": "{seconds} 秒",
+  "@timelineBedTransitionDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "timelineBedTransitionHelp": "混合相邻的背景声底。较短区块或有限的音频可能会缩短淡化时长。语音、Focus 扫频和结束方式保持不变。",
+  "helpPreviewUpdatesScreenshot": "Android 预览版更新对话框，显示确切版本的说明和下载经验证更新的选项。",
+  "helpPreviewUpdatesCheck": "在 GitHub Android 预览版中，打开设置 → 关于 OCF → 应用更新，然后点击立即检查。如果通过 Google Play 安装 OCF，请在 Google Play 中检查更新。",
+  "helpPreviewUpdatesPreferences": "自动检查和更新通知是独立选项，均默认关闭。启用后，在打开或回到 OCF 时约每天检查一次。通知仅显示在 OCF 内。即使两个开关均关闭，立即检查仍可使用。",
+  "helpPreviewUpdatesRelease": "更新对话框会在可用时显示确切版本的说明。选择下载经验证的更新，以验证兼容 APK 并请求安装。如果 Android 尚未允许 OCF 预览版作为应用安装来源，请打开 Android 安装设置，返回 OCF 并再次点击下载经验证的更新。在 Android 10 或更高版本中，保存经验证的 APK 到下载目录可替代安装请求；打开下载目录会打开文件应用，您可以自行点击 APK。Android 仍要求您授予权限并确认。发布历史和打开 GitHub 版本仍可使用。",
+  "helpPreviewUpdatesKeepData": "请先备份并验证本地数据。使用经验证、已签名的预览版 APK 就地更新。如果 Android 无法更新现有应用，请停止操作。不要卸载应用或清除其数据。Google Play 安装的应用通过 Google Play 更新。",
+  "directUpdateTitle": "应用更新",
+  "directUpdateAutomatic": "自动检查更新",
+  "directUpdateNotifications": "显示更新通知",
+  "directUpdateCheck": "立即检查",
+  "directUpdateChecking": "正在检查更新…",
+  "directUpdateCurrent": "未找到兼容的更新。",
+  "directUpdateCheckFailed": "无法检查更新。请重试。",
+  "directUpdateLinkFailed": "无法打开链接。",
+  "directUpdatePreferencesFailed": "无法加载或保存更新设置。",
+  "directUpdateRetry": "重试",
+  "directUpdateAvailable": "更新 {version} 可用",
+  "@directUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateSize": "下载大小：{size}",
+  "@directUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateMiB": "{amount} MiB",
+  "@directUpdateMiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateKiB": "{amount} KiB",
+  "@directUpdateKiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateNotesMissing": "此版本的发布说明不可用。",
+  "directUpdateWhatsNew": "{version} 中的新增内容",
+  "@directUpdateWhatsNew": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateReleaseHistory": "GitHub 上的发布历史",
+  "directUpdateRelease": "打开 GitHub 版本",
+  "directUpdateClose": "关闭",
+  "directUpdateOffline": "无法访问 GitHub。请检查连接后重试。",
+  "directUpdateRateLimited": "GitHub 目前限制更新检查次数。请稍后重试。",
+  "directInstallStart": "下载经验证的更新",
+  "directInstallCancel": "取消下载",
+  "directInstallCancelling": "正在取消…",
+  "directInstallVerifying": "正在验证已下载的 APK…",
+  "directInstallDownloading": "正在下载更新…{percent}",
+  "@directInstallDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "directInstallConfirmAndroid": "Android 将要求您确认更新。可在那里取消。",
+  "directInstallFailed": "无法准备此更新。请重试或打开对应的 GitHub 版本。",
+  "directInstallNotAllowed": "Android 尚未允许 OCF 预览版作为应用安装来源。未安装任何内容。您也可以打开 GitHub 版本。",
+  "directInstallSaveDownloads": "保存经验证的 APK 到下载目录",
+  "directInstallSavedDownloads": "经验证的 APK 已保存到下载目录。在文件应用中打开下载目录，点击 APK 以请求更新。Android 仍要求您确认。",
+  "directInstallOpenDownloads": "打开下载目录",
+  "directInstallDownloadsFailed": "无法打开下载目录。请打开文件应用并选择下载目录。",
+  "directInstallOpenSettings": "打开 Android 安装设置",
+  "directInstallSourceReady": "Android 现已允许 OCF 预览版请求安装。点击下载经验证的更新以继续。",
+  "directInstallSettingsFailed": "无法打开 Android 安装设置。也可以打开 GitHub 版本。",
+  "directInstallInvalid": "安装包未通过验证。未安装任何内容。",
+  "directInstallCancelled": "更新下载已取消。",
+  "linuxUpdateCheck": "检查 GitHub 预览版更新",
+  "linuxUpdateNone": "未找到更新的兼容 GitHub Debian 预览版。",
+  "linuxUpdateUnavailable": "无法检查 GitHub 上的更新。请稍后重试。",
+  "linuxUpdatePrompt": "下载 {tag}？",
+  "@linuxUpdatePrompt": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateExplain": "OCF 将从 GitHub 下载 {bytes} 字节，验证 Debian 安装包，并请求系统安装器打开它。GitHub 校验和并非独立签名。授权由操作系统控制。OCF 不会授权或安装此次更新。",
+  "@linuxUpdateExplain": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCancel": "取消",
+  "linuxUpdateDownload": "下载并打开安装器",
+  "linuxUpdateSent": "已发送到系统处理程序。请在软件包安装器中完成操作；OCF 尚未验证安装结果。",
+  "linuxUpdateFallback": "系统安装器未打开。您可以手动打开已验证的文件。",
+  "linuxUpdateFailed": "无法准备并验证下载内容。未向安装器发送任何内容。请打开确切的 GitHub 版本进行手动下载。",
+  "linuxUpdateNotesTitle": "{tag} 发布说明（GitHub 原文）",
+  "@linuxUpdateNotesTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateClose": "关闭",
+  "linuxUpdateVersion": "{tag} · {bytes} 字节",
+  "@linuxUpdateVersion": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateNotes": "阅读确切的发布说明",
+  "linuxUpdateInstall": "安装此 GitHub 预览版",
+  "linuxUpdateGitHub": "在 GitHub 上打开确切版本",
+  "linuxUpdateCopy": "复制经验证的安装包路径",
+  "linuxUpdateUseFile": "如果安装器未打开，请使用软件包管理器打开此文件，或从 GitHub 手动下载版本。",
+  "linuxUpdateHeld": "本次登录已预留一份经验证的下载文件。如果仍持有路径，可使用现有文件，也可从 GitHub 手动下载。退出登录会清除临时下载文件。",
+  "linuxUpdateCleanup": "请仅在系统安装器关闭后移除临时安装包。否则副本将保留在用户会话存储中，直到退出登录。",
+  "linuxUpdateRemove": "移除临时安装包",
+  "linuxUpdateReopen": "再次打开经验证的安装包",
+  "linuxUpdateReopenFailed": "无法针对当前已安装预览版重新验证此安装包。未向安装器发送任何内容。",
+  "linuxUpdateRemoveFailure": "无法移除临时安装包。本次登录期间仍可使用。",
+  "timelineBlockClock": "进入 {start} · 退出 {end} · 时长 {duration}",
+  "@timelineBlockClock": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBlockDuration": "时长 {duration}",
+  "@timelineBlockDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSilentBlockHint": "未选择任何音频，此区块为定时静默区块。",
+  "timelineBackgroundLabel": "持续背景声音",
+  "timelineBackgroundOff": "无",
+  "timelineBackgroundWhite": "白噪声",
+  "timelineBackgroundPink": "粉红噪声",
+  "timelineBackgroundBrown": "棕色噪声",
+  "timelineBackgroundHelp": "在整个时间线下方播放，包括没有音频的定时区块。",
+  "timelineCueLabel": "区块过渡音",
+  "timelineCueOff": "无",
+  "timelineCueChime": "柔和风铃音",
+  "timelineCueGong": "柔和锣声",
+  "timelineCueHelp": "当下一区块开始淡入时发声；如果未提前淡入，则在其进入时间发声。初次播放时不发声。跳转至声音中途时会跳过剩余部分。",
+  "timelineCueTimingHint": "过渡音跟随声底实际的衔接时间，可能早于进入时间。",
+  "timelineMixEngineUnsupported": "此音频引擎不支持静默区块、背景声音或过渡音。",
+  "timelineOptionalSounds": "可选时间线声音",
+  "helpTimelineSounds": "在创建 → 时间线 → 可选时间线声音中，添加持续白噪声、粉红噪声或棕色噪声、缓慢立体声扫动粉红噪声、雨声或海浪声，并为过渡选择风铃音或锣声。两种功能均为可选且默认关闭。要创建定时静默区块，请设置固定时长，并将声底与语音留空。如果开启了持续背景声音，它会在该区块中继续播放。雨声和海浪声采用与快速播放相同的内置声音，可离线使用。声底过渡淡化会混合相邻背景声底；自动保留此前的淡化方式，较短区块或有限音频可能缩短较长的淡化。语音、Focus 扫频和结束方式保持不变。现场录音（立体声雨声和海洋声；单声道海声）与合成雨声和海浪声不同。可在设置 → 开源许可证中查阅创作者及 CC0 署名信息。使用媒体库、预设或选择文件来选择持续背景声音；自定义文件会复制到媒体库，供已保存的时间线使用。语音片段可使用旁白或肯定语，构建区块的声底提供官方 Focus 预设。",
+  "helpTimelineClock": "进入和退出表示区块的逻辑时间。如果下一个声底提前淡入，过渡音可能在进入时间之前开始。时间线首次开始时不播放过渡音，跳转至提示音中途时会跳过该提示音的剩余部分。播放和 FLAC 使用相同的混音。",
+  "winUpdateCheck": "检查 Windows 更新",
+  "winUpdateNone": "没有更新的 Windows 安装程序。",
+  "winUpdateError": "无法验证 Windows 更新。请重试或访问官方版本发布页面。",
+  "winUpdateDownload": "下载安装程序",
+  "winUpdateCopyInstaller": "复制安装程序路径",
+  "winUpdatePathCopied": "已复制安装程序路径。请在文件资源管理器中打开，并按照 Windows 提示操作。",
+  "winUpdateWaiting": "正在等待 Windows。请在任务栏查看安全提示或安装程序提示，并在那里审核。可以关闭此对话框，在 Windows 响应期间继续使用 OCF。请勿打开第二份安装程序。",
+  "winUpdateOpen": "打开 Windows 安装程序",
+  "winUpdateUnsigned": "此安装程序未签名。已根据 GitHub 发布的 SHA-256 检查下载内容；这不是发布者签名。Windows 可能显示安全警告。请保存工作，在安装程序提示时正常关闭 OCF。不会自动关闭任何应用。",
+  "winUpdateNotes": "{version} 中的新增内容",
+  "@winUpdateNotes": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "winUpdateVersion": "Windows 更新 {version}",
+  "@winUpdateVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "winUpdateHelpTitle": "Windows 安装程序更新",
+  "winUpdateHelpCheck": "在按用户安装的 Windows 安装程序版本中，打开设置 → 关于 OCF → 检查 Windows 更新。选择是否下载更新的安装程序。不会自动检查或下载。便携 ZIP 和商店版通过各自的渠道更新。",
+  "winUpdateHelpConsent": "下载检查完成后，选择是否打开安装程序。安装程序未签名，Windows 可能发出警告。请保存工作，并在安装程序要求时正常关闭 OCF。如要继续使用当前版本，请取消。",
+  "winUpdateOpenNotes": "打开发布说明",
+  "translationReportReport": "报告翻译问题",
+  "translationReportLabel": "社区暂定翻译",
+  "translationReportDraftButton": "打开电子邮件草稿",
+  "translationReportDiscordButton": "打开官方 OCF Discord",
+  "translationReportCopyButton": "复制模板",
+  "translationReportPrivacy": "请审核模板，并在电子邮件或 Discord 中添加修正建议。应用不会发送任何内容。",
+  "translationReportEmailFailure": "无法打开电子邮件。可以复制模板。",
+  "translationReportDiscordFailure": "无法打开 Discord。可以复制此处显示的链接。",
+  "translationReportCopied": "模板已复制。",
+  "translationReportCopyFailure": "无法复制模板。可以选择其中的文字。",
+  "translationReportLanguage": "语言",
+  "translationReportReference": "参考资料",
+  "translationReportSurface": "界面位置",
+  "translationReportVersion": "应用版本",
+  "translationReportUnknown": "不可用",
+  "translationReportCorrection": "建议修正",
+  "labsVisualSource": "视觉源",
+  "labsVisualSourceAudio": "音频（默认）",
+  "labsVisualSourceIndependent": "独立信号（静音，不与 Focus 关联）",
+  "labsVisualSourceFlow": "平滑流动（静音）",
+  "labsVisualSourceReference": "Focus 配置参考（缓慢，不同步相位）",
+  "labsVisualSourceMeasured": "实测立体声（实验性）",
+  "labsMeasuredUnavailable": "此构建不提供实测分析。",
+  "labsMeasuredWaiting": "正在等待四秒连续立体声音频…",
+  "labsMeasuredAmbiguous": "立体声测量不确定。不使用实测层。",
+  "labsMeasuredMultiple": "测得多个不同的立体声频率对。请选择要跟随的层。",
+  "labsMeasuredLayerLost": "选定的层不再可靠。可用时请重新选择。",
+  "labsMeasuredChooseLayer": "选择实测层",
+  "labsMeasuredFallback": "独立视觉运动（非实测，不与 Focus 关联）。",
+  "labsMeasuredNoSignal": "未测得可靠的立体声频率对。",
+  "labsMeasuredCandidate": "候选：左 {left} Hz、右 {right} Hz、频差 {difference} Hz。",
+  "@labsMeasuredCandidate": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "labsMeasuredModulation": "可能存在振幅调制：{rate} Hz。",
+  "@labsMeasuredModulation": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "playbackEffectsTitle": "检测到音频效果",
+  "playbackEffectsSpatial": "此输出启用了空间音频。",
+  "playbackEffectsMono": "已开启单声道音频。",
+  "playbackEffectsRecommendation": "对于 OCF，请关闭这些效果以保留原始左右声道。",
+  "playbackEffectsContinue": "仍然播放",
+  "shellNativeAudioUnavailable": "此构建不提供原生音频。",
+  "shellWelcomeChoiceNotSaved": "无法保存选项。请重试。",
+  "shellPersonalLearnedWriteFailed": "无法保存此功能的掌握进度。",
+  "shellOfficialLearnedWriteFailed": "无法在本地将完整收听的录音标记为掌握。",
+  "shellStorageInUse": "OCF 存储已在另一个窗口中打开。请使用该窗口，或先关闭它。",
+  "shellStorageOpenFailed": "无法打开本地音频存储。",
+  "shellDataLocationUnreadable": "无法读取应用数据位置记录。",
+  "shellDataFolderUnavailable": "应用数据文件夹不可用：{path}。请重新连接对应驱动器并重启 OCF。",
+  "@shellDataFolderUnavailable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderCopied": "应用数据已复制。此前的文件夹保留在 {path}。",
+  "@shellDataFolderCopied": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderSwitchFailed": "无法切换应用数据文件夹。OCF 仍在使用 {path}。请检查目标位置后重启，或取消此更改。",
+  "@shellDataFolderSwitchFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceCategoryLettingGo": "放下与信念",
+  "practiceCategorySelfKindness": "善待自己与尊重身体",
+  "practiceCategoryConfidence": "自信与界限",
+  "practiceCategoryCalm": "平静与稳定",
+  "practiceCategoryPurpose": "目标与价值观",
+  "practiceCategoryGratitude": "感恩与机遇",
+  "practiceCategoryConnection": "爱与友谊",
+  "practiceCategoryCreativity": "创造力",
+  "practiceCategoryFollowThrough": "动力与坚持行动",
+  "practiceCategoryLearning": "学习与专注",
+  "practiceCategoryWork": "工作与团队协作",
+  "practiceCategoryPerspective": "视角与日常选择",
+  "prInvalidDraft": "请输入 1 至 500 个字符的肯定语并选择有效类别。",
+  "prLibraryFull": "个人肯定语库已满。",
+  "prNoLongerExists": "此肯定语已不存在。",
+  "prSavedDataUnreadable": "已保存的网站数据无法读取；未更改任何内容。",
+  "prSavedLibraryLimit": "已保存的网站媒体库已达到大小上限。",
+  "mrRoutineChanged": "流程已在其他位置更改。请重新打开编辑器后保存。",
+  "mrAffirmationsChanged": "早晨肯定语已在其他位置更改。请重新打开编辑器后保存。",
+  "atSavedNotPinned": "音轨已保存，但无法固定。可以从“我的早晨”添加。",
+  "atChooseAffirmationRecording": "请选择肯定语录音。",
+  "atChooseSoundBed": "请选择声底或环境声录音。",
+  "atRestoreMissingAudio": "请先恢复缺失的音频，再保存此会话。",
+  "atIdenticalSession": "已存在完全相同的已保存会话。未更改任何会话或快捷方式。",
+  "atRecipeTooLarge": "此会话配方过大。",
+  "atSessionStorageUnavailable": "已保存会话的存储不可用。",
+  "atAddBlockBeforeSave": "请先添加区块，再保存此会话。",
+  "timelineTitle": "会话时间线",
+  "timelineDefaultName": "我的时间线",
+  "timelineChangedBlock": "此区块已更改。请返回媒体库并重新检查录音。",
+  "timelineOpenFailed": "无法打开已保存的时间线。现有文件未被更改。",
+  "timelineNeedBlockNamed": "请先添加区块，再保存会话。",
+  "timelineUpdated": "已保存的会话已更新。",
+  "timelineNamedSaved": "命名会话已保存。需要时可添加到“我的早晨”。",
+  "timelineSaveNamedFailed": "无法保存命名会话。草稿已保留。",
+  "timelineNeedBlockPlay": "请先添加构建区块，再播放。",
+  "timelineBlocksSaved": "构建区块已保存。将其添加到播放顺序后可收听。",
+  "timelineDraftSaved": "时间线和可重复使用的区块已保存在此设备上。",
+  "timelineSaveFailed": "无法保存时间线。",
+  "timelineNeedBlockExport": "请先添加构建区块，再导出。",
+  "timelineCoverNamed": "封面和名称已更新。使用保存更改来保留它们。",
+  "timelineCoverWorking": "封面和名称已更新。保存时间线以将其保留在此设备上。",
+  "timelineBlockKept": "区块已保留在媒体库中。将其添加到播放顺序后可收听。",
+  "timelineBrowseSaved": "浏览已保存的区块",
+  "timelineVoiceCount": "{count} 个语音片段",
+  "@timelineVoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineBlockAdded": "已将 {title} 添加到播放顺序。",
+  "@timelineBlockAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSetLevels": "设置时间线音量",
+  "timelineSetLevelsHelp": "在播放顺序中每次使用该音频时采用相同音量，替代各个音量设置。预混合录音和已保存的构建区块不会更改。",
+  "timelineSetBedLevel": "设置背景声底音量",
+  "timelineBedLevel": "背景声底：{number}%",
+  "@timelineBedLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSetVoiceLevel": "设置语音片段音量",
+  "timelineVoiceLevel": "语音片段：{number}%",
+  "@timelineVoiceLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineApplyLevels": "应用音量设置",
+  "timelineLevelsNamed": "播放顺序音量已更新。使用保存更改来保留它们。",
+  "timelineLevelsWorking": "播放顺序音量已更新。保存时间线以保留它们。",
+  "timelineAddSavedHint": "将已保存的区块添加到播放顺序即可播放。",
+  "timelineKeepCurrent": "保留为当前时间线",
+  "timelineSave": "保存时间线",
+  "timelineSaveNamed": "另存为命名会话",
+  "timelinePlay": "播放时间线",
+  "timelineTemplate": "基于 {title} 自定义",
+  "@timelineTemplate": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineIntro": "制作可重复使用的区块，然后按所需顺序添加。同一区块添加两次，就会播放两次。",
+  "timelineImported": "已导入的时间线。播放时不会替换当前草稿。",
+  "timelineCustomCopy": "自定义副本。开始时仅包含此模板的区块。播放时不会替换当前草稿。",
+  "timelineName": "时间线名称",
+  "timelineLimit": "总时长限制（可选）",
+  "timelineLimitExample": "例如 15:00",
+  "timelineLimitHelp": "留空以完整播放所有区块。",
+  "timelineEnding": "结束方式",
+  "timelineNoSignal": "无附加信号",
+  "timelineLeaveAsleep": "保持睡眠",
+  "timelineWakingSignal": "唤醒 C1 信号",
+  "timelineWakingTail": "在最后这段时间播放唤醒信号",
+  "timelineTimeFormat": "秒数或分钟:秒",
+  "timelineWakingHelp": "例如 30 或 1:00。信号会在最后一个可播放区块内淡入淡出，不增加时长，也不添加语音指令。",
+  "timelineLegacyHelp": "此时间线已有精确时序标记。可以保留标记，或改用距结束的时长。",
+  "timelineUseLastDuration": "改用最后区块的时长",
+  "timelineWakingReturnComplete": "唤醒返回完成",
+  "timelineCloserStarts": "结束语开头的第一个词开始",
+  "timelineCloserEnds": "结束语最后一个词结束",
+  "timelineMarkerExample": "例如 1:35",
+  "timelinePortability": "导出时间线或选择封面",
+  "timelineOrder": "播放顺序",
+  "timelineNoBlocks": "尚未添加播放项目。请制作区块或从媒体库选择区块。",
+  "timelineTotal": "时长限制前的总时长：{duration}",
+  "@timelineTotal": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNumberedBlock": "{number}. {title}",
+  "@timelineNumberedBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineMoveUp": "上移区块 {number}",
+  "@timelineMoveUp": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineMoveDown": "下移区块 {number}",
+  "@timelineMoveDown": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineEditBlock": "编辑区块 {number}",
+  "@timelineEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineRemoveBlock": "移除区块 {number}",
+  "@timelineRemoveBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineReusable": "可重复使用的构建区块",
+  "timelineSavedStay": "已保存的区块保留在媒体库中，直至您选择使用。",
+  "timelineEditsLocal": "此处的编辑不会更改已添加到时间线中的区块。",
+  "timelineNewBlock": "新建构建区块",
+  "timelineNoMedia": "在新区块中选择官方 Focus 声底，或将本地音频添加到媒体库。",
+  "timelineEditSaved": "编辑已保存的区块 {title}",
+  "@timelineEditSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineAddedNumber": "已将 {title} 添加为区块 {number}。",
+  "@timelineAddedNumber": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineAddSaved": "将 {title} 添加到播放顺序",
+  "@timelineAddSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineRemoveSaved": "移除已保存的 {title}",
+  "@timelineRemoveSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorTimingMethod": "请选择一种唤醒 C1 时序方式。",
+  "timelineErrorMarkerOrder": "将结束语置于唤醒返回之后，并将结束语的最后一个词置于结束语开始之后。",
+  "timelineErrorIncomplete": "时间线时序不完整。",
+  "timelineErrorSweepLength": "“{title}”的扫频需要衔接前有 30 秒，并在下一区块中保留 4 秒。",
+  "@timelineErrorSweepLength": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSweepOverlap": "“{title}”之后的扫频与另一扫频或时长限制重叠。请调整时间线或关闭扫频。",
+  "@timelineErrorSweepOverlap": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorFinalExit": "若要让会话保持睡眠，请关闭最后一个区块的退出信号。",
+  "timelineErrorExitSweep": "“{title}”中的退出信号与立体声扫频重叠。",
+  "@timelineErrorExitSweep": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorExitWaking": "“{title}”中的退出信号与会话的唤醒返回重叠。",
+  "@timelineErrorExitWaking": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSleepBlock": "最后一个可播放区块为 Focus 20 睡眠阶段。请选择保持睡眠，或添加清醒结束阶段。",
+  "timelineErrorWakingSweep": "唤醒信号会与立体声扫频重叠。请缩短其时长或关闭扫频。",
+  "timelineErrorFinalBlock": "请为唤醒 C1 信号添加最后一个区块。",
+  "timelineErrorNeedTail": "唤醒 C1 需要在最后一个语音词之后有 30 秒。请增加或允许至少 {duration} 秒，或关闭此信号。",
+  "@timelineErrorNeedTail": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorC1Sleep": "唤醒 C1 不能在 Focus 20 睡眠区块期间或之前运行。请将唤醒返回放在该区块之后，或选择保持睡眠。",
+  "timelineErrorC1Sweep": "唤醒 C1 与立体声扫频重叠。请调整结束时序或关闭该扫频。",
+  "timelineErrorTooLarge": "时间线媒体库过大。",
+  "timelineErrorInvalid": "此时间线项目的格式无效。",
+  "timelineErrorIdentity": "个人功能标识无效。",
+  "timelinePercent": "{number}%",
+  "@timelinePercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineErrorNamedAudio": "请先恢复缺失的音频，再保存此会话。",
+  "timelineErrorNamedCover": "请先恢复已保存的封面图片，再编辑此会话。",
+  "timelineErrorNamedSize": "此会话配方过大。",
+  "timelineErrorNamedIdentity": "已保存的会话与其 ID 不匹配。",
+  "settingsLocationSemantics": "位置：{path}",
+  "@settingsLocationSemantics": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCustomEditTitle": "编辑自定义检验",
+  "reminderCustomEditorHelp": "使用可以安全完成、无需用力或冒险的检验。自定义文字保留在此设备上。Android 控制锁屏上是否显示通知详情。",
+  "reminderCustomNameLabel": "检验名称",
+  "reminderCustomPromptLabel": "检验内容",
+  "reminderCustomUse": "使用此检验",
+  "reminderCustomInvalid": "请为检验输入简短名称及一行操作说明。",
+  "backupPrepareSpaceLow": "可用空间不足，无法准备此备份。请释放空间后重试。",
+  "backupSelectedSpaceLimit": "选定的备份文件超出了临时准备空间限制。",
+  "backupPrepareSpaceUnavailable": "无法检查准备此备份所需的空间。",
+  "backupPrepareSelectedSpaceUnavailable": "无法检查准备选定备份项目所需的空间。",
+  "backupRestoreSpaceUnavailable": "无法检查恢复此备份所需的空间。请重新审核。",
+  "backupRestoreSpaceRetry": "可用空间不足，无法恢复。请至少释放 {extraMiB} MiB，再重试此次审核。无需重新打开备份。",
+  "@backupRestoreSpaceRetry": {
+    "placeholders": {
+      "extraMiB": {
+        "type": "int"
+      }
+    }
+  },
+  "workingMixSaved": "混音已保存在此设备上。",
+  "workingMixTimingInvalid": "保存前请检查语音片段时序。",
+  "workingMixSaveFailed": "无法保存混音。",
+  "sessionUiNeedName": "请输入会话名称。",
+  "sessionUiPickerFile": "系统选择器返回了意外的文件。",
+  "sessionUiCoverImage": "封面图片",
+  "sessionUiCoverReady": "封面已就绪。可应用封面或将其包含在会话 ZIP 中。",
+  "sessionUiCoverOpenFailed": "无法打开该封面图片。",
+  "sessionUiCompactExported": "已导出精简会话：{size}，而非 {fullSize}。",
+  "@sessionUiCompactExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "fullSize": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiFullExported": "已导出包含完整音频源的会话（{size}）。无可用的经验证更小副本。",
+  "@sessionUiFullExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiExported": "会话已导出。",
+  "sessionUiRestoreSources": "导出当前会话前请恢复所有音频源。",
+  "sessionUiZipCoverFailed": "无法为此 ZIP 创建封面。",
+  "sessionUiFileType": "OCF 会话",
+  "sessionUiExportCancelled": "导出已取消。",
+  "sessionUiExportFailed": "无法完成会话导出。请检查目标位置和可用空间。",
+  "sessionUiAudioNeedBlock": "导出音频前，请将区块添加到播放顺序。",
+  "sessionUiCoverPrepareFailed": "无法准备会话封面。",
+  "sessionUiFlacType": "FLAC 音频",
+  "sessionUiAudioCancelled": "音频导出已取消。",
+  "sessionUiNameExists": "已存在同名文件。请选择新名称。",
+  "sessionUiFlacSaved": "FLAC 音频已保存。",
+  "sessionUiAudioSaveFailed": "无法保存音频。",
+  "sessionUiAudioExportFailed": "无法导出音频。请检查音频源和可用空间。",
+  "sessionUiImportCancelled": "导入已取消。",
+  "sessionUiChoosePack": "请选择会话 JSON 或 ZIP。",
+  "sessionUiVerifiedFiles": "此会话中有 {count} 个经验证的音频文件。",
+  "@sessionUiVerifiedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiOrderedBlocks": "{count} 个有序时间线区块",
+  "@sessionUiOrderedBlocks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiImportedCover": "已导入会话的封面",
+  "sessionUiRelinkSources": "缺少音频源。请在媒体库中添加匹配的文件以重新关联：",
+  "sessionUiNoAutoPlay": "这会打开会话，但不会开始播放。",
+  "sessionUiImport": "导入会话",
+  "sessionUiImportFailed": "无法导入此会话。媒体库中的任何内容都未被替换。",
+  "sessionUiMixRecipe": "配方保存混音设置。会话 ZIP 包含封面及仅在下方选择的音频。",
+  "sessionUiTimelineRecipe": "配方保存播放顺序。请包含下方的全部音频，以便无需原文件即可离线播放 ZIP。",
+  "sessionUiSelectedCover": "已选择的会话封面",
+  "sessionUiGeneratedCover": "封面：根据此会话生成",
+  "sessionUiChooseCover": "选择封面图片",
+  "sessionUiWillGenerateCover": "此会话将使用自动生成的封面。",
+  "sessionUiUseGeneratedCover": "使用生成的封面",
+  "sessionUiApply": "应用于当前会话",
+  "sessionUiInclude": "将此音频包含在 ZIP 中",
+  "sessionUiPreferCompact": "优先使用更小的会话 ZIP",
+  "sessionUiCompactHelp": "在保持播放效果且节省空间时，仅复制使用的声底范围。语音片段和需要完整循环的声底仍保留完整。关闭该选项可包含完整的文件。",
+  "sessionUiNeedFullAudio": "包含全部会话音频后才能使用此选项。",
+  "sessionUiExportJson": "导出配方 JSON",
+  "sessionUiExportZip": "导出会话 ZIP",
+  "sessionUiExportFlac": "导出合并音频（FLAC）",
+  "sessionUiFlacHelp": "含会话封面的单个音频文件。使用 ZIP 可保持会话可编辑。",
+  "sessionUiAudioCancelling": "正在取消音频导出…",
+  "sessionUiCancelAudio": "取消音频导出",
+  "sessionUiOpenPack": "打开配方 JSON 或会话 ZIP",
+  "sessionUiWorking": "正在处理会话文件",
+  "sessionUiRendering": "正在渲染合并音频",
+  "sessionUiSaveSession": "保存会话",
+  "sessionUiNamedMixFailed": "无法保存命名混音。草稿已保留。",
+  "sessionUiMissingToPlay": "请恢复缺失的音频后播放此会话。",
+  "sessionUiSavedMissing": "此已保存的会话缺失。",
+  "sessionUiPlayerNotReady": "播放器尚未就绪。请稍后重试。",
+  "sessionUiNeedMixSource": "请先添加音频源，再保存此混音。",
+  "sessionUiProtectedImport": "此会话包含受保护的导入文件。",
+  "sessionUiUnsafeRemoval": "此会话包含无法安全移除的文件。",
+  "sessionUiStorageUnavailable": "已保存会话的存储不可用。",
+  "sessionUiRecipeUnavailable": "已保存的会话配方不可用。",
+  "sessionUiUnsupportedRecipe": "不受支持的 OCF 会话配方。",
+  "sessionUiInvalidRecipe": "无效的 OCF 会话配方。",
+  "sessionUiInvalidZip": "无效或不受支持的 OCF 会话 ZIP。",
+  "sessionUiArtworkSize": "请选择小于 8 MB 的图片。",
+  "sessionUiArtworkType": "请选择小于 8 MB 的 PNG 或 JPEG 图片。",
+  "sessionUiSavedMixDuplicate": "已存在完全相同的已保存混音。请修改名称或混音设置。",
+  "mixUiRecorded": "已录制声底或完整录音",
+  "mixUiSpoken": "语音片段",
+  "mixUiGenerated": "背景声音",
+  "mixUiSource": "音频源",
+  "mixUiLevel": "音轨层音量：{amount}",
+  "@mixUiLevel": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLevelMuted": "音轨层音量：{amount}（静音）",
+  "@mixUiLevelMuted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLayerLevel": "{layer} 音量",
+  "@mixUiLayerLevel": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiMute": "将 {layer} 静音",
+  "@mixUiMute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiUnmute": "取消 {layer} 静音",
+  "@mixUiUnmute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiOff": "关闭",
+  "mixUiMissing": "缺失的音频源",
+  "mixUiRepeatGap": "间隔后重复",
+  "mixUiLoopWhole": "循环整个文件",
+  "mixUiCrossfade": "环境声循环交叉淡化",
+  "mixUiCrossfadeHelp": "每次循环衔接时混合最多 0.2 秒。",
+  "mixUiFirstClip": "首段语音片段等待时间（秒）",
+  "mixUiGap": "片段结束后的间隔（秒）",
+  "mixUiSecondsRange": "0 至 86,400 秒",
+  "mixUiInvalidSeconds": "请输入有效的秒数。",
+  "mixUiInstructions": "在上方添加文件，并为每个声音层选择音频源。背景声音层可播放噪声、雨声或海浪声，而不替换其他声音层。完整录音不会被分离成独立音轨。",
+  "mixUiNextMix": "各声音层音量将应用于下一次播放的自定义混音。",
+  "mixUiLiveMix": "各声音层音量会更新正在播放的混音和草稿。",
+  "mixUiSaveDevice": "将混音保存在此设备上",
+  "mixUiWhite": "白噪声",
+  "mixUiPink": "粉红噪声",
+  "mixUiBrown": "棕色噪声",
+  "mixUiPercent": "{number}%",
+  "@mixUiPercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mixUiPercentSpoken": "百分之 {number}",
+  "@mixUiPercentSpoken": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiTrimPreview": "裁剪预览",
+  "sessionUiBedChanged": "选定的声底或已保存的会话已更改。",
+  "officialEnglishRecording": "英语官方录音",
+  "projectLinksSourceLabel": "项目应用源代码",
+  "projectLinksSourceDetails": "在 GitHub 阅读代码或贡献更改。",
+  "projectLinksIssuesLabel": "问题和功能建议",
+  "projectLinksIssuesDetails": "报告错误或讨论应用改进。",
+  "projectLinksDiscordDetails": "认识其他收听者、提问并分享想法。",
+  "projectLinksBrowserFailed": "无法打开浏览器。请复制链接后自行打开。",
+  "projectLinksCopied": "链接已复制。",
+  "projectLinksCopyFailed": "无法复制链接。地址显示在上方。",
+  "projectLinksReport": "报告错误时，请提供应用版本、预期结果和实际发生的情况。请勿包含私人录音及其他个人信息。",
+  "projectLinksOpen": "打开 {label}",
+  "@projectLinksOpen": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "projectLinksCopy": "复制 {label} 链接",
+  "@projectLinksCopy": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "tourTitle": "快速导览",
+  "tourGreeting": "欢迎使用 {appName}",
+  "@tourGreeting": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "tourIntroduction": "从官方录音开始，或制作自己的会话。无需创建账户。",
+  "tourPlayBody": "浏览官方录音，打开收藏以查看已保存的录音和时间线快捷方式，或使用快速播放来播放 Focus 声底和自己的音频，并可选择循环和背景声音。在支持的平台上，可从正在播放打开可视化器。保存离线副本以便稍后收听。独立调整音频源和背景音量。选择自定义背景文件或内置声音。",
+  "tourLibraryBody": "从设备添加 WAV、FLAC、MP3 或 M4A 文件。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 在本地解码为 WAV，可能占用更多存储空间。在自定义会话或肯定语中重复使用录音。导入的音频和录音保留在此设备上。",
+  "tourCreateBody": "使用可重复使用的区块制作时间线，并可选择背景声音、过渡音、声底淡化、结束淡化和定时静默区块。新的带声底区块默认循环播放。或使用个人功能模板，录制共享部分一次并反复使用。",
+  "tourSettingsBody": "选择外观或应用语言（如可用）。管理音频下载、练习提醒、备份和会话导出。GitHub 预览版可从关于 OCF 检查更新；商店安装的版本通过对应商店更新。",
+  "diagAndroidExitInfo": "在 Android 11 或更高版本上，报告审核仅可包含自最近一次主动启用诊断以来由系统报告的近期 OCF 退出事件。不包含原始追踪信息。",
+  "diagAndroidExitHeading": "自主动启用以来 Android 报告的近期应用退出：",
+  "diagAndroidExitNone": "未记录匹配的近期应用退出。",
+  "diagEnable": "启用诊断",
+  "diagConsentFailed": "无法保存诊断偏好设置。此次会话已关闭数据收集；请检查存储后重试。",
+  "diagConsentRevoked": "诊断已关闭。此报告不再可用。",
+  "timelineEndFadeLabel": "时间线结束淡化",
+  "timelineEndFadeOff": "关闭（现有结束方式）",
+  "timelineEndFadeHelp": "在自然结束时淡出整个混音。提前到达时长限制时仍沿用原有淡化方式。请在唤醒信号、Focus 扫频和过渡音之后预留空间。",
+  "timelineEndFadeRange": "结束淡化必须为 1 至 300 秒。",
+  "timelineEndFadeLong": "结束淡化时长超过时间线。",
+  "timelineEndFadeSignalOverlap": "结束淡化与唤醒信号或 Focus 扫频重叠。请缩短淡化或添加后续区块。",
+  "timelineEndFadeTransitionOverlap": "结束淡化与过渡音重叠。请缩短淡化或添加后续区块。",
+  "segBedMeasuredLength": "已包含的声底时长：{duration}",
+  "@segBedMeasuredLength": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "segBedRemainingLength": "从选定起点可用：{duration}",
+  "@segBedRemainingLength": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "segBedHoldLoops": "保持时长超过声底。声底将循环播放。",
+  "segBedHoldEnds": "保持时长超过声底。声底将提前结束。",
+  "segBedCompactExceeds": "保持时长超出已包含的精简音频。请按需恢复完整声底或缩短保持时长。",
+  "helpPlayFavorites": "在播放中打开收藏，可同时查看官方录音、已保存的自定义时间线和快速播放收藏。使用官方录音的心形图标或创建 → 已保存的会话中的心形图标，添加或取消收藏。打开收藏只会审核其详情，不会开始播放，也不会更改当前时间线。收藏保留在此设备上，并随相关备份类别一同移植。",
+  "helpTimelineEndFade": "时间线结束淡化会在自然结束时轻缓淡出整个混音。提前到达时长限制时仍沿用原有淡化方式。请在唤醒信号、Focus 扫频和过渡音之后预留空间。新的带声底区块默认循环；编辑器显示已包含的声底时长和从所选起点可用的时长，帮助您决定循环或让声底结束。已保存的选项保持不变。",
+  "timelineLinkedEditor": "关联区块编辑器",
+  "timelineLinkedConvertHelp": "将此时间线转换为关联定义和放置实例？现有区块仍保持独立；可主动添加关联用法。保存时间线前不会保存任何内容。",
+  "timelineLinkedContinue": "继续",
+  "timelineLinkedActive": "关联模式已启用。在关联区块编辑器中编辑内容、实例时序和衔接。",
+  "timelineLinkedEditContent": "编辑共享内容",
+  "timelineLinkedSharedEdit": "此定义有 {count} 个关联用法。编辑其内容会更改全部用法；若只想编辑一个，请制作独立副本。",
+  "@timelineLinkedSharedEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedCopyPreset": "复制已保存的区块定义",
+  "timelineLinkedOrderChange": "正在更改播放顺序",
+  "timelineLinkedRemoveJoins": "此更改会移除 {count} 处放置实例不再相邻的衔接。不会自动移动到其他区块对。",
+  "@timelineLinkedRemoveJoins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedKeep": "保留关联编排",
+  "timelineLinkedHelp": "定义保存内容。每个关联实例都有各自的时长和退出信号；每对相邻实例都有各自的过渡音、淡化和 Focus 扫频。",
+  "timelineLinkedDefinitions": "区块定义",
+  "timelineLinkedNewDefinition": "新建可重复使用的定义",
+  "timelineLinkedUses": "关联用法：{count}",
+  "@timelineLinkedUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineLinkedAddOccurrence": "添加关联实例",
+  "timelineLinkedDeleteDefinition": "删除未使用的定义",
+  "timelineLinkedEditTiming": "编辑实例时序",
+  "timelineLinkedClone": "制作独立副本",
+  "timelineLinkedJoinTo": "衔接至 {title}",
+  "@timelineLinkedJoinTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineLinkedEditJoin": "编辑衔接",
+  "timelineLinkedInherit": "使用时间线默认设置",
+  "timelineLinkedExplicitFade": "指定淡化时长",
+  "timelineLinkedFadeRange": "0.25 至 10 秒。自动采用现有衔接方式。",
+  "helpLinkedTimeline": "在创建 → 时间线中打开关联区块编辑器。转换后现有区块仍保持独立。添加关联实例，以不同时长重复使用内容；若仅需更改单个用法，请先制作独立副本。衔接仅适用于其有序相邻区块对；重新排序可能在确认后移除衔接。新的带声底区块默认循环播放，现有选项保持不变。保存时间线以保留编排，或导出可移植会话；旧版应用无法读取关联编排。",
+  "timelineLinkedKeepTiming": "保留时序",
+  "timelineLinkedKeepJoin": "保留衔接",
+  "fjFocus": "Focus",
+  "fjInvalidFields": "请先修正突出显示的字段。",
+  "fjLocalBed": "用户自有声底",
+  "fjOperationFailed": "无法完成此旅程操作。",
+  "fjPreparationFailed": "无法准备此组件。请选择或录制本地旁白。",
+  "fjInvalidTime": "请输入有效的秒数时长。",
+  "fjChoose": "选择",
+  "fjPreparationChoice": "准备方式选项",
+  "fjPreparationMode": "准备模式",
+  "fjGuided": "引导旁白",
+  "fjSilent": "静默间隔",
+  "fjResolveShared": "设置确切的共享旁白",
+  "fjSharedUnavailable": "此选项和语言没有获准使用的共享音频源。请选择或录制本地旁白。",
+  "fjRecordLocal": "录制本地旁白",
+  "fjNeedsNarration": "请选择或录制此组件的旁白。",
+  "fjMissingNarration": "选定的旁白缺失",
+  "fjLocalNarration": "选择或替换本地旁白",
+  "fjGuidedDuration": "时长（秒，留空则跟随旁白）",
+  "fjDurationSeconds": "时长（秒）",
+  "fjNotSaved": "未保存在本地",
+  "fjUnavailableBed": "选定的声底不可用",
+  "fjMoveEarlier": "前移",
+  "fjMoveLater": "后移",
+  "fjRemoveHold": "移除保持阶段",
+  "fjLevel": "Focus 级别",
+  "fjSleep20": "明确的 Focus 20 睡眠保持阶段；不使用 Focus 声底。",
+  "fjNoCatalogBed": "此级别没有固定发布的声底。请选择用户自有声底或更改级别。",
+  "fjBed": "确切声底或变体",
+  "fjExperimentalAccept": "我选择使用此实验性配置。",
+  "fjBedGain": "声底音量",
+  "fjSweep": "立体声运动至下一保持阶段",
+  "fjSweepEligibility": "可选的定向立体声运动，独立于声底。需要充分的过渡时间。",
+  "fjHoldSeconds": "保持时长（秒）",
+  "fjLimit": "总时长限制（秒，0 为完整旅程）",
+  "fjFade": "声底过渡秒数（留空则自动）",
+  "fjBackground": "背景环境声",
+  "fjNone": "无",
+  "fjTransitionCue": "过渡开始提示音",
+  "fjEnding": "结束方式",
+  "fjEndingUnchanged": "不添加唤醒信号",
+  "fjLeaveAsleep": "保持睡眠",
+  "fjWakeC1": "用 C1 唤醒",
+  "fjWakingSeconds": "唤醒信号时长（秒）",
+  "fjTitle": "制作 Focus 旅程",
+  "fjName": "旅程名称",
+  "fjNameRequired": "请输入旅程名称。",
+  "fjPreparation": "准备阶段",
+  "fjPreparationHelp": "完整引导准备为起始选择。请选择实际旁白，或明确自定义各组件。",
+  "fjProgression": "无引导 Focus 渐进流程",
+  "fjTarget": "目标 Focus 级别",
+  "fjUseProgression": "使用推荐的渐进流程",
+  "fjAddHold": "添加保持阶段",
+  "fjCustomLevel": "用户定义的保持级别（1–99）",
+  "fjAddCustomHold": "添加用户定义的保持阶段",
+  "fjSaveDraft": "保存可编辑草稿",
+  "fjReview": "审核旅程",
+  "fjReviewReady": "已审核的时间线就绪。",
+  "fjSecondsUnit": "秒",
+  "fjTotal": "可播放时长",
+  "fjContinue": "继续使用已审核的时间线",
+  "fjPartBodyComfort": "安定下来",
+  "fjPartPreparation": "转化箱",
+  "fjPartRelaxation": "放松",
+  "fjPartResonantTuning": "共振调谐",
+  "fjPartEnergyBall": "REBAL / 能量球",
+  "fjPartFocusTen": "进入 Focus 10",
+  "fjOptionFull": "完整",
+  "fjOptionShort": "简短",
+  "fjOptionReminder": "提醒",
+  "fjOptionOff": "省略",
+  "fjBackgroundWhite": "白噪声",
+  "fjBackgroundPink": "粉红噪声",
+  "fjBackgroundBrown": "棕色噪声",
+  "fjBackgroundRain": "雨声",
+  "fjBackgroundOcean": "海洋声",
+  "fjCueChime": "风铃音",
+  "fjCueGong": "锣声",
+  "fjJourneysTitle": "Focus 旅程",
+  "fjNewJourney": "新建 Focus 旅程",
+  "fjImportJourney": "导入可编辑旅程",
+  "fjExportJourney": "导出可编辑配方",
+  "fjRemoveJourney": "删除已保存的旅程",
+  "fjConfirmRemove": "仅删除此可编辑草稿？其音频及已保存的时间线仍会保留。",
+  "fjEmptyJourneys": "尚未保存可编辑的 Focus 旅程。",
+  "fjSaveImported": "保存已导入的草稿",
+  "fjImportReview": "审核导入的准备阶段和 Focus 顺序。审核或播放前，本地音频必须可用且经过验证。",
+  "fjLocalReferencesOnly": "可编辑的 JSON 仅包含选项和音频引用。不包含音频，也不会开始播放。",
+  "fjSaved": "可编辑旅程已保存。",
+  "fjExported": "可编辑配方已导出。",
+  "fjCancelled": "操作已取消。",
+  "fjInvalidRecipe": "无法读取或保存此可编辑旅程配方。",
+  "fjSourceVerificationFailed": "某个音频源缺失或已更改。请恢复确切的本地音频源后继续。",
+  "fjSharedChoiceUnavailable": "确切的共享录音尚未就绪。请录制缺失的提示，或选择本地旁白。",
+  "fjReviewInvalid": "请在审核前检查选定的本地音频、确切的共享录音、保持阶段时长、过渡及结束方式。",
+  "fjMissingBed": "播放前请选择确切的 Focus {level} 声底。不会替换为备用声底。",
+  "@fjMissingBed": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "fjMissingNarrationFor": "请选择或录制 {part} 的实际旁白，或明确选择静默或省略。",
+  "@fjMissingNarrationFor": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "fjFileType": "OCF Focus 旅程配方",
+  "fjCueAllJoins": "选定的提示音在时间线区块衔接处发声，包括准备阶段。",
+  "cfTitle": "创建自定义 OCF 功能",
+  "cfShelf": "自定义 OCF 功能",
+  "cfNew": "新建自定义功能",
+  "cfImport": "导入功能配方",
+  "cfExport": "导出功能配方",
+  "cfEmpty": "尚未保存自定义功能。",
+  "cfCommunity": "自定义或社区功能，非 OCF 官方功能。",
+  "cfTextOnly": "配方包含您确切的措辞和提示词，不包含录音、本地路径或官方掌握状态。分享前请审核。",
+  "cfSourceUnavailable": "此脚本语言或修订版本所对应的确切起始模板不可用。可以审核或导出文字配方；录音仍不可用。",
+  "cfSaveRevision": "单独保存此新修订版本",
+  "cfAlreadySaved": "此确切修订版本已保存。",
+  "cfRevisionNotice": "此功能另有已保存的修订版本。保存此版本会保留现有修订版本。",
+  "cfRecipeSaved": "功能配方已保存。",
+  "cfRecipeExported": "功能配方已导出。",
+  "cfFileType": "OCF 自定义功能 JSON 配方",
+  "cfEdit": "编辑功能措辞",
+  "cfPrepare": "准备自定义功能录音",
+  "cfReview": "审核功能",
+  "cfName": "功能名称",
+  "cfDescription": "描述（可选）",
+  "cfCues": "功能提示词",
+  "cfAddCue": "添加提示词",
+  "cfRemoveCue": "移除提示词",
+  "cfCueRole": "提示词用途或角色",
+  "cfDisplayCue": "显示的提示词",
+  "cfSpokenCue": "朗读的提示词",
+  "cfPronunciation": "发音（可选）",
+  "cfUsedIn": "在这些章节中使用",
+  "cfOrderedSections": "默认有序会话区块",
+  "cfSave": "保存功能配方",
+  "cfInvalidDraft": "请检查名称、全部三段脚本、提示词字段及引用。",
+  "cfFileFailed": "无法打开、验证或导出此功能配方。已保存的配方未更改。",
+  "cfSaveBeforeRecording": "请先保存审核过的功能配方，再录制任何部分。",
+  "cfInvalidTake": "录音缺失或无法验证",
+  "cfRefresh": "刷新录音",
+  "cfSaveFailed": "无法保存功能修订版本。",
+  "cfReadOnly": "审核配方文字",
+  "cfScriptLanguage": "脚本语言",
+  "cfImportReview": "保存前，请审核确切脚本、源修订版本及提示词。导入不会启动播放。",
+  "cfPreparationDefault": "使用标准引导准备",
+  "cfPreparationCustom": "为此次组装的会话自定义准备阶段",
+  "cfPreparationHelp": "更改将替换而非重复默认准备阶段。开场、主体和结束语保持不变。",
+  "cfPrepReview": "审核准备阶段",
+  "cfPrepReady": "经验证的准备阶段已就绪。",
+  "cfPrepUse": "使用已审核的准备阶段",
+  "cfPrepSessionOnly": "此选项仅影响组装后的会话；共享文字配方仍保留标准起始模板。请保持 Focus 10 进入阶段有引导。",
+  "cfHelpTemplates": "在创建中选择创建自定义 OCF 功能，提供名称、开场、主体、结束语及提示词。审核默认区块，保存文字配方，并录制所需措辞。共享措辞可重复使用与之完全匹配的已采纳录音。准备标准引导内容，或明确为组装的会话自定义准备阶段，选择本地 Focus 10 和 Focus 11 声底及结束方式，然后在时间线中审核。自定义功能独立于官方掌握进度。可从自定义功能列表导出或导入审核过的文字配方；音频和编译后的会话采用现有的独立导出选项。",
+  "fjHelpTemplates": "在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。",
+  "fjPreparationBed": "准备阶段声底",
+  "fjPreparationBedHelp": "可选：固定发布的 Focus 声底会设定其经验证的级别。用户自有声底没有经验证的 Focus 级别。声底在旁白下循环播放。",
+  "fjPickNarrationFile": "选择旁白音频文件",
+  "fjPickBedFile": "选择声底音频文件",
+  "fjPreparationFileHelp": "选定的音频文件会复制到媒体库，以便重新打开和导出已保存的会话。",
+  "fjBedSources": "媒体库 / Focus 预设",
+  "fjNarrationLibrary": "从媒体库选择旁白",
+  "fjSweepNoAwakeJoin": "扫频需要下一个保持阶段。",
+  "fjSweepShortJoin": "扫频需要衔接前有 30 秒，并在下一保持阶段保留 4 秒。",
+  "fjSweepOverlap": "此次扫频与上一次扫频重叠。请延长保持阶段或使用普通过渡。",
+  "fjSweepReviewBlocked": "审核已暂停：请修正突出显示的立体声扫频选择，或使用普通过渡。",
+  "fjUseRegularTransition": "使用普通过渡",
+  "fjUseRegularTransitions": "对不兼容的扫频使用普通过渡",
+  "fjUseVerifiedPreset": "使用匹配的目录预设（审核时验证）",
+  "fjPrepDurationFit": "请增加准备阶段的时长，或留空以跟随旁白。",
+  "fjHoldReviewSource": "请检查此保持阶段选定的声底、级别、时长和扫频。",
+  "segUserSweep": "用户指定的立体声运动",
+  "segUserSweepOff": "关闭",
+  "segUserSweepUp": "向上运动",
+  "segUserSweepDown": "向下运动",
+  "segUserSweepHelp": "可选的定向立体声纹理，与所选音频独立。并非经验证的频率过渡。在衔接前 30 秒开始，并在下一区块的前 4 秒淡出。",
+  "fjMatchingCatalogAudio": "匹配的目录音频",
+  "fjLegacySelected": "之前选定的内容",
+  "fjLegacySourceHelp": "此现有选项会保留，但不作为此字段中的新选项提供。如果并非您想要的内容，请替换或移除。",
+  "fjClearNarration": "移除选定的旁白",
+  "fjClearBed": "移除选定的声底",
+  "audioSourceLibrary": "媒体库",
+  "audioSourcePresets": "预设",
+  "audioSourceFile": "文件",
+  "audioSourceChooseFile": "选择文件",
+  "audioSourceNone": "无（没有音频）",
+  "audioSourceNotSelected": "未选择音频",
+  "audioSourceLoading": "正在打开音频…",
+  "audioSourceFailed": "无法打开音频。此前的选择已保留。",
+  "audioSourceUnavailable": "没有可用的兼容音频源。",
+  "audioSourceReplace": "替换音频",
+  "audioSourceRemove": "移除音频",
+  "managedSourceImportHelp": "在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。",
+  "localSourceTemporaryHelp": "选择文件会临时播放音频，而不将其添加到媒体库。播放开始时会清除所选文件。",
+  "segUserSweepNextInvalid": "对于“{block}”之后的立体声运动，请添加后续区块或关闭其立体声运动。",
+  "@segUserSweepNextInvalid": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  }
+}

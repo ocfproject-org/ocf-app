@@ -1,0 +1,56 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import '../generated/app_localizations.dart';
+
+void main() {
+  testWidgets('Simplified Chinese draft generated labels and CJK narrow/large rendering', (tester) async {
+    final path = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';
+    expect(File(path).existsSync(), isTrue);
+    await tester.runAsync(() async {
+      await (FontLoader('NotoDraftCJK')..addFont(File(path).readAsBytes().then(ByteData.sublistView))).load();
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const locale = Locale.fromSubtags(languageCode:'zh', scriptCode:'Hans');
+    final words = lookupAppLocalizations(locale);
+    expect(words.localeName, 'zh_Hans');
+    expect(words.tabCreate, '创建');
+    expect(words.savedTakes(2), '2 段已保存录音');
+    expect(words.timelineBlockClock('0:01','0:02','0:01'), contains('0:01'));
+    expect(words.guideHistoryNotes('abcdef'), contains('abcdef'));
+    expect(words.detailEditionIdentity('v1','en-US','Voice'), contains('en-US'));
+    expect(words.quickLoopBackgroundHelp, contains('背景'));
+    await tester.pumpWidget(MaterialApp(
+      locale:locale, supportedLocales:const [locale],
+      localizationsDelegates:const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      theme:ThemeData(fontFamily:'NotoDraftCJK'),
+      builder:(c,w)=>MediaQuery(data:MediaQuery.of(c).copyWith(textScaler:TextScaler.linear(2)),child:w!),
+      home:Builder(builder:(context)=>Scaffold(
+        appBar:AppBar(title:Text(words.timelineTitle)),
+        body:ListView(padding: const EdgeInsets.all(12),children:[
+          Text(words.timelineBackgroundLabel),
+          Wrap(spacing:8,runSpacing:8,children:[for(final text in [words.audioSourceLibrary,words.audioSourcePresets,words.audioSourceChooseFile,words.audioSourceRemove]) OutlinedButton(onPressed:(){},child:Text(text))]),
+          Text(words.helpTimelineSounds),
+          Text(words.helpQuickCustomBackground),
+          Text(words.reminderCustomFailed),
+          Text(words.officialEnglishRecording),
+          FilledButton(onPressed:()=>showDialog<void>(context:context,builder:(dialog)=>AlertDialog(scrollable:true,title:Text(words.audioSourceReplace),content:Text(words.audioSourceFailed),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(words.cancel))])),child:Text(words.audioSourceReplace))
+        ]),
+      )),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(words.audioSourceChooseFile), findsOneWidget);
+    expect(find.text(words.timelineBackgroundLabel), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text(words.audioSourceReplace),350);
+    await tester.tap(find.text(words.audioSourceReplace));
+    await tester.pumpAndSettle();
+    expect(find.text(words.audioSourceFailed), findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+}
