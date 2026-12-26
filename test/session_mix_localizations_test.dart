@@ -22,6 +22,11 @@ import 'package:ocf_preview/session_page.dart';
 import 'package:ocf_preview/timeline.dart';
 
 const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+const _replacementLocales = [
+  ..._locales,
+  Locale('fr'),
+  Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+];
 
 class _Picker extends FileSelectorPlatform {
   _Picker(this.root);
@@ -54,15 +59,23 @@ class _Picker extends FileSelectorPlatform {
   }
 }
 
-MaterialApp _host(Locale locale, Widget home) => MaterialApp(
-  locale: locale,
-  supportedLocales: _locales,
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ],
-  home: home,
-);
+MaterialApp _host(Locale locale, Widget home, {double textScale = 1}) =>
+    MaterialApp(
+      locale: locale,
+      supportedLocales: _replacementLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      builder: (context, child) => textScale == 1
+          ? child!
+          : MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+      home: home,
+    );
 
 Future<void> _await(WidgetTester tester, Finder item) async {
   for (var i = 0; i < 200 && item.evaluate().isEmpty; ++i) {
@@ -493,73 +506,6 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-    testWidgets(
-      'Library replacement veto preserves names and displays localized reason: $locale',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(420, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final copy = await AppLocalizations.delegate.load(locale);
-        final root = Directory.systemTemp.createTempSync('ocf-bed-copy-');
-        addTearDown(() => root.deleteSync(recursive: true));
-        final old = LocalAudio(
-          'a' * 64,
-          'wav',
-          'Original custom bed Ω',
-          MediaRole.signalBed,
-          25,
-        );
-        final replacement = LocalAudio(
-          'b' * 64,
-          'wav',
-          'Replacement bed Ω',
-          MediaRole.signalBed,
-          25,
-        );
-        final timeline = SessionTimeline(
-          title: 'Authored session Ω',
-          blocks: [
-            SessionSegment(
-              title: 'Authored block Ω',
-              bedKey: old.key,
-              voices: [],
-              fixedFrames: 3 * timelineRate,
-            ),
-          ],
-        );
-        var attempts = 0;
-        await tester.pumpWidget(
-          _host(
-            locale,
-            SavedBedReplacementPage(
-              library: ManagedLibrary(root),
-              timeline: timeline,
-              oldBed: old,
-              media: [old, replacement],
-              save: (_) async {
-                attempts++;
-                throw const FormatException(
-                  'The selected bed or saved session changed.',
-                );
-              },
-            ),
-          ),
-        );
-        await _tap(
-          tester,
-          find.widgetWithText(OutlinedButton, copy.audioSourceLibrary),
-        );
-        await _tap(tester, find.text(replacement.title).last);
-        await _tap(
-          tester,
-          find.widgetWithText(FilledButton, copy.savedBedSwapApply),
-        );
-        expect(attempts, 1);
-        expect(find.text(copy.sessionUiBedChanged), findsOneWidget);
-        expect(timeline.blocks.single.bedKey, old.key);
-        expect(timeline.blocks.single.title, 'Authored block Ω');
-        expect(tester.takeException(), isNull);
-      },
-    );
 
     test(
       'picker error keeps English diagnostics and uses localized copy: $locale',
@@ -581,5 +527,111 @@ void main() {
         );
       },
     );
+  }
+
+  for (final locale in _replacementLocales) {
+    for (final compact in [false, true]) {
+      testWidgets(
+        'Library replacement veto preserves names and displays localized reason: $locale ${compact ? "narrow 200%" : "standard"}',
+        (tester) async {
+          await tester.binding.setSurfaceSize(
+            compact ? const Size(320, 640) : const Size(420, 900),
+          );
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final copy = await AppLocalizations.delegate.load(locale);
+          final root = Directory.systemTemp.createTempSync('ocf-bed-copy-');
+          addTearDown(() => root.deleteSync(recursive: true));
+          final old = LocalAudio(
+            'a' * 64,
+            'wav',
+            'Original custom bed Ω',
+            MediaRole.signalBed,
+            25,
+          );
+          final replacement = LocalAudio(
+            'b' * 64,
+            'wav',
+            'Replacement bed Ω',
+            MediaRole.signalBed,
+            25,
+          );
+          final timeline = SessionTimeline(
+            title: 'Authored session Ω',
+            blocks: [
+              SessionSegment(
+                title: 'Authored block Ω',
+                bedKey: old.key,
+                voices: [],
+                fixedFrames: 3 * timelineRate,
+              ),
+            ],
+          );
+          var attempts = 0;
+          await tester.pumpWidget(
+            _host(
+              locale,
+              SavedBedReplacementPage(
+                library: ManagedLibrary(root),
+                timeline: timeline,
+                oldBed: old,
+                media: [old, replacement],
+                save: (_) async {
+                  attempts++;
+                  throw const FormatException(
+                    'The selected bed or saved session changed.',
+                  );
+                },
+              ),
+              textScale: compact ? 2 : 1,
+            ),
+          );
+          // The longer import guidance can put the controls beyond the first
+          // viewport. Exercise a user's scroll and wait for layout, not merely
+          // the synchronous scroll-offset jump from ensureVisible.
+          Future<void> reveal(Finder target, {double dy = -160}) async {
+            for (
+              var i = 0;
+              i < 30 && target.hitTestable().evaluate().isEmpty;
+              i++
+            ) {
+              await tester.drag(find.byType(ListView).first, Offset(0, dy));
+              await tester.pumpAndSettle();
+            }
+            expect(target.hitTestable(), findsOneWidget);
+          }
+
+          final libraryButton = find.widgetWithText(
+            OutlinedButton,
+            copy.audioSourceLibrary,
+          );
+          await reveal(libraryButton);
+          await tester.tap(libraryButton.hitTestable());
+          await tester.pumpAndSettle();
+          final chosen = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(replacement.title),
+          );
+          expect(chosen.hitTestable(), findsOneWidget);
+          await tester.tap(chosen.hitTestable());
+          await tester.pumpAndSettle();
+          final apply = find.widgetWithText(
+            FilledButton,
+            copy.savedBedSwapApply,
+          );
+          await reveal(apply);
+          expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+          await tester.runAsync(() => tester.tap(apply.hitTestable()));
+          await tester.pumpAndSettle();
+          expect(attempts, 1);
+          final reason = find.text(copy.sessionUiBedChanged);
+          await reveal(reason, dy: 160);
+          expect(reason, findsOneWidget);
+          expect(timeline.title, 'Authored session Ω');
+          expect(timeline.blocks.single.bedKey, old.key);
+          expect(timeline.blocks.single.title, 'Authored block Ω');
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   }
 }
