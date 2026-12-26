@@ -122,6 +122,7 @@ void main() {
       await tester.tap(find.text('Energy Conversion Box'));
       await _loaded(tester, 'visual-box-canvas');
       expect(find.text('Your selected box is closed.'), findsOneWidget);
+      expect(find.text('Use Save to keep your appearance.'), findsOneWidget);
       await _tap(tester, 'Stone coffer');
       await _tap(tester, 'Metal');
       await _tap(tester, 'Brushed');

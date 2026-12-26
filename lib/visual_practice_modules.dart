@@ -471,6 +471,12 @@ class _ModuleCopy {
     ),
     Representation.none => base.colorName(BallColor.none),
   };
+  String get saveHint => t(
+    'Use Save to keep your appearance.',
+    'Usa Guardar para conservar tu apariencia.',
+    'Use Salvar para manter sua aparência.',
+    'Utilisez Enregistrer pour garder votre apparence.',
+  );
   String get motion => t(
     'Allow gentle movement',
     'Permitir movimiento suave',
@@ -827,7 +833,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
         ? base.failed
         : _saved
         ? base.saved
-        : base.autoSaved;
+        : c.saveHint;
     return Scaffold(
       appBar: AppBar(
         title: Text(c.box),
@@ -1114,7 +1120,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
         ? base.failed
         : _saved
         ? base.saved
-        : base.autoSaved;
+        : c.saveHint;
     return Scaffold(
       appBar: AppBar(
         title: Text(c.rebal),
