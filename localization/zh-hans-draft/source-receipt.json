@@ -40,17 +40,18 @@
     "native_help_paragraphs": 63,
     "native_android_playback_values": 4,
     "native_android_reminder_values": 45,
-    "release_versions": 186,
-    "release_blocks": 613,
-    "unique_release_blocks": 288,
+    "release_versions": 187,
+    "release_blocks": 620,
+    "unique_release_blocks": 292,
     "manual_playback_calls": 62,
     "manual_website_backup_calls": 66,
     "manual_interval_calls": 13,
-    "manual_visualizer_calls": 26
+    "manual_visualizer_calls": 26,
+    "native_desktop_notice_values": 6
   },
   "draft_artifacts_sha256": {
-    "QA.md": "c605b4ee9522b907196de6f72365f6fdb7a085e2206d45efd264ac2f92ae86a6",
-    "README.md": "a1e66b2c35f0524628d14c942c8b8452f935ea84bfd4088663de9228cf91d749",
+    "QA.md": "5c944dd90798f13af94b48617834cf61a4a5db44bd9851f250ba18b1814a5a7e",
+    "README.md": "894c758a46163c794e1885ee526bc150748f0bbcf3704751f99e2cb7c0739e08",
     "android-privacy-zh-Hans.md": "2a72fc22dcff23748a610991adcd2a26af478ad10c48b5446e2739c754dd941d",
     "app_zh_Hans.arb": "b249c5897ea8179de0ea5e9c82151fdad228d1bcb510edc2cbb4c0bb1137abd6",
     "checkpoint.py": "bd6c12c949b9a5d598b471bc7733f7cee9072550c8bd20c85dea8b4ccc5dd204",
@@ -66,11 +67,20 @@
     "ocf_playback-zh-Hans.xml": "3682d5ad8a3bc7b921d1a9cce5287dc65b6ecf3f90dc0330191112d1a8dc341c",
     "ocf_reminders-zh-Hans.xml": "4150b19e2ce9e4d95cef1ffa9a3281dd4c1352bd72706b96eff77c3da3438f0f",
     "prepare-manual-adapters.py": "c7bbf477fcaada742026eddc95bb720cb29d64fe1432b0b6ad8cfb049d25778c",
-    "release-blocks.tsv": "a8284753405b75e60bb6016051de1ff28b3788efd31a50fdafee7c10d1065159",
-    "release-notes-zh-Hans.json": "0fbf0d4ec9942c1503b695a1d6e5886693b4077c217dec9b3f827ba9a8a1dcab",
+    "release-blocks.tsv": "3459aa8f258d6bb2c11921c03b69f1a01508a5e1bf548fe46c5751b183a388bc",
+    "release-notes-zh-Hans.json": "47aa79f529530afa17d34a5a61facbff2725e271430021dd3b8b364e5cca6798",
     "scratch-app-runtime-test.dart.txt": "687d7f39f6f541853ab3c3eaa02b3f9455a0faf7f4943c2c41171ff545012e27",
     "scratch-cjk-test.dart.txt": "39894ad7138820f830c0ae9b5dc59b0ac29055d49e0546fa036e9e35781d15d2",
-    "validate-draft.py": "22e7d4e24a8168ce2b7e145aa624fe37fea9579d008199b6f5d1219c87764e01"
+    "validate-draft.py": "271c2a0f5c661236ea3f25c5a189885236bf1f1b384903572177773d9ed2675a",
+    "desktop-reminder-copy-zh-Hans.json": "a9e5bb8c5b6534a5f8739dcbe3b62fc9d07f0c0afbbc149773fefca91359edee"
   },
-  "release_history_pending": "New frozen release entry not yet obtained; exact Alpha.287 history retained unchanged."
+  "frozen_bundled_changelog_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
+  "frozen_release_draft": {
+    "version": "0.1.0-alpha.288",
+    "release_id": 498253189,
+    "source_commit": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
+    "body_sha256": "45b6e763e9360c56814e06d4823424908ac19b15d94161b5f4ec22fece12a898",
+    "public_renderer_marker": "81c5168094115a1ea87c26c3b480e0c3de9a8289a6ef192b78394885c3219850",
+    "status_at_source_capture": "frozen actual draft, not yet published"
+  }
 }

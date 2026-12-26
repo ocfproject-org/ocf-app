@@ -1,6 +1,6 @@
 # Simplified Chinese / 简体中文 source draft (inactive)
 
-Source: App main 0ff96ef496d6e9b6b640827aa9dcedfa9066f481 (Alpha.287).
+Source: App main 84ff10cf85db1c53a77ba1861306bf9abd634d8d (actual frozen Alpha.288 draft; not published at capture).
 This is translation preparation only. Do not place incomplete ARBs in
 `lib/l10n`, admit a language, change package pins, or claim translated recordings.
 
@@ -30,14 +30,15 @@ existing exact-package validation path admits the language.
 
 ## Complete source checkpoint
 
-- 2,068/2,068 App ARB messages with exact keys, placeholders and English
+- 2,094/2,094 App ARB messages with exact keys, placeholders and English
   resource metadata; base fallback generated only in disposable scratch.
 - 4 playback and 45 reminder/backup/reality-check Android resource values.
 - All source-pinned listening reference articles (4, 41 sections, 68 blocks)
-  and 15 native contextual help articles (23 sections, 55 paragraphs).
+  and 15 native contextual help articles (23 sections, 63 paragraphs).
+- Six generic Apple/Linux/Windows reminder labels, exact merged source receipt, inactive copy only.
 - Complete Android privacy policy.
-- All 186 released Alpha.287 bundled release records, 613 blocks; deduplicated
-  288 exact English blocks, then rebuilt each record with the existing
+- All 187 exact bundled release records (186 previously published and one actual frozen Alpha.288 draft), 620 blocks; deduplicated
+  292 exact English blocks, then rebuilt each record with the existing
   runtime-compatible source fingerprint and preserved release/date identity.
 - Manual source-copy worksheet for PlaybackCopy, MixWebsiteBackupCopy,
   IntervalCueWords, Original MilkDrop UI, and official/reader/reality
@@ -47,7 +48,7 @@ existing exact-package validation path admits the language.
   admission policy changes.
 
 Run
-`python localization/zh-hans-draft/validate-draft.py --changelog /path/to/exact/hosted-alpha287-bundled-CHANGELOG.md`
+`python localization/zh-hans-draft/validate-draft.py --changelog /path/to/exact/frozen-alpha288-bundled-CHANGELOG.md`
 to verify the exact source receipt. The complete App-owned UI and documentary
 text is a provisional translation draft, not an admitted or released locale.
 The recorded English cue examples in source help are explicitly identified as

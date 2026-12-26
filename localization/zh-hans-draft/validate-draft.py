@@ -66,15 +66,15 @@ assert set(native)==set(re.findall(r"^    '(app-[a-z0-9-]+)': \(",fr,re.M))
 assert {k for a in native.values() for k in a['sections']}==set(re.findall(r"^        '([a-z0-9-]+)': \(",fr,re.M))
 print('Native contextual help: 15 articles /23 sections /63 paragraphs, exact stable IDs')
 cli=argparse.ArgumentParser()
-cli.add_argument('--changelog',type=Path,required=True,help='Exact already-hosted Alpha.287 bundled CHANGELOG.md')
+cli.add_argument('--changelog',type=Path,required=True,help='Exact frozen Alpha.288 bundled CHANGELOG.md')
 args=cli.parse_args()
-assert sha(args.changelog)==receipt['published_bundled_changelog_sha256']
+assert sha(args.changelog)==receipt['frozen_bundled_changelog_sha256']
 m=runpy.run_path(str(ROOT/'packaging/check-localized-release-notes.py'))
 src=m['parse_release_notes'](args.changelog.read_text())
 pack=json.loads((HERE/'release-notes-zh-Hans.json').read_text())
 assert set(src)==set(pack['notes'])
 m['validate'](src,pack,'zh-Hans')
-print('Release history: 186 versions /613 blocks, exact fingerprints')
+print('Release history: 187 versions /620 blocks, exact fingerprints')
 for file,expected in [('manual-playback.tsv',62),('manual-website-backup.tsv',66),('manual-interval.tsv',13),('manual-visualizer.tsv',26)]:
     rows=[line.split('\t',1) for line in (HERE/file).read_text().splitlines()]
     assert len(rows)==expected==len({int(i) for i,_ in rows})
