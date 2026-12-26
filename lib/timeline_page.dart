@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
+import 'audio_source_chooser.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'mix.dart';
@@ -19,6 +20,21 @@ import 'listening_help.dart';
 import 'timeline_reusable_blocks.dart';
 
 part 'timeline_linked_editor.dart';
+
+bool _backgroundEligible(LocalAudio item) =>
+    const {MediaRole.ambience, MediaRole.signalBed}.contains(item.role);
+
+String _backgroundName(TimelineBackground source, AppLocalizations copy) => switch (source) {
+  TimelineBackground.white => copy.timelineBackgroundWhite,
+  TimelineBackground.pink => copy.timelineBackgroundPink,
+  TimelineBackground.brown => copy.timelineBackgroundBrown,
+  TimelineBackground.rain => copy.quickRain,
+  TimelineBackground.ocean => copy.quickOcean,
+  TimelineBackground.sweepingPink => copy.quickSweepingPinkNoise,
+  TimelineBackground.rainFieldV1 => copy.quickRainField,
+  TimelineBackground.oceanFieldV1 => copy.quickOceanField,
+  TimelineBackground.seaFieldV1 => copy.quickSeaField,
+};
 
 String _time(int frames) {
   final seconds = frames ~/ timelineRate;
@@ -134,6 +150,7 @@ class _TimelinePageState extends State<TimelinePage> {
   int? _endFadeFrames;
   ReusableTimeline? _arrangement;
   TimelineBackground? _background;
+  String? _backgroundAudioKey;
   TimelineTransitionCue? _transitionCue;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
@@ -179,6 +196,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _bedTransitionFrames = timeline.bedTransitionFrames;
         _endFadeFrames = timeline.endFadeFrames;
         _background = timeline.background;
+        _backgroundAudioKey = timeline.backgroundAudioKey;
         _transitionCue = timeline.transitionCue;
         _templateOrigin = timeline.templateOrigin;
         _personalFunctionId = timeline.personalFunctionId;
@@ -243,6 +261,7 @@ class _TimelinePageState extends State<TimelinePage> {
     bedTransitionFrames: _bedTransitionFrames,
     endFadeFrames: _endFadeFrames,
     background: _background,
+    backgroundAudioKey: _backgroundAudioKey,
     transitionCue: _transitionCue,
     wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
         ? _parseTime(_c1Tail.text)
@@ -362,7 +381,7 @@ class _TimelinePageState extends State<TimelinePage> {
         MaterialPageRoute(
           builder: (_) => SessionPage(
             library: widget.library,
-            media: widget.media,
+            media: _media.values.toList(),
             mix: MixDraft()..noise = null,
             initialTitle: document.title,
             initialArtwork: _artwork,
@@ -671,6 +690,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _endFadeFrames = null;
         _arrangement = null;
         _background = null;
+        _backgroundAudioKey = null;
         _transitionCue = null;
         _importPreview = false;
         _status = (copy) => copy.workingTimelineResetDone;
@@ -894,26 +914,40 @@ class _TimelinePageState extends State<TimelinePage> {
             title: Text(transitionCopy.timelineOptionalSounds),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DropdownButtonFormField<int>(
-                key: ValueKey(('timeline-background', _background)),
-                initialValue: _background?.index ?? -1,
-                decoration: InputDecoration(labelText: transitionCopy.timelineBackgroundLabel),
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem(value: -1, child: Text(transitionCopy.timelineBackgroundOff)),
-                  DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineBackgroundWhite)),
-                  DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineBackgroundPink)),
-                  DropdownMenuItem(value: 2, child: Text(transitionCopy.timelineBackgroundBrown)),
-                  DropdownMenuItem(value: 3, child: Text(transitionCopy.quickRain)),
-                  DropdownMenuItem(value: 4, child: Text(transitionCopy.quickOcean)),
-                  DropdownMenuItem(value: 5, child: Text(transitionCopy.quickSweepingPinkNoise)),
-                  DropdownMenuItem(value: 6, child: Text(transitionCopy.quickRainField)),
-                  DropdownMenuItem(value: 7, child: Text(transitionCopy.quickOceanField)),
-                  DropdownMenuItem(value: 8, child: Text(transitionCopy.quickSeaField)),
+              AudioSourceChooser<Object>(
+                key: const ValueKey('timeline-background'),
+                label: transitionCopy.timelineBackgroundLabel,
+                selection: _backgroundAudioKey != null
+                    ? AudioSourceChoice(_backgroundAudioKey!,
+                        _media[_backgroundAudioKey]?.title ?? transitionCopy.segMissing,
+                        AudioSourceKind.library)
+                    : _background == null ? null : AudioSourceChoice(
+                        _background!, _backgroundName(_background!, transitionCopy),
+                        AudioSourceKind.preset),
+                libraryChoices: [
+                  for (final item in _media.values)
+                    if (_backgroundEligible(item))
+                      AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
                 ],
-                onChanged: !enabled ? null : (value) {
-                  if (value != null) setState(() => _background = value < 0 ? null : TimelineBackground.values[value]);
+                presetChoices: [
+                  for (final preset in TimelineBackground.values)
+                    AudioSourceChoice(preset, _backgroundName(preset, transitionCopy), AudioSourceKind.preset),
+                ],
+                chooseFile: () async {
+                  final item = await widget.library.pickAndImport(MediaRole.ambience);
+                  if (item == null) return null;
+                  if (!_backgroundEligible(item)) throw const FormatException('Incompatible audio role.');
+                  _media[item.key] = item;
+                  return AudioSourceChoice(item.key, item.title, AudioSourceKind.file);
                 },
+                allowNone: true,
+                enabled: enabled,
+                emptyLabel: transitionCopy.timelineBackgroundOff,
+                onChanged: (choice) => setState(() {
+                  final value = choice?.value;
+                  _background = value is TimelineBackground ? value : null;
+                  _backgroundAudioKey = value is String ? value : null;
+                }),
               ),
               Text(transitionCopy.timelineBackgroundHelp),
               DropdownButtonFormField<int>(
@@ -1246,22 +1280,51 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     bool bed = false,
   }) {
     final copy = ocfStrings(context);
-    return DropdownButtonFormField<String>(
-      key: bed ? ValueKey(current) : null,
-      isExpanded: true,
-      initialValue: current ?? '',
-      decoration: InputDecoration(labelText: label),
-      items: [
-        DropdownMenuItem(value: '', child: Text(copy.segNone)),
-        if (current != null && !widget.media.containsKey(current))
-          DropdownMenuItem(value: current, child: Text(copy.segMissing)),
+    bool eligible(LocalAudio item) => bed
+        ? const {MediaRole.signalBed, MediaRole.ambience, MediaRole.completeRecording}.contains(item.role)
+        : const {MediaRole.narration, MediaRole.affirmation}.contains(item.role);
+    return AudioSourceChooser<({String key, int? focus})>(
+      label: label,
+      selection: current == null ? null : AudioSourceChoice(
+        (key: current, focus: null),
+        widget.media[current]?.title ?? copy.segMissing,
+        AudioSourceKind.library,
+      ),
+      libraryChoices: [
         for (final item in widget.media.values)
-          DropdownMenuItem(
-            value: item.key,
-            child: Text(item.title, overflow: TextOverflow.ellipsis),
-          ),
+          if (eligible(item))
+            AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.library),
       ],
-      onChanged: (value) => onChanged(value == '' ? null : value),
+      presetPicker: !bed ? null : (choose) => OfficialFocusBedButton(
+        quickDownloads: widget.focusDownloads,
+        library: widget.library,
+        load: widget.loadFocusBeds,
+        save: widget.saveFocusBed,
+        onSelected: (official, item) {
+          widget.media[item.key] = item;
+          choose(AudioSourceChoice(
+            (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
+            item.title, AudioSourceKind.preset));
+        },
+      ),
+      chooseFile: () async {
+        final item = await widget.library.pickAndImport(bed ? MediaRole.signalBed : MediaRole.narration);
+        if (item == null) return null;
+        if (!eligible(item)) throw const FormatException('Incompatible audio role.');
+        widget.media[item.key] = item;
+        return AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.file);
+      },
+      allowNone: true,
+      emptyLabel: copy.segNone,
+      onChanged: (choice) {
+        onChanged(choice?.value.key);
+        if (choice?.value.focus case final level?) {
+          setState(() {
+            _focus = selectableFocusLevels.contains(level) ? level : 0;
+            if (_focus == 0 || _focus == 20) _sweep = false;
+          });
+        }
+      },
     );
   }
 
@@ -1396,20 +1459,6 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                     : '0';
               }),
               bed: true,
-            ),
-            OfficialFocusBedButton(
-              quickDownloads: widget.focusDownloads,
-              library: widget.library,
-              load: widget.loadFocusBeds,
-              save: widget.saveFocusBed,
-              onSelected: (bed, item) => setState(() {
-                widget.media[item.key] = item;
-                _bed = item.key;
-                _bedOffset.text = '0';
-                final level = bed.preset?.relatedFocusLevel ?? bed.level;
-                _focus = selectableFocusLevels.contains(level) ? level : 0;
-                if (_focus == 0 || _focus == 20) _sweep = false;
-              }),
             ),
             if (_bed != null) ...[
               TextField(
@@ -1653,6 +1702,7 @@ String _timelineError(
     'Invalid reusable timeline join.' => copy.timelineLinkedFadeRange,
     'Invalid Personal Function identity.' => copy.timelineErrorIdentity,
     'Add a block before saving this session.' => copy.timelineNeedBlockNamed,
+    'Restore the missing or incompatible timeline background audio.' => copy.audioSourceUnavailable,
     'Restore the missing audio before saving this session.' =>
       copy.timelineErrorNamedAudio,
     'Restore the saved cover artwork before editing this session.' =>

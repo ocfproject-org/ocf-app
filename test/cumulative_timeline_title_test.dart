@@ -194,7 +194,7 @@ void main() {
         );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final picker = find.widgetWithText(InputDecorator, copy.segBed);
+        final picker = find.text(copy.audioSourceLibrary).first;
         await tester.tap(picker);
         await tester.pumpAndSettle();
         await tester.tap(find.text(bed.title).last);

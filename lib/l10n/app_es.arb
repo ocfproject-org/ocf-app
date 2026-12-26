@@ -1515,7 +1515,7 @@
   "timelineCueTimingHint": "El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.",
   "timelineMixEngineUnsupported": "Este motor de audio no admite bloques silenciosos, sonidos de fondo ni sonidos de transición.",
   "timelineOptionalSounds": "Sonidos opcionales de la secuencia",
-  "helpTimelineSounds": "En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.",
+  "helpTimelineSounds": "En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto. Elige Biblioteca, Preajustes o Elegir archivo para el fondo continuo; los archivos personalizados se copian a la biblioteca para la secuencia guardada. Los clips de voz admiten narración o afirmaciones y las bases de los bloques ofrecen preajustes oficiales de Focus.",
   "helpTimelineClock": "Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla.",
   "winUpdateCheck": "Buscar actualizaciones para Windows",
   "winUpdateNone": "No hay un instalador de Windows más reciente.",
@@ -2031,5 +2031,16 @@
   "fjPickBedFile": "Elegir archivo de fondo sonoro",
   "fjPreparationFileHelp": "Los archivos elegidos se copian a la biblioteca para poder reabrir y exportar las sesiones guardadas.",
   "fjBedSources": "Biblioteca / preajustes Focus",
-  "fjNarrationLibrary": "Elegir narración de la biblioteca"
+  "fjNarrationLibrary": "Elegir narración de la biblioteca",
+  "audioSourceLibrary": "Biblioteca",
+  "audioSourcePresets": "Preajustes",
+  "audioSourceFile": "Archivo",
+  "audioSourceChooseFile": "Elegir archivo",
+  "audioSourceNone": "Ninguno (sin audio)",
+  "audioSourceNotSelected": "No se ha seleccionado audio",
+  "audioSourceLoading": "Abriendo audio…",
+  "audioSourceFailed": "No se pudo abrir el audio. Se conservó la selección anterior.",
+  "audioSourceUnavailable": "No hay ninguna fuente de audio compatible disponible.",
+  "audioSourceReplace": "Cambiar audio",
+  "audioSourceRemove": "Quitar audio"
 }

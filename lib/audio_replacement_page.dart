@@ -120,6 +120,7 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
                 const SizedBox(height: 8),
                 if (plan.savedMix) Text(copy.libraryUseSavedMix),
                 if (plan.openMixLanes > 0) Text(copy.libraryUseOpenMix),
+                if (plan.workingBackground) Text(copy.timelineBackgroundLabel),
                 if (plan.workingBlocks > 0)
                   Text(copy.audioReplaceWorkingCount(plan.workingBlocks)),
                 if (plan.presets > 0)

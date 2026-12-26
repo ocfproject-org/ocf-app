@@ -24,7 +24,9 @@ const timelineBedTransitionMaxFrames = 10 * timelineRate;
 const timelineEndFadeMaxFrames = 300 * timelineRate;
 
 int _endFade(Object? value) {
-  if (value is! int || value < timelineRate || value > timelineEndFadeMaxFrames) {
+  if (value is! int ||
+      value < timelineRate ||
+      value > timelineEndFadeMaxFrames) {
     throw const FormatException('End fade must be between 1 and 300 seconds.');
   }
   return value;
@@ -41,10 +43,20 @@ int _bedTransition(Object? value) {
   return value;
 }
 
-enum TimelineBackground { white, pink, brown, rain, ocean, sweepingPink, rainFieldV1, oceanFieldV1, seaFieldV1;
+enum TimelineBackground {
+  white,
+  pink,
+  brown,
+  rain,
+  ocean,
+  sweepingPink,
+  rainFieldV1,
+  oceanFieldV1,
+  seaFieldV1;
 
   bool get isNatural => this == rain || this == ocean || isFieldRecording;
-  bool get isFieldRecording => this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
+  bool get isFieldRecording =>
+      this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
 
   // Low nibble: 0 = no procedural background; bundled files use a separate path.
   int get nativeMixFlag => switch (this) {
@@ -368,13 +380,22 @@ class SessionTimeline {
     this.bedTransitionFrames,
     this.endFadeFrames,
     this.background,
+    String? backgroundAudioKey,
     this.transitionCue,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
        limitFrames = _frames(limitFrames),
+       backgroundAudioKey = backgroundAudioKey == null
+           ? null
+           : _source(backgroundAudioKey),
        arrangement = null {
+    if (background != null && this.backgroundAudioKey != null) {
+      throw const FormatException(
+        'Choose one continuous timeline background source.',
+      );
+    }
     if (bedTransitionFrames != null) _bedTransition(bedTransitionFrames);
     if (endFadeFrames != null) _endFade(endFadeFrames);
     final personalId = personalFunctionId;
@@ -408,19 +429,20 @@ class SessionTimeline {
   /// from legacy snapshot timelines. Playback always gets exact materialized
   /// blocks from its definitions and stable placement IDs.
   SessionTimeline.fromArrangement(ReusableTimeline graph)
-      : arrangement = graph,
-        title = graph.settings.title,
-        blocks = List.unmodifiable(graph.materializeBlocks()),
-        limitFrames = graph.settings.limitFrames,
-        ending = graph.settings.ending,
-        wakingMarkers = graph.settings.wakingMarkers,
-        wakingTailFrames = graph.settings.wakingTailFrames,
-        templateOrigin = graph.settings.templateOrigin,
-        personalFunctionId = graph.settings.personalFunctionId,
-        bedTransitionFrames = graph.settings.bedTransitionFrames,
-        endFadeFrames = graph.settings.endFadeFrames,
-        background = graph.settings.background,
-        transitionCue = graph.settings.transitionCue;
+    : arrangement = graph,
+      title = graph.settings.title,
+      blocks = List.unmodifiable(graph.materializeBlocks()),
+      limitFrames = graph.settings.limitFrames,
+      ending = graph.settings.ending,
+      wakingMarkers = graph.settings.wakingMarkers,
+      wakingTailFrames = graph.settings.wakingTailFrames,
+      templateOrigin = graph.settings.templateOrigin,
+      personalFunctionId = graph.settings.personalFunctionId,
+      bedTransitionFrames = graph.settings.bedTransitionFrames,
+      endFadeFrames = graph.settings.endFadeFrames,
+      background = graph.settings.background,
+      backgroundAudioKey = graph.settings.backgroundAudioKey,
+      transitionCue = graph.settings.transitionCue;
 
   final ReusableTimeline? arrangement;
   final String title;
@@ -440,12 +462,17 @@ class SessionTimeline {
 
   /// Optional mix lanes. Null keeps existing recipes and playback unchanged.
   final TimelineBackground? background;
+
+  /// Optional managed audio key for a custom continuous background.
+  /// Mutually exclusive with procedural/bundled [background].
+  final String? backgroundAudioKey;
   final TimelineTransitionCue? transitionCue;
 
   /// Optional learning metadata for sessions created without an official
   /// recording source. It has no effect on playback format or eligibility.
   final String? personalFunctionId;
-  String? get practicedFunctionId => templateOrigin?.functionId ?? personalFunctionId;
+  String? get practicedFunctionId =>
+      templateOrigin?.functionId ?? personalFunctionId;
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
@@ -457,11 +484,53 @@ class SessionTimeline {
   bool get _usesV9 =>
       background != null || transitionCue != null || hasSourceFreeBlocks;
   Set<String> get sources => {
+    if (backgroundAudioKey case final key?) key,
     for (final block in blocks) ...block.sources,
     ...?arrangement?.definitionSources,
   };
 
+  /// Replace a reviewed custom background reference without changing block or
+  /// placement identity, timing or other global settings.
+  SessionTimeline replaceBackgroundAudio(String replacementKey) {
+    if (backgroundAudioKey == null) {
+      throw const FormatException('This timeline has no custom background.');
+    }
+    if (arrangement case final graph?) {
+      return SessionTimeline.fromArrangement(
+        graph.withSettings(
+          graph.settings.replaceBackgroundAudio(replacementKey),
+        ),
+      );
+    }
+    return SessionTimeline(
+      title: title,
+      blocks: blocks,
+      limitFrames: limitFrames,
+      ending: ending,
+      wakingMarkers: wakingMarkers,
+      wakingTailFrames: wakingTailFrames,
+      templateOrigin: templateOrigin,
+      personalFunctionId: personalFunctionId,
+      bedTransitionFrames: bedTransitionFrames,
+      endFadeFrames: endFadeFrames,
+      backgroundAudioKey: replacementKey,
+      transitionCue: transitionCue,
+    );
+  }
+
   List<int> resolveDurations(Map<String, LocalAudio> library) {
+    if (backgroundAudioKey case final key?) {
+      final item = library[key];
+      if (item == null ||
+          !const {
+            MediaRole.ambience,
+            MediaRole.signalBed,
+          }.contains(item.role)) {
+        throw const FormatException(
+          'Restore the missing or incompatible timeline background audio.',
+        );
+      }
+    }
     final durations = [
       for (final block in blocks) block.resolveFrames(library),
     ];
@@ -474,8 +543,10 @@ class SessionTimeline {
       if (limitFrames == 0 || limitFrames >= total) {
         final start = total - fade;
         if (windows.any((window) => window.end > start) ||
-            resolveSweeps(durations).any((sweep) =>
-              sweep.start + focusSweepBefore + focusSweepAfter > start)) {
+            resolveSweeps(durations).any(
+              (sweep) =>
+                  sweep.start + focusSweepBefore + focusSweepAfter > start,
+            )) {
           throw const FormatException(
             'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.',
           );
@@ -484,12 +555,13 @@ class SessionTimeline {
         // may start the cue earlier than the nominal block boundary.
         final joins = arrangement?.resolvedJoins;
         var boundary = 0;
-        for (var i=0; i+1<durations.length; i++) {
+        for (var i = 0; i + 1 < durations.length; i++) {
           boundary += durations[i];
           final cue = joins == null ? transitionCue : joins[i].cue;
           if (cue == null) continue;
           final span = cue == TimelineTransitionCue.gong
-              ? timelineRate * 7 ~/ 10 : timelineRate * 38 ~/ 100;
+              ? timelineRate * 7 ~/ 10
+              : timelineRate * 38 ~/ 100;
           if (boundary + span > start) {
             throw const FormatException(
               'End fade overlaps a transition sound. Shorten the fade or add a later block.',
@@ -660,7 +732,9 @@ class SessionTimeline {
       );
     }
     if (data.containsKey('arrangement')) {
-      throw const FormatException('Linked timelines require timeline format 14.');
+      throw const FormatException(
+        'Linked timelines require timeline format 14.',
+      );
     }
     if (version != 1 &&
         version != 2 &&
@@ -674,20 +748,35 @@ class SessionTimeline {
         version != 10 &&
         version != 11 &&
         version != 12 &&
-        version != 13) {
+        version != 13 &&
+        version != 15) {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasEndFade = data.containsKey('endFadeFrames');
     if ((version == 11 && !hasEndFade) ||
-        (version != 11 && version != 12 && version != 13 && hasEndFade)) {
+        (version != 11 &&
+            version != 12 &&
+            version != 13 &&
+            version != 15 &&
+            hasEndFade)) {
       throw const FormatException('Invalid timeline end fade format.');
     }
     final hasBedTransition = data.containsKey('bedTransitionFrames');
-    if (version != 9 && version != 10 && version != 11 &&
-        version != 12 && version != 13 && (version == 8) != hasBedTransition) {
+    if (version != 9 &&
+        version != 10 &&
+        version != 11 &&
+        version != 12 &&
+        version != 13 &&
+        version != 15 &&
+        (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
     final hasBackground = data.containsKey('background');
+    final hasCustomBackground = data.containsKey('backgroundAudioKey');
+    if ((version == 15) != hasCustomBackground ||
+        (hasCustomBackground && hasBackground)) {
+      throw const FormatException('Invalid custom timeline background format.');
+    }
     final hasCue = data.containsKey('transitionCue');
     final background = switch (data['background']) {
       null when !hasBackground => null,
@@ -726,6 +815,7 @@ class SessionTimeline {
             version != 11 &&
             version != 12 &&
             version != 13 &&
+            version != 15 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
@@ -737,7 +827,8 @@ class SessionTimeline {
             version != 10 &&
             version != 11 &&
             version != 12 &&
-            version != 13) ||
+            version != 13 &&
+            version != 15) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -750,13 +841,22 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 && version != 9 && version != 10 && version != 11 &&
-        version != 12 && version != 13 && (version == 7) != hasOrigin) {
+    if (version != 8 &&
+        version != 9 &&
+        version != 10 &&
+        version != 11 &&
+        version != 12 &&
+        version != 13 &&
+        version != 15 &&
+        (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
       personalFunctionId: personalId as String?,
       background: background,
+      backgroundAudioKey: hasCustomBackground
+          ? _source(data['backgroundAudioKey'])
+          : null,
       transitionCue: transitionCue,
       endFadeFrames: hasEndFade ? _endFade(data['endFadeFrames']) : null,
       bedTransitionFrames: hasBedTransition
@@ -783,10 +883,16 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
-    if ((version == 13) != timeline._usesV13 ||
-        (version == 12) != timeline._usesV12 ||
-        (version != 11 && ((version == 10) != timeline._usesV10 ||
-            ((version == 9 || version == 10 || version == 12 || version == 13) != timeline._usesV9)))) {
+    if (version != 15 &&
+        ((version == 13) != timeline._usesV13 ||
+            (version == 12) != timeline._usesV12 ||
+            (version != 11 &&
+                ((version == 10) != timeline._usesV10 ||
+                    ((version == 9 ||
+                            version == 10 ||
+                            version == 12 ||
+                            version == 13) !=
+                        timeline._usesV9))))) {
       throw const FormatException('Invalid timeline mix settings format.');
     }
     if (version == 1 && timeline.hasBedRanges) {
@@ -802,59 +908,66 @@ class SessionTimeline {
         version != 11 &&
         version != 12 &&
         version != 13 &&
+        version != 15 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
     return timeline;
   }
 
-  Map<String, Object?> toJson() => arrangement != null ? {
-    'schemaVersion': 14,
-    'arrangement': arrangement!.toJson(),
-  } : {
-    'schemaVersion': _usesV13
-        ? 13
-        : _usesV12
-        ? 12
-        : endFadeFrames != null
-        ? 11
-        : _usesV10
-        ? 10
-        : _usesV9
-        ? 9
-        : bedTransitionFrames != null
-        ? 8
-        : templateOrigin != null
-        ? 7
-        : hasExitSignals
-        ? 6
-        : wakingTailFrames != null
-        ? 5
-        : hasEndingSettings
-        ? 4
-        : hasFocusSettings
-        ? 3
-        : hasBedRanges
-        ? 2
-        : 1,
-    'title': title,
-    if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
-    if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
-    if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
-    if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
-    if (background != null) 'background': background!.name,
-    if (transitionCue != null) 'transitionCue': transitionCue!.name,
-    'blocks': blocks.map((b) => b.toJson()).toList(),
-    'limitFrames': limitFrames,
-    if (hasEndingSettings) 'ending': ending.name,
-    if (wakingTailFrames != null) 'wakingTailFrames': wakingTailFrames,
-    if (wakingMarkers case final markers?)
-      'wakingMarkers': {
-        'returned': markers.returned,
-        'closer': markers.closer,
-        'lastWord': markers.lastWord,
-      },
-  };
+  Map<String, Object?> toJson() => arrangement != null
+      ? {'schemaVersion': 14, 'arrangement': arrangement!.toJson()}
+      : {
+          'schemaVersion': backgroundAudioKey != null
+              ? 15
+              : _usesV13
+              ? 13
+              : _usesV12
+              ? 12
+              : endFadeFrames != null
+              ? 11
+              : _usesV10
+              ? 10
+              : _usesV9
+              ? 9
+              : bedTransitionFrames != null
+              ? 8
+              : templateOrigin != null
+              ? 7
+              : hasExitSignals
+              ? 6
+              : wakingTailFrames != null
+              ? 5
+              : hasEndingSettings
+              ? 4
+              : hasFocusSettings
+              ? 3
+              : hasBedRanges
+              ? 2
+              : 1,
+          'title': title,
+          if (templateOrigin != null)
+            'templateOrigin': templateOrigin!.toJson(),
+          if (personalFunctionId != null)
+            'personalFunctionId': personalFunctionId,
+          if (bedTransitionFrames != null)
+            'bedTransitionFrames': bedTransitionFrames,
+          if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
+          if (background != null) 'background': background!.name,
+          if (backgroundAudioKey != null)
+            'backgroundAudioKey': backgroundAudioKey,
+          if (transitionCue != null) 'transitionCue': transitionCue!.name,
+          'blocks': blocks.map((b) => b.toJson()).toList(),
+          'limitFrames': limitFrames,
+          if (hasEndingSettings) 'ending': ending.name,
+          if (wakingTailFrames != null) 'wakingTailFrames': wakingTailFrames,
+          if (wakingMarkers case final markers?)
+            'wakingMarkers': {
+              'returned': markers.returned,
+              'closer': markers.closer,
+              'lastWord': markers.lastWord,
+            },
+        };
 }
 
 /// One atomic app-owned save for the in-progress assembly and reusable
@@ -962,11 +1075,7 @@ class TimelineStore {
         'Invalid saved timeline bed transition format.',
       );
     }
-    return (
-      timeline: timeline,
-      artwork: artwork,
-      presets: presets,
-    );
+    return (timeline: timeline, artwork: artwork, presets: presets);
   }
 
   Future<void> write(

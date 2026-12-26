@@ -5544,7 +5544,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto.';
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom, ruído rosa com varredura estéreo lenta, chuva ou ondas do mar como fundo contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar um som de fundo contínuo, ele continua tocando durante esse bloco. A chuva e as ondas do mar usam os mesmos sons incluídos da reprodução rápida e funcionam offline. A transição entre bases mistura fundos adjacentes; Automático mantém a transição anterior e blocos curtos ou áudio limitado podem encurtar transições mais longas. A voz, as varreduras de Focus e o final não mudam. As gravações de campo (chuva e oceano em estéreo, mar em mono) são opções distintas da chuva e das ondas sintetizadas. Veja os créditos CC0 e autores em Configurações → Licenças de código aberto. Escolha Biblioteca, Predefinições ou Escolher arquivo para o fundo contínuo; os arquivos personalizados são copiados para a biblioteca da sequência salva. Os clipes de voz aceitam narrações ou afirmações e as bases dos blocos oferecem predefinições oficiais de Focus.';
 
   @override
   String get helpTimelineClock =>
@@ -7406,6 +7406,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Escolher narração da biblioteca';
+
+  @override
+  String get audioSourceLibrary => 'Biblioteca';
+
+  @override
+  String get audioSourcePresets => 'Predefinições';
+
+  @override
+  String get audioSourceFile => 'Arquivo';
+
+  @override
+  String get audioSourceChooseFile => 'Escolher arquivo';
+
+  @override
+  String get audioSourceNone => 'Nenhum (sem áudio)';
+
+  @override
+  String get audioSourceNotSelected => 'Nenhum áudio selecionado';
+
+  @override
+  String get audioSourceLoading => 'Abrindo áudio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Não foi possível abrir o áudio. A seleção anterior foi mantida.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Nenhuma fonte de áudio compatível está disponível.';
+
+  @override
+  String get audioSourceReplace => 'Substituir áudio';
+
+  @override
+  String get audioSourceRemove => 'Remover áudio';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

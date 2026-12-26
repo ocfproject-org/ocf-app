@@ -3134,7 +3134,7 @@
   "timelineCueTimingHint": "Le son de transition suit la jonction réelle des fonds sonores, qui peut commencer avant l’heure d’entrée.",
   "timelineMixEngineUnsupported": "Ce moteur audio ne prend pas en charge les blocs silencieux, les fonds sonores ou les sons de transition.",
   "timelineOptionalSounds": "Sons facultatifs de la chronologie",
-  "helpTimelineSounds": "Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.",
+  "helpTimelineSounds": "Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source. Choisissez Bibliothèque, Préréglages ou Choisir un fichier pour le fond continu ; les fichiers personnalisés sont copiés dans la bibliothèque pour la chronologie enregistrée. Les clips vocaux acceptent la narration ou les affirmations et les fonds des blocs proposent les préréglages Focus officiels.",
   "helpTimelineClock": "Entrée et Sortie indiquent les temps logiques du bloc. Le son de transition peut commencer avant Entrée si le fond sonore suivant commence son fondu d’entrée plus tôt. Il n’est pas joué lorsque la chronologie démarre et se déplacer au milieu d’un signal en ignore la fin. La lecture et le FLAC utilisent le même mixage.",
   "winUpdateCheck": "Vérifier les mises à jour Windows",
   "winUpdateNone": "Aucun programme d’installation Windows plus récent n’est disponible.",
@@ -4004,5 +4004,16 @@
   "fjPickBedFile": "Choisir un fichier de fond sonore",
   "fjPreparationFileHelp": "Les fichiers choisis sont copiés dans la bibliothèque pour rouvrir et exporter les sessions enregistrées.",
   "fjBedSources": "Bibliothèque / préréglages Focus",
-  "fjNarrationLibrary": "Choisir une narration de la bibliothèque"
+  "fjNarrationLibrary": "Choisir une narration de la bibliothèque",
+  "audioSourceLibrary": "Bibliothèque",
+  "audioSourcePresets": "Préréglages",
+  "audioSourceFile": "Fichier",
+  "audioSourceChooseFile": "Choisir un fichier",
+  "audioSourceNone": "Aucun (sans audio)",
+  "audioSourceNotSelected": "Aucun audio sélectionné",
+  "audioSourceLoading": "Ouverture de l’audio…",
+  "audioSourceFailed": "Impossible d’ouvrir l’audio. La sélection précédente a été conservée.",
+  "audioSourceUnavailable": "Aucune source audio compatible n’est disponible.",
+  "audioSourceReplace": "Remplacer l’audio",
+  "audioSourceRemove": "Retirer l’audio"
 }

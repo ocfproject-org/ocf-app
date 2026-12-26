@@ -5576,7 +5576,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto. Elige Biblioteca, Preajustes o Elegir archivo para el fondo continuo; los archivos personalizados se copian a la biblioteca para la secuencia guardada. Los clips de voz admiten narración o afirmaciones y las bases de los bloques ofrecen preajustes oficiales de Focus.';
 
   @override
   String get helpTimelineClock =>
@@ -7443,4 +7443,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
+
+  @override
+  String get audioSourceLibrary => 'Biblioteca';
+
+  @override
+  String get audioSourcePresets => 'Preajustes';
+
+  @override
+  String get audioSourceFile => 'Archivo';
+
+  @override
+  String get audioSourceChooseFile => 'Elegir archivo';
+
+  @override
+  String get audioSourceNone => 'Ninguno (sin audio)';
+
+  @override
+  String get audioSourceNotSelected => 'No se ha seleccionado audio';
+
+  @override
+  String get audioSourceLoading => 'Abriendo audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'No se pudo abrir el audio. Se conservó la selección anterior.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'No hay ninguna fuente de audio compatible disponible.';
+
+  @override
+  String get audioSourceReplace => 'Cambiar audio';
+
+  @override
+  String get audioSourceRemove => 'Quitar audio';
 }
