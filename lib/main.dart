@@ -1831,7 +1831,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final copy = ocfStrings(context);
       final words = PlaybackCopy(copy);
-      final background = switch (chosen.background) {
+      final background = chosen.backgroundAudioKey != null ? QuickBackground.customFile : switch (chosen.background) {
         TimelineBackground.white => QuickBackground.white,
         TimelineBackground.pink => QuickBackground.pink,
         TimelineBackground.brown => QuickBackground.brown,
@@ -1843,9 +1843,10 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
+      final backgroundTitle = media.where((item) => item.key == chosen.backgroundAudioKey).firstOrNull?.title;
       final token = await preparePlayback(
         title: chosen.title,
-        subtitle: background.appendTo(words.playbackMode(mode), copy),
+        subtitle: background.appendTo(words.playbackMode(mode), copy, customTitle: backgroundTitle),
       );
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1870,6 +1871,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingTitle = chosen.title;
       _playingMode = mode;
       _playingBackground = background;
+      _playingBackgroundTitle = backgroundTitle;
       final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
       _playingArtwork = selection.artwork;

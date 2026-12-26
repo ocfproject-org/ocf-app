@@ -93,7 +93,7 @@ class _SessionPageState extends State<SessionPage> {
         wakingTailFrames: settings.wakingTailFrames,
         bedTransitionFrames: settings.bedTransitionFrames,
         endFadeFrames: settings.endFadeFrames,
-        background: settings.background, transitionCue: settings.transitionCue,
+        background: settings.background, backgroundAudioKey: settings.backgroundAudioKey, transitionCue: settings.transitionCue,
         personalFunctionId: settings.personalFunctionId,
       ));
       return PackRecipe(title, widget.mix, _items, included, widget.extensions,
@@ -116,7 +116,7 @@ class _SessionPageState extends State<SessionPage> {
               wakingTailFrames: timeline.wakingTailFrames,
               bedTransitionFrames: timeline.bedTransitionFrames,
               endFadeFrames: timeline.endFadeFrames,
-              background: timeline.background,
+              background: timeline.background, backgroundAudioKey: timeline.backgroundAudioKey,
               transitionCue: timeline.transitionCue,
               personalFunctionId: timeline.personalFunctionId,
             ),

@@ -56,6 +56,24 @@ void main() {
     },
   );
 
+  test('reviewed global background replacement leaves blocks and timing unchanged', () async {
+    final timeline = SessionTimeline(
+      title: 'Global background',
+      blocks: [SessionSegment(title: 'Hold', voices: [], fixedFrames: timelineRate * 4)],
+      backgroundAudioKey: old.key,
+    );
+    await TimelineStore(root).write(timeline, []);
+    await shelf.saveTimeline(timeline);
+    final plan = await swap.prepare(old, next, open);
+    expect(plan.workingBackground, isTrue);
+    expect(plan.workingBlocks, 0);
+    expect(plan.canDelete, isTrue);
+    await apply(plan);
+    final reopened = (await TimelineStore(root).read()).timeline;
+    expect(reopened.toJson(), timeline.replaceBackgroundAudio(next.key).toJson());
+    expect(await findAudioReferences(root, {old.key}, openMix: {}), isNull);
+  });
+
   test('one review replaces saved/open mix plus all editable blocks and keeps pins', () async {
     final saved = MixDraft()..files[1] = old.key;
     saved.gains[1] = .31;

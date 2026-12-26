@@ -33,7 +33,8 @@ String timelineAudioReferenceLabel(TimelineAudioReference reference) {
 enum AudioReferenceKind {
   acceptedTemplateTake('an accepted template take'),
   savedMix('the saved mix'),
-  openMix('the open mix');
+  openMix('the open mix'),
+  workingTimelineBackground('the working timeline background');
 
   const AudioReferenceKind(this.english);
   final String english;
@@ -163,6 +164,9 @@ Future<AudioInUse?> findAudioReferences(
     if (takeIndex.values.any(keys.contains))
       blockers.add(AudioReferenceKind.acceptedTemplateTake);
     final timeline = await TimelineStore(root).read();
+    if (keys.contains(timeline.timeline.backgroundAudioKey)) {
+      blockers.add(AudioReferenceKind.workingTimelineBackground);
+    }
     bool uses(SessionSegment block) =>
         block.sources.any(keys.contains) || keys.contains(block.bedOriginalKey);
     for (final (items, title) in [
@@ -215,6 +219,7 @@ Future<AudioInUse?> findAudioReferences(
         }
         if (imported ||
             recipe.media.any((audio) => keys.contains(audio.key)) ||
+            recipe.timeline?.sources.any(keys.contains) == true ||
             recipe.timeline?.blocks.any(uses) == true) {
           savedSessions.add((id: id, title: recipe.title, imported: imported));
         }

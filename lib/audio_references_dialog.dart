@@ -146,6 +146,7 @@ class AudioReferencesDialog extends StatelessWidget {
                   copy.libraryUseAcceptedTake,
                 AudioReferenceKind.savedMix => copy.libraryUseSavedMix,
                 AudioReferenceKind.openMix => copy.libraryUseOpenMix,
+                AudioReferenceKind.workingTimelineBackground => copy.timelineBackgroundLabel,
               }),
             ),
           for (final item in references.opaqueOther)
