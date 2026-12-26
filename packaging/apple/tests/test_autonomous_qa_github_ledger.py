@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 
 spec=importlib.util.spec_from_file_location('adapter',Path(__file__).resolve().parents[1]/'autonomous-qa-github-ledger.py');adapter=importlib.util.module_from_spec(spec);spec.loader.exec_module(adapter)
-S='a'*40; T='a'*64; P=adapter.PREFIX+T+'/'; R=P+'000000000001'
+S='a'*40; T='a'*64; P=adapter.PREFIX+T+'-'; R=P+'000000000001'
 
 class AdapterTest(unittest.TestCase):
     def test_parse_refs_rejects_gap_peel_duplicate_wrong_namespace(self):

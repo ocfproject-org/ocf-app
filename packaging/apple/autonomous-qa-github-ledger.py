@@ -62,7 +62,9 @@ class GitHubLedger:
     def __init__(self, root, train, *, immutable_rule, pinned_rules, run=subprocess.run, env=None):
         self.root=Path(root).resolve();self.run=run;self.env=dict(os.environ if env is None else env)
         require(re.fullmatch(r'[0-9a-f]{64}',train),'Invalid ledger train')
-        self.prefix=PREFIX+train+'/';self.immutable_rule=immutable_rule;self.pinned_rules=pinned_rules
+        # Single dynamic ref component under the protected literal namespace,
+        # matching the actual tested synthetic glob depth.
+        self.prefix=PREFIX+train+'-';self.immutable_rule=immutable_rule;self.pinned_rules=pinned_rules
 
     def git(self,*args,data=None,check=True):
         result=self.run(['git','--no-replace-objects','-C',str(self.root),*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
