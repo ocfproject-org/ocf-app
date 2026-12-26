@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 INSTALL = "android.permission.REQUEST_INSTALL_PACKAGES"
 INSTALL_ACTION = "android.intent.action.INSTALL_PACKAGE"
+SETTINGS_ACTION = "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
 PROVIDER = "org.ocfproject.ocf.preview.PreviewUpdateProvider"
 PACKAGES = {
     "github-preview": "org.ocfproject.ocf.preview",
@@ -20,7 +21,15 @@ PACKAGES = {
 
 
 def check(path, channel):
-    root = ET.parse(path).getroot()
+    """Current candidate verification: never use the legacy contract here."""
+    _check_root(ET.parse(path).getroot(), channel)
+
+
+def _check_root(root, channel, *, historical_preview=False):
+    if historical_preview and (channel != "github-preview"
+            or root.get(ANDROID + "versionCode") != "2289"
+            or root.get(ANDROID + "versionName") != "0.1.0-alpha.289"):
+        raise ValueError("Historical Preview predecessor scope is not exact")
     if root.get("package") != PACKAGES[channel]:
         raise ValueError("Unexpected Android package for distribution")
     names = [
@@ -37,14 +46,25 @@ def check(path, channel):
         node for node in root.findall("./queries/intent/action")
         if node.get(ANDROID + "name") == INSTALL_ACTION
     ]
+    settings_queries = [intent for intent in root.findall("./queries/intent")
+                        if any(node.get(ANDROID + "name") == SETTINGS_ACTION
+                               for node in intent.findall("action"))]
     if "android.permission.INSTALL_PACKAGES" in names:
         raise ValueError("Silent installation permission is not permitted")
     if channel != "github-preview":
-        if INSTALL in names or providers or actions:
+        if INSTALL in names or providers or actions or settings_queries:
             raise ValueError("Non-GitHub output has direct-installer capability")
         return
     if names.count(INSTALL) != 1 or len(providers) != 1 or len(actions) != 1:
         raise ValueError("GitHub Preview installer manifest is incomplete")
+    if historical_preview:
+        if settings_queries:
+            raise ValueError("Historical Preview permission query differs from its original contract")
+    elif (len(settings_queries) != 1
+          or [node.attrib for node in settings_queries[0].findall("action")] != [{ANDROID + "name": SETTINGS_ACTION}]
+          or [node.attrib for node in settings_queries[0].findall("data")] != [{ANDROID + "scheme": "package"}]
+          or len(list(settings_queries[0])) != 2):
+        raise ValueError("GitHub Preview permission screen query must be package scoped")
     provider = providers[0]
     exact = {
         "name": PROVIDER,

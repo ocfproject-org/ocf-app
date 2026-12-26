@@ -9,6 +9,11 @@
         <intent>
             <action android:name="android.intent.action.VIEW_DOWNLOADS" />
         </intent>
+        <!-- Narrow visibility for the system-owned, per-app install-source screen. -->
+        <intent>
+            <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+            <data android:scheme="package" />
+        </intent>
     </queries>
     <application>
         <provider
