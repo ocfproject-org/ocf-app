@@ -25,11 +25,15 @@ class MacSignedOnlyProofTest(unittest.TestCase):
                   "OCF_REVIEWED_SHA":proof.PRODUCT,"OCF_APPLE_BUILD_NUMBER":str(proof.BUILD),"OCF_APPLE_VERSION":"0.1.0",
                   "OCF_APPROVED_WORKFLOW_SHA":self.control,"GITHUB_SHA":self.control,"GITHUB_RUN_ID":"9"}
 
-    def test_policy_default_denial_and_exact_candidate(self):
-        with self.assertRaises(ValueError):proof.load_policy()
-        d=copy.deepcopy(self.policy);d["admitted"]=True
+    def test_held_policy_denial_and_exact_admitted_candidate(self):
+        self.assertTrue(self.policy["admitted"])
+        self.assertEqual(proof.load_policy(), self.policy)
+        d=copy.deepcopy(self.policy)
         with tempfile.TemporaryDirectory() as temp:
-            p=Path(temp)/"policy";p.write_text(json.dumps(d))
+            p=Path(temp)/"policy"
+            denied=copy.deepcopy(d);denied["admitted"]=False;p.write_text(json.dumps(denied))
+            with self.assertRaises(ValueError):proof.load_policy(p)
+            p.write_text(json.dumps(d))
             self.assertEqual(proof.load_policy(p),d)
             for field,value in (("build",294),("source","b"*40),("native_log_sha256","b"*64),("ci_receipt_sha256","c"*64)):
                 bad=copy.deepcopy(d);bad["candidate"][field]=value;p.write_text(json.dumps(bad))

@@ -113,9 +113,10 @@ This is actual universal uncredentialed package evidence, not a signed Mac
 production acceptance, physical installation, public review or notarization.
 
 A separate exact, manual Mac signed-only proof route is proposed in
-apple-mac-app-store-signed-proof.yml. It is default denied in its source policy
-and distinct repository flag APPLE_MAC_STORE_SIGNED_PROOF_ENABLED (unset).
-A separate reviewed change must admit that narrow proof only. It requires the
+apple-mac-app-store-signed-proof.yml. This candidate change admits only the
+pinned .295 proof in its source policy; the distinct repository flag
+APPLE_MAC_STORE_SIGNED_PROOF_ENABLED remains unset and the genuine existing
+owner environment approval is still required. It requires the
 exact .295 frozen product and independently verified required same-tree CI,
 actual exact native job/run receipt, unchanged signing/profile/runtime helpers,
 protected canonical main workflow SHA and current shared apple-testflight

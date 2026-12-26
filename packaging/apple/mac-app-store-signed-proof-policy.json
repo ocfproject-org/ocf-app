@@ -1,5 +1,5 @@
 {
-  "admitted": false,
+  "admitted": true,
   "candidate": {
     "actual_native_receipt_sha256": "79c10861c5a2516b5f480f9d94c40cce77e94f6f7fae70732ca08ce065a5e7f4",
     "build": 295,
