@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7973,6 +7973,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.'**
   String get helpQuickPlayScreenshot;
+
+  /// No description provided for @helpQuickCustomBackgroundScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Play with an external custom background file, background looping enabled, and independent audio levels.'**
+  String get helpQuickCustomBackgroundScreenshot;
 
   /// No description provided for @quickPlay.
   ///
@@ -8093,6 +8099,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Background volume'**
   String get quickBackgroundVolume;
+
+  /// No description provided for @quickCustomBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom background audio'**
+  String get quickCustomBackground;
+
+  /// No description provided for @quickBackgroundLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a background from Library'**
+  String get quickBackgroundLibrary;
+
+  /// No description provided for @quickOpenBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a background audio file'**
+  String get quickOpenBackground;
+
+  /// No description provided for @quickClearBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear background selection'**
+  String get quickClearBackground;
+
+  /// No description provided for @quickLoopBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop background audio'**
+  String get quickLoopBackground;
+
+  /// No description provided for @quickLoopBackgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, the background plays once and the main audio continues on its own.'**
+  String get quickLoopBackgroundHelp;
+
+  /// No description provided for @quickChooseBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a custom background audio file first.'**
+  String get quickChooseBackground;
+
+  /// No description provided for @quickBackgroundOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open that background audio file.'**
+  String get quickBackgroundOpenFailed;
+
+  /// No description provided for @quickBackgroundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected background audio is unavailable. Choose it again.'**
+  String get quickBackgroundUnavailable;
+
+  /// No description provided for @helpQuickCustomBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable.'**
+  String get helpQuickCustomBackground;
 
   /// No description provided for @quickFocusBedVolume.
   ///
@@ -10977,7 +11043,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently.'**
+  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently. Choose a custom background file or one of the built-in sounds.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.

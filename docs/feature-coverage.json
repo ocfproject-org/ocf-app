@@ -18,6 +18,17 @@
     "in_app_screenshot": "docs/screenshots/quick-play-levels-source-setup.png",
     "capture": "Actual isolated Pop!_OS Linux Flutter source-candidate application route from exact Alpha.284 base a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7 plus this feature. 490×950 dark source widget screenshot; synthetic checksum-verified Focus 12 and synthetic Ocean surf test vectors, native paced-null output; exact render PCM checked. Not installed Android/device proof."
   },
+  "feature-quick-play-custom-background.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-play-custom-background-source-setup.png",
+      "docs/screenshots/quick-play-custom-background-source-player.png",
+      "docs/screenshots/quick-play-custom-background-source-desktop.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-play-custom-background-source-setup.png",
+    "capture": "Actual isolated Pop!_OS Linux source candidate application Quick Play route, based on exact level feature 24102d4 and scoped Apple parity 75bf09b plus this change. Phone-sized 490x950 and desktop 1060x800 captures, synthetic Focus and custom external/Library FLAC markers, actual native paced-null looping and nonlooping stereo PCM. Not installed-device proof."
+  },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
     "help_id": "app-quick-play",

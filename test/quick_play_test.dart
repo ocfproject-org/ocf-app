@@ -128,7 +128,7 @@ void main() {
     const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',
       'Rain', 'Ocean surf', 'Slow stereo-sweeping pink noise',
       'Rain (field recording, stereo)', 'Ocean (field recording, stereo)',
-      'Sea (field recording, mono)'];
+      'Sea (field recording, mono)', 'Custom background audio'];
     for (final (background, name) in QuickBackground.values.indexed.map(
       (entry) => (entry.$2, names[entry.$1]),
     )) {

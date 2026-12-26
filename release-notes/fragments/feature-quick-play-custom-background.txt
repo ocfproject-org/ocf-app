@@ -1,0 +1,1 @@
+Quick Play supports your own background audio from Library or the system file picker, with independent source and background levels and optional background looping. Directly selected audio remains temporary, and built-in background choices remain available.

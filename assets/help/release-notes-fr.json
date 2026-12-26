@@ -3,11 +3,12 @@
   "locale": "fr",
   "notes": {
     "0.1.0-alpha.285": {
-      "source_sha256": "ecbcf42dc86f4496a5d23a563959ff91617b87c4a04ee52241f3e737577ea505",
+      "source_sha256": "1dc9ce1346f95de37ba34bc49ea3abc1cd7451f717bb3e67bb49e9194d26c2a8",
       "title": "0.1.0-alpha.285 — préversion publique",
       "blocks": [
         "Version de test.",
         "Nouveautés",
+        "• La Lecture rapide accepte votre propre audio de fond depuis la bibliothèque ou le sélecteur de fichiers du système, avec des niveaux indépendants pour l’audio principal et le fond sonore et une répétition facultative du fond. L’audio ouvert directement reste temporaire et les fonds sonores intégrés restent disponibles.",
         "• La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
       ]
     },

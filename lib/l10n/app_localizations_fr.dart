@@ -4860,7 +4860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux et Windows, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
+      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux, Windows, macOS et iOS, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4884,6 +4884,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get helpQuickPlayScreenshot =>
       'Configuration de Lecture rapide avec niveau du fond sonore Focus à 25 %, volume du fond sonore à 80 %, Ressac de l’océan et Jusqu’à l’arrêt.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Lecture rapide avec un fichier de fond sonore personnalisé externe, répétition du fond activée et niveaux audio indépendants.';
 
   @override
   String get quickPlay => 'Lecture rapide';
@@ -4945,6 +4949,42 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volume du fond sonore';
+
+  @override
+  String get quickCustomBackground => 'Audio de fond personnalisé';
+
+  @override
+  String get quickBackgroundLibrary =>
+      'Choisir un fond sonore dans la bibliothèque';
+
+  @override
+  String get quickOpenBackground => 'Ouvrir un fichier audio de fond';
+
+  @override
+  String get quickClearBackground => 'Effacer la sélection du fond sonore';
+
+  @override
+  String get quickLoopBackground => 'Répéter l’audio de fond';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'Si cette option est désactivée, le fond sonore est lu une fois et l’audio principal continue seul.';
+
+  @override
+  String get quickChooseBackground =>
+      'Choisissez d’abord un fichier audio de fond personnalisé.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'Impossible d’ouvrir ce fichier audio de fond.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'L’audio de fond sélectionné n’est pas disponible. Choisissez-le à nouveau.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
@@ -6745,7 +6785,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard. Réglez séparément les niveaux de l’audio principal et du fond sonore.';
+      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard. Réglez séparément les niveaux de l’audio principal et du fond sonore. Choisissez un fichier audio de fond personnalisé ou l’un des sons intégrés.';
 
   @override
   String get tourLibraryBody =>

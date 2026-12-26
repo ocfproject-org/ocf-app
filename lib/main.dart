@@ -451,6 +451,7 @@ class _ListeningPageState extends State<ListeningPage>
     bool paused,
     bool preparing,
     QuickBackground background,
+    String? backgroundTitle,
     OfficialFocusBed? focusBed,
   })?>(null);
   MaterialPageRoute<void>? _playerRoute, _officialRoute;
@@ -468,6 +469,7 @@ class _ListeningPageState extends State<ListeningPage>
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
             background: _playingBackground,
+            backgroundTitle: _playingBackgroundTitle,
             focusBed: _playingQuickFocusBed,
           )
         : null;
@@ -491,7 +493,7 @@ class _ListeningPageState extends State<ListeningPage>
       return MiniPlayer(
         title: playback.focusBed?.displaySelectionTitle(l10n, playback.title) ??
             playback.title,
-        status: playback.background.appendTo(status, l10n),
+        status: playback.background.appendTo(status, l10n, customTitle: playback.backgroundTitle),
         paused: playback.paused,
         open: _openNowPlaying,
         toggle: playback.preparing ? null : _toggleActive,
@@ -567,6 +569,7 @@ class _ListeningPageState extends State<ListeningPage>
   bool _playingOfficialLocalizedTitle = false;
   DateTime? _quickPlaybackEnd;
   QuickBackground _playingBackground = QuickBackground.none;
+  String? _playingBackgroundTitle;
   ({bool focus, double primary, double background})? _quickMixLevels;
 
   File? _temporaryOfficialAudio;
@@ -581,6 +584,7 @@ class _ListeningPageState extends State<ListeningPage>
     _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
     _playingBackground = QuickBackground.none;
+    _playingBackgroundTitle = null;
     _quickMixLevels = null;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
@@ -1611,6 +1615,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   QuickPlayFileLease? _quickPlaybackFile;
+  QuickPlayFileLease? _quickPlaybackBackground;
 
   Future<void> _openQuickPlay() async {
     final library = _library;
@@ -1648,11 +1653,16 @@ class _ListeningPageState extends State<ListeningPage>
     );
     if (selection == null) return;
     final external = selection.externalFile;
-    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+    final backgroundExternal = selection.backgroundExternalFile;
+    Future<void> closeSelectedFiles() async {
       await external?.close();
+      if (!identical(external, backgroundExternal)) await backgroundExternal?.close();
+    }
+    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+      await closeSelectedFiles();
       return;
     }
-    var playingExternal = false;
+    var playingSelection = false;
     setState(() {
       _preparing = true;
       _error = null;
@@ -1665,8 +1675,16 @@ class _ListeningPageState extends State<ListeningPage>
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
       final ambienceAsset = selection.background.asset;
-      final ambience = ambienceAsset == null
-          ? null
+      LocalAudio? selectedBackground;
+      if (selection.background == QuickBackground.customFile) {
+        selectedBackground = backgroundExternal?.audio ?? media
+            .where((item) => item.key == selection.backgroundFile?.key)
+            .firstOrNull;
+        if (selectedBackground == null) throw FormatException(l10n.quickBackgroundUnavailable);
+      }
+      final ambience = selectedBackground != null
+          ? backgroundExternal?.path ?? library.pathOf(selectedBackground)
+          : ambienceAsset == null ? null
           : await quickPlayAmbiencePath(library.root, ambienceAsset);
       if (!mounted) return;
       final mode = l10n.quickPlay;
@@ -1682,7 +1700,7 @@ class _ListeningPageState extends State<ListeningPage>
       final token = await preparePlayback(
         title: selection.focusBed?.displaySelectionTitle(l10n, selected.title) ??
             selected.title,
-        subtitle: selection.background.appendTo(mode, l10n),
+        subtitle: selection.background.appendTo(mode, l10n, customTitle: selectedBackground?.title),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
@@ -1698,7 +1716,7 @@ class _ListeningPageState extends State<ListeningPage>
         gains: selection.nativeGains,
         reserveQuickPrimaryHeadroom: selection.hasBackground,
         noise: selection.background.noise,
-        loopMask: (selection.loop ? 1 : 0) | (ambience == null ? 0 : 2),
+        loopMask: (selection.loop ? 1 : 0) | (selection.repeatFileBackground ? 2 : 0),
         stopAfter: limit,
         endAt: endAt,
         fade: selection.audioFadeSeconds,
@@ -1708,14 +1726,20 @@ class _ListeningPageState extends State<ListeningPage>
         ambienceCrossfade: 0,
       );
       final previousExternal = _quickPlaybackFile;
+      final previousBackground = _quickPlaybackBackground;
       _quickPlaybackFile = external;
-      playingExternal = external != null;
+      _quickPlaybackBackground = backgroundExternal;
+      playingSelection = true;
       if (previousExternal != null) unawaited(previousExternal.close());
+      if (previousBackground != null && !identical(previousBackground, previousExternal)) {
+        unawaited(previousBackground.close());
+      }
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
       _playingMode = 'Quick Play';
       _playingBackground = selection.background;
+      _playingBackgroundTitle = selectedBackground?.title;
       _quickMixLevels = selection.hasBackground
           ? (
               focus: selection.isFocusSource,
@@ -1734,7 +1758,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) setState(() => _error = l10n.quickStartFailed);
     } finally {
-      if (!playingExternal) await external?.close();
+      if (!playingSelection) await closeSelectedFiles();
       if (mounted) {
         setState(() => _preparing = false);
         _signalPlayer();
@@ -3434,8 +3458,13 @@ class _ListeningPageState extends State<ListeningPage>
     if (state != PlaybackState.playing && state != PlaybackState.paused) {
       _clearArtwork();
       final quickFile = _quickPlaybackFile;
+      final quickBackground = _quickPlaybackBackground;
       _quickPlaybackFile = null;
+      _quickPlaybackBackground = null;
       if (quickFile != null) unawaited(quickFile.close());
+      if (quickBackground != null && !identical(quickFile, quickBackground)) {
+        unawaited(quickBackground.close());
+      }
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
       if (temporary != null) {
@@ -3499,6 +3528,9 @@ class _ListeningPageState extends State<ListeningPage>
     _clearArtwork();
     _engine?.dispose();
     unawaited(_quickPlaybackFile?.close());
+    if (!identical(_quickPlaybackFile, _quickPlaybackBackground)) {
+      unawaited(_quickPlaybackBackground?.close());
+    }
     super.dispose();
   }
 
@@ -3554,7 +3586,7 @@ class _ListeningPageState extends State<ListeningPage>
         title: _playingQuickFocusBed
                 ?.displaySelectionTitle(l10n, _playingTitle) ??
             _playingTitle,
-        mode: _playingBackground.appendTo(modeWithRecordingLanguage, l10n),
+        mode: _playingBackground.appendTo(modeWithRecordingLanguage, l10n, customTitle: _playingBackgroundTitle),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: custom?.layersFor(l10n) ?? const [],

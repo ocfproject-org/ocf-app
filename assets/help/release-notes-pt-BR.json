@@ -3,11 +3,12 @@
   "locale": "pt-BR",
   "notes": {
     "0.1.0-alpha.285": {
-      "source_sha256": "ecbcf42dc86f4496a5d23a563959ff91617b87c4a04ee52241f3e737577ea505",
+      "source_sha256": "1dc9ce1346f95de37ba34bc49ea3abc1cd7451f717bb3e67bb49e9194d26c2a8",
       "title": "0.1.0-alpha.285 — pré-lançamento público",
       "blocks": [
         "Versão de teste.",
         "Novidades",
+        "• A Reprodução rápida aceita seu próprio áudio de fundo da Biblioteca ou do seletor de arquivos do sistema, com níveis independentes do áudio principal e do fundo e repetição opcional do fundo. O áudio aberto diretamente é temporário, e os sons de fundo incluídos continuam disponíveis.",
         "• A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo."
       ]
     },

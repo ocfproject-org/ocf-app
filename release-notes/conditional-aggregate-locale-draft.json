@@ -1,10 +1,10 @@
 {
-  "status": "conditional draft only; no assigned version, tag, publication or signing; regenerate against the actual aggregate before release",
+  "status": "conditional draft only; exact Quick Play level and custom background fragments if selected after Alpha.284; regenerate against the actual aggregate before any release, no version assigned",
   "previous_version": "0.1.0-alpha.284",
   "previous_source": "a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7",
   "conditional_candidate_version": "0.1.0-alpha.285",
-  "fragment_source": "68f4aeac8fe4b9974eb301d48821890d18e54dbe",
-  "english_source_sha256": "ecbcf42dc86f4496a5d23a563959ff91617b87c4a04ee52241f3e737577ea505",
+  "fragment_source": "63f0c0d",
+  "english_source_sha256": "1dc9ce1346f95de37ba34bc49ea3abc1cd7451f717bb3e67bb49e9194d26c2a8",
   "prior_entry_count": 183,
   "prior_archive_suffix_sha256": {
     "es": "75a593a72be525014dc4e7b47a238022ae5c9c6ea216382bf174c7c498bb42c7",
@@ -196,9 +196,19 @@
     }
   },
   "ordered_fragments": [
+    "feature-quick-play-custom-background.txt",
     "feature-quick-play-independent-levels.txt"
   ],
   "fragments": {
+    "feature-quick-play-custom-background.txt": {
+      "english": "Quick Play supports your own background audio from Library or the system file picker, with independent source and background levels and optional background looping. Directly selected audio remains temporary, and built-in background choices remain available.",
+      "source_sha256": "363ff08a0199cf00d5085c1a1a78767885618473c4e1655e08f1576d6d43f320",
+      "translations": {
+        "es": "La Reproducción rápida admite tu propio audio de fondo de la Biblioteca o del selector de archivos del sistema, con niveles independientes para el audio principal y el fondo y repetición opcional del fondo. El audio abierto directamente es temporal y las opciones de fondo incluidas siguen disponibles.",
+        "pt-BR": "A Reprodução rápida aceita seu próprio áudio de fundo da Biblioteca ou do seletor de arquivos do sistema, com níveis independentes do áudio principal e do fundo e repetição opcional do fundo. O áudio aberto diretamente é temporário, e os sons de fundo incluídos continuam disponíveis.",
+        "fr": "La Lecture rapide accepte votre propre audio de fond depuis la bibliothèque ou le sélecteur de fichiers du système, avec des niveaux indépendants pour l’audio principal et le fond sonore et une répétition facultative du fond. L’audio ouvert directement reste temporaire et les fonds sonores intégrés restent disponibles."
+      }
+    },
     "feature-quick-play-independent-levels.txt": {
       "english": "Quick Play with a background now has separate Focus bed or source audio and background levels, in setup and Now playing; the source starts at 100%, and lowering it preserves stereo balance without boosting the background.",
       "source_sha256": "dbf1fe71f4faa5f6a9cbd8fc866b8dca80812ac609d5e2e0eae68be8a5e8157b",

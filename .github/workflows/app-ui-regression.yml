@@ -84,6 +84,8 @@ jobs:
           OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/timeline_bed_transition_test.dart test/timeline_end_fade_test.dart test/sweeping_pink_noise_test.dart test/timeline_linked_native_test.dart
       - name: Verify actual Quick Play independent native stereo levels
         run: tool/verify-quick-play-levels-route.sh "$RUNNER_TEMP/ocf-engine-paced-test"
+      - name: Verify actual Quick Play custom background native route
+        run: tool/verify-quick-play-custom-background-route.sh "$RUNNER_TEMP/ocf-engine-paced-test"
       - name: Verify Play favorites via native routes
         run: |
           set -euo pipefail

@@ -157,6 +157,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayDownloads,
       copy.helpQuickPlayBackground,
       copy.helpQuickPlayLevels,
+      copy.helpQuickCustomBackground,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -302,6 +303,7 @@ HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
 }
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-levels-source-setup.png';
+const _quickCustomBackgroundScreenshot = 'docs/screenshots/quick-play-custom-background-source-setup.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 
@@ -1032,6 +1034,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickPlayScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickPlayScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.quickPlay.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _quickCustomBackgroundScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpQuickCustomBackgroundScreenshot,
                 ),
               ),
             if (!sectionOnly &&

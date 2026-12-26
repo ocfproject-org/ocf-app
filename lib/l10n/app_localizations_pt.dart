@@ -4806,7 +4806,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux e Windows, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
+      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux, Windows, macOS e iOS, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4830,6 +4830,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get helpQuickPlayScreenshot =>
       'Configuração da Reprodução rápida com nível da base de Focus em 25%, volume do fundo em 80%, Ondas do mar e Até você parar.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Reprodução rápida com um arquivo de fundo personalizado externo, repetição do fundo ativada e níveis de áudio independentes.';
 
   @override
   String get quickPlay => 'Reprodução rápida';
@@ -4891,6 +4895,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volume do som de fundo';
+
+  @override
+  String get quickCustomBackground => 'Áudio de fundo personalizado';
+
+  @override
+  String get quickBackgroundLibrary => 'Escolha um fundo da Biblioteca';
+
+  @override
+  String get quickOpenBackground => 'Abrir um arquivo de áudio de fundo';
+
+  @override
+  String get quickClearBackground => 'Limpar a seleção de fundo';
+
+  @override
+  String get quickLoopBackground => 'Repetir áudio de fundo';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'Quando desativado, o fundo toca uma vez e o áudio principal continua sozinho.';
+
+  @override
+  String get quickChooseBackground =>
+      'Escolha primeiro um arquivo de áudio de fundo personalizado.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'Não foi possível abrir esse arquivo de áudio de fundo.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'O áudio de fundo selecionado não está disponível. Escolha-o novamente.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente.';
 
   @override
   String get quickFocusBedVolume => 'Nível da base de Focus';
@@ -6688,7 +6727,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente.';
+      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente. Escolha um arquivo de fundo personalizado ou um dos sons incluídos.';
 
   @override
   String get tourLibraryBody =>

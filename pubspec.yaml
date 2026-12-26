@@ -37,6 +37,7 @@ flutter:
     - assets/help/listening-help-pt-BR.json
     - assets/help/listening-help-fr.json
     - docs/screenshots/quick-play-levels-source-setup.png
+    - docs/screenshots/quick-play-custom-background-source-setup.png
     - docs/screenshots/android-preview-app-update-available.png
     - assets/catalog/catalog.json
     - assets/catalog/documentation-index.json

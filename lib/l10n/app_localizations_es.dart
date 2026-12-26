@@ -4834,7 +4834,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux y Windows, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
+      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux, Windows, macOS e iOS, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4859,6 +4859,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get helpQuickPlayScreenshot =>
       'Configuración de Reproducción rápida con nivel de base de Focus al 25 %, volumen del fondo al 80 %, Oleaje y Hasta que lo detengas.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Reproducción rápida con un archivo de fondo personalizado externo, repetición del fondo activada y niveles de audio independientes.';
 
   @override
   String get quickPlay => 'Reproducción rápida';
@@ -4919,6 +4923,41 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volumen del fondo';
+
+  @override
+  String get quickCustomBackground => 'Audio de fondo personalizado';
+
+  @override
+  String get quickBackgroundLibrary => 'Elige un fondo de la Biblioteca';
+
+  @override
+  String get quickOpenBackground => 'Abrir un archivo de audio de fondo';
+
+  @override
+  String get quickClearBackground => 'Borrar la selección del fondo';
+
+  @override
+  String get quickLoopBackground => 'Repetir audio de fondo';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'Si está desactivado, el fondo se reproduce una vez y el audio principal continúa solo.';
+
+  @override
+  String get quickChooseBackground =>
+      'Elige primero un archivo de audio de fondo personalizado.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'No se pudo abrir ese archivo de audio de fondo.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'El audio de fondo seleccionado no está disponible. Elígelo de nuevo.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Selecciona Audio de fondo personalizado y después una pista guardada en la Biblioteca o abre un WAV, FLAC o MP3 con el selector del sistema. Es una capa de audio estéreo independiente, no un reemplazo de la base de Focus. Repetir audio de fondo está activado de forma predeterminada; desactívalo para que el fondo termine mientras continúa el audio principal. Borra la selección o elige otro archivo antes de empezar. Los archivos abiertos directamente se usan de forma temporal, sin importarlos a la Biblioteca ni a las copias de seguridad. Los niveles del audio principal y del fondo se ajustan por separado.';
 
   @override
   String get quickFocusBedVolume => 'Nivel de la base de Focus';
@@ -6724,7 +6763,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia. Ajusta los niveles del audio principal y del fondo por separado.';
+      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia. Ajusta los niveles del audio principal y del fondo por separado. Elige un archivo de fondo personalizado o uno de los sonidos incluidos.';
 
   @override
   String get tourLibraryBody =>
