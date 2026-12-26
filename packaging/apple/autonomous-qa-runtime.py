@@ -98,6 +98,18 @@ def job_no_send(job):
     return len(upload)==1 and upload[0].get('status')=='completed' and upload[0].get('conclusion')=='skipped'
 
 
+def classify_acceptance(job,package,accepted,witness):
+    upload=[step for step in job.get('steps',[]) if step.get('name')=='Upload exact marked internal IPA']
+    accepted_ok=len(upload)==1 and upload[0].get('status')=='completed' and upload[0].get('conclusion')=='success' and re.fullmatch(r'[0-9a-f]{64}',package) and re.fullmatch(r'[0-9a-f]{64}',accepted)
+    if accepted_ok and job.get('conclusion')=='success' and re.fullmatch(r'[0-9a-f]{64}',witness):return 'PROCESSED'
+    if accepted_ok and witness in ('PENDING',''):
+        # Actual upload step accepted; subsequent read-only processing check
+        # may be pending or temporarily fail. Keep exact package reservation
+        # blocked for later read-only confirmation; never send bytes again.
+        return 'ACCEPTED_PROCESSING'
+    return 'BURNED_NOT_SENT' if job_no_send(job) else 'UNKNOWN'
+
+
 def public_job_witness(run=None, workflow=None):
     run=run or os.environ['GITHUB_RUN_ID']; workflow=workflow or os.environ['GITHUB_SHA'];require(re.fullmatch(r'[1-9][0-9]*',run),'Invalid current run')
     result=subprocess.run(['gh','api',f'repos/ocfproject-org/ocf-app/actions/runs/{run}/jobs?filter=latest&per_page=100'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
@@ -166,15 +178,13 @@ def main():
     elif operation=='receipt':
         check_intent(cfg,policy,rows);job=public_job_witness()
         package=os.environ.get('OCF_CANDIDATE_PACKAGE_SHA','');witness=os.environ.get('OCF_CANDIDATE_APPLE_WITNESS','');accepted=os.environ.get('OCF_CANDIDATE_ACCEPTED','')
-        upload=[step for step in job.get('steps',[]) if step.get('name')=='Upload exact marked internal IPA']
-        accepted_ok=job.get('conclusion')=='success' and len(upload)==1 and upload[0].get('conclusion')=='success' and re.fullmatch(r'[0-9a-f]{64}',package) and re.fullmatch(r'[0-9a-f]{64}',accepted)
-        if accepted_ok and re.fullmatch(r'[0-9a-f]{64}',witness):
+        event=classify_acceptance(job,package,accepted,witness)
+        if event=='PROCESSED':
             row=core.transition(policy,rows,'PROCESSED',package=package,witness=core.digest({'apple':witness,'job':job['id'],'run':job['run_id']}))
-        elif accepted_ok and witness=='PENDING':
+        elif event=='ACCEPTED_PROCESSING':
             row=core.transition(policy,rows,'ACCEPTED_PROCESSING',package=package,witness=core.digest({'accepted':accepted,'job':job['id'],'run':job['run_id']}))
         else:
             view={'job':job.get('id'),'run':job.get('run_id'),'status':job.get('status'),'conclusion':job.get('conclusion'),'steps':[{k:s.get(k) for k in ('name','status','conclusion','started_at')} for s in job.get('steps',[])]}
-            event='BURNED_NOT_SENT' if job_no_send(job) else 'UNKNOWN'
             row=core.transition(policy,rows,event,witness=core.digest(view))
         write_json(Path(sys.argv[2]),row)
     else:raise ValueError('Unknown held runtime operation')
