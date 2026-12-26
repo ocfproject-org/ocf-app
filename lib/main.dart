@@ -2627,7 +2627,7 @@ class _ListeningPageState extends State<ListeningPage>
         unawaited(_openReminderSettings());
       } else {
         unawaited(
-          _openPractice(destination, fromBedtimeCue: action == 'bedtime'),
+          _openPractice(destination, fromBedtimeCue: action == 'bedtime', fromReminder: true),
         );
       }
     });
@@ -2711,6 +2711,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _openPractice(
     PracticeReaderDestination destination, {
     bool fromBedtimeCue = false,
+    bool fromReminder = false,
   }) async {
     final library = _library;
     if (library == null ||
@@ -2768,10 +2769,13 @@ class _ListeningPageState extends State<ListeningPage>
             !fromBedtimeCue && destination == PracticeReaderDestination.reality
             ? () async {
                 final rules = await LocalReminderRules(library.root).load();
-                return rules
+                final selection = rules
                     .where((rule) => rule.action == ReminderAction.reality)
                     .firstOrNull
                     ?.realitySelection;
+                return fromReminder && !Platform.isAndroid
+                    ? selection?.forReminderTap()
+                    : selection;
               }
             : null,
         openRealitySettings:

@@ -1,10 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/apple_reminder_plan.dart';
 import 'package:ocf_preview/reminder_schedule.dart';
 import 'package:ocf_preview/reminder_platform.dart';
 
 void main() {
+  test(
+    'tap shuffle draws a distinct subset without changing saved selection',
+    () {
+      final saved = RealitySelection([
+        RealityCheckType.standard,
+        RealityCheckType.readTwice,
+        RealityCheckType.traceSteps,
+        RealityCheckType.countFingers,
+      ], RealityDelivery.shuffleTwo);
+      final selected = saved.forReminderTap(Random(7));
+      expect(selected.ids.length, 2);
+      expect(selected.ids.toSet().length, 2);
+      expect(selected.ids.every(saved.ids.contains), isTrue);
+      expect(selected.delivery, RealityDelivery.together);
+      expect(saved.ids.length, 4);
+      expect(saved.delivery, RealityDelivery.shuffleTwo);
+    },
+  );
   final now = DateTime(2026, 12, 26, 8);
   test('wall repeats retain daily/hourly/night window and strict cap', () {
     final rules = [

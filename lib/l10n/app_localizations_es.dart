@@ -7415,4 +7415,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderLinuxOptIn =>
       'Guardar recordatorios activados crea temporizadores locales de usuario de systemd. OCF no tiene que permanecer abierto. Desactiva todos los recordatorios y guarda para quitar sus temporizadores, incluso antes de desinstalar. No se utiliza acceso de administrador ni red.';
+
+  @override
+  String get reminderChecksOnOpen => 'Comprobaciones al abrir un recordatorio';
 }

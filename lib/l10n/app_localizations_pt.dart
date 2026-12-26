@@ -7378,6 +7378,9 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderLinuxOptIn =>
       'Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede.';
+
+  @override
+  String get reminderChecksOnOpen => 'Verificações ao abrir um lembrete';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

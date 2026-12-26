@@ -7441,4 +7441,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderLinuxOptIn =>
       'Enregistrer des rappels activés crée des minuteurs locaux systemd de l’utilisateur. OCF n’a pas besoin de rester ouvert. Désactivez tous les rappels et enregistrez pour supprimer ses minuteurs, y compris avant la désinstallation. Aucun accès administrateur ni réseau n’est utilisé.';
+
+  @override
+  String get reminderChecksOnOpen => 'Tests à l’ouverture d’un rappel';
 }

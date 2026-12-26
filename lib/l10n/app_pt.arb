@@ -1990,5 +1990,6 @@
   "reminderLinuxDreamHelp": "Uma notificação agendada no horário escolhido. O ambiente de trabalho controla o horário e o som; avisos podem ser perdidos ao sair da sessão, suspender ou desligar.",
   "reminderLinuxSchedule": "Os horários diários, de hora em hora e de dormir se repetem pelo relógio local. As verificações aleatórias usam uma fila limitada (até 60 solicitações no total); abra o OCF regularmente para renová-la. A entrega exige uma sessão de usuário ativa com um serviço de notificações.",
   "reminderLinuxCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado no Linux. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.",
-  "reminderLinuxOptIn": "Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede."
+  "reminderLinuxOptIn": "Salvar lembretes ativados cria temporizadores locais de usuário do systemd. O OCF não precisa ficar aberto. Desative todos os lembretes e salve para remover os temporizadores, inclusive antes de desinstalar. Não é usado acesso de administrador nem rede.",
+  "reminderChecksOnOpen": "Verificações ao abrir um lembrete"
 }

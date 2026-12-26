@@ -874,7 +874,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   initialValue: _realityDelivery,
                   isExpanded: true,
                   decoration: InputDecoration(
-                    labelText: l10n.reminderChecksPer,
+                    labelText: _nativeDesktop ? l10n.reminderChecksOnOpen : l10n.reminderChecksPer,
                   ),
                   items: [
                     for (final (delivery, label) in [

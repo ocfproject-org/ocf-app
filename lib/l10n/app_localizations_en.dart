@@ -7258,4 +7258,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderLinuxOptIn =>
       'Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.';
+
+  @override
+  String get reminderChecksOnOpen => 'Checks when opening a reminder';
 }

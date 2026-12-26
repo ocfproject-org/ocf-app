@@ -12197,6 +12197,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.'**
   String get reminderLinuxOptIn;
+
+  /// No description provided for @reminderChecksOnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks when opening a reminder'**
+  String get reminderChecksOnOpen;
 }
 
 class _AppLocalizationsDelegate
