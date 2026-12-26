@@ -2,6 +2,17 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.288": {
+      "title": "0.1.0-alpha.288 — préversion publique",
+      "source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Les signaux au coucher sur Android proposent Bibliothèque, Préréglages et Choisir un fichier pour les sons courts compatibles (8 secondes maximum). L’aperçu utilise une copie locale douce ; les originaux de la Bibliothèque restent inchangés. Apple et Linux utilisent les tonalités incluses ; Windows utilise le son de notification du système.",
+        "• Les versions natives compatibles proposent des rappels locaux facultatifs pour les affirmations, Ma routine du matin, les tests de réalité, le coucher et un rêve ponctuel sur iOS/iPadOS, macOS, Linux installé et Windows Setup. Les nouveaux horaires sont désactivés ; enregistrez pour les activer. Les rappels ne démarrent jamais l’audio.",
+        "• Les rappels Linux nécessitent le bus de notifications standard du même utilisateur et un gestionnaire systemd utilisateur actif, sans persistance hors session ni modification de l’environnement global. Windows Setup utilise une file limitée à 18 jours, plus un rêve jusqu’à 30 jours. Rouvrez OCF pour renouveler les files datées ; le système contrôle la livraison."
+      ]
+    },
     "0.1.0-alpha.287": {
       "source_sha256": "0cab335469967c8625a6851d01754a599672f3e360ac5b050df2e935cd533ed3",
       "title": "0.1.0-alpha.287 — préversion publique",

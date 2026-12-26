@@ -2,6 +2,17 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.288": {
+      "title": "0.1.0-alpha.288 — pré-lançamento público",
+      "source_sha256": "f12bf94bde7567505136103ac31bf180a85088d1d99c6390996c3d47614b60ff",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Os sinais noturnos do Android oferecem Biblioteca, Predefinições e Escolher arquivo para sons curtos compatíveis (até 8 segundos). A prévia usa uma cópia local suave; os originais da Biblioteca permanecem intactos. Apple e Linux usam tons incluídos; Windows usa o som de notificação do sistema.",
+        "• As versões nativas compatíveis oferecem lembretes locais opcionais de afirmações, Minha manhã, verificações de realidade, sinais noturnos e sonhos pontuais no iOS/iPadOS, macOS, Linux instalado e Windows Setup. Novos horários começam desativados; salve para ativá-los. Lembretes nunca iniciam o áudio.",
+        "• Os lembretes do Linux exigem o barramento padrão de notificações do mesmo usuário e um gerenciador systemd de usuário ativo, sem persistência após a saída nem alterações globais de ambiente. O Windows Setup tem uma fila finita de 18 dias, além de um sonho em até 30 dias. Reabra o OCF para atualizar as filas datadas; o sistema controla a entrega."
+      ]
+    },
     "0.1.0-alpha.287": {
       "source_sha256": "0cab335469967c8625a6851d01754a599672f3e360ac5b050df2e935cd533ed3",
       "title": "0.1.0-alpha.287 — pré-lançamento público",
