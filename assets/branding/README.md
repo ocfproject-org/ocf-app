@@ -14,3 +14,15 @@ To regenerate the checked-in Android density variants, run
 with librsvg enabled. Legacy resources use the supplied PNG; adaptive
 resources derive background and emblem layers from the supplied SVG, with
 an emblem silhouette for Android's themed-icon option.
+
+The iOS/iPadOS and macOS AppIcon catalogs use the same Cosmic Path vector, with
+its original gradient extended to an opaque square rather than applying the
+Android/Linux rounded mask. The Apple system applies its own app icon mask.
+No brand elements are replaced; the 1024×1024 master is rasterized directly
+from the existing vector, then only reduced for the existing catalog slots.
+To regenerate both Apple catalogs, run `python3 packaging/generate-apple-launcher-icons.py`
+with the existing FFmpeg/librsvg and ImageMagick tools. The generated
+`apple-app-icons.sha256` pins the source SVG and every catalog PNG; the Apple
+icon catalog test checks these hashes, opaque RGB format and native pixel sizes.
+See [Apple’s app icon guidance](https://developer.apple.com/design/human-interface-guidelines/app-icons/).
+Native Apple asset-catalog compilation and packaged app acceptance remain separate.
