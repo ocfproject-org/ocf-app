@@ -529,7 +529,10 @@ void main() {
       expect(content!.languageChoices, OcfLanguage.values);
       final supported = content.languageChoices.map((e)=>e.locale).whereType<Locale>();
       expect(OcfLanguage.resolveLocale([const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
-      expect(OcfLanguage.resolveLocale([const Locale('zh','CN')],supported), const Locale('en'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','CN')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','SG')],supported), const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','TW'),const Locale('es','MX')],supported), const Locale('es'));
+      expect(OcfLanguage.resolveLocale([const Locale('zh','HK')],supported), const Locale('en'));
       expect(OcfLanguage.resolveLocale([const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hant')],supported), const Locale('en'));
       for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans')]) {
         expect((await content.practice(locale)).lines, hasLength(783));

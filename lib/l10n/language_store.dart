@@ -32,12 +32,23 @@ enum OcfLanguage {
   /// Regional and script-specific translations must not act as a generic
   /// language fallback (for example, pt-PT must not silently become pt-BR).
   /// A deliberately approved generic locale, such as es, can still match
-  /// regional preferences. Preserve the OS preference order.
+  /// regional preferences. Chinese is an explicit exception only for
+  /// script-qualified Hans or scriptless CN/SG (safe Simplified inference).
+  /// Never infer from bare zh, Traditional regions, or an explicit Hant
+  /// script. Preserve the OS preference order and exact admitted choices.
   static Locale resolveLocale(
     List<Locale>? preferred,
     Iterable<Locale> supported,
   ) {
     for (final request in preferred ?? const <Locale>[]) {
+      if (request.languageCode == 'zh') {
+        final simplified = request.scriptCode == 'Hans' ||
+            (request.scriptCode == null &&
+                (request.countryCode == 'CN' || request.countryCode == 'SG'));
+        final admitted = simplifiedChinese.locale!;
+        if (simplified && supported.contains(admitted)) return admitted;
+        continue;
+      }
       if (supported.contains(request)) return request;
       for (final candidate in supported) {
         if (candidate.languageCode == request.languageCode &&

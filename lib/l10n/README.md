@@ -64,7 +64,11 @@ approval from strings bundled by Android dependencies.
 A generic approved locale may satisfy a regional OS preference, but a
 regional or script-specific approval never acts as a generic fallback.
 For example, approved `pt-BR` alone cannot satisfy `pt-PT` or unqualified
-`pt`. Similarly, `zh-Hans` must not satisfy bare `zh` or `zh-Hant`. Test both preferred-locale order and English fallback. Keep audio
+`pt`. For an admitted `zh-Hans` package, explicit Hans or scriptless CN/SG
+device preferences resolve to Simplified Chinese; bare `zh`, `zh-Hant`,
+`zh-TW`, `zh-HK` and `zh-MO` do not. An explicit script overrides region
+inference; a later supported language on the OS preference list remains
+eligible. Test both preferred-locale order and English fallback. Keep audio
 edition identity, Learned status, and spoken cues independent of the
 interface and guide language.
 
