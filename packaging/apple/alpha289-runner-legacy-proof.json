@@ -1,0 +1,99 @@
+{
+  "actual_authorized_raw_log_sha256": "e2cf326e00d50873e06029d159e430cbbc69e54a81197c34876c28856d194efd",
+  "candidate": {
+    "build": 289,
+    "ci_check_ids": [
+      160683920025,
+      160684018385,
+      160684018758
+    ],
+    "ci_head": "b1219f50cf9559540b9c70a9efbb8bf138a1707a",
+    "ci_receipt_sha256": "e452da2574f2bcaa57d06bb7c3c62424da598c8534088ca64eea0a8f6fe7e05a",
+    "release_receipt_sha256": "7211b156f6793244e90c5eb6d06f718e235e8aa030125251c2c34c5e45936a0e",
+    "runner_job_id": 160705124475,
+    "runner_label": "macos-26-intel",
+    "runner_receipt_sha256": "e2cf326e00d50873e06029d159e430cbbc69e54a81197c34876c28856d194efd",
+    "source": "3bd4fa4437f7e01f83ca78e7309850e02a096229",
+    "tag": "v0.1.0-alpha.289"
+  },
+  "candidate_sha256": "8c01cd711c3a5921e1771437ce8c80642722787c432d85b6ecfd98ef6717e21d",
+  "hosted_readonly_diagnostic_log_sha256": "e0ec09a2eb928f8f3234e520baf05232a25c00dc55cb66515f46e64e5df9a279",
+  "hosted_readonly_diagnostic_run": 51983388310,
+  "purpose": "exact Alpha.289 historical hosted log access limitation only",
+  "runner_job": {
+    "conclusion": "success",
+    "head_sha": "3bd4fa4437f7e01f83ca78e7309850e02a096229",
+    "id": 160705124475,
+    "labels": [
+      "macos-26-intel"
+    ],
+    "name": "device-package",
+    "run_id": 51977005776,
+    "runner_name": "GitHub Actions 1000016077",
+    "status": "completed",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job",
+        "number": 1,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "number": 2,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+        "number": 3,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify selected host, exact Xcode and public internal export options",
+        "number": 4,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Build exact production identity unsigned device package and verify native resources",
+        "number": 5,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Remove disposable unsigned device package",
+        "number": 6,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "number": 12,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job",
+        "number": 13,
+        "status": "completed"
+      }
+    ]
+  },
+  "runner_job_sha256": "9e92a746db75362dab1a2399f1c3e1df53a5f8aaf0e9073c77ab3ea991905389",
+  "runner_run": {
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "3bd4fa4437f7e01f83ca78e7309850e02a096229",
+    "id": 51977005776,
+    "path": ".github/workflows/apple-autonomous-unsigned-rehearsal.yml",
+    "status": "completed"
+  },
+  "runner_run_sha256": "c4f0b600623eb9b0228330e00cca701621a6674b4559f81b815d671c7c6b1a49",
+  "runner_workflow_blob": "d0c497d60ed2ee91b612ba2dad56da6918d2b92f",
+  "schema": 1,
+  "terminal_marker": "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS 3bd4fa4437f7e01f83ca78e7309850e02a096229 289 macos-26-intel XCODE_26_5_17F42"
+}
