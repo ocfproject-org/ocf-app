@@ -96,7 +96,7 @@ def validate_history(policy, rows):
             require(last is not None and number == last['build'], 'Missing allocation')
             for name in ('train','epoch','build','source','workflow','run','attempt','audience','release_receipt','ci_receipt'):
                 require(row[name] == last[name], 'Reservation binding changed')
-            allowed = {'RESERVED': {'UPLOAD_INTENT','BURNED_NOT_SENT','UNKNOWN'}, 'UPLOAD_INTENT': {'PROCESSED','UNKNOWN'}, 'UNKNOWN': {'PROCESSED','BURNED_NOT_SENT'}}
+            allowed = {'RESERVED': {'UPLOAD_INTENT','BURNED_NOT_SENT','UNKNOWN'}, 'UPLOAD_INTENT': {'PROCESSED','UNKNOWN','BURNED_NOT_SENT'}, 'UNKNOWN': {'PROCESSED','BURNED_NOT_SENT'}}
             require(event in allowed.get(last['event'], set()), 'Invalid or duplicate transition')
             if event == 'UPLOAD_INTENT':
                 # Intent may be conservatively committed before signer starts.
