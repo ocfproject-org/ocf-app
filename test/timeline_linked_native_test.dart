@@ -402,7 +402,12 @@ void main() {
       expect(find.text('Custom background.wav'), findsOneWidget);
       await tester.tap(file.hitTestable());
       await waitFor(
-        find.text('Could not open the audio. The previous selection was kept.'),
+        find.descendant(
+          of: global,
+          matching: find.text(
+            'This audio is corrupt or uses a codec not supported on this device. Try WAV, FLAC or MP3.',
+          ),
+        ),
       );
       expect(find.text('Custom background.wav'), findsOneWidget);
       final create = find.text('New building block');

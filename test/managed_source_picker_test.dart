@@ -356,7 +356,13 @@ void main() {
       await tapIo(
         tester,
         role,
-        () => find.text(copy.audioSourceFailed).evaluate().isNotEmpty,
+        () => find
+            .descendant(
+              of: find.byType(AudioSourceChooser<String>).at(1),
+              matching: find.text(copy.libraryRecordingMetadataMismatch),
+            )
+            .evaluate()
+            .isNotEmpty,
         open: fileButton(1),
       );
       expect(draft.files[1], isNull);
