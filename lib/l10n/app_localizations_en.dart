@@ -7523,4 +7523,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderWindowsSaving =>
       'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Choose a short standalone Library ambience or complete recording (0.05–8 seconds, up to 2 MiB), a bundled tone, or a compatible WAV, MP3, FLAC, M4A or OGG file. OCF prepares a gentle local copy for the cue; Library audio stays unchanged. Preview does not enable reminders; save to apply.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'No compatible short clip in Library. You can use a preset or choose a file instead.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'This platform supports the bundled bedtime tones only. Custom Library sounds and files cannot be scheduled here.';
 }

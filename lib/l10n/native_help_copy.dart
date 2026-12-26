@@ -177,6 +177,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Usa un aviso suave a la hora de dormir',
           paragraphs: [
             'En Android, abre {{settingsTab}} → Recordatorios de práctica → Sinais noturnos. Actívalos solo si quieres recibir notificaciones en el horario que elijas. Selecciona un intervalo, un máximo por noche y Campanilla suave o Campana suave. Usa primero Escuchar tono de prueba.',
+            'En el selector del tono nocturno de Android, usa Biblioteca para un sonido ambiental o una grabación completa independiente (0,05–8 segundos, hasta 2 MiB), Preajustes para los tonos incluidos o Elegir archivo para un WAV, MP3, FLAC, M4A u OGG compatible. OCF conserva el audio de la biblioteca sin cambios y guarda una copia local suave y normalizada. Previsualizar, cancelar o reemplazar no programa un recordatorio; guarda para aplicar. Apple y Linux solo ofrecen los tonos incluidos; Windows usa el sonido del sistema.',
             'Puedes combinar el tono con una comprobación como Tótem personal. El primer aviso no llega antes de que transcurra un intervalo desde el inicio del horario. Android puede retrasarlo u omitirlo. Se respetan el volumen de notificaciones y No molestar. El horario se basa en el reloj, no detecta el sueño ni la fase REM.',
             'Para dejar de recibir avisos, desactiva Sinais noturnos y guarda. Son distintos de las comprobaciones de realidad diurnas y del tono de sueño de una sola vez.',
           ],
@@ -430,6 +431,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Use um aviso suave no horário de dormir',
           paragraphs: [
             'No Android, abra {{settingsTab}} → Lembretes de prática → Sinais noturnos. Ative-os só se quiser receber notificações no período escolhido. Defina um intervalo, um máximo por noite e escolha Carrilhão suave ou Sino suave. Use Ouvir tom de teste primeiro.',
+            'No seletor de tom noturno do Android, use Biblioteca para um som ambiente ou uma gravação completa independente (0,05–8 segundos, até 2 MiB), Predefinições para os tons incluídos ou Escolher arquivo para um WAV, MP3, FLAC, M4A ou OGG compatível. O OCF mantém o áudio da Biblioteca intacto e guarda uma cópia local suave e normalizada. Prévia, cancelamento e substituição não agendam lembretes; salve para aplicar. Apple e Linux oferecem apenas os tons incluídos; Windows usa o som do sistema.',
             'Você pode combinar o tom com uma verificação, como Totem pessoal. O primeiro aviso só pode chegar após um intervalo inteiro desde o início do período. O Android pode atrasar ou pular o aviso. O volume das notificações e o modo Não perturbe continuam valendo. O período segue o relógio e não detecta o sono nem a fase REM.',
             'Para interromper os avisos futuros, desative Sinais noturnos e salve. Eles são independentes das Verificações de realidade diurnas e do tom de sonho avulso.',
           ],
@@ -684,6 +686,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
               "Utiliser une consigne sonore douce pendant une plage de coucher",
           paragraphs: [
             "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique → Signaux au coucher. Activez-les uniquement si vous souhaitez recevoir des notifications pendant la plage choisie. Choisissez un intervalle, un maximum par nuit, et un carillon doux ou une cloche douce. Préécoutez d’abord le son.",
+            'Dans le sélecteur de tonalité du coucher sous Android, utilisez Bibliothèque pour un son d’ambiance ou un enregistrement complet autonome (0,05–8 secondes, jusqu’à 2 Mio), Préréglages pour les tonalités incluses ou Choisir un fichier pour un WAV, MP3, FLAC, M4A ou OGG compatible. OCF conserve l’audio de la Bibliothèque intact et enregistre une copie locale douce et normalisée. Préécouter, annuler ou remplacer ne programme pas de rappel ; enregistrez pour appliquer. Apple et Linux proposent uniquement les tonalités incluses ; Windows utilise le son du système.',
             "Vous pouvez associer le son à un test comme le Totem personnel. Le premier signal ne survient pas avant un intervalle complet après l’ouverture de la plage. Android peut le retarder ou l’ignorer ; le volume des notifications et Ne pas déranger continuent de s’appliquer. Il s’agit d’une plage horaire, non d’une détection du sommeil ou du sommeil paradoxal.",
             "Pour arrêter les futurs signaux, désactivez Signaux au coucher et enregistrez. Cette fonction est distincte des tests de réalité diurnes et du son de rêve ponctuel.",
           ],

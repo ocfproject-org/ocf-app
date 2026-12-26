@@ -416,6 +416,7 @@ final _appGuides = [
     ]),
     _nativeSection('bedtime-cues', 'Use a gentle cue in a bedtime window', [
       'On Android, open Settings → Practice reminders → Bedtime cues. Turn them on only if you want notifications during the window you choose. Pick an interval, a maximum per night, and Soft chime or Soft bell. Use Preview tone first.',
+      'In the bedtime tone chooser on Android, use Library for a short standalone ambience or complete recording (0.05–8 seconds, up to 2 MiB), Presets for the bundled tones, or Choose file for a compatible WAV, MP3, FLAC, M4A or OGG. OCF leaves the Library source unchanged and stores a gentle normalized local cue copy. Preview, cancel and replace do not schedule a reminder; save to apply. Apple and Linux offer the bundled tones only; Windows uses the system notification sound.',
       'You can pair the tone with a check such as Personal totem. The first cue comes no earlier than one interval after the window opens. Android may delay or skip it; notification volume and Do Not Disturb still apply. This is a clock window, not sleep or REM detection.',
       'To stop future cues, turn off Bedtime cues and save. This is separate from daytime Reality checks and the one-time dream tone.',
     ]),

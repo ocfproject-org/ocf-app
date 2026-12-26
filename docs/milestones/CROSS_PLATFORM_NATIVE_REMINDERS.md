@@ -106,3 +106,22 @@ network or audio is used. This is a new exact hosted gate, not yet an observed
 receipt, and is not a human desktop notification click or physical
 logout/suspend/reboot acceptance. Those, Apple signed-device authorization
 and closed-app delivery, and Windows human click remain separate release gates.
+
+## Android bedtime Library tone adapter (separate chooser draft)
+
+The actual shared source chooser uses Library, Presets and Choose file on
+Android. Library offers only standalone short ambience or complete-recording
+assets, 0.05–8 seconds, up to 2 MiB, never Focus/signal-bed, narration,
+affirmation, template-take, legacy prompt-bound accepted IDs, session-pack or arbitrary paths. Native staging
+independently checks exact app-private canonical source/sidecar paths, role,
+duration and origin, bounded input and SHA-256 identity, then runs the same
+existing decoder (including compatible direct M4A/OGG in the newer aggregate), non-silent PCM limits, gentle -12 dBFS peak/no amplification
+and edge fades as the direct file picker. The normalized content-addressed
+draft is the sole saved tone reference; no Library source path or personal
+metadata is scheduled or embedded in the reminder backup. An audition is
+not consent or scheduling; cancellation/failure keeps the prior selection,
+Save commits the rule, and removal cleans only unneeded owned cue drafts
+after a successful Save. Library bytes and sidecars are never changed.
+Apple/Linux offer bundled presets only; Windows uses system sound. The
+existing cross-platform delivery gates and Android real-device chooser/
+decoder playback acceptance remain distinct.

@@ -7643,6 +7643,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderWindowsSaving =>
       'Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'Não há clipes curtos compatíveis na Biblioteca. Você pode usar uma predefinição ou escolher um arquivo.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'Esta plataforma oferece apenas os tons noturnos incluídos. Sons personalizados da Biblioteca e arquivos não podem ser agendados aqui.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

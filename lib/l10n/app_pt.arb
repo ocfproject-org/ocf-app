@@ -2065,5 +2065,8 @@
   "reminderWindowsDreamHelp": "Uma notificação do Windows agendada no horário escolhido. O sistema controla o som e a entrega; o aviso pode ser perdido se o computador estiver desligado.",
   "reminderWindowsSchedule": "O Windows agenda uma fila finita de até 18 dias, além de um lembrete único de sonho de até 30 dias. Abra o OCF regularmente para renová-la. As notificações podem chegar com OCF fechado; o Windows pode descartar avisos se o computador ficou desligado além da janela de entrega. Se estiverem bloqueadas, habilite o OCF nas configurações de notificações do Windows e salve novamente.",
   "reminderWindowsCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.",
-  "reminderWindowsSaving": "Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente."
+  "reminderWindowsSaving": "Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente.",
+  "reminderLibraryToneHelp": "Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.",
+  "reminderLibraryToneEmpty": "Não há clipes curtos compatíveis na Biblioteca. Você pode usar uma predefinição ou escolher um arquivo.",
+  "reminderBedtimePresetOnly": "Esta plataforma oferece apenas os tons noturnos incluídos. Sons personalizados da Biblioteca e arquivos não podem ser agendados aqui."
 }

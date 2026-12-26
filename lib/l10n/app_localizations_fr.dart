@@ -7707,4 +7707,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderWindowsSaving =>
       'Enregistrement des rappels Windows. Une programmation importante peut prendre une minute ou plus. Attendez le résultat avant de réenregistrer.';
+
+  @override
+  String get reminderLibraryToneHelp =>
+      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
+
+  @override
+  String get reminderLibraryToneEmpty =>
+      'Aucun extrait court compatible dans la Bibliothèque. Vous pouvez utiliser un préréglage ou choisir un fichier.';
+
+  @override
+  String get reminderBedtimePresetOnly =>
+      'Cette plateforme prend uniquement en charge les tonalités du coucher incluses. Les sons personnalisés de la Bibliothèque et les fichiers ne peuvent pas être programmés ici.';
 }

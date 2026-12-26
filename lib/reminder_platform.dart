@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'apple_reminder_plan.dart';
+import 'audio_source_roles.dart';
+import 'personal_takes.dart';
 import 'linux_reminder_scheduler.dart';
 import 'media.dart';
 import 'portable_store_access.dart';
@@ -46,7 +48,33 @@ abstract interface class BedtimeSoundPlatform {
   Future<void> discardBedtimeSound(String id);
 }
 
-class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
+/// A Library cue is a source for a short, normalized native draft, not a
+/// path or dependency persisted in scheduled reminders.
+abstract interface class BedtimeLibrarySoundPlatform {
+  Future<List<LocalAudio>> bedtimeLibrarySounds();
+  Future<String> stageBedtimeLibrarySound(String key, String? keep);
+}
+
+bool eligibleBedtimeLibrarySound(
+  ManagedLibrary library,
+  LocalAudio audio, {
+  Set<String> acceptedTakeKeys = const {},
+}) =>
+    library.isStandalone(audio) &&
+    const {
+      MediaRole.ambience,
+      MediaRole.completeRecording,
+    }.contains(audio.role) &&
+    !isScriptedTake(audio, acceptedTakeKeys: acceptedTakeKeys) &&
+    audio.seconds.isFinite &&
+    audio.seconds >= 0.05 &&
+    audio.seconds <= 8;
+
+class NativeReminderPlatform
+    implements
+        ReminderPlatform,
+        BedtimeSoundPlatform,
+        BedtimeLibrarySoundPlatform {
   const NativeReminderPlatform({this.noticeLocale = 'en', this.reminderRoot});
   final Directory? reminderRoot;
   final String noticeLocale;
@@ -173,6 +201,57 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
           'interrupted' => TonePreviewResult.interrupted,
           _ => throw const FormatException('Unable to preview ringtone.'),
         };
+
+  Future<ManagedLibrary> _bedtimeLibrary() async => reminderRoot == null
+      ? ManagedLibrary.open()
+      : ManagedLibrary(reminderRoot!);
+
+  @override
+  Future<List<LocalAudio>> bedtimeLibrarySounds() async {
+    if (delivery != NativeReminderDelivery.android) return const [];
+    final library = await _bedtimeLibrary();
+    // Pre-origin accepted takes stay prompt-bound too. A corrupt/unavailable
+    // index fails closed for Library, without blocking presets/direct files.
+    final accepted = (await PersonalTakeIndex(
+      library.root,
+    ).read()).values.toSet();
+    final eligible = <LocalAudio>[];
+    for (final audio in await library.inspect()) {
+      if (!eligibleBedtimeLibrarySound(
+        library,
+        audio,
+        acceptedTakeKeys: accepted,
+      ))
+        continue;
+      final file = File(library.pathOf(audio));
+      try {
+        if (await FileSystemEntity.type(file.path, followLinks: false) ==
+                FileSystemEntityType.file &&
+            await file.length() <= 2 * 1024 * 1024) {
+          eligible.add(audio);
+        }
+      } on FileSystemException {
+        // A stale or unreadable source stays untouched, not selectable.
+      }
+    }
+    return eligible;
+  }
+
+  @override
+  Future<String> stageBedtimeLibrarySound(String key, String? keep) async {
+    if (delivery != NativeReminderDelivery.android ||
+        !(await bedtimeLibrarySounds()).any((audio) => audio.key == key)) {
+      throw const FormatException('This Library sound is not compatible.');
+    }
+    final selected = await channel.invokeMethod<String>(
+      'stageBedtimeSoundFromLibrary',
+      {'key': key, 'keep': keep},
+    );
+    if (selected == null || !isCustomBedtimeSound(selected)) {
+      throw const FormatException('That sound could not be prepared.');
+    }
+    return selected;
+  }
 
   @override
   Future<String?> pickBedtimeSound(String? keep) async {

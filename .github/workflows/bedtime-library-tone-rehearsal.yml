@@ -1,0 +1,74 @@
+name: Bedtime Library tone native rehearsal (no signing or publication)
+on:
+  pull_request:
+    paths:
+      - 'android/app/src/main/kotlin/org/ocfproject/ocf/preview/Bedtime*.kt'
+      - 'android/app/src/main/kotlin/org/ocfproject/ocf/preview/MainActivity.kt'
+      - 'lib/reminder_platform.dart'
+      - 'lib/reminder_settings_page.dart'
+      - 'test/bedtime_library_tone_test.dart'
+      - 'packaging/test/*Bedtime*Check.*'
+      - 'packaging/test/run-bedtime-library-source-check.sh'
+      - '.github/workflows/bedtime-library-tone-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Provision pinned Android compile inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$sdk/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          mkdir "$RUNNER_TEMP/empty-signing"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$sdk" "$android_sdk" > android/local.properties
+          {
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "ANDROID_HOME=$android_sdk"
+            echo "GRADLE_BIN=$gradle"
+            echo "OCF_ANDROID_SIGNING_DIR=$RUNNER_TEMP/empty-signing"
+          } >> "$GITHUB_ENV"
+          printf '%s\n%s\n' "$JAVA_HOME/bin" "$sdk/bin" >> "$GITHUB_PATH"
+          flutter pub get --enforce-lockfile
+      - name: Exercise exact native identity checks and PCM normalization
+        run: bash packaging/test/run-bedtime-library-source-check.sh
+      - name: Compile actual Android Activity and helper without packaging or signing
+        run: |
+          set -euo pipefail
+          "$GRADLE_BIN" -p android --no-daemon --max-workers=2 -Ptarget-platform=android-x64 :app:compileDebugKotlin
+          echo OCF_BEDTIME_LIBRARY_ANDROID_COMPILE_PASS
+      - name: Real shared chooser widgets and MethodChannel receipts (synthetic Library)
+        run: flutter test --no-pub --concurrency=1 --reporter expanded test/bedtime_library_tone_test.dart test/reminder_settings_page_test.dart test/native_reminder_channel_integration_test.dart
