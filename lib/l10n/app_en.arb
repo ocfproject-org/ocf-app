@@ -4047,5 +4047,9 @@
   "segUserSweepUp": "Upward motion",
   "segUserSweepDown": "Downward motion",
   "segUserSweepHelp": "Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.",
-  "fjMatchingCatalogAudio": "Matching catalog audio"
+  "fjMatchingCatalogAudio": "Matching catalog audio",
+  "fjLegacySelected": "Previously selected",
+  "fjLegacySourceHelp": "This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.",
+  "fjClearNarration": "Remove selected narration",
+  "fjClearBed": "Remove selected bed"
 }

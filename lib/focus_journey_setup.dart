@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_roles.dart';
 import 'focus_journey.dart';
 import 'media.dart';
 import 'settings_dropdown.dart';
@@ -35,6 +36,7 @@ class FocusJourneySetupPage extends StatefulWidget {
     required this.catalog,
     required this.library,
     this.shared,
+    this.acceptedTakeKeys = const {},
     this.copy,
     this.validationCopy,
     this.onSaveDraft,
@@ -54,6 +56,7 @@ class FocusJourneySetupPage extends StatefulWidget {
   final FocusJourneyBedCatalog catalog;
   final Map<String, LocalAudio> library;
   final SharedPreparationBindings? shared;
+  final Set<String> acceptedTakeKeys;
   final JourneyCopy? copy;
   final String Function(String message)? validationCopy;
   final FutureOr<void> Function(FocusJourneyDraft)? onSaveDraft;
@@ -440,6 +443,24 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         PreparationOption.off => 'Omit',
       });
 
+  Set<String> get _scriptedKeys => {
+    ...widget.acceptedTakeKeys,
+    ...?_shared?.accepted.values,
+  };
+  bool _ordinaryNarration(LocalAudio audio) =>
+      isOrdinaryNarration(audio, acceptedTakeKeys: _scriptedKeys);
+  bool _signalBed(LocalAudio audio) =>
+      isSignalBed(audio, acceptedTakeKeys: _scriptedKeys);
+  bool _genericBed(LocalAudio audio) =>
+      isGenericBed(audio, acceptedTakeKeys: _scriptedKeys);
+
+  String _legacyLabel(String title) =>
+      '${_s('legacySelected', 'Previously selected')}: $title';
+  String get _legacyHelp => _s(
+    'legacySourceHelp',
+    'This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.',
+  );
+
   Widget _preparation(PreparationStep step) {
     void update(PreparationStep replacement) => _change(() {
       _prep = _prep.withStep(replacement);
@@ -450,8 +471,30 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final id = step.part.id;
     final localChoices = <String, String>{
       for (final audio in _library.values)
-        if (audio.role == MediaRole.narration) audio.key: audio.title,
+        if (_ordinaryNarration(audio)) audio.key: audio.title,
     };
+    final legacy = step.clips.where((clip) {
+      final audio = _library[clip.audioKey];
+      if (clip.sharedPrompt != null) {
+        return _shared?.accepted[clip.sharedPrompt] != clip.audioKey ||
+            !(_shared?.expected[step.selection]?.contains(clip.sharedPrompt) ??
+                false);
+      }
+      return audio == null || !_ordinaryNarration(audio);
+    }).toList();
+    if (step.clips.length == 1) {
+      final clip = step.clips.single;
+      if (!localChoices.containsKey(clip.audioKey)) {
+        localChoices[clip.audioKey] =
+            clip.sharedPrompt != null && legacy.isEmpty
+            ? (_library[clip.audioKey]?.title ??
+                  _s('missingNarration', 'Selected narration is missing'))
+            : _legacyLabel(
+                _library[clip.audioKey]?.title ??
+                    _s('missingNarration', 'Selected narration is missing'),
+              );
+      }
+    }
     return Card(
       key: ValueKey('prep-card-$id'),
       child: Padding(
@@ -566,6 +609,25 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             'Selected narration is missing',
                           ),
                     ),
+                if (legacy.isNotEmpty)
+                  Semantics(liveRegion: true, child: Text(_legacyHelp)),
+                if (step.clips.isNotEmpty)
+                  TextButton(
+                    key: ValueKey('prep-clear-narration-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () => update(
+                            PreparationStep(
+                              part: step.part,
+                              option: step.option,
+                              mode: step.mode,
+                              durationFrames: step.durationFrames,
+                            ),
+                          ),
+                    child: Text(
+                      _s('clearNarration', 'Remove selected narration'),
+                    ),
+                  ),
                 _select(
                   id: 'prep-clip-$id',
                   label: _s(
@@ -577,7 +639,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       ? step.clips.single.audioKey
                       : null,
                   selected: (key) {
-                    if (key == null) return;
+                    if (key == null ||
+                        (step.clips.length == 1 &&
+                            key == step.clips.single.audioKey))
+                      return;
                     update(
                       PreparationStep(
                         part: step.part,
@@ -643,7 +708,11 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       final result = await widget.onPickAudio!.call(role);
       if (!mounted || generation != _generation || result == null) return;
       final audio = result.audio;
-      if (audio.role != role || result.library[audio.key]?.role != role) {
+      if (audio.role != role ||
+          result.library[audio.key]?.role != role ||
+          (role == MediaRole.narration
+              ? !isOrdinaryNarration(audio, acceptedTakeKeys: _scriptedKeys)
+              : !_signalBed(audio))) {
         throw const FormatException('Invalid preparation source.');
       }
       _change(() {
@@ -693,8 +762,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final labels = <String, String>{'none': _s('none', 'None')};
     final options = <String, JourneyPreparationBed>{};
     for (final audio in _library.values) {
-      if (!const {MediaRole.signalBed, MediaRole.ambience}.contains(audio.role))
-        continue;
+      if (!_genericBed(audio)) continue;
       final key = 'local:${audio.key}';
       final match = widget.catalog.matchingInstalledPreset(audio);
       if (match != null &&
@@ -737,14 +805,24 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final key = selected == null
         ? 'none'
         : '${selected.bed.origin.name}:${selected.bed.audioKey}';
+    final legacyBed =
+        selected != null &&
+        selected.bed.origin == JourneyBedOrigin.local &&
+        !(_library[selected.bed.audioKey] != null &&
+            _genericBed(_library[selected.bed.audioKey]!));
     labels.putIfAbsent(
       key,
-      () => _s('unavailableBed', 'Selected bed is unavailable'),
+      () => _legacyLabel(
+        _library[selected?.bed.audioKey]?.title ??
+            _s('unavailableBed', 'Selected bed is unavailable'),
+      ),
     );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(_s('preparationBed', 'Preparation sound bed')),
+        if (legacyBed) Text(_legacyHelp),
         _select(
           id: 'prep-bed-$id',
           label: _s('bedSources', 'Library / Focus presets'),
@@ -836,7 +914,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     try {
       final result = await widget.onPickAudio!(MediaRole.signalBed);
       if (!mounted || generation != _generation || result == null) return;
-      if (result.audio.role != MediaRole.signalBed ||
+      if (!_signalBed(result.audio) ||
           result.library[result.audio.key]?.role != MediaRole.signalBed) {
         throw const FormatException('Invalid selected bed.');
       }
@@ -880,10 +958,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         : null;
     final bedKeys = <String, String>{
       for (final audio in _library.values)
-        if (const {
-              MediaRole.signalBed,
-              MediaRole.ambience,
-            }.contains(audio.role) &&
+        if (_signalBed(audio) &&
             (widget.catalog.matchingInstalledSweepBed(
                       hold.level,
                       JourneyBedReference(
@@ -909,8 +984,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final selected = hold.bed == null
         ? null
         : '${hold.bed!.origin.name}:${hold.bed!.audioKey}';
-    if (selected != null && !bedKeys.containsKey(selected)) {
-      bedKeys[selected] = _s('unavailableBed', 'Selected bed is unavailable');
+    final legacyBed = selected != null && !bedKeys.containsKey(selected);
+    if (legacyBed) {
+      bedKeys[selected] = _legacyLabel(
+        _library[hold.bed?.audioKey]?.title ??
+            _s('unavailableBed', 'Selected bed is unavailable'),
+      );
     }
     final levels = <int>{
       ...widget.catalog.availableLevels,
@@ -1024,6 +1103,22 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   );
                 },
               ),
+              if (legacyBed) Text(_legacyHelp),
+              if (hold.bed != null)
+                TextButton(
+                  key: ValueKey('hold-clear-bed-$id'),
+                  onPressed: _busy
+                      ? null
+                      : () => _change(
+                          () => row.hold = FocusJourneyHold(
+                            level: hold.level,
+                            durationFrames: hold.durationFrames,
+                            bedGain: hold.bedGain,
+                            sweepToNext: hold.sweepToNext,
+                          ),
+                        ),
+                  child: Text(_s('clearBed', 'Remove selected bed')),
+                ),
               if (matching != null)
                 OutlinedButton(
                   key: ValueKey('hold-verified-$id'),

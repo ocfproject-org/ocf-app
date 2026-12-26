@@ -7338,4 +7338,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjMatchingCatalogAudio => 'Matching catalog audio';
+
+  @override
+  String get fjLegacySelected => 'Previously selected';
+
+  @override
+  String get fjLegacySourceHelp =>
+      'This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.';
+
+  @override
+  String get fjClearNarration => 'Remove selected narration';
+
+  @override
+  String get fjClearBed => 'Remove selected bed';
 }

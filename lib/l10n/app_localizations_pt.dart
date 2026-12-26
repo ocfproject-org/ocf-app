@@ -7458,6 +7458,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjMatchingCatalogAudio => 'Áudio correspondente do catálogo';
+
+  @override
+  String get fjLegacySelected => 'Seleção anterior';
+
+  @override
+  String get fjLegacySourceHelp =>
+      'Esta seleção anterior é mantida, mas não é oferecida para novas escolhas neste campo. Substitua ou remova se não for a desejada.';
+
+  @override
+  String get fjClearNarration => 'Remover narração selecionada';
+
+  @override
+  String get fjClearBed => 'Remover fundo selecionado';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8356,4 +8369,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjMatchingCatalogAudio => 'Áudio correspondente do catálogo';
+
+  @override
+  String get fjLegacySelected => 'Seleção anterior';
+
+  @override
+  String get fjLegacySourceHelp =>
+      'Esta seleção anterior é mantida, mas não é oferecida para novas escolhas neste campo. Substitua ou remova se não for a desejada.';
+
+  @override
+  String get fjClearNarration => 'Remover narração selecionada';
+
+  @override
+  String get fjClearBed => 'Remover fundo selecionado';
 }

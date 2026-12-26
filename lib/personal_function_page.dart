@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
@@ -104,6 +105,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
   var _media = <String, LocalAudio>{};
   var _accepted = <TakePrompt, AcceptedTake>{};
   String? _id, _focus10, _focus11, _premix;
+  final _verifiedFocusSelections = <int, String>{};
   String Function(AppLocalizations)? _error;
   var _ending = _Ending.waking;
   var _confirmedPremix = false;
@@ -289,8 +291,13 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     try {
       final item = await widget.library.pickAndImport(role);
       if (item == null || !mounted) return;
-      if (item.role != role &&
-          !(role == MediaRole.signalBed && item.role == MediaRole.ambience)) {
+      if (item.role != role ||
+          isScriptedTake(
+            item,
+            acceptedTakeKeys: _accepted.values
+                .map((take) => take.audio)
+                .toSet(),
+          )) {
         setState(() => _error = (copy) => copy.pfRoleConflict);
         return;
       }
@@ -309,48 +316,71 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     List<LocalAudio> choices,
     String? selected,
     MediaRole role,
-    void Function(String) select, {
+    void Function(String?) select, {
     int? focus,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DropdownButtonFormField<String>(
-        key: ValueKey((label, selected)),
-        isExpanded: true,
-        initialValue: choices.any((item) => item.key == selected)
-            ? selected
-            : null,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          for (final item in choices)
-            DropdownMenuItem(
-              value: item.key,
-              child: Text(item.title, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: _busy
-            ? null
-            : (key) {
-                if (key != null) setState(() => select(key));
-              },
-      ),
-      if (focus != null)
-        OfficialFocusBedButton(
-              quickDownloads: widget.focusDownloads,
-          library: widget.library,
-          level: focus,
-          enabled: !_busy,
-          onSelected: (_, item) => setState(() {
-            _media[item.key] = item;
-            select(item.key);
-          }),
+  }) {
+    final retained =
+        selected != null && !choices.any((item) => item.key == selected);
+    final verified =
+        focus != null &&
+        _verifiedFocusSelections[focus] == selected &&
+        selected != null;
+    final legacy = retained && !verified;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          key: ValueKey((label, selected)),
+          isExpanded: true,
+          initialValue: selected,
+          decoration: InputDecoration(labelText: label),
+          items: [
+            if (retained)
+              DropdownMenuItem(
+                value: selected,
+                child: Text(
+                  '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${_media[selected]?.title ?? ocfStrings(context).fjUnavailableBed}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            for (final item in choices)
+              DropdownMenuItem(
+                value: item.key,
+                child: Text(item.title, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _busy
+              ? null
+              : (key) {
+                  if (key != null && key != selected)
+                    setState(() => select(key));
+                },
         ),
-      OutlinedButton(
-        onPressed: _busy ? null : () => _import(role, select),
-        child: Text(importLabel),
-      ),
-    ],
-  );
+        if (legacy) Text(ocfStrings(context).fjLegacySourceHelp),
+        if (selected != null)
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => select(null)),
+            child: Text(ocfStrings(context).fjClearBed),
+          ),
+        if (focus != null)
+          OfficialFocusBedButton(
+            quickDownloads: widget.focusDownloads,
+            library: widget.library,
+            level: focus,
+            enabled: !_busy,
+            onSelected: (_, item) => setState(() {
+              _media[item.key] = item;
+              _verifiedFocusSelections[focus] = item.key;
+              select(item.key);
+            }),
+          ),
+        OutlinedButton(
+          onPressed: _busy ? null : () => _import(role, select),
+          child: Text(importLabel),
+        ),
+      ],
+    );
+  }
 
   void _assemble(PersonalFunctionPlan plan, Set<String> required) {
     try {
@@ -465,13 +495,16 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       leaveAsleep: _leave,
       premixed: _chosenPremix != null,
     );
+    final acceptedKeys = _accepted.values.map((take) => take.audio).toSet();
     final beds = _media.values
-        .where(
-          (a) => a.role == MediaRole.signalBed || a.role == MediaRole.ambience,
-        )
+        .where((a) => isSignalBed(a, acceptedTakeKeys: acceptedKeys))
         .toList();
     final premixes = _media.values
-        .where((a) => a.role == MediaRole.completeRecording)
+        .where(
+          (a) =>
+              a.role == MediaRole.completeRecording &&
+              !isScriptedTake(a, acceptedTakeKeys: acceptedKeys),
+        )
         .toList();
     final extras = required
         .where(

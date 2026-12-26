@@ -257,5 +257,9 @@
   "segUserSweepUp": "Movimento ascendente",
   "segUserSweepDown": "Movimento descendente",
   "segUserSweepHelp": "Textura estéreo direcional opcional, independente do áudio selecionado. Não é uma transição de frequência verificada. Começa 30 segundos antes da junção e desaparece nos primeiros 4 segundos do próximo bloco.",
-  "fjMatchingCatalogAudio": "Áudio correspondente do catálogo"
+  "fjMatchingCatalogAudio": "Áudio correspondente do catálogo",
+  "fjLegacySelected": "Seleção anterior",
+  "fjLegacySourceHelp": "Esta seleção anterior é mantida, mas não é oferecida para novas escolhas neste campo. Substitua ou remova se não for a desejada.",
+  "fjClearNarration": "Remover narração selecionada",
+  "fjClearBed": "Remover fundo selecionado"
 }

@@ -340,6 +340,9 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           catalog: catalog,
           library: sources.library,
           shared: sources.shared,
+          acceptedTakeKeys: sources.accepted.values
+              .map((take) => take.audio)
+              .toSet(),
           copy: words.label,
           validationCopy: words.validation,
           supportsShared: (selection) => _neutral?.supports(selection) ?? false,

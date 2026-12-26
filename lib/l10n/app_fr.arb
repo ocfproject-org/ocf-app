@@ -4019,5 +4019,9 @@
   "segUserSweepUp": "Mouvement ascendant",
   "segUserSweepDown": "Mouvement descendant",
   "segUserSweepHelp": "Texture stéréo directionnelle facultative, indépendante de l’audio choisi. Ce n’est pas une transition de fréquence vérifiée. Commence 30 secondes avant la jonction et s’estompe pendant les 4 premières secondes du bloc suivant.",
-  "fjMatchingCatalogAudio": "Audio correspondant du catalogue"
+  "fjMatchingCatalogAudio": "Audio correspondant du catalogue",
+  "fjLegacySelected": "Sélection précédente",
+  "fjLegacySourceHelp": "Cette sélection précédente est conservée, mais n’est pas proposée pour de nouveaux choix dans ce champ. Remplacez-la ou supprimez-la si elle n’est pas souhaitée.",
+  "fjClearNarration": "Supprimer la narration sélectionnée",
+  "fjClearBed": "Supprimer le fond sélectionné"
 }

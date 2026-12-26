@@ -3,11 +3,12 @@
   "locale": "fr",
   "notes": {
     "0.1.0-alpha.286": {
-      "source_sha256": "980cf7b11b63502fd1fcaddf6fc0075fff8ed7aab671274203e045fd99213690",
+      "source_sha256": "e1bb2fe163af663dbdf1ef56e143aa0ff0ad414570ab686d1052dbf297a1f4ed",
       "title": "0.1.0-alpha.286 — préversion publique",
       "blocks": [
         "Version de test.",
         "Corrections",
+        "• Les menus des parcours Focus et fonctions personnelles et personnalisées proposent les narrations et fonds de signal adaptés plutôt que les enregistrements et ambiances sans rapport. Les choix précédents restent visibles, avec des options pour les remplacer ou les supprimer.",
         "• Les parcours Focus et chronologies personnalisés permettent un mouvement stéréo avec tout fond choisi. La vérification reconnaît l’audio téléchargé du catalogue par son contenu, conserve les choix et signale un temps de transition insuffisant."
       ]
     },

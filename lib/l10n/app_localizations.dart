@@ -12347,6 +12347,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Matching catalog audio'**
   String get fjMatchingCatalogAudio;
+
+  /// No description provided for @fjLegacySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Previously selected'**
+  String get fjLegacySelected;
+
+  /// No description provided for @fjLegacySourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.'**
+  String get fjLegacySourceHelp;
+
+  /// No description provided for @fjClearNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected narration'**
+  String get fjClearNarration;
+
+  /// No description provided for @fjClearBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected bed'**
+  String get fjClearBed;
 }
 
 class _AppLocalizationsDelegate

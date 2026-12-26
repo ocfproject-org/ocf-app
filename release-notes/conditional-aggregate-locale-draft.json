@@ -1,10 +1,10 @@
 {
-  "status": "conditional hotfix draft, no version assigned or release publication",
+  "status": "conditional hotfix plus source-menu-role draft, no version assigned or release publication",
   "previous_version": "0.1.0-alpha.285",
   "previous_source": "7a03636a35942230899973713f9f9b57202d04ad",
   "conditional_candidate_version": "0.1.0-alpha.286",
   "fragment_source": "unpublished-hotfix-source",
-  "english_source_sha256": "980cf7b11b63502fd1fcaddf6fc0075fff8ed7aab671274203e045fd99213690",
+  "english_source_sha256": "e1bb2fe163af663dbdf1ef56e143aa0ff0ad414570ab686d1052dbf297a1f4ed",
   "prior_entry_count": 184,
   "prior_archive_suffix_sha256": {
     "es": "cb6065a745aa62199098e56e1b84154e2694437390e54885db636046d59852ae",
@@ -200,6 +200,7 @@
     }
   },
   "ordered_fragments": [
+    "fix-journey-personal-role-choices.txt",
     "fix-user-stereo-sweep-review.txt"
   ],
   "fragments": {
@@ -210,6 +211,15 @@
         "es": "Los recorridos Focus y cronologías personalizados permiten movimiento estéreo con cualquier fondo elegido. La revisión reconoce el audio descargado del catálogo por su contenido, conserva las elecciones e indica si falta tiempo de transición.",
         "pt-BR": "Jornadas Focus e cronologias personalizadas permitem movimento estéreo com qualquer fundo selecionado. A revisão reconhece o áudio baixado do catálogo pelo conteúdo, preserva as escolhas e indica tempo de transição insuficiente.",
         "fr": "Les parcours Focus et chronologies personnalisés permettent un mouvement stéréo avec tout fond choisi. La vérification reconnaît l’audio téléchargé du catalogue par son contenu, conserve les choix et signale un temps de transition insuffisant."
+      }
+    },
+    "fix-journey-personal-role-choices.txt": {
+      "english": "Focus journey, Personal and Custom Function audio menus show eligible narration or signal beds instead of unrelated recordings and ambience. Existing selections remain visible with clear replacement and removal options.",
+      "source_sha256": "b0781c0ae5d449e9eae7b3caa6ca4a65788106707d8359fc9c909aba5e2f53a3",
+      "translations": {
+        "es": "Los menús de recorridos Focus y funciones personales y personalizadas muestran narración y fondos de señal adecuados en lugar de grabaciones y ambientes ajenos. Las selecciones anteriores siguen visibles, con opciones para sustituirlas o quitarlas.",
+        "pt-BR": "Os menus de jornadas Focus e funções pessoais e personalizadas mostram narrações e fundos de sinal adequados, em vez de gravações e ambientes não relacionados. As escolhas anteriores continuam visíveis, com opções de substituição e remoção.",
+        "fr": "Les menus des parcours Focus et fonctions personnelles et personnalisées proposent les narrations et fonds de signal adaptés plutôt que les enregistrements et ambiances sans rapport. Les choix précédents restent visibles, avec des options pour les remplacer ou les supprimer."
       }
     }
   }

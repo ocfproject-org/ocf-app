@@ -35,6 +35,12 @@ acceptance remain separate release work.
   and its variants. Available at this source revision: **10, 11, 12, 15, 21**.
   Focus 18 is explicitly unresolved until an exact supported asset or
   deliberately selected user-owned bed exists. No numerical substitution.
+  Library narration choices include ordinary narration and deliberately created
+  excerpts. Scripted accepted takes remain reachable through the exact shared
+  preparation route, not unrelated generic narration menus. Local Focus holds
+  use signal beds; optional preparation sound beds can also use ambience.
+  Earlier explicit selections remain visible, with a warning and replace/remove
+  controls; no existing source is retagged or removed.
   Actual catalog identities are matched by unique content digest, media role and
   duration; review also validates actual bytes and native duration. Renaming
   an official downloaded bed does not change its identity. Use the explicit
