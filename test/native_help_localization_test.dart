@@ -27,6 +27,26 @@ void main() {
     expect(paragraphs('app-voices', 'voice-takes').last,
         'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.');
   });
+  test('Current tour and guide copy explains journeys, favorites and permission before download in five languages', () {
+    for (final (copy, journey, favorite, timing, automatic) in [
+      (AppLocalizationsEn(), 'Focus journey', 'Quick Play shortcuts', 'Fit duration to voice', 'Nothing starts automatically'),
+      (AppLocalizationsEs(), 'recorrido Focus', 'Reproducción rápida guardadas', 'duración a la voz', 'Nada se inicia automáticamente'),
+      (AppLocalizationsPtBr(), 'jornada Focus', 'Reprodução rápida salvas', 'duração à voz', 'Nada começa automaticamente'),
+      (AppLocalizationsFr(), 'parcours Focus', 'Lecture rapide enregistrés', 'durée à la voix', 'Rien ne démarre automatiquement'),
+      (AppLocalizationsZhHans(), 'Focus 旅程', '快速播放配置', '适应语音', '不会自动开始下载或安装'),
+    ]) {
+      expect(copy.tourCreateBody, contains(journey));
+      expect(copy.tourPlayBody, contains(favorite));
+      final articles = appHelpGuides(copy);
+      final create = articles.singleWhere((a) => a.id == 'app-create');
+      final journeyHelp = create.sections.singleWhere((s) => s.id == 'focus-journey-templates').blocks.first.text;
+      expect(journeyHelp, contains(timing));
+      expect(journeyHelp, contains(copy.fjHelpTemplates));
+      final updates = articles.singleWhere((a) => a.id == 'app-preview-updates');
+      expect(updates.sections.singleWhere((s) => s.id == 'read-and-update').blocks.first.text, contains(automatic));
+      expect(copy.createDescription, contains(journey));
+    }
+  });
   test('Bedtime and duration guidance matches the current controls in five languages', () {
     for (final (copy, exclusion, duration, units, keyboard) in [
       (

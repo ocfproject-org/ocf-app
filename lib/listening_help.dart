@@ -317,11 +317,11 @@ HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
 }
 
 const _quickPlayScreenshot =
-    'docs/screenshots/quick-play-levels-source-setup.png';
+    'docs/screenshots/alpha294-quick-play-levels.png';
 const _quickCustomBackgroundScreenshot =
     'docs/screenshots/quick-play-custom-background-source-setup.png';
 const _quickFavoriteScreenshot =
-    'docs/screenshots/quick-favorite-confirm-dark.png';
+    'docs/screenshots/alpha294-quick-play-favorite.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 

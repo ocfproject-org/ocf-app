@@ -1,12 +1,6 @@
 # Focus journey and preparation starter foundation
 
-**Draft implementation checkpoint, not a published feature.** This source
-implements independent data models and an actual standalone setup/review
-widget for the [custom function and Focus journey roadmap](CUSTOM_FUNCTION_TEMPLATES.md).
-The draft now includes the Create entry point, persistent editable journey
-shelf, explicit file import/export, existing recorder navigation, and exact
-locale-admitted shared narration. Installed-package and physical-device
-acceptance remain separate release work.
+**Released feature with historical engineering evidence.** Alpha.294 GitHub Preview provides editable Focus journeys through Create, and Alpha.289 Google Play Closed Alpha includes the shared journey feature. The Create entry point, editable shelf, explicit file import/export, recorder navigation and exact locale-admitted shared narration below are available in those released builds. See the README's installed Alpha.294 screenshots. Installed Android screenshots establish the actual editor; native route tests exercise the full synthetic playback/export path. Physical-device audio and Apple installation remain separate checks. This document retains the original implementation contract and test details.
 
 ## Source and integration contract
 

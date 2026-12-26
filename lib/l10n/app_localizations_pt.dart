@@ -28,7 +28,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get listenDescription =>
-      'Escolha uma gravação oficial do OCF e comece a ouvir.';
+      'Explore gravações oficiais, abra Favoritas ou inicie a Reprodução rápida com seu próprio áudio.';
 
   @override
   String get checkStereo => 'Testar os canais esquerdo e direito';
@@ -88,7 +88,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get createDescription =>
-      'Misture um fundo sonoro com seu áudio, monte uma linha do tempo ou abra uma sessão salva.';
+      'Crie uma mixagem, uma linha do tempo, uma jornada Focus editável ou uma função OCF personalizada. Abra sessões salvas ou grave seu próprio áudio.';
 
   @override
   String get customMix => 'Mixagem personalizada';
@@ -4830,7 +4830,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Configuração da Reprodução rápida com nível da base de Focus em 25%, volume do fundo em 80%, Ondas do mar e Até você parar.';
+      'Configuração instalada da Reprodução rápida com o arquivo de áudio selecionado, nível do áudio principal em 100%, ondas do mar e volume do som de fundo em 25%.';
 
   @override
   String get helpQuickCustomBackgroundScreenshot =>
@@ -5280,7 +5280,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'A janela mostra as notas da versão exata quando disponíveis. Escolha baixar a atualização verificada para conferir o APK compatível e solicitar a instalação. Se o Android não autorizou o OCF Preview como fonte de instalação, abra as configurações de instalação do Android, volte ao OCF e toque novamente na opção de baixar a atualização verificada. No Android 10 ou posterior, você pode salvar o APK verificado em Downloads e abrir Downloads no app Arquivos para tocar nele. O Android ainda exige sua permissão e confirmação. O histórico e o link para a versão no GitHub continuam disponíveis.';
+      'A janela mostra as notas da versão exata quando disponíveis. Se o Android não autorizou o OCF Preview como fonte de instalação, a oferta mostra a opção de abrir as configurações de instalação do Android antes de baixar. Conceda ou negue a permissão ali. Volte ao OCF; o app verifica a permissão novamente e você pode verificá-la manualmente, se necessário. Nada começa automaticamente. Com a permissão concedida, escolha baixar a atualização verificada para conferir o APK compatível e solicitar a instalação. No Android 10 ou posterior, você pode salvar o APK verificado em Downloads e abrir Downloads no app Arquivos para tocar nele. O Android ainda exige sua permissão e confirmação. O histórico e o link para a versão no GitHub continuam disponíveis.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
@@ -6775,7 +6775,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente. Escolha um arquivo de fundo personalizado ou um dos sons incluídos.';
+      'Explore gravações oficiais, abra Favoritas para acessar gravações, sequências e configurações de Reprodução rápida salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente. Escolha um arquivo de fundo personalizado ou um dos sons incluídos.';
 
   @override
   String get tourLibraryBody =>
@@ -6783,7 +6783,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Monte uma sequência com blocos reutilizáveis, sons de fundo opcionais, sons de transição, transições entre bases, fade final opcional e blocos silenciosos com duração fixa. As bases dos novos blocos se repetem por padrão. Ou use um modelo de função pessoal e grave as partes compartilhadas uma vez para reaproveitá-las.';
+      'Monte uma sequência com blocos reutilizáveis, sons de fundo opcionais, sons de transição, transições entre bases, fade final opcional e blocos silenciosos com duração fixa. As bases dos novos blocos se repetem por padrão. Crie uma jornada Focus editável com preparação guiada, ou crie e compartilhe sua própria função OCF personalizada. Um modelo de função pessoal permite gravar as partes compartilhadas uma vez para reaproveitá-las.';
 
   @override
   String get tourSettingsBody =>
@@ -7429,7 +7429,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';
@@ -8569,7 +8569,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';

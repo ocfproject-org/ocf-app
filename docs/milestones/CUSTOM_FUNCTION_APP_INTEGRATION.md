@@ -1,9 +1,6 @@
-# Custom OCF function and prepared-session draft integration
+# Custom OCF function and prepared-session integration
 
-This source-only integration is stacked on the editable Focus journey draft
-and the independent recipe/recording adapters. It is not an installed or
-published feature. The existing official Personal Function route and catalog
-learning remain unchanged.
+This feature is included in Alpha.294 GitHub Preview and the shared features in Alpha.289 Google Play Closed Alpha. The [current installed Android screenshots](../../README.md#current-installed-android-preview-294) show the Create entry point and actual custom function authoring. The original official Personal Function route and catalog learning remain unchanged. Historical source and synthetic native route evidence below does not establish physical-device recording or Apple installation.
 
 ## User workflow
 
@@ -66,7 +63,7 @@ learning remain unchanged.
   exact authored timing; replacement removes only standard preparation
   placements and inserts the independently verified ordered blocks once
   immediately before the canonical opening Focus 11 section.
-- `lib/l10n/custom_function_copy.dart` and complete EN/ES/PT-BR/FR locale keys;
+- `lib/l10n/custom_function_copy.dart` and complete EN/ES/PT-BR/FR/ZH-Hans locale keys;
   existing English and translated keys unchanged.
 
 The v1 text-only function recipe remains strict and bounded. This integration
@@ -87,6 +84,4 @@ explicit portable import/export/cancel, and French exact shared recorder tests.
 The French runtime test uses the separately staged receipt-pinned locale
 projection; mismatched sources never silently resolve. The synthetic tests do
 not activate a physical microphone or make a physical device output claim.
-Installed packaging, real system chooser acceptance on target OSs, actual
-microphone/headphone validation, release notes, and installed screenshots
-remain release gates rather than claims in this draft.
+Actual Alpha.294 Android Preview packaging, in-place upgrade, and editor screenshots were verified. The remaining platform-specific chooser, physical microphone/headphone and Apple installation checks must not be inferred from the synthetic route tests.

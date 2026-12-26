@@ -1,0 +1,1 @@
+Updated offline Listening help, Quick Tour, and Play/Create descriptions to explain Focus journey timing and count-up prompts, Quick Play favorites, and Preview update permission checks. Added current installed-app examples to the English illustrated guide.
