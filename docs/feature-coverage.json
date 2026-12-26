@@ -323,5 +323,13 @@
       "docs/screenshots/bedtime-library-tone-widget.png"
     ],
     "capture": "Actual Android-style Flutter Settings widget from isolated 467a432bf23db341fea64ce93b89ea561dd56c59 with exact current chooser wording, production light theme, synthetic short standalone PCM Library clip. App source and native Android compile/PCM proof tested separately; actual Android device playback/permission/delivery is not claimed."
+  },
+  "feature-focus-journey-count-up-prompt.txt": {
+    "name": "Build editable Focus journeys",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/focus-journey-progression-widget-dark.png"
+    ],
+    "capture": "Existing actual Focus journey progression source-widget screenshot from 6a7f2441d7f2fdce9e949c9e25c44015025b5845 on Pop!_OS, Flutter 3.50.1, 520×1450 dark theme, synthetic data. This illustrates the editor location, not the newly added count-up controls. Exact count-up feature-specific source widget verification uses test/focus_journey_count_prompt_test.dart (editable narration/counting, default-off, role/source/transition validation and five locale controls); actual Linux native synthetic FLAC marker/quiet bed/sweep verification uses test/focus_journey_count_native_test.dart. See docs/milestones/FOCUS_JOURNEY_FOUNDATION.md for the optional count-up workflow. No installed or physical-device screenshot claimed."
   }
 }
