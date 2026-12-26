@@ -3193,14 +3193,22 @@ class _ListeningPageState extends State<ListeningPage>
           ),
           if (widget.visualPracticeLabs)
             OutlinedButton.icon(
-              onPressed: ready && !_preparing ? () {
-                final library = _library;
-                if (library == null) return;
-                unawaited(Navigator.of(context).push<void>(MaterialPageRoute<void>(
-                  settings: const RouteSettings(name: 'play/visual-practice-labs'),
-                  builder: (_) => VisualPracticeModulesHome(root: library.root),
-                )));
-              } : null,
+              // Silent schematic study needs only its local preference
+              // store, not an available native audio engine.
+              onPressed: !active && !_importing && !_preparing && _library != null
+                  ? () {
+                      final library = _library;
+                      if (library == null) return;
+                      unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(name: 'play/visual-practice-labs'),
+                            builder: (_) => VisualPracticeModulesHome(root: library.root),
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
               icon: const Icon(Icons.auto_awesome_outlined),
               label: Text(VisualPracticeCopy.of(context).title),
             ),

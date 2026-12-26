@@ -9,6 +9,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/stereo_prompt.dart';
+import 'package:ocf_preview/welcome.dart';
 import 'package:ocf_preview/visual_practice_centers.dart';
 import 'package:ocf_preview/visual_practice_labs.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
@@ -98,6 +102,72 @@ void main() {
     expect((await store.load()).motion, isFalse);
     expect(await target.readAsString(), 'keep');
   });
+
+  testWidgets(
+    'actual Play entry is absent in ordinary shell and opens silent Labs even without engine',
+    (t) async {
+      final root = await _temp(t);
+      final welcome = LocalWelcomeStore(root: root);
+      final stereo = LocalStereoPromptStore(root: root);
+      await t.runAsync(() async {
+        await welcome.dismiss();
+        await stereo.dismiss();
+      });
+      Widget page(bool marked) => ListeningPage(
+        visualPracticeLabs: marked,
+        createEngine: () => throw StateError('intentionally unavailable'),
+        openLibrary: () async => ManagedLibrary(root),
+        welcome: welcome,
+        stereoPrompt: stereo,
+        themeMode: ThemeMode.system,
+        onThemeChanged: null,
+      );
+      await _mount(t, page(false));
+      await t.pumpAndSettle();
+      final entry = find.widgetWithText(
+        OutlinedButton,
+        'Visual practice (Labs)',
+      );
+      expect(entry, findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+      await _mount(t, page(true));
+      await t.runAsync(() async {
+        for (var i = 0; i < 50; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await t.pump();
+          if (entry.evaluate().isNotEmpty &&
+              t.widget<OutlinedButton>(entry).onPressed != null)
+            break;
+        }
+      });
+      await t.scrollUntilVisible(
+        entry,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(entry);
+      await t.pumpAndSettle();
+      expect(t.widget<OutlinedButton>(entry).onPressed, isNotNull);
+      await t.tap(entry);
+      await t.pumpAndSettle();
+      final centers = find.text('Seven chakra centers');
+      await t.scrollUntilVisible(
+        centers,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(centers);
+      await t.pumpAndSettle();
+      await t.tap(centers);
+      await _loaded(t);
+      expect(_painter(t).center, SymbolicCenter.root);
+      expect(t.takeException(), isNull);
+      // Leave the real app route without persisting any practice data.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'actual Labs route manually steps, holds, resets and reopens saved per-center choices',

@@ -249,7 +249,8 @@ and its separate private locale receipt, source c69ea0d, SHA-256
 It is not evidence that this new source is installed.
 
 The Labs selector adds **Seven chakra centers**, a silent manual symbolic
-study. The seven source-bound logical IDs and normalized illustration anchors
+study. With local storage ready and no active audio or import, the Labs
+selector works even when the native audio engine is unavailable. The seven source-bound logical IDs and normalized illustration anchors
 (root, sacral, solar plexus, heart, throat, third eye and crown) match Visual
 Engine source `f8338c2cd58526c6e999654ee5f667e83ee9eb0d`. They are conceptual references, not anatomical or
 measured locations. Choose a single center or all seven in bottom-to-top
