@@ -3,6 +3,10 @@ name: Linux prerelease rehearsal (no publishing)
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: Optional existing release tag to rebuild without publishing
+        required: false
+        type: string
       previous_source:
         description: Previous release source, or reviewed first-release base (full commit SHA)
         required: true
@@ -24,11 +28,13 @@ jobs:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
       FLUTTER_VERSION: '3.50.1'
       FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      RELEASE_TAG: ${{ inputs.release_tag }}
       PREVIOUS_SOURCE: ${{ inputs.previous_source }}
       SHIPPED_ALPHA_FLOOR: ${{ inputs.shipped_alpha_floor }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install build requirements and pinned Flutter
@@ -46,9 +52,25 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get --enforce-lockfile
-          stage=$(mktemp -d "$RUNNER_TEMP/ocf-linux-candidate.XXXXXX")
-          trap 'rm -rf -- "$stage"' EXIT
+          source=$(git rev-parse HEAD)
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" =~ ^v0[.]1[.]0-alpha[.][1-9][0-9]*$ ]]
+            test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$source"
+          fi
+          stage="$RUNNER_TEMP/ocf-linux-candidate"
+          mkdir -- "$stage"
           bash packaging/rehearse-linux-prerelease.sh \
-            "$PREVIOUS_SOURCE" "$GITHUB_SHA" "$SHIPPED_ALPHA_FLOOR" "$stage"
+            "$PREVIOUS_SOURCE" "$source" "$SHIPPED_ALPHA_FLOOR" "$stage"
           cat "$stage/plan.json" "$stage/SHA256SUMS.txt"
           git diff --exit-code -- pubspec.yaml pubspec.lock
+      - name: Retain verified Debian installer and receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-linux-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-linux-candidate/*.deb
+            ${{ runner.temp }}/ocf-linux-candidate/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-linux-candidate/plan.json
+            ${{ runner.temp }}/ocf-linux-candidate/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
