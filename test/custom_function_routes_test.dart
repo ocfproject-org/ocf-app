@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/custom_function_authoring_page.dart';
 import 'package:ocf_preview/custom_function_files.dart';
 import 'package:ocf_preview/custom_function_library.dart';
@@ -575,13 +576,14 @@ void main() {
       await selectPrep('prep-option-relaxation', en.fjOptionShort);
       await selectPrep('prep-mode-relaxation', en.fjSilent);
       for (final part in ['resonant-tuning', 'energy-ball', 'focus-ten']) {
-        final menu = t.widget<SettingsDropdown<String>>(
+        final menu = t.widget<AudioSourceChooser<String>>(
           find.byKey(ValueKey('prep-clip-$part')),
         );
         // The accepted scripted marker must remain in exact shared prompts;
         // it cannot be picked as unrelated generic narration.
-        expect(menu.options.keys, isNot(contains(guide.key)));
-        expect(menu.options.keys, contains(ordinaryGuide.key));
+        final eligible = menu.libraryChoices.map((choice) => choice.value);
+        expect(eligible, isNot(contains(guide.key)));
+        expect(eligible, contains(ordinaryGuide.key));
         await selectPrep('prep-clip-$part', ordinaryGuide.title);
       }
       await _tap(t, find.text(en.cfPrepReview));
