@@ -36,6 +36,10 @@ jobs:
   public-payload:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_AUTONOMOUS_QA_ENABLED == 'true' && vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      actions: read
     timeout-minutes: 15
     outputs:
       runner: ${{ steps.prepare.outputs.runner }}
@@ -52,6 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 packaging/apple/autonomous-qa-admission.py
+          python3 packaging/apple/autonomous-qa-ci.py
+          expected_notes=$(python3 -c 'import json; print(json.load(open("packaging/apple/autonomous-qa-policy.json"))["candidate"]["release_receipt_sha256"])')
           runner=$(python3 -c 'import json; print(json.load(open("packaging/apple/autonomous-qa-policy.json"))["candidate"]["runner_label"])')
           [[ "$runner" == macos-26 || "$runner" == macos-26-intel ]]
           echo "runner=$runner" >> "$GITHUB_OUTPUT"
@@ -62,6 +68,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/ocf-product" "$OCF_REVIEWED_SHA"
           cd "$RUNNER_TEMP/ocf-product"
           bash packaging/apple/stage-production.sh "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          test "$(sha256sum "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d' ' -f1)" = "$expected_notes"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-autonomous-public-stage
@@ -172,6 +179,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 packaging/apple/autonomous-qa-admission.py
+          python3 packaging/apple/autonomous-qa-runtime.py intent-check
           python3 packaging/apple/release.py config
           xcode=$(xcodebuild -version)
           grep -Fxq 'Xcode 26.5' <<< "$xcode"

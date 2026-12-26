@@ -27,8 +27,9 @@ def read_policy(path=POLICY):
     require(type(baseline['maximum_allocated']) is int and baseline['maximum_allocated']>=285 and HEX.fullmatch(baseline['evidence_sha256']) and isinstance(baseline['completed'],dict) and isinstance(baseline['uploads'],list),'Actual historical baseline unavailable')
     ids=cfg['ledger'];require(isinstance(ids,dict) and set(ids)=={'creation_rule','immutable_rule','pinned_rules','capability_receipt_sha256'},'Actual protected ledger setup missing')
     require(type(ids['creation_rule']) is int and type(ids['immutable_rule']) is int and ids['creation_rule']>0 and ids['immutable_rule']>0 and ids['creation_rule']!=ids['immutable_rule'] and HEX.fullmatch(ids['capability_receipt_sha256']),'Missing actual rule and storage proof')
-    candidate=cfg['candidate'];require(isinstance(candidate,dict) and set(candidate)=={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label'},'No exact reviewed future candidate')
+    candidate=cfg['candidate'];require(isinstance(candidate,dict) and set(candidate)=={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label','ci_head','ci_check_ids','runner_job_id'},'No exact reviewed future candidate')
     require(SHA.fullmatch(candidate['source']) and type(candidate['build']) is int and candidate['build']>baseline['maximum_allocated'] and candidate['tag']==f"v0.1.0-alpha.{candidate['build']}" and candidate['runner_label'] in ('macos-26','macos-26-intel') and all(HEX.fullmatch(candidate[k]) for k in ('release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256')),'Invalid exact candidate/source/runner receipts')
+    require(SHA.fullmatch(candidate['ci_head']) and isinstance(candidate['ci_check_ids'],list) and len(candidate['ci_check_ids'])>=3 and all(type(n) is int and n>0 for n in candidate['ci_check_ids']) and len(set(candidate['ci_check_ids']))==len(candidate['ci_check_ids']) and type(candidate['runner_job_id']) is int and candidate['runner_job_id']>0,'Missing actual independent check and native rehearsal IDs')
     return cfg
 
 
@@ -46,6 +47,7 @@ def check_git(cfg,control):
     source=cfg['candidate']['source'];require(git('rev-parse','HEAD')==control,'Workflow checkout changed')
     require(git('rev-parse',cfg['candidate']['tag']+'^{}')==source,'Immutable release tag mismatch')
     subprocess.run(['git','--no-replace-objects','-C',str(ROOT),'merge-base','--is-ancestor',source,control],check=True)
+    require(git('rev-parse',cfg['candidate']['ci_head']+'^{tree}')==git('rev-parse',source+'^{tree}'),'Independent CI source tree differs from immutable candidate')
     require(git('rev-parse',f'{source}:packaging/apple/release.py')==git('rev-parse',f'{control}:packaging/apple/release.py'),'Exact product signature verifier changed')
 
 

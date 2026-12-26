@@ -121,6 +121,7 @@ def main():
     elif operation=='intent':
         require(rows and rows[-1]['event']=='RESERVED' and candidate_matches(cfg,rows[-1]),'Missing current exact reservation')
         write_json(Path(sys.argv[2]),core.transition(policy,rows,'UPLOAD_INTENT'))
+    elif operation=='intent-check':check_intent(cfg,policy,rows);print('Exact attested immutable intent verified before signing credentials')
     elif operation=='preflight':
         check_intent(cfg,policy,rows);known,pending=read_apple(cfg,policy,rows,Path(sys.argv[2]));require(cfg['candidate']['build'] not in known and pending in ('AUTHORITATIVE_RECONCILED','BOTH_EXACT_SCOPE_MISMATCHES'),'Unexpected current Apple state')
         print('Exact internal-only autonomous ledger and live API preflight verified')
