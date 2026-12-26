@@ -148,6 +148,11 @@ case "${1:-}" in
     xcrun altool --validate-app --type ios -f "$root/verified.ipa" \
       --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-validation.log" 2>&1 ||
       die 'Apple rejected upload validation or authentication; no upload attempted.'
+    # Validation can take time. Recheck current collision/group state and
+    # owner evidence age immediately before transmission of the actual upload.
+    python3 "$control/packaging/apple/internal-qa-asc.py" "$key" preflight
+    sha=$(shasum -a 256 "$root/verified.ipa")
+    [[ "${sha%% *}" == "$(cat "$root/verified-sha256")" ]] || die 'IPA changed after Apple validation.'
     xcrun altool --upload-app --type ios -f "$root/verified.ipa" \
       --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-upload.log" 2>&1 ||
       die 'Upload was not confirmed. Check App Store Connect before retrying the same build number.'

@@ -15,6 +15,16 @@ on:
         required: true
         default: false
         type: boolean
+      owner_pending_upload_observation:
+        description: Exact factual owner UI observation, only if both documented pending-upload API scopes reject
+        required: false
+        default: ''
+        type: string
+      owner_pending_upload_observed_at_utc:
+        description: UTC All Statuses observation, YYYY-MM-DDTHH:MM:SSZ (maximum 30 minutes old at upload)
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -29,6 +39,8 @@ env:
   OCF_APPLE_BUILD_NUMBER: '285'
   OCF_INTERNAL_QA_UPLOAD_REQUESTED: ${{ inputs.upload_to_internal_testflight }}
   OCF_INTERNAL_QA_UPLOAD_ENABLED: ${{ vars.APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED }}
+  OCF_OWNER_UPLOAD_OBSERVATION: ${{ inputs.owner_pending_upload_observation }}
+  OCF_OWNER_UPLOAD_OBSERVED_AT_UTC: ${{ inputs.owner_pending_upload_observed_at_utc }}
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.50.1'

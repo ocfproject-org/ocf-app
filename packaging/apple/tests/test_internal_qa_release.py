@@ -1,4 +1,7 @@
 import importlib.util
+import datetime as dt
+import contextlib
+import io
 import os
 from pathlib import Path
 import sys
@@ -80,6 +83,74 @@ class InternalQaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             asc.scope_entry('/v1/users')
 
+    def observation(self):
+        env = self.env()
+        now = dt.datetime(2026, 12, 26, 4, 30, tzinfo=dt.timezone.utc)
+        env['OCF_OWNER_UPLOAD_OBSERVATION'] = ('IOS|0.1.0|285|' + admission.SOURCE + '|' + env['GITHUB_SHA'] + '|ALL_STATUSES_CLEAR|NO_COMPETING_UPLOADER')
+        env['OCF_OWNER_UPLOAD_OBSERVED_AT_UTC'] = '2026-12-26T04:10:00Z'
+        return env, now
+
+    def test_only_precise_scope_error(self):
+        obj={'errors':[{'status':'403','code':'FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE'}]}
+        self.assertTrue(asc.exact_scope_error(403,obj))
+        for status, bad in ((401,obj),(403,{}),(403,{'errors':[{'status':'403','code':'FORBIDDEN_ERROR'}]}),
+                            (403,{'errors':obj['errors']+[{'status':'403','code':'OTHER'}]}), (403,{'errors':['unknown']})):
+            self.assertFalse(asc.exact_scope_error(status,bad))
+
+    def test_owner_observation_exact_scope_and_freshness(self):
+        env, now = self.observation()
+        asc.verify_owner_observation(env,now)
+        for key, bad in (('OCF_REVIEWED_SHA','b'*40),('OCF_APPROVED_WORKFLOW_SHA','b'*40),('OCF_APPLE_BUILD_NUMBER','286'),
+                         ('OCF_APPLE_VERSION','1.0.0'),('OCF_OWNER_UPLOAD_OBSERVATION',''),
+                         ('OCF_OWNER_UPLOAD_OBSERVATION',env['OCF_OWNER_UPLOAD_OBSERVATION'].replace('IOS|','MAC_OS|')),
+                         ('OCF_OWNER_UPLOAD_OBSERVATION',env['OCF_OWNER_UPLOAD_OBSERVATION'].replace('NO_COMPETING_UPLOADER','UNKNOWN')),
+                         ('OCF_OWNER_UPLOAD_OBSERVED_AT_UTC','2026-12-26T03:59:59Z'),
+                         ('OCF_OWNER_UPLOAD_OBSERVED_AT_UTC','2026-12-26T04:30:01Z'),
+                         ('OCF_OWNER_UPLOAD_OBSERVED_AT_UTC','2026-02-31T04:10:00Z'),
+                         ('OCF_OWNER_UPLOAD_OBSERVED_AT_UTC','2026-12-26T04:10:00+00:00')):
+            with self.subTest(key=key,bad=bad), self.assertRaises(ValueError):
+                asc.verify_owner_observation(dict(env, **{key:bad}), now)
+
+    def test_pending_upload_primary_authority_and_two_scope_errors(self):
+        env, now = self.observation()
+        old = {'attributes':{'platform':'IOS','cfBundleShortVersionString':'0.1.0','cfBundleVersion':'284'}}
+        collision = {'attributes':dict(old['attributes'],cfBundleVersion='285')}
+        captured = io.StringIO()
+        def scope(*args): raise asc.ScopeMismatch('fixture')
+        def denied(*args): raise ValueError('unknown 403')
+        def primary_rows(rows): return lambda *args: rows
+        def fallback_rows(rows):
+            def call(key,path,params):
+                if '/relationships/' not in path: raise asc.ScopeMismatch('fixture')
+                return rows
+            return call
+        with contextlib.redirect_stdout(captured):
+            # Fresh owner UI observation cannot override a primary collision.
+            with self.assertRaises(ValueError):
+                asc.query_pending_uploads(None,'123',env,lambda: now,read_list=primary_rows([collision]))
+            # Actual complete primary result works without owner observation.
+            asc.query_pending_uploads(None,'123',{},lambda: now,read_list=primary_rows([old]))
+            # Complete relationship list also overrides the observation.
+            asc.query_pending_uploads(None,'123',{},lambda: now,read_list=fallback_rows([]))
+            detail={'data':{'type':'buildUploads','id':'fixture-id','attributes':collision['attributes']}}
+            with self.assertRaises(ValueError):
+                asc.query_pending_uploads(None,'123',env,lambda: now,read_list=fallback_rows([{'type':'buildUploads','id':'fixture-id'}]),read_one=lambda *args:detail)
+            # Known record whose detail cannot be read must never use manual fallback.
+            with self.assertRaises(asc.ScopeMismatch):
+                asc.query_pending_uploads(None,'123',env,lambda: now,read_list=fallback_rows([{'type':'buildUploads','id':'fixture-id'}]),read_one=scope)
+            # Non-scope, stale, or missing evidence cannot pass.
+            with self.assertRaises(ValueError):
+                asc.query_pending_uploads(None,'123',env,lambda: now,read_list=denied)
+            with self.assertRaises(ValueError):
+                asc.query_pending_uploads(None,'123',{},lambda: now,read_list=scope)
+            with self.assertRaises(ValueError):
+                asc.query_pending_uploads(None,'123',dict(env,OCF_OWNER_UPLOAD_OBSERVED_AT_UTC='2026-12-26T03:50:00Z'),lambda: now,read_list=scope)
+            asc.query_pending_uploads(None,'123',env,lambda: now,read_list=scope)
+        report=captured.getvalue()
+        self.assertIn('PENDING_UPLOAD_HISTORY_API_VERIFIED',report)
+        self.assertIn('PENDING_UPLOAD_HISTORY_OWNER_UI_OBSERVATION',report)
+        self.assertIn('not automated absence',report)
+
     def test_der_signature(self):
         self.assertEqual(asc.der_to_jose(bytes.fromhex('3006020101020102')), b'\0'*31+b'\1'+b'\0'*31+b'\2')
         for bad in (b'', bytes.fromhex('3006020181020102'), bytes.fromhex('3006020101020002')):
@@ -93,6 +164,8 @@ class InternalQaTest(unittest.TestCase):
         self.assertIn('github.ref_protected',workflow)
         self.assertIn('APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED',workflow)
         self.assertIn('APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED',workflow)
+        self.assertIn('owner_pending_upload_observed_at_utc',workflow)
+        self.assertIn('owner_pending_upload_observation',workflow)
         self.assertIn('reviewed_workflow_sha == github.sha',workflow)
         self.assertIn('referencing==0.37.0',workflow)
         self.assertLess(workflow.index('pip install'),workflow.index('stage-production.sh'))
@@ -106,7 +179,9 @@ class InternalQaTest(unittest.TestCase):
         self.assertIn('codesign --verify --deep --strict',signer)
         self.assertIn('internal-qa-asc.py" "$key" preflight',signer)
         self.assertIn('internal-qa-asc.py" "$key" audience',signer)
-        self.assertLess(signer.index('internal-qa-asc.py" "$key" preflight'),signer.index('altool --upload-app'))
+        self.assertLess(signer.index('internal-qa-asc.py" "$key" preflight'),signer.index('altool --validate-app'))
+        self.assertGreater(signer.rindex('internal-qa-asc.py" "$key" preflight'),signer.index('altool --validate-app'))
+        self.assertLess(signer.rindex('internal-qa-asc.py" "$key" preflight'),signer.index('altool --upload-app'))
 
 
 if __name__ == '__main__':

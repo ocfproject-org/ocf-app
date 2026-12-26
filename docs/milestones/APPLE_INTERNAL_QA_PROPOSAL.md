@@ -201,3 +201,49 @@ group; no need to expose Apple account credentials. The actual app's installatio
 and physical tests are distinct from upload success. Native Mac TestFlight remains
 a separate future internal-only export/package verification; do not upload a
 standard custom Mac Store package as if it were internal-only.
+
+### Narrow pending-upload API scope exception (separate owner evidence)
+
+Actual account-owner read-only queries verified the production app and live
+build/group records using Apple-documented exact GET **query** scopes. The
+pending-upload collection and relationship endpoints rejected the exact query
+scope; the relationship returned `403 FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE`.
+An inaccessible endpoint is not evidence that pending uploads are empty. No
+API role escalation or unscoped fallback is used. The direct collection remains
+primary; if successful, reject equal/higher builds even if any manual evidence
+was supplied. Only the exact documented scope error tries the narrower
+relationship, and its full successful result (plus read of each linked upload)
+is likewise authoritative. A known upload with unavailable details, any other
+error, missing/ambiguous/partial data, or collision stops admission.
+
+Only when both respective documented endpoints return the precise
+`403 FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE` can the separately approved,
+**actual** Account Holder observation be used. In the owner's existing secure
+App Store Connect session, open Apps > OCF > TestFlight > iOS > expand Build
+Uploads > All Statuses. Confirm no equal/higher `0.1.0` build number at/above
+`285` (including Processing/Failed/Complete) and no competing/manual/other CI
+uploader. Record the actual UTC time. Do not claim this from unavailable API
+or a prior stale list. The manual workflow's optional inputs must be blank
+unless the actual owner provides that observation:
+
+- `owner_pending_upload_observation` =
+  `IOS|0.1.0|285|7a03636a35942230899973713f9f9b57202d04ad|<exact-approved-workflow-sha>|ALL_STATUSES_CLEAR|NO_COMPETING_UPLOADER`
+- `owner_pending_upload_observed_at_utc` = actual `YYYY-MM-DDTHH:MM:SSZ` (strict,
+  not future-dated, at most 30 minutes old immediately before upload).
+
+The required protected environment reviewer verifies the factual observation
+and same exact source/workflow tuple before approving. If queued/archive time
+makes it stale, fail closed and clean the signed package; no upload. Do not
+invent a timestamp or reuse a previous observation. There is no need for a
+second API key or new general permission. The separate fresh owner observation
+is not a new product-scope decision and only compensates for the specific API
+scope defect on this candidate. The live automated exact app, built version and
+beta-group checks still run before Apple validation, then repeat immediately
+before actual upload to recheck the observation age and current state. Recheck
+exact IPA digest again. Apple `INTERNAL_ONLY` + `VALID` confirmation remains
+mandatory; no tester assignment or publication performed. No actual owner
+observation has been recorded by this draft.
+
+See [Apple scope matching](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests),
+[upload relationship](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-relationships-builduploads),
+and [View build upload status](https://developer.apple.com/help/app-store-connect/manage-builds/view-builds-and-metadata/).
