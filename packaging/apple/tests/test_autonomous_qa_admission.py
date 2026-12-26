@@ -27,9 +27,14 @@ class AdmissionTests(unittest.TestCase):
         base=self.cfg|{'candidate':None}
         for change in ({'admitted':False},{'baseline':None},{'ledger':None},{'standing_policy':self.cfg['standing_policy']|{'audience':'APP_STORE_ELIGIBLE'}},{'candidate':self.cfg['candidate']}):
             with self.assertRaises(ValueError):self.read(base|change)
-        for change in ({'build':285},{'runner_label':'macos-15'},{'ci_check_ids':[1]},{'source':'b'*40}):
+        for change in ({'build':285},{'runner_label':'macos-15'},{'ci_check_ids':[1]},{'ci_check_ids':[1,1,2]},{'source':'b'*40'},{'tag':'v0.2.0-alpha.286'},{'extra':'unexpected'},{'runner_receipt_sha256':'forged'},{'ci_receipt_sha256':'forged'}):
             with self.assertRaises(ValueError):self.dynamic(change)
         with self.assertRaises(ValueError):self.dynamic(env_change={'OCF_AUTONOMOUS_CANDIDATE_RECEIPT':'{}'})
+        raw=json.dumps(self.cfg['candidate'],sort_keys=True,separators=(',',':'));dup=raw[:-1]+',"build":286}'
+        with self.assertRaises(ValueError):self.dynamic(env_change={'OCF_AUTONOMOUS_CANDIDATE_RECEIPT':dup})
+        with self.assertRaises(ValueError):self.dynamic(env_change={'OCF_AUTONOMOUS_CANDIDATE_RECEIPT':'x'*4097})
+        with self.assertRaises(ValueError):self.read(base|{'standing_policy':self.cfg['standing_policy']|{'active':False}})
+        with self.assertRaises(ValueError):self.read(base|{'baseline':self.cfg['baseline']|{'version':'0.2.0'}})
     def test_next_release_reuses_same_standing_policy_without_main_edit(self):
         cfg,env=self.dynamic({'source':'b'*40,'build':287,'tag':'v0.1.0-alpha.287'}, {'OCF_REVIEWED_SHA':'b'*40,'OCF_APPLE_BUILD_NUMBER':'287'})
         self.assertEqual(a.check_context(cfg,env),S)

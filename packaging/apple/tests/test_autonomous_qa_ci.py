@@ -22,6 +22,16 @@ class CiTests(unittest.TestCase):
         with self.assertRaises(ValueError):m.verify_checks(self.cfg,self.read)
         self.checks[0]['conclusion']='success';self.checks[0]['head_sha']='b'*40
         with self.assertRaises(ValueError):m.verify_checks(self.cfg,self.read)
+    def test_forged_check_id_runner_label_and_receipt(self):
+        self.checks[0]['id']=999
+        with self.assertRaises(ValueError):m.verify_checks(self.cfg,self.read)
+        self.checks[0]['id']=1
+        self.cfg['candidate']['ci_receipt_sha256']='b'*64
+        with self.assertRaises(ValueError):m.verify_checks(self.cfg,self.read)
+        original=self.cfg['candidate']['runner_label'];self.cfg['candidate']['runner_label']='macos-26'
+        with self.assertRaises(ValueError):m.verify_runner(self.cfg,self.read,lambda sha:None)
+        self.cfg['candidate']['runner_label']=original;self.cfg['candidate']['runner_receipt_sha256']='b'*64
+        with self.assertRaises(ValueError):m.verify_runner(self.cfg,self.read,lambda sha:None)
     def test_runner_log_source_and_terminal_not_echo(self):
         self.log=f'echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS {S} 286 macos-26-intel XCODE_26_5_17F42"\n'.encode();self.cfg['candidate']['runner_receipt_sha256']=hashlib.sha256(self.log).hexdigest()
         with self.assertRaises(ValueError):m.verify_runner(self.cfg,self.read,lambda sha:self.assertEqual(sha,S))
