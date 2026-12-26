@@ -233,7 +233,16 @@ replacement is permitted.
    exists, the algorithm keeps an aligned selection of whole already-reviewed
    bullets, marks that the complete notes are in the app, and records indices
    omitted. No mid-sentence truncation, automatic translation service,
-   fabricated note or English fallback. When supported app locales change,
+   fabricated note or English fallback. The sole deterministic missing-version
+   projection is the exact canonical maintenance-only English chapter: use the
+   already vetted .280 maintenance translation records in the exact packaged
+   history, verify each of four record hashes and the frozen English source
+   fingerprint, then substitute only the new version identity in a memory-only
+   Play metadata record. Its receipt explicitly records that it is not embedded
+   in the app and binds the target and template fingerprints plus translation
+   record hashes. Edited, feature, fix, different-title, or partial present
+   target entries cannot use this projection; they require complete exact
+   localized note records. When supported app locales change,
    update the exact regional mapping before admission. Full app/GitHub
    history is never rewritten.
 4. Provider preflight reads all tracks, bundles/APKs and release lifecycle
