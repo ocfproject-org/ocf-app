@@ -237,6 +237,119 @@ void main() {
     },
   );
 
+  test('continuous custom background is exclusive, exact, portable and fails closed', () {
+    final prep = guided().withStep(
+      PreparationStep(
+        part: PreparationPart.box,
+        option: PreparationOption.full,
+        mode: PreparationMode.silent,
+        durationFrames: frames(8),
+      ),
+    );
+    final old = FocusJourneyDraft(
+      title: 'Legacy',
+      preparation: prep,
+      holds: [hold(10)],
+    );
+    expect(old.toJson().containsKey('backgroundAudioKey'), isFalse);
+    expect(FocusJourneyDraft.decode(old.encode()).encode(), old.encode());
+    final draft = FocusJourneyDraft(
+      title: 'Custom continuous',
+      preparation: prep,
+      preparationBeds: {
+        PreparationPart.comfort: JourneyPreparationBed(
+          bed: catalog.preferred(10)!,
+          level: 10,
+        ),
+      },
+      holds: [hold(10)],
+      backgroundAudioKey: custom.key,
+    );
+    expect(draft.sources, {
+      narration.key,
+      custom.key,
+      catalog.preferred(10)!.audioKey,
+    });
+    expect(draft.requiredCapabilities, [
+      'ocf.focus-journey.preparation-beds.v1',
+      'ocf.timeline.custom-background.v1',
+    ]);
+    final restored = FocusJourneyDraft.decode(draft.encode());
+    expect(restored.encode(), draft.encode());
+    final compiled = restored.compile(catalog: catalog, library: media);
+    expect(compiled.timeline.backgroundAudioKey, custom.key);
+    expect(compiled.timeline.background, isNull);
+    expect(compiled.timeline.blocks[1].isSourceFree, isTrue);
+    expect(compiled.timeline.blocks[1].fixedFrames, frames(8));
+    expect(compiled.timeline.sources, draft.sources);
+    expect(
+      PackRecipe.decode(compiled.playbackRecipe().encode()).timeline!.toJson(),
+      compiled.timeline.toJson(),
+    );
+    expect(
+      () => restored.compile(
+        catalog: catalog,
+        library: Map.of(media)..remove(custom.key),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => FocusJourneyDraft(
+        title: 'Wrong role',
+        preparation: prep,
+        holds: [hold(10)],
+        backgroundAudioKey: mixed.key,
+      ).compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+    expect(
+      () => FocusJourneyDraft(
+        title: 'Conflict',
+        preparation: prep,
+        holds: [hold(10)],
+        backgroundAudioKey: custom.key,
+        background: TimelineBackground.pink,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => FocusJourneyDraft.fromJson({
+        ...draft.toJson(),
+        'requiredCapabilities': ['ocf.focus-journey.preparation-beds.v1'],
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test('experimental preparation preset requires explicit acknowledgement, never a verified Focus label', () {
+    final experimental = catalog
+        .choicesFor(11)
+        .singleWhere(FocusJourneyBedCatalog.isExperimental);
+    FocusJourneyDraft draft(bool acknowledged) => FocusJourneyDraft(
+      title: 'Experimental preparation',
+      preparation: guided(),
+      preparationBeds: {
+        PreparationPart.comfort: JourneyPreparationBed(
+          level: 11,
+          bed: JourneyBedReference(
+            audioKey: experimental.key,
+            origin: JourneyBedOrigin.catalog,
+            acknowledgeExperimental: acknowledged,
+          ),
+        ),
+      },
+      holds: [hold(10)],
+    );
+    expect(
+      () => draft(false).compile(catalog: catalog, library: media),
+      throwsFormatException,
+    );
+    final compiled = draft(true).compile(catalog: catalog, library: media);
+    expect(compiled.timeline.blocks.first.bedKey, experimental.key);
+    expect(compiled.timeline.blocks.first.focusLevel, isNull);
+    expect(compiled.timeline.blocks.first.sweepToNext, isFalse);
+  });
+
   test(
     'uses exact bundled numbered and derivative catalog, not assumed levels',
     () {

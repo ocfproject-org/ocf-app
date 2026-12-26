@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'library_action_issue.dart';
+import 'focus_journey_store.dart';
 
 import 'media.dart';
 import 'mix.dart';
@@ -34,7 +35,8 @@ enum AudioReferenceKind {
   acceptedTemplateTake('an accepted template take'),
   savedMix('the saved mix'),
   openMix('the open mix'),
-  workingTimelineBackground('the working timeline background');
+  workingTimelineBackground('the working timeline background'),
+  savedFocusJourney('a saved editable Focus journey');
 
   const AudioReferenceKind(this.english);
   final String english;
@@ -163,6 +165,10 @@ Future<AudioInUse?> findAudioReferences(
     final takeIndex = await PersonalTakeIndex(root).read();
     if (takeIndex.values.any(keys.contains))
       blockers.add(AudioReferenceKind.acceptedTemplateTake);
+    final journeys = await FocusJourneyStore(root).list();
+    if (journeys.any((journey) => journey.draft.sources.any(keys.contains))) {
+      blockers.add(AudioReferenceKind.savedFocusJourney);
+    }
     final timeline = await TimelineStore(root).read();
     if (keys.contains(timeline.timeline.backgroundAudioKey)) {
       blockers.add(AudioReferenceKind.workingTimelineBackground);

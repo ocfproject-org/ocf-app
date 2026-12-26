@@ -142,6 +142,10 @@ class ReplaceAudioReferences {
         refs?.kinds.contains(AudioReferenceKind.acceptedTemplateTake) == true
         ? 1
         : 0;
+    // Editable journey choices include verified identities and possibly shared
+    // prompt timing. Never rewrite those through a global audio substitution.
+    if (refs?.kinds.contains(AudioReferenceKind.savedFocusJourney) == true)
+      skipped++;
     var workCount = 0, presetCount = 0;
     var mixSaved = false, workingBackground = false;
     final mixImage = await journal.read('saved-mix.json');
@@ -162,12 +166,19 @@ class ReplaceAudioReferences {
     }
 
     final stateImage = await journal.read('session-timeline.json');
-    if (stateImage != null && (refs?.blocks.isNotEmpty == true || refs?.kinds.contains(AudioReferenceKind.workingTimelineBackground) == true)) {
+    if (stateImage != null &&
+        (refs?.blocks.isNotEmpty == true ||
+            refs?.kinds.contains(
+                  AudioReferenceKind.workingTimelineBackground,
+                ) ==
+                true)) {
       final raw = _object(stateImage['']!);
       final current = await TimelineStore(library.root).read();
       final timeline = _swapTimeline(current.timeline, old, next, inventory);
       skipped += timeline.skipped;
-      workingBackground = current.timeline.backgroundAudioKey != timeline.timeline.backgroundAudioKey;
+      workingBackground =
+          current.timeline.backgroundAudioKey !=
+          timeline.timeline.backgroundAudioKey;
       workCount = timeline.changed - (workingBackground ? 1 : 0);
       final presets = <SessionSegment>[];
       for (final block in current.presets) {
@@ -378,10 +389,12 @@ class ReplaceAudioReferences {
         _swapBlock(block, old, next, inventory),
     ];
     final usesBackground = timeline.backgroundAudioKey == old.key;
-    final swapBackground = usesBackground &&
+    final swapBackground =
+        usesBackground &&
         const {MediaRole.ambience, MediaRole.signalBed}.contains(next.role);
     final skippedBackground = usesBackground && !swapBackground ? 1 : 0;
-    final count = swaps.where((row) => row.changed).length + (swapBackground ? 1 : 0);
+    final count =
+        swaps.where((row) => row.changed).length + (swapBackground ? 1 : 0);
     if (count == 0) {
       return (
         timeline: timeline,
@@ -393,21 +406,24 @@ class ReplaceAudioReferences {
       final replacementBlocks = [for (final row in swaps) row.block];
       final graph = timeline.arrangement;
       var updated = graph != null
-          ? SessionTimeline.fromArrangement(graph.replaceMaterializedContent(replacementBlocks))
+          ? SessionTimeline.fromArrangement(
+              graph.replaceMaterializedContent(replacementBlocks),
+            )
           : SessionTimeline(
-        title: timeline.title,
-        blocks: replacementBlocks,
-        limitFrames: timeline.limitFrames,
-        ending: timeline.ending,
-        wakingMarkers: timeline.wakingMarkers,
-        wakingTailFrames: timeline.wakingTailFrames,
-        bedTransitionFrames: timeline.bedTransitionFrames,
-        endFadeFrames: timeline.endFadeFrames,
-        background: timeline.background, backgroundAudioKey: timeline.backgroundAudioKey,
-        transitionCue: timeline.transitionCue,
-        templateOrigin: timeline.templateOrigin,
-        personalFunctionId: timeline.personalFunctionId,
-      );
+              title: timeline.title,
+              blocks: replacementBlocks,
+              limitFrames: timeline.limitFrames,
+              ending: timeline.ending,
+              wakingMarkers: timeline.wakingMarkers,
+              wakingTailFrames: timeline.wakingTailFrames,
+              bedTransitionFrames: timeline.bedTransitionFrames,
+              endFadeFrames: timeline.endFadeFrames,
+              background: timeline.background,
+              backgroundAudioKey: timeline.backgroundAudioKey,
+              transitionCue: timeline.transitionCue,
+              templateOrigin: timeline.templateOrigin,
+              personalFunctionId: timeline.personalFunctionId,
+            );
       if (swapBackground) updated = updated.replaceBackgroundAudio(next.key);
       updated.resolveSweeps(updated.resolveDurations(inventory));
       return (
@@ -419,7 +435,9 @@ class ReplaceAudioReferences {
       return (
         timeline: timeline,
         changed: 0,
-        skipped: swaps.where((row) => row.remaining || row.changed).length + (usesBackground ? 1 : 0),
+        skipped:
+            swaps.where((row) => row.remaining || row.changed).length +
+            (usesBackground ? 1 : 0),
       );
     }
   }

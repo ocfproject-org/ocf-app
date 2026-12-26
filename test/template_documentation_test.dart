@@ -248,8 +248,7 @@ void main() {
         expect(find.text(en.fjPreparation), findsOneWidget);
         expect(find.text(en.fjGuided), findsAtLeastNWidgets(1));
         expect(find.text(en.fjPreparationBed), findsNWidgets(6));
-        expect(find.text(en.fjPickNarrationFile), findsNWidgets(6));
-        expect(find.text(en.fjPickBedFile), findsNWidgets(10));
+        expect(find.text(en.audioSourceChooseFile), findsNWidgets(17));
         expect(t.takeException(), isNull);
         await _capture(
           t,

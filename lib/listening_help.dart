@@ -207,6 +207,8 @@ List<HelpArticle> _allAppGuides(
             copy.fjHelpTemplates,
             copy.fjPreparationBedHelp,
             copy.fjPreparationFileHelp,
+            copy.timelineBackgroundHelp,
+            copy.helpTimelineSounds,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
           ]),

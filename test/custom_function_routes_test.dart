@@ -552,7 +552,16 @@ void main() {
       );
       expect(focusOptions.options.containsKey(PreparationOption.off), isFalse);
       Future<void> selectPrep(String key, String text) async {
-        await _tap(t, find.byKey(ValueKey(key)));
+        final control = find.byKey(ValueKey(key));
+        await _tap(
+          t,
+          key.startsWith('prep-clip-')
+              ? find.descendant(
+                  of: control,
+                  matching: find.text(en.audioSourceLibrary),
+                )
+              : control,
+        );
         await t.tap(find.text(text).last);
         await t.pumpAndSettle();
       }

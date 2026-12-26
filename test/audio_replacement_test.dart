@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/audio_replacement.dart';
 import 'package:ocf_preview/audio_swap_journal.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/focus_journey.dart';
+import 'package:ocf_preview/focus_journey_store.dart';
+import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/morning_sessions.dart';
 import 'package:ocf_preview/recording_removal.dart';
@@ -56,22 +59,71 @@ void main() {
     },
   );
 
-  test('reviewed global background replacement leaves blocks and timing unchanged', () async {
-    final timeline = SessionTimeline(
-      title: 'Global background',
-      blocks: [SessionSegment(title: 'Hold', voices: [], fixedFrames: timelineRate * 4)],
+  test(
+    'reviewed global background replacement leaves blocks and timing unchanged',
+    () async {
+      final timeline = SessionTimeline(
+        title: 'Global background',
+        blocks: [
+          SessionSegment(
+            title: 'Hold',
+            voices: [],
+            fixedFrames: timelineRate * 4,
+          ),
+        ],
+        backgroundAudioKey: old.key,
+      );
+      await TimelineStore(root).write(timeline, []);
+      await shelf.saveTimeline(timeline);
+      final plan = await swap.prepare(old, next, open);
+      expect(plan.workingBackground, isTrue);
+      expect(plan.workingBlocks, 0);
+      expect(plan.canDelete, isTrue);
+      await apply(plan);
+      final reopened = (await TimelineStore(root).read()).timeline;
+      expect(
+        reopened.toJson(),
+        timeline.replaceBackgroundAudio(next.key).toJson(),
+      );
+      expect(await findAudioReferences(root, {old.key}, openMix: {}), isNull);
+    },
+  );
+
+  test('editable journey references cannot be silently rewritten or deleted by global replacement', () async {
+    final draft = FocusJourneyDraft(
+      title: 'Journey',
+      preparation: PreparationPlan([
+        for (final part in PreparationPart.values)
+          PreparationStep(
+            part: part,
+            option: PreparationOption.off,
+            mode: PreparationMode.omitted,
+          ),
+      ]),
+      holds: [
+        FocusJourneyHold(
+          level: 18,
+          durationFrames: timelineRate * 4,
+          bed: JourneyBedReference(
+            audioKey: old.key,
+            origin: JourneyBedOrigin.local,
+          ),
+        ),
+      ],
       backgroundAudioKey: old.key,
     );
-    await TimelineStore(root).write(timeline, []);
-    await shelf.saveTimeline(timeline);
+    final store = FocusJourneyStore(root);
+    final saved = await store.save(draft);
     final plan = await swap.prepare(old, next, open);
-    expect(plan.workingBackground, isTrue);
-    expect(plan.workingBlocks, 0);
-    expect(plan.canDelete, isTrue);
+    expect(plan.canDelete, isFalse);
+    expect(plan.leftBehind, greaterThan(0));
     await apply(plan);
-    final reopened = (await TimelineStore(root).read()).timeline;
-    expect(reopened.toJson(), timeline.replaceBackgroundAudio(next.key).toJson());
-    expect(await findAudioReferences(root, {old.key}, openMix: {}), isNull);
+    expect(open.files[1], next.key);
+    expect((await store.load(saved.id)).draft.encode(), draft.encode());
+    await expectLater(
+      RecordingRemoval(library).remove(old),
+      throwsA(isA<AudioInUse>()),
+    );
   });
 
   test('one review replaces saved/open mix plus all editable blocks and keeps pins', () async {
