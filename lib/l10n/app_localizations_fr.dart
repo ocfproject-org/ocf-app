@@ -4984,7 +4984,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément.';
+      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';

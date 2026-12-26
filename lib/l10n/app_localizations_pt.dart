@@ -4929,7 +4929,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente.';
+      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
 
   @override
   String get quickFocusBedVolume => 'Nível da base de Focus';

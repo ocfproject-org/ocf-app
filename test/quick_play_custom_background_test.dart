@@ -76,6 +76,40 @@ void main() {
     expect(disabled.nativeGains, [1, 0, 0, 0]);
   });
 
+  test('Only the app-local subtitle identifies the custom background', () {
+    const title = 'SyntheticBackgroundPrivateName-QA.wav';
+    for (final locale in const [
+      Locale('en'),
+      Locale('es'),
+      Locale('pt'),
+      Locale('pt', 'BR'),
+      Locale('fr'),
+    ]) {
+      final copy = lookupAppLocalizations(locale);
+      final custom = QuickBackground.customFile;
+      expect(
+        custom.appendTo(copy.quickPlay, copy, customTitle: title),
+        '${copy.quickPlay} · $title',
+      );
+      expect(
+        custom.systemSubtitle(copy.quickPlay, copy),
+        '${copy.quickPlay} · ${copy.quickCustomBackground}',
+      );
+      expect(
+        custom.systemSubtitle(copy.quickPlay, copy),
+        isNot(contains(title)),
+      );
+      expect(
+        QuickBackground.rain.systemSubtitle(copy.quickPlay, copy),
+        '${copy.quickPlay} · ${copy.quickRain}',
+      );
+      expect(
+        QuickBackground.none.systemSubtitle(copy.quickPlay, copy),
+        copy.quickPlay,
+      );
+    }
+  });
+
   for (final locale in const [
     Locale('en'),
     Locale('es'),

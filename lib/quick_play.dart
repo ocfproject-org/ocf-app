@@ -40,10 +40,18 @@ enum QuickBackground {
     QuickBackground.customFile => copy.quickCustomBackground,
   };
 
+  /// System media-session and lock-screen metadata must never expose a
+  /// custom background's user-selected title or filename. Only the
+  /// localized generic background label crosses the platform boundary.
+  String systemSubtitle(String title, AppLocalizations copy) =>
+      this == QuickBackground.none ? title : '$title · ${label(copy)}';
+
+  /// The focused and mini-player are app-local, where the selected title
+  /// is useful and intentionally shown to the listener.
   String appendTo(String title, AppLocalizations copy, {String? customTitle}) =>
-      this == QuickBackground.none
-          ? title
-          : '$title · ${this == QuickBackground.customFile && customTitle != null ? customTitle : label(copy)}';
+      this == QuickBackground.customFile && customTitle != null
+          ? '$title · $customTitle'
+          : systemSubtitle(title, copy);
 
   NoiseColor? get noise => switch (this) {
     QuickBackground.pink => NoiseColor.pink,
