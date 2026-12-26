@@ -49,7 +49,16 @@ def profile_uuid(profile, bundle, team, now):
             "Unexpected App ID prefix")
     expiration = profile.get("ExpirationDate")
     require(isinstance(expiration, dt.datetime) and expiration > now, "Profile is expired or missing")
-    require(profile.get("Platform") == ["iOS"], "Provisioning profile is not iOS")
+    # Apple-issued iOS distribution profiles may also list the visionOS aliases.
+    # This is profile eligibility, not the target: the exported IPA remains
+    # independently required to be for physical iPhoneOS.
+    platforms = profile.get("Platform")
+    require(isinstance(platforms, list)
+            and all(isinstance(platform, str) for platform in platforms)
+            and len(platforms) == len(set(platforms))
+            and "iOS" in platforms
+            and set(platforms) <= {"iOS", "xrOS", "visionOS"},
+            "Provisioning profile is not iOS")
     require(profile.get("TeamIdentifier") == [team], "Provisioning profile is not for the approved team")
     require("ProvisionedDevices" not in profile and not profile.get("ProvisionsAllDevices"),
             "Not an App Store Connect distribution profile")

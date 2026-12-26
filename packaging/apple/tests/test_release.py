@@ -109,6 +109,15 @@ class ReleaseTest(unittest.TestCase):
                           original.replace("INFOPLIST_FILE = Runner/Info.plist;", "INFOPLIST_FILE = Other;"),
                           BUNDLE, TEAM, GOOD_PROFILE["UUID"])
 
+    def test_store_profile_accepts_known_apple_visionos_aliases_only_alongside_ios(self):
+        for platforms in (["iOS"], ["iOS", "xrOS"], ["iOS", "visionOS"],
+                          ["iOS", "xrOS", "visionOS"], ["visionOS", "iOS", "xrOS"]):
+            with self.subTest(platforms=platforms):
+                profile = dict(GOOD_PROFILE, Platform=platforms)
+                self.assertEqual(profile_uuid(profile, BUNDLE, TEAM, NOW), profile["UUID"])
+                validate_signed(GOOD_INFO, profile, profile, GOOD_ENTITLEMENTS,
+                                profile["DeveloperCertificates"][0], config(ENV), NOW)
+
     def test_store_profile_rejects_wrong_platform_device_team_certificate_or_expiry(self):
         self.assertEqual(profile_uuid(GOOD_PROFILE, BUNDLE, TEAM, NOW), GOOD_PROFILE["UUID"])
         for updates in (
@@ -116,6 +125,17 @@ class ReleaseTest(unittest.TestCase):
                 {"ProvisionedDevices": ["not-a-real-device"]},
                 {"ProvisionsAllDevices": True},
                 {"Platform": ["macOS"]},
+                {"Platform": ["iOS", "macOS"]},
+                {"Platform": ["iOS", "tvOS"]},
+                {"Platform": ["iOS", "watchOS"]},
+                {"Platform": ["iOS", "futureOS"]},
+                {"Platform": ["xrOS", "visionOS"]},
+                {"Platform": ["iOS", "iOS"]},
+                {"Platform": ["iOS", "xrOS", "xrOS"]},
+                {"Platform": ["iOS", {}]},
+                {"Platform": "iOS"},
+                {"Platform": []},
+                {"Platform": None},
                 {"ExpirationDate": NOW},
                 {"DeveloperCertificates": []},
                 {"Entitlements": dict(GOOD_ENTITLEMENTS, **{"get-task-allow": True})},

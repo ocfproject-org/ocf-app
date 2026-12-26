@@ -55,6 +55,7 @@ jobs:
       contents: read
       checks: read
       actions: read
+      attestations: read
     timeout-minutes: 15
     outputs:
       runner: ${{ steps.prepare.outputs.runner }}

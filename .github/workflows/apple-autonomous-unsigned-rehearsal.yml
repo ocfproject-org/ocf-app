@@ -65,6 +65,10 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -137,11 +141,7 @@ jobs:
           python3 packaging/regular-locale-payload.py --channel apple-ios-production --app-revision "$SOURCE" --version-name "0.1.0-alpha.$BUILD" --version-code "$BUILD" verify-apple-tree "$assets"
           cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" || { echo "Bundled notes byte comparison failed"; exit 1; }
           echo AUTONOMOUS_UNSIGNED_NOTES_MATCH
-          for lang in en es pt-BR fr; do
-            test -f "$app/$lang.lproj/InfoPlist.strings" || { echo "Missing localization $lang"; exit 1; }
-            /usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$app/$lang.lproj/InfoPlist.strings" >/dev/null || { echo "Missing microphone purpose $lang"; exit 1; }
-            echo "Verified purpose $lang"
-          done
+          python3 "$GITHUB_WORKSPACE/packaging/apple/verify-native-localized-permissions.py" "$work" "$app" ios
           exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
           for binary in "$app/$exe" "$app/Frameworks/App.framework/App" "$app/Frameworks/Flutter.framework/Flutter"; do
             arch=$(xcrun lipo -archs "$binary"); printf "Device binary %s arch=%s\n" "$(basename "$binary")" "$arch"
@@ -151,7 +151,18 @@ jobs:
           done
           xcrun nm -gU "$app/$exe" > "$RUNNER_TEMP/native-symbols"
           python3 "$GITHUB_WORKSPACE/packaging/apple/verify-ordinary-native-exports.py" "$work" "$RUNNER_TEMP/native-symbols"
+          python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/native-symbols" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
           echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/ocf-native-receipt.json
+          show-summary: false
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: autonomous-unsigned-native-terminal-receipt
+          path: ${{ runner.temp }}/ocf-native-receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Remove disposable unsigned device package
         if: always()
         run: rm -rf "$RUNNER_TEMP/ocf-product"
