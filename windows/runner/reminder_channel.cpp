@@ -8,6 +8,7 @@
 #include <shobjidl.h>
 #include <propkey.h>
 #include <propvarutil.h>
+#include <oleauto.h>
 #include <wrl/client.h>
 #include <shellapi.h>
 #include <atomic>
@@ -100,15 +101,29 @@ int ShortcutStatus(const std::wstring& path, const std::wstring& expected) {
   if (FAILED(link.As(&properties))) return 35;
   PROPVARIANT value;
   PropVariantInit(&value);
-  bool ok = SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ID, &value)) &&
-      value.vt == VT_LPWSTR && value.pwszVal && Same(value.pwszVal, kAumid);
+  const HRESULT app_id_hr = properties->GetValue(PKEY_AppUserModel_ID, &value);
+  int app_id_status = 0;
+  if (FAILED(app_id_hr)) app_id_status = 38;
+  else if (value.vt == VT_EMPTY || value.vt == VT_NULL) app_id_status = 39;
+  else if (value.vt == VT_LPWSTR && value.pwszVal) {
+    // Exact, case-sensitive identity; no coercion from arbitrary values.
+    if (std::wstring_view(value.pwszVal) != kAumid) app_id_status = 41;
+  } else if (value.vt == VT_BSTR && value.bstrVal) {
+    // Some property stores use BSTR. Compare its complete counted string,
+    // including any embedded nul, to precisely the same fixed AUMID.
+    if (std::wstring_view(value.bstrVal, SysStringLen(value.bstrVal)) != kAumid) app_id_status = 41;
+  } else app_id_status = 40;
   PropVariantClear(&value);
-  if (!ok) return 36;
+  if (app_id_status) return app_id_status;
   PropVariantInit(&value);
-  ok = SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ToastActivatorCLSID, &value)) &&
-      value.vt == VT_CLSID && value.puuid && IsEqualGUID(*value.puuid, kClsid);
+  const HRESULT activator_hr = properties->GetValue(PKEY_AppUserModel_ToastActivatorCLSID, &value);
+  int activator_status = 0;
+  if (FAILED(activator_hr)) activator_status = 42;
+  else if (value.vt == VT_EMPTY || value.vt == VT_NULL) activator_status = 43;
+  else if (value.vt != VT_CLSID || !value.puuid) activator_status = 44;
+  else if (!IsEqualGUID(*value.puuid, kClsid)) activator_status = 45;
   PropVariantClear(&value);
-  return ok ? 0 : 37;
+  return activator_status;
 }
 
 class Activator final : public INotificationActivationCallback {

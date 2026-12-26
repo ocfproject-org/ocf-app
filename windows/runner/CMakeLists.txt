@@ -34,7 +34,7 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "ole32.lib" "shell32.lib" "uuid.lib" "propsys.lib" "advapi32.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "ole32.lib" "shell32.lib" "uuid.lib" "propsys.lib" "advapi32.lib" "oleaut32.lib")
 add_library(ocf_windows_reminder_toasts STATIC "${CMAKE_SOURCE_DIR}/../native/windows_reminders/reminder_toasts.cpp")
 target_compile_features(ocf_windows_reminder_toasts PRIVATE cxx_std_20)
 target_compile_options(ocf_windows_reminder_toasts PRIVATE /W4 /EHsc /utf-8)
