@@ -45,7 +45,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ inputs.reviewed_sha }}
           BUILD: ${{ inputs.build_number }}
-        run: bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
+        run: |
+          set -euo pipefail
+          # Same isolated pinned public projector dependencies as ordinary-release CI.
+          python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
+          "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-regular-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-regular-python/bin/python"
+          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-macos-public-stage

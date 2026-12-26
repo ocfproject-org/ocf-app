@@ -81,6 +81,8 @@ case "${1:-}" in
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets"
     cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md"
+    python3 packaging/apple/verify-standard-apple-package.py privacy "$work/macos/Runner/PrivacyInfo.xcprivacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy"
+    python3 packaging/apple/verify-standard-apple-package.py standard-info "$app/Contents/Info.plist"
     codesign --verify --deep --strict "$app" > "$root/verify.log" 2>&1
     codesign -dv --verbose=4 "$app" > "$root/signature.log" 2>&1
     codesign -d --entitlements :- "$app" > "$root/entitlements.plist" 2> "$root/entitlements.log"

@@ -78,6 +78,8 @@ case "${1:-}" in
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets"
     cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md"
+    python3 packaging/apple/verify-standard-apple-package.py privacy "$work/ios/Runner/PrivacyInfo.xcprivacy" "$app/PrivacyInfo.xcprivacy"
+    python3 packaging/apple/verify-standard-apple-package.py standard-info "$app/Info.plist"
     cp "$app/Info.plist" "$root/info.plist"
     exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$root/info.plist")
     [[ "$exe" =~ ^[a-zA-Z0-9_.-]+$ && "$exe" != . && "$exe" != .. && -f "$app/$exe" ]] ||
