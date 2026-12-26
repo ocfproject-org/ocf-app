@@ -42,9 +42,23 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 Future<void> tapIo(
   WidgetTester tester,
   Finder target,
-  bool Function() ready,
-) async {
+  bool Function() ready, {
+  Finder? open,
+}) async {
   await tester.runAsync(() async {
+    if (open != null) {
+      await tester.ensureVisible(open);
+      await tester.pump();
+      await tester.tap(open.hitTestable());
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        target,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await tester.ensureVisible(target);
     await tester.pump();
     await tester.tap(target.hitTestable());
@@ -335,7 +349,6 @@ void main() {
         await tester.runAsync(file.readAsBytes),
       );
       expect(draft.noise, NoiseColor.pink);
-      await _tap(tester, fileButton(1));
       final role = find.descendant(
         of: find.byType(SimpleDialog),
         matching: find.text(copy.libraryRoleSignalBed),
@@ -344,6 +357,7 @@ void main() {
         tester,
         role,
         () => find.text(copy.audioSourceFailed).evaluate().isNotEmpty,
+        open: fileButton(1),
       );
       expect(draft.files[1], isNull);
       expect(draft.files[0], chosen.single.key);
