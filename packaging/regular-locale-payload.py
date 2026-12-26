@@ -23,6 +23,7 @@ LOCALES = ("es", "pt-BR", "fr")
 PACKAGES = {
     "github-preview": "org.ocfproject.ocf.preview",
     "play": "org.ocfproject.ocf",
+    "private-labs": "org.ocfproject.ocf.labs",
     "github-linux-deb": "ocf-preview",
     "github-windows-preview": "ocf_preview.exe",
     "apple-macos-preview": "org.ocfproject.ocfPreview",
@@ -117,11 +118,15 @@ def receipt(pins, channel, app_revision, version_name, version_code):
     require(channel in PACKAGES, "Unknown ordinary distribution channel")
     require(isinstance(app_revision, str) and HEX40.fullmatch(app_revision),
             "Expected an exact target App commit")
-    require(isinstance(version_name, str) and
-            re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?", version_name),
-            "Expected the exact Alpha version")
+    pattern = (r"0\.1\.0-labs\.[1-9][0-9]{0,8}" if channel == "private-labs" else
+               r"0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?")
+    require(isinstance(version_name, str) and re.fullmatch(pattern, version_name),
+            "Expected the exact channel version")
     require(type(version_code) is int and 0 < version_code <= 2100000000,
             "Invalid native build number")
+    if channel == "private-labs":
+        require(version_code == 5000 + int(version_name.rsplit(".", 1)[-1]),
+                "Unexpected private Labs version code")
     if channel == "github-preview":
         require(version_name.count(".") == 3 and
                 version_code == 2000 + int(version_name.rsplit(".", 1)[-1]),
@@ -206,7 +211,7 @@ def archive_file(archive, rows, name, limit):
 def verify_archive(archive, archive_format, expected):
     require(archive_format in PREFIXES and
             (expected["channel"] == "play" or
-             (expected["channel"] == "github-preview" and archive_format == "apk")),
+             (expected["channel"] in ("github-preview", "private-labs") and archive_format == "apk")),
             "Expected a Preview APK or Play AAB/base APK")
     prefix = PREFIXES[archive_format]
     allowed = set(expected["localized"]) | {RECEIPT}

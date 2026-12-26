@@ -18,12 +18,12 @@ from zipfile import ZipFile
 
 PACKAGE = 'org.ocfproject.ocf.labs'
 LABEL = 'OCF Labs'
-BASE_VERSION = '0.1.0-labs.9'
-BASE_CODE = 5009
-BASE_SHA = '356e08435c8c96a87cd62a7c6bf2e6697a813da7c98a8632d1c712f661310864'
+BASE_VERSION = '0.1.0-labs.10'
+BASE_CODE = 5010
+BASE_SHA = '71cddf67575c13a230b84bdf5206eaa9e6578ceaa8011562e9ee6e3afb5215f9'
 CERT_SHA = '768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c'
-NEXT_VERSION = '0.1.0-labs.10'
-NEXT_CODE = 5010
+NEXT_VERSION = '0.1.0-labs.11'
+NEXT_CODE = 5011
 
 
 class AdmissionError(ValueError):
@@ -87,7 +87,7 @@ def run(*args: str) -> str:
     return subprocess.run(args, check=True, text=True, capture_output=True).stdout
 
 
-def verify_candidate(apk: Path, tools: Path, analyzer: Path, *, signed: bool) -> None:
+def verify_candidate(apk: Path, tools: Path, analyzer: Path, *, signed: bool, source_revision: str, receipt_sha: str) -> None:
     check_identity(run(str(tools/'aapt2'), 'dump', 'badging', str(apk)), NEXT_CODE, NEXT_VERSION)
     # Reuse the existing exact Labs permission/provider policy. No updater.
     manifest = run(str(analyzer), 'manifest', 'print', str(apk))
@@ -104,7 +104,13 @@ def verify_candidate(apk: Path, tools: Path, analyzer: Path, *, signed: bool) ->
         assert_signer(checked.stdout)
     elif checked.returncode == 0:
         raise AdmissionError('Expected unsigned candidate before signing')
+    # Require a separate exact private-Labs receipt, never a Preview/Play one.
+    run(sys.executable, str(Path(__file__).with_name('regular-locale-payload.py')),
+        '--channel','private-labs','--app-revision',source_revision,'--version-name',NEXT_VERSION,
+        '--version-code',str(NEXT_CODE),'verify','--archive-format','apk',str(apk))
     members = payload_digests(apk)
+    if members.get('assets/flutter_assets/assets/locale-package/receipt.json') != receipt_sha:
+        raise AdmissionError('Private Labs locale receipt does not match the exact expected digest')
     abis = {m.split('/')[1] for m in members if re.fullmatch(r'lib/[^/]+/[^/]+\.so', m)}
     required = {'libapp.so', 'libflutter.so', 'libocf_engine.so', 'libocf_labs_projectm.so', 'libprojectM-4.so', 'libc++_shared.so'}
     if abis != {'arm64-v8a'} or not all(f'lib/arm64-v8a/{name}' in members for name in required):
@@ -116,24 +122,29 @@ def main() -> int:
     parser.add_argument('--historical', required=True, type=Path)
     parser.add_argument('--unsigned', type=Path)
     parser.add_argument('--signed', type=Path)
+    parser.add_argument('--source-revision')
+    parser.add_argument('--receipt-sha256')
     args = parser.parse_args()
     if args.signed and not args.unsigned:
         parser.error('--signed requires exact --unsigned package')
+    if args.unsigned and (not re.fullmatch(r'[a-f0-9]{40}', args.source_revision or '') or
+                          not re.fullmatch(r'[a-f0-9]{64}', args.receipt_sha256 or '')):
+        parser.error('Candidate requires exact source revision and private Labs receipt SHA-256')
     try:
         sdk = Path(os.environ['ANDROID_HOME'])
         tools = sdk/'build-tools/36.0.0'
         analyzer = Path(os.environ.get('APKANALYZER', str(sdk/'cmdline-tools/latest/bin/apkanalyzer')))
         if sha(args.historical) != BASE_SHA:
-            raise AdmissionError('Historical base SHA-256 differs from verified Labs .9')
+            raise AdmissionError('Historical base SHA-256 differs from verified Labs .10')
         check_identity(run(str(tools/'aapt2'), 'dump', 'badging', str(args.historical)), BASE_CODE, BASE_VERSION)
         assert_signer(run(str(tools/'apksigner'), 'verify', '--verbose', '--print-certs', str(args.historical)))
         if not args.unsigned:
             print(NEXT_VERSION, NEXT_CODE)
             return 0
-        verify_candidate(args.unsigned, tools, analyzer, signed=False)
+        verify_candidate(args.unsigned, tools, analyzer, signed=False, source_revision=args.source_revision, receipt_sha=args.receipt_sha256)
         print(f'UNSIGNED_LABS_LINEAGE_PASS {NEXT_VERSION} {NEXT_CODE} {sha(args.unsigned)}')
         if args.signed:
-            verify_candidate(args.signed, tools, analyzer, signed=True)
+            verify_candidate(args.signed, tools, analyzer, signed=True, source_revision=args.source_revision, receipt_sha=args.receipt_sha256)
             check_same_payload(args.unsigned, args.signed)
             print(f'SIGNED_LABS_LINEAGE_PASS {NEXT_VERSION} {NEXT_CODE} {sha(args.signed)}')
     except (AdmissionError, OSError, subprocess.CalledProcessError, KeyError) as exc:

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Private, unsigned exact Labs package. No release or credential reads.
 set -euo pipefail
-[[ $# == 1 || ( $# == 3 && $2 == --previous-labs ) ]] || { echo 'Usage: build-android-visual-labs-rehearsal.sh VERIFIED_RENDERER_STAGE [--previous-labs VERIFIED_LABS_9_APK]' >&2; exit 2; }
+[[ $# == 1 || ( $# == 7 && $2 == --previous-labs && $4 == --locale-payload && $6 == --source-revision ) ]] || { echo 'Usage: build-android-visual-labs-rehearsal.sh VERIFIED_RENDERER_STAGE [--previous-labs VERIFIED_LABS_10_APK --locale-payload EXACT_PRIVATE_LABS_PAYLOAD --source-revision SHA]' >&2; exit 2; }
 : "${ANDROID_HOME:?}" "${FLUTTER_SDK:?}" "${GRADLE_BIN:?}" "${SOURCE_DATE_EPOCH:?}"
 root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 stage=$(realpath -e -- "$1")
@@ -11,10 +11,16 @@ build=1
 platform=android-arm64,android-x64
 abis=(arm64-v8a x86_64)
 previous=
-if [[ $# == 3 ]]; then
+locale_payload=
+revision=
+if [[ $# == 7 ]]; then
   previous=$(realpath -e -- "$3")
   read -r version build < <(python3 "$root/packaging/check_android_visual_labs_lineage.py" --historical "$previous")
-  [[ $version == 0.1.0-labs.10 && $build == 5010 ]]
+  [[ $version == 0.1.0-labs.11 && $build == 5011 ]]
+  locale_payload=$(realpath -e -- "$5")
+  revision=$7
+  [[ $revision =~ ^[a-f0-9]{40}$ ]]
+  [[ ! -e $root/.git && ! -L $root/.git ]]
   platform=android-arm64
   abis=(arm64-v8a)
 fi
@@ -28,15 +34,27 @@ export OCF_LABS_NATIVE_LIBS="$stage/libs" OCF_PROJECTM_NOTICES="$stage/assets"
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 unset OCF_ANDROID_SIGNING_DIR OCF_ANDROID_DIRECT_GITHUB_INSTALL
 cd "$root"
+locale_args=()
+digest=
+if [[ -n $locale_payload ]]; then
+  digest=$(PYTHONDONTWRITEBYTECODE=1 python3 packaging/register-regular-locale-payload.py \
+    "$root" "$locale_payload" --channel private-labs --app-revision "$revision" \
+    --version-name "$version" --version-code "$build")
+  [[ $digest =~ ^[a-f0-9]{64}$ ]]
+  PYTHONDONTWRITEBYTECODE=1 python3 packaging/stage-android-notification-copy.py \
+    "$root" private-labs "$revision" "$version" "$build" "$digest"
+  locale_args=("-Pocf-regular-locale-channel=private-labs" "-Pocf-regular-locale-receipt-sha256=$digest" "-Pocf-regular-locale-app-revision=$revision")
+fi
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --offline --enforce-lockfile
 [[ $(sha256sum pubspec.lock) == "$lock" ]]
 printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_PRIVATE_LABS=true),$(encode OCF_LABS_ORIGINAL_MOTION=true),$(encode OCF_LABS_MEASURED_ANALYSIS=true),$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_VISUAL_PRACTICE_LABS=true)"
+if [[ -n $locale_payload ]]; then defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"; fi
 (cd android && "$GRADLE_BIN" --offline --no-daemon --no-build-cache --max-workers=2 \
   -Pocf-labs-unsigned=true -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
-  "-Pdart-defines=$defines" :app:assembleRelease)
+  "-Pdart-defines=$defines" "${locale_args[@]}" :app:assembleRelease)
 apk="$root/build/app/outputs/flutter-apk/app-release.apk"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
@@ -79,6 +97,7 @@ for abi in "${abis[@]}"; do
 done
 sha256sum "$apk"
 if [[ -n $previous ]]; then
-  python3 "$root/packaging/check_android_visual_labs_lineage.py" --historical "$previous" --unsigned "$apk"
+  bash "$root/packaging/check-regular-android-package.sh" "$root" "$apk" apk private-labs "$revision" "$version" "$build" "$digest"
+  python3 "$root/packaging/check_android_visual_labs_lineage.py" --historical "$previous" --unsigned "$apk" --source-revision "$revision" --receipt-sha256 "$digest"
 fi
 echo 'UNSIGNED_PRIVATE_VISUAL_LABS_PASS'

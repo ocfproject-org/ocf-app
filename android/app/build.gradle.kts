@@ -47,11 +47,13 @@ val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-
 val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
 if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || regularLocaleRevision.isNotEmpty()) {
     check(
-        !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
+        regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
             regularLocaleRevision.matches(Regex("[a-f0-9]{40}")) &&
-            ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
-                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
-    ) { "Regular locale receipt requires an exact ordinary Android distribution." }
+            ((!privateLabs && ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
+                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))) ||
+                (regularLocaleChannel == "private-labs" && privateLabs && labsUnsigned && visualPracticeLabs &&
+                    !storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
+    ) { "Regular locale receipt requires an exact ordinary Android or explicitly isolated private Labs distribution." }
 }
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
@@ -134,6 +136,12 @@ android {
         }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (regularLocaleChannel == "private-labs") {
+            val match = Regex("0\\.1\\.0-labs\\.([1-9][0-9]{0,8})").matchEntire(versionName ?: "")
+            check(match != null && versionCode == 5000 + match.groupValues[1].toInt()) {
+                "Private Labs locale marker requires its exact Labs version and code."
+            }
+        }
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
     if (labsNativeLibs == null) {

@@ -150,8 +150,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   LicenseRegistry.addLicense(fieldRecordingCredits);
+  final visualLabs = await installedVisualPracticeLabs();
   final localeChannel = Platform.isAndroid
-      ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
+      ? (visualLabs ? 'private-labs' : (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview'))
       : Platform.isLinux
       ? 'github-linux-deb'
       : Platform.isWindows
@@ -174,7 +175,8 @@ Future<void> main() async {
       isWeb: kIsWeb,
       expectedChannel: localeChannel,
     ).then((admitted) {
-      runApp(admitted == null ? const OcfPreview() : OcfPreview(
+      runApp(admitted == null ? OcfPreview(visualPracticeLabs: visualLabs) : OcfPreview(
+        visualPracticeLabs: visualLabs,
         languageChoices: admitted.languageChoices,
         personalDraftLoader: admitted.personal,
         regularLocales: admitted,
@@ -183,7 +185,6 @@ Future<void> main() async {
     }));
     return;
   }
-  final visualLabs = await installedVisualPracticeLabs();
   runApp(OcfPreview(visualPracticeLabs: visualLabs));
   startLinuxStallPulse();
 }

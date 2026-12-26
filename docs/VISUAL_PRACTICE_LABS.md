@@ -174,3 +174,53 @@ No narration, medical claim, required color meaning or physical field is
 implied. The 12-second REBAL cycle is a symbolic demonstration clock, not
 an authored or measured lesson duration. Seven symbolic centers and guided
 source/audio admission remain separate subsequent modules.
+
+## Alpha.284 French baseline integration (new draft)
+
+The new integration branch normally merges exact App main
+`a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7` with the reviewed old Labs draft
+`d1499e7ec008c517fa0a264c9b232c146080030a`, preserving both histories. It
+supersedes the historical .9→.10 recipe only in this new draft; prior signed
+.10 and its release evidence remain immutable. The next version is `.11`
+(5011), based on delivered signed Labs `.10` SHA
+`71cddf67575c13a230b84bdf5206eaa9e6578ceaa8011562e9ee6e3afb5215f9`.
+
+The new `private-labs` receipt channel binds precisely `org.ocfproject.ocf.labs`,
+`0.1.0-labs.N` and `5000+N`, using the exact French-merged content pins:
+five English and 25 localized Spanish/PT-BR/French files. No ordinary receipt
+is reused; no debug, mismatched package, direct installer or mismatched
+signer may admit the private marker. The signed historical Labs certificate
+is the same verified Preview certificate, but the package/channel/receipt
+rules are separate. Prior ordinary channel rules stay unchanged. The startup
+shell passes the independently verified native Labs route flag to both the
+locale-admitted and English fallback app, so visual features do not disappear
+when languages become available. The actual native signer check intentionally
+rejects a disposable QA signer; source tests with injected native evidence are
+not an installed-package multilingual acceptance claim.
+
+For a versioned **unsigned** `.11` candidate, first stage the verified private
+Labs receipt for the exact source SHA using the regular locale producer's new
+explicit channel; the output uses exact reviewed content bytes. On a
+**disposable source archive**, run the unsigned Labs build recipe with
+`--previous-labs VERIFIED_LABS_10_APK --locale-payload EXACT_PRIVATE_LABS_PAYLOAD --source-revision EXACT_SHA`.
+It registers the exact pack, stages native notification resources, verifies
+built native renderer symbols, compiled resources, receipt, marker and all
+pinned payload bytes, and produces only an unsigned ARM64 candidate. For a
+future separately approved private signature, the read-only lineage checker
+requires `--source-revision` and `--receipt-sha256` in addition to exact previous,
+unsigned and signed APK paths. Actual four-language installed acceptance must
+then verify every route and locale using the historical signature; a normal
+English-only rehearsal remains intentionally unmarked and is not an admitted
+regional build. Do not enable or distribute an unverified translation.
+
+High-font limitation from the earlier actual Android experiment remains:
+at 200% Android font, 320×640 and real three-button navigation, screenshot and
+accessibility bounds showed Play/Reset entirely above the nav bar (bottom
+592, screen 640) and the top Save control. The **host emulator process** exited
+139, causing ADB transport failure, twice during high-font interaction with
+software graphics and once with Vulkan disabled. No Android application
+stack/exit-result was captured proving an app crash; no complete 200%-text
+animation acceptance was obtained. Widget 200%-text layout and clock controls,
+normal actual Android touch and pixel-held pause all passed. Retry on an
+independent compatible disposable emulator after official French release QA
+releases its emulator lane. Do not claim full device acceptance yet.
