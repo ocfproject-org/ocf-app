@@ -1,0 +1,1 @@
+Custom Focus journeys and timelines can use stereo motion with any selected bed. Review identifies matching downloaded catalog audio by content, preserves existing choices, and explains insufficient transition time without requiring a different bed.

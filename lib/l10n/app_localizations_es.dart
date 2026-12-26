@@ -7030,7 +7030,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjSleep20 =>
-      'Etapa de sueño Focus 20 explícita; sin fondo Focus ni barrido estéreo.';
+      'Bloque explícito de sueño Focus 20; sin fondo Focus.';
 
   @override
   String get fjNoCatalogBed =>
@@ -7046,11 +7046,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fjBedGain => 'Volumen del fondo';
 
   @override
-  String get fjSweep => 'Barrido estéreo explícito hacia la siguiente etapa';
+  String get fjSweep => 'Movimiento estéreo al siguiente bloque';
 
   @override
   String get fjSweepEligibility =>
-      'Solo niveles compatibles verificados, con tiempo de transición suficiente.';
+      'Movimiento estéreo direccional opcional, independiente del fondo. Requiere tiempo de transición suficiente.';
 
   @override
   String get fjHoldSeconds => 'Duración de la etapa en segundos';
@@ -7443,4 +7443,65 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
+
+  @override
+  String get fjSweepCurrentBed =>
+      'Esta etapa necesita un preajuste verificado del catálogo para el barrido estéreo. Los fondos de la biblioteca o de archivos pueden reproducirse con una transición normal.';
+
+  @override
+  String get fjSweepNextBed =>
+      'La etapa siguiente necesita un preajuste verificado del catálogo para el barrido estéreo. Usa una transición normal con su fondo actual.';
+
+  @override
+  String get fjSweepNoAwakeJoin => 'El barrido necesita un bloque siguiente.';
+
+  @override
+  String get fjSweepShortJoin =>
+      'El barrido requiere 30 segundos antes de la unión y 4 segundos en la etapa siguiente.';
+
+  @override
+  String get fjSweepOverlap =>
+      'Este barrido se superpone al anterior. Alarga la etapa o usa una transición normal.';
+
+  @override
+  String get fjSweepReviewBlocked =>
+      'Revisión en pausa: corrige los barridos estéreo destacados o usa transiciones normales.';
+
+  @override
+  String get fjUseRegularTransition => 'Usar transición normal';
+
+  @override
+  String get fjUseRegularTransitions =>
+      'Usar transiciones normales para barridos incompatibles';
+
+  @override
+  String get fjUseVerifiedPreset =>
+      'Usar el preajuste coincidente del catálogo (se verifica al revisar)';
+
+  @override
+  String get fjPrepDurationFit =>
+      'Aumenta la duración de esta preparación o déjala en blanco para seguir la narración.';
+
+  @override
+  String get fjHoldReviewSource =>
+      'Comprueba el fondo, nivel, duración y barrido de esta etapa.';
+
+  @override
+  String get segUserSweep => 'Movimiento estéreo personalizado';
+
+  @override
+  String get segUserSweepOff => 'Desactivado';
+
+  @override
+  String get segUserSweepUp => 'Movimiento ascendente';
+
+  @override
+  String get segUserSweepDown => 'Movimiento descendente';
+
+  @override
+  String get segUserSweepHelp =>
+      'Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada.';
+
+  @override
+  String get fjMatchingCatalogAudio => 'Audio coincidente del catálogo';
 }

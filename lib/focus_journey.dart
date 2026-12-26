@@ -160,6 +160,44 @@ class FocusJourneyBedCatalog {
           );
   }
 
+  /// A matching installed identity is a candidate for explicit re-selection,
+  /// never an automatic upgrade of a user-owned reference. Review still
+  /// hashes and measures the actual managed file before playback.
+  /// Match solely by the unique content-addressed catalogue identity; a
+  /// renamed Library item is still the same exact candidate. Byte length,
+  /// digest and native duration are checked again during real review.
+  OfficialFocusBed? matchingInstalledPreset(LocalAudio? media) {
+    if (media == null ||
+        !const {MediaRole.signalBed, MediaRole.ambience}.contains(media.role))
+      return null;
+    final bed = _beds[media.key];
+    if (bed == null ||
+        _relatedLevel(bed) == null ||
+        _relatedLevel(bed) == 20 ||
+        (media.seconds - bed.seconds).abs() > .005)
+      return null;
+    return bed;
+  }
+
+  int catalogLevel(OfficialFocusBed bed) => _relatedLevel(bed)!;
+
+  OfficialFocusBed? matchingInstalledSweepBed(
+    int level,
+    JourneyBedReference? reference,
+    Map<String, LocalAudio> library,
+  ) {
+    if (reference == null ||
+        !selectableFocusLevels.contains(level) ||
+        level == 20)
+      return null;
+    final media = library[reference.audioKey];
+    if (media?.key != reference.audioKey) return null;
+    final bed = matchingInstalledPreset(media);
+    if (bed == null || _relatedLevel(bed) != level || isExperimental(bed))
+      return null;
+    return bed;
+  }
+
   OfficialFocusBed requireCatalogBed(int level, JourneyBedReference ref) {
     final bed = _beds[ref.audioKey];
     if (ref.origin != JourneyBedOrigin.catalog ||
@@ -210,10 +248,8 @@ class FocusJourneyHold {
   }) : level = _level(level),
        durationFrames = _frames(durationFrames, min: 2),
        bedGain = _gain(bedGain) {
-    if (level == 20 && (bed != null || sweepToNext)) {
-      _invalid(
-        'Focus 20 is an explicit sleep hold without a Focus bed or sweep.',
-      );
+    if (level == 20 && bed != null) {
+      _invalid('Focus 20 is an explicit sleep hold without a Focus bed.');
     }
   }
 
@@ -251,6 +287,33 @@ class FocusJourneyHold {
     'bedGain': bedGain,
     'sweepToNext': sweepToNext,
   };
+}
+
+enum JourneySweepProblem { noNext, shortJoin, overlap }
+
+/// A user-authored sweep is independent of the source; only its window matters.
+JourneySweepProblem? journeySweepProblem(
+  List<FocusJourneyHold> holds,
+  int index,
+) {
+  if (index + 1 >= holds.length) return JourneySweepProblem.noNext;
+  final hold = holds[index];
+  if (hold.durationFrames < focusSweepBefore ||
+      holds[index + 1].durationFrames < focusSweepAfter) {
+    return JourneySweepProblem.shortJoin;
+  }
+  if (index > 0 &&
+      holds[index - 1].sweepToNext &&
+      hold.durationFrames < focusSweepBefore + focusSweepAfter) {
+    return JourneySweepProblem.overlap;
+  }
+  return null;
+}
+
+class JourneyReviewFailure extends FormatException {
+  const JourneyReviewFailure(super.message, {this.part, this.holdIndex});
+  final PreparationPart? part;
+  final int? holdIndex;
 }
 
 /// Explicit optional bed for guided preparation; local beds carry no
@@ -534,94 +597,130 @@ class FocusJourneyDraft {
     String Function(int)? focusLabel,
     String Function(int, OfficialFocusBed?, JourneyBedOrigin)? bedLabel,
   }) {
-    final prep = [
-      for (final step in preparation.steps)
+    final catalogBeds = <String, OfficialFocusBed>{};
+    final prep = <SessionSegment>[];
+    for (final step in preparation.steps) {
+      try {
+        final selected = preparationBeds[step.part];
+        if (selected?.bed.origin == JourneyBedOrigin.catalog) {
+          final pinned = catalog.requireCatalogBed(
+            selected!.level!,
+            selected.bed,
+          );
+          catalogBeds[pinned.key] = pinned;
+        }
         for (final block in step.compileBlocks(
           library,
           shared: shared,
           title: preparationLabel?.call(step.part),
-        ))
-          preparationBeds[step.part]?.apply(block, catalog, library) ?? block,
-    ];
+        )) {
+          prep.add(
+            preparationBeds[step.part]?.apply(block, catalog, library) ?? block,
+          );
+        }
+      } on FormatException catch (error) {
+        throw JourneyReviewFailure(error.message, part: step.part);
+      }
+    }
     final blocks = <SessionSegment>[...prep];
-    final sweepEligible = <bool>[];
-    for (final hold in holds) {
-      final label = focusLabel?.call(hold.level) ?? 'Focus ${hold.level}';
-      if (hold.level == 20) {
-        sweepEligible.add(false);
+    bool verified(FocusJourneyHold hold) =>
+        hold.bed?.origin == JourneyBedOrigin.catalog &&
+        catalog.matchingInstalledSweepBed(hold.level, hold.bed, library) !=
+            null;
+    for (final (index, hold) in holds.indexed) {
+      try {
+        final label = focusLabel?.call(hold.level) ?? 'Focus ${hold.level}';
+        final problem = hold.sweepToNext
+            ? journeySweepProblem(holds, index)
+            : null;
+        if (problem != null) {
+          _invalid(switch (problem) {
+            JourneySweepProblem.noNext => 'A sweep needs a next hold.',
+            JourneySweepProblem.shortJoin => 'A sweep needs 30 seconds before the join and 4 seconds in the next hold.',
+            JourneySweepProblem.overlap =>
+              'This sweep overlaps the previous sweep.',
+          });
+        }
+        final next = index + 1 < holds.length ? holds[index + 1] : null;
+        final legacy =
+            hold.sweepToNext &&
+            next != null &&
+            hold.level != next.level &&
+            verified(hold) &&
+            verified(next);
+        final user = hold.sweepToNext && !legacy && next != null
+            ? (next.level >= hold.level
+                  ? UserStereoSweep.up
+                  : UserStereoSweep.down)
+            : null;
+        if (hold.level == 20) {
+          blocks.add(
+            SessionSegment(
+              title: label,
+              voices: const [],
+              fixedFrames: hold.durationFrames,
+              focusLevel: 20,
+              userSweepDirection: user,
+            ),
+          );
+          continue;
+        }
+        final ref = hold.bed;
+        if (ref == null) {
+          _invalid(
+            'Choose the exact Focus ${hold.level} bed before playing. No fallback bed is substituted.',
+          );
+        }
+        final pinned = ref.origin == JourneyBedOrigin.catalog
+            ? catalog.requireCatalogBed(hold.level, ref)
+            : null;
+        if (pinned != null) catalogBeds[pinned.key] = pinned;
+        final media = library[ref.audioKey];
+        if (media == null || media.key != ref.audioKey) {
+          _invalid(
+            'Restore or select the exact Focus ${hold.level} audio locally before playing.',
+          );
+        }
+        if (!const {
+              MediaRole.signalBed,
+              MediaRole.ambience,
+            }.contains(media.role) ||
+            timelineFramesForSeconds(media.seconds) < 2) {
+          _invalid(
+            'Choose a saved signal bed or ambience for Focus ${hold.level}, not a mixed recording.',
+          );
+        }
+        if (pinned != null && (media.seconds - pinned.seconds).abs() > .005) {
+          _invalid(
+            'The Focus ${hold.level} bed duration differs from the pinned catalog.',
+          );
+        }
+        final eligible =
+            pinned != null &&
+            !FocusJourneyBedCatalog.isExperimental(pinned) &&
+            selectableFocusLevels.contains(hold.level);
+        final matching = pinned ?? catalog.matchingInstalledPreset(media);
+        if (matching != null) catalogBeds[matching.key] = matching;
+        final descriptiveLabel =
+            bedLabel?.call(hold.level, matching, ref.origin) ??
+            (ref.origin == JourneyBedOrigin.local
+                ? '$label · User-selected bed'
+                : pinned?.preset?.title ?? label);
         blocks.add(
           SessionSegment(
-            title: label,
+            title: descriptiveLabel,
+            bedKey: media.key,
+            loopBed: true,
+            bedGain: hold.bedGain,
             voices: const [],
             fixedFrames: hold.durationFrames,
-            focusLevel: 20,
+            focusLevel: eligible ? hold.level : null,
+            sweepToNext: legacy,
+            userSweepDirection: user,
           ),
         );
-        continue;
-      }
-      final ref = hold.bed;
-      if (ref == null) {
-        _invalid(
-          'Choose the exact Focus ${hold.level} bed before playing. No fallback bed is substituted.',
-        );
-      }
-      final pinned = ref.origin == JourneyBedOrigin.catalog
-          ? catalog.requireCatalogBed(hold.level, ref)
-          : null;
-      final media = library[ref.audioKey];
-      if (media == null || media.key != ref.audioKey) {
-        _invalid(
-          'Restore or select the exact Focus ${hold.level} audio locally before playing.',
-        );
-      }
-      if (!const {
-            MediaRole.signalBed,
-            MediaRole.ambience,
-          }.contains(media.role) ||
-          timelineFramesForSeconds(media.seconds) < 2) {
-        _invalid(
-          'Choose a saved signal bed or ambience for Focus ${hold.level}, not a mixed recording.',
-        );
-      }
-      if (pinned != null && (media.seconds - pinned.seconds).abs() > .005) {
-        _invalid(
-          'The Focus ${hold.level} bed duration differs from the pinned catalog.',
-        );
-      }
-      final eligible =
-          pinned != null &&
-          !FocusJourneyBedCatalog.isExperimental(pinned) &&
-          selectableFocusLevels.contains(hold.level);
-      sweepEligible.add(eligible);
-      if (hold.sweepToNext && !eligible) {
-        _invalid(
-          'Focus ${hold.level} has no verified outgoing sweep eligibility.',
-        );
-      }
-      final descriptiveLabel =
-          bedLabel?.call(hold.level, pinned, ref.origin) ??
-          (ref.origin == JourneyBedOrigin.local
-              ? '$label · User-selected bed'
-              : pinned?.preset?.title ?? label);
-      blocks.add(
-        SessionSegment(
-          title: descriptiveLabel,
-          bedKey: media.key,
-          loopBed: true,
-          bedGain: hold.bedGain,
-          voices: const [],
-          fixedFrames: hold.durationFrames,
-          focusLevel: eligible ? hold.level : null,
-          sweepToNext: hold.sweepToNext,
-        ),
-      );
-    }
-    for (final (index, hold) in holds.indexed) {
-      if (hold.sweepToNext &&
-          (index + 1 >= holds.length || !sweepEligible[index + 1])) {
-        _invalid(
-          'The next selected Focus bed is not verified for a stereo sweep. Turn off the sweep or choose a supported profile.',
-        );
+      } on FormatException catch (error) {
+        throw JourneyReviewFailure(error.message, holdIndex: index);
       }
     }
     final timeline = SessionTimeline(
@@ -659,6 +758,7 @@ class FocusJourneyDraft {
       ],
       stopFrame: stop,
       sweeps: sweeps,
+      catalogBeds: catalogBeds,
       media: [
         for (final key in timeline.sources)
           if (library[key] case final LocalAudio audio when audio.key == key)
@@ -691,12 +791,15 @@ class FocusJourneyCompilation {
     required this.stopFrame,
     required List<TimelineSweep> sweeps,
     required List<LocalAudio> media,
-  }) : _media = List.unmodifiable(media),
+    required Map<String, OfficialFocusBed> catalogBeds,
+  }) : catalogBeds = Map.unmodifiable(catalogBeds),
+       _media = List.unmodifiable(media),
        durations = List.unmodifiable(durations),
        intervals = List.unmodifiable(intervals),
        sweeps = List.unmodifiable(sweeps);
 
   final SessionTimeline timeline;
+  final Map<String, OfficialFocusBed> catalogBeds;
   final List<int> durations;
   final List<FocusJourneyInterval> intervals;
   final int stopFrame;

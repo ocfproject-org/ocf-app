@@ -48,6 +48,18 @@ class FocusJourneyCopy {
       'bedSources' => copy.fjBedSources,
       'narrationLibrary' => copy.fjNarrationLibrary,
       'bedGain' => copy.fjBedGain,
+      'sweepCurrentBed' => copy.fjSweepCurrentBed,
+      'sweepNextBed' => copy.fjSweepNextBed,
+      'sweepNoAwakeJoin' => copy.fjSweepNoAwakeJoin,
+      'sweepShortJoin' => copy.fjSweepShortJoin,
+      'sweepOverlap' => copy.fjSweepOverlap,
+      'sweepReviewBlocked' => copy.fjSweepReviewBlocked,
+      'useRegularTransition' => copy.fjUseRegularTransition,
+      'useRegularTransitions' => copy.fjUseRegularTransitions,
+      'matchingCatalogAudio' => copy.fjMatchingCatalogAudio,
+      'useVerifiedPreset' => copy.fjUseVerifiedPreset,
+      'prepDurationFit' => copy.fjPrepDurationFit,
+      'holdReviewSource' => copy.fjHoldReviewSource,
       'sweep' => copy.fjSweep,
       'sweepEligibility' => copy.fjSweepEligibility,
       'holdSeconds' => copy.fjHoldSeconds,
@@ -144,6 +156,16 @@ class FocusJourneyCopy {
     ).firstMatch(message);
     if (missingNarration != null)
       return copy.fjMissingNarrationFor(missingNarration[1]!);
+    if (message.startsWith('Increase the duration'))
+      return copy.fjPrepDurationFit;
+    if (message.startsWith('The sweep after')) return copy.fjReviewInvalid;
+    if (message.contains('needs 30 seconds before the join'))
+      return copy.fjSweepShortJoin;
+    if (message.contains('needs a next hold')) return copy.fjSweepNoAwakeJoin;
+    if (message.contains('no verified outgoing sweep eligibility'))
+      return copy.fjSweepCurrentBed;
+    if (message.startsWith('The next selected Focus bed'))
+      return copy.fjSweepNextBed;
     if (message.startsWith('Restore the') ||
         message.startsWith('The selected local') ||
         message.startsWith('An audio source'))

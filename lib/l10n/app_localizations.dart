@@ -11493,7 +11493,7 @@ abstract class AppLocalizations {
   /// No description provided for @fjSleep20.
   ///
   /// In en, this message translates to:
-  /// **'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.'**
+  /// **'Explicit Focus 20 sleep hold; no Focus bed.'**
   String get fjSleep20;
 
   /// No description provided for @fjNoCatalogBed.
@@ -11523,13 +11523,13 @@ abstract class AppLocalizations {
   /// No description provided for @fjSweep.
   ///
   /// In en, this message translates to:
-  /// **'Explicit stereo sweep to next hold'**
+  /// **'Stereo motion to next hold'**
   String get fjSweep;
 
   /// No description provided for @fjSweepEligibility.
   ///
   /// In en, this message translates to:
-  /// **'Only verified compatible levels, with sufficient transition time.'**
+  /// **'Optional directional stereo motion, independent of the bed. Requires sufficient transition time.'**
   String get fjSweepEligibility;
 
   /// No description provided for @fjHoldSeconds.
@@ -12257,6 +12257,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose narration from Library'**
   String get fjNarrationLibrary;
+
+  /// No description provided for @fjSweepCurrentBed.
+  ///
+  /// In en, this message translates to:
+  /// **'This hold needs a verified catalog preset for a stereo sweep. Library or file beds can still play with a regular transition.'**
+  String get fjSweepCurrentBed;
+
+  /// No description provided for @fjSweepNextBed.
+  ///
+  /// In en, this message translates to:
+  /// **'The next hold needs a verified catalog preset for a stereo sweep. Use a regular transition with its current bed.'**
+  String get fjSweepNextBed;
+
+  /// No description provided for @fjSweepNoAwakeJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'A sweep needs a next hold.'**
+  String get fjSweepNoAwakeJoin;
+
+  /// No description provided for @fjSweepShortJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'A sweep needs 30 seconds before the join and 4 seconds in the next hold.'**
+  String get fjSweepShortJoin;
+
+  /// No description provided for @fjSweepOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'This sweep overlaps the previous sweep. Extend the hold or use a regular transition.'**
+  String get fjSweepOverlap;
+
+  /// No description provided for @fjSweepReviewBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Review paused: fix the highlighted stereo sweep choices or use regular transitions.'**
+  String get fjSweepReviewBlocked;
+
+  /// No description provided for @fjUseRegularTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regular transition'**
+  String get fjUseRegularTransition;
+
+  /// No description provided for @fjUseRegularTransitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regular transitions for incompatible sweeps'**
+  String get fjUseRegularTransitions;
+
+  /// No description provided for @fjUseVerifiedPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use matching catalog preset (verified on review)'**
+  String get fjUseVerifiedPreset;
+
+  /// No description provided for @fjPrepDurationFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase this preparation duration or leave it blank to follow narration.'**
+  String get fjPrepDurationFit;
+
+  /// No description provided for @fjHoldReviewSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this hold’s selected bed, level, duration and sweep.'**
+  String get fjHoldReviewSource;
+
+  /// No description provided for @segUserSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'User stereo motion'**
+  String get segUserSweep;
+
+  /// No description provided for @segUserSweepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get segUserSweepOff;
+
+  /// No description provided for @segUserSweepUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Upward motion'**
+  String get segUserSweepUp;
+
+  /// No description provided for @segUserSweepDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Downward motion'**
+  String get segUserSweepDown;
+
+  /// No description provided for @segUserSweepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition.'**
+  String get segUserSweepHelp;
+
+  /// No description provided for @fjMatchingCatalogAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching catalog audio'**
+  String get fjMatchingCatalogAudio;
 }
 
 class _AppLocalizationsDelegate

@@ -228,6 +228,147 @@ void main() {
     }
   });
 
+  test('legacy user-owned Focus journey checked joins render real independent stereo motion', () async {
+    final root = Directory('$fixture/custom-sweep')
+      ..createSync(recursive: true);
+    final library = ManagedLibrary(root);
+    final bed = await library.importFile(
+      await _wav(root, 'marker', 200, rightSample: -87),
+      'Synthetic MSS-like marker.wav',
+      MediaRole.signalBed,
+    );
+    final inventory = await library.list();
+    final byKey = {for (final item in inventory) item.key: item};
+    final catalog = FocusJourneyBedCatalog(await loadTimelineFocusBeds());
+    FocusJourneyDraft draft(bool sweep, {bool short = false}) =>
+        FocusJourneyDraft(
+          title: 'Recovered synthetic journey',
+          preparation: PreparationPlan([
+            for (final part in PreparationPart.values)
+              PreparationStep(
+                part: part,
+                option: PreparationOption.off,
+                mode: PreparationMode.omitted,
+              ),
+          ]),
+          holds: [
+            for (final (index, level) in [10, 12, 15].indexed)
+              FocusJourneyHold(
+                level: level,
+                durationFrames:
+                    (short ? [35, 35, 10][index] : [300, 300, 3600][index]) *
+                    timelineRate,
+                bed: JourneyBedReference(
+                  audioKey: bed.key,
+                  origin: JourneyBedOrigin.local,
+                ),
+                sweepToNext: sweep && index < 2,
+              ),
+          ],
+        );
+    final store = FocusJourneyStore(root);
+    await store.save(draft(true));
+    final saved = (await store.list()).single.draft;
+    final accepted = saved.compile(catalog: catalog, library: byKey);
+    expect(accepted.durations, [
+      300 * timelineRate,
+      300 * timelineRate,
+      3600 * timelineRate,
+    ]);
+    expect(accepted.sweeps.map((x) => x.start), [
+      270 * timelineRate,
+      570 * timelineRate,
+    ]);
+    expect(
+      accepted.timeline.blocks.every(
+        (b) => b.focusLevel == null && b.bedKey == bed.key,
+      ),
+      true,
+    );
+    await verifyFocusJourneySources(library, accepted);
+    final short = draft(
+      true,
+      short: true,
+    ).compile(catalog: catalog, library: byKey);
+    final plan = await buildNativeTimelinePlan(
+      short.timeline,
+      library,
+      inventory,
+    );
+    expect(plan.sweeps, hasLength(2));
+    if (Platform.environment['OCF_FJ_DECODE_FLAC'] != '1') return;
+    Future<ByteData> render(bool sweep) async {
+      final p = await buildNativeTimelinePlan(
+        draft(
+          sweep,
+          short: true,
+        ).compile(catalog: catalog, library: byKey).timeline,
+        library,
+        inventory,
+      );
+      final output = File('${root.path}/motion-$sweep.flac');
+      expect(
+        await NativeFlacExport().render(
+          blocks: p.blocks,
+          sweeps: p.sweeps,
+          waking: null,
+          stop: p.stop,
+          fade: p.fade,
+          mixFlags: p.mixFlags,
+          ambiencePath: p.ambiencePath,
+          endFadeFrames: p.endFadeFrames,
+          path: output.path,
+          title: 'Synthetic',
+          cover: base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
+          ),
+          onProgress: (_, _) {},
+        ),
+        true,
+      );
+      final result = await Process.run('ffmpeg', [
+        '-nostdin',
+        '-v',
+        'error',
+        '-i',
+        output.path,
+        '-f',
+        's32le',
+        '-acodec',
+        'pcm_s32le',
+        '-',
+      ], stdoutEncoding: null);
+      expect(result.exitCode, 0);
+      return ByteData.sublistView(
+        Uint8List.fromList(result.stdout as List<int>),
+      );
+    }
+
+    final base = await render(false), motion = await render(true);
+    expect(motion.lengthInBytes, 80 * timelineRate * 8);
+    expect(base.lengthInBytes, motion.lengthInBytes);
+    var changed = 0, differentChannels = 0;
+    for (var i = 0; i < 80 * timelineRate; i += 17) {
+      final l =
+          motion.getInt32(i * 8, Endian.little) -
+          base.getInt32(i * 8, Endian.little);
+      final r =
+          motion.getInt32(i * 8 + 4, Endian.little) -
+          base.getInt32(i * 8 + 4, Endian.little);
+      if (i < 4 * timelineRate || i >= 75 * timelineRate) {
+        expect(l, 0);
+        expect(r, 0);
+      } else {
+        if (l != 0 || r != 0) changed++;
+        if (l != r) differentChannels++;
+      }
+    }
+    expect(changed, greaterThan(1000));
+    expect(differentChannels, greaterThan(1000));
+    stdout.writeln(
+      'Native custom motion: changed=$changed, stereo difference=$differentChannels, unchanged outside effect windows.',
+    );
+  }, skip: !isolated);
   testWidgets(
     'actual Create entry, local saved draft, reopen, native timeline review and paced-null playback',
     (t) async {

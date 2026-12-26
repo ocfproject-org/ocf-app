@@ -6874,8 +6874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fjLevel => 'Focus level';
 
   @override
-  String get fjSleep20 =>
-      'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.';
+  String get fjSleep20 => 'Explicit Focus 20 sleep hold; no Focus bed.';
 
   @override
   String get fjNoCatalogBed =>
@@ -6891,11 +6890,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fjBedGain => 'Bed volume';
 
   @override
-  String get fjSweep => 'Explicit stereo sweep to next hold';
+  String get fjSweep => 'Stereo motion to next hold';
 
   @override
   String get fjSweepEligibility =>
-      'Only verified compatible levels, with sufficient transition time.';
+      'Optional directional stereo motion, independent of the bed. Requires sufficient transition time.';
 
   @override
   String get fjHoldSeconds => 'Hold duration in seconds';
@@ -7286,4 +7285,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choose narration from Library';
+
+  @override
+  String get fjSweepCurrentBed =>
+      'This hold needs a verified catalog preset for a stereo sweep. Library or file beds can still play with a regular transition.';
+
+  @override
+  String get fjSweepNextBed =>
+      'The next hold needs a verified catalog preset for a stereo sweep. Use a regular transition with its current bed.';
+
+  @override
+  String get fjSweepNoAwakeJoin => 'A sweep needs a next hold.';
+
+  @override
+  String get fjSweepShortJoin =>
+      'A sweep needs 30 seconds before the join and 4 seconds in the next hold.';
+
+  @override
+  String get fjSweepOverlap =>
+      'This sweep overlaps the previous sweep. Extend the hold or use a regular transition.';
+
+  @override
+  String get fjSweepReviewBlocked =>
+      'Review paused: fix the highlighted stereo sweep choices or use regular transitions.';
+
+  @override
+  String get fjUseRegularTransition => 'Use regular transition';
+
+  @override
+  String get fjUseRegularTransitions =>
+      'Use regular transitions for incompatible sweeps';
+
+  @override
+  String get fjUseVerifiedPreset =>
+      'Use matching catalog preset (verified on review)';
+
+  @override
+  String get fjPrepDurationFit =>
+      'Increase this preparation duration or leave it blank to follow narration.';
+
+  @override
+  String get fjHoldReviewSource =>
+      'Check this hold’s selected bed, level, duration and sweep.';
+
+  @override
+  String get segUserSweep => 'User stereo motion';
+
+  @override
+  String get segUserSweepOff => 'Off';
+
+  @override
+  String get segUserSweepUp => 'Upward motion';
+
+  @override
+  String get segUserSweepDown => 'Downward motion';
+
+  @override
+  String get segUserSweepHelp =>
+      'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition.';
+
+  @override
+  String get fjMatchingCatalogAudio => 'Matching catalog audio';
 }

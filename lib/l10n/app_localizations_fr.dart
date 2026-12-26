@@ -7053,7 +7053,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjSleep20 =>
-      'Maintien de sommeil Focus 20 explicite ; sans fond Focus ni balayage stéréo.';
+      'Bloc de sommeil Focus 20 explicite ; sans fond sonore Focus.';
 
   @override
   String get fjNoCatalogBed =>
@@ -7069,11 +7069,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get fjBedGain => 'Volume du fond';
 
   @override
-  String get fjSweep => 'Balayage stéréo explicite vers le maintien suivant';
+  String get fjSweep => 'Mouvement stéréo vers le bloc suivant';
 
   @override
   String get fjSweepEligibility =>
-      'Uniquement les niveaux compatibles vérifiés, avec un temps de transition suffisant.';
+      'Mouvement stéréo directionnel facultatif, indépendant du fond sonore. Nécessite un temps de transition suffisant.';
 
   @override
   String get fjHoldSeconds => 'Durée du maintien en secondes';
@@ -7470,4 +7470,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choisir une narration de la bibliothèque';
+
+  @override
+  String get fjSweepCurrentBed =>
+      'Ce palier nécessite un préréglage vérifié du catalogue pour un balayage stéréo. Les fonds de la bibliothèque ou de fichiers peuvent être lus avec une transition ordinaire.';
+
+  @override
+  String get fjSweepNextBed =>
+      'Le palier suivant nécessite un préréglage vérifié du catalogue pour un balayage stéréo. Utilisez une transition ordinaire avec son fond actuel.';
+
+  @override
+  String get fjSweepNoAwakeJoin => 'Le balayage nécessite un bloc suivant.';
+
+  @override
+  String get fjSweepShortJoin =>
+      'Un balayage nécessite 30 secondes avant la jonction et 4 secondes dans le palier suivant.';
+
+  @override
+  String get fjSweepOverlap =>
+      'Ce balayage chevauche le précédent. Prolongez le palier ou utilisez une transition ordinaire.';
+
+  @override
+  String get fjSweepReviewBlocked =>
+      'Vérification suspendue : corrigez les balayages stéréo signalés ou utilisez des transitions ordinaires.';
+
+  @override
+  String get fjUseRegularTransition => 'Utiliser une transition ordinaire';
+
+  @override
+  String get fjUseRegularTransitions =>
+      'Utiliser des transitions ordinaires pour les balayages incompatibles';
+
+  @override
+  String get fjUseVerifiedPreset =>
+      'Utiliser le préréglage correspondant du catalogue (vérifié lors de la révision)';
+
+  @override
+  String get fjPrepDurationFit =>
+      'Augmentez la durée de cette préparation ou laissez-la vide pour suivre la narration.';
+
+  @override
+  String get fjHoldReviewSource =>
+      'Vérifiez le fond sonore, le niveau, la durée et le balayage de ce palier.';
+
+  @override
+  String get segUserSweep => 'Mouvement stéréo personnalisé';
+
+  @override
+  String get segUserSweepOff => 'Désactivé';
+
+  @override
+  String get segUserSweepUp => 'Mouvement ascendant';
+
+  @override
+  String get segUserSweepDown => 'Mouvement descendant';
+
+  @override
+  String get segUserSweepHelp =>
+      'Texture stéréo directionnelle facultative, indépendante de l’audio choisi. Ce n’est pas une transition de fréquence vérifiée.';
+
+  @override
+  String get fjMatchingCatalogAudio => 'Audio correspondant du catalogue';
 }

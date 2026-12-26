@@ -59,6 +59,7 @@ class ReusableBlockDefinition {
       _content = SessionSegment.fromJson(
         {...source.toJson(), 'fixedFrames': 2, 'tailFrames': 0}
           ..remove('sweepToNext')
+          ..remove('userSweepDirection')
           ..remove('exitSignalFrames'),
       );
 
@@ -99,6 +100,7 @@ class ReusableBlockDefinition {
   SessionSegment materialize(
     TimelinePlacement placement, {
     bool sweep = false,
+    UserStereoSweep? userSweepDirection,
   }) {
     if (placement.definitionId != id) {
       throw const FormatException('Reusable block reference does not match.');
@@ -108,6 +110,8 @@ class ReusableBlockDefinition {
       'fixedFrames': placement.fixedFrames,
       'tailFrames': placement.tailFrames,
       if (sweep) 'sweepToNext': true,
+      if (userSweepDirection != null)
+        'userSweepDirection': userSweepDirection.name,
       if (placement.exitSignalFrames case final frames?)
         'exitSignalFrames': frames,
     });
@@ -197,6 +201,7 @@ class TimelinePlacementJoin {
     required String fromId,
     required String toId,
     this.sweep = false,
+    this.userSweepDirection,
     this.cue = PlacementCue.inherit,
     this.fade = PlacementFade.inherit,
     int? fadeFrames,
@@ -210,13 +215,18 @@ class TimelinePlacementJoin {
                max: timelineBedTransitionMaxFrames,
              ) {
     if (this.fromId == this.toId ||
+        sweep && userSweepDirection != null ||
         ((fade == PlacementFade.duration) != (this.fadeFrames != null))) {
       throw const FormatException('Invalid reusable timeline join.');
     }
   }
 
   factory TimelinePlacementJoin.fromJson(Map<String, Object?> row) {
-    _keys(row, {'fromId', 'toId', 'sweep', 'cue', 'fade'}, {'fadeFrames'});
+    _keys(
+      row,
+      {'fromId', 'toId', 'sweep', 'cue', 'fade'},
+      {'fadeFrames', 'userSweepDirection'},
+    );
     if (row['sweep'] is! bool ||
         !PlacementCue.values.any((v) => v.name == row['cue']) ||
         !PlacementFade.values.any((v) => v.name == row['fade'])) {
@@ -226,6 +236,9 @@ class TimelinePlacementJoin {
       fromId: _id(row['fromId']),
       toId: _id(row['toId']),
       sweep: row['sweep'] as bool,
+      userSweepDirection: row.containsKey('userSweepDirection')
+          ? decodeUserStereoSweep(row['userSweepDirection'])
+          : null,
       cue: PlacementCue.values.byName(row['cue'] as String),
       fade: PlacementFade.values.byName(row['fade'] as String),
       fadeFrames: row.containsKey('fadeFrames')
@@ -240,6 +253,7 @@ class TimelinePlacementJoin {
 
   final String fromId, toId;
   final bool sweep;
+  final UserStereoSweep? userSweepDirection;
   final PlacementCue cue;
   final PlacementFade fade;
   final int? fadeFrames;
@@ -262,6 +276,8 @@ class TimelinePlacementJoin {
     'fromId': fromId,
     'toId': toId,
     'sweep': sweep,
+    if (userSweepDirection != null)
+      'userSweepDirection': userSweepDirection!.name,
     'cue': cue.name,
     'fade': fade.name,
     if (fadeFrames != null) 'fadeFrames': fadeFrames,
@@ -333,7 +349,9 @@ class ReusableTimeline {
   /// Mechanical snapshot conversion: equal legacy segments remain independent.
   /// No change to the legacy library is performed by this method.
   factory ReusableTimeline.fromLegacy(SessionTimeline legacy) {
-    if (legacy.blocks.isNotEmpty && legacy.blocks.last.sweepToNext) {
+    if (legacy.blocks.isNotEmpty &&
+        (legacy.blocks.last.sweepToNext ||
+            legacy.blocks.last.userSweepDirection != null)) {
       throw const FormatException(
         'Resolve the last block’s outgoing sweep before converting this timeline.',
       );
@@ -362,11 +380,12 @@ class ReusableTimeline {
       ],
       joins: [
         for (final (i, block) in legacy.blocks.indexed)
-          if (block.sweepToNext)
+          if (block.sweepToNext || block.userSweepDirection != null)
             TimelinePlacementJoin(
               fromId: 'placement-${i + 1}',
               toId: 'placement-${i + 2}',
-              sweep: true,
+              sweep: block.sweepToNext,
+              userSweepDirection: block.userSweepDirection,
             ),
       ],
     );
@@ -382,7 +401,8 @@ class ReusableTimeline {
       'joins',
     });
     if (row['format'] != reusableTimelineFormat ||
-        row['schemaVersion'] != reusableTimelineSchemaVersion) {
+        row['schemaVersion'] != reusableTimelineSchemaVersion &&
+            row['schemaVersion'] != 2) {
       throw const FormatException('Unsupported reusable timeline format.');
     }
     final settings = _object(row['settings']);
@@ -392,7 +412,7 @@ class ReusableTimeline {
         'Nested linked timeline envelopes are invalid.',
       );
     }
-    return ReusableTimeline(
+    final result = ReusableTimeline(
       settings: SessionTimeline.fromJson(settings),
       definitions: _rows(
         row['definitions'],
@@ -407,11 +427,18 @@ class ReusableTimeline {
         timelineMaxBlocks - 1,
       ).map((r) => TimelinePlacementJoin.fromJson(_object(r))).toList(),
     );
+    if ((row['schemaVersion'] == 2) !=
+        result.joins.any((join) => join.userSweepDirection != null)) {
+      throw const FormatException('Invalid linked user stereo sweep format.');
+    }
+    return result;
   }
 
   Map<String, Object?> toJson() => {
     'format': reusableTimelineFormat,
-    'schemaVersion': reusableTimelineSchemaVersion,
+    'schemaVersion': joins.any((join) => join.userSweepDirection != null)
+        ? 2
+        : reusableTimelineSchemaVersion,
     'settings': settings.toJson(),
     'definitions': definitions.map((r) => r.toJson()).toList(),
     'placements': placements.map((r) => r.toJson()).toList(),
@@ -588,6 +615,10 @@ class ReusableTimeline {
           sweep:
               i + 1 < placements.length &&
               (edges[(placements[i].id, placements[i + 1].id)]?.sweep ?? false),
+          userSweepDirection: i + 1 < placements.length
+              ? edges[(placements[i].id, placements[i + 1].id)]
+                    ?.userSweepDirection
+              : null,
         ),
     ];
   }

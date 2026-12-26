@@ -96,6 +96,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   TimelineTransitionCue? _cue;
   FocusJourneyCompilation? _review;
   List<SessionSegment>? _prepReview;
+  final _holdAnchors = <int, GlobalKey>{};
+  final _sweepAnchors = <int, GlobalKey>{};
+  final _prepAnchors = <PreparationPart, GlobalKey>{};
+  int? _issueHold;
+  PreparationPart? _issuePart;
+  String? _issueText;
   String? _error;
   late Map<String, LocalAudio> _library;
   SharedPreparationBindings? _shared;
@@ -133,6 +139,57 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     _review = null;
     _prepReview = null;
     _error = null;
+    _issueHold = null;
+    _issuePart = null;
+    _issueText = null;
+  });
+
+  List<FocusJourneyHold> get _holdValues => [
+    for (final row in _holds) row.hold,
+  ];
+  JourneySweepProblem? _sweepProblem(int index) =>
+      journeySweepProblem(_holdValues, index);
+  List<int> get _incompatibleSweeps => [
+    for (final (index, row) in _holds.indexed)
+      if (row.hold.sweepToNext && _sweepProblem(index) != null) index,
+  ];
+
+  String _sweepProblemCopy(JourneySweepProblem problem) => switch (problem) {
+    JourneySweepProblem.noNext => _s(
+      'sweepNoAwakeJoin',
+      'A sweep needs a next hold.',
+    ),
+    JourneySweepProblem.shortJoin => _s(
+      'sweepShortJoin',
+      'A sweep needs 30 seconds before the join and 4 seconds in the next hold.',
+    ),
+    JourneySweepProblem.overlap => _s(
+      'sweepOverlap',
+      'This sweep overlaps the previous sweep. Extend the hold or use a regular transition.',
+    ),
+  };
+
+  void _showIssue(GlobalKey? key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || key?.currentContext == null) return;
+      final context = key!.currentContext!;
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 250),
+          alignment: .15,
+        ),
+      );
+      // Announce the visible inline issue to accessibility while leaving
+      // keyboard input focus on the user's prior field.
+    });
+  }
+
+  void _useRegularTransitions(List<int> indices) => _change(() {
+    for (final index in indices) {
+      final row = _holds[index];
+      row.hold = _hold(row.hold, sweep: false);
+    }
   });
 
   FocusJourneyDraft _draft() => FocusJourneyDraft(
@@ -159,10 +216,28 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       });
       return;
     }
+    if (review && !widget.preparationOnly) {
+      final blocked = _incompatibleSweeps;
+      if (blocked.isNotEmpty) {
+        setState(() {
+          _review = null;
+          _prepReview = null;
+          _error = _s(
+            'sweepReviewBlocked',
+            'Review paused: fix the highlighted stereo sweep choices or use regular transitions.',
+          );
+        });
+        _showIssue(_sweepAnchors[_holds[blocked.first].id]);
+        return;
+      }
+    }
     final generation = _generation;
     setState(() {
       _busy = true;
       _error = null;
+      _issueText = null;
+      _issuePart = null;
+      _issueHold = null;
       _review = null;
       _prepReview = null;
     });
@@ -189,7 +264,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         preparationLabel: _part,
         focusLabel: _focus,
         bedLabel: (level, pinned, origin) => origin == JourneyBedOrigin.local
-            ? '${_focus(level)} · ${_s('localBed', 'User-owned bed')}'
+            ? '${_focus(level)} · ${pinned == null ? _s('localBed', 'User-owned bed') : _s('matchingCatalogAudio', 'Matching catalog audio')}'
             : pinned?.preset == null
             ? _focus(level)
             : _s('preset.${pinned!.preset!.id}', pinned.preset!.title),
@@ -201,9 +276,40 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     } on FormatException catch (error) {
       if (mounted && _generation == generation) {
         final message = error.message.toString();
-        setState(
-          () => _error = widget.validationCopy?.call(message) ?? message,
-        );
+        final translated = widget.validationCopy?.call(message) ?? message;
+        GlobalKey? target;
+        setState(() {
+          _error = translated;
+          if (error is JourneyReviewFailure) {
+            _issueText = translated;
+            if (error.part case final part?) {
+              _issuePart = part;
+              target = _prepAnchors[part];
+              if (message.startsWith('Increase the duration')) {
+                _issueText = _s(
+                  'prepDurationFit',
+                  'Increase this preparation duration or leave it blank to follow narration.',
+                );
+              }
+            } else if (error.holdIndex case final index?
+                when index < _holds.length) {
+              _issueHold = _holds[index].id;
+              target = _holdAnchors[_issueHold];
+              if (translated ==
+                  _s(
+                    'reviewInvalid',
+                    'Check the selected local audio, exact shared takes, hold durations, transitions and ending before reviewing.',
+                  )) {
+                _issueText = _s(
+                  'holdReviewSource',
+                  'Check this hold’s selected bed, level, duration and sweep.',
+                );
+              }
+            }
+            _error = null;
+          }
+        });
+        _showIssue(target);
       }
     } catch (_) {
       if (mounted && _generation == generation) {
@@ -349,6 +455,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     return Card(
       key: ValueKey('prep-card-$id'),
       child: Padding(
+        key: _prepAnchors.putIfAbsent(step.part, GlobalKey.new),
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,6 +464,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               _part(step.part),
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            if (_issuePart == step.part && _issueText != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _issueText!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             _select(
               id: 'prep-option-$id',
               label: _s('preparationChoice', 'Preparation choice'),
@@ -570,13 +685,24 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   Widget _preparationBed(PreparationStep step) {
     final id = step.part.id;
     final selected = _prepBeds[step.part];
+    final matching = selected?.bed.origin == JourneyBedOrigin.local
+        ? widget.catalog.matchingInstalledPreset(
+            _library[selected!.bed.audioKey],
+          )
+        : null;
     final labels = <String, String>{'none': _s('none', 'None')};
     final options = <String, JourneyPreparationBed>{};
     for (final audio in _library.values) {
       if (!const {MediaRole.signalBed, MediaRole.ambience}.contains(audio.role))
         continue;
       final key = 'local:${audio.key}';
-      labels[key] = '${_s('localBed', 'User-owned bed')}: ${audio.title}';
+      final match = widget.catalog.matchingInstalledPreset(audio);
+      if (match != null &&
+          !FocusJourneyBedCatalog.isExperimental(match) &&
+          selected?.bed.audioKey != audio.key)
+        continue;
+      labels[key] =
+          '${match == null ? _s('localBed', 'User-owned bed') : _s('matchingCatalogAudio', 'Matching catalog audio')}: ${audio.title}';
       options[key] = JourneyPreparationBed(
         bed: JourneyBedReference(
           audioKey: audio.key,
@@ -638,6 +764,29 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             });
           },
         ),
+        if (matching != null &&
+            !FocusJourneyBedCatalog.isExperimental(matching))
+          OutlinedButton(
+            key: ValueKey('prep-verified-$id'),
+            onPressed: _busy
+                ? null
+                : () => _change(
+                    () => _prepBeds[step.part] = JourneyPreparationBed(
+                      bed: JourneyBedReference(
+                        audioKey: matching.key,
+                        origin: JourneyBedOrigin.catalog,
+                      ),
+                      level: widget.catalog.catalogLevel(matching),
+                      gain: selected!.gain,
+                    ),
+                  ),
+            child: Text(
+              _s(
+                'useVerifiedPreset',
+                'Use matching catalog preset (verified on review)',
+              ),
+            ),
+          ),
         if (widget.onPickAudio != null)
           OutlinedButton(
             key: ValueKey('prep-bed-file-$id'),
@@ -701,6 +850,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             origin: JourneyBedOrigin.local,
           ),
           bedGain: row.hold.bedGain,
+          sweepToNext: row.hold.sweepToNext,
         );
       });
     } catch (_) {
@@ -719,14 +869,32 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   Widget _holdCard(int index, _HoldRow row) {
     final hold = row.hold;
     final id = row.id;
+    final sweepProblem = _sweepProblem(index);
+    final matching = hold.bed?.origin == JourneyBedOrigin.local
+        ? widget.catalog.matchingInstalledSweepBed(
+            hold.level,
+            hold.bed,
+            _library,
+          )
+        : null;
     final bedKeys = <String, String>{
       for (final audio in _library.values)
         if (const {
-          MediaRole.signalBed,
-          MediaRole.ambience,
-        }.contains(audio.role))
+              MediaRole.signalBed,
+              MediaRole.ambience,
+            }.contains(audio.role) &&
+            (widget.catalog.matchingInstalledSweepBed(
+                      hold.level,
+                      JourneyBedReference(
+                        audioKey: audio.key,
+                        origin: JourneyBedOrigin.local,
+                      ),
+                      _library,
+                    ) ==
+                    null ||
+                hold.bed?.audioKey == audio.key))
           'local:${audio.key}':
-              '${_s('localBed', 'User-owned bed')}: ${audio.title}',
+              '${widget.catalog.matchingInstalledPreset(audio) == null ? _s('localBed', 'User-owned bed') : _s('matchingCatalogAudio', 'Matching catalog audio')}: ${audio.title}',
       for (final bed in widget.catalog.choicesFor(hold.level))
         'catalog:${bed.key}':
             (bed.preset == null
@@ -757,6 +925,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     return Card(
       key: ValueKey('hold-card-$id'),
       child: Padding(
+        key: _holdAnchors.putIfAbsent(id, GlobalKey.new),
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -793,6 +962,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 ),
               ],
             ),
+            if (_issueHold == id && _issueText != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _issueText!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             _select(
               id: 'hold-level-$id',
               label: _s('level', 'Focus level'),
@@ -806,17 +983,13 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     durationFrames: hold.durationFrames,
                     bed: widget.catalog.preferred(level),
                     bedGain: hold.bedGain,
+                    sweepToNext: hold.sweepToNext,
                   ),
                 );
               },
             ),
             if (hold.level == 20)
-              Text(
-                _s(
-                  'sleep20',
-                  'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.',
-                ),
-              )
+              Text(_s('sleep20', 'Explicit Focus 20 sleep hold; no Focus bed.'))
             else ...[
               if (widget.catalog.choicesFor(hold.level).isEmpty)
                 Text(
@@ -844,10 +1017,35 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                         ),
                       ),
                       bedGain: hold.bedGain,
+                      sweepToNext: hold.sweepToNext,
                     ),
                   );
                 },
               ),
+              if (matching != null)
+                OutlinedButton(
+                  key: ValueKey('hold-verified-$id'),
+                  onPressed: _busy
+                      ? null
+                      : () => _change(
+                          () => row.hold = FocusJourneyHold(
+                            level: hold.level,
+                            durationFrames: hold.durationFrames,
+                            bed: JourneyBedReference(
+                              audioKey: matching.key,
+                              origin: JourneyBedOrigin.catalog,
+                            ),
+                            bedGain: hold.bedGain,
+                            sweepToNext: hold.sweepToNext,
+                          ),
+                        ),
+                  child: Text(
+                    _s(
+                      'useVerifiedPreset',
+                      'Use matching catalog preset (verified on review)',
+                    ),
+                  ),
+                ),
               if (widget.onPickAudio != null) ...[
                 OutlinedButton(
                   key: ValueKey('hold-bed-file-$id'),
@@ -874,6 +1072,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                         acknowledgeExperimental: value == true,
                       ),
                       bedGain: hold.bedGain,
+                      sweepToNext: hold.sweepToNext,
                     ),
                   ),
                 ),
@@ -885,19 +1084,42 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 divisions: 100,
                 label: '${(hold.bedGain * 100).round()}%',
               ),
-              CheckboxListTile(
-                title: Text(_s('sweep', 'Explicit stereo sweep to next hold')),
-                subtitle: Text(
-                  _s(
-                    'sweepEligibility',
-                    'Only verified compatible levels, with sufficient transition time.',
-                  ),
-                ),
-                value: hold.sweepToNext,
-                onChanged: (value) =>
-                    _change(() => row.hold = _hold(hold, sweep: value == true)),
-              ),
             ],
+            CheckboxListTile(
+              title: Text(_s('sweep', 'Explicit stereo sweep to next hold')),
+              subtitle: Text(
+                _s(
+                  'sweepEligibility',
+                  'Optional directional stereo motion, independent of the bed. Requires sufficient transition time.',
+                ),
+              ),
+              key: ValueKey('hold-sweep-$id'),
+              value: hold.sweepToNext,
+              onChanged: _busy || (sweepProblem != null && !hold.sweepToNext)
+                  ? null
+                  : (value) => _change(
+                      () => row.hold = _hold(hold, sweep: value == true),
+                    ),
+            ),
+            if (sweepProblem != null)
+              Semantics(
+                key: _sweepAnchors.putIfAbsent(id, GlobalKey.new),
+                liveRegion: hold.sweepToNext,
+                child: Text(
+                  _sweepProblemCopy(sweepProblem),
+                  style: hold.sweepToNext
+                      ? TextStyle(color: Theme.of(context).colorScheme.error)
+                      : null,
+                ),
+              ),
+            if (sweepProblem != null && hold.sweepToNext)
+              OutlinedButton(
+                key: ValueKey('hold-regular-$id'),
+                onPressed: _busy ? null : () => _useRegularTransitions([index]),
+                child: Text(
+                  _s('useRegularTransition', 'Use regular transition'),
+                ),
+              ),
             _duration(
               field: 'hold-duration-$id',
               label: _s('holdSeconds', 'Hold duration in seconds'),
@@ -1164,6 +1386,19 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   OutlinedButton(
                     onPressed: _busy ? null : () => _submit(review: false),
                     child: Text(_s('saveDraft', 'Save editable draft')),
+                  ),
+                if (!widget.preparationOnly && _incompatibleSweeps.isNotEmpty)
+                  OutlinedButton(
+                    key: const ValueKey('journey-regular-invalid'),
+                    onPressed: _busy
+                        ? null
+                        : () => _useRegularTransitions(_incompatibleSweeps),
+                    child: Text(
+                      _s(
+                        'useRegularTransitions',
+                        'Use regular transitions for incompatible sweeps',
+                      ),
+                    ),
                   ),
                 FilledButton(
                   onPressed: _busy ? null : () => _submit(review: true),

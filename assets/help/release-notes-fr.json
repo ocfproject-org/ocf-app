@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.286": {
+      "source_sha256": "980cf7b11b63502fd1fcaddf6fc0075fff8ed7aab671274203e045fd99213690",
+      "title": "0.1.0-alpha.286 — préversion publique",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• Les parcours Focus et chronologies personnalisés permettent un mouvement stéréo avec tout fond choisi. La vérification reconnaît l’audio téléchargé du catalogue par son contenu, conserve les choix et signale un temps de transition insuffisant."
+      ]
+    },
     "0.1.0-alpha.285": {
       "source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
       "title": "0.1.0-alpha.285 — préversion publique",

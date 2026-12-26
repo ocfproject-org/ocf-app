@@ -85,6 +85,36 @@ void main() {
         sweepToNext: sweep,
       );
 
+  test('actual pinned MSS catalog identities survive renamed Library entries without guessing', () {
+    for (final (level, sha) in const [
+      (10, '1bbb9e8576f2a7e09ddc305a77469294481c26b02a0148be75387b960911635d'),
+      (12, '557c1d28abe405c31352fdf1919bf0523d7cdfe1b7d8cf269bc26f945e5a3aaf'),
+      (15, 'c9e236a828b7c2fc56a7150c7ef0c35b2c20005bd5efb7075091fb4fd653af85'),
+    ]) {
+      final pinned = catalog.choicesFor(level).singleWhere((x) => x.sha == sha);
+      final renamed = LocalAudio(
+        sha,
+        'flac',
+        'Renamed local title',
+        MediaRole.signalBed,
+        pinned.seconds.toDouble(),
+      );
+      expect(catalog.matchingInstalledPreset(renamed), pinned);
+      expect(
+        catalog.matchingInstalledPreset(
+          LocalAudio(
+            'd' * 64,
+            'flac',
+            pinned.title,
+            MediaRole.signalBed,
+            pinned.seconds.toDouble(),
+          ),
+        ),
+        isNull,
+      );
+    }
+  });
+
   test('guided preparation beds preserve level, narration, timing and portable session', () {
     final legacy = FocusJourneyDraft(
       title: 'Legacy voice only',
@@ -528,12 +558,23 @@ void main() {
     expect(timeline.blocks.last.focusLevel, isNull);
     expect(timeline.blocks.last.sweepToNext, false);
     final sweep = FocusJourneyDraft(
-      title: 'Invalid sweep',
+      title: 'User sweep',
       preparation: omitted(),
       holds: [hold(10, sweep: true), local],
     );
+    final user = sweep.compile(catalog: catalog, library: media);
+    expect(user.timeline.blocks.first.userSweepDirection, UserStereoSweep.up);
+    expect(user.timeline.blocks.first.sweepToNext, false);
+    expect(user.timeline.blocks.last.focusLevel, isNull);
+    expect(user.sweeps, [(start: frames(30), upward: true)]);
+    final json = user.timeline.toJson();
+    expect(json['schemaVersion'], 16);
     expect(
-      () => sweep.compile(catalog: catalog, library: media),
+      SessionTimeline.fromJson(json).blocks.first.userSweepDirection,
+      UserStereoSweep.up,
+    );
+    expect(
+      () => SessionTimeline.fromJson({...json, 'schemaVersion': 13}),
       throwsFormatException,
     );
     final badRole = FocusJourneyDraft(
@@ -556,7 +597,7 @@ void main() {
     );
   });
 
-  test('requires acknowledgement of explicit experimental variant and disables its sweep', () {
+  test('requires acknowledgement of explicit experimental variant and allows user motion', () {
     final older = catalog
         .choicesFor(11)
         .firstWhere(FocusJourneyBedCatalog.isExperimental);
@@ -585,10 +626,11 @@ void main() {
     final compiled = draft(true).compile(catalog: catalog, library: media);
     expect(compiled.timeline.blocks.first.bedKey, older.key);
     expect(compiled.timeline.blocks.first.focusLevel, isNull);
-    expect(
-      () => draft(true, sweep: true).compile(catalog: catalog, library: media),
-      throwsFormatException,
-    );
+    final user = draft(
+      true,
+      sweep: true,
+    ).compile(catalog: catalog, library: media);
+    expect(user.timeline.blocks.first.userSweepDirection, UserStereoSweep.up);
   });
 
   test('Focus 20 is an explicit sleep hold without inferred bed or sweep', () {
@@ -611,14 +653,19 @@ void main() {
       ),
       throwsFormatException,
     );
-    expect(
-      () => FocusJourneyHold(
-        level: 20,
-        durationFrames: frames(60),
-        sweepToNext: true,
-      ),
-      throwsFormatException,
-    );
+    final user = FocusJourneyDraft(
+      title: 'Sleep motion',
+      preparation: omitted(),
+      holds: [
+        FocusJourneyHold(
+          level: 20,
+          durationFrames: frames(60),
+          sweepToNext: true,
+        ),
+        hold(10),
+      ],
+    ).compile(catalog: catalog, library: media);
+    expect(user.timeline.blocks.first.userSweepDirection, UserStereoSweep.down);
     final invalid = FocusJourneyDraft(
       title: 'Wake',
       preparation: omitted(),

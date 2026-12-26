@@ -35,13 +35,16 @@ acceptance remain separate release work.
   and its variants. Available at this source revision: **10, 11, 12, 15, 21**.
   Focus 18 is explicitly unresolved until an exact supported asset or
   deliberately selected user-owned bed exists. No numerical substitution.
-  Current verified sweep metadata is separate and still uses the existing
-  `selectableFocusLevels` and timeline's overlap/awake checks. The older
-  Focus 11 experimental variant needs explicit acknowledgement and cannot
-  sweep; user-owned beds never confer sweep metadata. A custom higher level is
-  a user label, not a claim about the audio. Focus 20 is explicitly selected,
-  source-free and non-sweep (the optional global ambience is still independent);
-  no automatic Focus 20 insertion or Focus20 DSP.
+  Actual catalog identities are matched by unique content digest, media role and
+  duration; review also validates actual bytes and native duration. Renaming
+  an official downloaded bed does not change its identity. Use the explicit
+  matching-catalog option to retain verified Focus metadata. A user-authored
+  stereo motion can use any chosen bed (or an explicitly silent hold), subject
+  to 30 seconds before and 4 seconds after the join and existing overlap/timing
+  rules. It overlays the directionally authored stereo texture; it is not a
+  measurement or retuning of the bed. Existing verified catalog sweeps and
+  the older Focus 11 explicit acknowledgement are unchanged. Focus 20 remains
+  explicitly source-free. No automatic Focus 20 insertion or Focus20 DSP.
 - `FocusJourneyDraft.starter(title: ..., target: ..., catalog: ...)` suggests
   editable 10, 10→12, 10→12→15, 10→12→15→18, etc. These are starter
   examples, not asserted official protocols. A numbered asset may be
@@ -176,9 +179,9 @@ Static keys and English fallbacks (dynamic placeholders are described below):
 | `saveDraft` | Save editable draft |
 | `secondsUnit` | s |
 | `silent` | Silent interval |
-| `sleep20` | Explicit Focus 20 sleep hold; no Focus bed or stereo sweep. |
+| `sleep20` | Explicit Focus 20 sleep hold; no Focus bed. |
 | `sweep` | Explicit stereo sweep to next hold |
-| `sweepEligibility` | Only verified compatible levels, with sufficient transition time. |
+| `sweepEligibility` | Optional directional stereo motion, independent of the bed. Requires sufficient transition time. |
 | `target` | Target Focus level |
 | `title` | Build a Focus journey |
 | `total` | Playable duration |
