@@ -1,0 +1,67 @@
+name: Apple launcher icon catalogs
+
+on:
+  pull_request:
+    paths:
+      - 'ios/Runner/Assets.xcassets/AppIcon.appiconset/**'
+      - 'macos/Runner/Assets.xcassets/AppIcon.appiconset/**'
+      - 'assets/branding/apple-app-icons.sha256'
+      - 'assets/branding/launcher-icons.sha256'
+      - 'packaging/generate-ocf-wordmark-icons.py'
+      - 'packaging/tests/test_ocf_launcher_icons.py'
+      - 'packaging/org.ocfproject.ocf.preview.svg'
+      - 'packaging/generate-apple-launcher-icons.py'
+      - 'packaging/tests/test_apple_launcher_icons.py'
+      - '.github/workflows/apple-icon-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-catalogs:
+    name: Verify and compile Apple AppIcon catalogs without signing
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify source pins, RGB and exact icon dimensions
+        run: python3 -m unittest discover -s packaging/tests -p test_apple_launcher_icons.py
+      - name: Verify cross-platform launcher icon pins
+        run: python3 -m unittest discover -s packaging/tests -p test_ocf_launcher_icons.py
+      - name: Compile both native AppIcon catalogs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          work="$RUNNER_TEMP/ocf-apple-icons"
+          mkdir -p "$work/ios" "$work/macos"
+          grep -q 'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;' ios/Runner.xcodeproj/project.pbxproj
+          grep -q 'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;' macos/Runner.xcodeproj/project.pbxproj
+          xcrun actool ios/Runner/Assets.xcassets --compile "$work/ios" \
+            --platform iphoneos --minimum-deployment-target 15.0 \
+            --target-device iphone --target-device ipad --app-icon AppIcon \
+            --output-partial-info-plist "$work/ios-info.plist" --warnings --notices
+          xcrun actool macos/Runner/Assets.xcassets --compile "$work/macos" \
+            --platform macosx --minimum-deployment-target 12.0 \
+            --target-device mac --app-icon AppIcon \
+            --output-partial-info-plist "$work/macos-info.plist" --warnings --notices
+          python3 - "$work" <<'PY'
+          from pathlib import Path
+          import plistlib
+          import sys
+          root = Path(sys.argv[1])
+          for platform in ('ios', 'macos'):
+              with (root / f'{platform}-info.plist').open('rb') as f:
+                  info = plistlib.load(f)
+              assert 'AppIcon' in repr(info), (platform, info)
+              output = [p for p in (root / platform).rglob('*') if p.is_file() and p.stat().st_size]
+              assert output, platform
+              assert any(p.name == 'Assets.car' or p.name.startswith('AppIcon') for p in output), (platform, output)
+              print(platform, [p.name for p in output])
+          print('OCF_APPLE_ICON_CATALOG_COMPILE_PASS')
+          PY

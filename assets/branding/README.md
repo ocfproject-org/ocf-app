@@ -1,16 +1,35 @@
-# OCF Preview launcher artwork
+# OCF launcher artwork
 
-The PNG in this directory and the SVG installed by the Linux package are
-the unmodified app icon assets from the OCF Cosmic Path brand kit v1 in
+The original Cosmic Path source is preserved byte for byte as
+`ocf-cosmic-path-original.svg` from the OCF Cosmic Path brand kit v1 in
 [`open-consciousness-functions`](https://github.com/ocfproject-org/open-consciousness-functions/tree/bdef77bdf5d91e4f5fcf0bd95070708d7c421da3/brand/imports/ocf-cosmic-path-brand-kit-v1).
-Used here for the private native preview, not as a new public brand approval.
-Neither the cinematic reference images nor third-party marks are included.
+Neither cinematic reference images nor third-party marks are included.
 
-- `ocf-app-icon-1024.png`: SHA-256 `0ce55e43680eade9df8fb111caf4bfbcfc82a9f451cbfecece554cb042ca595d`
-- `packaging/org.ocfproject.ocf.preview.svg`: SHA-256 `bc0b7a3db8acf86ff0937c47b8cf8aa388463ee9c584daaf5a3921f66df34749`
+- Original SVG SHA-256: `bc0b7a3db8acf86ff0937c47b8cf8aa388463ee9c584daaf5a3921f66df34749`.
+- The historical original 1024 PNG remains in that source kit, SHA-256 `0ce55e43680eade9df8fb111caf4bfbc82a9f451cbfecece554cb042ca595d`.
 
-To regenerate the checked-in Android density variants, run
-`python3 packaging/generate-launcher-icons.py` with ImageMagick and FFmpeg
-with librsvg enabled. Legacy resources use the supplied PNG; adaptive
-resources derive background and emblem layers from the supplied SVG, with
-an emblem silhouette for Android's themed-icon option.
+The new launcher artwork is a derived, consistently wordmarked presentation of
+that same Cosmic Path design. The original vector emblem and palette are not
+redrawn; the figure is scaled uniformly and a geometric **OCF** wordmark
+occupies a separate lower field. This keeps the wordmark readable without
+covering the path or star, including in small launcher icons and within
+adaptive masks. The vector letters require no system font.
+
+The common `packaging/org.ocfproject.ocf.preview.svg` is installed by Linux;
+Windows includes a six-size ICO; Android has legacy and adaptive layers and a
+matching monochrome silhouette (including OCF). The iOS/iPadOS and macOS
+AppIcon catalogs use the same opaque square artwork rather than pre-rounding
+System app icons. The system applies the appropriate Apple icon mask. The
+full-bleed 1024 PNG is shared with the Play listing icon generator, which
+reduces it to native 512×512 pixels; the existing feature graphic's composition
+is unchanged.
+
+To regenerate all checked-in launcher assets, run
+`bash packaging/generate-all-launcher-icons.sh` with ImageMagick and FFmpeg
+with librsvg enabled. The 1024 masters are rasterized directly from the vector
+and reduced, never upscaled from a small icon. `launcher-icons.sha256` pins the
+original, derived vector and Android/Linux/Windows/shared PNG outputs;
+`apple-app-icons.sha256` pins every Apple catalog image and shared full master.
+The tests verify source identity and exact native slots. See [Apple’s app icon
+guidance](https://developer.apple.com/design/human-interface-guidelines/app-icons/).
+Native package/icon and store acceptance remain separate release gates.
