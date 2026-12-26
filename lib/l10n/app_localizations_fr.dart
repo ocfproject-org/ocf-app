@@ -7723,4 +7723,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'Le bus de notifications standard de la session utilisateur est indisponible. Les nouveaux horaires ne peuvent pas être enregistrés. Si le gestionnaire utilisateur fonctionne, désactivez tous les rappels et enregistrez pour supprimer les minuteurs OCF existants.';
+
+  @override
+  String get fjCountTitle =>
+      'Narration de comptage ascendant avant la transition';
+
+  @override
+  String get fjCountHelp =>
+      'La narration personnelle facultative et le temps de comptage en silence s’ajoutent à ce palier. Le fond sonore continue ; la transition suit le comptage.';
+
+  @override
+  String get fjCountWording => 'Texte à lire (modifiable ; sans audio généré)';
+
+  @override
+  String get fjCountWait => 'Temps de comptage en silence (secondes)';
+
+  @override
+  String get fjCountPairChanged =>
+      'Cette consigne de comptage ne correspond plus à la transition. Désactivez-la et configurez-la à nouveau.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Désactivez le rappel périodique ou la consigne de comptage de ce palier.';
+
+  @override
+  String get fjCountMissing =>
+      'Sélectionnez ou enregistrez votre propre narration locale pour cette consigne de comptage.';
+
+  @override
+  String get fjCountTooShort =>
+      'Prolongez ce palier afin que la consigne de comptage tienne entre les transitions.';
+
+  @override
+  String get fjCountAdded => 'Temps ajouté';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Veuillez compter lentement de $from à $to.';
+  }
 }

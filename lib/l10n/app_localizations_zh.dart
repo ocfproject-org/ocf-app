@@ -7068,6 +7068,38 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       '标准用户会话通知总线不可用。无法保存新的提醒安排。如果用户管理器正在运行，请关闭所有提醒并保存，以移除现有 OCF 计时器。';
+
+  @override
+  String get fjCountTitle => '转换前的递增计数旁白';
+
+  @override
+  String get fjCountHelp => '可选的个人旁白和安静计数时间会增加此停留阶段的时长。背景声持续播放，计数时间结束后再进行转换。';
+
+  @override
+  String get fjCountWording => '朗读提示（可编辑；不生成音频）';
+
+  @override
+  String get fjCountWait => '安静计数时间（秒）';
+
+  @override
+  String get fjCountPairChanged => '此计数提示不再匹配当前转换。请关闭后重新设置。';
+
+  @override
+  String get fjCountIntervalConflict => '请关闭此停留阶段的间隔提醒或计数提示。';
+
+  @override
+  String get fjCountMissing => '请选择或录制自己的本地计数旁白。';
+
+  @override
+  String get fjCountTooShort => '请延长此停留阶段，使计数提示能安排在两次转换之间。';
+
+  @override
+  String get fjCountAdded => '增加的时间';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return '请从 $from 慢慢数到 $to。';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).

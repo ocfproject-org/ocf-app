@@ -7539,4 +7539,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.';
+
+  @override
+  String get fjCountTitle => 'Count-up narration before the transition';
+
+  @override
+  String get fjCountHelp =>
+      'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.';
+
+  @override
+  String get fjCountWording => 'Reading prompt (editable; no generated audio)';
+
+  @override
+  String get fjCountWait => 'Quiet counting time (seconds)';
+
+  @override
+  String get fjCountPairChanged =>
+      'This count prompt no longer matches the transition. Turn it off and set it up again.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Turn off the interval reminder or the count prompt for this hold.';
+
+  @override
+  String get fjCountMissing =>
+      'Choose or record ordinary local narration for this count prompt.';
+
+  @override
+  String get fjCountTooShort =>
+      'Extend this hold so the count prompt fits between transitions.';
+
+  @override
+  String get fjCountAdded => 'Added time';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Please count slowly from $from to $to.';
+  }
 }

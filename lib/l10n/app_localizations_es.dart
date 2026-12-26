@@ -7697,4 +7697,42 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'El bus de notificaciones de la sesión de usuario estándar no está disponible. No se pueden guardar nuevos horarios. Si el gestor de usuario está en ejecución, desactiva todos los recordatorios y guarda para eliminar los temporizadores existentes de OCF.';
+
+  @override
+  String get fjCountTitle =>
+      'Narración de conteo ascendente antes de la transición';
+
+  @override
+  String get fjCountHelp =>
+      'La narración personal opcional y el tiempo de conteo en silencio se añaden a esta etapa. La base sonora continúa; la transición llega después del conteo.';
+
+  @override
+  String get fjCountWording => 'Texto para leer (editable; sin audio generado)';
+
+  @override
+  String get fjCountWait => 'Tiempo de conteo en silencio (segundos)';
+
+  @override
+  String get fjCountPairChanged =>
+      'Esta indicación de conteo ya no coincide con la transición. Desactívala y configúrala de nuevo.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Desactiva el recordatorio de intervalo o la indicación de conteo de esta etapa.';
+
+  @override
+  String get fjCountMissing =>
+      'Selecciona o graba una narración local propia para esta indicación de conteo.';
+
+  @override
+  String get fjCountTooShort =>
+      'Alarga esta etapa para que la indicación de conteo quepa entre las transiciones.';
+
+  @override
+  String get fjCountAdded => 'Tiempo añadido';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Por favor, cuenta lentamente del $from al $to.';
+  }
 }

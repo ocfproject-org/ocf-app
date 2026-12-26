@@ -7659,6 +7659,45 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.';
+
+  @override
+  String get fjCountTitle =>
+      'Narração de contagem crescente antes da transição';
+
+  @override
+  String get fjCountHelp =>
+      'A narração pessoal opcional e o tempo de contagem em silêncio são acrescentados a esta etapa. A base sonora continua; a transição ocorre após a contagem.';
+
+  @override
+  String get fjCountWording =>
+      'Texto para leitura (editável; sem áudio gerado)';
+
+  @override
+  String get fjCountWait => 'Tempo de contagem em silêncio (segundos)';
+
+  @override
+  String get fjCountPairChanged =>
+      'Esta instrução de contagem não corresponde mais à transição. Desative-a e configure-a novamente.';
+
+  @override
+  String get fjCountIntervalConflict =>
+      'Desative o lembrete de intervalo ou a instrução de contagem desta etapa.';
+
+  @override
+  String get fjCountMissing =>
+      'Selecione ou grave uma narração local própria para esta instrução de contagem.';
+
+  @override
+  String get fjCountTooShort =>
+      'Prolongue esta etapa para que a instrução de contagem caiba entre as transições.';
+
+  @override
+  String get fjCountAdded => 'Tempo adicional';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return 'Por favor, conte lentamente de $from a $to.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

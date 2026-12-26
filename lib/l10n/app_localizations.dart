@@ -12674,6 +12674,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.'**
   String get reminderLinuxSessionUnavailable;
+
+  /// No description provided for @fjCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count-up narration before the transition'**
+  String get fjCountTitle;
+
+  /// No description provided for @fjCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.'**
+  String get fjCountHelp;
+
+  /// No description provided for @fjCountWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading prompt (editable; no generated audio)'**
+  String get fjCountWording;
+
+  /// No description provided for @fjCountWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet counting time (seconds)'**
+  String get fjCountWait;
+
+  /// No description provided for @fjCountPairChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This count prompt no longer matches the transition. Turn it off and set it up again.'**
+  String get fjCountPairChanged;
+
+  /// No description provided for @fjCountIntervalConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the interval reminder or the count prompt for this hold.'**
+  String get fjCountIntervalConflict;
+
+  /// No description provided for @fjCountMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or record ordinary local narration for this count prompt.'**
+  String get fjCountMissing;
+
+  /// No description provided for @fjCountTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend this hold so the count prompt fits between transitions.'**
+  String get fjCountTooShort;
+
+  /// No description provided for @fjCountAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added time'**
+  String get fjCountAdded;
+
+  /// No description provided for @fjCountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please count slowly from {from} to {to}.'**
+  String fjCountPrompt(int from, int to);
 }
 
 class _AppLocalizationsDelegate
