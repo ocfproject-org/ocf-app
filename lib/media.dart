@@ -407,7 +407,8 @@ class ManagedLibrary {
   ) => _withPickedSource((file, name) async {
     final extension = _sourceExtension(name);
     if (!SelectedAudioDecode.formats.contains(extension)) return use(file, name);
-    final decoded = await _decodeSelected(file, extension);
+    final decoded = await _decodeSelected(file, extension,
+      privateSource: Platform.isAndroid || Platform.isIOS);
     try {
       return await use(decoded, name);
     } finally {
@@ -612,7 +613,7 @@ class ManagedLibrary {
   Directory get _quickPlayIntake => Directory('${root.path}/quick-play-intake');
 
   // A prior process might be killed without running its Dart disposers. This
-  // is called once at Android/Apple startup before any native picker opens.
+  // is called once at startup before any native picker opens.
   Future<void> recoverAbandonedQuickPlayFiles() async {
     final intake = _quickPlayIntake;
     try {
@@ -622,7 +623,7 @@ class ManagedLibrary {
       }
       await for (final entity in intake.list(followLinks: false)) {
         if (entity is File &&
-            RegExp(r'^ocf-[^/]+\.(wav|flac|mp3)$')
+            RegExp(r'^ocf-[^/]+\.(wav|flac|mp3|m4a|ogg)$')
                 .hasMatch(entity.uri.pathSegments.last)) {
           try {
             await entity.delete();
@@ -650,7 +651,7 @@ class ManagedLibrary {
       if (extension != _sourceExtension(staged.path)) throw const FormatException('Audio type mismatch.');
       if (SelectedAudioDecode.formats.contains(extension)) {
         try {
-          return await _quickPlayDecoded(staged, title, extension, inspect);
+          return await _quickPlayDecoded(staged, title, extension, inspect, privateSource: true);
         } finally {
           await _discardQuickPlayFile(staged);
         }
@@ -685,7 +686,7 @@ class ManagedLibrary {
   }) => withIOSIntakeAudio(picked, (staged, title) async {
     final extension = _sourceExtension(title);
     if (SelectedAudioDecode.formats.contains(extension)) {
-      return _quickPlayDecoded(staged, title, extension, inspect);
+      return _quickPlayDecoded(staged, title, extension, inspect, privateSource: true);
     }
     final target = await _newQuickPlayFile(extension);
     try {
@@ -774,21 +775,47 @@ class ManagedLibrary {
     );
   }
 
-  Future<File> _decodeSelected(File original, String extension) async {
+  Future<File> _decodeSelected(File original, String extension,
+      {bool privateSource = false}) async {
     final target = await _newQuickPlayFile('wav');
+    File? stagedSource;
     try {
-      await SelectedAudioDecode.toWav(original, target, extension,
+      // Desktop providers expose a read-only external path. Snapshot its
+      // bytes privately so the structural validation and actual OS decode
+      // inspect the same file, even if the original changes after selection.
+      // Android/iOS already supplied an app-private bounded provider copy.
+      if (!privateSource) {
+        stagedSource = await _newQuickPlayFile(extension);
+        final writer = stagedSource.openWrite();
+        var size = 0;
+        try {
+          await writer.addStream(original.openRead().map((chunk) {
+            size += chunk.length;
+            if (size > maxBytes) {
+              throw const FileSystemException('Audio files must be at most 4 GiB.');
+            }
+            return chunk;
+          }));
+          await writer.flush();
+        } finally {
+          await writer.close();
+        }
+      }
+      await SelectedAudioDecode.toWav(stagedSource ?? original, target, extension,
         maxInputBytes: maxBytes);
       return target;
     } catch (_) {
       await _discardQuickPlayFile(target);
       rethrow;
+    } finally {
+      if (stagedSource != null) await _discardQuickPlayFile(stagedSource);
     }
   }
 
   Future<QuickPlayFileLease> _quickPlayDecoded(File original, String name,
-      String extension, Future<double> Function(String)? inspect) async {
-    final target = await _decodeSelected(original, extension);
+      String extension, Future<double> Function(String)? inspect,
+      {bool privateSource = false}) async {
+    final target = await _decodeSelected(original, extension, privateSource: privateSource);
     try {
       final audio = await _quickPlayInspect(target, name, inspect, storedFormat: 'wav');
       return QuickPlayFileLease._ownedFile(audio, target);
@@ -820,11 +847,27 @@ class ManagedLibrary {
   }
 
   Future<LocalAudio?> pickAndImport(MediaRole role) => _withPickedSource(
-    (file, name) => (Platform.isAndroid || Platform.isIOS) &&
-        !SelectedAudioDecode.formats.contains(_sourceExtension(name))
-        ? _commit(file, name, role)
-        : importFile(file, name, role),
+    (file, name) {
+      if (Platform.isAndroid || Platform.isIOS) {
+        final extension = _sourceExtension(name);
+        if (SelectedAudioDecode.formats.contains(extension)) {
+          return _importDecoded(file, name, extension, role, privateSource: true);
+        }
+        return _commit(file, name, role);
+      }
+      return importFile(file, name, role);
+    },
   );
+
+  Future<LocalAudio> _importDecoded(File source,String name,String extension,
+      MediaRole role,{MediaOrigin? origin, bool privateSource=false}) async {
+    final decoded = await _decodeSelected(source, extension, privateSource: privateSource);
+    try {
+      return await _commit(decoded, name, role, origin: origin, storedFormat: 'wav');
+    } finally {
+      await _discardQuickPlayFile(decoded);
+    }
+  }
 
   Future<LocalAudio> importFile(
     File original,
@@ -834,13 +877,25 @@ class ManagedLibrary {
   }) async {
     final extension = _sourceExtension(name);
     if (SelectedAudioDecode.formats.contains(extension)) {
-      final decoded = await _decodeSelected(original, extension);
-      try {
-        return await _commit(decoded, name, role, origin: origin, storedFormat: 'wav');
-      } finally {
-        await _discardQuickPlayFile(decoded);
-      }
+      return _importDecoded(original, name, extension, role, origin: origin);
     }
+    return _importPreparedFile(original,name,extension,role,origin:origin);
+  }
+
+  /// Explicitly persist an already decoded temporary Quick Play lease. Its
+  /// display title can still end in .m4a/.ogg while its validated bytes are
+  /// PCM WAV. Never decode these bytes a second time based on the title.
+  Future<LocalAudio> importQuickPlayLease(QuickPlayFileLease lease,MediaRole role) {
+    final extension = lease.audio.extension;
+    if (lease._cleanup != null || !formats.contains(extension)) {
+      throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding,
+        'The selected audio lease is no longer available.');
+    }
+    return _importPreparedFile(File(lease.path),lease.audio.title,extension,role);
+  }
+
+  Future<LocalAudio> _importPreparedFile(File original,String name,
+      String extension,MediaRole role,{MediaOrigin? origin}) async {
     final intake = await Directory('${root.path}/intake')
         .create(recursive: true);
     final temp = await intake.createTemp('ocf-');
@@ -863,7 +918,7 @@ class ManagedLibrary {
       } finally {
         await sink.close();
       }
-      return await _commit(stage, name, role, origin: origin);
+      return await _commit(stage, name, role, origin: origin, storedFormat: extension);
     } finally {
       await temp.delete(recursive: true);
     }

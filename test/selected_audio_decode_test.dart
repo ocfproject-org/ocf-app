@@ -349,8 +349,30 @@ void main() {
           await portable.dispose();
         }
       }
+      // Explicit favorite-style persistence of an already normalized lease
+      // uses its WAV bytes, not the original display filename's extension.
+      final otherRoot = await Directory('${root.path}/explicit-copy').create();
+      final otherLibrary = ManagedLibrary(otherRoot);
+      final explicit = await otherLibrary.importQuickPlayLease(
+        lease,
+        MediaRole.completeRecording,
+      );
+      expect(explicit.title, input.uri.pathSegments.last);
+      expect(explicit.extension, 'wav');
+      expect(explicit.role, MediaRole.completeRecording);
+      expect(explicit.key, restored.key);
+      expect(await File(lease.path).exists(), isTrue);
       await lease.close();
       expect(await File(lease.path).exists(), isFalse);
+      await expectLater(
+        Future.sync(
+          () => otherLibrary.importQuickPlayLease(
+            lease,
+            MediaRole.completeRecording,
+          ),
+        ),
+        throwsFormatException,
+      );
       // Repeated import of identical audio must not create another managed copy.
       expect(
         (await library.importFile(
@@ -419,6 +441,69 @@ void main() {
       library.importFile(multi, 'surround.m4a', MediaRole.ambience),
       throwsFormatException,
     );
+    final external = File('${root.path}/external-reference.m4a');
+    final altered = await valid.readAsBytes();
+    final marker = ascii.encode('url ');
+    final entry = List.generate(
+      altered.length - marker.length,
+      (i) => i,
+    ).firstWhere((i) => marker.indexed.every((p) => altered[i + p.$1] == p.$2));
+    expect(altered[entry + 7], 1);
+    altered[entry + 7] = 0; // Data reference is no longer self-contained.
+    await external.writeAsBytes(altered);
+    await expectLater(
+      library.importFile(
+        external,
+        'external-reference.m4a',
+        MediaRole.narration,
+      ),
+      throwsFormatException,
+    );
+    final multiple = File('${root.path}/multiple.m4a');
+    final mixed = await Process.run('/usr/bin/ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      source.path,
+      '-map',
+      '0:a:0',
+      '-map',
+      '0:a:0',
+      '-c:a',
+      'aac',
+      multiple.path,
+    ]);
+    expect(mixed.exitCode, 0);
+    await expectLater(
+      library.importFile(multiple, 'multiple.m4a', MediaRole.narration),
+      throwsFormatException,
+    );
+    final ogg = File('${root.path}/valid.ogg');
+    final oggResult = await Process.run('/usr/bin/ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      source.path,
+      '-c:a',
+      'libvorbis',
+      ogg.path,
+    ]);
+    expect(oggResult.exitCode, 0);
+    final oggBytes = await ogg.readAsBytes();
+    final shortOgg = await File('${root.path}/truncated.ogg')
+        .writeAsBytes(oggBytes.take(oggBytes.length - 100).toList());
+    await expectLater(
+      library.quickPlayDesktopFile(shortOgg, 'truncated.ogg'),
+      throwsFormatException,
+    );
+    final corruptOgg = await File('${root.path}/corrupt.ogg')
+        .writeAsBytes(oggBytes.toList()..[oggBytes.length - 80] ^= 1);
+    await expectLater(
+      library.quickPlayDesktopFile(corruptOgg, 'corrupt.ogg'),
+      throwsFormatException,
+    );
     expect(await library.list(), isEmpty);
     expect(
       await Directory('${root.path}/quick-play-intake').list().toList(),
@@ -459,6 +544,60 @@ void main() {
       await audio.close();
       expect(await File(audio.path).exists(), isFalse);
       expect(await input.exists(), isTrue);
+    },
+    skip: !live,
+  );
+  test(
+    '44.1 kHz mono keeps its source rate and real mono channel count',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'ocf-mono-compressed-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final source = await File('${root.path}/stereo.wav')
+          .writeAsBytes(fixture());
+      final mono = File('${root.path}/mono.m4a');
+      final encoded = await Process.run('/usr/bin/ffmpeg', [
+        '-v',
+        'error',
+        '-y',
+        '-i',
+        source.path,
+        '-ar',
+        '44100',
+        '-ac',
+        '1',
+        '-c:a',
+        'aac',
+        mono.path,
+      ]);
+      expect(encoded.exitCode, 0);
+      final library = ManagedLibrary(root);
+      final lease = await library.quickPlayDesktopFile(mono, 'mono.m4a');
+      expect(lease.audio.seconds, closeTo(2, .05));
+      final file = await File(lease.path).open();
+      try {
+        final riff = await file.read(12);
+        expect(ascii.decode(riff.take(4).toList()), 'RIFF');
+        while (true) {
+          final bytes = await file.read(8);
+          expect(bytes.length, 8);
+          final size = ByteData.sublistView(bytes).getUint32(4, Endian.little);
+          if (ascii.decode(bytes.take(4).toList()) == 'fmt ') {
+            expect(size, greaterThanOrEqualTo(16));
+            final fmt = ByteData.sublistView(await file.read(16));
+            expect(fmt.getUint16(2, Endian.little), 1);
+            expect(fmt.getUint32(4, Endian.little), 44100);
+            expect(fmt.getUint16(14, Endian.little), 32);
+            break;
+          }
+          await file.setPosition(await file.position() + size + size % 2);
+        }
+      } finally {
+        await file.close();
+        await lease.close();
+      }
+      expect(await mono.exists(), isTrue);
     },
     skip: !live,
   );

@@ -28,14 +28,14 @@ are not restored to pre-compression quality. Codec delay/padding is handled
 according to the source decoder; the app measures and seeks the resulting PCM,
 not a guessed duration in the container filename. WAV can need more disk
 space than the compressed input. A bounded RIFF file is limited to below
-4 GiB; the input limit is 4 GiB. The original selected document is read-only.
+4 GiB; the input limit is 4 GiB. The original selected document is read-only. Desktop imports briefly snapshot the compressed file so validation and decoding inspect identical private bytes; that snapshot is deleted after decoding. The common preflight checks bounded MP4 atom lengths, a single audio track, and self-contained data references before invoking the OS reader; Ogg requires one complete logical stream with checksummed pages and its end marker.
 
 Managed audio continues to use the existing WAV/FLAC/MP3 content-addressed
 schema: a successfully decoded WAV retains the original display title and
 selected role, with the hash computed from the durable WAV bytes. Existing
 backups and session exports do not acquire a new format. Direct Quick Play uses
 an app-private temporary WAV lease, never a managed Library item. Closing or
-replacing it removes the lease. Decode and inspection failure remove incomplete
+replacing it removes the lease. An explicit favorite-style save may copy the already-decoded lease bytes into the Library without re-decoding the original display filename. Decode and inspection failure remove incomplete
 outputs; startup recovery cleans abandoned private transient files without
 touching the original source or existing Library. Canceling the system picker
 starts no decode. If the user leaves Quick Play during preparation, the lease

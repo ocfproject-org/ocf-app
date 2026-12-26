@@ -108,27 +108,44 @@ jobs:
             cmake --build "$out" --target ocf_selected_audio_smoke --parallel 2
           done
           sudo chmod a+rw /dev/kvm
-          echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force \
-            -n ocf-codec-smoke -k 'system-images;android-35;google_apis;x86_64'
-          "$sdk/emulator/emulator" -avd ocf-codec-smoke -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/codec-emulator.log" 2>&1 &
-          emu=$!
-          trap '"$sdk/platform-tools/adb" emu kill || true; kill "$emu" 2>/dev/null || true' EXIT
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/codec-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           adb="$sdk/platform-tools/adb"
-          timeout 180 "$adb" wait-for-device
-          for i in $(seq 1 90); do
-            if [[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+          "$adb" start-server
+          "$sdk/emulator/emulator" -version
+          "$sdk/emulator/emulator" -accel-check
+          printf 'no\n' | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            -n ocf-codec-smoke -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          "$sdk/emulator/emulator" -list-avds | grep -Fx ocf-codec-smoke
+          log="$RUNNER_TEMP/codec-emulator.log"
+          "$sdk/emulator/emulator" -avd ocf-codec-smoke -port 5554 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader -feature -Vulkan -accel on -memory 2048 -cores 2 > "$log" 2>&1 &
+          emu=$!
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [[ $rc != 0 ]]; then tail -160 "$log" || true; fi
+            "$adb" -s emulator-5554 emu kill || true
+            kill "$emu" 2>/dev/null || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$emu" || { echo 'Emulator process exited before boot'; exit 1; }
+            if "$adb" devices | grep -q '^emulator-5554[[:space:]]device$'; then
+              if [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            fi
             sleep 2
           done
-          test "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
           target=/data/local/tmp/ocf-codec-smoke
-          "$adb" shell mkdir -p "$target"
-          "$adb" push "$RUNNER_TEMP/native-x86_64/libocf_engine.so" "$target/"
-          "$adb" push "$RUNNER_TEMP/native-x86_64/ocf_selected_audio_smoke" "$target/"
-          "$adb" push "$RUNNER_TEMP/codec-fixtures/." "$target/"
-          "$adb" shell chmod 755 "$target/ocf_selected_audio_smoke"
+          "$adb" -s emulator-5554 shell mkdir -p "$target"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/native-x86_64/libocf_engine.so" "$target/"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/native-x86_64/ocf_selected_audio_smoke" "$target/"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/codec-fixtures/." "$target/"
+          "$adb" -s emulator-5554 shell chmod 755 "$target/ocf_selected_audio_smoke"
           for file in aac.m4a vorbis.ogg opus.ogg alac.m4a; do
             required=required
             if [[ "$file" == alac.m4a ]]; then required=optional; fi
-            "$adb" shell "LD_LIBRARY_PATH=$target $target/ocf_selected_audio_smoke $target/$file $target/$file.wav $target/$file-excerpt.wav $required"
+            "$adb" -s emulator-5554 shell "LD_LIBRARY_PATH=$target $target/ocf_selected_audio_smoke $target/$file $target/$file.wav $target/$file-excerpt.wav $required"
           done
