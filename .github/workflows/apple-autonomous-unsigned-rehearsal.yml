@@ -1,4 +1,4 @@
-name: Exact autonomous iOS candidate unsigned device capability
+name: Disposable exact iOS archive export-trie diagnostic
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +31,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   public-stage:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/diagnostic/apple-293-export-trie-20261226'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,13 +62,11 @@ jobs:
           retention-days: 1
   device-package:
     needs: public-stage
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/diagnostic/apple-293-export-trie-20261226'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
-      attestations: write
-      id-token: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -125,8 +123,8 @@ jobs:
           before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$before" = "$(shasum -a 256 pubspec.lock)"
-          flutter build ios --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
-          app="$work/build/ios/iphoneos/Runner.app"
+          flutter build ipa --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
+          app="$work/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
           test -d "$app" && test ! -e "$app/embedded.mobileprovision"
           python3 - "$app" <<'PY'
           from pathlib import Path
@@ -149,20 +147,44 @@ jobs:
             xcrun vtool -show-build "$binary" > "$RUNNER_TEMP/vtool-build"
             grep -E '^[[:space:]]*platform IOS[[:space:]]*$' "$RUNNER_TEMP/vtool-build" || { echo "Wrong physical iOS platform $(basename "$binary")"; cat "$RUNNER_TEMP/vtool-build"; exit 1; }
           done
-          xcrun nm -gU "$app/$exe" > "$RUNNER_TEMP/native-symbols"
-          python3 "$GITHUB_WORKSPACE/packaging/apple/verify-ordinary-native-exports.py" "$work" "$RUNNER_TEMP/native-symbols"
-          python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/native-symbols" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
-          echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
-        with:
-          subject-path: ${{ runner.temp }}/ocf-native-receipt.json
-          show-summary: false
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: autonomous-unsigned-native-terminal-receipt
-          path: ${{ runner.temp }}/ocf-native-receipt.json
-          if-no-files-found: error
-          retention-days: 30
+          # Inspect actual install-archive settings rather than assume the
+          # build-ios product and distribution archive strip identically.
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -showBuildSettings CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archive-settings"
+          grep -E '^[[:space:]]*(STRIP_STYLE|STRIP_INSTALLED_PRODUCT|COPY_PHASE_STRIP|DEPLOYMENT_POSTPROCESSING|OTHER_LDFLAGS|DEAD_CODE_STRIPPING|EXPORTED_SYMBOLS_FILE) =' "$RUNNER_TEMP/archive-settings" | tail -35
+          xcrun dyld_info -help > "$RUNNER_TEMP/dyld-help" 2>&1 || true
+          grep -F -- '-exports' "$RUNNER_TEMP/dyld-help"
+          original="$app/$exe"
+          variants="$RUNNER_TEMP/ocf-strip-diagnostic"
+          mkdir "$variants"
+          cp "$original" "$variants/archive"
+          for variant in strip-S strip-x strip-default; do cp "$original" "$variants/$variant"; done
+          xcrun strip -S "$variants/strip-S"
+          xcrun strip -x "$variants/strip-x"
+          # Default Apple strip is used in the explicitly disposable comparison;
+          # failures are diagnosed independently, not accepted as a valid result.
+          if ! xcrun strip "$variants/strip-default"; then echo DEFAULT_STRIP_REFUSED; rm -f "$variants/strip-default"; fi
+          for binary in "$variants"/*; do
+            echo "DIAGNOSTIC_VARIANT $(basename "$binary")"
+            xcrun lipo -archs "$binary"
+            xcrun vtool -show-build "$binary" | grep -E 'platform IOS'
+            xcrun nm -gU "$binary" > "$binary.nm" 2>&1 || true
+            xcrun dyld_info -exports "$binary" > "$binary.exports"
+            cat "$binary.exports" | grep -E '_ocf_[A-Za-z0-9_]+' || true
+            python3 - "$binary" "$work" <<'PY_DIAG'
+          import re,sys,importlib.util
+          from pathlib import Path
+          b=Path(sys.argv[1]); root=Path(sys.argv[2])
+          path=root/'packaging/apple/verify-ordinary-native-exports.py'
+          spec=importlib.util.spec_from_file_location('abi',path); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          expected=m.ordinary_contract(root)
+          nm=set(re.findall(r'(?m)\s_(ocf_[A-Za-z0-9_]+)$',Path(str(b)+'.nm').read_text()))
+          trie=set(re.findall(r'(?<![A-Za-z0-9_])_(ocf_[A-Za-z0-9_]+)(?![A-Za-z0-9_])',Path(str(b)+'.exports').read_text()))
+          extra={n for n in trie if n.startswith('ocf_labs_') or n in m.ANDROID}
+          print(f'DIAGNOSTIC_COUNTS {b.name} expected={len(expected)} nm={len(expected&nm)} dyld_exports={len(expected&trie)} forbidden={len(extra)}')
+          print('MISSING_DYLD_EXPORTS',','.join(sorted(expected-trie)))
+          PY_DIAG
+          done
+          echo EXACT_UNSIGNED_ARCHIVE_EXPORT_DIAGNOSTIC_COMPLETE
       - name: Remove disposable unsigned device package
         if: always()
         run: rm -rf "$RUNNER_TEMP/ocf-product"
