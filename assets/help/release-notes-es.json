@@ -3,7 +3,7 @@
   "locale": "es",
   "notes": {
     "0.1.0-alpha.285": {
-      "source_sha256": "8dc8e11b891fc2613aa9ebd6f18816be6d6d87fc1131c708cc5b8a02292b12d2",
+      "source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
       "title": "0.1.0-alpha.285 — prelanzamiento público",
       "blocks": [
         "Versión de prueba.",
@@ -11,7 +11,7 @@
         "• La Reproducción rápida admite tu propio audio de fondo de la Biblioteca o del selector de archivos del sistema, con niveles independientes para el audio principal y el fondo y repetición opcional del fondo. El audio abierto directamente es temporal y las opciones de fondo incluidas siguen disponibles.",
         "• La Reproducción rápida con un fondo ahora tiene niveles independientes para la base de Focus o el audio principal y el fondo, tanto en la configuración como en En reproducción; el audio principal empieza al 100 %, y reducirlo conserva el balance estéreo sin aumentar el fondo.",
         "Correcciones",
-        "• La preparación guiada de los recorridos Focus puede incluir un fondo sonoro explícito con su nivel Focus verificado del catálogo, conservando las voces y la duración al guardar una sesión. Elige la narración o el fondo de preparación desde la Biblioteca o directamente desde un archivo; los archivos elegidos se copian a la Biblioteca para una reproducción duradera.",
+        "• La preparación guiada de los recorridos Focus admite fondos opcionales con niveles verificados del catálogo, conservando voces y tiempos al guardar la sesión. Elige narración y fondos de la Biblioteca o de un archivo; se copian a la Biblioteca para una reproducción duradera.",
         "• Los iconos de inicio en Android, iOS, macOS, Linux y Windows utilizan el diseño coherente Cosmic Path con la marca OCF destacada y legible. Se mantienen el emblema y la paleta originales."
       ]
     },
