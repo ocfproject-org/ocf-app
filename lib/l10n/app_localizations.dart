@@ -8949,6 +8949,24 @@ abstract class AppLocalizations {
   /// **'Could not open Downloads. Open the Files app and choose Downloads.'**
   String get directInstallDownloadsFailed;
 
+  /// No description provided for @directInstallCheckingPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Android install permission…'**
+  String get directInstallCheckingPermission;
+
+  /// No description provided for @directInstallCheckPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Check permission again'**
+  String get directInstallCheckPermission;
+
+  /// No description provided for @directInstallPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In Android settings, allow installs from this source, then return here. Android will still ask you to confirm the update.'**
+  String get directInstallPermissionHint;
+
   /// No description provided for @directInstallOpenSettings.
   ///
   /// In en, this message translates to:

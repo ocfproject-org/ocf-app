@@ -303,12 +303,22 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
   bool _checkingSource = false;
   bool _settingsFailed = false;
   bool _sourceReady = false;
+  bool _sourceDenied = false;
+
+  bool get _hasPermissionAction =>
+      widget.install != null &&
+      widget.openSourceSettings != null &&
+      widget.isSourceReady != null;
   bool _downloadsFailed = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.install != null) WidgetsBinding.instance.addObserver(this);
+    // Read-only preflight: never open Android Settings or download on entry.
+    if (_hasPermissionAction) {
+      unawaited(_refreshSourcePermission(initial: true));
+    }
   }
 
   @override
@@ -353,28 +363,36 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       // Keep the existing GitHub fallback if Android cannot open Settings.
     }
     if (!mounted || opened || !_settingsPending) return;
-    setState(() {
-      _settingsPending = false;
-      _settingsFailed = true;
-    });
+    // An OEM can fail to open the screen, or permission may already have
+    // changed. Re-read rather than leaving a stale denial or a stuck dialog.
+    await _refreshSourcePermission(settingsLaunchFailed: true);
   }
 
-  Future<void> _refreshSourcePermission() async {
+  Future<void> _refreshSourcePermission({
+    bool initial = false,
+    bool settingsLaunchFailed = false,
+  }) async {
+    if (!_hasPermissionAction || _checkingSource || _cancel != null) return;
     setState(() {
       _settingsPending = false;
+      _settingsLeftForeground = false;
       _checkingSource = true;
     });
     var ready = false;
     try {
       ready = await widget.isSourceReady?.call() == true;
     } on Exception {
-      // Leave the denial visible and require another explicit action.
+      // Leave a safe explicit retry and release/download fallback available.
     }
     if (!mounted) return;
     setState(() {
       _checkingSource = false;
-      _sourceReady = ready;
-      if (ready) _outcome = null;
+      _sourceDenied = !ready;
+      _sourceReady = ready && !initial;
+      _settingsFailed = settingsLaunchFailed && !ready;
+      if (ready && _outcome == PreviewInstallOutcome.sourceNotAllowed) {
+        _outcome = null;
+      }
     });
   }
 
@@ -425,6 +443,9 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
     setState(() {
       _cancel = null;
       _outcome = result;
+      if (result == PreviewInstallOutcome.sourceNotAllowed) {
+        _sourceDenied = true;
+      }
     });
   }
 
@@ -457,6 +478,8 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
         : exactDirectUpdateNotes(asset.tag, changelog);
     final busy = _cancel != null;
     final settingsBusy = _settingsPending || _checkingSource;
+    final permissionRequired = _hasPermissionAction && _sourceDenied;
+    final permissionDenied = copy.directInstallNotAllowed;
     final fraction = _total <= 0 ? null : (_received / _total).clamp(0.0, 1.0);
     final progress = _cancelling
         ? copy.directInstallCancelling
@@ -471,7 +494,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       PreviewInstallOutcome.handedOff => copy.directInstallConfirmAndroid,
       PreviewInstallOutcome.savedForManualInstall => copy.directInstallSavedDownloads,
       PreviewInstallOutcome.unavailable => copy.directInstallFailed,
-      PreviewInstallOutcome.sourceNotAllowed => copy.directInstallNotAllowed,
+      PreviewInstallOutcome.sourceNotAllowed => permissionRequired ? null : permissionDenied,
       PreviewInstallOutcome.invalidPackage => copy.directInstallInvalid,
       PreviewInstallOutcome.cancelled => copy.directInstallCancelled,
       null => _sourceReady ? copy.directInstallSourceReady : null,
@@ -486,6 +509,35 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(copy.directUpdateSize(size)),
+            if (!busy && _checkingSource) ...[
+              const SizedBox(height: 12),
+              Semantics(liveRegion: true, child: Text(copy.directInstallCheckingPermission)),
+            ],
+            if (!busy && permissionRequired) ...[
+              const SizedBox(height: 12),
+              Semantics(liveRegion: true, child: Text(permissionDenied)),
+              const SizedBox(height: 8),
+              Text(copy.directInstallPermissionHint),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: settingsBusy ? null : _openSourceSettings,
+                  child: Text(copy.directInstallOpenSettings),
+                ),
+              ),
+              TextButton(
+                // Some multi-window/OEM Settings launches do not generate a
+                // complete pause/resume pair. The user can explicitly recheck.
+                onPressed: _checkingSource ? null : () => _refreshSourcePermission(),
+                child: Text(copy.directInstallCheckPermission),
+              ),
+              if (widget.save != null && _outcome != PreviewInstallOutcome.savedForManualInstall)
+                OutlinedButton(
+                  onPressed: settingsBusy ? null : () => _download(manual: true),
+                  child: Text(copy.directInstallSaveDownloads),
+                ),
+            ],
             const SizedBox(height: 12),
             Semantics(
               header: true,
@@ -541,14 +593,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
                 child: Text(copy.directUpdateRelease),
               ),
             ],
-            if (_outcome == PreviewInstallOutcome.sourceNotAllowed &&
-                widget.openSourceSettings != null &&
-                widget.isSourceReady != null)
-              TextButton(
-                onPressed: settingsBusy ? null : _openSourceSettings,
-                child: Text(copy.directInstallOpenSettings),
-              ),
-            if (widget.save != null && (_outcome == PreviewInstallOutcome.sourceNotAllowed ||
+            if (!permissionRequired && widget.save != null && (_outcome == PreviewInstallOutcome.sourceNotAllowed ||
                 _settingsFailed || _outcome == PreviewInstallOutcome.unavailable))
               TextButton(
                 onPressed: settingsBusy ? null : () => _download(manual: true),
@@ -556,7 +601,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
               ),
             if (_outcome == PreviewInstallOutcome.savedForManualInstall && widget.openDownloads != null)
               TextButton(onPressed: _openDownloads, child: Text(copy.directInstallOpenDownloads)),
-            if (widget.install != null)
+            if (widget.install != null && !permissionRequired)
               FilledButton(
                 onPressed: settingsBusy ? null : () => _download(),
                 child: Text(copy.directInstallStart),

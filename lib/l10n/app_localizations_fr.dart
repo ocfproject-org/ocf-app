@@ -5471,6 +5471,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’ouvrir Téléchargements. Ouvrez l’application Fichiers et choisissez Téléchargements.';
 
   @override
+  String get directInstallCheckingPermission =>
+      'Vérification de l’autorisation d’installation Android…';
+
+  @override
+  String get directInstallCheckPermission =>
+      'Vérifier à nouveau l’autorisation';
+
+  @override
+  String get directInstallPermissionHint =>
+      'Dans les paramètres Android, autorisez les installations depuis cette source, puis revenez ici. Android vous demandera toujours de confirmer la mise à jour.';
+
+  @override
   String get directInstallOpenSettings =>
       'Ouvrir les paramètres d’installation Android';
 

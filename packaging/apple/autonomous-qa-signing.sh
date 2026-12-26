@@ -104,10 +104,10 @@ case "${1:-}" in
         die 'Embedded Flutter framework is not for physical iOS.'
       fi
     done
-    xcrun nm -gU "$app/$exe" > "$root/native-symbols.log" 2>&1 ||
-      die 'Could not inspect native audio exports.'
-    python3 "$control/packaging/apple/verify-ordinary-native-exports.py" "$work" "$root/native-symbols.log" ||
-      die 'Ordinary Apple native audio ABI or unadmitted visual feature contract failed.'
+    xcrun dyld_info -exports "$app/$exe" > "$root/runtime-exports.log" 2>&1 ||
+      die 'Could not inspect actual native runtime exports.'
+    python3 "$control/packaging/apple/verify-runtime-native-exports.py" "$work" "$app/$exe" "$root/runtime-exports.log" ||
+      die 'Ordinary Apple runtime audio ABI or unadmitted visual feature contract failed.'
     {
       codesign --verify --deep --strict "$app" &&
       codesign -d --entitlements :- "$app" > "$root/signed-entitlements.plist" &&

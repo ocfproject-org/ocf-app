@@ -5441,6 +5441,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo abrir Descargas. Abre la aplicación Archivos y elige Descargas.';
 
   @override
+  String get directInstallCheckingPermission =>
+      'Comprobando el permiso de instalación de Android…';
+
+  @override
+  String get directInstallCheckPermission => 'Volver a comprobar el permiso';
+
+  @override
+  String get directInstallPermissionHint =>
+      'En los ajustes de Android, permite las instalaciones desde esta fuente y vuelve aquí. Android te seguirá pidiendo que confirmes la actualización.';
+
+  @override
   String get directInstallOpenSettings =>
       'Abrir ajustes de instalación de Android';
 

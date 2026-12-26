@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "status": "source-only exact adopted public legal text projection; no Store admission",
+  "app_base": "6823e55a0c975996a37c18daf1965b39999df972",
+  "prior_review_pr": "https://github.com/ocfproject-org/ocf-app/pull/472",
+  "adopted_website_source": "7983c6e3a14fa2fb849ff0bde03f9b1319da950f",
+  "adopted_website_pr": "https://github.com/ocfproject-org/open-consciousness-functions-audio/pull/150",
+  "approved_review_sha256": "3e0d5d2809b7901e2ad9abdb6c8c6616c024bb1f1299811316168411dc05096c",
+  "owner_facts_sha256": "fb9ce48e1c9dafca1462a40f43243936ff3d12bdc8997fdf5d31d2d98cf66f1f",
+  "first_publication_receipt_sha256": "b8ed445b67734068a5313e2cf6404e8545600fb443f0a0578d50c56ca4398c83",
+  "effective_date": "2026-12-26",
+  "reviewed_app_release": "v0.1.0-alpha.288",
+  "reviewed_app_revision": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
+  "covered_apple_version": null,
+  "covered_apple_build": null,
+  "chinese_legal_translation_adopted": false,
+  "document_assets": {
+    "assets/legal/apple-privacy.md": {
+      "source_sha256": "909175ca53c21f159345077aa6432ad6a83a9e518a93828e00e706c605f9f14b",
+      "expected_public_main_html_sha256": "83e3fa69a15007678efefea924953bcb3834cf26e1698eafb502ed6e3dea2516",
+      "url": "https://ocfproject.org/apple-privacy/",
+      "published_title": "Apple app privacy policy",
+      "actual_public_main_html_sha256": "83e3fa69a15007678efefea924953bcb3834cf26e1698eafb502ed6e3dea2516",
+      "actual_public_page_sha256": "108417e113727f72c5be173ef23db50e5f8553b45e0d6b94fd93f19fc1a4a7d4",
+      "status": 200
+    },
+    "assets/legal/apple-support.md": {
+      "source_sha256": "81cfa8bfae987e70acccdd225510922cf81b40a0cf8903e9561111602077b065",
+      "expected_public_main_html_sha256": "2f26220a052d5bbe008ec66ee61e2e3a3e7269805d3709a4b15859a7ddd9002e",
+      "url": "https://ocfproject.org/apple-support/",
+      "published_title": "Apple app support",
+      "actual_public_main_html_sha256": "2f26220a052d5bbe008ec66ee61e2e3a3e7269805d3709a4b15859a7ddd9002e",
+      "actual_public_page_sha256": "a3a753dc21b3dff2152ba33070ce887593b21d0603bac0c2b6ddd1350b1d0bdc",
+      "status": 200
+    },
+    "assets/legal/apple-privacy-es.md": {
+      "source_sha256": "20318cfcec3fb4232a2da625faf94fc6cf1499841c762c729043f26cfe29be22",
+      "expected_public_main_html_sha256": "17018fb9f0a9668151221b0bf9b9a59dd40b9c8d81f518a7f9eb4de03c19bad0",
+      "url": "https://ocfproject.org/es/apple-privacy/",
+      "published_title": "Política de privacidad de la app para Apple",
+      "actual_public_main_html_sha256": "17018fb9f0a9668151221b0bf9b9a59dd40b9c8d81f518a7f9eb4de03c19bad0",
+      "actual_public_page_sha256": "dd0494fcba02f737cb910de5d6367c776df112bf7b754947857c7e364b53af94",
+      "status": 200
+    },
+    "assets/legal/apple-support-es.md": {
+      "source_sha256": "424758527cad9e06daba9196f7fd7fcdbb39d6e9c9991b05d0071dcb195d038e",
+      "expected_public_main_html_sha256": "b7de641db503e55180df13d76b9552e9631d7228359d24cc3f83740b8d8861f0",
+      "url": "https://ocfproject.org/es/apple-support/",
+      "published_title": "Ayuda de la app para Apple",
+      "actual_public_main_html_sha256": "b7de641db503e55180df13d76b9552e9631d7228359d24cc3f83740b8d8861f0",
+      "actual_public_page_sha256": "c8f7a830310a5ceaea26b0395642d03a8ad5cc8ff10f1f53cc7cc6f1b2f565ea",
+      "status": 200
+    },
+    "assets/legal/apple-privacy-pt-BR.md": {
+      "source_sha256": "d7ec86ba06ba318d8d6885628ac7fcd1b0647ec14fa53043c745f87cf3f81c17",
+      "expected_public_main_html_sha256": "82c56436c56fc1079da86003c9d021250d5dc5401787550129d3c5a1b7798cd7",
+      "url": "https://ocfproject.org/pt-br/apple-privacy/",
+      "published_title": "Política de privacidade do app para Apple",
+      "actual_public_main_html_sha256": "82c56436c56fc1079da86003c9d021250d5dc5401787550129d3c5a1b7798cd7",
+      "actual_public_page_sha256": "32ec08e04e1a88a15372821ddefd6ab67114a323c205f046e71139e47f5e5a23",
+      "status": 200
+    },
+    "assets/legal/apple-support-pt-BR.md": {
+      "source_sha256": "2182f93c145231e61dc51fd0df4fa6359806021abe15e7add008ac5c1a8c20b3",
+      "expected_public_main_html_sha256": "f863b4eb1fbdf98efa85dc74dc45f74195e37f2e58de24aec9a6790db3ff6c9c",
+      "url": "https://ocfproject.org/pt-br/apple-support/",
+      "published_title": "Suporte do app para Apple",
+      "actual_public_main_html_sha256": "f863b4eb1fbdf98efa85dc74dc45f74195e37f2e58de24aec9a6790db3ff6c9c",
+      "actual_public_page_sha256": "8228f739721e9488748f211c973eb179b994c3fe7d229254224ab0fac101c7cc",
+      "status": 200
+    },
+    "assets/legal/apple-privacy-fr.md": {
+      "source_sha256": "3095f6c745e2360dea6c798065eb551c765fe911bb11f32f56a337f2a39eb6bf",
+      "expected_public_main_html_sha256": "519f1a48b3f31cd04379377fdcd5106d5066df0ebd02db883f3704a5a4e76643",
+      "url": "https://ocfproject.org/fr/apple-privacy/",
+      "published_title": "Politique de confidentialité de l’app Apple",
+      "actual_public_main_html_sha256": "519f1a48b3f31cd04379377fdcd5106d5066df0ebd02db883f3704a5a4e76643",
+      "actual_public_page_sha256": "6f1e33fe99ceab90a5ce00e4e14725acfedf4e1aa16392afab5677c05c810c7d",
+      "status": 200
+    },
+    "assets/legal/apple-support-fr.md": {
+      "source_sha256": "4860ccda93c9daa2418d8f2504ff356c3978e2b647b46734b868c7cc04a37833",
+      "expected_public_main_html_sha256": "49e0ff25dd98e275169db8855e925f78d55613a80990909fd83c1ba628c26cf0",
+      "url": "https://ocfproject.org/fr/apple-support/",
+      "published_title": "Assistance de l’app Apple",
+      "actual_public_main_html_sha256": "49e0ff25dd98e275169db8855e925f78d55613a80990909fd83c1ba628c26cf0",
+      "actual_public_page_sha256": "3338df0c92b71b8f60b9ad9cd04246c0739a143faa733f9f4cca639585dd5525",
+      "status": 200
+    }
+  }
+}

@@ -34,6 +34,14 @@ flutter:
     - assets/legal/android-privacy-pt-BR.md
     - assets/legal/android-privacy-fr.md
     - assets/legal/android-privacy-zh-Hans.md
+    - assets/legal/apple-privacy.md
+    - assets/legal/apple-support.md
+    - assets/legal/apple-privacy-es.md
+    - assets/legal/apple-support-es.md
+    - assets/legal/apple-privacy-pt-BR.md
+    - assets/legal/apple-support-pt-BR.md
+    - assets/legal/apple-privacy-fr.md
+    - assets/legal/apple-support-fr.md
     - assets/help/listening-help.json
     - assets/help/listening-help-es.json
     - assets/help/listening-help-pt-BR.json

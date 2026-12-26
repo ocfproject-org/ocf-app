@@ -125,8 +125,8 @@ jobs:
           before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$before" = "$(shasum -a 256 pubspec.lock)"
-          flutter build ios --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
-          app="$work/build/ios/iphoneos/Runner.app"
+          flutter build ipa --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
+          app="$work/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
           test -d "$app" && test ! -e "$app/embedded.mobileprovision"
           python3 - "$app" <<'PY'
           from pathlib import Path
@@ -149,9 +149,9 @@ jobs:
             xcrun vtool -show-build "$binary" > "$RUNNER_TEMP/vtool-build"
             grep -E '^[[:space:]]*platform IOS[[:space:]]*$' "$RUNNER_TEMP/vtool-build" || { echo "Wrong physical iOS platform $(basename "$binary")"; cat "$RUNNER_TEMP/vtool-build"; exit 1; }
           done
-          xcrun nm -gU "$app/$exe" > "$RUNNER_TEMP/native-symbols"
-          python3 "$GITHUB_WORKSPACE/packaging/apple/verify-ordinary-native-exports.py" "$work" "$RUNNER_TEMP/native-symbols"
-          python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/native-symbols" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
+          xcrun dyld_info -exports "$app/$exe" > "$RUNNER_TEMP/runtime-exports"
+          python3 "$GITHUB_WORKSPACE/packaging/apple/verify-runtime-native-exports.py" "$work" "$app/$exe" "$RUNNER_TEMP/runtime-exports"
+          python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/runtime-exports" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
           echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:

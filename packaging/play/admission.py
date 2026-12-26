@@ -42,6 +42,19 @@ FOOTER = {
     "fr": "Voir les notes de version de l'application pour la liste complète.",
     "zh-Hans": "完整更新列表请查看应用内的版本说明。",
 }
+# The only deterministic translation projection allowed for missing version
+# entries: the exact, already reviewed maintenance-only chapter. Never use
+# this as a generic fallback for new or changed feature/fix prose.
+MAINTENANCE_VERSION = "0.1.0-alpha.280"
+MAINTENANCE_BLOCKS = ["Test release.", "Installation and updates",
+                      "• Maintenance release. No user-facing app changes."]
+MAINTENANCE_SOURCE_SHA = "07aefba6598ecaf50441890a86334c9b3e9f31bb3f4bc0a3e680d9aee334a889"
+MAINTENANCE_TRANSLATION_SHAS = {
+    "es": "ed3e59f0ef40e1b6efe82bf2ebd38962e93010c7978e6d0c3c738b6ec7588ab9",
+    "pt-BR": "bb9a996e6e34e27495f29d176ff515b436a1824ef7fae259afd5def5d355e9a7",
+    "fr": "89eb0adaa7fef35c369764dad374ee4b5fc1de186ef44c67dd0a7f954bef0d9b",
+    "zh-Hans": "2cc0913539dd7bee30b4c27ac0386fb47241ea3180fa251944229f8f2484eb8b",
+}
 MAX_ZIP = 300 * 1024 ** 2
 V2_PROOF_SHA = "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2"
 
@@ -366,10 +379,14 @@ def download(c, stage):
             raw = z.read(prefix + asset)
             require(raw == (product / asset).read_bytes(), "Packaged localized notes differ from exact product source")
             packs[lang] = decode(raw)
-    notes, selected, omitted = play_notes(changelog, packs, c["version"])
+    projected, projection = maintenance_projection(changelog, packs, c["version"])
+    notes, selected, omitted = play_notes(changelog, projected, c["version"])
     c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
              note_indices=selected, omitted_note_indices=omitted,
              play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
+    if projection is not None:
+        require(selected == [2] and not omitted, "Maintenance projection must use its exact full bullet")
+        c.update(play_notes_kind="source-bound-maintenance-template", play_maintenance_projection=projection)
     archive.unlink()
     (stage / "play-notes.json").write_bytes(canonical(notes))
     (stage / "candidate.json").write_bytes(canonical(c))
@@ -377,6 +394,48 @@ def download(c, stage):
                     "--channel", "play", "--app-revision", c["source"], "--version-name", c["version"],
                     "--version-code", str(c["build"]), "verify", "--archive-format", "aab", str(unsigned)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def maintenance_projection(changelog, packs, version):
+    """Project only version-independent, vetted maintenance text for Play.
+
+    Inputs have already been compared byte-for-byte with the exact product
+    archive. We do not rewrite those packs or claim this entry is embedded.
+    Any present target entry is handled by ordinary strict validation instead.
+    """
+    source = localized.parse_release_notes(changelog.decode("utf-8"))
+    require(version in source and set(packs) == set(LOCALES) - {"en-US"},
+            "Missing exact complete locale release-note set")
+    if any(version in pack.get("notes", {}) for pack in packs.values()):
+        return packs, None  # If only some locales exist, play_notes rejects.
+    require(re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version) is not None
+            and int(version.rsplit(".", 1)[1]) > 280,
+            "Missing exact release-note translation for nonfuture maintenance target")
+    original = source[version]
+    template = source.get(MAINTENANCE_VERSION)
+    require(original == {"title": version + " — public prerelease", "blocks": MAINTENANCE_BLOCKS}
+            and template == {"title": MAINTENANCE_VERSION + " — public prerelease", "blocks": MAINTENANCE_BLOCKS}
+            and localized.fingerprint(template["title"], template["blocks"]) == MAINTENANCE_SOURCE_SHA,
+            "Missing exact translations: not the vetted canonical maintenance-only chapter")
+    target_fingerprint = localized.fingerprint(original["title"], original["blocks"])
+    projected = {}
+    target_shas = {}
+    for lang, pack in packs.items():
+        localized.validate(source, pack, lang, [MAINTENANCE_VERSION])
+        prior = pack["notes"][MAINTENANCE_VERSION]
+        require(set(prior) == {"title", "blocks", "source_sha256"}
+                and sha(canonical(prior)) == MAINTENANCE_TRANSLATION_SHAS[lang],
+                "Vetted packed maintenance translation changed")
+        row = {"title": version + prior["title"][len(MAINTENANCE_VERSION):],
+               "source_sha256": target_fingerprint, "blocks": prior["blocks"].copy()}
+        projected[lang] = dict(pack, notes=dict(pack["notes"], **{version: row}))
+        localized.validate(source, projected[lang], lang, [version])
+        target_shas[lang] = sha(canonical(row))
+    return projected, {"schema": 1, "scope": "play-notes-only-not-embedded", "target_version": version,
+                       "target_source_sha256": target_fingerprint, "template_version": MAINTENANCE_VERSION,
+                       "template_source_sha256": MAINTENANCE_SOURCE_SHA,
+                       "template_translation_sha256": MAINTENANCE_TRANSLATION_SHAS.copy(),
+                       "projected_translation_sha256": target_shas}
 
 
 def play_notes(changelog, packs, version):

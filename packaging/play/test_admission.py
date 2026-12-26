@@ -60,8 +60,73 @@ class NotesTests(unittest.TestCase):
         with self.assertRaises(Hold):
             a.play_notes(text,packs,version)
 
+    def maintenance(self, version="0.1.0-alpha.293"):
+        title=lambda v: v+" — public prerelease"
+        chapter=lambda v: "## "+title(v)+"\n\n"+"\n\n".join(
+            b.replace("• ","- ",1) if b.startswith("• ") else b for b in a.MAINTENANCE_BLOCKS)+"\n"
+        text=(chapter(version)+"\n"+chapter(a.MAINTENANCE_VERSION)).encode()
+        packs={lang:json.loads((a.ROOT/f"assets/help/release-notes-{lang}.json").read_text())
+               for lang in list(a.LOCALES)[1:]}
+        # The reviewed source now embeds the maintenance entries through .293.
+        # Exercise the missing-entry projection with an isolated in-memory
+        # copy, not by weakening the actual shipped archive.
+        for pack in packs.values():
+            pack["notes"].pop(version, None)
+        return text,packs,version
+
+    def test_actual_frozen_293_maintenance_projection_uses_exact_vetted_280(self):
+        text,packs,version=self.maintenance()
+        original=copy.deepcopy(packs)
+        projected,receipt=a.maintenance_projection(text,packs,version)
+        self.assertEqual(packs,original)
+        self.assertEqual(receipt["scope"],"play-notes-only-not-embedded")
+        self.assertEqual(receipt["target_source_sha256"],"7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109")
+        self.assertEqual(receipt["template_source_sha256"],a.MAINTENANCE_SOURCE_SHA)
+        notes,selected,omitted=a.play_notes(text,projected,version)
+        self.assertEqual(selected,[2]); self.assertFalse(omitted)
+        self.assertEqual(len(notes),5)
+        for lang in list(a.LOCALES)[1:]:
+            row=projected[lang]["notes"][version]
+            self.assertEqual(row["blocks"],packs[lang]["notes"][a.MAINTENANCE_VERSION]["blocks"])
+            self.assertEqual(receipt["projected_translation_sha256"][lang],sha(canonical(row)))
+            self.assertNotIn(version,packs[lang]["notes"])
+        self.assertTrue(all(0<len(row["text"])<=500 for row in notes))
+
+    def test_maintenance_changed_source_or_title_or_version_refuses(self):
+        text,packs,version=self.maintenance()
+        for bad in (text.replace(b"No user-facing app changes.",b"New features.",1),
+                    text.replace(b"No user-facing app changes.",b"Different maintenance.",1),
+                    text.replace(b"public prerelease",b"special release",1),
+                    text.replace(b"No user-facing app changes.",b"Changed source.",2)):
+            with self.assertRaises(Hold): a.maintenance_projection(bad,packs,version)
+        with self.assertRaises(Hold): a.maintenance_projection(text,packs,"0.1.0-alpha.294")
+        historical,pp,v=self.maintenance("0.1.0-alpha.279")
+        for pack in pp.values(): pack["notes"].pop(v,None)
+        with self.assertRaises(Hold): a.maintenance_projection(historical,pp,v)
+
+    def test_maintenance_changed_template_or_missing_locale_refuses(self):
+        text,packs,version=self.maintenance()
+        packs["es"]["notes"][a.MAINTENANCE_VERSION]["blocks"][2]+=" changed"
+        with self.assertRaisesRegex(Hold,"translation changed"):
+            a.maintenance_projection(text,packs,version)
+        text,packs,version=self.maintenance()
+        packs["fr"]["notes"][a.MAINTENANCE_VERSION]["source_sha256"]="0"*64
+        with self.assertRaises(ValueError): a.maintenance_projection(text,packs,version)
+        packs.pop("zh-Hans")
+        with self.assertRaises(Hold): a.maintenance_projection(text,packs,version)
+
+    def test_existing_or_partial_translation_not_overridden_and_feature_refuses(self):
+        text,packs,version=self.synthetic()
+        self.assertEqual(a.maintenance_projection(text,packs,version),(packs,None))
+        for pack in packs.values(): pack["notes"].pop(version)
+        with self.assertRaises(Hold): a.maintenance_projection(text,packs,version)
+        text,packs,version=self.maintenance()
+        packs["es"]["notes"][version]={"title":"bad"}
+        self.assertEqual(a.maintenance_projection(text,packs,version),(packs,None))
+        with self.assertRaises(ValueError): a.play_notes(text,packs,version)
+
     def test_actual_conditional_289_archive_five_locale_limit(self):
-        source=json.loads((a.ROOT/"release-notes/conditional-aggregate-locale-draft.json").read_text())
+        source=json.loads((a.ROOT/"release-notes/aggregate-alpha.289-evidence.json").read_text())
         version=source["conditional_candidate_version"]
         headings={"feature":"New features","fix":"Fixes","locale":"Language updates"}
         body=["Test release."]
@@ -78,11 +143,45 @@ class NotesTests(unittest.TestCase):
             b.replace("• ","- ",1) if b.startswith("• ") else b for b in body)+"\n").encode()
         packs={lang:json.loads((a.ROOT/f"assets/help/release-notes-{lang}.json").read_text())
                for lang in list(a.LOCALES)[1:]}
+        self.assertEqual(a.maintenance_projection(text,packs,version),(packs,None))
         notes,selection,omitted=a.play_notes(text,packs,version)
+        self.assertEqual(sha(canonical(notes)),"43ca14ae30cc1430c6e5fff6193fbc065b77669fa2fbfb686670e0a7b311fdc9")
         self.assertEqual(len(notes),5)
         self.assertFalse(selection)  # Exact source-bound compact pack selected.
         self.assertEqual(len(omitted), 7)
         self.assertTrue(all(0<len(row["text"])<=500 for row in notes))
+
+
+    def test_actual_frozen_293_embedded_maintenance_and_conditional_294_feature(self):
+        raw = (a.ROOT / "release-notes/frozen-alpha.293-changelog.md").read_bytes()
+        packs = {lang: json.loads((a.ROOT / f"assets/help/release-notes-{lang}.json").read_text())
+                 for lang in list(a.LOCALES)[1:]}
+        for number in range(290,294):
+            version = f"0.1.0-alpha.{number}"
+            self.assertEqual(a.maintenance_projection(raw,packs,version),(packs,None))
+            notes,selection,omitted = a.play_notes(raw,packs,version)
+            self.assertEqual(selection,[2]); self.assertFalse(omitted)
+            self.assertEqual(len(notes),5)
+        draft = json.loads((a.ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text())
+        version = draft["conditional_candidate_version"]
+        apple = draft["fragments"]["fix-apple-about-privacy-support.txt"]["english"]
+        preview = draft["fragments"]["install-preview-preflight-permission.txt"]["english"]
+        next_chapter = (f"## {version} — public prerelease\n\nTest release.\n\n"
+                        f"Fixes\n\n- {apple}\n\nInstallation and updates\n\n- {preview}\n").encode()
+        self.assertEqual(a.maintenance_projection(next_chapter,packs,version),(packs,None))
+        notes,selection,omitted = a.play_notes(next_chapter,packs,version)
+        self.assertEqual(selection,[2,4]); self.assertFalse(omitted)
+        self.assertEqual({n["language"] for n in notes},set(a.LOCALES.values()))
+        self.assertTrue(all(0<len(n["text"])<=500 for n in notes))
+        self.assertIn("Google Play updates are unchanged",notes[0]["text"])
+        self.assertIn("iPhone, iPad and Mac",notes[0]["text"])
+        self.assertTrue(all(len(row["text"].splitlines()) == 2 for row in notes))
+        # A feature note may never use the maintenance template fallback.
+        missing = copy.deepcopy(packs)
+        for pack in missing.values():
+            pack["notes"].pop(version)
+        with self.assertRaises(Hold):
+            a.maintenance_projection(next_chapter,missing,version)
 
 
 class PolicyLedgerTests(unittest.TestCase):

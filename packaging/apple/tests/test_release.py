@@ -101,7 +101,12 @@ class ReleaseTest(unittest.TestCase):
                       "PROVISIONING_PROFILE_SPECIFIER = "):
             self.assertIn(field, new)
         self.assertEqual(new.count("org.ocfproject.ocfPreview.RunnerTests;"), 3)
-        for marker in ("$(OCF_APPLE_AUDIO_LDFLAGS)", "Build OCF native audio", "ENABLE_DEBUG_DYLIB = NO;"):
+        # Actual Xcode device archive strip-all removes native Dart FFI
+        # exports. Preserve the reviewed external-symbol stripping setting
+        # through ephemeral production project signing preparation.
+        self.assertEqual(original.count('STRIP_STYLE = "non-global";'), 1)
+        for marker in ("$(OCF_APPLE_AUDIO_LDFLAGS)", "Build OCF native audio", "ENABLE_DEBUG_DYLIB = NO;",
+                       'STRIP_STYLE = "non-global";'):
             self.assertGreater(original.count(marker), 0)
             self.assertEqual(new.count(marker), original.count(marker))
         self.assertRaises(ValueError, prepare_project, new, BUNDLE, TEAM, GOOD_PROFILE["UUID"])
