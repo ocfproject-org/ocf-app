@@ -1,0 +1,23 @@
+name: Google Play automation rehearsal (no credentials)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/google-play-*.yml'
+      - 'packaging/play/**'
+      - 'docs/milestones/GOOGLE_PLAY_AUTOMATION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Source-only workflow, provider and disposable signer tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s packaging/play -p 'test_*.py' -v
+          for script in packaging/play/sign.sh packaging/play/verify_signed.sh packaging/play/pin-gh.sh; do bash -n "$script"; done

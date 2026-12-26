@@ -1,0 +1,219 @@
+# Google Play closed Alpha automation (unadmitted source)
+
+This is a held first-party OCF publishing workflow, not an APK/AAB release or
+an assertion about current Play Console state. It does not create an app,
+change tracks, testers, country availability, production rollout, reviews,
+store listing, policy declarations, or the app signing key. The separate
+ordinary GitHub Preview, Labs and desktop release pipelines are unchanged.
+
+The existing Google Play upload identity is `org.ocfproject.ocf`. A historically
+verified upload certificate has SHA-256
+`bcdc7f1e52cd316eb1978017ea2ef05939f03bbec4fb1fc465f5ae666b21dc66`.
+This is the **upload** certificate, not necessarily the Play-managed certificate
+on installed APKs. Preserve the existing PKCS12 alias `ocf-play-upload`; never
+reset a key to enable this automation.
+
+## One-time account owner setup (keyless preferred)
+
+The owner can choose an existing suitable Google Cloud project or create a
+dedicated OCF project in [Cloud Console](https://console.cloud.google.com/projectselector2/home/dashboard).
+No project, billing setting, or service account is created by this repository.
+If Google requires billing, the account owner should review that separately,
+not enable anything blindly. Use [Cloud Shell](https://shell.cloud.google.com/)
+with the owner-selected project. The following is a template for the owner
+to review and run **once** after replacing only PROJECT_ID. If the named
+account/pool/provider already exists, inspect its existing configuration first
+rather than replace or widen it. No service account JSON key is needed.
+
+```bash
+PROJECT_ID='YOUR_EXISTING_OR_NEW_OCF_PROJECT_ID'
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+SA="ocf-play-alpha-ci@${PROJECT_ID}.iam.gserviceaccount.com"
+POOL='ocf-github'
+PROVIDER='ocf-play-alpha-main'
+
+gcloud services enable androidpublisher.googleapis.com iam.googleapis.com \
+  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com \
+  --project="$PROJECT_ID"
+gcloud iam service-accounts create ocf-play-alpha-ci \
+  --project="$PROJECT_ID" --display-name='OCF closed Alpha CI'
+gcloud iam workload-identity-pools create "$POOL" \
+  --project="$PROJECT_ID" --location=global --display-name='OCF GitHub Actions'
+
+MAPPING='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.workflow_ref=assertion.workflow_ref,attribute.environment=assertion.environment'
+CONDITION="assertion.repository_owner_id=='355453981' && assertion.repository_id=='1481042039' && assertion.repository=='ocfproject-org/ocf-app' && assertion.ref=='refs/heads/main' && assertion.workflow_ref=='ocfproject-org/ocf-app/.github/workflows/google-play-closed-alpha.yml@refs/heads/main' && assertion.environment=='google-play-closed-alpha' && assertion.sub=='repo:ocfproject-org/ocf-app:environment:google-play-closed-alpha'"
+
+gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
+  --project="$PROJECT_ID" --location=global --workload-identity-pool="$POOL" \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="$MAPPING" --attribute-condition="$CONDITION"
+
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --project="$PROJECT_ID" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository_id/1481042039"
+
+printf 'GOOGLE_PLAY_WIF_PROVIDER=projects/%s/locations/global/workloadIdentityPools/%s/providers/%s\nGOOGLE_PLAY_SERVICE_ACCOUNT=%s\n' \
+  "$PROJECT_NUMBER" "$POOL" "$PROVIDER" "$SA"
+```
+
+The two printed lines are nonsecret configuration. The workload provider
+binds a durable GitHub organization/repository ID, exact protected branch,
+workflow, and environment; other jobs, repositories, PRs and signers cannot
+assume this service account through this provider configuration. The workflow
+requests only the Android Publisher OAuth scope and a 900-second access
+token, without saving a credentials file.
+
+In [Play Console](https://play.google.com/console), open **Users and
+permissions → Invite new users**, enter the printed service-account email,
+and under **App permissions** select only Open Consciousness Functions
+(`org.ocfproject.ocf`). Grant the two app-level permissions
+**View app information (read-only)** and **Release apps to testing tracks**.
+Do not grant account-wide access, production, tester-list management, store
+presence, policy declarations, financial permissions, or Play App Signing
+administration. No human user password or verification code is needed.
+The service account must be invited/granted in Play Console, not merely
+created in Google Cloud.
+
+Confirm the existing Closed testing Alpha track in Play Console and ensure
+the Publishing overview has no unrelated draft/pending changes that could
+be included in the app-wide API edit. The initial automation only accepts the
+actual built-in API track identifier `alpha` returned by the provider, not a
+guessed label or a new track. If live inspection returns a custom identifier
+or other status, stop for a narrow policy review. App-wide edits cannot prove
+the absence of every unrelated listing/policy change. Once admitted, reserve
+this dedicated service account for the OCF workflow and make manual Console
+edits/uploads only after pausing automation and reconciling the ledger.
+The provider invalidates edits on concurrent app changes.
+
+## GitHub controls (prepared separately from Google)
+
+[Environment settings](https://github.com/ocfproject-org/ocf-app/settings/environments)
+must retain the verified `google-play-closed-alpha` environment
+(ID 32221726028, exact main-only branch policy 72742411, admin bypass off).
+No repeated per-run reviewer is introduced for the standing closed-test
+scope; public/production scope remains separate and unapproved.
+The immutable tag ruleset ID 30568725 applies to
+`refs/tags/ocf-play-ledger/v1/**`, forbidding updates and deletions with no
+bypass. The existing Apple/main rules are not changed.
+
+Environment variables (not secret values):
+
+| Name | Purpose |
+|---|---|
+| `GOOGLE_PLAY_WIF_PROVIDER` | Printed full Workload Identity Provider resource name |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT` | Printed dedicated service-account email |
+| `GOOGLE_PLAY_UPLOAD_CERT_SHA256` | Verified existing upload-cert SHA-256 above |
+| `GOOGLE_PLAY_UPLOAD_KEY_ALIAS` | `ocf-play-upload` |
+| `GOOGLE_PLAY_KEYSTORE_TYPE` | `PKCS12` |
+
+Environment secrets, copied from exactly the already-authorized existing
+upload signer through a secure owner-approved process, never entered in
+chat or tracked files:
+
+- `GOOGLE_PLAY_UPLOAD_KEYSTORE_BASE64` — the existing PKCS12 bytes in base64;
+- `GOOGLE_PLAY_UPLOAD_STORE_PASSWORD` — its exact existing password only.
+
+No duplicate key password or separate service-account JSON secret. The
+existing local PKCS12 file remains untouched. The migration helper may pipe
+keystore base64 and the one password line directly into GitHub encrypted
+environment-secret input, without exposing either on stdout/arguments,
+shell history, logs, public artifacts or temporary plaintext copies.
+The existing file-fed keytool/jarsigner password semantics must be retained.
+Verify the resulting secret **names** and public certificate fingerprint only.
+
+Repository flags are absent/off by default:
+`GOOGLE_PLAY_INSPECTION_ENABLED`, `GOOGLE_PLAY_AUTOMATION_ENABLED`,
+`GOOGLE_PLAY_UPLOAD_ENABLED`. After the source and exact protected workflow
+are accepted, with only the inspection flag enabled, dispatch the workflow's
+`inspect` mode. It authenticates through WIF, creates an ephemeral *own*
+inspection edit, reads the actual track/code/status inventory, checks the lifecycle API, and reports only the requested Alpha and maximum visible code (not other track identities), then discards
+that edit without a commit. This is not an upload or rollout. Confirm
+actual access, track ID and highest existing allocated code. If the user
+already has a draft or release in review, do not overwrite it.
+
+Before admission, independently verify real hosted runner/source guards,
+protected repository and environment IDs, and immutable ledger creation/
+attestation/duplicate-ref/update/deletion behavior in a dedicated **disposable
+equivalent test namespace**, not the permanent live ledger. Use an authorized
+temporary rule with the same restrictions and separate fixture refs; retain
+actual nonsecret receipt hashes and clean only owned test refs/rule afterwards.
+The local bare-Git fixture is not a substitute for actual hosted protection.
+Populate `packaging/play/policy.json` only after the actual owner-approved
+standing scope, provider baseline and hosted protection receipts are verified;
+keep the repository upload flags off until all prerequisites are satisfied.
+Do not create a disposable probe inside the permanent live tag namespace.
+
+## What a future enabled release does
+
+1. A successful original protected-main **App release candidates** run queues
+   the automatic workflow. A manual dispatch can explicitly identify a current
+   exact original successful run when no reservation exists, never a retry of
+   a previously reserved build. The control refuses a moving/stale main,
+   nonordinary tags, unverified required CI, mismatched source/PR tree,
+   unverified draft release, expired artifact or wrong SHA. Other ordinary
+   GitHub release machinery is unchanged.
+2. The exact same-run ordinary unsigned AAB archive is fetched by artifact ID
+   and rehashed. The app's packaged changelog, locale receipt/native ABI
+   libraries, translations and source pins must match the source/release
+   receipt. No independent source rebuild can silently change the payload.
+3. Release notes use the exact frozen English chapter and matching localized
+   notes. Current Play codes are en-US, es-419, pt-BR, fr-FR, zh-CN. If the
+   complete per-language bullets fit 500 Unicode characters, all are sent.
+   For longer entries, a version-bound human-authored compact pack may provide
+   complete concise coverage (the provisional .289 example binds the exact
+   prospective English fingerprint and is not a release claim). If no pack
+   exists, the algorithm keeps an aligned selection of whole already-reviewed
+   bullets, marks that the complete notes are in the app, and records indices
+   omitted. No mid-sentence truncation, automatic translation service,
+   fabricated note or English fallback. When supported app locales change,
+   update the exact regional mapping before admission. Full app/GitHub
+   history is never rewritten.
+4. Provider preflight reads all tracks, bundles/APKs and release lifecycle
+   states. The existing Alpha baseline must be one completed AAB with a
+   monotonic greater new code; no staged, draft, halted, pending review,
+   rejected or ambiguous release. The next step records a protected,
+   attested, unique version intent **before** signing/upload. Separate writer
+   jobs cannot assume the Google identity because they have no protected
+   deployment environment; the credentialed job has no content-write token.
+5. Exact existing upload PKCS12 is decoded in a mode-700 owned temporary
+   directory, signed once, deleted, and independently verified. Java jar
+   verification checks each payload entry against the exact historical
+   certificate, and payload member hashes must match the original unsigned
+   AAB. Actual manifest identity, no direct installer permission, native
+   resources, and four bundletool-derived split sets (ARM64/x86-64, API24/36)
+   are checked using pinned bundletool 1.18.3 and build-tools 36.0.0. API23 and
+   ARMv7 remain rejected. Disposable split keys are test-only. A signed AAB,
+   signing key, provider token or credential file is never uploaded as an
+   Actions artifact or published in a GitHub release.
+6. Re-read actual remote state in a new edit and compare the preflight receipt.
+   Upload the exact verified AAB once, require provider versionCode and SHA-256
+   to match, update only existing closed Alpha with a completed single-bundle
+   full-testing release and exact localized notes, preserve existing update
+   priority, validate, and commit once. Specify the provider's
+   `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, never the unsafe default
+   that cancels an existing review. No country/track/tester or production
+   promotion calls exist. Distinguish accepted commit, lifecycle state and
+   actual tester availability. Store only a nonsecret provider receipt.
+7. Append an attested completion bound to the exact prior intent and signed
+   SHA. The next release requires prior completed evidence and actual provider
+   state to agree. Any failed/uncertain attempt leaves its immutable intent
+   unresolved; never blindly re-upload, re-edit, re-sign or re-commit a
+   reserved code, even if an API reports a retryable error. Inspect the actual
+   provider/edit/run first and require an independently reviewed resolution
+   for exceptional recovery. A changed control workflow also requires ledger
+   continuity review. Flags can be disabled immediately without altering
+   provider state or older receipts.
+
+## Sources
+
+- [Google Play Developer API setup](https://developers.google.com/android-publisher/getting_started)
+- [Google Cloud workload identity federation for deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
+- [GitHub workload identity federation security](https://docs.cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation)
+- [Play Console app permissions](https://support.google.com/googleplay/android-developer/answer/9844686)
+- [Play API Edits transaction](https://developers.google.com/android-publisher/edits)
+- [Bundle upload and hashes](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.bundles)
+- [Track release semantics](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.tracks)
+- [Actual release lifecycle](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list)
+- [Commit and explicit in-review behavior](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)
+- [Release note limits](https://support.google.com/googleplay/android-developer/answer/9859348)
+- [Supported app listing locales](https://support.google.com/googleplay/android-developer/answer/9844778)

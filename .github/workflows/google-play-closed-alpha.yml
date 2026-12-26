@@ -1,0 +1,303 @@
+name: Google Play closed Alpha delivery (default disabled)
+on:
+  workflow_run:
+    workflows: ["App release candidates"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect provider (one-time) or deliver an exact successful ordinary release run
+        type: choice
+        options: [inspect, deliver]
+        default: inspect
+      candidate_run_id:
+        description: Exact main App release candidates run ID for delivery
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: ocf-google-play-closed-alpha
+  cancel-in-progress: false
+env:
+  OCF_PLAY_INSPECTION_ENABLED: ${{ vars.GOOGLE_PLAY_INSPECTION_ENABLED }}
+  OCF_PLAY_AUTOMATION_ENABLED: ${{ vars.GOOGLE_PLAY_AUTOMATION_ENABLED }}
+  OCF_PLAY_UPLOAD_ENABLED: ${{ vars.GOOGLE_PLAY_UPLOAD_ENABLED }}
+jobs:
+  inspect:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.event_name == 'workflow_dispatch' && inputs.mode == 'inspect' && vars.GOOGLE_PLAY_INSPECTION_ENABLED == 'true'
+    environment: google-play-closed-alpha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - name: Verify exact protected-main inspection boundary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/play/admission.py inspect-context
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: google
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Inspect unique existing app and track (never commit)
+        env:
+          OCF_PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: python3 packaging/play/publisher.py inspect
+
+  admit:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.GOOGLE_PLAY_AUTOMATION_ENABLED == 'true' && vars.GOOGLE_PLAY_UPLOAD_ENABLED == 'true' && ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deliver'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      candidate: ${{ steps.prepare.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - id: prepare
+        name: Verify exact same-run frozen public release and unsigned AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCF_RELEASE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.candidate_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d "$RUNNER_TEMP/ocf-play-public.XXXXXXXX")
+          trap 'rm -rf -- "$stage"' EXIT
+          python3 packaging/play/admission.py prepare "$OCF_RELEASE_RUN" "$stage"
+          printf 'candidate=%s\n' "$(cat "$stage/candidate.json")" >> "$GITHUB_OUTPUT"
+
+  preflight:
+    needs: admit
+    environment: google-play-closed-alpha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      provider: ${{ steps.read.outputs.provider }}
+    env:
+      OCF_PLAY_CANDIDATE: ${{ needs.admit.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - name: Recheck policy before short-lived provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=packaging/play python3 -c 'from admission import context,policy; context(); policy()'
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        id: google
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - id: read
+        name: Read exact remote codes and all active release lifecycle states; never commit
+        env:
+          OCF_PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=$(jq -er '.build' <<< "$OCF_PLAY_CANDIDATE")
+          baseline=$(jq -er '.maximum_baseline' packaging/play/policy.json)
+          python3 packaging/play/publisher.py preflight "$build" "$baseline" "$RUNNER_TEMP/provider.json"
+          printf 'provider=%s\n' "$(cat "$RUNNER_TEMP/provider.json")" >> "$GITHUB_OUTPUT"
+
+  reserve:
+    needs: [admit, preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A content-writer job cannot assume the Google identity or read signing secrets.
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      attestations: write
+      id-token: write
+    env:
+      OCF_PLAY_CANDIDATE: ${{ needs.admit.outputs.candidate }}
+      OCF_PLAY_PREFLIGHT: ${{ needs.preflight.outputs.provider }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - name: Prepare one exact monotonic immutable intent
+        run: python3 packaging/play/ledger.py make-intent "$RUNNER_TEMP/ocf-play-intent.json"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/ocf-play-intent.json
+          show-summary: false
+      - name: Atomically record conservative intent before signing or upload
+        run: python3 packaging/play/ledger.py append "$RUNNER_TEMP/ocf-play-intent.json"
+
+  delivery:
+    needs: [admit, preflight, reserve]
+    environment: google-play-closed-alpha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      attestations: read
+      id-token: write
+    outputs:
+      result: ${{ steps.publish.outputs.result }}
+    env:
+      OCF_PLAY_CANDIDATE: ${{ needs.admit.outputs.candidate }}
+      OCF_PLAY_PREFLIGHT: ${{ needs.preflight.outputs.provider }}
+      OCF_PLAY_STAGE: ${{ runner.temp }}/ocf-play-deliver
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - name: Independently reverify exact signing input and immutable intent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/play/ledger.py check
+          mkdir -m 700 -- "$OCF_PLAY_STAGE"
+          run=$(jq -er '.run_id' <<< "$OCF_PLAY_CANDIDATE")
+          python3 packaging/play/admission.py prepare "$run" "$OCF_PLAY_STAGE"
+          test "$(cat "$OCF_PLAY_STAGE/candidate.json")" = "$OCF_PLAY_CANDIDATE"
+      - name: Prepare pinned public Android verification tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          "$sdkmanager" --sdk_root="$sdk" --install 'platforms;android-36' 'build-tools;36.0.0'
+          tool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' -o "$tool"
+          printf 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  %s\n' "$tool" | sha256sum --check --status
+          test "$(java -jar "$tool" version)" = 1.18.3
+          printf 'ANDROID_HOME=%s\nBUNDLETOOL_JAR=%s\n' "$sdk" "$tool" >> "$GITHUB_ENV"
+      - name: Sign only with existing admitted historical Play upload certificate
+        env:
+          GOOGLE_PLAY_UPLOAD_CERT_SHA256: ${{ vars.GOOGLE_PLAY_UPLOAD_CERT_SHA256 }}
+          GOOGLE_PLAY_UPLOAD_KEY_ALIAS: ${{ vars.GOOGLE_PLAY_UPLOAD_KEY_ALIAS }}
+          GOOGLE_PLAY_KEYSTORE_TYPE: ${{ vars.GOOGLE_PLAY_KEYSTORE_TYPE }}
+          GOOGLE_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.GOOGLE_PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          GOOGLE_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.GOOGLE_PLAY_UPLOAD_STORE_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          bash packaging/play/sign.sh "$OCF_PLAY_STAGE" "$(jq -er '.upload_cert_sha256' packaging/play/policy.json)"
+      - name: Verify signed bundle unchanged, identity, resources and four native split sets
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash packaging/play/verify_signed.sh "$OCF_PLAY_STAGE" "$(jq -er '.upload_cert_sha256' packaging/play/policy.json)"
+      - name: Recheck immutable protected intent before requesting Play token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/play/ledger.py check
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        id: google
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Commit exact closed-track edit once and observe provider response
+        id: publish
+        env:
+          OCF_PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          build=$(jq -er '.build' <<< "$OCF_PLAY_CANDIDATE")
+          version=$(jq -er '.version' <<< "$OCF_PLAY_CANDIDATE")
+          baseline=$(jq -er '.maximum_baseline' packaging/play/policy.json)
+          printf '%s' "$OCF_PLAY_PREFLIGHT" > "$OCF_PLAY_STAGE/provider-preflight.json"
+          python3 packaging/play/publisher.py deliver "$build" "$baseline" "$version" \
+            "$OCF_PLAY_STAGE/signed.aab" "$(cat "$OCF_PLAY_STAGE/signed-sha256.txt")" \
+            "$OCF_PLAY_STAGE/play-notes.json" "$OCF_PLAY_STAGE/provider-preflight.json" "$OCF_PLAY_STAGE/provider-result.json"
+          printf 'result=%s\n' "$(cat "$OCF_PLAY_STAGE/provider-result.json")" >> "$GITHUB_OUTPUT"
+      - if: always()
+        name: Delete only owned signing inputs and signed AAB; no public artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$OCF_PLAY_STAGE" == "$RUNNER_TEMP/ocf-play-deliver" ]]
+          if [[ -d "$OCF_PLAY_STAGE" && ! -L "$OCF_PLAY_STAGE" ]]; then rm -rf -- "$OCF_PLAY_STAGE"; fi
+
+  finalize:
+    needs: [admit, preflight, delivery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      attestations: write
+      id-token: write
+    env:
+      OCF_PLAY_CANDIDATE: ${{ needs.admit.outputs.candidate }}
+      OCF_PLAY_PREFLIGHT: ${{ needs.preflight.outputs.provider }}
+      OCF_PLAY_PROVIDER_RESULT: ${{ needs.delivery.outputs.result }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin exact public GitHub metadata and attestation verifier
+        run: bash packaging/play/pin-gh.sh
+      - run: python3 packaging/play/ledger.py make-done "$RUNNER_TEMP/ocf-play-done.json"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/ocf-play-done.json
+          show-summary: false
+      - name: Append only actual provider-accepted receipt
+        run: python3 packaging/play/ledger.py append "$RUNNER_TEMP/ocf-play-done.json"
