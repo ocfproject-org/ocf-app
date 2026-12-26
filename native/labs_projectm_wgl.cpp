@@ -61,63 +61,86 @@ struct WglProjectM::Impl {
     if(window){DestroyWindow(window);window=nullptr;}
     raw.clear();extent={};
   }
-  bool OpenContext(TextureExtent size) {
-    if(wglGetCurrentContext()!=nullptr)return false;  // isolate Flutter's GL/D3D context
+  WglOpenFailure OpenContext(TextureExtent size) {
+    if(wglGetCurrentContext()!=nullptr)return WglOpenFailure::existing_context;  // isolate Flutter's GL/D3D context
     std::call_once(class_once,RegisterBootstrap);
-    if(!class_ready)return false;
+    if(!class_ready)return WglOpenFailure::bootstrap_window;
     // Unshown scratch window only to bootstrap WGL extensions. Rendering is
     // exclusively into a pbuffer, never into the desktop or a visible HWND.
     window=CreateWindowExW(0,kBootstrapClass,L"",WS_POPUP|WS_CLIPSIBLINGS|WS_CLIPCHILDREN,0,0,1,1,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
-    if(!window)return false;
-    bootstrap_dc=GetDC(window); if(!bootstrap_dc)return false;
+    if(!window)return WglOpenFailure::bootstrap_window;
+    bootstrap_dc=GetDC(window); if(!bootstrap_dc)return WglOpenFailure::bootstrap_window;
     PIXELFORMATDESCRIPTOR pfd{};pfd.nSize=sizeof(pfd);pfd.nVersion=1;
     pfd.dwFlags=PFD_DRAW_TO_WINDOW|PFD_SUPPORT_OPENGL|PFD_DOUBLEBUFFER;
     pfd.iPixelType=PFD_TYPE_RGBA;pfd.cColorBits=32;pfd.cAlphaBits=8;pfd.iLayerType=PFD_MAIN_PLANE;
     const int base=ChoosePixelFormat(bootstrap_dc,&pfd);
-    if(!base || !SetPixelFormat(bootstrap_dc,base,&pfd))return false;
+    if(!base || !SetPixelFormat(bootstrap_dc,base,&pfd))return WglOpenFailure::bootstrap_pixel_format;
     bootstrap_context=wglCreateContext(bootstrap_dc);
-    if(!bootstrap_context || !wglMakeCurrent(bootstrap_dc,bootstrap_context))return false;
+    if(!bootstrap_context || !wglMakeCurrent(bootstrap_dc,bootstrap_context))return WglOpenFailure::bootstrap_context;
     glewExperimental=GL_TRUE;
-    if(glewInit()!=GLEW_OK || wglewInit()!=GLEW_OK)return false;
+    if(glewInit()!=GLEW_OK || wglewInit()!=GLEW_OK)return WglOpenFailure::glew_loader;
     ClearErrors();
     if(!WGLEW_ARB_pixel_format || !WGLEW_ARB_pbuffer || !WGLEW_ARB_create_context || !WGLEW_ARB_create_context_profile ||
-       !wglChoosePixelFormatARB || !wglCreatePbufferARB || !wglGetPbufferDCARB || !wglReleasePbufferDCARB || !wglDestroyPbufferARB || !wglCreateContextAttribsARB)return false;
+       !wglChoosePixelFormatARB || !wglCreatePbufferARB || !wglGetPbufferDCARB || !wglReleasePbufferDCARB || !wglDestroyPbufferARB || !wglCreateContextAttribsARB)return WglOpenFailure::wgl_extensions;
     release_pbuffer_dc=wglReleasePbufferDCARB;destroy_pbuffer=wglDestroyPbufferARB;
     const int attributes[]={WGL_DRAW_TO_PBUFFER_ARB,TRUE,WGL_SUPPORT_OPENGL_ARB,TRUE,WGL_PIXEL_TYPE_ARB,WGL_TYPE_RGBA_ARB,
         WGL_COLOR_BITS_ARB,32,WGL_ALPHA_BITS_ARB,8,WGL_DOUBLE_BUFFER_ARB,FALSE,0};
     int format=0;UINT count=0;
-    if(!wglChoosePixelFormatARB(bootstrap_dc,attributes,nullptr,1,&format,&count) || !count)return false;
+    if(!wglChoosePixelFormatARB(bootstrap_dc,attributes,nullptr,1,&format,&count) || !count)return WglOpenFailure::pbuffer_pixel_format;
     const int pbuffer_attributes[]={0};
     pbuffer=wglCreatePbufferARB(bootstrap_dc,format,static_cast<int>(size.width),static_cast<int>(size.height),pbuffer_attributes);
-    if(!pbuffer)return false;
-    dc=wglGetPbufferDCARB(pbuffer);if(!dc)return false;
+    if(!pbuffer)return WglOpenFailure::pbuffer_create;
+    dc=wglGetPbufferDCARB(pbuffer);if(!dc)return WglOpenFailure::pbuffer_dc;
     const int context_attributes[]={WGL_CONTEXT_MAJOR_VERSION_ARB,3,WGL_CONTEXT_MINOR_VERSION_ARB,3,
         WGL_CONTEXT_PROFILE_MASK_ARB,WGL_CONTEXT_CORE_PROFILE_BIT_ARB,0};
     context=wglCreateContextAttribsARB(dc,nullptr,context_attributes);
-    if(!context || !wglMakeCurrent(dc,context))return false;
+    if(!context || !wglMakeCurrent(dc,context))return WglOpenFailure::core_context;
     glewExperimental=GL_TRUE;
-    if(glewInit()!=GLEW_OK || !GLEW_VERSION_3_3)return false;
+    if(glewInit()!=GLEW_OK || !GLEW_VERSION_3_3)return WglOpenFailure::core_version;
     ClearErrors();
     GLint major=0,minor=0;glGetIntegerv(GL_MAJOR_VERSION,&major);glGetIntegerv(GL_MINOR_VERSION,&minor);
-    if(major<3 || (major==3 && minor<3) || glGetError()!=GL_NO_ERROR)return false;
+    if(major<3 || (major==3 && minor<3) || glGetError()!=GL_NO_ERROR)return WglOpenFailure::core_version;
     // The pinned API renders into default framebuffer, not arbitrary FBOs.
     // A single-buffer pbuffer has GL_FRONT as its read buffer.
     glBindFramebuffer(GL_FRAMEBUFFER,0);glReadBuffer(GL_FRONT);
     glPixelStorei(GL_PACK_ALIGNMENT,1);
-    if(glGetError()!=GL_NO_ERROR)return false;
-    extent=size;raw.resize(size_t(size.width)*size.height*4);return true;
+    if(glGetError()!=GL_NO_ERROR)return WglOpenFailure::default_framebuffer;
+    extent=size;raw.resize(size_t(size.width)*size.height*4);return WglOpenFailure::none;
   }
 };
+const char* WglFailureName(WglOpenFailure reason) noexcept {
+  switch(reason){
+    case WglOpenFailure::none:return "none";
+    case WglOpenFailure::invalid_request:return "invalid-request";
+    case WglOpenFailure::existing_context:return "existing-context";
+    case WglOpenFailure::bootstrap_window:return "bootstrap-window";
+    case WglOpenFailure::bootstrap_pixel_format:return "bootstrap-pixel-format";
+    case WglOpenFailure::bootstrap_context:return "bootstrap-context";
+    case WglOpenFailure::glew_loader:return "glew-loader";
+    case WglOpenFailure::wgl_extensions:return "wgl-extensions";
+    case WglOpenFailure::pbuffer_pixel_format:return "pbuffer-pixel-format";
+    case WglOpenFailure::pbuffer_create:return "pbuffer-create";
+    case WglOpenFailure::pbuffer_dc:return "pbuffer-dc";
+    case WglOpenFailure::core_context:return "core-context";
+    case WglOpenFailure::core_version:return "core-version";
+    case WglOpenFailure::default_framebuffer:return "default-framebuffer";
+    case WglOpenFailure::projectm_init:return "projectm-init";
+    case WglOpenFailure::unexpected_failure:return "unexpected-failure";
+  }
+  return "unknown";
+}
 WglProjectM::WglProjectM()=default;
 WglProjectM::~WglProjectM()=default;
 WglOpenResult WglProjectM::Open(TextureExtent extent,std::string_view initial) {
-  if(impl_ || !extent.Valid() || (initial!="square" && initial!="orbit" && initial!="ribbons"))return WglOpenResult::invalid_request;
+  failure_=WglOpenFailure::none;
+  if(impl_ || !extent.Valid() || (initial!="square" && initial!="orbit" && initial!="ribbons")){failure_=WglOpenFailure::invalid_request;return WglOpenResult::invalid_request;}
   try {
     auto candidate=std::make_unique<Impl>();
-    if(!candidate->OpenContext(extent))return WglOpenResult::native_context_unavailable;
-    if(!candidate->pm.Open(extent,initial))return WglOpenResult::projectm_unavailable;
+    failure_=candidate->OpenContext(extent);
+    if(failure_!=WglOpenFailure::none)return WglOpenResult::native_context_unavailable;
+    if(!candidate->pm.Open(extent,initial)){failure_=WglOpenFailure::projectm_init;return WglOpenResult::projectm_unavailable;}
     impl_=std::move(candidate);return WglOpenResult::ready;
-  }catch(...){return WglOpenResult::projectm_unavailable;}
+  }catch(...){failure_=WglOpenFailure::unexpected_failure;return WglOpenResult::projectm_unavailable;}
 }
 bool WglProjectM::SetPreset(std::string_view id,bool animate) {return impl_ && impl_->OwnsContext() && impl_->pm.SetPreset(id,animate);}
 bool WglProjectM::SetOriginal(const OriginalPresetPaths& preset,bool animate) {return impl_ && impl_->OwnsContext() && impl_->pm.SetOriginal(preset,animate);}

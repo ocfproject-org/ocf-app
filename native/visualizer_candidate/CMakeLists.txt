@@ -78,3 +78,24 @@ foreach(case labs_pcm_tap labs_analysis_feed labs_analysis_spectrum labs_analysi
     target_compile_options(${case}_candidate PRIVATE -UNDEBUG)
   endif()
 endforeach()
+
+# Exact pinned Flutter public ABI headers (standalone candidate, no SDK/runner
+# link or App admission). Callback ownership tests do not fake native renderer.
+set(OCF_FLUTTER_HEADERS "" CACHE PATH "Verified pinned Flutter public texture ABI headers")
+if(NOT EXISTS "${OCF_FLUTTER_HEADERS}/flutter_texture_registrar.h" OR NOT EXISTS "${OCF_FLUTTER_HEADERS}/flutter_export.h")
+  message(FATAL_ERROR "Explicit staged pinned Flutter texture ABI headers required")
+endif()
+add_executable(ocf_flutter_pixel_lease_test ../tests/labs_flutter_pixel_lease_test.cpp)
+target_compile_features(ocf_flutter_pixel_lease_test PRIVATE cxx_std_17)
+target_include_directories(ocf_flutter_pixel_lease_test PRIVATE "${OCF_FLUTTER_HEADERS}")
+if(WIN32)
+  add_library(ocf_windows_texture_bridge_candidate STATIC windows_texture_bridge.cpp)
+  target_compile_features(ocf_windows_texture_bridge_candidate PUBLIC cxx_std_17)
+  target_include_directories(ocf_windows_texture_bridge_candidate PUBLIC "${OCF_FLUTTER_HEADERS}")
+  target_link_libraries(ocf_windows_texture_bridge_candidate PUBLIC ocf_wgl_candidate)
+  add_executable(ocf_windows_texture_bridge_test ../tests/labs_windows_texture_bridge_test.cpp)
+  target_link_libraries(ocf_windows_texture_bridge_test PRIVATE ocf_windows_texture_bridge_candidate)
+  add_custom_command(TARGET ocf_windows_texture_bridge_test POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:libprojectM::projectM>" "$<TARGET_FILE_DIR:ocf_windows_texture_bridge_test>"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:ocf_candidate_glew>" "$<TARGET_FILE_DIR:ocf_windows_texture_bridge_test>")
+endif()

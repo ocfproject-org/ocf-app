@@ -8,6 +8,8 @@ on:
       - 'native/visualizer_candidate/**'
       - 'native/tests/labs_projectm_portable_test.cpp'
       - 'native/tests/labs_projectm_wgl_probe.cpp'
+      - 'native/tests/labs_flutter_pixel_lease_test.cpp'
+      - 'native/tests/labs_windows_texture_bridge_test.cpp'
       - '.github/workflows/visualizer-native-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -41,6 +43,14 @@ jobs:
           # SHA-512 from reviewed Microsoft vcpkg port revision 81e24190 (GLEW2.2.0).
           if ((Get-FileHash -Algorithm SHA512 $archive).Hash.ToLowerInvariant() -ne '57453646635609d54f62fb32a080b82b601fd471fcfd26e109f479b3fef6dfbc24b83f4ba62916d07d62cd06d1409ad7aa19bc1cd7cf3639c103c815b8be31d1') { throw 'GLEW release checksum' }
           tar -xf $archive -C $work
+          $headers=Join-Path $work 'flutter-headers'
+          New-Item -ItemType Directory -Path $headers | Out-Null
+          $pinned=@{'flutter_texture_registrar.h'='5611958a654240a07aebd583c016c1e274ec5f6e17b47565ef0bcf73edb1a0b6';'flutter_export.h'='2441f5beaf86b79e34b84876a93ffa6191da560d2362fa4019209d3acc678217'}
+          foreach($name in $pinned.Keys){
+            $out=Join-Path $headers $name
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/flutter/flutter/ae9b586f34a8443573f82ef57c3bf914a908cbf7/engine/src/flutter/shell/platform/common/public/$name" -OutFile $out
+            if((Get-FileHash -Algorithm SHA256 $out).Hash.ToLowerInvariant() -ne $pinned[$name]){throw 'Flutter pinned ABI checksum'}
+          }
           "OCF_CANDIDATE_WORK=$work" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Compile real ProjectM ABI and WGL pbuffer source
         id: native_build
@@ -52,10 +62,11 @@ jobs:
           $pm=Join-Path $work 'projectm'
           $glew=Join-Path $work 'glew-2.2.0'
           $build=Join-Path $work 'build'
-          cmake -S native/visualizer_candidate -B $build -G 'Visual Studio 17 2022' -A x64 "-DOCF_PROJECTM_SOURCE=$pm" "-DOCF_GLEW_SOURCE=$glew"
+          cmake -S native/visualizer_candidate -B $build -G 'Visual Studio 17 2022' -A x64 "-DOCF_PROJECTM_SOURCE=$pm" "-DOCF_GLEW_SOURCE=$glew" "-DOCF_FLUTTER_HEADERS=$(Join-Path $work 'flutter-headers')"
           cmake --build $build --config Release --parallel 2
           if (git -C $pm status --porcelain --untracked-files=all --ignore-submodules=none) { throw 'Renderer/evaluator source changed during build' }
           & (Join-Path $build 'Release/ocf_portable_test.exe') (Join-Path $work 'portable-fixture')
+          & (Join-Path $build 'Release/ocf_flutter_pixel_lease_test.exe')
       - name: Actual native passive PCM and measured-analysis paced-null gate
         shell: pwsh
         run: |
@@ -78,6 +89,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           & (Join-Path $env:OCF_CANDIDATE_WORK 'build/Release/ocf_wgl_probe.exe')
           $status=$LASTEXITCODE
+          # This additionally verifies actual Flutter ABI ownership with a
+          # mock registrar only; no installed Flutter engine claimed. The
+          # real WGL worker must fail closed when no native context exists.
+          & (Join-Path $env:OCF_CANDIDATE_WORK 'build/Release/ocf_windows_texture_bridge_test.exe')
+          if ($LASTEXITCODE -ne 0) { throw "Flutter bridge ownership failure: $LASTEXITCODE" }
           if ($status -eq 77) {
             '::warning::Native WGL context unavailable; source compiled and runtime failed closed. Windows ProjectM playback NOT admitted.'
             'Windows runtime: unavailable; no actual ProjectM render. App admission disabled.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
@@ -106,10 +122,15 @@ jobs:
           git -C "$work/src" submodule update --init --depth 1 -- vendor/projectm-eval
           test "$(git -C "$work/src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
           test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
-          cmake -S native/visualizer_candidate -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DOCF_PROJECTM_SOURCE="$work/src"
+          mkdir "$work/flutter-headers"
+          curl --fail --silent --show-error --location --proto '=https' https://raw.githubusercontent.com/flutter/flutter/ae9b586f34a8443573f82ef57c3bf914a908cbf7/engine/src/flutter/shell/platform/common/public/flutter_texture_registrar.h -o "$work/flutter-headers/flutter_texture_registrar.h"
+          curl --fail --silent --show-error --location --proto '=https' https://raw.githubusercontent.com/flutter/flutter/ae9b586f34a8443573f82ef57c3bf914a908cbf7/engine/src/flutter/shell/platform/common/public/flutter_export.h -o "$work/flutter-headers/flutter_export.h"
+          (cd "$work/flutter-headers"; printf '%s\n' '5611958a654240a07aebd583c016c1e274ec5f6e17b47565ef0bcf73edb1a0b6  flutter_texture_registrar.h' '2441f5beaf86b79e34b84876a93ffa6191da560d2362fa4019209d3acc678217  flutter_export.h' | shasum -a 256 -c)
+          cmake -S native/visualizer_candidate -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DOCF_PROJECTM_SOURCE="$work/src" -DOCF_FLUTTER_HEADERS="$work/flutter-headers"
           cmake --build "$work/build" --parallel 2
           test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
           "$work/build/ocf_portable_test" "$work/portable-fixture"
+          "$work/build/ocf_flutter_pixel_lease_test"
           for case in labs_pcm_tap labs_analysis_feed labs_analysis_spectrum labs_analysis_worker_lifecycle labs_milkdrop_original_compat; do
             "$work/build/${case}_candidate"
           done
