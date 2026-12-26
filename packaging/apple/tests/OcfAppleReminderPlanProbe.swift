@@ -14,8 +14,21 @@ struct Probe {
       "id": "ocf.practice.once.dream.\(epoch)", "action": "dream",
       "epochMs": epoch, "tone": "soft-bell",
     ]
+    // Isolate where a platform guard fails. The command-line executable runs
+    // inside a synthetic application bundle so UserNotifications can resolve
+    // the application identifier. This is still not a permission/delivery test.
     let rows = [base, one]
-    let fr = try OcfAppleReminderPlan.makeRequests(rows, locale: "fr", soundAvailable: { $0 == "ocf_soft_bell" })
+    let fr: [UNNotificationRequest]
+    do {
+      _ = try OcfAppleReminderPlan.makeRequests([base], locale: "fr")
+      print("OCF_APPLE_REMINDER_WALL_TRIGGER_PASS")
+      _ = try OcfAppleReminderPlan.makeRequests([one], locale: "fr", soundAvailable: { $0 == "ocf_soft_bell" })
+      print("OCF_APPLE_REMINDER_UTC_TRIGGER_PASS")
+      fr = try OcfAppleReminderPlan.makeRequests(rows, locale: "fr", soundAvailable: { $0 == "ocf_soft_bell" })
+    } catch {
+      print("OCF_APPLE_REMINDER_NATIVE_PLAN_FAILED \(error)")
+      throw error
+    }
     precondition(fr.count == 2 && fr[0].content.title == "Rappel quotidien de Ma routine du matin")
     // Exact public locale body, strictly one stable route field (never user text).
     precondition(fr[0].content.body == "Ouvrez OCF pour pratiquer.")

@@ -39,8 +39,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
-          xcrun swiftc native/apple/OcfAppleReminderPlan.swift packaging/apple/tests/OcfAppleReminderPlanProbe.swift -o "$RUNNER_TEMP/ocf-reminders-probe"
-          "$RUNNER_TEMP/ocf-reminders-probe" | tee "$RUNNER_TEMP/ocf-reminders-probe.log"
+          probe="$RUNNER_TEMP/OCFReminderProbe.app"
+          mkdir -p "$probe/Contents/MacOS"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string org.ocfproject.ocf.reminder-probe' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleExecutable string OCFReminderProbe' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundlePackageType string APPL' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleVersion string 1' "$probe/Contents/Info.plist"
+          xcrun swiftc native/apple/OcfAppleReminderPlan.swift packaging/apple/tests/OcfAppleReminderPlanProbe.swift -o "$probe/Contents/MacOS/OCFReminderProbe"
+          codesign --force --sign - "$probe"
+          "$probe/Contents/MacOS/OCFReminderProbe" | tee "$RUNNER_TEMP/ocf-reminders-probe.log"
           grep -Fxq OCF_APPLE_NATIVE_REMINDER_PLAN_PASS "$RUNNER_TEMP/ocf-reminders-probe.log"
       - name: Install pinned Flutter and validate locked dependencies
         shell: bash
