@@ -17,6 +17,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_identity.dart';
+import 'visual_practice_labs.dart';
+import 'visual_practice_modules.dart';
 import 'app_shell_issue.dart';
 
 import 'about.dart';
@@ -181,7 +183,8 @@ Future<void> main() async {
     }));
     return;
   }
-  runApp(const OcfPreview());
+  final visualLabs = await installedVisualPracticeLabs();
+  runApp(OcfPreview(visualPracticeLabs: visualLabs));
   startLinuxStallPulse();
 }
 
@@ -189,6 +192,7 @@ class OcfPreview extends StatefulWidget {
   const OcfPreview({
     super.key,
     this.createEngine,
+    this.visualPracticeLabs = false,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
@@ -198,6 +202,7 @@ class OcfPreview extends StatefulWidget {
   });
 
   final NativeEngine Function()? createEngine;
+  final bool visualPracticeLabs;
   final AppearanceStore appearance;
   final LanguageStore language;
   // The default remains English; a verified ordinary native payload or tests may inject other choices.
@@ -325,7 +330,7 @@ class _OcfPreviewState extends State<OcfPreview> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorObservers: [_downloadCompletion],
-    title: ocfAppName,
+    title: widget.visualPracticeLabs ? 'OCF Labs' : ocfAppName,
     locale: _language.locale,
     supportedLocales: widget.languageChoices
         .map((choice) => choice.locale)
@@ -348,6 +353,7 @@ class _OcfPreviewState extends State<OcfPreview> {
         : ListeningPage(
             downloadCompletion: _downloadCompletion,
             createEngine: widget.createEngine,
+            visualPracticeLabs: widget.visualPracticeLabs,
             themeMode: _themeMode,
             onThemeChanged: _appearanceBusy ? null : _chooseTheme,
             appearanceError: _appearanceError,
@@ -369,6 +375,7 @@ class ListeningPage extends StatefulWidget {
     super.key,
     this.createEngine,
     this.openLibrary,
+    this.visualPracticeLabs = false,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -386,6 +393,7 @@ class ListeningPage extends StatefulWidget {
   });
   final NativeEngine Function()? createEngine;
   final Future<ManagedLibrary> Function()? openLibrary;
+  final bool visualPracticeLabs;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -2920,6 +2928,19 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.timer_outlined),
             label: Text(l10n.quickPlay),
           ),
+          if (widget.visualPracticeLabs)
+            OutlinedButton.icon(
+              onPressed: ready && !_preparing ? () {
+                final library = _library;
+                if (library == null) return;
+                unawaited(Navigator.of(context).push<void>(MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'play/visual-practice-labs'),
+                  builder: (_) => VisualPracticeModulesHome(root: library.root),
+                )));
+              } : null,
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: Text(VisualPracticeCopy.of(context).title),
+            ),
           const SizedBox(height: 20),
           Text(l10n.playTabPaths),
           if (_showWelcome) ...[
@@ -3631,7 +3652,7 @@ class _ListeningPageState extends State<ListeningPage>
           title: Text(
             setup
                 ? (_useMix ? l10n.customMix : l10n.localPlayback)
-                : ocfAppName,
+                : (widget.visualPracticeLabs ? 'OCF Labs' : ocfAppName),
           ),
           actions: [
             if (_tab < 3)
