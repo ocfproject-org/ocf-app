@@ -77,7 +77,8 @@ broad background permissions.
 - Pure C++ fixed-payload/validation probe and Dart dated planner tests use
   synthetic data, work locally without Windows. These prove policy, not OS
   scheduling. The dedicated credential-free hosted PR workflow compiles the
-  genuine WinRT backend, exact Windows runner and candidate Setup, then uses
+  genuine WinRT backend (isolated C++20 for the current MSVC / modern
+  coroutine header), exact Windows runner and candidate Setup, then uses
   only a synthetic standard medium-integrity account on a disposable runner
   to test actual native queue, persisted across process exit, cancellation,
   delivered history and direct COM cold launch of the installed application.
