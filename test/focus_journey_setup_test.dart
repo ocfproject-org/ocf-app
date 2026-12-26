@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/focus_journey.dart';
+import 'package:ocf_preview/interval_cue_settings.dart';
 import 'package:ocf_preview/focus_journey_setup.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/audio_source_chooser.dart';
@@ -126,6 +127,46 @@ void main() {
     await tester.tap(target.last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Focus hold reminder persists through editable draft reopen', (
+    tester,
+  ) async {
+    final initial = FocusJourneyDraft(
+      title: 'Focus',
+      preparation: guided(),
+      holds: [hold(10)],
+    );
+    FocusJourneyDraft? saved;
+    await show(tester, initial, onSaveDraft: (draft) => saved = draft);
+    final editor = find.byType(IntervalCueSettings);
+    await tester.ensureVisible(editor);
+    final toggle = find.descendant(
+      of: editor,
+      matching: find.byType(SwitchListTile),
+    );
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tap(tester, toggle);
+    expect(
+      tester.widget<IntervalCueSettings>(editor).value!.kind,
+      IntervalCueKind.gong,
+    );
+    await tap(tester, find.text('Save editable draft'));
+    expect(saved?.holds.single.intervalCue?.minutes, 5);
+    final persisted = FocusJourneyDraft.decode(saved!.encode());
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, persisted, onSaveDraft: (draft) => saved = draft);
+    await tester.ensureVisible(editor);
+    expect(
+      tester.widget<IntervalCueSettings>(editor).value!.kind,
+      IntervalCueKind.gong,
+    );
+    await tap(
+      tester,
+      find.descendant(of: editor, matching: find.byType(SwitchListTile)),
+    );
+    await tap(tester, find.text('Save editable draft'));
+    expect(saved?.holds.single.intervalCue, isNull);
+  });
 
   for (final locale in const [
     Locale('en'),

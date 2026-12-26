@@ -17,6 +17,8 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/timeline_options_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/native_backup_archive.dart';
+import 'package:ocf_preview/native_backup_snapshot.dart';
 import 'package:ocf_preview/quick_play.dart';
 import 'package:ocf_preview/quick_play_favorites.dart';
 import 'package:ocf_preview/session_pack.dart';
@@ -170,6 +172,29 @@ void main() {
       expect(restored.blocks.first.intervalCue!.audioKey, sound.key);
       expect(restored.blocks.last.intervalCue, isNull);
       expect(restored.sources, contains(sound.key));
+      final overrideGraph = graph.replacePlacement(
+        TimelinePlacement(
+          id: placement.id,
+          definitionId: placement.definitionId,
+          fixedFrames: 61 * timelineRate,
+          overrideIntervalCue: true,
+          intervalCue: cue(),
+        ),
+      );
+      expect(
+        () => overrideGraph.replaceDefinition(
+          ReusableBlockDefinition.fromSegment(
+            placement.definitionId,
+            SessionSegment(
+              title: 'No bed',
+              voices: [],
+              fixedFrames: 61 * timelineRate,
+            ),
+          ),
+        ),
+        throwsFormatException,
+      );
+
       final root = await Directory.systemTemp.createTemp('ocf-reminder-store-');
       addTearDown(() => root.delete(recursive: true));
       final store = TimelineStore(root);
@@ -303,7 +328,96 @@ void main() {
     expect(middle.$1, closeTo(.0375, .00001));
     expect(middle.$2, closeTo(-.01875, .00001));
     expect(await extract(60.15), (0.0, 0.0));
+    await TimelineStore(root).write(timeline, []);
+    final work = await Directory.systemTemp.createTemp('ocf-interval-backup-');
+    addTearDown(() => work.delete(recursive: true));
+    final snapshot = await NativeBackupSnapshot.capture(
+      source: root,
+      workParent: work,
+    );
+    expect(snapshot.inventory.entries.keys, contains('media/${c.key}'));
+    final archive = await NativeBackupArchive.write(
+      payload: snapshot.stage,
+      inventory: snapshot.inventory,
+      workParent: work,
+    );
+    final restored = await NativeBackupArchive.read(
+      archive: archive,
+      workParent: work,
+    );
+    final restoredTimeline = (await TimelineStore(
+      restored.stage,
+    ).read()).timeline;
+    expect(restoredTimeline.blocks.single.intervalCue!.audioKey, c.key);
+    final restoredCue = await ManagedLibrary(restored.stage).list();
+    expect(restoredCue.map((e) => e.key), contains(c.key));
   }, skip: Platform.environment['OCF_TEST_NATIVE_LAYOUT'] != '1');
+
+  testWidgets(
+    'compact disabled reminder and accessible expanded form at 200% text',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      IntervalFocusCue? v;
+      final semantics = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, update) => ListView(
+                children: [
+                  IntervalCueSettings(
+                    value: v,
+                    media: [sound, long],
+                    onChanged: (next) => update(() => v = next),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final toggle = find.widgetWithText(SwitchListTile, 'Interval reminder');
+      expect(tester.getSize(toggle).height, lessThan(125));
+      expect(find.byKey(const ValueKey('interval-cue-source')), findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(v!.kind, IntervalCueKind.gong);
+      final interval = find.byKey(const ValueKey('interval-minutes-5'));
+      await tester.scrollUntilVisible(
+        interval,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(interval);
+      await tester.pumpAndSettle();
+      expect(interval.hitTestable(), findsOneWidget);
+      await tester.tap(interval);
+      await tester.pumpAndSettle();
+      final next = find.text('6').hitTestable();
+      if (next.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          next,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(next.last);
+      await tester.pumpAndSettle();
+      expect(v!.minutes, 6);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
 
   for (final locale in const [
     Locale('en'),

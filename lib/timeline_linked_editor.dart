@@ -118,6 +118,10 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
       existing?.id ?? _id('definition'),
       result.block,
     );
+    if (edited.bedKey == null && uses.any((p) => p.overrideIntervalCue && p.intervalCue != null)) {
+      setState(() => _error = IntervalCueWords(context).removeBedConflict);
+      return;
+    }
     _set(
       existing == null
           ? _graph.addDefinition(edited)
