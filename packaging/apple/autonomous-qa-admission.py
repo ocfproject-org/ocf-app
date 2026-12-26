@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 ROOT=Path(__file__).resolve().parents[2]
 POLICY=ROOT/'packaging/apple/autonomous-qa-policy.json'
@@ -20,8 +21,8 @@ def read_policy(path=POLICY):
     cfg=json.loads(path.read_text())
     require(isinstance(cfg,dict) and set(cfg)=={'schema','admitted','standing_policy','baseline','ledger','candidate'},'Malformed policy')
     require(cfg['schema']==1 and cfg['admitted'] is True,'Autonomous policy not yet admitted; no privileged job')
-    standing=cfg['standing_policy']; require(isinstance(standing,dict) and set(standing)=={'epoch','owner_receipt_sha256','exclusive_uploader','audience','active'},'Incomplete standing policy')
-    require(HEX.fullmatch(standing['epoch']) and HEX.fullmatch(standing['owner_receipt_sha256']) and standing['exclusive_uploader'] is True and standing['audience']=='INTERNAL_ONLY' and standing['active'] is True,'Standing internal policy unavailable')
+    standing=cfg['standing_policy']; require(isinstance(standing,dict) and set(standing)=={'epoch','owner_receipt_sha256','exclusive_uploader','audience','active','environment_id','branch_policy_id'},'Incomplete standing policy')
+    require(HEX.fullmatch(standing['epoch']) and HEX.fullmatch(standing['owner_receipt_sha256']) and standing['exclusive_uploader'] is True and standing['audience']=='INTERNAL_ONLY' and standing['active'] is True and type(standing['environment_id']) is int and standing['environment_id']>0 and type(standing['branch_policy_id']) is int and standing['branch_policy_id']>0,'Standing internal policy unavailable')
     baseline=cfg['baseline'];require(isinstance(baseline,dict) and set(baseline)=={'app_record','bundle','team','platform','version','maximum_allocated','completed','uploads','evidence_sha256'},'Missing actual reconciled baseline')
     require(re.fullmatch(r'[0-9]+',baseline['app_record']) and baseline['bundle']=='org.ocfproject.ocf' and baseline['team']=='B4N594FPL6' and baseline['platform']=='IOS' and baseline['version']=='0.1.0','Production version train changed')
     require(type(baseline['maximum_allocated']) is int and baseline['maximum_allocated']>=285 and HEX.fullmatch(baseline['evidence_sha256']) and isinstance(baseline['completed'],dict) and isinstance(baseline['uploads'],list),'Actual historical baseline unavailable')
@@ -61,9 +62,22 @@ def check_git(cfg,control):
     require(git('rev-parse',f'{source}:packaging/apple/release.py')==git('rev-parse',f'{control}:packaging/apple/release.py'),'Exact product signature verifier changed')
 
 
+def verify_dedicated_environment(standing,run=subprocess.run):
+    def read(suffix):
+        result=run(['gh','api','-H','Cache-Control: no-cache, no-store','-H','Pragma: no-cache',f'repos/ocfproject-org/ocf-app/environments/apple-internal-qa-autonomous{suffix}?ocf_probe={time.time_ns()}'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+        require(result.returncode==0,'Dedicated environment metadata unavailable')
+        return json.loads(result.stdout)
+    meta=read('');branches=read('/deployment-branch-policies')
+    require(meta.get('id')==standing['environment_id'] and meta.get('name')=='apple-internal-qa-autonomous' and meta.get('can_admins_bypass') is False and meta.get('deployment_branch_policy')=={'protected_branches':False,'custom_branch_policies':True},'Dedicated environment identity/protection changed')
+    rules=meta.get('protection_rules');require(isinstance(rules,list) and len(rules)==1 and rules[0].get('type')=='branch_policy','Dedicated environment standing review policy changed')
+    rows=branches.get('branch_policies');require(branches.get('total_count')==1 and isinstance(rows,list) and len(rows)==1 and rows[0].get('id')==standing['branch_policy_id'] and rows[0].get('name')=='main' and rows[0].get('type')=='branch','Dedicated main-only branch policy changed')
+
+
 def admission(path=POLICY,env=None,check=True):
     cfg=read_policy(path);actual=dict(os.environ if env is None else env);cfg['candidate']=candidate_receipt(actual,cfg['baseline']);control=check_context(cfg,actual)
-    if check:check_git(cfg,control)
+    if check:
+        check_git(cfg,control)
+        verify_dedicated_environment(cfg['standing_policy'])
     return cfg
 
 if __name__=='__main__':
