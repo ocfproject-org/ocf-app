@@ -14,7 +14,8 @@ VECTOR = ROOT / "packaging/org.ocfproject.ocf.preview.svg"
 class AppleLauncherIcons(unittest.TestCase):
     def test_native_catalogs_match_bundled_opaque_cosmic_path_art(self):
         pins = dict(line.split("  ", 1)[::-1] for line in (ROOT / "assets/branding/apple-app-icons.sha256").read_text().splitlines())
-        expected = {VECTOR.relative_to(ROOT).as_posix()}
+        full_master = ROOT / "assets/branding/ocf-app-icon-full-1024.png"
+        expected = {VECTOR.relative_to(ROOT).as_posix(), full_master.relative_to(ROOT).as_posix()}
         masters = []
         for catalog in CATALOGS:
             sizes = {}
@@ -39,6 +40,7 @@ class AppleLauncherIcons(unittest.TestCase):
                     masters.append(data)
         self.assertEqual(len(masters), 2)
         self.assertEqual(masters[0], masters[1])
+        self.assertEqual(masters[0], full_master.read_bytes())
         self.assertEqual(set(pins), expected)
         for name, digest in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), digest, name)

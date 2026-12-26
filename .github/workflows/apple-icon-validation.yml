@@ -6,6 +6,9 @@ on:
       - 'ios/Runner/Assets.xcassets/AppIcon.appiconset/**'
       - 'macos/Runner/Assets.xcassets/AppIcon.appiconset/**'
       - 'assets/branding/apple-app-icons.sha256'
+      - 'assets/branding/launcher-icons.sha256'
+      - 'packaging/generate-ocf-wordmark-icons.py'
+      - 'packaging/tests/test_ocf_launcher_icons.py'
       - 'packaging/org.ocfproject.ocf.preview.svg'
       - 'packaging/generate-apple-launcher-icons.py'
       - 'packaging/tests/test_apple_launcher_icons.py'
@@ -28,6 +31,8 @@ jobs:
           persist-credentials: false
       - name: Verify source pins, RGB and exact icon dimensions
         run: python3 -m unittest discover -s packaging/tests -p test_apple_launcher_icons.py
+      - name: Verify cross-platform launcher icon pins
+        run: python3 -m unittest discover -s packaging/tests -p test_ocf_launcher_icons.py
       - name: Compile both native AppIcon catalogs
         shell: bash
         run: |

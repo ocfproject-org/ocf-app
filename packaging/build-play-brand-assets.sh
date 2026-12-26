@@ -7,12 +7,13 @@ if [[ $# != 2 ]]; then
 fi
 kit=$1/png
 out=$2
-test -s "$kit/ocf-app-icon-512.png"
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+test -s "$root/assets/branding/ocf-app-icon-full-1024.png"
 test -s "$kit/ocf-primary-dark-1600x600.png"
 mkdir -- "$out" # refuse to overwrite another asset set
 icon="$out/OCF-Play-App-Icon-512x512.png"
 graphic="$out/OCF-Play-Feature-Graphic-1024x500.png"
-convert "$kit/ocf-app-icon-512.png" -strip "PNG32:$icon"
+convert "$root/assets/branding/ocf-app-icon-full-1024.png" -filter Lanczos -resize 512x512 -strip "PNG32:$icon"
 # Retain the full original composition and aspect ratio; fill Play's
 # extra vertical canvas using the original dark background edge pixels.
 convert "$kit/ocf-primary-dark-1600x600.png" -resize 1024x \

@@ -39,7 +39,11 @@ def main():
     assert bg is not None and bg.attrib["width"] == bg.attrib["height"] == "1024"
     bg.attrib.pop("rx", None)
     bg.attrib.pop("ry", None)
-    outputs = []
+    for part in icon.getroot():
+        if part.attrib.get("clip-path") == "url(#ocf-legacy-tile)":
+            part.attrib.pop("clip-path")
+    full_master = ROOT / "assets/branding/ocf-app-icon-full-1024.png"
+    outputs = [full_master]
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         svg = tmp / "apple-icon.svg"
@@ -53,6 +57,7 @@ def main():
             "identify", "-format", "%w %h %[opaque]", str(master)
         ], text=True).split()
         assert (width, height, opaque.lower()) == ("1024", "1024", "true")
+        subprocess.run(["convert", str(master), "-filter", "Lanczos", "-resize", "1024x1024", "-strip", "PNG24:" + str(full_master)], check=True)
         for catalog in CATALOGS:
             for name, size in catalog_sizes(catalog).items():
                 target = catalog / name
