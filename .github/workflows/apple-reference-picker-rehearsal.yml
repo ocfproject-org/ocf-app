@@ -1,0 +1,22 @@
+name: Native UIKit picker reference differential (not an OCF app test)
+on:
+  push:
+    branches: [qa/apple-native-picker-reference-cancel-20261226]
+permissions:
+  contents: read
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  reference-picker:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-native-picker-reference-cancel-20261226'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exercise independent UIKit delegate and exact scoped file SHA
+        run: bash packaging/apple/reference-picker-rehearsal.sh
+      - name: Require literal reference-only completion
+        run: grep -Fx 'REFERENCE_NATIVE_PICKER_COMPLETE 9b1ffda3998e5d5fc9af737e0d42a61fadb9ac36' "$RUNNER_TEMP/ocf-reference-picker.proof"
