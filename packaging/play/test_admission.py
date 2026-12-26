@@ -48,6 +48,88 @@ class NotesTests(unittest.TestCase):
             self.assertTrue("A"*250+"." in row["text"] or "B"*250+"." in row["text"])
             self.assertTrue(row["text"].splitlines()[-1] in a.FOOTER.values())
 
+    def scope_fixture(self, text, version, product, excluded):
+        chapter = a.localized.parse_release_notes(text.decode())[version]
+        folder = product / "release-notes" / "play-channel-scope"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{version}.json"
+        data = {
+            "schema": 1,
+            "source_sha256": a.localized.fingerprint(chapter["title"], chapter["blocks"]),
+            "excluded": [{"index": i, "reason": reason,
+                          "bullet_sha256": sha(chapter["blocks"][i].encode())}
+                         for i, reason in excluded],
+        }
+        path.write_bytes(canonical(data))
+        return path, data
+
+    def test_channel_only_notes_use_explicit_translated_play_maintenance(self):
+        text,packs,version=self.synthetic()
+        original=copy.deepcopy(packs)
+        with tempfile.TemporaryDirectory() as tmp:
+            product=Path(tmp)
+            self.assertIsNone(a.play_channel_scope(text,version,product))
+            path,data=self.scope_fixture(text,version,product,
+                [(2,"apple-only"),(4,"github-preview-only")])
+            scope=a.play_channel_scope(text,version,product)
+            self.assertEqual(scope["manifest_sha256"],sha(path.read_bytes()))
+            notes,selected,omitted=a.play_notes(text,packs,version,channel_scope=scope)
+            self.assertEqual(selected,[])
+            self.assertEqual(omitted,[2,4])
+            self.assertEqual(notes,[{"language":a.LOCALES[lang],"text":a.PLAY_CHANNEL_MAINTENANCE[lang]}
+                                    for lang in a.LOCALES])
+            self.assertTrue(all(0 < len(row["text"]) <= 500 for row in notes))
+            self.assertNotIn("New feature.",notes[0]["text"])
+            self.assertNotIn("Corrected behavior.",notes[0]["text"])
+            self.assertEqual(packs,original)
+            del packs["zh-Hans"]
+            with self.assertRaises(Hold):
+                a.play_notes(text,packs,version,channel_scope=scope)
+
+    def test_channel_scope_partial_keeps_whole_aligned_play_bullets(self):
+        text,packs,version=self.synthetic()
+        with tempfile.TemporaryDirectory() as tmp:
+            product=Path(tmp)
+            path,data=self.scope_fixture(text,version,product,[(4,"github-preview-only")])
+            scope=a.play_channel_scope(text,version,product)
+            notes,selected,omitted=a.play_notes(text,packs,version,channel_scope=scope)
+            self.assertEqual(selected,[2]); self.assertEqual(omitted,[4])
+            self.assertTrue(all(row["text"]=="• New feature." for row in notes))
+            packs["fr"]["notes"][version]["source_sha256"]="0"*64
+            with self.assertRaises(ValueError):
+                a.play_notes(text,packs,version,channel_scope=scope)
+
+    def test_scope_rejects_stale_fingerprint_wrong_bullet_invalid_reason_duplicate(self):
+        text,packs,version=self.synthetic()
+        with tempfile.TemporaryDirectory() as tmp:
+            product=Path(tmp)
+            path,data=self.scope_fixture(text,version,product,[(2,"apple-only")])
+            variants=[]
+            bad=copy.deepcopy(data); bad["source_sha256"]="0"*64; variants.append(bad)
+            bad=copy.deepcopy(data); bad["excluded"][0]["bullet_sha256"]="0"*64; variants.append(bad)
+            bad=copy.deepcopy(data); bad["excluded"][0]["reason"]="unreviewed"; variants.append(bad)
+            bad=copy.deepcopy(data); bad["excluded"][0]["index"]=1; variants.append(bad)
+            bad=copy.deepcopy(data); bad["excluded"].append(bad["excluded"][0]); variants.append(bad)
+            for variant in variants:
+                with self.subTest(variant=variant):
+                    path.write_bytes(canonical(variant))
+                    with self.assertRaises(Hold):
+                        a.play_channel_scope(text,version,product)
+            path.write_bytes(canonical(data))
+            with self.assertRaises(Hold):
+                a.play_channel_scope(text.replace(b"New feature.",b"Changed feature."),version,product)
+
+    def test_scope_cannot_silently_reintroduce_exclusions_via_compact_pack(self):
+        text,packs,version=self.synthetic(True)
+        with tempfile.TemporaryDirectory() as tmp:
+            product=Path(tmp)
+            self.scope_fixture(text,version,product,[(2,"apple-only")])
+            scope=a.play_channel_scope(text,version,product)
+            folder=product/"release-notes"/"play-compact"; folder.mkdir()
+            (folder/f"{version}.json").write_text("{}")
+            with patch.object(a,"ROOT",product), self.assertRaisesRegex(Hold,"Compact note pack"):
+                a.play_notes(text,packs,version,channel_scope=scope)
+
     def test_stale_locale_fingerprint_refuses(self):
         text,packs,version=self.synthetic()
         packs["es"]["notes"][version]["source_sha256"]="0"*64
@@ -171,6 +253,10 @@ class NotesTests(unittest.TestCase):
         self.assertEqual(a.maintenance_projection(next_chapter,packs,version),(packs,None))
         notes,selection,omitted = a.play_notes(next_chapter,packs,version)
         self.assertEqual(selection,[2,4]); self.assertFalse(omitted)
+        # No scope is attached to the already frozen .294 chapter. Its exact
+        # previously approved canonical projection must remain unchanged.
+        self.assertIsNone(a.play_channel_scope(next_chapter,version,a.ROOT))
+        self.assertEqual(sha(canonical(notes)),"3dec8841c87f67eb1a58afa8b2ab22e4cb1aa1f8a6d0217d37f6cb62e988914a")
         self.assertEqual({n["language"] for n in notes},set(a.LOCALES.values()))
         self.assertTrue(all(0<len(n["text"])<=500 for n in notes))
         self.assertIn("Google Play updates are unchanged",notes[0]["text"])
