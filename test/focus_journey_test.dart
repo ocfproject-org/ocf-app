@@ -181,6 +181,63 @@ void main() {
   });
 
   test(
+    'split Focus 10 entry retains bed and exact Focus level on every block',
+    () {
+      final plan = guided().withStep(
+        PreparationStep(
+          part: PreparationPart.focusTen,
+          option: PreparationOption.full,
+          mode: PreparationMode.guided,
+          durationFrames: frames(210),
+          clips: [
+            for (var i = 0; i < timelineMaxVoices + 2; i++)
+              PreparationClip(
+                audioKey: narration.key,
+                startFrame: frames(i * 21),
+              ),
+          ],
+        ),
+      );
+      final draft = FocusJourneyDraft(
+        title: 'Split Focus entry',
+        preparation: plan,
+        preparationBeds: {
+          PreparationPart.focusTen: JourneyPreparationBed(
+            bed: catalog.preferred(10)!,
+            level: 10,
+            gain: .4,
+          ),
+        },
+        holds: [hold(10), hold(12), hold(15)],
+      );
+      final compiled = FocusJourneyDraft.decode(draft.encode())
+          .compile(catalog: catalog, library: media);
+      final entry = compiled.timeline.blocks
+          .where((b) => b.title == PreparationPart.focusTen.label)
+          .toList();
+      expect(entry, hasLength(2));
+      expect(entry.map((b) => b.focusLevel), [10, 10]);
+      expect(entry.map((b) => b.bedKey), [
+        catalog.preferred(10)!.audioKey,
+        catalog.preferred(10)!.audioKey,
+      ]);
+      expect(entry.map((b) => b.bedGain), [.4, .4]);
+      expect(entry.map((b) => b.voices.length), [8, 2]);
+      expect(entry.map((b) => b.fixedFrames), [frames(168), frames(42)]);
+      expect(compiled.timeline.blocks.skip(7).map((b) => b.focusLevel), [
+        10,
+        12,
+        15,
+      ]);
+      expect(
+        PackRecipe.decode(compiled.playbackRecipe().encode()).timeline!
+            .toJson(),
+        compiled.timeline.toJson(),
+      );
+    },
+  );
+
+  test(
     'uses exact bundled numbered and derivative catalog, not assumed levels',
     () {
       expect(catalog.availableLevels, {10, 11, 12, 15, 21});
