@@ -7383,6 +7383,41 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get audioSourceLibrary => 'Biblioteca';
+
+  @override
+  String get audioSourcePresets => 'Predefinições';
+
+  @override
+  String get audioSourceFile => 'Arquivo';
+
+  @override
+  String get audioSourceChooseFile => 'Escolher arquivo';
+
+  @override
+  String get audioSourceNone => 'Nenhum (sem áudio)';
+
+  @override
+  String get audioSourceNotSelected => 'Nenhum áudio selecionado';
+
+  @override
+  String get audioSourceLoading => 'Abrindo áudio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Não foi possível abrir o áudio. A seleção anterior foi mantida.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Nenhuma fonte de áudio compatível está disponível.';
+
+  @override
+  String get audioSourceReplace => 'Substituir áudio';
+
+  @override
+  String get audioSourceRemove => 'Remover áudio';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

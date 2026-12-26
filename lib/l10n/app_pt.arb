@@ -1993,5 +1993,16 @@
   "cfPrepUse": "Usar a preparação revisada",
   "cfPrepSessionOnly": "Esta escolha afeta apenas a sessão montada; a receita de texto compartilhada mantém o modelo padrão. Mantenha guiada a entrada em Focus 10.",
   "cfHelpTemplates": "Em Criar, escolha Criar uma função OCF personalizada para fornecer nome, abertura, corpo, encerramento e comandos. Revise os blocos padrão, salve a receita de texto e grave as palavras necessárias. Os textos compartilhados podem reutilizar gravações exatas aceitas. Prepare a orientação padrão ou personalize-a explicitamente para a sessão montada, escolha sons locais de Focus 10 e 11 e um encerramento, depois revise na linha do tempo. As funções personalizadas são independentes do aprendizado oficial. Exporte ou importe a receita de texto revisada da coleção de funções personalizadas; o áudio e a sessão montada usam opções de exportação separadas.",
-  "fjHelpTemplates": "Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo."
+  "fjHelpTemplates": "Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.",
+  "audioSourceLibrary": "Biblioteca",
+  "audioSourcePresets": "Predefinições",
+  "audioSourceFile": "Arquivo",
+  "audioSourceChooseFile": "Escolher arquivo",
+  "audioSourceNone": "Nenhum (sem áudio)",
+  "audioSourceNotSelected": "Nenhum áudio selecionado",
+  "audioSourceLoading": "Abrindo áudio…",
+  "audioSourceFailed": "Não foi possível abrir o áudio. A seleção anterior foi mantida.",
+  "audioSourceUnavailable": "Nenhuma fonte de áudio compatível está disponível.",
+  "audioSourceReplace": "Substituir áudio",
+  "audioSourceRemove": "Remover áudio"
 }

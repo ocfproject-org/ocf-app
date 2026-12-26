@@ -7447,4 +7447,39 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
+
+  @override
+  String get audioSourceLibrary => 'Bibliothèque';
+
+  @override
+  String get audioSourcePresets => 'Préréglages';
+
+  @override
+  String get audioSourceFile => 'Fichier';
+
+  @override
+  String get audioSourceChooseFile => 'Choisir un fichier';
+
+  @override
+  String get audioSourceNone => 'Aucun (sans audio)';
+
+  @override
+  String get audioSourceNotSelected => 'Aucun audio sélectionné';
+
+  @override
+  String get audioSourceLoading => 'Ouverture de l’audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Aucune source audio compatible n’est disponible.';
+
+  @override
+  String get audioSourceReplace => 'Remplacer l’audio';
+
+  @override
+  String get audioSourceRemove => 'Retirer l’audio';
 }

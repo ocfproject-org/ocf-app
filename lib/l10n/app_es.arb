@@ -2024,5 +2024,16 @@
   "cfPrepUse": "Usar preparación revisada",
   "cfPrepSessionOnly": "Esta elección solo afecta a la sesión creada; la receta de texto compartida conserva la plantilla estándar. Mantén guiada la entrada en Focus 10.",
   "cfHelpTemplates": "En Crear, elige Crear una función OCF personalizada para indicar un nombre, la apertura, el cuerpo, el cierre y las indicaciones. Revisa los bloques predeterminados, guarda la receta de texto y graba las palabras necesarias. Los textos compartidos pueden reutilizar tomas exactas aceptadas. Prepara la guía estándar o personalízala explícitamente para la sesión creada, elige archivos de Focus 10 y 11 y un final, y revisa la línea de tiempo. Las funciones personalizadas son independientes del aprendizaje oficial. Exporta o importa la receta de texto revisada desde la colección de funciones personalizadas; el audio y la sesión creada tienen opciones de exportación independientes.",
-  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo."
+  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.",
+  "audioSourceLibrary": "Biblioteca",
+  "audioSourcePresets": "Preajustes",
+  "audioSourceFile": "Archivo",
+  "audioSourceChooseFile": "Elegir archivo",
+  "audioSourceNone": "Ninguno (sin audio)",
+  "audioSourceNotSelected": "No se ha seleccionado audio",
+  "audioSourceLoading": "Abriendo audio…",
+  "audioSourceFailed": "No se pudo abrir el audio. Se conservó la selección anterior.",
+  "audioSourceUnavailable": "No hay ninguna fuente de audio compatible disponible.",
+  "audioSourceReplace": "Cambiar audio",
+  "audioSourceRemove": "Quitar audio"
 }

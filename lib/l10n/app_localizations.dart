@@ -12215,6 +12215,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
   String get fjHelpTemplates;
+
+  /// No description provided for @audioSourceLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get audioSourceLibrary;
+
+  /// No description provided for @audioSourcePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get audioSourcePresets;
+
+  /// No description provided for @audioSourceFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get audioSourceFile;
+
+  /// No description provided for @audioSourceChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get audioSourceChooseFile;
+
+  /// No description provided for @audioSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (no audio)'**
+  String get audioSourceNone;
+
+  /// No description provided for @audioSourceNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio selected'**
+  String get audioSourceNotSelected;
+
+  /// No description provided for @audioSourceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening audio…'**
+  String get audioSourceLoading;
+
+  /// No description provided for @audioSourceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the audio. The previous selection was kept.'**
+  String get audioSourceFailed;
+
+  /// No description provided for @audioSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible audio source is available.'**
+  String get audioSourceUnavailable;
+
+  /// No description provided for @audioSourceReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace audio'**
+  String get audioSourceReplace;
+
+  /// No description provided for @audioSourceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove audio'**
+  String get audioSourceRemove;
 }
 
 class _AppLocalizationsDelegate
