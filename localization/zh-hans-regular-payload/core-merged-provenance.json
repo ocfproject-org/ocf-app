@@ -1,0 +1,78 @@
+{
+  "active_function_command_count": 74,
+  "active_shared_access_cue_count": 2,
+  "canonical_core_commit": "fe3db38788cccd617d3b7176997e98a62fcf802b",
+  "canonical_core_tree": "b56d744b26d480a23a6d8787189a371d66280e6b",
+  "complete_session_receipt_sha256": "63cf27b1564d1951a85f0d8b6f69aaa0985bc6523e5a411ae7b883ef71e1893e",
+  "complete_sessions": 118,
+  "core_ui_entries": 100,
+  "default_events": 1907,
+  "exact_premerge_hosted_gate": {
+    "actual_mac_lsp_passed": 22,
+    "actual_mac_lsp_retry_job": 160578807837,
+    "branch_percent": 84.51273046532046,
+    "coverage_job": 160539944386,
+    "dependency_review_run": 51924717314,
+    "generated_index_run": 51924717358,
+    "lint_run": 51924717310,
+    "passed": 3823,
+    "statement_percent": 89.91168720176626,
+    "test_jobs_success": 17,
+    "test_run": 51924717294,
+    "tests": 3829,
+    "validate_run": 51924717324
+  },
+  "function_count": 59,
+  "locale": "zh-Hans",
+  "locale_resource_count": 80,
+  "merged_effective_cue_map_sha256": "01dffaea1e2048a24b8f1cfca63b940ace7116b8419c1cf02a0c99225da26cfd",
+  "native_events": 2556,
+  "official_audio_available": false,
+  "ordered_event_count": 4463,
+  "postmerge_workflows": {
+    "generated": 51937338430,
+    "lint": 51937338444,
+    "test": 51937338502,
+    "validate": 51937338566
+  },
+  "prior_effective_cue_map_sha256": "1d5101b0b8ca022f164d76d5854690a23b67ab6ea4ac2bc10caf5ab93b91ec02",
+  "prior_english_source_commit": "20b944bc957b6c6669749439b4559248a4b2ccf2",
+  "production_authorized": false,
+  "reviewed_draft_commit": "c90cf13fb1facad7e815ef2b3a344334bc04bcb1",
+  "rights_withheld_count": 2,
+  "schema": 1,
+  "source_merge_pr": 97,
+  "status": "provisional",
+  "tree_diff_count": 0,
+  "unchanged_protected_source_path_inventories": {
+    "audio": {
+      "tracked_objects": 264,
+      "tree_listing_sha256": "3d5d7d29ded714b5ae7a10c2e4f94504cdfb518874fa111b89b0e8f88fbb6d59"
+    },
+    "function-content": {
+      "tracked_objects": 6,
+      "tree_listing_sha256": "4c9ca4bacbf54aac6423b939e02acd839317a90002d53a41640ac1404bb4410f"
+    },
+    "locales/en-US": {
+      "tracked_objects": 81,
+      "tree_listing_sha256": "a105f4cad4dbb70f87ba6cec2355cfa3dc78fd28d554226a3833c9485df07cfc"
+    },
+    "locales/es": {
+      "tracked_objects": 81,
+      "tree_listing_sha256": "898209fd556a40c64924073ae828a66790e90c30ffe0a269e2ba2ce59ddd378f"
+    },
+    "locales/fr": {
+      "tracked_objects": 81,
+      "tree_listing_sha256": "9d61685328475fdbca06139b3055b052d6f08fda4fd2db7dcab504100cea4176"
+    },
+    "locales/pt-BR": {
+      "tracked_objects": 81,
+      "tree_listing_sha256": "bf55cf6d29720c87fc94d4ed35911771638ffbf0369bcc5c05d273c88545e255"
+    },
+    "schemas": {
+      "tracked_objects": 46,
+      "tree_listing_sha256": "88590b07320ef1975b1c5deb1c6c5f661b06f0e71bfef052cf7da66dc51571c9"
+    }
+  },
+  "worklist_translated_count": 2150
+}

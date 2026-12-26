@@ -1,0 +1,423 @@
+{
+  "functions": {
+    "OCF-AUT-001": [
+      {
+        "command_id": "OCF-CMD-AUT-001-PRIMARY",
+        "cue": "启动动作自动化"
+      }
+    ],
+    "OCF-BOD-001": [
+      {
+        "command_id": "OCF-CMD-BOD-001-PRIMARY",
+        "cue": "启动脑部循环"
+      }
+    ],
+    "OCF-BOD-002": [
+      {
+        "command_id": "OCF-CMD-BOD-002-PRIMARY",
+        "cue": "启动全身循环"
+      }
+    ],
+    "OCF-BOD-003": [
+      {
+        "command_id": "OCF-CMD-BOD-003-PRIMARY",
+        "cue": "启动舒适"
+      }
+    ],
+    "OCF-BOD-004": [
+      {
+        "command_id": "OCF-CMD-BOD-004-PRIMARY",
+        "cue": "启动排毒"
+      }
+    ],
+    "OCF-BOD-005": [
+      {
+        "command_id": "OCF-CMD-BOD-005-PRIMARY",
+        "cue": "启动满足感"
+      }
+    ],
+    "OCF-BOD-006": [
+      {
+        "command_id": "OCF-CMD-BOD-006-PRIMARY",
+        "cue": "启动心脏循环"
+      }
+    ],
+    "OCF-BOD-007": [
+      {
+        "command_id": "OCF-CMD-BOD-007-PRIMARY",
+        "cue": "启动血压平衡"
+      }
+    ],
+    "OCF-BOD-008": [
+      {
+        "command_id": "OCF-CMD-BOD-008-PRIMARY",
+        "cue": "启动免疫准备"
+      }
+    ],
+    "OCF-BOD-009": [
+      {
+        "command_id": "OCF-CMD-BOD-009-PRIMARY",
+        "cue": "启动顺畅呼吸"
+      }
+    ],
+    "OCF-BOD-010": [
+      {
+        "command_id": "OCF-CMD-BOD-010-PRIMARY",
+        "cue": "启动增强营养能量利用"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-010-FOOD-LESS",
+        "cue": "启动减少多余能量储存"
+      }
+    ],
+    "OCF-BOD-011": [
+      {
+        "command_id": "OCF-CMD-BOD-011-PRIMARY",
+        "cue": "启动激素平衡"
+      }
+    ],
+    "OCF-BOD-012": [
+      {
+        "command_id": "OCF-CMD-BOD-012-PRIMARY",
+        "cue": "启动增强性欲"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-012-SEX-LESS",
+        "cue": "启动减弱性欲"
+      }
+    ],
+    "OCF-BOD-013": [
+      {
+        "command_id": "OCF-CMD-BOD-013-PRIMARY",
+        "cue": "启动身体调理"
+      }
+    ],
+    "OCF-BOD-014": [
+      {
+        "command_id": "OCF-CMD-BOD-014-PRIMARY",
+        "cue": "启动再生"
+      }
+    ],
+    "OCF-BOD-015": [
+      {
+        "command_id": "OCF-CMD-BOD-015-PRIMARY",
+        "cue": "启动暂时麻木"
+      },
+      {
+        "command_id": "OCF-CMD-BOD-015-LEGACY-02",
+        "cue": "启动解除麻木"
+      }
+    ],
+    "OCF-COG-001": [
+      {
+        "command_id": "OCF-CMD-COG-001-PRIMARY",
+        "cue": "启动信息访问"
+      }
+    ],
+    "OCF-COG-002": [
+      {
+        "command_id": "OCF-CMD-COG-002-PRIMARY",
+        "cue": "启动心算"
+      }
+    ],
+    "OCF-COG-003": [
+      {
+        "command_id": "OCF-CMD-COG-003-PRIMARY",
+        "cue": "启动沉思开启"
+      },
+      {
+        "command_id": "OCF-CMD-COG-003-CLOSED",
+        "cue": "启动沉思关闭"
+      }
+    ],
+    "OCF-COG-004": [
+      {
+        "command_id": "OCF-CMD-COG-004-PRIMARY",
+        "cue": "启动记忆印记"
+      },
+      {
+        "command_id": "OCF-CMD-COG-004-RECALL",
+        "cue": "启动提取印记"
+      }
+    ],
+    "OCF-COG-005": [
+      {
+        "command_id": "OCF-CMD-COG-005-PRIMARY",
+        "cue": "启动探索选项"
+      }
+    ],
+    "OCF-COG-006": [
+      {
+        "command_id": "OCF-CMD-COG-006-PRIMARY",
+        "cue": "启动回忆"
+      }
+    ],
+    "OCF-COG-007": [
+      {
+        "command_id": "OCF-CMD-COG-007-PRIMARY",
+        "cue": "启动快速思考"
+      }
+    ],
+    "OCF-COM-001": [
+      {
+        "command_id": "OCF-CMD-COM-001-PRIMARY",
+        "cue": "启动自信表达"
+      }
+    ],
+    "OCF-EMG-001": [
+      {
+        "command_id": "OCF-CMD-EMG-001-PRIMARY",
+        "cue": "启动受伤应对"
+      }
+    ],
+    "OCF-EMG-002": [
+      {
+        "command_id": "OCF-CMD-EMG-002-PRIMARY",
+        "cue": "启动有毒物质暴露应对"
+      }
+    ],
+    "OCF-EMO-001": [
+      {
+        "command_id": "OCF-CMD-EMO-001-PRIMARY",
+        "cue": "启动放下情绪"
+      }
+    ],
+    "OCF-EMO-002": [
+      {
+        "command_id": "OCF-CMD-EMO-002-PRIMARY",
+        "cue": "启动卸下思绪"
+      }
+    ],
+    "OCF-EMO-003": [
+      {
+        "command_id": "OCF-CMD-EMO-003-PRIMARY",
+        "cue": "启动共情"
+      }
+    ],
+    "OCF-EXP-001": [
+      {
+        "command_id": "OCF-CMD-EXP-001-PRIMARY",
+        "cue": "启动目标显化"
+      }
+    ],
+    "OCF-EXP-002": [
+      {
+        "command_id": "OCF-CMD-EXP-002-PRIMARY",
+        "cue": "启动隔离防护"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-002-CANCEL",
+        "cue": "启动取消防护调整"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-002-RELEASE",
+        "cue": "启动解除隔离防护应用"
+      }
+    ],
+    "OCF-EXP-003": [
+      {
+        "command_id": "OCF-CMD-EXP-003-PRIMARY",
+        "cue": "启动化解模式"
+      }
+    ],
+    "OCF-EXP-005": [
+      {
+        "command_id": "OCF-CMD-EXP-005-PRIMARY",
+        "cue": "启动清净区域"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-005-OBSERVE",
+        "cue": "启动清净区域观察模式"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-005-SUSPEND",
+        "cue": "启动清净区域暂停模式"
+      }
+    ],
+    "OCF-EXP-006": [
+      {
+        "command_id": "OCF-CMD-EXP-006-PRIMARY",
+        "cue": "启动直觉"
+      }
+    ],
+    "OCF-EXP-007": [
+      {
+        "command_id": "OCF-CMD-EXP-007-PRIMARY",
+        "cue": "启动能量球"
+      },
+      {
+        "command_id": "OCF-CMD-EXP-007-DEFLATE",
+        "cue": "启动收回能量球"
+      }
+    ],
+    "OCF-FND-001": [
+      {
+        "command_id": "OCF-CMD-FND-001-PRIMARY",
+        "cue": "启动能量"
+      },
+      {
+        "command_id": "OCF-CMD-FND-001-ACCESS-CLOSE",
+        "cue": "启动关闭十一接入通道"
+      }
+    ],
+    "OCF-FND-002": [
+      {
+        "command_id": "OCF-CMD-FND-002-PRIMARY",
+        "cue": "启动专注"
+      }
+    ],
+    "OCF-FND-003": [
+      {
+        "command_id": "OCF-CMD-FND-003-PRIMARY",
+        "cue": "启动精力恢复"
+      }
+    ],
+    "OCF-FND-004": [
+      {
+        "command_id": "OCF-CMD-FND-004-PRIMARY",
+        "cue": "启动放松"
+      }
+    ],
+    "OCF-FND-005": [
+      {
+        "command_id": "OCF-CMD-FND-005-PRIMARY",
+        "cue": "启动状态重置"
+      }
+    ],
+    "OCF-FND-006": [
+      {
+        "command_id": "OCF-CMD-FND-006-PRIMARY",
+        "cue": "启动解除应用"
+      }
+    ],
+    "OCF-LIF-001": [
+      {
+        "command_id": "OCF-CMD-LIF-001-PRIMARY",
+        "cue": "启动摆脱此习惯"
+      }
+    ],
+    "OCF-PRF-001": [
+      {
+        "command_id": "OCF-CMD-PRF-001-PRIMARY",
+        "cue": "启动立即行动"
+      }
+    ],
+    "OCF-PRF-002": [
+      {
+        "command_id": "OCF-CMD-PRF-002-PRIMARY",
+        "cue": "启动内在力量"
+      }
+    ],
+    "OCF-PRF-003": [
+      {
+        "command_id": "OCF-CMD-PRF-003-PRIMARY",
+        "cue": "启动动作协调"
+      }
+    ],
+    "OCF-PRF-004": [
+      {
+        "command_id": "OCF-CMD-PRF-004-PRIMARY",
+        "cue": "启动轻盈步伐"
+      }
+    ],
+    "OCF-PRF-005": [
+      {
+        "command_id": "OCF-CMD-PRF-005-PRIMARY",
+        "cue": "启动塑造今天"
+      }
+    ],
+    "OCF-PRF-006": [
+      {
+        "command_id": "OCF-CMD-PRF-006-PRIMARY",
+        "cue": "启动强力迅捷"
+      }
+    ],
+    "OCF-SEN-001": [
+      {
+        "command_id": "OCF-CMD-SEN-001-PRIMARY",
+        "cue": "启动增强听觉关注"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-001-HEAR-LESS",
+        "cue": "启动降低听觉关注"
+      }
+    ],
+    "OCF-SEN-002": [
+      {
+        "command_id": "OCF-CMD-SEN-002-PRIMARY",
+        "cue": "启动清晰视觉"
+      }
+    ],
+    "OCF-SEN-003": [
+      {
+        "command_id": "OCF-CMD-SEN-003-PRIMARY",
+        "cue": "启动增强嗅觉关注"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-003-SMELL-LESS",
+        "cue": "启动降低嗅觉关注"
+      }
+    ],
+    "OCF-SEN-004": [
+      {
+        "command_id": "OCF-CMD-SEN-004-PRIMARY",
+        "cue": "启动增强味觉关注"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-004-TASTE-LESS",
+        "cue": "启动降低味觉关注"
+      }
+    ],
+    "OCF-SEN-005": [
+      {
+        "command_id": "OCF-CMD-SEN-005-PRIMARY",
+        "cue": "启动增强触觉关注"
+      },
+      {
+        "command_id": "OCF-CMD-SEN-005-TOUCH-LESS",
+        "cue": "启动降低触觉关注"
+      }
+    ],
+    "OCF-SLP-001": [
+      {
+        "command_id": "OCF-CMD-SLP-001-PRIMARY",
+        "cue": "启动恢复性睡眠"
+      }
+    ],
+    "OCF-SLP-002": [
+      {
+        "command_id": "OCF-CMD-SLP-002-PRIMARY",
+        "cue": "启动睡眠"
+      }
+    ],
+    "OCF-SLP-003": [
+      {
+        "command_id": "OCF-CMD-SLP-003-PRIMARY",
+        "cue": "启动梦境主题"
+      }
+    ],
+    "OCF-SLP-004": [
+      {
+        "command_id": "OCF-CMD-SLP-004-PRIMARY",
+        "cue": "启动睡眠洞察"
+      }
+    ],
+    "OCF-SLP-005": [
+      {
+        "command_id": "OCF-CMD-SLP-005-PRIMARY",
+        "cue": "启动轻松入睡"
+      }
+    ],
+    "OCF-SLP-006": [
+      {
+        "command_id": "OCF-CMD-SLP-006-PRIMARY",
+        "cue": "启动保持清醒"
+      }
+    ]
+  },
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "locale": "zh-Hans",
+  "schema_version": 1,
+  "source_revision": "fe3db38788cccd617d3b7176997e98a62fcf802b",
+  "status": "translation-draft"
+}

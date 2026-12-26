@@ -126,7 +126,7 @@ class CustomFunctionStarter {
     required String locale,
     required PersonalDraftLoader admittedLoader,
   }) async {
-    if (!const {'es', 'pt-BR', 'fr'}.contains(locale)) {
+    if (!const {'es', 'pt-BR', 'fr', 'zh-Hans'}.contains(locale)) {
       _invalid('unsupported localized starter');
     }
     final standard = CustomFunctionStarter.fromBundledCatalog(source);

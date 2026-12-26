@@ -11,7 +11,8 @@ enum OcfLanguage {
   english(Locale('en')),
   spanish(Locale('es')),
   brazilianPortuguese(Locale('pt', 'BR')),
-  french(Locale('fr'));
+  french(Locale('fr')),
+  simplifiedChinese(Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'));
 
   const OcfLanguage(this.locale);
   final Locale? locale;

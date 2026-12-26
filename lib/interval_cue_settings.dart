@@ -33,80 +33,83 @@ class IntervalCueSettings extends StatefulWidget {
 
 class IntervalCueWords {
   IntervalCueWords(BuildContext context)
-    : locale = ocfStrings(context).localeName.split('_').first.split('-').first;
+    : locale = ocfStrings(context).localeName.replaceAll('_', '-') == 'zh-Hans'
+        ? 'zh-Hans'
+        : ocfStrings(context).localeName.split('_').first.split('-').first;
   final String locale;
   String get title => _t(
     'Interval reminder',
     'Recordatorio periódico',
     'Lembrete periódico',
-    'Rappel périodique',
+    'Rappel périodique', "间隔提醒",
   );
   String get help => _t(
     'Optional gentle sound after each interval of actual playback. Pausing stops the clock; seeking does not replay missed reminders. The last cue stays within the bed block.',
     'Sonido suave opcional tras cada intervalo de reproducción real. La pausa detiene el reloj; cambiar de posición no repite recordatorios omitidos. El último sonido queda dentro del bloque.',
     'Som suave opcional após cada intervalo de reprodução real. A pausa para o relógio; mudar de posição não repete lembretes perdidos. O último som fica dentro do bloco.',
-    'Son doux facultatif après chaque intervalle de lecture réelle. La pause arrête le compteur ; un déplacement ne rejoue pas les rappels manqués. Le dernier son reste dans le bloc.',
+    'Son doux facultatif après chaque intervalle de lecture réelle. La pause arrête le compteur ; un déplacement ne rejoue pas les rappels manqués. Le dernier son reste dans le bloc.', "每隔一段实际播放时间发出可选的柔和声音。暂停会停止计时；跳转不会补播错过的提醒。最后一次提示保留在带声底的区块内。",
   );
   String get sound => _t(
     'Reminder sound',
     'Sonido del recordatorio',
     'Som do lembrete',
-    'Son du rappel',
+    'Son du rappel', "提醒声音",
   );
   String get minutes => _t(
     'Interval (minutes)',
     'Intervalo (minutos)',
     'Intervalo (minutos)',
-    'Intervalle (minutes)',
+    'Intervalle (minutes)', "间隔（分钟）",
   );
   String get volume => _t(
     'Reminder level',
     'Nivel del recordatorio',
     'Nível do lembrete',
-    'Niveau du rappel',
+    'Niveau du rappel', "提醒音量",
   );
-  String get gong => _t('Gong', 'Gong', 'Gongo', 'Gong');
-  String get chime => _t('Chime', 'Campanilla', 'Sino', 'Carillon');
+  String get gong => _t('Gong', 'Gong', 'Gongo', 'Gong', "锣声");
+  String get chime => _t('Chime', 'Campanilla', 'Sino', 'Carillon', "风铃音");
   String get file => _t(
     'Choose short audio file (add to Library)',
     'Elegir archivo breve (añadir a la Biblioteca)',
     'Escolher áudio curto (adicionar à Biblioteca)',
-    'Choisir un fichier court (ajouter à la bibliothèque)',
+    'Choisir un fichier court (ajouter à la bibliothèque)', "选择简短音频文件（添加到媒体库）",
   );
   String get missing => _t(
     'Restore selected reminder sound',
     'Restaura el sonido del recordatorio',
     'Restaure o som do lembrete',
-    'Restaurer le son sélectionné',
+    'Restaurer le son sélectionné', "恢复选定的提醒声音",
   );
   String get short => _t(
     'Choose a sound no longer than 8 seconds. Choose file adds audio to Library.',
     'Elige un sonido de hasta 8 segundos. Elegir archivo añade audio a la Biblioteca.',
     'Escolha um som de até 8 segundos. Escolher arquivo adiciona o áudio à Biblioteca.',
-    'Choisissez un son de 8 secondes maximum. Choisir un fichier ajoute le son à la bibliothèque.',
+    'Choisissez un son de 8 secondes maximum. Choisir un fichier ajoute le son à la bibliothèque.', "请选择不超过 8 秒的声音。选择文件会将音频添加到媒体库。",
   );
   String get failed => _t(
     'Could not open reminder sound.',
     'No se pudo abrir el sonido.',
     'Não foi possível abrir o som.',
-    'Impossible d’ouvrir le son.',
+    'Impossible d’ouvrir le son.', "无法打开提醒声音。",
   );
   String get removeBedConflict => _t(
     'Turn off the reminder overrides on occurrences of this block before removing its sound bed.',
     'Desactiva los recordatorios personalizados de las apariciones de este bloque antes de quitar su base sonora.',
     'Desative os lembretes personalizados das ocorrências deste bloco antes de remover sua base sonora.',
-    'Désactivez les rappels personnalisés des occurrences de ce bloc avant de retirer son fond sonore.',
+    'Désactivez les rappels personnalisés des occurrences de ce bloc avant de retirer son fond sonore.', "移除此区块的声底前，请先关闭其各实例中的提醒覆盖设置。",
   );
   String get override => _t(
     'Override reminder for this occurrence',
     'Personalizar recordatorio de esta aparición',
     'Personalizar lembrete desta ocorrência',
-    'Personnaliser le rappel de cette occurrence',
+    'Personnaliser le rappel de cette occurrence', "为此实例覆盖提醒设置",
   );
-  String _t(String en, String es, String pt, String fr) => switch (locale) {
+  String _t(String en, String es, String pt, String fr, String zh) => switch (locale) {
     'es' => es,
     'pt' => pt,
     'fr' => fr,
+    'zh-Hans' => zh,
     _ => en,
   };
 }

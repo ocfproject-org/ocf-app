@@ -69,13 +69,14 @@ struct Copy { std::wstring_view title; std::wstring_view body; };
 // Fixed public UI labels, matching Apple. No custom checks, file paths,
 // private script text, backups or private affirmations enter OS notifications.
 inline Copy LocalizedCopy(std::string_view locale, std::string_view action) {
-  static constexpr std::array<std::array<std::wstring_view, 6>, 4> labels{{
+  static constexpr std::array<std::array<std::wstring_view, 6>, 5> labels{{
     {{L"Daily affirmation reminder", L"Daily My Morning reminder", L"Reality checks", L"Dream reminder", L"Bedtime cues", L"Open OCF to practice."}},
     {{L"Recordatorio diario de afirmaciones", L"Recordatorio diario de Mi mañana", L"Pruebas de realidad", L"Recordatorio de sueños", L"Señales nocturnas", L"Abre OCF para practicar."}},
     {{L"Lembrete diário de afirmações", L"Lembrete diário de Minha manhã", L"Testes de realidade", L"Lembrete de sonhos", L"Sinais noturnos", L"Abra o OCF para praticar."}},
     {{L"Rappel quotidien d’affirmations", L"Rappel quotidien de Ma routine du matin", L"Tests de réalité", L"Rappel de rêve", L"Signaux du coucher", L"Ouvrez OCF pour pratiquer."}},
+    {{L"每日肯定语提醒", L"每日“我的早晨”提醒", L"现实检验", L"梦境提醒", L"睡前提示音", L"打开 OCF 进行练习。"}},
   }};
-  const size_t language = locale == "es" ? 1 : locale == "pt-BR" ? 2 : locale == "fr" ? 3 : 0;
+  const size_t language = locale == "es" ? 1 : locale == "pt-BR" ? 2 : locale == "fr" ? 3 : locale == "zh-Hans" ? 4 : 0;
   for (size_t i = 0; i < kActions.size(); ++i) {
     if (action == kActions[i]) return {labels[language][i], labels[language][5]};
   }

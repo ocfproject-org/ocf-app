@@ -6,7 +6,7 @@ The normal admission reader and native identity contract are unmodified.
 
 Ordinary hosted app CI runs the checked-in complete guide/history regression in
 `test/regular_locale_routes_test.dart`: all 59 guides, 73 commands, 264
-supplements, both Preparation scripts, 65 historical cue IDs and original
+supplements, all four Preparation scripts, 65 historical cue IDs and original
 English hashes. This is actual pinned content, not a translated-audio claim.
 The complete Personal, affirmation and modern Morning payload pair is not
 checked into the ordinary English package. Its full-route test is explicitly
@@ -36,7 +36,7 @@ feeds the actual exact staged immutable bytes to
 same channel, source, version and digest. It does not pretend to exercise an
 installed package's native marker.
 
-The app enters the real Settings selector with EN → ES → PT-BR → FR → EN in one
+The app enters the real Settings selector with EN → ES → PT-BR → FR → zh-Hans → EN in one
 offline profile, verifies the persisted choice and native localized Personal
 editor/recorder prompt identity, exact source-wording accessibility metadata
 and edit/save/reopen/restore (without assigning unknown edited words a guessed

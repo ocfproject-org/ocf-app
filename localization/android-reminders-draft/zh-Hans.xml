@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="ocf_reminder_affirmations">肯定语</string>
+    <string name="ocf_reminder_morning">我的早晨</string>
+    <string name="ocf_reminder_reality">现实检验</string>
+    <string name="ocf_reminder_bedtime">睡前提示音</string>
+    <string name="ocf_reminder_dream">清醒梦提醒</string>
+    <string name="ocf_reminder_tone_chime">柔和风铃音</string>
+    <string name="ocf_reminder_tone_bell">柔和铃声</string>
+    <string name="ocf_reminder_channel_device">OCF 提醒 · 设备通知音</string>
+    <string name="ocf_reminder_channel_chime">OCF 提醒 · 柔和风铃音</string>
+    <string name="ocf_reminder_channel_bell">OCF 提醒 · 柔和铃声</string>
+    <string name="ocf_reminder_channel_bedtime">睡前提示音 · %1$s</string>
+    <string name="ocf_reminder_backup_channel">备份审核</string>
+    <string name="ocf_reminder_backup_title">备份已就绪，可审核</string>
+    <string name="ocf_reminder_backup_body">请打开 OCF，在恢复前审核。</string>
+    <!-- Built-in reality-check copy mirrors the Flutter picker. -->
+    <string name="ocf_reminder_reality_standard_label">提问并观察</string>
+    <string name="ocf_reminder_reality_standard_prompt">我在做梦吗？停下来，观察周围发生的事情。</string>
+    <string name="ocf_reminder_reality_finger_through_palm_label">手指穿过手掌</string>
+    <string name="ocf_reminder_reality_finger_through_palm_prompt">用一根手指轻轻按压另一只手的手掌。它是否意外穿了过去？切勿用力。</string>
+    <string name="ocf_reminder_reality_stretch_finger_label">手指拉伸</string>
+    <string name="ocf_reminder_reality_stretch_finger_prompt">轻轻拉一根手指，不要弯折或用力。它看起来是否以不可能的方式伸长了？</string>
+    <string name="ocf_reminder_reality_pinch_nose_label">捏鼻呼吸</string>
+    <string name="ocf_reminder_reality_pinch_nose_prompt">轻轻捏住鼻孔，试着用鼻子轻轻吸一次气。立即松手。空气是否仍能通过？</string>
+    <string name="ocf_reminder_reality_check_time_label">看两次时间</string>
+    <string name="ocf_reminder_reality_check_time_prompt">看一下时钟，移开视线，再看一次。时间或显示内容是否发生意外变化？</string>
+    <string name="ocf_reminder_reality_simple_math_label">做简单算术</string>
+    <string name="ocf_reminder_reality_simple_math_prompt">在脑中算一道简单的加法题，再检查一遍。答案是否一致？</string>
+    <string name="ocf_reminder_reality_mental_flight_label">想象漂浮</string>
+    <string name="ocf_reminder_reality_mental_flight_prompt">双脚站在地面上，想象漂浮或飞行。留意发生的事情。切勿真的跳跃。</string>
+    <string name="ocf_reminder_reality_check_reflection_label">检查倒影</string>
+    <string name="ocf_reminder_reality_check_reflection_prompt">如果附近有镜子，移开视线后再看。倒影有异常吗？</string>
+    <string name="ocf_reminder_reality_read_twice_label">读两遍</string>
+    <string name="ocf_reminder_reality_read_twice_prompt">读一小行文字。移开视线，再读一遍。有变化吗？</string>
+    <string name="ocf_reminder_reality_count_fingers_label">数手指</string>
+    <string name="ocf_reminder_reality_count_fingers_prompt">看着一只手，慢慢数手指。再看一遍。有没有异常？</string>
+    <string name="ocf_reminder_reality_personal_totem_label">个人图腾</string>
+    <string name="ocf_reminder_reality_personal_totem_prompt">想一想自己平时用来进行现实检验的物件。它的外观或表现是否符合预期？</string>
+    <string name="ocf_reminder_reality_trace_steps_label">回顾行踪</string>
+    <string name="ocf_reminder_reality_trace_steps_prompt">回想几分钟前。你刚才在做什么，又是如何来到这里的？</string>
+    <string name="ocf_reminder_reality_custom_line">%1$s：%2$s</string>
+    <string name="ocf_reminder_reality_missing_custom">自定义检验</string>
+    <plurals name="ocf_reminder_reality_count">
+        <item quantity="other">%1$d 项检验 · 展开查看</item>
+    </plurals>
+    <string name="ocf_backup_complete_channel">备份完成</string>
+    <string name="ocf_backup_complete_title">备份已完成</string>
+    <string name="ocf_backup_selected_location">选定位置</string>
+    <string name="ocf_backup_complete_location">%1$s · %2$s</string>
+</resources>

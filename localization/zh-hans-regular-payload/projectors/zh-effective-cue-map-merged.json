@@ -1,0 +1,2779 @@
+{
+  "all_function_source_file_hashes_verified_against_merged_commit": true,
+  "draft_source_commit": "c90cf13fb1facad7e815ef2b3a344334bc04bcb1",
+  "english_source_commit": "20b944bc957b6c6669749439b4559248a4b2ccf2",
+  "functions": {
+    "OCF-AUT-001": {
+      "commands": [
+        {
+          "display_cue": "启动动作自动化",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-AUT-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动动作自动化",
+          "steps": [
+            {
+              "id": "select-action",
+              "text": "选择你想进行的活动。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "自然、自动地完成已学的技能和活动，减少有意识的用力。",
+      "source": {
+        "file": "OCF-AUT-001-Automatic-Action.yaml",
+        "sha256": "04963904ef721e0fa5880bd41e577bb61ce31ba2ea14023ac421c2da3423b68f"
+      },
+      "title": "动作自动化"
+    },
+    "OCF-BOD-001": {
+      "commands": [
+        {
+          "display_cue": "启动脑部循环",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动脑部循环",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "然后睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善大脑及颈部血管的循环和自然维护，以支持更清晰的思考和专注。",
+      "source": {
+        "file": "OCF-BOD-001-Brain-Flow.yaml",
+        "sha256": "25f57da02ee18eb5a549c4dfdfec553e5320ce8b17737dad27d80df90bc040e9"
+      },
+      "title": "脑部循环"
+    },
+    "OCF-BOD-002": {
+      "commands": [
+        {
+          "display_cue": "启动全身循环",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动全身循环",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善全身血液循环，输送氧气和营养，同时维持血管健康。",
+      "source": {
+        "file": "OCF-BOD-002-Circulation.yaml",
+        "sha256": "2ce328568356700a37c3e5d9c5a017f221f953daaafaaeb18c508f791986e5d9"
+      },
+      "title": "全身循环"
+    },
+    "OCF-BOD-003": {
+      "commands": [
+        {
+          "display_cue": "启动舒适",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动舒适",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "focus-target",
+              "text": "将选定的、希望感到舒适的区域纳入觉察。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "缓解身体选定区域的不适。",
+      "source": {
+        "file": "OCF-BOD-003-Comfort.yaml",
+        "sha256": "39863124b489f58130c8c4b7cf939c3f32c8ad6c9b6e0d263a4c913e542bb76a"
+      },
+      "title": "舒适"
+    },
+    "OCF-BOD-004": {
+      "commands": [
+        {
+          "display_cue": "启动排毒",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动排毒",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "增强身体自然的清洁、解毒和更新过程。",
+      "source": {
+        "file": "OCF-BOD-004-Detox.yaml",
+        "sha256": "841b2db1c2c7525c4efd3cf829a9965dc5dd8434c5482c7c8db1e54e5bb9074a"
+      },
+      "title": "排毒"
+    },
+    "OCF-BOD-005": {
+      "commands": [
+        {
+          "display_cue": "启动满足感",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动满足感",
+          "steps": [
+            {
+              "id": "select-food-response",
+              "text": "选择一项不必要的渴望加以放下；这不会抑制真正的饥饿。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "管理不必要的食物渴望、辨认真正的饥饿，并有意识地选择饮食。",
+      "source": {
+        "file": "OCF-BOD-005-Appetite-Choice.yaml",
+        "sha256": "bc36613fea04d42a722e3e12dfd715791a83972df4c74f0eedcad9ac2db82916"
+      },
+      "title": "食欲选择"
+    },
+    "OCF-BOD-006": {
+      "commands": [
+        {
+          "display_cue": "启动心脏循环",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-006-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动心脏循环",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善心脏功能、循环以及心血管系统的自然维护。",
+      "source": {
+        "file": "OCF-BOD-006-Heart-Flow.yaml",
+        "sha256": "a59cbd8b5147b82eb1edf21060a4a0537b7f61a18fc6c48970a65d894b3a0574"
+      },
+      "title": "心脏循环"
+    },
+    "OCF-BOD-007": {
+      "commands": [
+        {
+          "display_cue": "启动血压平衡",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-007-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动血压平衡",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "舒适地吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "自然调节血压，让心脏和血管功能适应身体不断变化的需求。",
+      "source": {
+        "file": "OCF-BOD-007-Blood-Pressure-Balance.yaml",
+        "sha256": "b31867f6fa85e5dd5c3eae5cc549b994898bbd2226ff4741a2c28ee750aa254b"
+      },
+      "title": "血压平衡"
+    },
+    "OCF-BOD-008": {
+      "commands": [
+        {
+          "display_cue": "启动免疫准备",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-008-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动免疫准备",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善免疫准备、威胁识别、保护反应与恢复，同时保留健康组织。",
+      "source": {
+        "file": "OCF-BOD-008-Immune-Readiness.yaml",
+        "sha256": "b70c5ff66ca751adb0d84c88609a78ee3a11d112c1195d892ce3b88fbc5052e7"
+      },
+      "title": "免疫准备"
+    },
+    "OCF-BOD-009": {
+      "commands": [
+        {
+          "display_cue": "启动顺畅呼吸",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-009-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动顺畅呼吸",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善呼吸效率、呼吸系统功能和气道的自然维护。",
+      "source": {
+        "file": "OCF-BOD-009-Breathe-Better.yaml",
+        "sha256": "83f75481f64ceb2d380dee3ce1d196aab06c29bf5305bdb7a4210dc8ce511e4d"
+      },
+      "title": "顺畅呼吸"
+    },
+    "OCF-BOD-010": {
+      "commands": [
+        {
+          "display_cue": "启动增强营养能量利用",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-010-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强营养能量利用",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念选定的模式指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动减少多余能量储存",
+          "explanation": "选择另一种保留反应；不是降低或修改更充分利用模式的强度。",
+          "id": "OCF-CMD-BOD-010-FOOD-LESS",
+          "label": "另一种食物能量模式",
+          "role": "mode",
+          "spoken_cue": "启动减少多余能量储存",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念选定的模式指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "使用完整的启动减少多余能量储存提示语，选择获得充足营养同时减少不必要的保留与储存。"
+        }
+      ],
+      "description": "调整身体利用食物能量和营养的方式，从更充分地利用到减少不必要的储存。",
+      "source": {
+        "file": "OCF-BOD-010-Nutricia.yaml",
+        "sha256": "ef58aedcf86e4724e8b1e3df9b87f704355b1beb8b725317d3a3a1d933b4e414"
+      },
+      "title": "营养调节"
+    },
+    "OCF-BOD-011": {
+      "commands": [
+        {
+          "display_cue": "启动激素平衡",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-011-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动激素平衡",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "平衡一生中的激素变化，以获得更多身体舒适、情绪稳定与思维清晰。",
+      "source": {
+        "file": "OCF-BOD-011-Hormonal-Transitions.yaml",
+        "sha256": "4e059ec8ebb225ed8ef7c07cbfb647b8170d3b86f8cb2b7b4bdd9e0173b1de97"
+      },
+      "title": "激素转变"
+    },
+    "OCF-BOD-012": {
+      "commands": [
+        {
+          "display_cue": "启动增强性欲",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-012-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强性欲",
+          "steps": [
+            {
+              "id": "select-arousal-response",
+              "text": "选择一个意图。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续正常呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动减弱性欲",
+          "explanation": "此指令选择减弱模式。",
+          "id": "OCF-CMD-BOD-012-SEX-LESS",
+          "label": "减弱模式",
+          "role": "decrease",
+          "spoken_cue": "启动减弱性欲",
+          "steps": [
+            {
+              "id": "select-arousal-response",
+              "text": "选择一个意图。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续正常呼吸。"
+            }
+          ],
+          "usage": "在你选择减弱选定功能的反应时使用。"
+        }
+      ],
+      "description": "增强或减弱性欲、性唤起和性反应。",
+      "source": {
+        "file": "OCF-BOD-012-Sex-Drive.yaml",
+        "sha256": "338ac7e742b6c67d2f08ce2cbb4e7c14f59a4538efc4b5650db402dfc578df97"
+      },
+      "title": "性欲调节"
+    },
+    "OCF-BOD-013": {
+      "commands": [
+        {
+          "display_cue": "启动身体调理",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-013-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动身体调理",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "optional-restoration-target",
+              "text": "让强化作用于整个身体；可选择包括一个特定区域。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "然后睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "增强全身疗愈、修复、再生和维护，可选择关注特定区域。",
+      "source": {
+        "file": "OCF-BOD-013-Body-Tune-Up.yaml",
+        "sha256": "d5f680f7f8e520b2f1d6f086c211ef65682d579290b8a8657d9e5ecd6ae81954"
+      },
+      "title": "身体调理"
+    },
+    "OCF-BOD-014": {
+      "commands": [
+        {
+          "display_cue": "启动再生",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-014-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动再生",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "focus-target",
+              "text": "想一想希望再生的具体部位；不要求进行视觉想象。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "然后睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "再生并恢复身体选定部位受损、减弱或缺失的结构。",
+      "source": {
+        "file": "OCF-BOD-014-Regenerate.yaml",
+        "sha256": "73dd9c82f80c0fb6a6ac78421f382b2d2a20afd6a1b0e0943b6c902201b735b2"
+      },
+      "title": "再生"
+    },
+    "OCF-BOD-015": {
+      "commands": [
+        {
+          "display_cue": "启动暂时麻木",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-BOD-015-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动暂时麻木",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "focus-target",
+              "text": "想一想希望产生反应的具体选定区域。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动解除麻木",
+          "explanation": "此指令按照文档所述解除或暂停当前应用。",
+          "id": "OCF-CMD-BOD-015-LEGACY-02",
+          "label": "解除指令",
+          "role": "release",
+          "spoken_cue": "启动解除麻木",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "focus-selected-area",
+              "text": "想一想同一个选定区域。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "结束暂时麻木反应；恢复正常敏感度，学会的能力仍然可用。"
+        }
+      ],
+      "description": "暂时减弱身体选定区域的感觉与不适，在希望时恢复正常敏感度。",
+      "source": {
+        "file": "OCF-BOD-015-Temporary-Numbing.yaml",
+        "sha256": "76b70531feef99c3e9ee35cc3226b91a16736dd4268a2b079b382b099ab48036"
+      },
+      "title": "暂时麻木"
+    },
+    "OCF-COG-001": {
+      "commands": [
+        {
+          "display_cue": "启动信息访问",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动信息访问",
+          "steps": [
+            {
+              "id": "question",
+              "text": "选择要探索的问题。"
+            },
+            {
+              "id": "command",
+              "text": "然后在心中默念指令。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "访问已储存的知识、记忆和信息，连接自己已经学到的内容来回答问题。",
+      "source": {
+        "file": "OCF-COG-001-Information-Access.yaml",
+        "sha256": "45cebea2259da4beb0b270d4733404e7dc20924dc15e254be9236f4c2f976e29"
+      },
+      "title": "信息访问"
+    },
+    "OCF-COG-002": {
+      "commands": [
+        {
+          "display_cue": "启动心算",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动心算",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "改善数学理解、记忆、计算速度、准确性、规律识别和解决问题的能力。",
+      "source": {
+        "file": "OCF-COG-002-Mental-Calculation.yaml",
+        "sha256": "03fb4f36b661a642038651673da743abe86b4b69f148d912718ead2c79ce0929"
+      },
+      "title": "心算"
+    },
+    "OCF-COG-003": {
+      "commands": [
+        {
+          "display_cue": "启动沉思开启",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动沉思开启",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续正常呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动沉思关闭",
+          "explanation": "此指令关闭当前功能状态。",
+          "id": "OCF-CMD-COG-003-CLOSED",
+          "label": "关闭指令",
+          "role": "close",
+          "spoken_cue": "启动沉思关闭",
+          "steps": [
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "用于关闭当前功能状态；整个练习的返回过程仍然独立。"
+        }
+      ],
+      "description": "开启与整个自我的沟通，以进行更深入的反思、洞察和理解。",
+      "source": {
+        "file": "OCF-COG-003-Contemplation.yaml",
+        "sha256": "621cc5b962881b58cb9ce3fb18430fc4301b3338e39409f6fda467704accc3df"
+      },
+      "title": "沉思"
+    },
+    "OCF-COG-004": {
+      "commands": [
+        {
+          "display_cue": "启动记忆印记",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动记忆印记",
+          "steps": [
+            {
+              "id": "memory",
+              "text": "选择要记住的信息或体验。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "focus-memory",
+              "text": "将注意力集中在选定的目标上。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动提取印记",
+          "explanation": "此指令提取已选定或已留下印记的信息。",
+          "id": "OCF-CMD-COG-004-RECALL",
+          "label": "提取指令",
+          "role": "retrieval",
+          "spoken_cue": "启动提取印记",
+          "steps": [
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "用于提取通过此功能选定或留下印记的信息或体验。"
+        }
+      ],
+      "description": "记录并保留信息和体验，以便清晰、可靠地回想。",
+      "source": {
+        "file": "OCF-COG-004-Imprint.yaml",
+        "sha256": "64677a06e0c2258aac094f6e74fed0241c54414167e8398eccd7107f2f2f577d"
+      },
+      "title": "记忆印记"
+    },
+    "OCF-COG-005": {
+      "commands": [
+        {
+          "display_cue": "启动探索选项",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动探索选项",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "focus-situation",
+              "text": "将注意力集中在选定的目标上。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "发现新的可能性，探索替代选择，并理解潜在结果。",
+      "source": {
+        "file": "OCF-COG-005-Options.yaml",
+        "sha256": "657a28ea819152437467d65a6161f83bf70e9ea6eef5ec0621a08ea7bfd6c1bb"
+      },
+      "title": "选项"
+    },
+    "OCF-COG-006": {
+      "commands": [
+        {
+          "display_cue": "启动回忆",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-006-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动回忆",
+          "steps": [
+            {
+              "id": "select-memory",
+              "text": "选择要记住的信息或体验。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "更加清晰、细致地回想过去的体验、记忆和已学信息。",
+      "source": {
+        "file": "OCF-COG-006-Recall.yaml",
+        "sha256": "fae988dcda28182d64a0e1e452c28f260525a784762b20e4f7db352b15b5a28d"
+      },
+      "title": "回忆"
+    },
+    "OCF-COG-007": {
+      "commands": [
+        {
+          "display_cue": "启动快速思考",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COG-007-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动快速思考",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "更加快速、清晰的思考，更敏锐的推理和更准确的问题解决。",
+      "source": {
+        "file": "OCF-COG-007-Think-Fast.yaml",
+        "sha256": "fa52e86b32c3a101209d789bee128f986b2c1b0d94131b5f4e4996470186a1ea"
+      },
+      "title": "快速思考"
+    },
+    "OCF-COM-001": {
+      "commands": [
+        {
+          "display_cue": "启动自信表达",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-COM-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动自信表达",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "清晰、流畅、自信地说话和朗读，表达自然，发音准确。",
+      "source": {
+        "file": "OCF-COM-001-Speak-Up.yaml",
+        "sha256": "93d37e0184cf3233f6cb5c345f3aae567ea5daae3267e2997825666b7df687ba"
+      },
+      "title": "自信表达"
+    },
+    "OCF-EMG-001": {
+      "commands": [
+        {
+          "display_cue": "启动受伤应对",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EMG-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动受伤应对",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "增强身体受伤后的自动保护、疗愈和恢复。",
+      "source": {
+        "file": "OCF-EMG-001-Injury-Response.yaml",
+        "sha256": "9a42058f47bb0b41e672835a006f7556adf5254e6b86c5d1c4527d1ea00fc7d7"
+      },
+      "title": "受伤应对"
+    },
+    "OCF-EMG-002": {
+      "commands": [
+        {
+          "display_cue": "启动有毒物质暴露应对",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EMG-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动有毒物质暴露应对",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "通过保护、解毒和排出增强身体对有害物质的反应。",
+      "source": {
+        "file": "OCF-EMG-002-Toxic-Exposure-Response.yaml",
+        "sha256": "14ed825172905b0835a350e972695514024d3a18cdc0de2ef5510fc8a1d93d2b"
+      },
+      "title": "有毒物质暴露应对"
+    },
+    "OCF-EMO-001": {
+      "commands": [
+        {
+          "display_cue": "启动放下情绪",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EMO-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动放下情绪",
+          "steps": [
+            {
+              "id": "select-emotion",
+              "text": "选择希望放下的不想要的情绪。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "释放不想要的情绪和情绪紧张，恢复平静与清晰。",
+      "source": {
+        "file": "OCF-EMO-001-Let-Go.yaml",
+        "sha256": "ce2cae116ee6274418d684ec36cd2a7b7e0d6f004f3dc714887698ef29ce294b"
+      },
+      "title": "放下"
+    },
+    "OCF-EMO-002": {
+      "commands": [
+        {
+          "display_cue": "启动卸下思绪",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EMO-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动卸下思绪",
+          "steps": [
+            {
+              "id": "select-thought-pattern",
+              "text": "选择希望卸下的不想要念头、情绪反应或反复出现的模式。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续正常呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "放下不想要的念头与反复出现的情绪模式，消除心理干扰。",
+      "source": {
+        "file": "OCF-EMO-002-Offload.yaml",
+        "sha256": "5f11870280957fcbe5149c9f3e034224372750f3b26d3caacd0e1473f1a4aec9"
+      },
+      "title": "卸下思绪"
+    },
+    "OCF-EMO-003": {
+      "commands": [
+        {
+          "display_cue": "启动共情",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EMO-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动共情",
+          "steps": [
+            {
+              "id": "select-being",
+              "text": "选择希望与之产生共情的存在。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "通过共情、直觉以及超越身体感官的整个自我觉察，与另一存在建立连接和沟通。",
+      "source": {
+        "file": "OCF-EMO-003-Empathize.yaml",
+        "sha256": "3c6f9905004be9ae0648218804b39f6fcd9b9e81382b36d9ef3f3a6d692e8672"
+      },
+      "title": "共情"
+    },
+    "OCF-EXP-001": {
+      "commands": [
+        {
+          "display_cue": "启动目标显化",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EXP-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动目标显化",
+          "steps": [
+            {
+              "id": "select-outcome",
+              "text": "选择希望显化的结果以及期望的完成时间。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "通过意图和整个自我的一致，在期望的时间范围内显化选定的结果。",
+      "source": {
+        "file": "OCF-EXP-001-Manifest.yaml",
+        "sha256": "60fb0b7c8bb60588d4d89894cf6780b10121c6e34427660d4f052c7ae3e601be"
+      },
+      "title": "目标显化"
+    },
+    "OCF-EXP-002": {
+      "commands": [
+        {
+          "display_cue": "启动隔离防护",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-EXP-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动隔离防护",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动取消防护调整",
+          "explanation": "此指令取消当前调整。",
+          "id": "OCF-CMD-EXP-002-CANCEL",
+          "label": "取消指令",
+          "role": "cancel",
+          "spoken_cue": "启动取消防护调整",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "用于取消当前调整。"
+        },
+        {
+          "display_cue": "启动解除隔离防护应用",
+          "explanation": "此指令按照文档所述解除或暂停当前应用。",
+          "id": "OCF-CMD-EXP-002-RELEASE",
+          "label": "解除指令",
+          "role": "release",
+          "spoken_cue": "启动解除隔离防护应用",
+          "steps": [
+            {
+              "id": "recall-insulate-application",
+              "text": "将当前隔离防护应用纳入觉察。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "将隔离防护置于暂停状态；启动取消防护调整结束当前调整。"
+        }
+      ],
+      "description": "对不想要的身体、环境、情绪以及能量影响形成适应性隔离防护。",
+      "source": {
+        "file": "OCF-EXP-002-Insulate.yaml",
+        "sha256": "f2c89741bb057cd99120069410144db88ebd7c4d01c7f1097258aff4f6fede6c"
+      },
+      "title": "隔离防护"
+    },
+    "OCF-EXP-003": {
+      "commands": [
+        {
+          "display_cue": "启动化解模式",
+          "explanation": "有意识地化解选定的不想要的信念、期望、情绪反应或反复出现的生活模式，同时保留有用的学习成果。",
+          "id": "OCF-CMD-EXP-003-PRIMARY",
+          "label": "主要指令",
+          "role": "activation",
+          "spoken_cue": "启动化解模式",
+          "steps": [
+            {
+              "id": "select-pattern",
+              "text": "选择希望化解的不想要的信念、期望、情绪反应或反复出现的模式。"
+            },
+            {
+              "id": "inhale-deeply",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold-gently",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "think-or-say-in-mind",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale-slowly-easily",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "有意识地遵循规定顺序；这是拟议的练习指引，而非软件执行。"
+        }
+      ],
+      "description": "化解不想要的信念、期望、情绪反应和反复出现的模式。",
+      "source": {
+        "file": "OCF-EXP-003-Dissolve.yaml",
+        "sha256": "c20e6c4b1e3e6666a2dff7970071367477e3a9bebe7c0dfccb5146fdefc7183c"
+      },
+      "title": "化解"
+    },
+    "OCF-EXP-005": {
+      "commands": [
+        {
+          "display_cue": "启动清净区域",
+          "explanation": "建立持续劝阻不想要的昆虫接触的意图，同时保持平静觉察。",
+          "id": "OCF-CMD-EXP-005-PRIMARY",
+          "label": "主要指令",
+          "role": "activation",
+          "spoken_cue": "启动清净区域",
+          "steps": [
+            {
+              "id": "think-or-say-in-mind",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "有意识地遵循规定顺序；这是拟议的练习指引，而非软件执行。"
+        },
+        {
+          "display_cue": "启动清净区域观察模式",
+          "explanation": "暂停面向外部的劝阻昆虫意图，同时保持平静觉察。",
+          "id": "OCF-CMD-EXP-005-OBSERVE",
+          "label": "观察",
+          "role": "mode",
+          "spoken_cue": "启动清净区域观察模式",
+          "steps": [
+            {
+              "id": "think-or-say-in-mind",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "有意识地遵循规定顺序；这是拟议的练习指引，而非软件执行。"
+        },
+        {
+          "display_cue": "启动清净区域暂停模式",
+          "explanation": "暂停整个应用，同时保留平常的觉察和自然身体反应。",
+          "id": "OCF-CMD-EXP-005-SUSPEND",
+          "label": "暂停",
+          "role": "mode",
+          "spoken_cue": "启动清净区域暂停模式",
+          "steps": [
+            {
+              "id": "think-or-say-in-mind",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "有意识地遵循规定顺序；这是拟议的练习指引，而非软件执行。"
+        }
+      ],
+      "description": "维持一个清净的个人区域，自然劝阻不想要的昆虫接触。",
+      "source": {
+        "file": "OCF-EXP-005-Clear-Zone.yaml",
+        "sha256": "22b76c4cb308ed40857145a56171de59c7d4b8e9620247a359f6ebd6772614b5"
+      },
+      "title": "清净区域"
+    },
+    "OCF-EXP-006": {
+      "commands": [
+        {
+          "display_cue": "启动直觉",
+          "explanation": "平静地辨别并采取有建设性、有目的的回应；印象并非无须质疑的外部事实证据。",
+          "id": "OCF-CMD-EXP-006-PRIMARY",
+          "label": "有意识地加强直觉",
+          "role": "activation",
+          "spoken_cue": "启动直觉",
+          "steps": [
+            {
+              "id": "select-question-or-situation",
+              "text": "将一个问题或情境纳入觉察。"
+            },
+            {
+              "id": "think-or-say-in-mind",
+              "text": "在心中默念或想到选定的指令。"
+            },
+            {
+              "id": "allow-quiet-moment",
+              "text": "留出一个安静的时刻，留意出现了什么。"
+            },
+            {
+              "id": "consider-and-choose-response",
+              "text": "思考它的含义，以谨慎和辨别力作出选择。"
+            }
+          ],
+          "usage": "将一个问题或情境纳入觉察；在心中默念或想到启动直觉；留出安静的时刻；思考并选择回应。"
+        }
+      ],
+      "description": "通过整个自我、更高的自我和更广阔的意识获取直觉指引。",
+      "source": {
+        "file": "OCF-EXP-006-Intuition.yaml",
+        "sha256": "9ba36a76d3765568ce7ce3625f9d4bfa9aae198923bf84d9fe2d2f567542eb1d"
+      },
+      "title": "直觉"
+    },
+    "OCF-EXP-007": {
+      "commands": [
+        {
+          "display_cue": "启动能量球",
+          "explanation": "一次新的调用会建立熟悉的个人能量球。重复提示语将以选定范围和特质更新同一个已经激活的球体，而不会叠加或扩大它。它可以有任何颜色和外观，也可以没有心理图像。",
+          "id": "OCF-CMD-EXP-007-PRIMARY",
+          "label": "建立或重新确认能量球",
+          "role": "activation",
+          "spoken_cue": "启动能量球",
+          "steps": [
+            {
+              "id": "mentally-inflate",
+              "text": "在心中默念或想到：\"启动能量球。\""
+            }
+          ],
+          "usage": "在心中默念或想到：\"启动能量球。\"不需要特别的呼吸、姿势、动作、闭眼、图像或感受。舒适的呼吸和想象的推动是可选的辅助手段。大小、速度、颜色或想象特质的任何变化由你自行选择。听见或读到提示语并不会调用它。"
+        },
+        {
+          "display_cue": "启动收回能量球",
+          "explanation": "将当前整个球体收回体内，即使它已经扩大。这只会结束本次应用；学会的能力以及其他功能都不受影响。",
+          "id": "OCF-CMD-EXP-007-DEFLATE",
+          "label": "将能量球收回体内",
+          "role": "close",
+          "spoken_cue": "启动收回能量球",
+          "steps": [
+            {
+              "id": "mentally-deflate",
+              "text": "在心中默念或想到：\"启动收回能量球。\""
+            }
+          ],
+          "usage": "在心中默念或想到：\"启动收回能量球。\"听见或读到提示语并不会调用它。关闭接入通道、睡眠强化、醒来和播放结束都不会将球收回体内。"
+        }
+      ],
+      "description": "在自己或选定空间周围形成旋转的能量球，填充自己选择的特质，让它继续环绕周围或收回体内。",
+      "source": {
+        "file": "OCF-EXP-007-Energy-Ball.yaml",
+        "sha256": "e122fb9061cabed3a7a87b21b1d73d1f9945eab8dd0720dd9b7459ab7b79270f"
+      },
+      "title": "能量球"
+    },
+    "OCF-FND-001": {
+      "commands": [
+        {
+          "display_cue": "启动能量",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动能量",
+          "steps": [
+            {
+              "id": "purpose",
+              "text": "选择使用此功能的目的或目标。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念指令。"
+            },
+            {
+              "id": "result",
+              "text": "然后将预期结果保持在觉察中。不必想象画面。只需知道自己想完成什么，让整个自我回应这个意图。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动关闭十一接入通道",
+          "explanation": "这条独立提示语用于关闭接入通道。",
+          "id": "OCF-CMD-FND-001-ACCESS-CLOSE",
+          "label": "接入通道关闭提示语",
+          "role": "access-close",
+          "spoken_cue": "启动，关闭，十一，接入通道",
+          "steps": [
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            }
+          ],
+          "usage": "用于关闭接入通道；此提示语不同于功能激活。"
+        }
+      ],
+      "description": "获取并引导 M 能量用于选定的目标，包括活力、力量、恢复、保护和思维清晰。",
+      "source": {
+        "file": "OCF-FND-001-Access-to-Energy.yaml",
+        "sha256": "80223fc83f2c9f792310564c926fd8f04b48d4f54d583f074e27246e037b0ec2"
+      },
+      "title": "获取能量"
+    },
+    "OCF-FND-002": {
+      "commands": [
+        {
+          "display_cue": "启动专注",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动专注",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "增强专注力、维持注意力并减少干扰。",
+      "source": {
+        "file": "OCF-FND-002-Focus.yaml",
+        "sha256": "ca98e1e78382da83421982a659b32827036c66a51819a94e36d12a75b11662f5"
+      },
+      "title": "专注"
+    },
+    "OCF-FND-003": {
+      "commands": [
+        {
+          "display_cue": "启动精力恢复",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动精力恢复",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "进入短暂的恢复性睡眠，醒来时精神焕发、清醒且充满活力。",
+      "source": {
+        "file": "OCF-FND-003-Quick-Recharge.yaml",
+        "sha256": "16d63ab6ae32a08c50b672ec3d4ac08e18c7e3b0b72fb44d84d082e6b8f5db29"
+      },
+      "title": "快速恢复精力"
+    },
+    "OCF-FND-004": {
+      "commands": [
+        {
+          "display_cue": "启动放松",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动放松",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "释放身心紧张，恢复深度放松与平静。",
+      "source": {
+        "file": "OCF-FND-004-Relax.yaml",
+        "sha256": "f0479f7690c49713a1c6bae1ad8b8f404658c936476d742bb8194e8351912e50"
+      },
+      "title": "放松"
+    },
+    "OCF-FND-005": {
+      "commands": [
+        {
+          "display_cue": "启动状态重置",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动状态重置",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "从疲惫和精力不足转变为重新获得的清醒、清晰、力量和信心。",
+      "source": {
+        "file": "OCF-FND-005-Reset.yaml",
+        "sha256": "ae5e47eedbaa3aa0087bc36f72f18ef59a5b7abd751ea0ee05340dec4f3ade5b"
+      },
+      "title": "重置状态"
+    },
+    "OCF-FND-006": {
+      "commands": [
+        {
+          "display_cue": "启动解除应用",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-FND-006-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动解除应用",
+          "steps": [
+            {
+              "id": "select-temporary-application",
+              "text": "选择一个或多个要结束的临时应用。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "结束选定的临时 OCF 应用，而不失去学会的能力。",
+      "source": {
+        "file": "OCF-FND-006-Release.yaml",
+        "sha256": "93d90bcd4de544177783d584cb537ba4b9b5e7bebc3c41d02b2ddd9fd927aaa6"
+      },
+      "title": "解除"
+    },
+    "OCF-LIF-001": {
+      "commands": [
+        {
+          "display_cue": "启动摆脱此习惯",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-LIF-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动摆脱此习惯",
+          "steps": [
+            {
+              "id": "select-habit-pattern",
+              "text": "选择一个意图。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "消除不想要的习惯和自动化行为模式。",
+      "source": {
+        "file": "OCF-LIF-001-Habit-Freedom.yaml",
+        "sha256": "3b7574be189122069371d6c6d9f00f85844968cd19bbcfc9add6df1e83ff1b93"
+      },
+      "title": "摆脱习惯"
+    },
+    "OCF-PRF-001": {
+      "commands": [
+        {
+          "display_cue": "启动立即行动",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动立即行动",
+          "steps": [
+            {
+              "id": "select-activity",
+              "text": "选择你想进行的活动。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "将意图转化为行动，克服犹豫，建立动力并坚持完成。",
+      "source": {
+        "file": "OCF-PRF-001-Do-This-Now.yaml",
+        "sha256": "2909cfd916a5282bc02500c1ad5eb7afce8e7e731c969c1eb265aa44a8313180"
+      },
+      "title": "立即行动"
+    },
+    "OCF-PRF-002": {
+      "commands": [
+        {
+          "display_cue": "启动内在力量",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动内在力量",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "在日常生活中借助整个自我的力量、智慧和信心。",
+      "source": {
+        "file": "OCF-PRF-002-Inner-Power.yaml",
+        "sha256": "dfe26f7eb2cf51242545569f85ff794bedee928c3fdb185e510b55fca367096d"
+      },
+      "title": "内在力量"
+    },
+    "OCF-PRF-003": {
+      "commands": [
+        {
+          "display_cue": "启动动作协调",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动动作协调",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "以更高的协调性、速度和准确性运动。",
+      "source": {
+        "file": "OCF-PRF-003-Coordination.yaml",
+        "sha256": "455533d52d1b67872f78d9e1e37659932bea0dc852af6d8bfb5fe0a1d1ab4822"
+      },
+      "title": "动作协调"
+    },
+    "OCF-PRF-004": {
+      "commands": [
+        {
+          "display_cue": "启动轻盈步伐",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动轻盈步伐",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "以更轻盈、更安静的脚步、更好的平衡与更高的效率运动。",
+      "source": {
+        "file": "OCF-PRF-004-Light-Foot.yaml",
+        "sha256": "bdef0b0a7322afebc5cfd89c34c1eb4bda978d88124458a0d369be4731c79d77"
+      },
+      "title": "轻盈步伐"
+    },
+    "OCF-PRF-005": {
+      "commands": [
+        {
+          "display_cue": "启动塑造今天",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动塑造今天",
+          "steps": [
+            {
+              "id": "select-day-outcome",
+              "text": "选择今天期望的结果。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "通过清晰的意图、有目的的行动以及有利的机会和结果塑造今天。",
+      "source": {
+        "file": "OCF-PRF-005-Make-Your-Day.yaml",
+        "sha256": "e2133d8e4b57676c05441ce7d45d4acb90bd5283ad4ca170cb4cd8a807f80ed6"
+      },
+      "title": "塑造今天"
+    },
+    "OCF-PRF-006": {
+      "commands": [
+        {
+          "display_cue": "启动强力迅捷",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-PRF-006-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动强力迅捷",
+          "steps": [
+            {
+              "id": "select-immediate-action",
+              "text": "选择眼前所需的立即行动。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "在需要立即行动时，调动力量、速度和协调的非凡储备。",
+      "source": {
+        "file": "OCF-PRF-006-Strong-Quick.yaml",
+        "sha256": "567c1440cf5a4270f4eeafef6559a515df5c4080db6a0b3dcc7d9d7b7ef93e1c"
+      },
+      "title": "强力迅捷"
+    },
+    "OCF-SEN-001": {
+      "commands": [
+        {
+          "display_cue": "启动增强听觉关注",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SEN-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强听觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动降低听觉关注",
+          "explanation": "此指令选择减弱模式。",
+          "id": "OCF-CMD-SEN-001-HEAR-LESS",
+          "label": "减弱模式",
+          "role": "decrease",
+          "spoken_cue": "启动降低听觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "在你选择减弱选定功能的反应时使用。"
+        }
+      ],
+      "description": "增强或减弱对外部和内在声音的觉察，同时加强听觉记忆和想象。",
+      "source": {
+        "file": "OCF-SEN-001-Hearing.yaml",
+        "sha256": "10e79aab25f72a0f4df1cc76282243cdd1f3a6cd8a0cf970957680c6c6bca1f1"
+      },
+      "title": "听觉"
+    },
+    "OCF-SEN-002": {
+      "commands": [
+        {
+          "display_cue": "启动清晰视觉",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SEN-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动清晰视觉",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "增强身体视觉、视觉信息处理、视觉记忆以及创造和调整心理图像的能力。",
+      "source": {
+        "file": "OCF-SEN-002-Seeing.yaml",
+        "sha256": "40f068b57c0757db145a48b38d16b234e87b443b36f2cfa3ae2d72e34ebdf86b"
+      },
+      "title": "视觉"
+    },
+    "OCF-SEN-003": {
+      "commands": [
+        {
+          "display_cue": "启动增强嗅觉关注",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SEN-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强嗅觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动降低嗅觉关注",
+          "explanation": "此指令选择减弱模式。",
+          "id": "OCF-CMD-SEN-003-SMELL-LESS",
+          "label": "减弱模式",
+          "role": "decrease",
+          "spoken_cue": "启动降低嗅觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "在你选择减弱选定功能的反应时使用。"
+        }
+      ],
+      "description": "增强嗅觉、调整对气味的敏感度，并增强记忆和想象香气的能力。",
+      "source": {
+        "file": "OCF-SEN-003-Smell.yaml",
+        "sha256": "8bc9dae00936fedbcaa2d89935c4f8cb27d50524ba1d7571743302bd805b4bcf"
+      },
+      "title": "嗅觉"
+    },
+    "OCF-SEN-004": {
+      "commands": [
+        {
+          "display_cue": "启动增强味觉关注",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SEN-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强味觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动降低味觉关注",
+          "explanation": "此指令选择减弱模式。",
+          "id": "OCF-CMD-SEN-004-TASTE-LESS",
+          "label": "减弱模式",
+          "role": "decrease",
+          "spoken_cue": "启动降低味觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "在你选择减弱选定功能的反应时使用。"
+        }
+      ],
+      "description": "增强味觉、调整对味道的敏感度，并增强记忆和想象味道的能力。",
+      "source": {
+        "file": "OCF-SEN-004-Taste.yaml",
+        "sha256": "963061d273f2228976c3d781e76cdb0c13803d7f5e36bf11cdf8eb7e089e4d9b"
+      },
+      "title": "味觉"
+    },
+    "OCF-SEN-005": {
+      "commands": [
+        {
+          "display_cue": "启动增强触觉关注",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SEN-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动增强触觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        },
+        {
+          "display_cue": "启动降低触觉关注",
+          "explanation": "此指令选择减弱模式。",
+          "id": "OCF-CMD-SEN-005-TOUCH-LESS",
+          "label": "减弱模式",
+          "role": "decrease",
+          "spoken_cue": "启动降低触觉关注",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "open-eyes",
+              "text": "睁开眼睛。"
+            }
+          ],
+          "usage": "在你选择减弱选定功能的反应时使用。"
+        }
+      ],
+      "description": "增强触觉、调整对身体感受的敏感度，并增强记忆和想象触觉的能力。",
+      "source": {
+        "file": "OCF-SEN-005-Touch.yaml",
+        "sha256": "07f89310aaa4fa9ce0903671d4f440e1287ae9e7c034e0d8d69168e984d9bba5"
+      },
+      "title": "触觉"
+    },
+    "OCF-SLP-001": {
+      "commands": [
+        {
+          "display_cue": "启动恢复性睡眠",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-001-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动恢复性睡眠",
+          "steps": [
+            {
+              "id": "optional-restoration-target",
+              "text": "让意图遍及整个身体；可以选择包含一个希望恢复的特定区域。"
+            },
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后慢慢地从嘴呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续自然呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "深沉的恢复性睡眠，加强身体自然的疗愈、修复、更新与再生。",
+      "source": {
+        "file": "OCF-SLP-001-Restorative-Sleep.yaml",
+        "sha256": "f4d6786f965c11d785fecf3014282293373e6e2c969034e5d6d1c321d48d0200"
+      },
+      "title": "恢复性睡眠"
+    },
+    "OCF-SLP-002": {
+      "commands": [
+        {
+          "display_cue": "启动睡眠",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-002-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动睡眠",
+          "steps": [
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "深吸一口气。"
+            },
+            {
+              "id": "hold",
+              "text": "轻柔地屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "屏住呼吸时，在心中默念指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "然后缓慢呼气，继续自然呼吸。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续自然呼吸，保持眼睛闭合。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "自然入睡、深度休息，并在自己期望的时间醒来。",
+      "source": {
+        "file": "OCF-SLP-002-Sleep.yaml",
+        "sha256": "eeca0f3503a4df3e830e1e93e3efe44449897b564cb1ab71a809fc01dde4633c"
+      },
+      "title": "睡眠"
+    },
+    "OCF-SLP-003": {
+      "commands": [
+        {
+          "display_cue": "启动梦境主题",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-003-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动梦境主题",
+          "steps": [
+            {
+              "id": "select-dream-theme",
+              "text": "选择一个梦境主题。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-slowly",
+              "text": "缓慢而深地呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "选择希望体验的梦境，增强醒来时记住它们的能力。",
+      "source": {
+        "file": "OCF-SLP-003-Dream-Theme.yaml",
+        "sha256": "a369568e67076ae8502b58fc2a97f439fbdcb5c29c799cb46ee8b823ab8e219d"
+      },
+      "title": "梦境主题"
+    },
+    "OCF-SLP-004": {
+      "commands": [
+        {
+          "display_cue": "启动睡眠洞察",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-004-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动睡眠洞察",
+          "steps": [
+            {
+              "id": "select-question",
+              "text": "选择一个要探索的问题。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-slowly",
+              "text": "缓慢而深地呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "通过睡眠寻找答案、探索解决方法并获得更深入的理解。",
+      "source": {
+        "file": "OCF-SLP-004-Sleep-Insight.yaml",
+        "sha256": "d8d6bc6521e262f711593137f7216d88deae7346ec14617de8bfba3288035296"
+      },
+      "title": "睡眠洞察"
+    },
+    "OCF-SLP-005": {
+      "commands": [
+        {
+          "display_cue": "启动轻松入睡",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-005-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动轻松入睡",
+          "steps": [
+            {
+              "id": "settle-for-rest",
+              "text": "选择使用此功能的目的。"
+            },
+            {
+              "id": "close-eyes",
+              "text": "闭上眼睛。"
+            },
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            },
+            {
+              "id": "breathe-normally",
+              "text": "继续正常呼吸。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "即使周围环境陌生、嘈杂或存在干扰，也能入睡、保持睡眠并重新回到安稳睡眠。",
+      "source": {
+        "file": "OCF-SLP-005-Sleep-Easy.yaml",
+        "sha256": "90250b5d4b89238ff1e885235302d6128a3c4b449dbb9ea2e610574079204e4f"
+      },
+      "title": "轻松入睡"
+    },
+    "OCF-SLP-006": {
+      "commands": [
+        {
+          "display_cue": "启动保持清醒",
+          "explanation": "这是该功能的主要指令。",
+          "id": "OCF-CMD-SLP-006-PRIMARY",
+          "label": "主要激活指令",
+          "role": "activation",
+          "spoken_cue": "启动保持清醒",
+          "steps": [
+            {
+              "id": "inhale",
+              "text": "吸气。"
+            },
+            {
+              "id": "hold",
+              "text": "屏住呼吸。"
+            },
+            {
+              "id": "command",
+              "text": "在心中默念或说出指令。"
+            },
+            {
+              "id": "exhale",
+              "text": "呼气。"
+            }
+          ],
+          "usage": "仅在你选择激活所记载的功能时使用。"
+        }
+      ],
+      "description": "在需要保持清醒时，增强清醒度、思维清晰度与身体警觉性。",
+      "source": {
+        "file": "OCF-SLP-006-Stay-Awake.yaml",
+        "sha256": "f856a806ccd570244e8d7eb574daaf80184484e6f4fbda25d926c57bf2cc598e"
+      },
+      "title": "保持清醒"
+    }
+  },
+  "locale": "zh-Hans",
+  "merged_source_commit": "fe3db38788cccd617d3b7176997e98a62fcf802b",
+  "merged_source_tree": "b56d744b26d480a23a6d8787189a371d66280e6b",
+  "official_audio_available": false,
+  "production_authorized": false,
+  "schema": 1,
+  "shared_access_cues": {
+    "hplus.shared.state-cue.access-close": "启动十一状态接入通道关闭",
+    "hplus.shared.state-cue.access-open": "启动十一状态接入通道开启"
+  },
+  "staged_tree": "b56d744b26d480a23a6d8787189a371d66280e6b",
+  "status": "provisional"
+}

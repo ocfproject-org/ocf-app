@@ -66,6 +66,18 @@ RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
       ("Lorsqu’un cauchemar semble familier", "Un cauchemar récurrent ou une scène impossible peut vous inviter à vous demander si vous rêvez. Si vous devenez lucide et vous sentez prêt, essayez de changer un petit détail ou d’imaginer un lieu plus calme. Vous n’avez pas à rester dans une scène effrayante et le fait de vous en apercevoir ne garantit pas le contrôle."),
     ],
   ),
+  'zh-Hans' => (
+    question: "我在做梦吗？",
+    intro: "停下来，留意自己实际观察到的事物。仅在安全地停下并专心观察时进行检验。",
+    choose: "选择检验和提醒",
+    heading: "培养习惯",
+    other: "可以尝试的其他检验",
+    tips: const [
+      ("将异常时刻作为提示", "当感到某件事不对劲时，即使确信自己清醒，也停下来进行检验。提醒提供另一种练习机会；目标是无需提醒也能记得执行检验。寻找出乎意料的结果，不要假设一次检验就能证明什么。"),
+      ("将屋顶作为心理提示", "注意到屋顶或天花板时，站在地面上，想象自己朝它漂浮。这只是思维练习：切勿跳跃、攀爬或接近边缘。重复练习可能有助于在梦中记起同样的检验。"),
+      ("当噩梦似曾相识时", "反复出现的噩梦或不可能的场景可以提醒您思考自己是否正在做梦。如果意识到自己在做梦，并觉得准备好了，可以尝试改变一个小细节，或想象一个更平静的地方。不必停留在令人恐惧的场景中，意识到自己在做梦也不保证能够控制它。"),
+    ],
+  ),
   _ => (
     question: 'Am I dreaming?',
     intro: 'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',

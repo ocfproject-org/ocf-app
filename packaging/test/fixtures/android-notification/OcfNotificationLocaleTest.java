@@ -57,6 +57,14 @@ final class OcfNotificationLocaleTest {
         scenario("en", DEVICE, TRIAL, TRIAL);
         scenario("en", SPANISH, TRIAL, PRODUCTION, "pt-BR");
         scenario("en", DEVICE, TRIAL, PRODUCTION, "es-MX", "pt-BR");
-        System.out.println("28 notification locale policy checks passed");
+        eq(SIMPLIFIED_CHINESE, OcfNotificationLocale.decode("simplifiedChinese\n".getBytes(StandardCharsets.UTF_8)));
+        scenario("zh-Hans", SIMPLIFIED_CHINESE, TRIAL, TRIAL, "en");
+        scenario("zh-Hans", DEVICE, TRIAL, TRIAL, "zh-Hans-CN");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-CN");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh-Hant");
+        scenario("en", DEVICE, TRIAL, TRIAL, "zh");
+        scenario("en", SIMPLIFIED_CHINESE, TRIAL, PRODUCTION, "en");
+        scenario("en", DEVICE, PRODUCTION, TRIAL, "zh-Hans");
+        System.out.println("36 notification locale policy checks passed");
     }
 }

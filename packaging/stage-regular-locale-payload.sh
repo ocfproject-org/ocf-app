@@ -39,14 +39,14 @@ mkdir "$scratch"/{app,source,deliver,out,practice,projection,browse}
 readarray -t pins < <("$python_bin" - "$root" <<'PY'
 import json, pathlib, re, sys
 p = json.loads((pathlib.Path(sys.argv[1]) / "packaging/regular-locale-pins.json").read_bytes())["provenance"]
-for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio", "core_fr"):
+for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio", "core_fr", "core_zh_hans", "audio_zh_hans"):
     sha = p[key]
     assert re.fullmatch(r"[0-9a-f]{40}", sha)
     # Native Windows Python text streams use CRLF; Bash readarray needs LF.
     sys.stdout.buffer.write((sha + "\n").encode("ascii"))
 PY
 )
-[[ ${#pins[@]} == 6 ]]
+[[ ${#pins[@]} == 8 ]]
 # Fetch detached public commits only; no private repository, credential or mutable branch.
 fetch_public() {
   local repo=$1 sha=$2 dest=$3
@@ -145,6 +145,13 @@ for key, row in new['rows'].items():
 assert all(new[k] == v for k,v in old.items() if k not in ('rows','conventions'))
 PY
 cp "$scratch/source/localization/historical-morning-cues.json" "$inputs/assets/practice/historical-morning-cues.json"
+# Actual merged Chinese Core and Audio source, separate from prior locale inputs.
+fetch_public open-consciousness-functions "${pins[6]}" "$scratch/corezhgit"
+fetch_public open-consciousness-functions-audio "${pins[7]}" "$scratch/audiozhgit"
+git -C "$scratch/corezhgit" worktree add --quiet --detach "$scratch/corezh" "${pins[6]}"
+"$python_bin" "$scratch/source/localization/zh-hans-regular-payload/projectors/verify-and-project.py" \
+  "$scratch/source" "$scratch/corezh" "$scratch/audiozhgit" "$inputs" "$scratch/zh-outputs"
+cp -R "$scratch/zh-outputs/assets/." "$inputs/assets/"
 work="$scratch/source"
 gate="$work/packaging/regular-locale-payload.py"
 "$python_bin" "$gate" --channel "$channel" --app-revision "$source_sha" \

@@ -137,6 +137,7 @@ void main() {
     Locale('es'),
     Locale('pt', 'BR'),
     Locale('fr'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ]) {
     testWidgets(
       'Windows native Settings finite queue, progress and permission in $locale',
@@ -260,6 +261,7 @@ void main() {
     Locale('es'),
     Locale('pt', 'BR'),
     Locale('fr'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ]) {
     for (final kind in [
       NativeReminderDelivery.apple,

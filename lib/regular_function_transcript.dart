@@ -43,6 +43,7 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
   Widget build(BuildContext context) {
     final spanish = widget.locale == 'es';
     final french = widget.locale == 'fr';
+    final chinese = widget.locale == 'zh-Hans';
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: FutureBuilder<String>(
@@ -52,10 +53,10 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
             return ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                Text(spanish ? 'No se pudo abrir el guion localizado.' : french ? 'Impossible d’ouvrir le texte guidé localisé.' : 'Não foi possível abrir o roteiro localizado.'),
+                Text(chinese ? "无法打开本地化引导脚本。" : spanish ? 'No se pudo abrir el guion localizado.' : french ? 'Impossible d’ouvrir le texte guidé localisé.' : 'Não foi possível abrir o roteiro localizado.'),
                 TextButton(
                   onPressed: () => setState(() => _transcript = _read()),
-                  child: Text(spanish ? 'Volver a intentar' : french ? 'Réessayer' : 'Tentar novamente'),
+                  child: Text(chinese ? "重试" : spanish ? 'Volver a intentar' : french ? 'Réessayer' : 'Tentar novamente'),
                 ),
               ],
             );
@@ -66,7 +67,7 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(spanish
+              Text(chinese ? "暂定翻译的完整引导脚本，不含时间标记。官方录音及其对应版本的文字稿仍为英语。" : spanish
                   ? 'Guion completo provisional, sin marcas de tiempo. La grabación oficial y su transcripción de edición siguen en inglés.'
                   : french ? 'Texte guidé complet provisoire, sans repères temporels. L’enregistrement officiel et sa transcription d’édition restent en anglais.' : 'Roteiro completo provisório, sem marcações de tempo. A gravação oficial e a transcrição da edição continuam em inglês.'),
               TranslationReportEntry(

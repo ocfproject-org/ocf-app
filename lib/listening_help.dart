@@ -261,6 +261,7 @@ String? _helpLocale(AppLocalizations copy) =>
       'es' => 'es',
       'pt-BR' => 'pt-BR',
       'fr' => 'fr',
+      'zh-Hans' => 'zh-Hans',
       _ => null,
     };
 

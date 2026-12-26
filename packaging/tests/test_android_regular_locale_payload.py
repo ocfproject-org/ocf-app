@@ -54,16 +54,18 @@ class RegularLocalePayloadTest(unittest.TestCase):
     def test_actual_existing_english_and_guide_pins(self):
         pins = GATE["load_pins"]()
         self.assertEqual(len(pins["english"]), 5)
-        self.assertEqual(len(pins["localized"]), 25)
-        self.assertEqual(len(pins["locale_order"]), 3)
+        self.assertEqual(len(pins["localized"]), 33)
+        self.assertEqual(len(pins["locale_order"]), 4)
         GATE["verified_bytes"](ROOT, pins["english"])
         existing = {
             path: digest for path, digest in pins["localized"].items()
             if path.startswith("assets/catalog/function-locales-draft/") and
             "browse-cues-" not in path
         }
-        self.assertEqual(len(existing), 9)
-        GATE["verified_bytes"](ROOT, existing)
+        self.assertEqual(len(existing), 12)
+        GATE["verified_bytes"](ROOT, {k:v for k,v in existing.items() if not k.endswith("zh-Hans.json")})
+        GATE["verified_bytes"](ROOT / "localization/zh-hans-regular-payload",
+                               {k:v for k,v in existing.items() if k.endswith("zh-Hans.json")})
 
     def test_regular_preview_apk_and_play_aab_and_base_apk(self):
         for expected, kind in ((self.preview, "apk"), (self.play, "aab"), (self.play, "apk")):

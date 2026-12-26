@@ -332,10 +332,10 @@ class _OfficialPageState extends State<OfficialPage> {
     final seconds = offer.durationSeconds;
     return [
       if (offer.isPreparation)
-        locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : locale == 'fr' ? 'Séance d’introduction' : 'Introductory session'
+        locale == 'zh-Hans' ? "入门会话" : locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : locale == 'fr' ? 'Séance d’introduction' : 'Introductory session'
       else if (category.isNotEmpty)
         category,
-      if (seconds != null) '${(seconds / 60).ceil()} min',
+      if (seconds != null) locale == 'zh-Hans' ? '${(seconds / 60).ceil()} 分钟' : '${(seconds / 60).ceil()} min',
       if (showLearned)
         if (_learnedLabels[offer.assetId] case final label?) _localizedLearnedLabel(locale, label),
       if (_practiceLabel(offer, locale: locale) case final label?) label,
@@ -361,6 +361,12 @@ class _OfficialPageState extends State<OfficialPage> {
       LearnedLabel.anotherEdition => 'Autre édition dans l’historique d’apprentissage',
       LearnedLabel.guide => 'Guide dans l’historique d’apprentissage',
     },
+    'zh-Hans' => switch (label) {
+      LearnedLabel.exactRecording => "录音已掌握",
+      LearnedLabel.personalFunction => "通过您的个人功能掌握",
+      LearnedLabel.anotherEdition => "掌握历史中的其他版本",
+      LearnedLabel.guide => "掌握历史中的指南",
+    },
     _ => label.text,
   };
 
@@ -372,6 +378,7 @@ class _OfficialPageState extends State<OfficialPage> {
     final count = _learning?.completedPractices(offer) ?? 0;
     if (count > 0 && locale == 'es') return count == 1 ? '1 escucha completa' : '$count escuchas completas';
     if (count > 0 && locale == 'pt-BR') return count == 1 ? '1 reprodução completa' : '$count reproduções completas';
+    if (count > 0 && locale == 'zh-Hans') return '$count 次完整收听';
     if (count > 0 && locale == 'fr') return count == 1 ? '1 écoute complète' : '$count écoutes complètes';
     return switch (count) {
       0 => null,
@@ -1421,14 +1428,14 @@ class _OfficialPageState extends State<OfficialPage> {
                     if (offer.isPreparation && offer.locale == 'en-US' && preparation != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(locale == 'es' ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português'),
+                        label: Text(locale == 'zh-Hans' ? "阅读简体中文引导脚本" : locale == 'es' ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português'),
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (context) => Scaffold(
                             appBar: AppBar(title: Text(preparation.title)),
                             body: ListView(
                               padding: const EdgeInsets.all(24),
                               children: [
-                                Text(locale == 'es'
+                                Text(locale == 'zh-Hans' ? "暂定翻译的引导脚本。它不是英语官方录音的同步文字稿。" : locale == 'es'
                                   ? 'Guion provisional. No es la transcripción sincronizada de la grabación oficial en inglés.'
                                   : locale == 'fr' ? 'Texte guidé provisoire. Il ne s’agit pas de la transcription synchronisée de l’enregistrement officiel en anglais.' : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
                                 TranslationReportEntry(
@@ -1454,7 +1461,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         widget.localizedTranscriptLoader != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(locale == 'es' ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português'),
+                        label: Text(locale == 'zh-Hans' ? "阅读完整简体中文引导脚本" : locale == 'es' ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português'),
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (_) => RegularFunctionTranscriptPage(
                             id: offer.functionId,
@@ -1468,7 +1475,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
                         label: Text(localizedBrowse && offer.locale == 'en-US'
-                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : locale == 'fr' ? 'Anglais' : 'Inglês'}'
+                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'zh-Hans' ? '英语' : locale == 'es' ? 'Inglés' : locale == 'fr' ? 'Anglais' : 'Inglês'}'
                             : l10n.detailReadTranscript(offer.edition)),
                         onPressed: () => Navigator.push<void>(
                           context,

@@ -25,7 +25,8 @@ final class OcfNotificationLocale {
         ENGLISH("english", Locale.ENGLISH),
         SPANISH("spanish", Locale.forLanguageTag("es")),
         BRAZILIAN_PORTUGUESE("brazilianPortuguese", Locale.forLanguageTag("pt-BR")),
-        FRENCH("french", Locale.FRENCH);
+        FRENCH("french", Locale.FRENCH),
+        SIMPLIFIED_CHINESE("simplifiedChinese", Locale.forLanguageTag("zh-Hans"));
 
         final String storedName;
         final Locale locale;

@@ -42,7 +42,7 @@ class AndroidReminderLocales(unittest.TestCase):
                         sorted(re.findall(r"%\d+\$[a-z]", text)),
                         sorted(re.findall(r"%\d+\$[a-z]", english[key])),
                     )
-        self.assertEqual({p.stem for p in DRAFTS.glob("*.xml")}, {"es", "pt-BR", "fr"})
+        self.assertEqual({p.stem for p in DRAFTS.glob("*.xml")}, {"es", "pt-BR", "fr", "zh-Hans"})
 
     def test_app_source_sets_only_ship_english_reminder_resources(self):
         found = set()
@@ -77,7 +77,7 @@ class AndroidReminderLocales(unittest.TestCase):
 
     def test_all_built_in_copy_matches_flutter_picker(self):
         for path, lang in ((DEFAULT, "en"), (DRAFTS / "es.xml", "es"),
-                           (DRAFTS / "pt-BR.xml", "pt")):
+                           (DRAFTS / "pt-BR.xml", "pt"), (DRAFTS / "zh-Hans.xml", "zh_Hans")):
             with self.subTest(lang=lang):
                 arb = json.loads((REPO / "lib/l10n" / f"app_{lang}.arb").read_text())
                 expected = {}

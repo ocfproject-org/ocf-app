@@ -250,7 +250,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
       - name: Build and inspect the versioned Debian package
         shell: bash
@@ -393,7 +393,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
       - name: Verify Windows native audio and versioned bundle
         shell: pwsh
@@ -550,7 +550,7 @@ jobs:
           set -euo pipefail
           if [[ -f packaging/ordinary-release-capabilities.json ]] &&
              grep -Fq 'prepare_joint_payload()' .github/workflows/app-release-candidates.yml; then
-            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-measured-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-zh-Hans-measured-v3"' packaging/ordinary-release-capabilities.json >/dev/null
             test -f packaging/stage-regular-locale-payload.sh
             python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
             "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
@@ -584,7 +584,7 @@ jobs:
           joint=false
           if [[ "$FORMAT" != apk && -f "$work/packaging/ordinary-release-capabilities.json" ]] &&
              grep -Fq 'prepare_joint_payload()' "$work/.github/workflows/app-release-candidates.yml"; then
-            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-measured-v2"' "$work/packaging/ordinary-release-capabilities.json" >/dev/null
+            jq -e '.schema == 1 and .android_regular_locale_renderer == "es-pt-BR-fr-zh-Hans-measured-v3"' "$work/packaging/ordinary-release-capabilities.json" >/dev/null
             test -f "$work/packaging/stage-regular-locale-payload.sh"
             joint=true
           elif [[ "$FORMAT" != apk && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
@@ -751,7 +751,7 @@ jobs:
           locale_args=()
           if [[ "$REQUIRE_DESKTOP_LOCALES" == true ]]; then
             test "$(git rev-parse HEAD)" = "$SOURCE"
-            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-v2"' packaging/ordinary-release-capabilities.json >/dev/null
+            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
             [[ "$OCF_BUNDLED_SHA256" =~ ^[a-f0-9]{64}$ ]]
             locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")
           fi

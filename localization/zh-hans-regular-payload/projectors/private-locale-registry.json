@@ -1,0 +1,11 @@
+{
+  "app_revision": "ed8075928a30f72289451d0f4186a82ea1b9e443",
+  "core_revision": "fe3db38788cccd617d3b7176997e98a62fcf802b",
+  "locales": {
+    "zh-Hans": {
+      "language": "Simplified Chinese",
+      "prefix": "启动"
+    }
+  },
+  "schema": 1
+}

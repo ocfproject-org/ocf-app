@@ -1,0 +1,2090 @@
+{
+  "commands": [
+    {
+      "command_id": "OCF-CMD-AUT-001-PRIMARY",
+      "function_id": "OCF-AUT-001",
+      "spoken_cue_do_not_translate": "Plus Automate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the activity you want to perform.",
+          "translation": "选择你想进行的活动。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-001-PRIMARY",
+      "function_id": "OCF-BOD-001",
+      "spoken_cue_do_not_translate": "Plus Brain Flow",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "step_6": {
+          "source": "Then open your eyes.",
+          "translation": "然后睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-002-PRIMARY",
+      "function_id": "OCF-BOD-002",
+      "spoken_cue_do_not_translate": "Plus Circulate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-003-PRIMARY",
+      "function_id": "OCF-BOD-003",
+      "spoken_cue_do_not_translate": "Plus Comfort",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Bring the selected area where you want comfort into your awareness.",
+          "translation": "将选定的、希望感到舒适的区域纳入觉察。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-004-PRIMARY",
+      "function_id": "OCF-BOD-004",
+      "spoken_cue_do_not_translate": "Plus Detox",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-005-PRIMARY",
+      "function_id": "OCF-BOD-005",
+      "spoken_cue_do_not_translate": "Plus Satisfied",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select an unnecessary craving to release; this does not suppress genuine hunger.",
+          "translation": "选择一项不必要的渴望加以放下；这不会抑制真正的饥饿。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-006-PRIMARY",
+      "function_id": "OCF-BOD-006",
+      "spoken_cue_do_not_translate": "Plus Heart Flow",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-007-PRIMARY",
+      "function_id": "OCF-BOD-007",
+      "spoken_cue_do_not_translate": "Plus Balance Blood Pressure",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a comfortable breath in.",
+          "translation": "舒适地吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-008-PRIMARY",
+      "function_id": "OCF-BOD-008",
+      "spoken_cue_do_not_translate": "Plus Immune Ready",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-009-PRIMARY",
+      "function_id": "OCF-BOD-009",
+      "spoken_cue_do_not_translate": "Plus Breathe Better",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-010-PRIMARY",
+      "function_id": "OCF-BOD-010",
+      "spoken_cue_do_not_translate": "Plus Food More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the selected mode command to yourself.",
+          "translation": "屏住呼吸时，在心中默念选定的模式指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-010-FOOD-LESS",
+      "function_id": "OCF-BOD-010",
+      "spoken_cue_do_not_translate": "Plus Food Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Selects the alternative retention response; it does not decrement or modify a Food More intensity level.",
+          "translation": "选择另一种保留反应；不是降低或修改更充分利用模式的强度。"
+        },
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the selected mode command to yourself.",
+          "translation": "屏住呼吸时，在心中默念选定的模式指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "usage": {
+          "source": "Use the complete Plus Food Less cue to select sufficient nourishment with reduced unnecessary retention and storage.",
+          "translation": "使用完整的Plus Food Less提示语，选择获得充足营养同时减少不必要的保留与储存。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-011-PRIMARY",
+      "function_id": "OCF-BOD-011",
+      "spoken_cue_do_not_translate": "Plus Hormone Balance",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-012-PRIMARY",
+      "function_id": "OCF-BOD-012",
+      "spoken_cue_do_not_translate": "Plus Sex More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "选择一个意图。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "继续正常呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-012-SEX-LESS",
+      "function_id": "OCF-BOD-012",
+      "spoken_cue_do_not_translate": "Plus Sex Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "此指令选择减弱模式。"
+        },
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "选择一个意图。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "继续正常呼吸。"
+        },
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "在你选择减弱选定功能的反应时使用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-013-PRIMARY",
+      "function_id": "OCF-BOD-013",
+      "spoken_cue_do_not_translate": "Plus Tune Up",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Let the reinforcement apply throughout your entire body; optionally include a particular area.",
+          "translation": "让强化作用于整个身体；可选择包括一个特定区域。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "step_7": {
+          "source": "Then open your eyes.",
+          "translation": "然后睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-014-PRIMARY",
+      "function_id": "OCF-BOD-014",
+      "spoken_cue_do_not_translate": "Plus Regenerate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Think of the specific part you wish to regenerate; no visualization is required.",
+          "translation": "想一想希望再生的具体部位；不要求进行视觉想象。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "step_7": {
+          "source": "Then open your eyes.",
+          "translation": "然后睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-015-PRIMARY",
+      "function_id": "OCF-BOD-015",
+      "spoken_cue_do_not_translate": "Plus Numb",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Think of the specific selected area you wish to affect.",
+          "translation": "想一想希望产生反应的具体选定区域。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-BOD-015-LEGACY-02",
+      "function_id": "OCF-BOD-015",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command releases or suspends the current application as documented.",
+          "translation": "此指令按照文档所述解除或暂停当前应用。"
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Think of the same selected area.",
+          "translation": "想一想同一个选定区域。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "usage": {
+          "source": "Ends the temporary numbing response; normal sensitivity returns while the learned ability remains available.",
+          "translation": "结束暂时麻木反应；恢复正常敏感度，学会的能力仍然可用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-001-PRIMARY",
+      "function_id": "OCF-COG-001",
+      "spoken_cue_do_not_translate": "Plus Access Info",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the question you want to explore.",
+          "translation": "选择要探索的问题。"
+        },
+        "step_2": {
+          "source": "Then silently say the command to yourself.",
+          "translation": "然后在心中默念指令。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-002-PRIMARY",
+      "function_id": "OCF-COG-002",
+      "spoken_cue_do_not_translate": "Plus Calculate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-003-PRIMARY",
+      "function_id": "OCF-COG-003",
+      "spoken_cue_do_not_translate": "Plus Open",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "继续正常呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-003-CLOSED",
+      "function_id": "OCF-COG-003",
+      "spoken_cue_do_not_translate": "Plus Closed",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command closes the current function state.",
+          "translation": "此指令关闭当前功能状态。"
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "usage": {
+          "source": "Use to close the current function state; session return remains separate.",
+          "translation": "用于关闭当前功能状态；整个练习的返回过程仍然独立。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-004-PRIMARY",
+      "function_id": "OCF-COG-004",
+      "spoken_cue_do_not_translate": "Plus Imprint",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select information or an experience to remember.",
+          "translation": "选择要记住的信息或体验。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Focus attention on the selected target.",
+          "translation": "将注意力集中在选定的目标上。"
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-004-RECALL",
+      "function_id": "OCF-COG-004",
+      "spoken_cue_do_not_translate": "Plus Recall",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command retrieves selected or imprinted information.",
+          "translation": "此指令提取已选定或已留下印记的信息。"
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "usage": {
+          "source": "Use to retrieve information or experience selected or imprinted with this function.",
+          "translation": "用于提取通过此功能选定或留下印记的信息或体验。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-005-PRIMARY",
+      "function_id": "OCF-COG-005",
+      "spoken_cue_do_not_translate": "Plus Options",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Focus attention on the selected target.",
+          "translation": "将注意力集中在选定的目标上。"
+        },
+        "step_5": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-006-PRIMARY",
+      "function_id": "OCF-COG-006",
+      "spoken_cue_do_not_translate": "Plus Recall",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select information or an experience to remember.",
+          "translation": "选择要记住的信息或体验。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COG-007-PRIMARY",
+      "function_id": "OCF-COG-007",
+      "spoken_cue_do_not_translate": "Plus Think",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-COM-001-PRIMARY",
+      "function_id": "OCF-COM-001",
+      "spoken_cue_do_not_translate": "Plus Speak Up",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EMG-001-PRIMARY",
+      "function_id": "OCF-EMG-001",
+      "spoken_cue_do_not_translate": "Plus Injury Response",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EMG-002-PRIMARY",
+      "function_id": "OCF-EMG-002",
+      "spoken_cue_do_not_translate": "Plus Toxic Clear",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EMO-001-PRIMARY",
+      "function_id": "OCF-EMO-001",
+      "spoken_cue_do_not_translate": "Plus Let Go",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the unwanted emotion you wish to release.",
+          "translation": "选择希望放下的不想要的情绪。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EMO-002-PRIMARY",
+      "function_id": "OCF-EMO-002",
+      "spoken_cue_do_not_translate": "Plus Offload",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select an unwanted thought, emotional response, or recurring pattern to offload.",
+          "translation": "选择希望卸下的不想要念头、情绪反应或反复出现的模式。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "继续正常呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EMO-003-PRIMARY",
+      "function_id": "OCF-EMO-003",
+      "spoken_cue_do_not_translate": "Plus Empathize",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the being you wish to empathize with.",
+          "translation": "选择希望与之产生共情的存在。"
+        },
+        "step_2": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-001-PRIMARY",
+      "function_id": "OCF-EXP-001",
+      "spoken_cue_do_not_translate": "Plus Manifest",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the outcome you wish to manifest and its desired completion time.",
+          "translation": "选择希望显化的结果以及期望的完成时间。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-002-PRIMARY",
+      "function_id": "OCF-EXP-002",
+      "spoken_cue_do_not_translate": "Plus Insulate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-002-CANCEL",
+      "function_id": "OCF-EXP-002",
+      "spoken_cue_do_not_translate": "Plus Cancel",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command cancels the current adjustment.",
+          "translation": "此指令取消当前调整。"
+        },
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "usage": {
+          "source": "Use to cancel the current adjustment.",
+          "translation": "用于取消当前调整。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-002-RELEASE",
+      "function_id": "OCF-EXP-002",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command releases or suspends the current application as documented.",
+          "translation": "此指令按照文档所述解除或暂停当前应用。"
+        },
+        "step_1": {
+          "source": "Bring the current Insulate application into awareness.",
+          "translation": "将当前隔离防护应用纳入觉察。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "usage": {
+          "source": "Places Insulate on hold; Plus Cancel ends the current adjustment.",
+          "translation": "将隔离防护置于暂停状态；Plus Cancel结束当前调整。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-003-PRIMARY",
+      "function_id": "OCF-EXP-003",
+      "spoken_cue_do_not_translate": "Plus Dissolve",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Consciously dissolve a selected unwanted belief, expectation, emotional response or recurring life pattern while preserving useful learning.",
+          "translation": "有意识地化解选定的不想要的信念、期望、情绪反应或反复出现的生活模式，同时保留有用的学习成果。"
+        },
+        "step_1": {
+          "source": "Select the unwanted belief, expectation, emotional response, or recurring pattern you wish to dissolve.",
+          "translation": "选择希望化解的不想要的信念、期望、情绪反应或反复出现的模式。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "请遵循下列步骤。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-005-PRIMARY",
+      "function_id": "OCF-EXP-005",
+      "spoken_cue_do_not_translate": "Plus Clear Zone",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Establish an ongoing intention to discourage unwanted insect contact while maintaining calm awareness.",
+          "translation": "建立持续劝阻不想要的昆虫接触的意图，同时保持平静觉察。"
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "请遵循下列步骤。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-005-OBSERVE",
+      "function_id": "OCF-EXP-005",
+      "spoken_cue_do_not_translate": "Plus Clear Zone, Observe",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Pause outward-directed insect-discouragement intention while calm awareness remains.",
+          "translation": "暂停面向外部的劝阻昆虫意图，同时保持平静觉察。"
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "请遵循下列步骤。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-005-SUSPEND",
+      "function_id": "OCF-EXP-005",
+      "spoken_cue_do_not_translate": "Plus Clear Zone, Suspend",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Pause the entire application while ordinary awareness and natural bodily responses remain intact.",
+          "translation": "暂停整个应用，同时保留平常的觉察和自然身体反应。"
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "请遵循下列步骤。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-006-PRIMARY",
+      "function_id": "OCF-EXP-006",
+      "spoken_cue_do_not_translate": "Plus Intuition",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Calm discernment and constructive purposeful response; impressions are not unquestionable evidence of external facts.",
+          "translation": "平静地辨别并采取有建设性、有目的的回应；印象并非无须质疑的外部事实证据。"
+        },
+        "step_1": {
+          "source": "Bring one question or situation into awareness.",
+          "translation": "将一个问题或情境纳入觉察。"
+        },
+        "step_2": {
+          "source": "Think or say the selected command in the mind.",
+          "translation": "在心中默念或想到选定的指令。"
+        },
+        "step_3": {
+          "source": "Allow a quiet moment to notice what arises.",
+          "translation": "留出一个安静的时刻，留意出现了什么。"
+        },
+        "step_4": {
+          "source": "Consider its meaning and choose a response with care and discernment.",
+          "translation": "思考它的含义，以谨慎和辨别力作出选择。"
+        },
+        "usage": {
+          "source": "Bring one question or situation into awareness; think or say Plus Intuition in the mind; allow a quiet moment; consider and choose a response.",
+          "translation": "将一个问题或情境纳入觉察；在心中默念或想到Plus Intuition；留出安静的时刻；思考并选择回应。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-007-PRIMARY",
+      "function_id": "OCF-EXP-007",
+      "spoken_cue_do_not_translate": "Plus Inflate",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "A fresh invocation establishes the familiar personal ball. Repeating the cue renews the same active ball at its chosen extent and with its chosen qualities, without stacking or enlarging it. It can have any color or appearance, or no mental image.",
+          "translation": "一次新的调用会建立熟悉的个人能量球。重复提示语将以选定范围和特质更新同一个已经激活的球体，而不会叠加或扩大它。它可以有任何颜色和外观，也可以没有心理图像。"
+        },
+        "step_1": {
+          "source": "Think or say in your mind, \"Plus Inflate.\"",
+          "translation": "在心中默念或想到：\"Plus Inflate。\""
+        },
+        "usage": {
+          "source": "Deliberately think or say in your mind, \"Plus Inflate.\" No special breath, posture, movement, eye closure, image or sensation is required. A comfortable breath and imagined push are optional aids. Choose any change in size, speed, color or imagined quality yourself. Hearing or reading the cue does not invoke it.",
+          "translation": "在心中默念或想到：\"Plus Inflate。\"不需要特别的呼吸、姿势、动作、闭眼、图像或感受。舒适的呼吸和想象的推动是可选的辅助手段。大小、速度、颜色或想象特质的任何变化由你自行选择。听见或读到提示语并不会调用它。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-EXP-007-DEFLATE",
+      "function_id": "OCF-EXP-007",
+      "spoken_cue_do_not_translate": "Plus Deflate",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "Draw the entire current ball back within, even if enlarged. Only this application ends; learned availability and other functions are unchanged.",
+          "translation": "将当前整个球体收回体内，即使它已经扩大。这只会结束本次应用；学会的能力以及其他功能都不受影响。"
+        },
+        "step_1": {
+          "source": "Think or say in your mind, \"Plus Deflate.\"",
+          "translation": "在心中默念或想到：\"Plus Deflate。\""
+        },
+        "usage": {
+          "source": "Deliberately think or say in your mind, \"Plus Deflate.\" Hearing or reading the cue does not invoke it. Closing Access, sleep reinforcement, waking and playback completion do not draw it back within.",
+          "translation": "在心中默念或想到：\"Plus Deflate。\"听见或读到提示语并不会调用它。关闭接入通道、睡眠强化、醒来和播放结束都不会将球收回体内。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-001-PRIMARY",
+      "function_id": "OCF-FND-001",
+      "spoken_cue_do_not_translate": "Plus Energize",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the purpose or goal for using this function.",
+          "translation": "选择使用此功能的目的或目标。"
+        },
+        "step_2": {
+          "source": "Silently say the command to yourself.",
+          "translation": "在心中默念指令。"
+        },
+        "step_3": {
+          "source": "Then hold your intended result in your awareness. There is no need to picture it. Simply know what you want to accomplish and allow your total self to respond to that intention.",
+          "translation": "然后将预期结果保持在觉察中。不必想象画面。只需知道自己想完成什么，让整个自我回应这个意图。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-002-PRIMARY",
+      "function_id": "OCF-FND-002",
+      "spoken_cue_do_not_translate": "Plus Focus",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-003-PRIMARY",
+      "function_id": "OCF-FND-003",
+      "spoken_cue_do_not_translate": "Plus Recharge",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-004-PRIMARY",
+      "function_id": "OCF-FND-004",
+      "spoken_cue_do_not_translate": "Plus Relax",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-005-PRIMARY",
+      "function_id": "OCF-FND-005",
+      "spoken_cue_do_not_translate": "Plus Reset",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-FND-006-PRIMARY",
+      "function_id": "OCF-FND-006",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select one or more temporary applications to end.",
+          "translation": "选择一个或多个要结束的临时应用。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-LIF-001-PRIMARY",
+      "function_id": "OCF-LIF-001",
+      "spoken_cue_do_not_translate": "Plus Free This Habit",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "选择一个意图。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-001-PRIMARY",
+      "function_id": "OCF-PRF-001",
+      "spoken_cue_do_not_translate": "Plus Do This Now",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the activity you want to perform.",
+          "translation": "选择你想进行的活动。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-002-PRIMARY",
+      "function_id": "OCF-PRF-002",
+      "spoken_cue_do_not_translate": "Plus Inner Power",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-003-PRIMARY",
+      "function_id": "OCF-PRF-003",
+      "spoken_cue_do_not_translate": "Plus Coordinate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-004-PRIMARY",
+      "function_id": "OCF-PRF-004",
+      "spoken_cue_do_not_translate": "Plus Light Step",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-005-PRIMARY",
+      "function_id": "OCF-PRF-005",
+      "spoken_cue_do_not_translate": "Plus This Day",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the outcomes you intend for today.",
+          "translation": "选择今天期望的结果。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-PRF-006-PRIMARY",
+      "function_id": "OCF-PRF-006",
+      "spoken_cue_do_not_translate": "Plus Strong Quick",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the immediate action that is needed.",
+          "translation": "选择眼前所需的立即行动。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-001-PRIMARY",
+      "function_id": "OCF-SEN-001",
+      "spoken_cue_do_not_translate": "Plus Hear More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-001-HEAR-LESS",
+      "function_id": "OCF-SEN-001",
+      "spoken_cue_do_not_translate": "Plus Hear Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "此指令选择减弱模式。"
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        },
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "在你选择减弱选定功能的反应时使用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-002-PRIMARY",
+      "function_id": "OCF-SEN-002",
+      "spoken_cue_do_not_translate": "Plus See Better",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-003-PRIMARY",
+      "function_id": "OCF-SEN-003",
+      "spoken_cue_do_not_translate": "Plus Smell More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-003-SMELL-LESS",
+      "function_id": "OCF-SEN-003",
+      "spoken_cue_do_not_translate": "Plus Smell Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "此指令选择减弱模式。"
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        },
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "在你选择减弱选定功能的反应时使用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-004-PRIMARY",
+      "function_id": "OCF-SEN-004",
+      "spoken_cue_do_not_translate": "Plus Taste More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-004-TASTE-LESS",
+      "function_id": "OCF-SEN-004",
+      "spoken_cue_do_not_translate": "Plus Taste Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "此指令选择减弱模式。"
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        },
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "在你选择减弱选定功能的反应时使用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-005-PRIMARY",
+      "function_id": "OCF-SEN-005",
+      "spoken_cue_do_not_translate": "Plus Touch More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SEN-005-TOUCH-LESS",
+      "function_id": "OCF-SEN-005",
+      "spoken_cue_do_not_translate": "Plus Touch Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "此指令选择减弱模式。"
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "睁开眼睛。"
+        },
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "在你选择减弱选定功能的反应时使用。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-001-PRIMARY",
+      "function_id": "OCF-SLP-001",
+      "spoken_cue_do_not_translate": "Plus Restorative Sleep",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Let your intention extend throughout your entire body; optionally include a particular area you wish to restore.",
+          "translation": "让意图遍及整个身体；可以选择包含一个希望恢复的特定区域。"
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "然后慢慢地从嘴呼气。"
+        },
+        "step_7": {
+          "source": "Continue breathing naturally.",
+          "translation": "继续自然呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-002-PRIMARY",
+      "function_id": "OCF-SLP-002",
+      "spoken_cue_do_not_translate": "Plus Sleep",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "深吸一口气。"
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "轻柔地屏住呼吸。"
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "屏住呼吸时，在心中默念指令。"
+        },
+        "step_5": {
+          "source": "Then slowly exhale and continue breathing naturally.",
+          "translation": "然后缓慢呼气，继续自然呼吸。"
+        },
+        "step_6": {
+          "source": "Continue breathing naturally; keep your eyes closed.",
+          "translation": "继续自然呼吸，保持眼睛闭合。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-003-PRIMARY",
+      "function_id": "OCF-SLP-003",
+      "spoken_cue_do_not_translate": "Plus Dream",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose a dream theme.",
+          "translation": "选择一个梦境主题。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Breathe slowly and deeply.",
+          "translation": "缓慢而深地呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-004-PRIMARY",
+      "function_id": "OCF-SLP-004",
+      "spoken_cue_do_not_translate": "Plus Sleep Insight",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose a question to explore.",
+          "translation": "选择一个要探索的问题。"
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_6": {
+          "source": "Breathe slowly and deeply.",
+          "translation": "缓慢而深地呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-005-PRIMARY",
+      "function_id": "OCF-SLP-005",
+      "spoken_cue_do_not_translate": "Plus Sleep Easy",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the purpose for using this function.",
+          "translation": "选择使用此功能的目的。"
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "闭上眼睛。"
+        },
+        "step_3": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_4": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_5": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        },
+        "step_7": {
+          "source": "Continue breathing normally.",
+          "translation": "继续正常呼吸。"
+        }
+      }
+    },
+    {
+      "command_id": "OCF-CMD-SLP-006-PRIMARY",
+      "function_id": "OCF-SLP-006",
+      "spoken_cue_do_not_translate": "Plus Awake",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "吸气。"
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "屏住呼吸。"
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "在心中默念或说出指令。"
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "呼气。"
+        }
+      }
+    }
+  ],
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "locale": "zh-Hans",
+  "schema_version": 1,
+  "source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4",
+  "source_locale": "en-US",
+  "status": "translation-draft"
+}

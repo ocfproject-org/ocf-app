@@ -103,6 +103,12 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                 data = pack(locale)
                 verifier.validate(source, data, locale, [version])
                 entry = data["notes"][version]
+                if locale not in manifest["locale_headings"]:
+                    # New locales were not part of historical release-time
+                    # translated-fragment attestations. Never rewrite them.
+                    # The complete actual frozen bundle is checked separately.
+                    self.assertEqual(locale, "zh-Hans")
+                    continue
                 heads = manifest["locale_headings"][locale]
                 self.assertEqual(entry["title"], heads["title"])
                 expected = [heads["Test release."]]
@@ -117,6 +123,16 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                 raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
                 self.assertEqual(hashlib.sha256(raw_pack[raw_pack.index(marker):]).hexdigest(),
                                  manifest["prior_archive_suffix_sha256"][locale])
+
+    def test_chinese_full_actual_frozen_bundle(self):
+        raw = (ROOT / "localization/zh-hans-regular-payload/frozen-alpha288-changelog.md").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab")
+        source = verifier.parse_release_notes(raw.decode("utf-8"))
+        self.assertEqual(len(source), 187)
+        chinese = pack("zh-Hans")
+        self.assertEqual(set(chinese["notes"]), set(source))
+        verifier.validate(source, chinese, "zh-Hans")
 
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
         source = verifier.parse_release_notes(BUNDLED)

@@ -282,7 +282,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'L’espagnol, le portugais brésilien et le français comprennent des textes et des commandes provisoirement traduits pour la pratique personnelle. Les enregistrements officiels restent dans leur langue d’origine. Dans les versions Android prenant en charge les notifications localisées, les messages intégrés de lecture et de rappel suivent la langue de l’application, avec l’anglais comme langue de secours. Votre propre texte reste inchangé. Lorsque vous utilisez l’espagnol, le portugais brésilien ou le français, vous pouvez signaler un problème de traduction depuis l’index des guides de fonctions, un guide ou un script traduit, ou l’aide à l’écoute. Rien n’est envoyé automatiquement.';
+      'L’espagnol, le portugais brésilien, le français et le chinois simplifié comprennent des textes et des commandes provisoirement traduits pour la pratique personnelle. Les enregistrements officiels restent dans leur langue d’origine. Dans les versions Android prenant en charge les notifications localisées, les messages intégrés de lecture et de rappel suivent la langue de l’application, avec l’anglais comme langue de secours. Votre propre texte reste inchangé. Lorsque vous utilisez l’espagnol, le portugais brésilien, le français ou le chinois simplifié, vous pouvez signaler un problème de traduction depuis l’index des guides de fonctions, un guide ou un script traduit, ou l’aide à l’écoute. Rien n’est envoyé automatiquement.';
 
   @override
   String get languageLoadError =>

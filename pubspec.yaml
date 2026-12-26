@@ -28,14 +28,17 @@ flutter:
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json
     - assets/help/release-notes-fr.json
+    - assets/help/release-notes-zh-Hans.json
     - assets/legal/android-privacy.md
     - assets/legal/android-privacy-es.md
     - assets/legal/android-privacy-pt-BR.md
     - assets/legal/android-privacy-fr.md
+    - assets/legal/android-privacy-zh-Hans.md
     - assets/help/listening-help.json
     - assets/help/listening-help-es.json
     - assets/help/listening-help-pt-BR.json
     - assets/help/listening-help-fr.json
+    - assets/help/listening-help-zh-Hans.json
     - docs/screenshots/quick-play-levels-source-setup.png
     - docs/screenshots/quick-play-custom-background-source-setup.png
     - docs/screenshots/quick-favorite-confirm-dark.png
