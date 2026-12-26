@@ -12,6 +12,11 @@ int main() {
   auto b = plan(i, 320, 180);
   assert(a.uniforms.phase != b.uniforms.phase);
   assert(b.uniforms.amplitude == .12f);
+  i.elapsed = 32.;
+  const auto wrapped = plan(i, 320, 180);
+  assert(wrapped.uniforms.phase == a.uniforms.phase);
+  assert(wrapped.uniforms.amplitude == a.uniforms.amplitude);
+  i.elapsed = 8.;
   i.source = Source::independent;
   const auto independent = plan(i,320,180).uniforms.amplitude;
   assert(independent != a.uniforms.amplitude);
@@ -29,10 +34,16 @@ int main() {
   samples.fill(.25f);
   i.stereo = samples.data(); i.frames = 512; i.current_pcm = true;
   i.source = Source::audio;
+  const auto original = samples;
   assert(plan(i,320,180).uniforms.amplitude > .08f);
+  assert(samples == original);
   i.current_pcm = false;
   assert(plan(i,320,180).uniforms.amplitude == .08f);
-  i.current_pcm = true; i.frames = 513;
+  i.current_pcm = true; i.stereo = nullptr;
+  assert(plan(i,320,180).uniforms.amplitude == .08f);
+  i.stereo = samples.data(); i.frames = 0;
+  assert(plan(i,320,180).uniforms.amplitude == .08f);
+  i.frames = 513;
   assert(plan(i,320,180).uniforms.amplitude == .08f);
   i.frames = 512; samples[0] = std::numeric_limits<float>::infinity();
   assert(plan(i,320,180).uniforms.amplitude == .08f);
@@ -52,6 +63,10 @@ int main() {
            p.uniforms.amplitude == q.uniforms.amplitude);
   }
   i.reduced_motion = false; i.elapsed = std::numeric_limits<double>::infinity();
+  assert(plan(i,320,180).uniforms.phase == 0);
+  i.elapsed = -1.;
+  assert(plan(i,320,180).uniforms.phase == 0);
+  i.elapsed = std::numeric_limits<double>::quiet_NaN();
   assert(plan(i,320,180).uniforms.phase == 0);
   std::cout << "NATIVE_FLOW_CONTROL_PASS separate material; no GPU or ProjectM\n";
 }

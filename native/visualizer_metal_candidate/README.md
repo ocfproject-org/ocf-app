@@ -45,17 +45,27 @@ On Linux (CPU-only, no Metal or ProjectM rendering):
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic flow_control_test.cpp -o /tmp/flow-control-test
 /tmp/flow-control-test
 ```
-Verified locally: NATIVE_FLOW_CONTROL_PASS. Tests assert 32s phase, source
-selection, bounded/finiteness fail-closed PCM, ambiguous measured fallback,
-reference validation, reduced-motion static uniforms and invalid time.
+Verified locally on the personal Linux development host: strict GCC C++17
+and AddressSanitizer/UndefinedBehaviorSanitizer returned
+NATIVE_FLOW_CONTROL_PASS. Tests assert the exact 32s phase wrap, source
+selection, bounded/finiteness fail-closed PCM, no input mutation, ambiguous
+measured fallback, reference validation, reduced-motion static uniforms
+and invalid time. No Apple compiler or GPU is emulated. Shell syntax,
+ShellCheck, and the 11 synthetic outcome-classifier fixtures also passed.
+The fixture markers do not represent native results.
 
 On an approved macOS build runner, script `run-apple-proof.sh` compiles
-the actual ObjC++ source against macOS, iPhoneOS arm64 and iOS Simulator
-arm64 SDKs; only macOS runs the offscreen native Metal pixel proof. No device
-returns 77 explicitly, not success. Rendered PNGs/media are not saved.
-Native buffer readback checks real RGBA, dark/light spatial structure, motion
-between 0/8s, exact pause-repeat pixels, reduced-motion stability. Compiler
-and actual GPU results NOT yet obtained. Runtime readback intentionally
+the actual ObjC++ source against the macOS 12 deployment target and the
+iPhoneOS arm64/iOS Simulator arm64 SDKs with iOS 15 deployment targets.
+Only macOS runs the offscreen native Metal pixel proof. No device returns
+77 explicitly, not success. Rendered PNGs/media are not saved. Native
+buffer readback defines 18 fixed, bounded 320×180 frame renders and checks
+real RGBA, dark/light spatial structure, motion at 0/8s, exact pause-repeat
+and 32s loop-seam pixels, five source-mode geometry/fallback cases, and
+reduced-motion stability across all five sources. Scalar PCM samples and
+validated-input flags are synthetic, not actual captured audio, source
+detection or proof of a host integration. Apple compiler and actual GPU
+results have **not** yet been obtained. Runtime readback intentionally
 blocks only in this disposable acceptance executable, never audio or UI.
 
 Primary references:
@@ -92,12 +102,32 @@ Primary references:
    hardware entry points, reduced motion, real playback/passive analysis,
    all locales, packaging/credits and independent release gates agree.
 
-The isolated manual-only workflow `.github/workflows/native-flow-metal-private-proof.yml`
-is not triggered by branch push or pull request, has no secrets or publication,
-and deliberately separates SDK compile from the native unavailable status.
-GitHub requires workflow_dispatch to exist on the default branch before
-launching; this source-only branch does not itself enable dispatch. Coordinate
-that infrastructure decision separately and do not merge this candidate just
-to launch a proof while release-critical Apple jobs are busy. The exact
-script can also be run in an independently authorized existing Apple
-acceptance workflow without changing any app/release gate.
+The original manual-only workflow was not dispatchable while absent from
+the default branch. The isolated correction to
+`.github/workflows/native-flow-metal-private-proof.yml` uses only
+`pull_request`, filter paths limited to that workflow and private proof
+directory, base main, and an exact same-repository head branch guard
+(`feat/native-flow-metal-private-20261226`). It checks out the immutable PR
+head SHA using a pinned checkout action without persisted credentials and
+`contents: read`. It has no secrets, protected environment, build artifacts,
+push/release/manual trigger or product changes. One macos-26 runner uses
+the existing pinned Xcode 26.5 build 17F42 toolchain, with a bounded time
+limit and same-PR concurrency.
+
+`proof-outcome.sh` requires exact CPU-control/SDK markers and both actual
+native pixel/source-mode markers with status zero. Missing or contradictory
+markers and nonzero failures never produce a positive receipt. A missing
+Metal device (77) after SDK compilation records
+`runtime_verified=false` in the summary and **keeps the runtime check
+non-green**. Do not silently retry or reinterpret absent GPU capability as
+positive rendering. This is distinct from failure to compile the SDK; a
+native runtime success would still be limited to the particular offscreen
+runner.
+
+Keep this correction local until the release coordinator clears Apple runner
+capacity. Then update only the existing private source branch and open a
+draft PR; do not merge, activate or dispatch a production release just to
+trigger a proof. If the runner has no Metal device, preserve the negative
+receipt and use separately authorized supported Mac hardware when available.
+Do not substitute a CPU renderer, deprecated OpenGLES, or claim that this
+native material is ProjectM or a supported iOS runtime.
