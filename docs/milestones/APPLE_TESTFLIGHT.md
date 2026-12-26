@@ -5,9 +5,10 @@ production iPhone Alpha.294 (marketing version `0.1.0`, build `294`, bundle
 `org.ocfproject.ocf`) passed signed archive, profile, signature, receipt and
 native runtime checks. [The exact autonomous upload](https://github.com/ocfproject-org/ocf-app/actions/runs/52006261908)
 completed with App Store Connect processing `VALID` and audience `INTERNAL_ONLY`.
-Internal TestFlight eligibility still requires the actual outstanding France
-export-compliance decision (`MISSING_EXPORT_COMPLIANCE` observed after
-processing); an accepted upload is not a tester invitation or installation.
+Internal TestFlight eligibility still requires the outstanding France
+export-compliance documentation (`MISSING_EXPORT_COMPLIANCE` observed after
+processing; France distribution is confirmed, with ANSSI documentation and
+Apple determination outstanding); an accepted upload is not a tester invitation or installation.
 No public iPhone App Store listing, external distribution, physical device
 acceptance, or signed macOS Store package is claimed. The credential-free
 [exact production archive proof](https://github.com/ocfproject-org/ocf-app/actions/runs/52004679981)

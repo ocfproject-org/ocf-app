@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.295": {
+      "title": "0.1.0-alpha.295 — préversion publique",
+      "source_sha256": "735a00b037dfd825498674708410525f99cafad182f454f4dd5b33b41e266b15",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• L’aide hors ligne, la visite rapide et les descriptions de Lecture et Créer expliquent désormais le minutage et le comptage des parcours Focus, les favoris de Lecture rapide et la vérification des autorisations de mise à jour Preview. Le guide illustré en anglais inclut des exemples de l’app installée."
+      ]
+    },
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — préversion publique",
       "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",

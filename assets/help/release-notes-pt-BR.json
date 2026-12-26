@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.295": {
+      "title": "0.1.0-alpha.295 — pré-lançamento público",
+      "source_sha256": "735a00b037dfd825498674708410525f99cafad182f454f4dd5b33b41e266b15",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Atualizamos a ajuda offline, o tour rápido e as descrições de Reproduzir e Criar para explicar a duração e a contagem das jornadas Focus, as favoritas de Reprodução rápida e a verificação de permissões de atualização do Preview. O guia ilustrado em inglês inclui exemplos do app instalado."
+      ]
+    },
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — pré-lançamento público",
       "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",

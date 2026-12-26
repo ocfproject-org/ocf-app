@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.295": {
+      "title": "0.1.0-alpha.295 — prelanzamiento público",
+      "source_sha256": "735a00b037dfd825498674708410525f99cafad182f454f4dd5b33b41e266b15",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Se actualizaron la ayuda sin conexión, la visita rápida y las descripciones de Reproducir y Crear para explicar los tiempos y el conteo de los recorridos Focus, las favoritas de Reproducción rápida y la comprobación de permisos de actualización de Preview. La guía ilustrada en inglés incluye ejemplos de la app instalada."
+      ]
+    },
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — prelanzamiento público",
       "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
