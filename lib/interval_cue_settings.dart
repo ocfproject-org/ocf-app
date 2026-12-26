@@ -91,6 +91,12 @@ class IntervalCueWords {
     'Não foi possível abrir o som.',
     'Impossible d’ouvrir le son.',
   );
+  String get removeBedConflict => _t(
+    'Turn off the reminder overrides on occurrences of this block before removing its sound bed.',
+    'Desactiva los recordatorios personalizados de las apariciones de este bloque antes de quitar su base sonora.',
+    'Desative os lembretes personalizados das ocorrências deste bloco antes de remover sua base sonora.',
+    'Désactivez les rappels personnalisés des occurrences de ce bloc avant de retirer son fond sonore.',
+  );
   String get override => _t(
     'Override reminder for this occurrence',
     'Personalizar recordatorio de esta aparición',
@@ -178,7 +184,7 @@ class _IntervalCueSettingsState extends State<IntervalCueSettings> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(w.title),
-          subtitle: Text(w.help),
+          subtitle: value == null ? null : Text(w.help),
           value: value != null,
           onChanged: enabled
               ? (on) {

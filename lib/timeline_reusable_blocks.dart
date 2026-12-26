@@ -343,6 +343,11 @@ class ReusableTimeline {
       );
     }
     final ids = definitions.map((d) => d.id).toSet();
+    final bedlessIds = definitions.where((d) => d.bedKey == null).map((d) => d.id).toSet();
+    if (placements.any((p) => p.intervalCue != null && bedlessIds.contains(p.definitionId))) {
+      throw const FormatException('Interval reminders require an occurrence with a sound bed.');
+    }
+
     final adjacent = _adjacent(placements);
     if (placements.any((p) => !ids.contains(p.definitionId)) ||
         joins.any((j) => !adjacent.contains(j.key))) {
