@@ -1,0 +1,1 @@
+Guided preparation with automatic timing fits verified narration and authored pauses. The duration field shows the fitted time; Fit duration to voice restores automatic timing. Explicitly entered and legacy saved fixed durations are retained when changing narration.

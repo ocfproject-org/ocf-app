@@ -1,0 +1,1 @@
+The saved-session confirmation now dismisses automatically even with its Saved sessions action: after 6 seconds normally, or 12 seconds with accessible navigation. The saved session remains available, and the action can be used before the notice expires.
