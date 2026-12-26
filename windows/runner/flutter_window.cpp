@@ -24,6 +24,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
+  reminders_ = std::make_unique<ocf::windows_reminders::ReminderChannel>(GetHandle());
   RECT frame = GetClientArea();
 
   // The size here must match the window dimensions to avoid unnecessary surface
@@ -35,6 +36,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  reminders_->Attach(flutter_controller_->engine()->messenger());
   flutter::MethodChannel<flutter::EncodableValue> locale_channel(
       flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/desktop-locale",
       &flutter::StandardMethodCodec::GetInstance());
@@ -154,6 +156,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  reminders_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -165,6 +168,14 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == ocf::windows_reminders::kActivationMessage && reminders_) {
+    reminders_->Activate(wparam);
+    return 0;
+  }
+  if (message == ocf::windows_reminders::kReminderResultMessage && reminders_) {
+    reminders_->Complete();
+    return 0;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
