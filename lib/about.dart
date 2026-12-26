@@ -128,7 +128,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                 TextButton.icon(
                   onPressed: () async {
                     final localized = switch (copy.localeName.replaceAll('_', '-')) {
-                      'es' || 'pt-BR' => true,
+                      'es' || 'pt-BR' || 'fr' => true,
                       _ => false,
                     };
                     await Clipboard.setData(ClipboardData(

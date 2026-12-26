@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the exact localized changelog admission contract used for app assets."""
 from copy import deepcopy
+import hashlib
 from importlib import import_module
 import json
 from pathlib import Path
@@ -41,6 +42,59 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
             self.assertEqual(translations["notes"][VERSION]["source_sha256"], DIGEST)
             with self.assertRaisesRegex(ValueError, "not in the exact English source"):
                 verifier.validate(source, translations, locale, ["0.1.0-alpha.999"])
+
+    def test_prepared_french_release_entry_binds_to_exact_feature_fragments(self):
+        # Conditional only: the aggregate would follow Alpha.283 if it were
+        # selected as one release. If French ships separately, regenerate and
+        # repin the actual release history; this test reserves no version.
+        manifest = json.loads((ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text(encoding="utf-8"))
+        version = manifest["conditional_candidate_version"]
+        base = set(manifest["previous_fragments"])
+        fragments_root = ROOT / "release-notes/fragments"
+        current = {p.name for p in fragments_root.glob("*.txt")}
+        records = manifest["fragments"]
+        self.assertTrue(base.issubset(current))
+        self.assertEqual(current - base, set(records), "Every new fragment needs an exact translated draft")
+        self.assertEqual(manifest["ordered_fragments"], sorted(records))
+        groups = {"feature": "New features", "fix": "Fixes",
+                  "locale": "Language updates", "install": "Installation and updates"}
+        title = f"{version} — public prerelease"
+        blocks = ["Test release."]
+        block_names = []
+        for category, heading in groups.items():
+            names = sorted(n for n in records if n.startswith(category + "-"))
+            if not names:
+                continue
+            blocks.append(heading)
+            block_names.append((heading, names))
+            for name in names:
+                raw = (fragments_root / name).read_bytes()
+                record = records[name]
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), record["source_sha256"])
+                self.assertEqual(raw.decode("utf-8").strip(), record["english"])
+                blocks.append("• " + record["english"])
+        self.assertEqual([n for _, names in block_names for n in names], manifest["ordered_fragments"])
+        self.assertEqual(verifier.fingerprint(title, blocks), manifest["english_source_sha256"])
+        source = {version: {"title": title, "blocks": blocks}}
+        # This is the actual renderer's grouped/filename-sorted note content,
+        # and the 182 preceding published entries are preserved byte-for-byte.
+        marker = f'    "{manifest["previous_version"]}": {{'.encode()
+        for locale in verifier.SUPPORTED:
+            with self.subTest(locale=locale):
+                data = pack(locale)
+                verifier.validate(source, data, locale, [version])
+                entry = data["notes"][version]
+                heads = manifest["locale_headings"][locale]
+                self.assertEqual(entry["title"], heads["title"])
+                expected = [heads["Test release."]]
+                for heading, names in block_names:
+                    expected.append(heads[heading])
+                    expected.extend("• " + records[n]["translations"][locale] for n in names)
+                self.assertEqual(entry["blocks"], expected)
+                self.assertEqual(len(data["notes"]) - 1, manifest["prior_entry_count"])
+                raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
+                self.assertEqual(hashlib.sha256(raw_pack[raw_pack.index(marker):]).hexdigest(),
+                                 manifest["prior_archive_suffix_sha256"][locale])
 
     def test_rejects_missing_stale_whitespace_and_wrong_locale(self):
         source = verifier.parse_release_notes(BUNDLED)

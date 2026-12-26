@@ -1,14 +1,22 @@
 # Android notification locale promotion
 
-These are **unpackaged** ES and pt-BR text sources. The app still packages
-only English notification copy. The three action strings match the
-Flutter mini-player and Now Playing actions. The playback channel's one
-new translated label is app-owned copy; it is not its identifier. See
-also [the 41 existing reminder resource IDs](../android-reminders-draft/).
+These are **source drafts** for Spanish, Brazilian Portuguese and French notification
+copy, not a Gradle resource directory. Verified ordinary Android Preview and
+Play builds stage these resources using
+[stage-android-notification-copy.py](../../packaging/stage-android-notification-copy.py)
+after exact locale receipt validation. Unmarked or invalid builds retain the
+English baseline. The three actions match the Flutter mini-player and Now
+Playing actions; the channel's label is not its identifier. See also
+[reminder resources](../android-reminders-draft/) and the
+[translation contributor guide](../TRANSLATION_GUIDE.md).
+
+The design and acceptance matrix below specify the safeguards required of
+future changes and locale additions. Existing explicit admission is not a
+claim that every future locale or candidate passes these gates.
 
 ## Native delivery design
 
-A future promotion must read the same atomically replaced
+Native delivery must read the same atomically replaced
 `filesDir/app-language-v1.txt` used by Flutter's LocalLanguageStore, once
 per delivery/build of notification copy, with no Activity, Dart isolate,
 cached process setting, or Android system app-language picker required.
@@ -20,11 +28,11 @@ choices in both native and Flutter code; blindly accepting a stored
 provisional choice or Android resource fallback would enable a language
 not approved by the app.
 
-Explicit English must win over a Spanish or Brazilian Portuguese device
-locale. Once approved, an explicit Spanish or Brazilian Portuguese choice
+Explicit English must win over a Spanish, Brazilian Portuguese or French device
+locale. When admitted, an explicit Spanish, Brazilian Portuguese or French choice
 must win over a different device locale. Device default uses the platform
 preference order and the same supported-variant resolution as Flutter:
-Spanish can match regional Spanish, but pt-PT may not become pt-BR. A
+Spanish can match regional Spanish and French can match regional French, but pt-PT may not become pt-BR. A
 missing/unknown choice follows device default with English as the final
 fallback. If app approval and native copy availability disagree, choose
 English instead of partial localization. Apply the result only to the
@@ -41,23 +49,25 @@ byte-identical. If channel names are promoted, update only the name of an
 existing channel through Android's channel API; do not delete/recreate,
 change sound/importance/vibration or reset a user's muted state.
 
-## Before exposing either locale
+## Before exposing a new locale or changed native copy
 
 Use a disposable debug/instrumentation build that explicitly injects the
 review resource pack and synthetic files, alarms and media. Never promote
 the build or its test selector. Test the matrix below with actual Android
-Resources and posted notifications; this change does not perform that
-instrumentation or make the drafts selectable.
+Resources and posted notifications; do not infer that a draft edit performs that instrumentation or makes a
+locale selectable.
 
 | Device locale | Saved app choice | Expected app copy |
 | --- | --- | --- |
 | es-MX | English | English |
-| en-US | Spanish | Spanish, after promotion only |
-| es-MX | device default | Spanish, after promotion only |
-| en-US | Brazilian Portuguese | Brazilian Portuguese, after promotion only |
+| en-US | Spanish | Spanish, in admitted builds only |
+| es-MX | device default | Spanish, in admitted builds only |
+| en-US | Brazilian Portuguese | Brazilian Portuguese, in admitted builds only |
 | pt-PT | device default | English unless another approved preference matches |
-| pt-BR | device default | Brazilian Portuguese, after promotion only |
-| es-MX | unsupported/corrupt choice | Device/default policy; English today |
+| pt-BR | device default | Brazilian Portuguese, in admitted builds only |
+| en-US | French | French, in eligible admitted builds only |
+| fr-CA | device default | French, in eligible admitted builds only |
+| es-MX | unsupported/corrupt choice | Device/default policy; English if unmarked or invalid |
 
 For each approved mismatch, schedule a synthetic alert, save the new app
 choice without rescheduling, background the app and kill only its process

@@ -167,14 +167,20 @@ class GuideSupplementLocales {
     );
   }
 
-  Map<String, String> resolve(String requestedLocale) {
+  Map<String, String> resolve(String requestedLocale) =>
+      resolveWithLocale(requestedLocale)?.fields ?? const {};
+
+  /// Identify the exact reviewed pack selected, including a parent fallback.
+  ({Map<String, String> fields, String locale})? resolveWithLocale(
+    String requestedLocale,
+  ) {
     var locale = normalizeFunctionGuideLocale(requestedLocale);
     while (locale != null) {
       final fields = _packs[locale];
-      if (fields != null) return fields;
+      if (fields != null) return (fields: fields, locale: locale);
       final i = locale.lastIndexOf('-');
       locale = i < 0 ? null : locale.substring(0, i);
     }
-    return const {};
+    return null;
   }
 }

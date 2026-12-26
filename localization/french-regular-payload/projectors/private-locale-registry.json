@@ -1,0 +1,11 @@
+{
+  "app_revision": "ed8075928a30f72289451d0f4186a82ea1b9e443",
+  "core_revision": "848b1abd0f5f9f36e91ce0fdfc9eeeefaf8deeb0",
+  "locales": {
+    "fr": {
+      "language": "french",
+      "prefix": "Active"
+    }
+  },
+  "schema": 1
+}

@@ -43,6 +43,7 @@ class TimelineStream {
   static constexpr std::uint64_t blend_min = rate / 8;
   static constexpr std::uint64_t taper_max = rate / 3;
   static constexpr std::uint64_t natural_fade = 4ull * rate;
+  static constexpr std::uint64_t final_fade_max = 300ull * rate;
   static constexpr std::uint64_t waking_tail = 30ull * rate;
 
   enum class TransitionCue { none, chime, gong };
@@ -74,7 +75,10 @@ class TimelineStream {
                                               const ocf_timeline_c1_window* windows = nullptr,
                                               std::size_t window_count = 1,
                                               std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-                                              OptionalMix mix = {std::nullopt, TransitionCue::none, {}}) {
+                                              OptionalMix mix = {std::nullopt, TransitionCue::none, {}},
+                                              std::uint64_t final_fade = 0,
+                                              const ocf_timeline_join* joins = nullptr,
+                                              std::size_t join_count = 0) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps) ||
@@ -82,6 +86,13 @@ class TimelineStream {
     if (bed_transition_frames &&
         (!live_timeline_mix || *bed_transition_frames < minimum_requested_blend ||
          *bed_transition_frames > maximum_requested_blend)) return {};
+    if ((joins == nullptr) != (join_count == 0) ||
+        (joins && (join_count != count - 1 || !live_timeline_mix))) return {};
+    for (std::size_t i = 0; i < join_count; ++i) {
+      const auto fade = joins[i].bed_transition_frames;
+      if (joins[i].cue > 2 || (fade &&
+          (fade < minimum_requested_blend || fade > maximum_requested_blend))) return {};
+    }
     auto plan = std::make_shared<Plan>();
     plan->mix = mix;
     auto stream = std::unique_ptr<TimelineStream>(new TimelineStream(plan));
@@ -113,7 +124,12 @@ class TimelineStream {
     const auto limit = stop == 0 ? length : std::min(length, stop);
     plan->limit = limit;
     plan->live_mix = live_timeline_mix;
-    plan->soft_ending = soften_natural_end && limit == length;
+    if (final_fade && (final_fade < rate || final_fade > final_fade_max ||
+                       final_fade > length || !live_timeline_mix)) return {};
+    // An early timer stop preserves the original timer envelope. This
+    // preference only applies to an uninterrupted natural end.
+    plan->final_fade = stop == 0 ? final_fade : 0;
+    plan->soft_ending = soften_natural_end && limit == length && !plan->final_fade;
     plan->joins.resize(count);
     for (std::size_t i = 0; i < sweep_count; ++i) {
       const auto& effect = sweeps[i];
@@ -151,6 +167,12 @@ class TimelineStream {
       plan->waking.push_back(window);
       prior_waking_end = window.end_frame;
     }
+    if (plan->final_fade) {
+      const auto start = limit - plan->final_fade;
+      // Explicit waking signals and Focus sweeps must remain audible.
+      for (const auto& window : plan->waking) if (window.end_frame > start) return {};
+      for (const auto& sweep : plan->sweeps) if (sweep.start + sweep_frames > start) return {};
+    }
     // Validate each source initially. Each seek still reopens and checks
     // the target and next block, without rereading all the earlier audio.
     for (const auto& block : plan->blocks) {
@@ -184,8 +206,10 @@ class TimelineStream {
         const auto in_room = in_len - to.bed_offset;
         // The preference is a ceiling; don't extend or move either block,
         // overlap another join, or read past the included audio window.
-        const auto time = std::min({bed_transition_frames.value_or(blend_max),
-                                    from.frames / 4, to.frames / 4});
+        const auto preferred = joins ? (joins[i].bed_transition_frames
+            ? joins[i].bed_transition_frames : blend_max)
+            : bed_transition_frames.value_or(blend_max);
+        const auto time = std::min({preferred, from.frames / 4, to.frames / 4});
         const auto overlap = std::min({time, out_room, in_room});
         if (!live_timeline_mix) {
           const auto legacy_room = loops ? 3ull * rate / 4 : out_room;
@@ -219,7 +243,20 @@ class TimelineStream {
     for (std::size_t i = 0; i + 1 < count; ++i) {
       boundary += plan->blocks[i].frames;
       const auto onset = boundary - plan->joins[i].early;
-      if (onset > 0 && onset < limit) plan->transition_starts.push_back(onset);
+      if (onset > 0 && onset < limit) {
+        plan->transition_starts.push_back(onset);
+        const auto cue = joins ? static_cast<TransitionCue>(joins[i].cue) : mix.cue;
+        plan->transition_cues.push_back(cue);
+        plan->has_transition_sounds |= cue != TransitionCue::none;
+      }
+    }
+    if (plan->final_fade && plan->has_transition_sounds) {
+      const auto start = limit - plan->final_fade;
+      for (std::size_t i = 0; i < plan->transition_starts.size(); ++i) {
+        const auto cue = plan->transition_cues[i];
+        if (cue != TransitionCue::none &&
+            plan->transition_starts[i] + cue_span(cue) > start) return {};
+      }
     }
     if (live_timeline_mix)
       plan->live_scale = stream->session_gain_budget(plan->cue_scale);
@@ -303,12 +340,15 @@ class TimelineStream {
     std::vector<BedJoin> joins;
     std::vector<ocf_timeline_c1_window> waking;
     std::uint64_t limit = 0;
+    std::uint64_t final_fade = 0;
     bool soft_ending = false;
     bool live_mix = false;
     float live_scale = 1.f;
     float cue_scale = 1.f; // Only bounds unusually dense overlapping transition cues.
     OptionalMix mix{std::nullopt, TransitionCue::none, {}};
     std::vector<std::uint64_t> transition_starts;
+    std::vector<TransitionCue> transition_cues;
+    bool has_transition_sounds = false;
   };
 
  private:
@@ -337,7 +377,9 @@ class TimelineStream {
       result = ma_data_source_get_data_format(p->ambience_->file.pBackend,
           nullptr, &channels, &input_rate, nullptr, 0);
       if (result != MA_SUCCESS) return {};
-      if (input_rate != rate || channels != 2) {
+      // Bundled field recordings may be genuinely mono; Decoder already
+      // maps the source into the stereo output without synthetic spatialization.
+      if (input_rate != rate || (channels != 1 && channels != 2)) {
         result = MA_FORMAT_NOT_SUPPORTED;
         return {};
       }
@@ -646,6 +688,11 @@ class TimelineStream {
     return x*x*(3.f - 2.f*x);
   }
 
+  static constexpr std::uint64_t cue_span(TransitionCue cue) noexcept {
+    return cue == TransitionCue::gong ? 7ull * rate / 10 :
+           cue == TransitionCue::chime ? 38ull * rate / 100 : 0;
+  }
+
   // Compute one bound for the complete session from validated source
   // lengths and planned joins. No automatic gain changes at block, voice
   // or signal boundaries, and the same plan is retained across a seek.
@@ -710,14 +757,22 @@ class TimelineStream {
                      !plan_->waking.empty() ? .05 : 0.;
     if (plan_->mix.noise) reserve += .055;
     if (!plan_->mix.ambience.empty()) reserve += ambience_gain * ambience_sample_cap;
-    if (plan_->mix.cue != TransitionCue::none) {
-      const auto span = static_cast<std::uint64_t>(
-          (plan_->mix.cue == TransitionCue::gong ? .7 : .38) * rate);
-      std::size_t first = 0, concurrent = 0;
+    if (plan_->has_transition_sounds) {
+      // Exact overlap count for varying cue spans. At equal starts/ends an
+      // ending cue is not active in the next sample interval.
+      std::vector<std::pair<std::uint64_t, int>> cue_events;
       const auto& starts = plan_->transition_starts;
       for (std::size_t i = 0; i < starts.size(); ++i) {
-        while (starts[i] - starts[first] >= span) ++first;
-        concurrent = std::max(concurrent, i - first + 1);
+        const auto span = cue_span(plan_->transition_cues[i]);
+        if (!span) continue;
+        cue_events.emplace_back(starts[i], 1);
+        cue_events.emplace_back(starts[i] + span, -1);
+      }
+      std::sort(cue_events.begin(), cue_events.end());
+      int active_cues = 0, concurrent = 0;
+      for (const auto& event : cue_events) {
+        active_cues += event.second;
+        concurrent = std::max(concurrent, active_cues);
       }
       const auto cue_bound = concurrent * .055 * 1.25;
       // Ordinary isolated cues keep their authored level. Extremely short
@@ -761,7 +816,7 @@ class TimelineStream {
 
   ma_result mix_optional(std::uint32_t count) noexcept {
     const auto& mix = plan_->mix;
-    if (!mix.noise && !ambience_ && mix.cue == TransitionCue::none) return MA_SUCCESS;
+    if (!mix.noise && !ambience_ && !plan_->has_transition_sounds) return MA_SUCCESS;
     if (ambience_) {
       // One session-wide decoder, not restarted at blocks. Existing circular
       // ambience assets need no loop-edge taper; only the timeline edges fade.
@@ -782,18 +837,22 @@ class TimelineStream {
         const auto frame = global_frame_ + j;
         const auto edge = std::min({1.f, frame / (rate * .15f),
             (plan_->limit - std::min(frame, plan_->limit)) / (rate * .15f)});
-        buffer_[j].left += .055f * edge * noise_left_.sample(*mix.noise);
-        buffer_[j].right += .055f * edge * noise_right_.sample(*mix.noise);
+        const auto sample = sample_stereo_noise(noise_left_, noise_right_, *mix.noise, frame);
+        buffer_[j].left += .055f * edge * sample.left;
+        buffer_[j].right += .055f * edge * sample.right;
       }
     }
-    if (mix.cue != TransitionCue::none) {
-      const bool gong = mix.cue == TransitionCue::gong;
-      const auto span = static_cast<std::uint64_t>(gong ? 0.7 * rate : 0.38 * rate);
-      const auto earliest = global_frame_ > span ? global_frame_ - span : 0;
-      auto cue = std::lower_bound(plan_->transition_starts.begin(),
-          plan_->transition_starts.end(), std::max(opened_at_, earliest));
+    if (plan_->has_transition_sounds) {
+      constexpr auto longest = cue_span(TransitionCue::gong);
+      const auto earliest = global_frame_ > longest ? global_frame_ - longest : 0;
+      const auto& starts = plan_->transition_starts;
+      auto cue = std::lower_bound(starts.begin(), starts.end(), std::max(opened_at_, earliest));
       const auto end = global_frame_ + count;
-      for (; cue != plan_->transition_starts.end() && *cue < end; ++cue) {
+      for (; cue != starts.end() && *cue < end; ++cue) {
+        const auto kind = plan_->transition_cues[cue - starts.begin()];
+        const auto span = cue_span(kind);
+        if (!span) continue;
+        const bool gong = kind == TransitionCue::gong;
         for (auto f = std::max(global_frame_, *cue);
              f < std::min({end, *cue + span, plan_->limit}); ++f) {
           const auto x = f - *cue;
@@ -922,6 +981,21 @@ class TimelineStream {
           sample.left *= gain;
           sample.right *= gain;
         }
+      }
+    }
+    // Apply a shared stereo envelope after the final mix/overshoot guard.
+    // This is indexed by absolute source frames, so chunk size, pauses and
+    // seeks do not restart it, and offline/live use the same audio.
+    if (plan_->final_fade) {
+      const auto start = plan_->limit - plan_->final_fade;
+      for (std::uint32_t j = 0; j < count; ++j) {
+        const auto at = global_frame_ + j;
+        if (at < start) continue;
+        const auto gain = at < plan_->limit
+            ? smooth(plan_->limit - 1 - at, plan_->final_fade - 1)
+            : 0.f;
+        buffer_[j].left *= gain;
+        buffer_[j].right *= gain;
       }
     }
     queue_.push(buffer_.data(), count);

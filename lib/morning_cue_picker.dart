@@ -30,9 +30,9 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
   static final _asciiTokenBreak = RegExp(r'[^a-z0-9]+');
   static final _priorityTokenBreak = RegExp(r'[^a-zñ0-9]+');
 
-  String _search(String value, {required bool foldAccents}) {
+  String _search(String value, {required bool foldAccents, bool french = false}) {
     final text = foldAccents
-        ? foldPriorityGuideSearch(value)
+        ? foldPriorityGuideSearch(value, french: french)
         : value.toLowerCase();
     return text
         .replaceAll(foldAccents ? _priorityTokenBreak : _asciiTokenBreak, ' ')
@@ -44,11 +44,12 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
     List<String> terms,
     String compactQuery, {
     required bool foldAccents,
+    required bool french,
   }) {
     if (compactQuery.isEmpty) return true;
     final value = _search(
       '${choice.title} ${choice.text} ${choice.group}',
-      foldAccents: foldAccents,
+      foldAccents: foldAccents, french: french,
     );
     return terms.every(value.contains) ||
         value.replaceAll(' ', '').contains(compactQuery);
@@ -58,10 +59,10 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final locale = Localizations.localeOf(context);
-    final foldAccents =
-        _historical &&
-        (locale.languageCode == 'es' || locale.toLanguageTag() == 'pt-BR');
-    final query = _search(_query, foldAccents: foldAccents);
+    final french = locale.languageCode == 'fr';
+    final foldAccents = french || (_historical &&
+        (locale.languageCode == 'es' || locale.toLanguageTag() == 'pt-BR'));
+    final query = _search(_query, foldAccents: foldAccents, french: french);
     final terms = query.split(' ');
     final compactQuery = query.replaceAll(' ', '');
     return Scaffold(
@@ -122,7 +123,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                       .where(
                         (x) =>
                             (x.row['kind'] == 'hplus') == _historical &&
-                            _matches(x, terms, compactQuery, foldAccents: foldAccents),
+                            _matches(x, terms, compactQuery, foldAccents: foldAccents, french: french),
                       )
                       .toList();
                   if (visible.isEmpty)

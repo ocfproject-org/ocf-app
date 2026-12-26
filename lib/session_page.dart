@@ -61,6 +61,7 @@ class _SessionPageState extends State<SessionPage> {
   bool _preferCompact = false;
   bool get _canCompact =>
       widget.timeline != null &&
+      widget.timeline!.arrangement == null &&
       _selected.containsAll(widget.timeline!.sources);
   String Function(AppLocalizations)? _status;
 
@@ -77,6 +78,21 @@ class _SessionPageState extends State<SessionPage> {
       throw const FormatException('Enter a session name.');
     }
     final timeline = widget.timeline;
+    final graph = timeline?.arrangement;
+    if (graph != null) {
+      final settings = graph.settings;
+      final renamed = graph.withSettings(SessionTimeline(
+        title: title, blocks: [], limitFrames: settings.limitFrames,
+        ending: settings.ending, wakingMarkers: settings.wakingMarkers,
+        wakingTailFrames: settings.wakingTailFrames,
+        bedTransitionFrames: settings.bedTransitionFrames,
+        endFadeFrames: settings.endFadeFrames,
+        background: settings.background, transitionCue: settings.transitionCue,
+        personalFunctionId: settings.personalFunctionId,
+      ));
+      return PackRecipe(title, widget.mix, _items, included, widget.extensions,
+        SessionTimeline.fromArrangement(renamed));
+    }
     return PackRecipe(
       title,
       widget.mix,
@@ -93,6 +109,7 @@ class _SessionPageState extends State<SessionPage> {
               wakingMarkers: timeline.wakingMarkers,
               wakingTailFrames: timeline.wakingTailFrames,
               bedTransitionFrames: timeline.bedTransitionFrames,
+              endFadeFrames: timeline.endFadeFrames,
               background: timeline.background,
               transitionCue: timeline.transitionCue,
               personalFunctionId: timeline.personalFunctionId,
@@ -382,6 +399,8 @@ class _SessionPageState extends State<SessionPage> {
         bedTransitionFrames: plan.bedTransitionFrames,
         mixFlags: plan.mixFlags,
         ambiencePath: plan.ambiencePath,
+        endFadeFrames: plan.endFadeFrames,
+        joins: plan.joins,
         stop: plan.stop,
         fade: plan.fade,
         path: staged.path,

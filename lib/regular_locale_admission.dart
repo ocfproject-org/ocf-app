@@ -188,7 +188,7 @@ class RegularLocaleContent {
 
   List<OcfLanguage> get languageChoices => const [
     OcfLanguage.device, OcfLanguage.english,
-    OcfLanguage.spanish, OcfLanguage.brazilianPortuguese,
+    OcfLanguage.spanish, OcfLanguage.brazilianPortuguese, OcfLanguage.french,
   ];
 
   Future<PracticeCatalog> practice(Locale locale) =>
@@ -214,7 +214,7 @@ class RegularLocaleContent {
           for (final tag in regularLocaleTags)
             tag: (
               sha256: regularLocalizedAssets['assets/personal/provisional/$tag.json']!,
-              coreRevision: regularLocaleProvenance['core']!,
+              coreRevision: regularLocaleCoreRevision(tag),
             ),
         },
       );
@@ -225,7 +225,7 @@ class RegularLocaleContent {
       final englishMorning = await bundle.loadString(morningEnglishPath);
       final historical = await bundle.loadString('assets/practice/historical-morning-cues.json');
       final presentations = <String, MorningCuePresentation? Function(JsonObject)>{};
-      for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+      for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr')]) {
         final tag = locale.toLanguageTag();
         final affirmations = await loadPracticeCatalog(locale: locale, bundle: bundle);
         if (affirmations.lines.length != canonical.lines.length) return null;

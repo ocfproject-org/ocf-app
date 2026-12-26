@@ -10,7 +10,8 @@ enum OcfLanguage {
   device(null),
   english(Locale('en')),
   spanish(Locale('es')),
-  brazilianPortuguese(Locale('pt', 'BR'));
+  brazilianPortuguese(Locale('pt', 'BR')),
+  french(Locale('fr'));
 
   const OcfLanguage(this.locale);
   final Locale? locale;

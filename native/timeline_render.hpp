@@ -7,7 +7,7 @@ namespace ocf {
 
 inline std::optional<TimelineStream::OptionalMix> decode_timeline_mix(std::uint32_t flags) {
   const auto noise = flags & 0xfu, cue = (flags >> 4) & 0xfu;
-  if (noise > 3 || cue > 2 || (flags >> 8)) return std::nullopt;
+  if (noise > 4 || cue > 2 || (flags >> 8)) return std::nullopt;
   return TimelineStream::OptionalMix{
       noise ? std::optional<NoiseKind>(static_cast<NoiseKind>(noise - 1)) : std::nullopt,
       static_cast<TimelineStream::TransitionCue>(cue), {}};
@@ -20,10 +20,12 @@ inline std::unique_ptr<TimelineStream> open_timeline_mix(
     std::uint64_t stop, const ocf_timeline_c1* waking, bool offline = false,
     const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1,
     std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}}) {
+    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}},
+    std::uint64_t final_fade = 0, const ocf_timeline_join* joins = nullptr,
+    std::size_t join_count = 0) {
   return TimelineStream::open(blocks, count, result, sweeps, sweep_count,
                               stop, waking, true, true, true, offline, window, window_count,
-                              bed_transition_frames, mix);
+                              bed_transition_frames, mix, final_fade, joins, join_count);
 }
 
 // A finite offline render has no output device or underrun padding. Its
@@ -37,7 +39,9 @@ ma_result render_timeline_pcm(
     float master, Sink&& sink, Cancelled&& cancelled,
     const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1,
     std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
-    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}}) {
+    TimelineStream::OptionalMix mix = {std::nullopt, TimelineStream::TransitionCue::none, {}},
+    std::uint64_t final_fade = 0, const ocf_timeline_join* joins = nullptr,
+    std::size_t join_count = 0) {
   try {
     if ((stop && stop > TimelineStream::frame_limit) || fade > stop ||
         !std::isfinite(master) || master < 0 || master > 1)
@@ -46,7 +50,7 @@ ma_result render_timeline_pcm(
     ma_result result = MA_ERROR;
     auto stream = open_timeline_mix(blocks, count, result, sweeps, sweep_count,
                                     stop, waking, true, window, window_count,
-                                    bed_transition_frames, mix);
+                                     bed_transition_frames, mix, final_fade, joins, join_count);
     if (!stream) return result;
     Mixer mix;
     mix.master(master, 0);

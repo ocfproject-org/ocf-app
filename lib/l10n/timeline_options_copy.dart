@@ -11,6 +11,7 @@ class TimelineOptionsCopy {
   AppLocalizations get _copy => lookupAppLocalizations(switch (language) {
     'es' => const Locale('es'),
     'pt-BR' => const Locale('pt', 'BR'),
+    'fr' => const Locale('fr'),
     _ => const Locale('en'),
   });
 

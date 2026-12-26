@@ -14,6 +14,7 @@ import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
+import 'local_official_catalog.dart';
 import 'official_save_download.dart';
 import 'official_audio_export.dart';
 import 'official_audio_preference.dart';
@@ -51,6 +52,7 @@ class OfficialPage extends StatefulWidget {
     required this.onStarted,
     this.onPresented,
     this.parentLabel = 'Play',
+    this.favoriteSubject,
     this.onCustomize,
     this.playbackActive,
     this.transportFooter,
@@ -64,6 +66,7 @@ class OfficialPage extends StatefulWidget {
   final ManagedLibrary library;
   final NativeEngine engine;
   final String parentLabel;
+  final String? favoriteSubject;
   final OfficialPlaybackStarted onStarted;
   final OfficialPlaybackPresented? onPresented;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
@@ -211,6 +214,7 @@ class _OfficialPageState extends State<OfficialPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.favoriteSubject != null) _filter = OfficialBrowseFilter.favorite;
     unawaited(_restore());
     _downloadRevision = widget.offlineDownload?.completedRevision ?? 0;
     _queueState = (widget.offlineDownload?.busy ?? false, widget.offlineDownload?.waitingCount ?? 0);
@@ -328,7 +332,7 @@ class _OfficialPageState extends State<OfficialPage> {
     final seconds = offer.durationSeconds;
     return [
       if (offer.isPreparation)
-        locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : 'Introductory session'
+        locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : locale == 'fr' ? 'Séance d’introduction' : 'Introductory session'
       else if (category.isNotEmpty)
         category,
       if (seconds != null) '${(seconds / 60).ceil()} min',
@@ -351,6 +355,12 @@ class _OfficialPageState extends State<OfficialPage> {
       LearnedLabel.anotherEdition => 'Outra edição no histórico de aprendizagem',
       LearnedLabel.guide => 'Guia no histórico de aprendizagem',
     },
+    'fr' => switch (label) {
+      LearnedLabel.exactRecording => 'Enregistrement appris',
+      LearnedLabel.personalFunction => 'Appris avec votre fonction personnelle',
+      LearnedLabel.anotherEdition => 'Autre édition dans l’historique d’apprentissage',
+      LearnedLabel.guide => 'Guide dans l’historique d’apprentissage',
+    },
     _ => label.text,
   };
 
@@ -362,6 +372,7 @@ class _OfficialPageState extends State<OfficialPage> {
     final count = _learning?.completedPractices(offer) ?? 0;
     if (count > 0 && locale == 'es') return count == 1 ? '1 escucha completa' : '$count escuchas completas';
     if (count > 0 && locale == 'pt-BR') return count == 1 ? '1 reprodução completa' : '$count reproduções completas';
+    if (count > 0 && locale == 'fr') return count == 1 ? '1 écoute complète' : '$count écoutes complètes';
     return switch (count) {
       0 => null,
       1 => '1 completed listen',
@@ -456,59 +467,27 @@ class _OfficialPageState extends State<OfficialPage> {
     _learnedLabels = _learning?.labelsFor(catalog) ?? const {};
   }
 
-  Future<List<OfficialAudio>> _mergeSavedEditions(
-    List<OfficialAudio> current,
-  ) async {
-    try {
-      final saved = await OfflineEditionStore(widget.library.root)
-          .savedRecordings();
-      final byAsset = {for (final item in current) item.assetId: item};
-      for (final item in saved) {
-        byAsset.putIfAbsent(item.assetId, () => item);
-      }
-      return byAsset.values.toList()..sort((a, b) {
-        final v1 = a.edition.split('.').map(int.tryParse).toList();
-        final v2 = b.edition.split('.').map(int.tryParse).toList();
-        for (var i = 0; i < 3; i++) {
-          final order = (v2.elementAtOrNull(i) ?? 0).compareTo(
-            v1.elementAtOrNull(i) ?? 0,
-          );
-          if (order != 0) return order;
-        }
-        return a.assetId.compareTo(b.assetId);
-      });
-    } catch (_) {
-      return current;
-    }
-  }
-
   Future<void> _restore() async {
-    var catalog = <OfficialAudio>[];
-    try {
-      catalog = await OfficialTransfer.cachedCatalog(widget.library.root);
-    } catch (_) {
-      // A bad local cache does not hide the bundled list.
-    }
-    if (catalog.length <= 1) {
-      try {
-        final data = await rootBundle.load('assets/catalog/catalog.json');
-        catalog = await OfficialAudio.browseInBackground(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        );
-      } catch (_) {
-        // Keep any independently cached legacy entry and offer Refresh.
+    final catalog = await loadLocalOfficialCatalog(widget.library.root);
+    if (!mounted) return;
+    setState(() {
+      _loadingCatalog = false;
+      if (_transfer == null && _catalog.isEmpty) {
+        _replaceCatalog(catalog);
+        if (catalog.isEmpty)
+          _status = (l10n) => l10n.officialStatusMissingCatalog;
       }
-    }
-    catalog = await _mergeSavedEditions(catalog);
-    if (mounted) {
-      setState(() {
-        _loadingCatalog = false;
-        if (_transfer == null && _catalog.isEmpty) {
-          _replaceCatalog(catalog);
-          if (catalog.isEmpty)
-            _status = (l10n) => l10n.officialStatusMissingCatalog;
-        }
-      });
+    });
+    final subject = widget.favoriteSubject;
+    if (subject != null && _offer == null) {
+      final match = _catalog
+          .where(
+            (row) =>
+                (row.isPreparation ? 'preparation:ocf' : row.functionId) ==
+                subject,
+          )
+          .firstOrNull;
+      if (match != null) await _choose(match);
     }
   }
 
@@ -584,7 +563,7 @@ class _OfficialPageState extends State<OfficialPage> {
             _status = null;
           });
       } else {
-        final result = await _mergeSavedEditions(
+        final result = await mergeLocalSavedEditions(root,
           await transfer.refreshCatalog(root),
         );
         if (mounted) {
@@ -991,7 +970,7 @@ class _OfficialPageState extends State<OfficialPage> {
     final preparation = _fullGuides?.regularGuides?.preparation(locale);
     final localizedBrowse = _fullGuides?.regularGuides?.badge(locale) != null;
     final query = _query.trim().toLowerCase();
-    final foldedQuery = foldPriorityGuideSearch(query);
+    final foldedQuery = foldPriorityGuideSearch(query, french: locale == "fr");
     final reviewed = <String, OfficialGuide?>{};
     OfficialGuide? reviewedFor(OfficialAudio row) => row.locale != 'en-US'
         ? null
@@ -1019,7 +998,7 @@ class _OfficialPageState extends State<OfficialPage> {
           (localized != null &&
               [localized.title, localized.description,
                 if (localizedBrowse) ...[localized.category, ...localized.cues]].any(
-                (text) => foldPriorityGuideSearch(text).contains(foldedQuery),
+                (text) => foldPriorityGuideSearch(text, french: locale == "fr").contains(foldedQuery),
               ));
     }
 
@@ -1442,7 +1421,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     if (offer.isPreparation && offer.locale == 'en-US' && preparation != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(locale == 'es' ? 'Leer el guion en español' : 'Ler o roteiro em português'),
+                        label: Text(locale == 'es' ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português'),
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (context) => Scaffold(
                             appBar: AppBar(title: Text(preparation.title)),
@@ -1451,7 +1430,7 @@ class _OfficialPageState extends State<OfficialPage> {
                               children: [
                                 Text(locale == 'es'
                                   ? 'Guion provisional. No es la transcripción sincronizada de la grabación oficial en inglés.'
-                                  : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
+                                  : locale == 'fr' ? 'Texte guidé provisoire. Il ne s’agit pas de la transcription synchronisée de l’enregistrement officiel en anglais.' : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
                                 TranslationReportEntry(
                                   scope: TranslationReviewScope.forView(
                                     locale: locale,
@@ -1475,7 +1454,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         widget.localizedTranscriptLoader != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(locale == 'es' ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português'),
+                        label: Text(locale == 'es' ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português'),
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (_) => RegularFunctionTranscriptPage(
                             id: offer.functionId,
@@ -1489,7 +1468,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
                         label: Text(localizedBrowse && offer.locale == 'en-US'
-                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : 'Inglês'}'
+                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : locale == 'fr' ? 'Anglais' : 'Inglês'}'
                             : l10n.detailReadTranscript(offer.edition)),
                         onPressed: () => Navigator.push<void>(
                           context,

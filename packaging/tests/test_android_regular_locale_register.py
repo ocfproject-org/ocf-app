@@ -36,7 +36,13 @@ class RegisterRegularLocaleTests(unittest.TestCase):
 
     def test_register_exact_pair_and_preserve_english(self):
         register.register(self.root, self.payload, self.pins, identity=("github-preview", "a" * 40, "0.1.0-alpha.1", 2001))
-        assert len(self.pubspec.read_text().splitlines()) == 21
+        expected_paths = sorted([*self.expected["localized"], gate.RECEIPT])
+        self.assertEqual(len(self.expected["localized"]), 25)
+        self.assertEqual(
+            self.pubspec.read_text().splitlines(),
+            ["flutter:", "  assets:", "    - assets/personal/en-US.json",
+             *["    - " + path for path in expected_paths]],
+        )
         gate.verified_bytes(self.root, self.expected["english"])
         gate.verified_bytes(self.root, self.expected["localized"])
         assert (self.root / gate.RECEIPT).read_bytes() == gate.encode(self.expected)

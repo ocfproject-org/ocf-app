@@ -70,20 +70,25 @@ SessionTimeline replaceSavedBeds(
     throw SavedBedDoesNotFit(List.unmodifiable(incompatible));
   }
   final indices = {for (final use in uses) use.index};
-  final updated = SessionTimeline(
-    title: timeline.title,
-    blocks: [
+  final replacementBlocks = <SessionSegment>[
       for (final (index, block) in timeline.blocks.indexed)
         if (indices.contains(index))
           SessionSegment.fromJson({...block.toJson(), 'bed': newKey})
         else
           block,
-    ],
+    ];
+  final graph = timeline.arrangement;
+  final updated = graph != null
+      ? SessionTimeline.fromArrangement(graph.replaceMaterializedContent(replacementBlocks))
+      : SessionTimeline(
+    title: timeline.title,
+    blocks: replacementBlocks,
     limitFrames: timeline.limitFrames,
     ending: timeline.ending,
     wakingMarkers: timeline.wakingMarkers,
     wakingTailFrames: timeline.wakingTailFrames,
     bedTransitionFrames: timeline.bedTransitionFrames,
+    endFadeFrames: timeline.endFadeFrames,
     background: timeline.background,
     transitionCue: timeline.transitionCue,
     templateOrigin: timeline.templateOrigin,

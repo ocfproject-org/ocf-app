@@ -281,7 +281,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'El español y el portugués de Brasil incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original. En las versiones de Android con notificaciones localizadas, los mensajes de reproducción y recordatorios integrados siguen el idioma de la aplicación, con el inglés como alternativa. Tus propios textos no cambian. Al usar español o portugués de Brasil, puedes informar de un problema de traducción desde el índice de la guía de funciones, una guía o un guion traducidos, o la ayuda para escuchar. No se envía nada automáticamente.';
+      'El español, el portugués de Brasil y el francés incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original. En las versiones de Android con notificaciones localizadas, los mensajes de reproducción y recordatorios integrados siguen el idioma de la aplicación, con el inglés como alternativa. Tus propios textos no cambian. Al usar español, portugués de Brasil o francés, puedes informar de un problema de traducción desde el índice de la guía de funciones, una guía o un guion traducidos, o la ayuda para escuchar. No se envía nada automáticamente.';
 
   @override
   String get languageLoadError =>
@@ -4834,7 +4834,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Elige ruido rosa, marrón o blanco, lluvia u oleaje. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio.';
+      'Elige ruido rosa, marrón o blanco, ruido rosa con barrido estéreo lento, lluvia u oleaje. Solo el ruido rosa con barrido se desplaza suavemente de izquierda a derecha y vuelve en 20 segundos; el audio principal conserva su balance estéreo. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.';
 
   @override
   String get helpQuickPlayTimerTitle =>
@@ -4880,10 +4880,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quickPinkNoise => 'Ruido rosa';
 
   @override
+  String get quickSweepingPinkNoise => 'Ruido rosa con barrido estéreo lento';
+
+  @override
   String get quickBrownNoise => 'Ruido marrón';
 
   @override
   String get quickWhiteNoise => 'Ruido blanco';
+
+  @override
+  String get quickRainField => 'Lluvia (grabación de campo, estéreo)';
+
+  @override
+  String get quickOceanField => 'Océano (grabación de campo, estéreo)';
+
+  @override
+  String get quickSeaField => 'Mar (grabación de campo, mono)';
 
   @override
   String get quickRain => 'Lluvia';
@@ -5507,7 +5519,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón, ruido rosa con barrido estéreo lento, lluvia u oleaje de fondo continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas un sonido de fondo continuo, seguirá sonando durante ese bloque. La lluvia y el oleaje usan los mismos sonidos incluidos que la reproducción rápida y funcionan sin conexión. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian. Las grabaciones de campo (lluvia y océano en estéreo, mar en mono) son opciones distintas de la lluvia y el oleaje sintéticos. Consulta los créditos CC0 y sus autores en Ajustes → Licencias de código abierto.';
 
   @override
   String get helpTimelineClock =>
@@ -6694,7 +6706,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora grabaciones oficiales o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
+      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
 
   @override
   String get tourLibraryBody =>
@@ -6702,7 +6714,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Crea una secuencia con bloques reutilizables, sonidos de fondo opcionales (ruido, lluvia u oleaje), sonidos de transición, fundidos entre bases y bloques en silencio con duración fija. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
+      'Crea una secuencia con bloques reutilizables, sonidos de fondo opcionales, sonidos de transición, fundidos entre bases, un fundido final opcional y bloques en silencio con duración fija. Las bases de los bloques nuevos se repiten de forma predeterminada. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
 
   @override
   String get tourSettingsBody =>
@@ -6730,4 +6742,625 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Se desactivaron los diagnósticos. Este informe ya no está disponible.';
+
+  @override
+  String get timelineEndFadeLabel => 'Fundido al final de la secuencia';
+
+  @override
+  String get timelineEndFadeOff => 'Desactivado (final actual)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Atenúa la mezcla completa en su final natural. Los límites anticipados conservan su fundido existente. Deja espacio después de las señales de despertar, los barridos Focus y los sonidos de transición.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'El fundido final debe durar entre 1 y 300 segundos.';
+
+  @override
+  String get timelineEndFadeLong =>
+      'El fundido final supera la duración de la secuencia.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'El fundido final se superpone a una señal de despertar o un barrido Focus. Acorta el fundido o añade un bloque posterior.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'El fundido final se superpone a un sonido de transición. Acorta el fundido o añade un bloque posterior.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Duración de la base incluida: $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Disponible desde el inicio seleccionado: $duration';
+  }
+
+  @override
+  String get segBedHoldLoops =>
+      'La espera supera la duración de la base. Se repetirá.';
+
+  @override
+  String get segBedHoldEnds =>
+      'La espera supera la duración de la base. La base terminará antes.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'La espera supera el audio compacto incluido. Restaura la base completa o acorta la espera si es necesario.';
+
+  @override
+  String get helpPlayFavorites =>
+      'En Escuchar, abre Favoritas para ver juntas las grabaciones oficiales y las secuencias personalizadas guardadas. Usa el corazón en la grabación oficial o en Crear → Sesiones guardadas para añadir o quitar una favorita. Al abrir una favorita, revisas sus detalles; no se inicia la reproducción ni se modifica la secuencia de trabajo. Las favoritas se quedan en el dispositivo y se incluyen en las categorías de copia de seguridad correspondientes.';
+
+  @override
+  String get helpTimelineEndFade =>
+      'El fundido al final de la secuencia atenúa suavemente toda la mezcla en su final natural. Los límites anticipados conservan su fundido existente. Deja espacio después de las señales de despertar, los barridos Focus y los sonidos de transición. Las bases de los bloques nuevos se repiten de forma predeterminada; el editor muestra la duración incluida y la disponible desde el inicio seleccionado, para que decidas si repetir o dejar que termine la base. Las opciones guardadas no cambian.';
+
+  @override
+  String get timelineLinkedEditor => 'Editor de bloques vinculados';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      '¿Convertir esta secuencia en definiciones y posiciones vinculadas? Los bloques existentes quedan independientes; añade usos vinculados de forma explícita. Nada se guarda hasta guardar la secuencia.';
+
+  @override
+  String get timelineLinkedContinue => 'Continuar';
+
+  @override
+  String get timelineLinkedActive =>
+      'El modo vinculado está activo. Edita el contenido, los tiempos de cada posición y las uniones en el editor de bloques vinculados.';
+
+  @override
+  String get timelineLinkedEditContent => 'Editar contenido compartido';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'Esta definición tiene $count usos vinculados. Editar su contenido cambia todos; crea una copia independiente para editar solo uno.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copiar definición de bloque guardado';
+
+  @override
+  String get timelineLinkedOrderChange => 'Cambiar el orden de reproducción';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'Este cambio elimina $count uniones cuyas posiciones ya no son adyacentes. No se moverán automáticamente a otro par.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Conservar distribución vinculada';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Las definiciones contienen el contenido. Cada posición vinculada tiene su duración y señal de salida; cada par adyacente tiene su transición, fundido y barrido Focus.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Definiciones de bloques';
+
+  @override
+  String get timelineLinkedNewDefinition => 'Nueva definición reutilizable';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Usos vinculados: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Añadir posición vinculada';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Eliminar definición sin uso';
+
+  @override
+  String get timelineLinkedEditTiming => 'Editar duración de la posición';
+
+  @override
+  String get timelineLinkedClone => 'Crear copia independiente';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Unión con $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Editar unión';
+
+  @override
+  String get timelineLinkedInherit =>
+      'Usar valor predeterminado de la secuencia';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Duración específica del fundido';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      'De 0,25 a 10 segundos. Auto utiliza el comportamiento de unión existente.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Abre el editor de bloques vinculados en Crear → Secuencia. Los bloques existentes permanecen independientes al convertirlos. Añade usos vinculados para reutilizar contenido con distintas duraciones y crea una copia independiente antes de cambiar un solo uso. Una transición se aplica solo a su par adyacente ordenado; al reordenar se puede eliminar tras confirmarlo. Los bloques nuevos con fondo se repiten por defecto; las opciones guardadas no cambian. Guarda la secuencia para conservar la disposición o exporta una sesión portátil; las versiones anteriores no admiten disposiciones vinculadas.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Conservar duración';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Conservar transición';
+
+  @override
+  String get fjFocus => 'Focus';
+
+  @override
+  String get fjInvalidFields => 'Corrige primero los campos resaltados.';
+
+  @override
+  String get fjLocalBed => 'Fondo de audio propio';
+
+  @override
+  String get fjOperationFailed =>
+      'No se pudo completar esta operación del recorrido.';
+
+  @override
+  String get fjPreparationFailed =>
+      'No se pudo preparar este componente. Selecciona o graba una narración local.';
+
+  @override
+  String get fjInvalidTime => 'Introduce una duración válida en segundos.';
+
+  @override
+  String get fjChoose => 'Seleccionar';
+
+  @override
+  String get fjPreparationChoice => 'Opción de preparación';
+
+  @override
+  String get fjPreparationMode => 'Modo de preparación';
+
+  @override
+  String get fjGuided => 'Narración guiada';
+
+  @override
+  String get fjSilent => 'Intervalo de silencio';
+
+  @override
+  String get fjResolveShared => 'Configurar la narración compartida exacta';
+
+  @override
+  String get fjSharedUnavailable =>
+      'No hay una fuente compartida admitida para esta opción e idioma. Selecciona o graba una narración local.';
+
+  @override
+  String get fjRecordLocal => 'Grabar narración local';
+
+  @override
+  String get fjNeedsNarration =>
+      'Selecciona o graba una narración para esta etapa.';
+
+  @override
+  String get fjMissingNarration => 'Falta la narración seleccionada';
+
+  @override
+  String get fjLocalNarration => 'Seleccionar o reemplazar narración local';
+
+  @override
+  String get fjGuidedDuration =>
+      'Duración en segundos (vacío: sigue la narración)';
+
+  @override
+  String get fjDurationSeconds => 'Duración en segundos';
+
+  @override
+  String get fjNotSaved => 'no guardado localmente';
+
+  @override
+  String get fjUnavailableBed => 'El fondo seleccionado no está disponible';
+
+  @override
+  String get fjMoveEarlier => 'Mover antes';
+
+  @override
+  String get fjMoveLater => 'Mover después';
+
+  @override
+  String get fjRemoveHold => 'Eliminar etapa';
+
+  @override
+  String get fjLevel => 'Nivel Focus';
+
+  @override
+  String get fjSleep20 =>
+      'Etapa de sueño Focus 20 explícita; sin fondo Focus ni barrido estéreo.';
+
+  @override
+  String get fjNoCatalogBed =>
+      'No hay un fondo verificado para este nivel. Selecciona uno propio o cambia el nivel.';
+
+  @override
+  String get fjBed => 'Fondo o variante exactos';
+
+  @override
+  String get fjExperimentalAccept => 'Elijo este perfil experimental.';
+
+  @override
+  String get fjBedGain => 'Volumen del fondo';
+
+  @override
+  String get fjSweep => 'Barrido estéreo explícito hacia la siguiente etapa';
+
+  @override
+  String get fjSweepEligibility =>
+      'Solo niveles compatibles verificados, con tiempo de transición suficiente.';
+
+  @override
+  String get fjHoldSeconds => 'Duración de la etapa en segundos';
+
+  @override
+  String get fjLimit => 'Límite total en segundos (cero usa todo el recorrido)';
+
+  @override
+  String get fjFade => 'Transición del fondo en segundos (vacío: automático)';
+
+  @override
+  String get fjBackground => 'Ambiente de fondo';
+
+  @override
+  String get fjNone => 'Ninguno';
+
+  @override
+  String get fjTransitionCue => 'Señal al comenzar la transición';
+
+  @override
+  String get fjEnding => 'Final';
+
+  @override
+  String get fjEndingUnchanged => 'Sin señal de despertar adicional';
+
+  @override
+  String get fjLeaveAsleep => 'Permanecer dormido';
+
+  @override
+  String get fjWakeC1 => 'Despertar con C1';
+
+  @override
+  String get fjWakingSeconds => 'Duración de la señal de despertar en segundos';
+
+  @override
+  String get fjTitle => 'Crear un recorrido Focus';
+
+  @override
+  String get fjName => 'Nombre del recorrido';
+
+  @override
+  String get fjNameRequired => 'Introduce un nombre para el recorrido.';
+
+  @override
+  String get fjPreparation => 'Preparación';
+
+  @override
+  String get fjPreparationHelp =>
+      'La preparación guiada completa es la opción inicial. Selecciona una narración real o personaliza cada etapa explícitamente.';
+
+  @override
+  String get fjProgression => 'Progresión Focus sin guía';
+
+  @override
+  String get fjTarget => 'Nivel Focus de destino';
+
+  @override
+  String get fjUseProgression => 'Usar la progresión sugerida';
+
+  @override
+  String get fjAddHold => 'Añadir etapa';
+
+  @override
+  String get fjCustomLevel => 'Nivel de etapa definido por el usuario (1–99)';
+
+  @override
+  String get fjAddCustomHold => 'Añadir etapa personalizada';
+
+  @override
+  String get fjSaveDraft => 'Guardar borrador editable';
+
+  @override
+  String get fjReview => 'Revisar recorrido';
+
+  @override
+  String get fjReviewReady => 'La secuencia revisada está lista.';
+
+  @override
+  String get fjSecondsUnit => 's';
+
+  @override
+  String get fjTotal => 'Duración de reproducción';
+
+  @override
+  String get fjContinue => 'Continuar con la secuencia revisada';
+
+  @override
+  String get fjPartBodyComfort => 'Acomodarse';
+
+  @override
+  String get fjPartPreparation => 'Caja de transmutación';
+
+  @override
+  String get fjPartRelaxation => 'Relajación';
+
+  @override
+  String get fjPartResonantTuning => 'Afinación resonante';
+
+  @override
+  String get fjPartEnergyBall => 'REBAL / Bola de energía';
+
+  @override
+  String get fjPartFocusTen => 'Entrada en Focus 10';
+
+  @override
+  String get fjOptionFull => 'Completa';
+
+  @override
+  String get fjOptionShort => 'Breve';
+
+  @override
+  String get fjOptionReminder => 'Recordatorio';
+
+  @override
+  String get fjOptionOff => 'Omitir';
+
+  @override
+  String get fjBackgroundWhite => 'Ruido blanco';
+
+  @override
+  String get fjBackgroundPink => 'Ruido rosa';
+
+  @override
+  String get fjBackgroundBrown => 'Ruido marrón';
+
+  @override
+  String get fjBackgroundRain => 'Lluvia';
+
+  @override
+  String get fjBackgroundOcean => 'Océano';
+
+  @override
+  String get fjCueChime => 'Campanilla';
+
+  @override
+  String get fjCueGong => 'Gong';
+
+  @override
+  String get fjJourneysTitle => 'Recorridos Focus';
+
+  @override
+  String get fjNewJourney => 'Nuevo recorrido Focus';
+
+  @override
+  String get fjImportJourney => 'Importar recorrido editable';
+
+  @override
+  String get fjExportJourney => 'Exportar receta editable';
+
+  @override
+  String get fjRemoveJourney => 'Eliminar recorrido guardado';
+
+  @override
+  String get fjConfirmRemove =>
+      '¿Eliminar solo este borrador editable? El audio y las secuencias guardadas permanecerán.';
+
+  @override
+  String get fjEmptyJourneys =>
+      'Aún no hay recorridos Focus editables guardados.';
+
+  @override
+  String get fjSaveImported => 'Guardar borrador importado';
+
+  @override
+  String get fjImportReview =>
+      'Revisa la preparación importada y el orden Focus. El audio local debe estar disponible y verificado antes de revisar o reproducir.';
+
+  @override
+  String get fjLocalReferencesOnly =>
+      'El JSON editable solo contiene opciones y referencias de audio. No incluye audio ni inicia la reproducción.';
+
+  @override
+  String get fjSaved => 'Recorrido editable guardado.';
+
+  @override
+  String get fjExported => 'Receta editable exportada.';
+
+  @override
+  String get fjCancelled => 'Operación cancelada.';
+
+  @override
+  String get fjInvalidRecipe =>
+      'No se pudo leer ni guardar esta receta de recorrido editable.';
+
+  @override
+  String get fjSourceVerificationFailed =>
+      'Falta una fuente de audio o ha cambiado. Restaura la fuente local exacta antes de continuar.';
+
+  @override
+  String get fjSharedChoiceUnavailable =>
+      'Las tomas compartidas exactas no están listas. Graba las indicaciones que faltan o selecciona una narración local.';
+
+  @override
+  String get fjReviewInvalid =>
+      'Comprueba el audio local, las tomas compartidas exactas, las duraciones, las transiciones y el final antes de revisar.';
+
+  @override
+  String fjMissingBed(int level) {
+    return 'Selecciona el fondo Focus $level exacto antes de reproducir. No se sustituye por otro fondo.';
+  }
+
+  @override
+  String fjMissingNarrationFor(String part) {
+    return 'Selecciona o graba narración real para $part, o elige explícitamente silencio u omisión.';
+  }
+
+  @override
+  String get fjFileType => 'Receta de recorrido Focus OCF';
+
+  @override
+  String get fjCueAllJoins =>
+      'La señal elegida suena en las uniones de la secuencia, incluida la preparación.';
+
+  @override
+  String get cfTitle => 'Crear una función OCF personalizada';
+
+  @override
+  String get cfShelf => 'Funciones OCF personalizadas';
+
+  @override
+  String get cfNew => 'Nueva función personalizada';
+
+  @override
+  String get cfImport => 'Importar receta de función';
+
+  @override
+  String get cfExport => 'Exportar receta de función';
+
+  @override
+  String get cfEmpty => 'Aún no hay funciones personalizadas guardadas.';
+
+  @override
+  String get cfCommunity =>
+      'Función personalizada o comunitaria, no oficial de OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'La receta contiene tus palabras e indicaciones exactas, no grabaciones, rutas locales ni el estado de aprendizaje oficial. Revísala antes de compartirla.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'La plantilla inicial exacta para el idioma o la revisión de este guion no está disponible. Puedes revisar o exportar la receta de texto; no se puede grabar.';
+
+  @override
+  String get cfSaveRevision => 'Guardar esta nueva revisión por separado';
+
+  @override
+  String get cfAlreadySaved => 'Esta revisión exacta ya está guardada.';
+
+  @override
+  String get cfRevisionNotice =>
+      'Esta función tiene otra revisión guardada. Guardar esta conserva las revisiones existentes.';
+
+  @override
+  String get cfRecipeSaved => 'Receta de función guardada.';
+
+  @override
+  String get cfRecipeExported => 'Receta de función exportada.';
+
+  @override
+  String get cfFileType => 'Receta JSON de función OCF personalizada';
+
+  @override
+  String get cfEdit => 'Editar el texto de la función';
+
+  @override
+  String get cfPrepare => 'Preparar grabaciones de la función personalizada';
+
+  @override
+  String get cfReview => 'Revisar función';
+
+  @override
+  String get cfName => 'Nombre de la función';
+
+  @override
+  String get cfDescription => 'Descripción (opcional)';
+
+  @override
+  String get cfCues => 'Indicaciones de la función';
+
+  @override
+  String get cfAddCue => 'Añadir indicación';
+
+  @override
+  String get cfRemoveCue => 'Eliminar indicación';
+
+  @override
+  String get cfCueRole => 'Propósito o función de la indicación';
+
+  @override
+  String get cfDisplayCue => 'Indicación mostrada';
+
+  @override
+  String get cfSpokenCue => 'Indicación pronunciada';
+
+  @override
+  String get cfPronunciation => 'Pronunciación (opcional)';
+
+  @override
+  String get cfUsedIn => 'Se utiliza en estas secciones';
+
+  @override
+  String get cfOrderedSections => 'Bloques de sesión predeterminados en orden';
+
+  @override
+  String get cfSave => 'Guardar receta de función';
+
+  @override
+  String get cfInvalidDraft =>
+      'Comprueba el nombre, los tres guiones y los campos y referencias de las indicaciones.';
+
+  @override
+  String get cfFileFailed =>
+      'No se pudo abrir, verificar o exportar esta receta de función. Las recetas guardadas no cambiaron.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Guarda la receta de función revisada antes de grabar cualquier parte.';
+
+  @override
+  String get cfInvalidTake => 'Falta la grabación o no se pudo verificar';
+
+  @override
+  String get cfRefresh => 'Actualizar grabaciones';
+
+  @override
+  String get cfSaveFailed => 'No se pudo guardar la revisión de la función.';
+
+  @override
+  String get cfReadOnly => 'Revisar texto de la receta';
+
+  @override
+  String get cfScriptLanguage => 'Idioma del guion';
+
+  @override
+  String get cfImportReview =>
+      'Revisa el guion exacto, la revisión de origen y las indicaciones antes de guardar. Importar nunca inicia la reproducción.';
+
+  @override
+  String get cfPreparationDefault => 'Usar la preparación guiada estándar';
+
+  @override
+  String get cfPreparationCustom =>
+      'Personalizar la preparación de esta sesión';
+
+  @override
+  String get cfPreparationHelp =>
+      'Los cambios sustituyen, no repiten, la preparación predeterminada. La apertura, el cuerpo y el cierre no cambian.';
+
+  @override
+  String get cfPrepReview => 'Revisar preparación';
+
+  @override
+  String get cfPrepReady => 'La preparación verificada está lista.';
+
+  @override
+  String get cfPrepUse => 'Usar preparación revisada';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'Esta elección solo afecta a la sesión creada; la receta de texto compartida conserva la plantilla estándar. Mantén guiada la entrada en Focus 10.';
+
+  @override
+  String get cfHelpTemplates =>
+      'En Crear, elige Crear una función OCF personalizada para indicar un nombre, la apertura, el cuerpo, el cierre y las indicaciones. Revisa los bloques predeterminados, guarda la receta de texto y graba las palabras necesarias. Los textos compartidos pueden reutilizar tomas exactas aceptadas. Prepara la guía estándar o personalízala explícitamente para la sesión creada, elige archivos de Focus 10 y 11 y un final, y revisa la línea de tiempo. Las funciones personalizadas son independientes del aprendizaje oficial. Exporta o importa la receta de texto revisada desde la colección de funciones personalizadas; el audio y la sesión creada tienen opciones de exportación independientes.';
+
+  @override
+  String get fjHelpTemplates =>
+      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
 }

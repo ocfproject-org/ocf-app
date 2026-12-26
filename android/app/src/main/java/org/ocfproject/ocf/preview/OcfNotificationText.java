@@ -40,7 +40,7 @@ final class OcfNotificationText {
         if (BuildConfig.OCF_REGULAR_LOCALE_CHANNEL.isEmpty()) return context;
         if (!isAdmitted(context)) return localized(context, Locale.ENGLISH);
         Set<Choice> complete = EnumSet.of(Choice.ENGLISH);
-        for (Choice choice : Arrays.asList(Choice.SPANISH, Choice.BRAZILIAN_PORTUGUESE)) {
+        for (Choice choice : Arrays.asList(Choice.SPANISH, Choice.BRAZILIAN_PORTUGUESE, Choice.FRENCH)) {
             Context qualified = localized(context, choice.locale);
             int marker = qualified.getResources().getIdentifier(
                     "ocf_native_notification_locale", "string", context.getPackageName());
@@ -54,7 +54,8 @@ final class OcfNotificationText {
     static Context resolve(Context context, Set<Choice> approved, Set<Choice> complete) {
         // Preserve existing resource behavior exactly while OCF is English-only.
         if (!approved.contains(Choice.SPANISH)
-                && !approved.contains(Choice.BRAZILIAN_PORTUGUESE)) return context;
+                && !approved.contains(Choice.BRAZILIAN_PORTUGUESE)
+                && !approved.contains(Choice.FRENCH)) return context;
         Configuration configuration = new Configuration(context.getResources().getConfiguration());
         List<Locale> preferred = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 24) {

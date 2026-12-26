@@ -61,14 +61,29 @@ int main() {
   feed.set_enabled(true);
   assert(!feed.current(second));
 
-  for (unsigned i = 0; i < LabsAnalysisFeed::slots; ++i) {
-    assert(feed.publish(signal.data(), 480, 48000, i * 480, 6));
+  // The production producer publishes 128-frame blocks. A 128 ms
+  // scheduling/FFT delay must not erase the currently measured window merely
+  // because the worker is temporarily busy. Keep real loss detection below.
+  constexpr unsigned backlog_packets = 48;
+  for (unsigned i = 0; i < backlog_packets; ++i) {
+    assert(feed.publish(signal.data(), 128, 48000, i * 128, 6));
   }
-  assert(!feed.publish(signal.data(), 480, 48000, 7680, 6));
+  for (unsigned i = 0; i < backlog_packets; ++i) {
+    assert(feed.pop(block) && block.stamp.first_frame == i * 128);
+    assert(block.stamp.count == 128);
+    assert(std::memcmp(block.samples, signal.data(), 128 * sizeof(Stereo)) == 0);
+  }
+  assert(!feed.pop(block));
+
+  for (unsigned i = 0; i < LabsAnalysisFeed::slots; ++i) {
+    assert(feed.publish(signal.data(), 480, 48000, i * 480, 7));
+  }
+  constexpr auto overflow = LabsAnalysisFeed::slots * 480;
+  assert(!feed.publish(signal.data(), 480, 48000, overflow, 7));
   assert(!feed.pop(block));  // overrun invalidates all outstanding candidates
-  assert(feed.publish(signal.data(), 480, 48000, 8160, 6));
-  assert(feed.pop(block) && block.stamp.first_frame == 8160);
-  assert(!feed.publish(signal.data(), LabsAnalysisFeed::max_frames + 1, 48000, 8640, 6));
+  assert(feed.publish(signal.data(), 480, 48000, overflow + 480, 7));
+  assert(feed.pop(block) && block.stamp.first_frame == overflow + 480);
+  assert(!feed.publish(signal.data(), LabsAnalysisFeed::max_frames + 1, 48000, overflow + 960, 7));
   assert(!feed.current(block.stamp));
 
   // Stress concurrent publication/consumption. Gaps under deliberately

@@ -1,12 +1,14 @@
 # App interface localization
 
-English is the only enabled production interface locale. Spanish
-(`app_es.arb`) and Brazilian Portuguese (`app_pt.arb`, inherited by the
-`pt_BR` regional bundle) are **drafts not yet enabled in production**. The
-generated delegates contain drafts so they can be reviewed and exercised
-offline, but the production app does not select them even on Spanish- or
-Portuguese-language devices. Settings → App language always offers device default and English.
-Additional options appear only when that locale is ready for the build.
+Start with the [translation contributor guide](../../localization/TRANSLATION_GUIDE.md)
+for the no-code correction form, AI prompt and file map.
+
+English is the default interface locale for unmarked or invalid packages.
+The Spanish (`app_es.arb`), Brazilian Portuguese (`app_pt.arb`, with the
+`app_pt_BR.arb` regional bundle), and French (`app_fr.arb`) translations are available as provisional text in
+verified, explicitly admitted regular locale packages; generated delegates
+alone do not enable them. Settings → App language uses the verified package's
+supported choices or the default English-only policy. French requires the extended exact locale payload and native identity; available language choices depend on the actual build, not source strings alone.
 
 New user-facing interface text goes into `app_en.arb` with an explanatory
 resource attribute where useful, plus translations when reviewed. Use
@@ -40,14 +42,17 @@ Cupertino variants. Reference: [Flutter internationalization](https://docs.flutt
 3. Regenerate after corrections and test locale resolution, device changes,
    explicit preference persistence, and fallback. Update platform supported
    language declarations before claiming native platform language support.
-4. Add the reviewed choice to `OcfLanguage.approvedChoices`. Only this
-   reviewed allowlist controls device resolution and the visible selector.
+4. Keep `OcfLanguage.approvedChoices` for the unmarked baseline. Ordinary
+   provisional locale admission instead requires the explicit native
+   package evidence and verified content receipts in `lib/regular_locale_admission.dart`.
+   A new locale requires complete source, packaged and runtime acceptance;
+   do not change the baseline allowlist to bypass admission.
 
-Spanish and Brazilian Portuguese have complete copy for the currently
+Spanish, Brazilian Portuguese and French have complete copy for the currently
 declared app interface messages; this does not prove all screens are localized.
 Some app-owned text is still outside the resource bundles, and guide, session
 and affirmation content use separate source projections. See the [Spanish integration snapshot](../../docs/milestones/SPANISH_SOURCE_INTEGRATION.md)
-before enabling Spanish for device matching or Settings.
+and [French source checkpoint](../../docs/milestones/FRENCH_LOCALE_SOURCE.md) for exact language admission and source validation.
 
 The packaged Android English baseline has no generated or manual
 `android:localeConfig`; the shared APK verifier rejects one. If we later
@@ -70,7 +75,7 @@ describe the native and framework behavior these gates constrain.
 The canonical Brazilian Portuguese cue convention is **Ative** (a-TI-ve),
 with a complete phrase for each mode or action. Cues and narration come from
 Core’s per-locale sources, not from the app interface bundle. Completing
-interface translations does not approve cue speech or enable recording drafts.
+interface translations does not approve cue speech or enable recording drafts. French uses complete cue phrases with **Active** (/ak.tiv/), as documented in its exact source checkpoint.
 
 ## Personal Function recording
 

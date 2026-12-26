@@ -26,3 +26,10 @@ sample identity, FLAC stream metadata, headroom, stereo correlation, DC,
 seam continuity, and size. The seed, synthesis, and encoding recipe are
 in the script. Encoder versions may emit different FLAC bytes; the
 verification compares decoded samples, not encoder metadata.
+
+## Optional field recordings
+
+The original synthetic identifiers and bytes above remain unchanged.
+Additional field recordings are independent versioned choices:
+[credits](FIELD_RECORDINGS.md), [exact provenance](field-recordings.json).
+The app exposes the credits under Settings → Licenses.

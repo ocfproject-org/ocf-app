@@ -46,6 +46,7 @@ import 'saved_bed_replacement.dart';
 import 'saved_bed_replacement_page.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
+import 'play_favorites_page.dart';
 import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
@@ -74,6 +75,8 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'playback_effects.dart';
 import 'official_focus_beds.dart';
+import 'focus_journey_library.dart';
+import 'custom_function_library.dart';
 import 'quick_play.dart';
 import 'labs_measured_stereo.dart';
 import 'labs_projectm_session.dart';
@@ -144,6 +147,7 @@ Future<void> main() async {
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
+  LicenseRegistry.addLicense(fieldRecordingCredits);
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
       : Platform.isLinux
@@ -1792,6 +1796,10 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.brown => QuickBackground.brown,
         TimelineBackground.rain => QuickBackground.rain,
         TimelineBackground.ocean => QuickBackground.ocean,
+        TimelineBackground.sweepingPink => QuickBackground.sweepingPink,
+        TimelineBackground.rainFieldV1 => QuickBackground.rainFieldV1,
+        TimelineBackground.oceanFieldV1 => QuickBackground.oceanFieldV1,
+        TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
       final token = await preparePlayback(
@@ -1809,6 +1817,8 @@ class _ListeningPageState extends State<ListeningPage>
         bedTransitionFrames: plan.bedTransitionFrames,
         mixFlags: plan.mixFlags,
         ambiencePath: plan.ambiencePath,
+        endFadeFrames: plan.endFadeFrames,
+        joins: plan.joins,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,
@@ -1852,6 +1862,8 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'create/saved-sessions'),
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
+          favoriteIds: shelf.favoriteIds,
+          setFavorite: shelf.favorite,
           play: (id) => _playMorningSession(shelf, id),
           canEdit: shelf.canDeleteLocalSession,
           canDelete: shelf.canDeleteLocalSession,
@@ -2189,6 +2201,61 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  Future<void> _customFunction() async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || _preparing || _hasPlayback(engine.state)) return;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final timeline = await Navigator.of(context).push<SessionTimeline>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'create/custom-function'),
+        builder: (_) => CustomFunctionLibraryPage(
+          library: library,
+          engine: engine,
+          locale: locale,
+          draftLoader: widget.personalDraftLoader,
+          focusDownloads: _quickPresetDownloads,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    final media = await library.list();
+    final templateKeys = await _readTemplateKeys(library);
+    if (!mounted) return;
+    setState(() {
+      _media = media;
+      _templateKeys = templateKeys;
+    });
+    if (timeline != null) await _timeline(starter: timeline);
+  }
+
+  Future<void> _focusJourney() async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || _preparing || _hasPlayback(engine.state)) return;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final timeline = await Navigator.of(context).push<SessionTimeline>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'create/focus-journey'),
+        builder: (_) => FocusJourneyLibraryPage(
+          library: library,
+          engine: engine,
+          locale: locale,
+          draftLoader: widget.personalDraftLoader,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    final media = await library.list();
+    final templateKeys = await _readTemplateKeys(library);
+    if (!mounted) return;
+    setState(() {
+      _media = media;
+      _templateKeys = templateKeys;
+    });
+    if (timeline != null) await _timeline(starter: timeline);
+  }
+
   Future<void> _sharedVoiceSetup() async {
     final library = _library;
     final engine = _engine;
@@ -2251,7 +2318,65 @@ class _ListeningPageState extends State<ListeningPage>
   late final _officialSaveDownload = OfficialSaveDownload(
     onCompleted: _showDownloadCompleted,
   );
-  void _official({String? from}) {
+  Future<void> _openPlayFavorites() async {
+    final library = _library;
+    if (library == null || !mounted) return;
+    final shelf = MorningSessionStore(library);
+    final settings = WebBackupStore(library.root);
+    final copy = ocfStrings(context);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'play/favorites'),
+        builder: (_) => PlayFavoritesPage(
+          load: () => loadPlayFavorites(shelf),
+          openOfficial: (subject) =>
+              _official(from: copy.browseFavorites, favoriteSubject: subject),
+          openTimeline: (id) => _reviewFavoriteTimeline(shelf, id),
+          removeOfficial: (subject) =>
+              settings.setBrowseFlag(subject, 'favorite', false),
+          removeTimeline: (id) => shelf.favorite(id, false),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reviewFavoriteTimeline(
+    MorningSessionStore shelf,
+    String id,
+  ) async {
+    final canEdit = await shelf.canDeleteLocalSession(id);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FavoriteTimelineReviewPage(
+          load: () => shelf.load(id),
+          play: () async {
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(ocfStrings(context).detailPlaybackActive);
+            }
+            final saved = await shelf.load(id);
+            final timeline = saved.recipe?.timeline;
+            if (timeline == null || !saved.playable) {
+              throw FormatException(
+                saved.unavailableReason ?? 'This saved session is missing.',
+              );
+            }
+            if (!mounted) return;
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(ocfStrings(context).detailPlaybackActive);
+            }
+            await _startCustomTimeline((
+              timeline: timeline,
+              artwork: saved.artwork,
+            ));
+          },
+          edit: canEdit ? () => _editReferencedSession(shelf, id) : null,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _official({String? from, String? favoriteSubject}) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null) return;
@@ -2269,16 +2394,17 @@ class _ListeningPageState extends State<ListeningPage>
         onCustomize: (template) =>
             unawaited(_personalFunction(template: template)),
         parentLabel: from ?? _tabLabels(context)[_tab],
+        favoriteSubject: favoriteSubject,
         playbackActive: _activePlayback,
         transportFooter: _miniPlayer(),
       ),
     );
     _officialRoute = route;
-    unawaited(
-      Navigator.of(context).push(route).whenComplete(() {
-        if (identical(_officialRoute, route)) _officialRoute = null;
-      }),
-    );
+    try {
+      await Navigator.of(context).push(route);
+    } finally {
+      if (identical(_officialRoute, route)) _officialRoute = null;
+    }
   }
 
   Future<void> _sessions() async {
@@ -2783,6 +2909,11 @@ class _ListeningPageState extends State<ListeningPage>
             label: Text(l10n.browseOfficial),
           ),
           OutlinedButton.icon(
+            onPressed: browsable ? _openPlayFavorites : null,
+            icon: const Icon(Icons.favorite_border),
+            label: Text(l10n.browseFavorites),
+          ),
+          OutlinedButton.icon(
             onPressed: ready && !active && !_preparing && !_importing
                 ? _openQuickPlay
                 : null,
@@ -2791,25 +2922,6 @@ class _ListeningPageState extends State<ListeningPage>
           ),
           const SizedBox(height: 20),
           Text(l10n.playTabPaths),
-          const SizedBox(height: 16),
-          Text(
-            l10n.personalPractice,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          OutlinedButton.icon(
-            onPressed: browsable
-                ? () => _openPractice(PracticeReaderDestination.affirmations)
-                : null,
-            icon: const Icon(Icons.notes_outlined),
-            label: Text(l10n.affirmations),
-          ),
-          OutlinedButton.icon(
-            onPressed: browsable
-                ? () => _openPractice(PracticeReaderDestination.morning)
-                : null,
-            icon: const Icon(Icons.wb_sunny_outlined),
-            label: Text(l10n.myMorning),
-          ),
           if (_showWelcome) ...[
             const SizedBox(height: 20),
             Card(
@@ -2840,6 +2952,25 @@ class _ListeningPageState extends State<ListeningPage>
               ),
             ),
           ],
+          const SizedBox(height: 16),
+          Text(
+            l10n.personalPractice,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.affirmations)
+                : null,
+            icon: const Icon(Icons.notes_outlined),
+            label: Text(l10n.affirmations),
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.morning)
+                : null,
+            icon: const Icon(Icons.wb_sunny_outlined),
+            label: Text(l10n.myMorning),
+          ),
           OutlinedButton.icon(
             onPressed: _library != null
                 ? () => _openPractice(PracticeReaderDestination.reality)
@@ -2918,6 +3049,16 @@ class _ListeningPageState extends State<ListeningPage>
                   })
                 : null,
             child: Text(l10n.playLocal),
+          ),
+          OutlinedButton.icon(
+            onPressed: ready && !_preparing ? _focusJourney : null,
+            icon: const Icon(Icons.route_outlined),
+            label: Text(l10n.fjTitle),
+          ),
+          OutlinedButton.icon(
+            onPressed: ready && !_preparing ? _customFunction : null,
+            icon: const Icon(Icons.edit_note),
+            label: Text(l10n.cfTitle),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _personalFunction : null,
@@ -3003,6 +3144,7 @@ class _ListeningPageState extends State<ListeningPage>
                         OcfLanguage.english => 'English',
                         OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
                         OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
+                        OcfLanguage.french => 'Français (provisoire)',
                       },
                   },
                 ),
@@ -3185,7 +3327,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted || engine.state != requestedFrom) return;
       final title = _useMix
           ? _packTitle
-          : source?.title ?? (_noise.isNatural ? words.noiseSource(_noise.name) : words.generatedNoise);
+          : source?.title ?? ((_noise.isNatural || _noise == NoiseColor.sweepingPink)
+              ? words.noiseSource(_noise.name) : words.generatedNoise);
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
         return;
@@ -3683,6 +3826,10 @@ class _ListeningPageState extends State<ListeningPage>
                                         NoiseColor.brown => l10n.quickBrownNoise,
                                         NoiseColor.rain => l10n.quickRain,
                                         NoiseColor.ocean => l10n.quickOcean,
+                                        NoiseColor.sweepingPink => l10n.quickSweepingPinkNoise,
+                                        NoiseColor.rainFieldV1 => l10n.quickRainField,
+                                        NoiseColor.oceanFieldV1 => l10n.quickOceanField,
+                                        NoiseColor.seaFieldV1 => l10n.quickSeaField,
                                       }),
                                     ),
                                   )

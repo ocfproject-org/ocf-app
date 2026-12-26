@@ -10,6 +10,24 @@ import 'labs_measured_stereo.dart';
 
 typedef NativeTimelineSweep = ({String path, int start});
 typedef NativeTimelineC1 = ({int start, int end});
+typedef NativeTimelineJoin = ({int bedTransitionFrames, int cue});
+
+Pointer<_TimelineJoin> _allocateJoins(Arena arena, List<NativeTimelineJoin> joins,
+    List<NativeTimelineBlock> blocks) {
+  if (joins.isEmpty) return nullptr;
+  if (joins.length != blocks.length - 1 || joins.any((j) =>
+      j.cue < 0 || j.cue > 2 || (j.bedTransitionFrames != 0 &&
+      (j.bedTransitionFrames < 12000 || j.bedTransitionFrames > 480000)))) {
+    throw const FormatException('Invalid native timeline joins.');
+  }
+  final native = arena<_TimelineJoin>(joins.length);
+  for (final (i, join) in joins.indexed) {
+    native[i]
+      ..bedTransitionFrames = join.bedTransitionFrames
+      ..cue = join.cue;
+  }
+  return native;
+}
 
 T _withTimeline<T>(
   List<NativeTimelineBlock> blocks,
@@ -137,6 +155,13 @@ final class _TimelineC1 extends Struct {
   external int endFrame;
 }
 
+final class _TimelineJoin extends Struct {
+  @Uint64()
+  external int bedTransitionFrames;
+  @Uint32()
+  external int cue;
+}
+
 final class _TimelineSweep extends Struct {
   external Pointer<Utf8> path;
   @Uint64()
@@ -165,8 +190,18 @@ final class TimelineMixUnsupported extends FormatException {
 // Stored names and the first three ABI indices are stable. Natural sounds
 // use a bundled file in the same configurable lane, never a noise generator.
 enum NoiseColor {
-  white, pink, brown, rain, ocean;
-  bool get isNatural => this == rain || this == ocean;
+  white, pink, brown, rain, ocean, sweepingPink, rainFieldV1, oceanFieldV1, seaFieldV1;
+  bool get isNatural => this == rain || this == ocean || isFieldRecording;
+  bool get isFieldRecording => this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
+
+  // The natural-sound UI indices are not native generator codes.
+  int get nativeCode => switch (this) {
+    white => 0,
+    pink => 1,
+    brown => 2,
+    rain || ocean || rainFieldV1 || oceanFieldV1 || seaFieldV1 => -1,
+    sweepingPink => 3,
+  };
 }
 
 /// The native audio callback, not this binding, owns the session clock.
@@ -306,7 +341,7 @@ final class NativeEngine {
 
   void playNoise(NoiseColor color, double seconds, double fade) {
     if (color.isNatural) throw ArgumentError.value(color, 'color');
-    _check(_play(_ptr, color.index, seconds, fade));
+    _check(_play(_ptr, color.nativeCode, seconds, fade));
   }
 
   void playPracticeFile(String path, int id) => using(
@@ -523,7 +558,7 @@ final class NativeEngine {
       for (var i = 0; i < 4; i++) {
         config.gains[i] = gains[i];
       }
-      config.noise = noise?.isNatural == true ? -1 : noise?.index ?? -1;
+      config.noise = noise?.nativeCode ?? -1;
       config.loopMask = loopMask;
       config.stopAfter = stopAfter;
       config.fade = fade;
@@ -560,7 +595,17 @@ final class NativeEngine {
     int? bedTransitionFrames,
     int mixFlags = 0,
     String? ambiencePath,
+    int? endFadeFrames,
+    List<NativeTimelineJoin> joins = const [],
   }) {
+    final needsV8 = joins.isNotEmpty;
+    if (needsV8 && !_lib.providesSymbol('ocf_play_timeline_effects_v8')) {
+      throw const FormatException('This playback engine does not support independent timeline joins.');
+    }
+    final needsV7 = endFadeFrames != null;
+    if (needsV7 && !_lib.providesSymbol('ocf_play_timeline_effects_v7')) {
+      throw const FormatException('This playback engine does not support a final timeline fade.');
+    }
     final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
     final needsV6 = ambiencePath != null;
     if (needsV6 && !_lib.providesSymbol('ocf_play_timeline_effects_v6')) {
@@ -669,9 +714,45 @@ final class NativeEngine {
                 Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>)
           >('ocf_play_timeline_effects_v6')
         : null;
+    final playWithEndFade = needsV7
+        ? _lib.lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
+                Double, Double, Pointer<_TimelineSweep>, Uint32,
+                Pointer<_TimelineC1>, Uint32, Uint64, Uint32, Pointer<Utf8>, Uint64),
+            int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, int,
+                double, double, Pointer<_TimelineSweep>, int,
+                Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>, int)
+          >('ocf_play_timeline_effects_v7')
+        : null;
+    final playWithJoins = needsV8
+        ? _lib.lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
+                Double, Double, Pointer<_TimelineSweep>, Uint32,
+                Pointer<_TimelineC1>, Uint32, Uint64, Uint32, Pointer<Utf8>, Uint64,
+                Pointer<_TimelineJoin>, Uint32),
+            int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, int,
+                double, double, Pointer<_TimelineSweep>, int,
+                Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>, int,
+                Pointer<_TimelineJoin>, int)
+          >('ocf_play_timeline_effects_v8')
+        : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = needsV6
+      final code = needsV8
+          ? playWithJoins!(
+              _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
+              waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
+              ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              endFadeFrames ?? 0, _allocateJoins(arena, joins, blocks), joins.length,
+            )
+          : needsV7
+          ? playWithEndFade!(
+              _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
+              waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
+              ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              endFadeFrames,
+            )
+          : needsV6
           ? playWithAmbience!(
               _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
               waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
@@ -1042,6 +1123,32 @@ typedef _RenderFlacAmbienceDart = int Function(
   int, int, Pointer<Utf8>,
 );
 
+typedef _RenderFlacEndFadeNative = Int32 Function(
+  Pointer<_TimelineBlock>, Uint32, Pointer<_TimelineSweep>, Uint32,
+  Uint64, Uint64, Pointer<_TimelineC1>, Uint32, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, Uint32, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  Uint64, Uint32, Pointer<Utf8>, Uint64,
+);
+typedef _RenderFlacEndFadeDart = int Function(
+  Pointer<_TimelineBlock>, int, Pointer<_TimelineSweep>, int,
+  int, int, Pointer<_TimelineC1>, int, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, int, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  int, int, Pointer<Utf8>, int,
+);
+
+typedef _RenderFlacJoinsNative = Int32 Function(
+  Pointer<_TimelineBlock>, Uint32, Pointer<_TimelineSweep>, Uint32,
+  Uint64, Uint64, Pointer<_TimelineC1>, Uint32, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, Uint32, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  Uint64, Uint32, Pointer<Utf8>, Uint64, Pointer<_TimelineJoin>, Uint32,
+);
+typedef _RenderFlacJoinsDart = int Function(
+  Pointer<_TimelineBlock>, int, Pointer<_TimelineSweep>, int,
+  int, int, Pointer<_TimelineC1>, int, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, int, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  int, int, Pointer<Utf8>, int, Pointer<_TimelineJoin>, int,
+);
+
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
     _token = _lib
@@ -1108,6 +1215,8 @@ final class NativeFlacExport {
     int? bedTransitionFrames,
     int mixFlags = 0,
     String? ambiencePath,
+    int? endFadeFrames,
+    List<NativeTimelineJoin> joins = const [],
     required String path,
     required String title,
     required Uint8List cover,
@@ -1118,6 +1227,12 @@ final class NativeFlacExport {
     final port = ReceivePort();
     try {
       final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+      if (joins.isNotEmpty && !_lib.providesSymbol('ocf_render_timeline_flac_v8')) {
+        throw const FormatException('This audio exporter does not support independent timeline joins.');
+      }
+      if (endFadeFrames != null && !_lib.providesSymbol('ocf_render_timeline_flac_v7')) {
+        throw const FormatException('This audio exporter does not support a final timeline fade.');
+      }
       if (ambiencePath != null && !_lib.providesSymbol('ocf_render_timeline_flac_v6')) {
         throw const TimelineMixUnsupported();
       }
@@ -1142,6 +1257,8 @@ final class NativeFlacExport {
           bedTransitionFrames: bedTransitionFrames,
           mixFlags: mixFlags,
           ambiencePath: ambiencePath,
+          endFadeFrames: endFadeFrames,
+          joins: joins,
           needsV5: needsV5,
           path: path,
           title: title,
@@ -1189,6 +1306,8 @@ typedef _FlacWork = ({
   int? bedTransitionFrames,
   int mixFlags,
   String? ambiencePath,
+  int? endFadeFrames,
+  List<NativeTimelineJoin> joins,
   bool needsV5,
   String path,
   String title,
@@ -1225,6 +1344,16 @@ void _renderFlac(_FlacWork job) {
           'ocf_render_timeline_flac_v6',
         )
       : null;
+  final renderWithEndFade = job.endFadeFrames != null
+      ? lib.lookupFunction<_RenderFlacEndFadeNative, _RenderFlacEndFadeDart>(
+          'ocf_render_timeline_flac_v7',
+        )
+      : null;
+  final renderWithJoins = job.joins.isNotEmpty
+      ? lib.lookupFunction<_RenderFlacJoinsNative, _RenderFlacJoinsDart>(
+          'ocf_render_timeline_flac_v8',
+        )
+      : null;
   final token = Pointer<Void>.fromAddress(job.token);
   final cover = job.cover.materialize().asUint8List();
   final interval = Stopwatch()..start();
@@ -1250,7 +1379,25 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return renderWithAmbience != null
+      return renderWithJoins != null
+          ? renderWithJoins(
+              config, job.blocks.length, effects, job.sweeps.length, job.stop,
+              job.fade, waking, job.waking.length,
+              job.path.toNativeUtf8(allocator: arena), job.title.toNativeUtf8(allocator: arena),
+              art, cover.length, progress.nativeFunction, token, bedTransitionFrames ?? 0,
+              job.mixFlags, job.ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              job.endFadeFrames ?? 0, _allocateJoins(arena, job.joins, job.blocks), job.joins.length,
+            )
+          : renderWithEndFade != null
+          ? renderWithEndFade(
+              config, job.blocks.length, effects, job.sweeps.length, job.stop,
+              job.fade, waking, job.waking.length,
+              job.path.toNativeUtf8(allocator: arena), job.title.toNativeUtf8(allocator: arena),
+              art, cover.length, progress.nativeFunction, token, bedTransitionFrames ?? 0,
+              job.mixFlags, job.ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr,
+              job.endFadeFrames!,
+            )
+          : renderWithAmbience != null
           ? renderWithAmbience(
               config, job.blocks.length, effects, job.sweeps.length, job.stop,
               job.fade, waking, job.waking.length,

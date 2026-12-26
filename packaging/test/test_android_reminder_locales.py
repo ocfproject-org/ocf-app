@@ -42,7 +42,7 @@ class AndroidReminderLocales(unittest.TestCase):
                         sorted(re.findall(r"%\d+\$[a-z]", text)),
                         sorted(re.findall(r"%\d+\$[a-z]", english[key])),
                     )
-        self.assertEqual({p.stem for p in DRAFTS.glob("*.xml")}, {"es", "pt-BR"})
+        self.assertEqual({p.stem for p in DRAFTS.glob("*.xml")}, {"es", "pt-BR", "fr"})
 
     def test_app_source_sets_only_ship_english_reminder_resources(self):
         found = set()

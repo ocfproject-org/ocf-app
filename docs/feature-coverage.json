@@ -95,6 +95,16 @@
     ],
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual four-second fade selected. Older Flutter widget screenshot retained as linked test reference."
   },
+  "feature-timeline-linked-blocks.txt": {
+    "name": "Reuse linked timeline blocks",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/timeline-linked-editor-widget.png",
+      "docs/screenshots/timeline-linked-join-widget.png",
+      "docs/screenshots/community-timeline-fade-widget-light.png"
+    ],
+    "capture": "Actual Flutter widget capture from source commit de918ae9ed1cd1d0a63073815a97ba7326540d10 on Pop!_OS, Flutter 3.50.1, isolated English synthetic test profile, app light theme and local Roboto/MaterialIcons fonts. Linked editor at 650×1230 and join at 420×570; not installed or physical-device evidence. Replace/supplement with exact packaged acceptance captures before release. Combined source widget 490×1450 showing the selected five-second natural end fade and sweeping-pink background from cca442232bbb285665abb64b616165650b834d90."
+  },
   "feature-manual-preview-update-check.txt": {
     "name": "App updates for Android Preview",
     "help_id": "app-preview-updates",
@@ -143,6 +153,14 @@
     ],
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator at 1080×1920. Actual Spanish app Settings and localized native silent backup completion notification from a verified synthetic save. Playback and reminder notifications separately verified in installed runtime tests."
   },
+  "feature-french-provisional-practice.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/listen-french-linux-rehearsal.png"
+    ],
+    "capture": "Actual isolated Linux marked package, synthetic QA version 0.1.0-alpha.900025+32001, exact product 5996dd14e4ba8b51f919e617b3d60055b03894bc. Clean profile, verified five-option selector and French home after cold persistence; no distributed installer or physical-screen claim."
+  },
   "feature-translation-report.txt": {
     "name": "Report a translation problem",
     "help_id": "app-language",
@@ -181,5 +199,42 @@
       "docs/screenshots/mix-natural-backgrounds-linux.png"
     ],
     "capture": "Actual Linux release-mode candidate built locally from adc19a0 playback source with the updated Help copy, unmarked renderer, isolated Pop!_OS 24.04 Xvfb 880×1250 synthetic profile. The three real menus expose Rain and Ocean surf; the timeline has a synthetic timed preparation block. Not a signed Android or physical-device capture."
+  },
+  "feature-community-play-favorites.txt": {
+    "name": "Play favorites",
+    "help_id": "app-start",
+    "screenshots": [
+      "docs/screenshots/community-favorites-widget-light.png",
+      "docs/screenshots/community-favorites-widget-dark.png"
+    ],
+    "capture": "Actual source widget capture from cca442232bbb285665abb64b616165650b834d90, Flutter 3.50.1 on Pop!_OS, clean English synthetic local profile and installed Roboto/MaterialIcons plus fallback font. Light and dark appearance tested; not installed-device evidence. Favorites collection at 430×530, native main route verified separately."
+  },
+  "feature-community-backgrounds.txt": {
+    "name": "Play natural background sounds anywhere applicable",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/community-background-menu-widget-dark.png",
+      "docs/screenshots/community-timeline-fade-widget-light.png"
+    ],
+    "capture": "Actual source widget capture from cca442232bbb285665abb64b616165650b834d90, Flutter 3.50.1 on Pop!_OS, clean English synthetic local profile and installed Roboto/MaterialIcons plus fallback font. Light and dark appearance tested; not installed-device evidence. Timeline editor and expanded sound picker at 490×1450; exact new choices and existing synthetic options retained."
+  },
+  "feature-custom-function-templates.txt": {
+    "name": "Create shareable custom OCF functions",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/custom-function-authoring-widget-light.png",
+      "docs/screenshots/custom-function-review-widget-dark.png"
+    ],
+    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic original sample text, light/dark themes and local Roboto/MaterialIcons with fallback. Native Create, exact recorder, reviewed portable export/import and paced-null playback tested separately; not installed-device evidence."
+  },
+  "feature-focus-journey-templates.txt": {
+    "name": "Build editable Focus journeys",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/focus-journey-preparation-widget-light.png",
+      "docs/screenshots/focus-journey-progression-widget-dark.png",
+      "docs/screenshots/focus-journey-sounds-widget-dark.png"
+    ],
+    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Actual v1/v2 choice, native playback and decoded FLAC tests separately exercised EN/ES/PT-BR/FR; not installed-device evidence."
   }
 }

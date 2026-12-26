@@ -33,7 +33,7 @@ int main() {
   }
   mix.gain(2, 1, 0);
   mix.gain(3, 1, 0);
-  for (auto kind : {NoiseKind::white, NoiseKind::pink, NoiseKind::brown}) {
+  for (auto kind : {NoiseKind::white, NoiseKind::pink, NoiseKind::brown, NoiseKind::sweeping_pink}) {
     mix.noise(true, kind);
     bool varying = false;
     for (int block = 0; block < 100; ++block) {
@@ -108,6 +108,52 @@ int main() {
   ambient.render(result.data(), result.size(), {left.data(), right.data(), speech.data()}, rain.data());
   for (const auto frame : result)
     assert(std::abs(frame.left - .12f) < 1e-6f && std::abs(frame.right - .12f) < 1e-6f);
+  // Sweep is exactly the existing independently seeded pink filters followed
+  // by slow, complementary gains on the noise lane only. An asymmetric
+  // simultaneous bed must retain its stereo values, and a paused callback
+  // must not advance either the pink filter or pan phase.
+  Mixer sweeping;
+  sweeping.master(1.f, 0);
+  sweeping.gain(0, .4f, 0);
+  sweeping.gain(3, .35f, 0);
+  sweeping.noise(true, NoiseKind::sweeping_pink);
+  sweeping.transport().start();
+  Noise pink_left(0xd8372309), pink_right(0x74a2bf19);
+  left.fill({.7f, -.45f});
+  constexpr std::uint64_t period = 960000;
+  std::array<double, 2> power_left{}, power_right{};
+  for (std::uint64_t frame = 0; frame < period; frame += result.size()) {
+    if (frame == 7 * 48000) {
+      sweeping.transport().pause();
+      for (int i = 0; i < 9; ++i) {
+        sweeping.render(result.data(), result.size(), {left.data(), nullptr, nullptr});
+        for (const auto f : result) assert(f.left == 0 && f.right == 0);
+      }
+      assert(sweeping.transport().frame() == frame);
+      sweeping.transport().resume();
+    }
+    sweeping.render(result.data(), result.size(), {left.data(), nullptr, nullptr});
+    for (std::size_t i = 0; i < result.size(); ++i) {
+      const auto pos = frame + i;
+      const auto phase = 6.2831853071795864769 * static_cast<double>(pos) / period;
+      const auto p = .84 * std::sin(phase);
+      const auto nl = pink_left.sample(NoiseKind::pink) * std::sqrt((1-p)/2) * .35;
+      const auto nr = pink_right.sample(NoiseKind::pink) * std::sqrt((1+p)/2) * .35;
+      const auto f = result[i];
+      assert(std::abs(f.left - (.7f * .4f + nl)) < 2e-7);
+      assert(std::abs(f.right - (-.45f * .4f + nr)) < 2e-7);
+      assert(std::abs(f.left) < 1.f && std::abs(f.right) < 1.f);
+      const auto slot = pos >= 4*48000 && pos < 6*48000 ? 0 :
+                        pos >= 14*48000 && pos < 16*48000 ? 1 : -1;
+      if (slot != -1) {
+        power_left[slot] += nl * nl;
+        power_right[slot] += nr * nr;
+      }
+    }
+  }
+  assert(power_right[0] > 4 * power_left[0]);
+  assert(power_left[1] > 4 * power_right[1]);
+  assert(sweeping.transport().frame() == period);
   // Full recordings should retain decoded samples at 100%, including
   // asymmetric channels and nearly full-scale peaks.
   Mixer original;

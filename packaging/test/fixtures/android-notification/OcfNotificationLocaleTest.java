@@ -47,9 +47,16 @@ final class OcfNotificationLocaleTest {
         scenario("pt-BR", DEVICE, TRIAL, TRIAL, "pt-PT", "pt-BR", "es-MX");
         scenario("en", DEVICE, TRIAL, TRIAL, "pt-PT");
         scenario("es", DEVICE, TRIAL, TRIAL, "pt-PT", "es-MX");
+        eq(FRENCH, OcfNotificationLocale.decode("french\n".getBytes(StandardCharsets.UTF_8)));
+        scenario("fr", FRENCH, TRIAL, TRIAL, "en-US");
+        scenario("fr", DEVICE, TRIAL, TRIAL, "fr-CA", "en-US");
+        scenario("fr", DEVICE, TRIAL, TRIAL, "fr-FR");
+        scenario("en", ENGLISH, TRIAL, TRIAL, "fr-CA");
+        scenario("en", FRENCH, PRODUCTION, TRIAL, "fr-CA");
+        scenario("en", FRENCH, TRIAL, PRODUCTION, "fr-CA");
         scenario("en", DEVICE, TRIAL, TRIAL);
         scenario("en", SPANISH, TRIAL, PRODUCTION, "pt-BR");
         scenario("en", DEVICE, TRIAL, PRODUCTION, "es-MX", "pt-BR");
-        System.out.println("21 notification locale policy checks passed");
+        System.out.println("28 notification locale policy checks passed");
     }
 }

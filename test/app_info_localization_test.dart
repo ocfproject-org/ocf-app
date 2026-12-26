@@ -42,6 +42,15 @@ void main() {
       release: '$_version — pré-lançamento público',
       note: 'Versão de manutenção. Não há mudanças visíveis para os usuários.',
     ),
+    (
+      locale: Locale('fr'),
+      privacy: 'assets/legal/android-privacy-fr.md',
+      section: 'Informations utilisées sur votre appareil',
+      source: 'Code source de l’application',
+      discord: 'Rencontrez d’autres auditeurs, posez des questions et partagez des idées.',
+      release: '$_version — préversion publique',
+      note: 'Version de maintenance. Aucun changement visible dans l’application.',
+    ),
   ]) {
     testWidgets('About opens all offline information routes in ${variant.locale}', (
       tester,

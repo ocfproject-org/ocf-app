@@ -587,24 +587,37 @@ void main() {
     final vertical = find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
-    for (var i = 0; i < 24 && edit.hitTestable().evaluate().isEmpty; i++) {
-      await tester.dragFrom(const Offset(20, 375), const Offset(0, -145));
-      await tester.pumpAndSettle();
+    // The expanded timeline controls and wrapped 200% footer make its
+    // actual body shorter. Scroll the live viewport, not a fixed number of
+    // small drags calibrated to the previous screen. A lazily built action
+    // still has to become physically hit-testable before we tap it.
+    Future<void> reach(Finder target) async {
+      for (var i = 0; i < 64 && target.hitTestable().evaluate().isEmpty; i++) {
+        if (target.evaluate().length == 1) {
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          if (target.hitTestable().evaluate().isNotEmpty) break;
+        }
+        final viewport = tester.getRect(vertical);
+        await tester.dragFrom(
+          Offset(viewport.left + 20, viewport.center.dy),
+          Offset(0, -viewport.height * .65),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(target.hitTestable(), findsOneWidget);
+      final viewport = tester.getRect(vertical);
+      final control = tester.getRect(target);
+      expect(control.top, greaterThanOrEqualTo(viewport.top));
+      expect(control.bottom, lessThanOrEqualTo(viewport.bottom));
     }
-    expect(edit.hitTestable(), findsOneWidget);
+    await reach(edit);
     await tester.tap(edit);
     await tester.pumpAndSettle();
     final save = find.widgetWithText(FilledButton, 'Save block');
     expect(find.text('Building block'), findsOneWidget);
     expect(tester.getRect(vertical).bottom, lessThanOrEqualTo(672));
-    bool saveFullyVisible() =>
-        save.hitTestable().evaluate().isNotEmpty &&
-        tester.getRect(save).bottom <= 672;
-    for (var i = 0; i < 28 && !saveFullyVisible(); i++) {
-      await tester.dragFrom(const Offset(20, 575), const Offset(0, -200));
-      await tester.pumpAndSettle();
-    }
-    await tester.pumpAndSettle();
+    await reach(save);
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(672));
     expect(save.hitTestable(), findsOneWidget);
     await tester.tap(save);

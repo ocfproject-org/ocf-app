@@ -54,6 +54,18 @@ RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
         'Um pesadelo recorrente ou uma cena impossível podem ser um sinal para se perguntar se você está sonhando. Se perceber que está sonhando e se sentir à vontade, tente mudar um pequeno detalhe ou imaginar um lugar mais tranquilo. Você não precisa permanecer numa cena assustadora, e perceber que está sonhando não garante que você consiga controlá-la.'),
     ],
   ),
+  'fr' => (
+    question: "Est-ce que je rêve ?",
+    intro: "Faites une pause et prêtez attention à ce que vous observez réellement. Ne faites un test que lorsqu’il est possible de vous arrêter et d’y prêter attention sans danger.",
+    choose: "Choisir un test et les rappels",
+    heading: "Créer l’habitude",
+    other: "Autres tests à essayer",
+    tips: const [
+      ("Faire des moments inhabituels un signal", "Lorsque quelque chose vous semble étrange, faites une pause et un test, même si vous êtes sûr d’être éveillé. Un rappel est une autre occasion de pratiquer ; le but est de vous rappeler le test sans lui. Recherchez un résultat inattendu plutôt que de supposer qu’un seul test prouve quoi que ce soit."),
+      ("Un toit comme signal mental", "Lorsque vous remarquez un toit ou un plafond, restez au sol et imaginez flotter vers lui. Ce n’est qu’un exercice mental : ne sautez pas, ne grimpez pas et ne vous approchez pas d’un bord. Répéter cet exercice peut vous aider à vous souvenir du même test dans un rêve."),
+      ("Lorsqu’un cauchemar semble familier", "Un cauchemar récurrent ou une scène impossible peut vous inviter à vous demander si vous rêvez. Si vous devenez lucide et vous sentez prêt, essayez de changer un petit détail ou d’imaginer un lieu plus calme. Vous n’avez pas à rester dans une scène effrayante et le fait de vous en apercevoir ne garantit pas le contrôle."),
+    ],
+  ),
   _ => (
     question: 'Am I dreaming?',
     intro: 'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',

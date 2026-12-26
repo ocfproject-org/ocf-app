@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show LocaleStringAttribute;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -57,7 +58,7 @@ void main() {
   // These checked-in canonical guide/history files are available in ordinary CI.
   // The complete generated personal/affirmation/Morning pair is intentionally
   // supplied separately by the exact regular locale staging helper.
-  test('all pinned guide and historical cue identities stay complete in both locales', () async {
+  test('all pinned guide and historical cue identities stay complete in three locales', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys)
@@ -105,7 +106,7 @@ void main() {
       );
       for (final row in historical) {
         final displayed = resolve(row.row)!;
-        expect(displayed.text, startsWith(locale == 'es' ? 'Activa: ' : 'Ative: '));
+        expect(displayed.text, startsWith(switch(locale) { 'es' => 'Activa: ', 'pt-BR' => 'Ative: ', 'fr' => 'Active : ', _ => throw StateError(locale), }));
         expect(displayed.label, contains(row.row['text']));
         expect(resolve({...row.row, 'text': 'custom'}), isNull);
       }
@@ -116,7 +117,8 @@ void main() {
     }
   });
 
-  testWidgets('ordinary admitted Settings routes both offline locales then unchanged English', (t) async {
+  testWidgets('ordinary admitted Settings routes three offline locales then unchanged English', (t) async {
+
     final source = Platform.environment['OCF_ROUTE_SOURCE'];
     final fixtureRoot = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
     final profile = Platform.environment['XDG_DATA_HOME'];
@@ -280,6 +282,36 @@ void main() {
       expect(destination(copy.tabSettings), findsOneWidget);
     }
 
+    Locale scriptLanguage(String locale) => switch (locale) {
+      'en-US' => const Locale('en', 'US'),
+      'es' => const Locale('es'),
+      'pt-BR' => const Locale('pt', 'BR'),
+      'fr' => const Locale('fr'),
+      _ => throw StateError('Unexpected source locale'),
+    };
+    void expectSourceLabel(Finder node, String text, Locale locale) {
+      final label = t.getSemantics(node).getSemanticsData().attributedLabel;
+      expect(label.attributes.whereType<LocaleStringAttribute>().any(
+        (attribute) => attribute.locale == locale &&
+          label.string.substring(attribute.range.start, attribute.range.end) == text,
+      ), isTrue, reason: 'exact $locale source-label attribute');
+    }
+    void expectSourceWording(Finder field, String text, Locale? locale) {
+      final data = t.getSemantics(field).getSemanticsData();
+      final value = data.attributedValue;
+      expect(value.string, text);
+      final attributes = value.attributes.whereType<LocaleStringAttribute>();
+      if (locale == null) {
+        expect(attributes, isEmpty, reason: 'arbitrary edited wording has no declared language');
+      } else {
+        expect(attributes.any((attribute) => attribute.locale == locale &&
+            attribute.range.start == 0 && attribute.range.end == text.length), isTrue,
+            reason: 'known source wording has exact language metadata');
+      }
+      // The actual field label remains localized UI text, never source-tagged.
+      expect(data.attributedLabel.string, contains(copy.pfWords));
+      expect(data.attributedLabel.attributes.whereType<LocaleStringAttribute>(), isEmpty);
+    }
     String? englishEditorHash;
     Future<void> verifyPlan(String locale) async {
       final preExpected=locale=='en-US' ? timing : (await t.runAsync(()=>loader.load(locale)))!.matchTiming(timing);
@@ -312,9 +344,28 @@ void main() {
       } else {
         expect(visible==wanted.text,true,reason:'immutable prompt wording '+locale);
       }
+      final expectedWordingLocale = scriptLanguage(locale);
+      expectSourceWording(fieldNode, visible, expectedWordingLocale);
+      // Exercise the ordinary editor's exact save/reopen/restore path; edited
+      // content is deliberately untagged until the immutable source is restored.
+      final custom = 'QA editable wording – ${locale}';
+      await t.enterText(fieldNode, custom);
+      t.testTextInput.hide();
+      await settle();
+      expectSourceWording(fieldNode, custom, null);
+      await tap(find.widgetWithText(OutlinedButton,copy.pfUseWords));
+      await until('edited wording returned to setup '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
+      await tap(find.widgetWithText(ListTile,copy.pfOpener));
+      await until('reopen edited wording '+locale,()=>fieldNode.evaluate().isNotEmpty);
+      expect(t.widget<TextField>(fieldNode).controller!.text, custom);
+      expectSourceWording(fieldNode, custom, null);
+      await tap(find.widgetWithText(TextButton,copy.pfRestore));
+      expect(t.widget<TextField>(fieldNode).controller!.text, visible);
+      expectSourceWording(fieldNode, visible, expectedWordingLocale);
       await tap(find.widgetWithText(FilledButton,copy.pfOpenRecorder));
       final recorder=t.widget<RecordingPage>(find.byType(RecordingPage));
       expect(recorder.guided!.prompt.locale,locale);
+      expect(t.widget<GuidedRecordingLayout>(find.byType(GuidedRecordingLayout)).wordingLocale,expectedWordingLocale);
       expect(recorder.guided!.prompt==wanted.identity(),true,reason:'guided identity '+locale);
       await exitRoute(RecordingPage);
       await until('recorder returned to Personal Function '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
@@ -340,6 +391,7 @@ void main() {
         await tap(find.widgetWithText(ListTile,display));
         final shared=t.widget<RecordingPage>(find.byType(RecordingPage));
         expect(shared.guided!.prompt==p.identity(),true,reason:'shared state recorder '+locale);
+        expect(t.widget<GuidedRecordingLayout>(find.byType(GuidedRecordingLayout)).wordingLocale,expectedWordingLocale);
         await exitRoute(RecordingPage);
         await exitRoute(SharedVoiceSetupPage);
       }
@@ -426,10 +478,13 @@ void main() {
       await until('selected actual guide details '+locale,()=>find.byType(OfficialFunctionGuidePage).evaluate().length==1&&
         t.widget<OfficialFunctionGuidePage>(find.byType(OfficialFunctionGuidePage)).id==id);
       expect(find.text(description).evaluate().isNotEmpty,true,reason:'exact rendered guide description '+locale);
+      expectSourceLabel(find.text(description), description, scriptLanguage(locale));
       await reveal(find.text(cue).first);
       expect(find.text(cue).evaluate().isNotEmpty,true,reason:'official guide cue presentation '+locale);
+      expectSourceLabel(find.text(cue).first, cue, scriptLanguage(locale));
       if(usage.isNotEmpty){
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
+        expectSourceLabel(find.text(usage), usage, scriptLanguage(locale));
       }
       if(badge!=null) expect(find.text(badge),findsOneWidget);
       if(foreign && original.duration.isNotEmpty){
@@ -438,6 +493,7 @@ void main() {
         final localized=detail!['/guides/$id/duration/0']!;
         await reveal(find.text(localized));
         expect(find.text(localized).evaluate().isNotEmpty,true,reason:'localized supplemental duration '+locale);
+        expectSourceLabel(find.text(localized), localized, scriptLanguage(locale));
       }
       final details=find.byWidgetPredicate((w)=>w is OfficialFunctionGuidePage&&w.id==id);
       final nav=Navigator.of(t.element(details));
@@ -450,10 +506,18 @@ void main() {
       await t.pump(const Duration(milliseconds:650));
       // Exercise the ordinary Browse recording detail, not only the guide
       // index. The full function script is separate from edition transcripts.
-      final recording = find.widgetWithText(ListTile, title).first;
-      await tap(recording);
+      final browseSearch = find.byWidgetPredicate((w) =>
+          w is TextField && w.decoration?.labelText == copy.browseSearch);
+      await reveal(browseSearch);
+      await t.enterText(browseSearch, id);
+      t.testTextInput.hide();
+      await settle();
+      final recordings = find.widgetWithText(ListTile, title);
+      await until('exact Browse recording after ID search '+locale,
+          () => recordings.evaluate().isNotEmpty);
+      await tap(recordings.first);
       final fullRead = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português');
+          ? 'Leer el guion completo en español' : locale == 'fr' ? 'Lire le texte guidé complet en français' : 'Ler o roteiro completo em português');
       if (foreign) {
         final draft = (await t.runAsync(() => loader.load(locale)))!;
         expect(draft.functions.keys.toSet(), timing.functions.map((p) => p.id).toSet());
@@ -475,6 +539,8 @@ void main() {
         final fullScript = find.descendant(of: page, matching: find.byWidgetPredicate((w) =>
             w is SelectableText && w.data == text));
         await until('exact full untimed localized script '+locale, () => fullScript.evaluate().isNotEmpty);
+        expect(t.widget<SelectableText>(fullScript).enableInteractiveSelection, isTrue);
+        expect(t.getSemantics(fullScript).getSemanticsData().locale, scriptLanguage(locale));
         Navigator.of(t.element(page)).pop();
         await settle();
       } else {
@@ -495,7 +561,7 @@ void main() {
         final prepRow = find.widgetWithText(ListTile, prep.title);
         await tap(prepRow.first);
         final read = find.widgetWithText(OutlinedButton, locale == 'es'
-          ? 'Leer el guion en español' : 'Ler o roteiro em português');
+          ? 'Leer el guion en español' : locale == 'fr' ? 'Lire le texte guidé en français' : 'Ler o roteiro em português');
         await until('preparation script route '+locale, () => read.evaluate().isNotEmpty);
         await tap(read);
         final script = find.byWidgetPredicate((w) =>
@@ -519,6 +585,10 @@ void main() {
     await verifyPlan('pt-BR');
     await verifyGuide('pt-BR');
     await verifyPractice('pt-BR',const Locale('pt','BR'));
+    await switchLanguage(OcfLanguage.french,'Français (provisoire)');
+    await verifyPlan('fr');
+    await verifyGuide('fr');
+    await verifyPractice('fr',const Locale('fr'));
     await switchLanguage(OcfLanguage.english,'English');
     await verifyPlan('en-US');
     await verifyPractice('en-US',const Locale('en'));

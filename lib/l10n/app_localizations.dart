@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
 import 'app_localizations_pt.dart';
 
 // ignore_for_file: type=lint
@@ -98,6 +99,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
+    Locale('fr'),
     Locale('pt'),
     Locale('pt', 'BR'),
   ];
@@ -601,7 +603,7 @@ abstract class AppLocalizations {
   /// No description provided for @regularLanguageHelp.
   ///
   /// In en, this message translates to:
-  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish or Brazilian Portuguese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
+  /// **'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.'**
   String get regularLanguageHelp;
 
   /// No description provided for @languageLoadError.
@@ -7933,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayBackground.
   ///
   /// In en, this message translates to:
-  /// **'Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.'**
+  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpQuickPlayBackground;
 
   /// No description provided for @helpQuickPlayTimerTitle.
@@ -8014,6 +8016,12 @@ abstract class AppLocalizations {
   /// **'Pink noise'**
   String get quickPinkNoise;
 
+  /// No description provided for @quickSweepingPinkNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow stereo-sweeping pink noise'**
+  String get quickSweepingPinkNoise;
+
   /// No description provided for @quickBrownNoise.
   ///
   /// In en, this message translates to:
@@ -8025,6 +8033,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'White noise'**
   String get quickWhiteNoise;
+
+  /// No description provided for @quickRainField.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain (field recording, stereo)'**
+  String get quickRainField;
+
+  /// No description provided for @quickOceanField.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean (field recording, stereo)'**
+  String get quickOceanField;
+
+  /// No description provided for @quickSeaField.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea (field recording, mono)'**
+  String get quickSeaField;
 
   /// No description provided for @quickRain.
   ///
@@ -9043,7 +9069,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -10921,7 +10947,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
+  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.
@@ -10933,7 +10959,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'Build a timeline with reusable blocks, optional background sounds (noise, rain or ocean surf), transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.'**
+  /// **'Build a timeline with reusable blocks, optional background sounds, transition sounds, bed fades, an optional end fade, and timed silent blocks. New bed-backed blocks loop by default. Or try a Personal Function template and record shared parts once to reuse them.'**
   String get tourCreateBody;
 
   /// No description provided for @tourSettingsBody.
@@ -10977,6 +11003,1122 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics were turned off. This report is no longer available.'**
   String get diagConsentRevoked;
+
+  /// No description provided for @timelineEndFadeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-timeline fade'**
+  String get timelineEndFadeLabel;
+
+  /// No description provided for @timelineEndFadeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (existing ending)'**
+  String get timelineEndFadeOff;
+
+  /// No description provided for @timelineEndFadeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fades the full mix at its natural end. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds.'**
+  String get timelineEndFadeHelp;
+
+  /// No description provided for @timelineEndFadeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade must be between 1 and 300 seconds.'**
+  String get timelineEndFadeRange;
+
+  /// No description provided for @timelineEndFadeLong.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade is longer than the timeline.'**
+  String get timelineEndFadeLong;
+
+  /// No description provided for @timelineEndFadeSignalOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.'**
+  String get timelineEndFadeSignalOverlap;
+
+  /// No description provided for @timelineEndFadeTransitionOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'End fade overlaps a transition sound. Shorten the fade or add a later block.'**
+  String get timelineEndFadeTransitionOverlap;
+
+  /// No description provided for @segBedMeasuredLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Included bed duration: {duration}'**
+  String segBedMeasuredLength(String duration);
+
+  /// No description provided for @segBedRemainingLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from the selected start: {duration}'**
+  String segBedRemainingLength(String duration);
+
+  /// No description provided for @segBedHoldLoops.
+  ///
+  /// In en, this message translates to:
+  /// **'The hold exceeds the bed. It will loop.'**
+  String get segBedHoldLoops;
+
+  /// No description provided for @segBedHoldEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'The hold exceeds the bed. The bed will end early.'**
+  String get segBedHoldEnds;
+
+  /// No description provided for @segBedCompactExceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.'**
+  String get segBedCompactExceeds;
+
+  /// No description provided for @helpPlayFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.'**
+  String get helpPlayFavorites;
+
+  /// No description provided for @helpTimelineEndFade.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged.'**
+  String get helpTimelineEndFade;
+
+  /// No description provided for @timelineLinkedEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked block editor'**
+  String get timelineLinkedEditor;
+
+  /// No description provided for @timelineLinkedConvertHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.'**
+  String get timelineLinkedConvertHelp;
+
+  /// No description provided for @timelineLinkedContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get timelineLinkedContinue;
+
+  /// No description provided for @timelineLinkedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.'**
+  String get timelineLinkedActive;
+
+  /// No description provided for @timelineLinkedEditContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shared content'**
+  String get timelineLinkedEditContent;
+
+  /// No description provided for @timelineLinkedSharedEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'This definition has {count} linked uses. Editing its content changes all of them; make an independent copy to edit only one.'**
+  String timelineLinkedSharedEdit(int count);
+
+  /// No description provided for @timelineLinkedCopyPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy saved block definition'**
+  String get timelineLinkedCopyPreset;
+
+  /// No description provided for @timelineLinkedOrderChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the play order'**
+  String get timelineLinkedOrderChange;
+
+  /// No description provided for @timelineLinkedRemoveJoins.
+  ///
+  /// In en, this message translates to:
+  /// **'This change removes {count} joins whose placements are no longer adjacent. They will not move to another pair automatically.'**
+  String timelineLinkedRemoveJoins(int count);
+
+  /// No description provided for @timelineLinkedKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep linked arrangement'**
+  String get timelineLinkedKeep;
+
+  /// No description provided for @timelineLinkedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.'**
+  String get timelineLinkedHelp;
+
+  /// No description provided for @timelineLinkedDefinitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Block definitions'**
+  String get timelineLinkedDefinitions;
+
+  /// No description provided for @timelineLinkedNewDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'New reusable definition'**
+  String get timelineLinkedNewDefinition;
+
+  /// No description provided for @timelineLinkedUses.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked uses: {count}'**
+  String timelineLinkedUses(int count);
+
+  /// No description provided for @timelineLinkedAddOccurrence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add linked occurrence'**
+  String get timelineLinkedAddOccurrence;
+
+  /// No description provided for @timelineLinkedDeleteDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unused definition'**
+  String get timelineLinkedDeleteDefinition;
+
+  /// No description provided for @timelineLinkedEditTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit occurrence timing'**
+  String get timelineLinkedEditTiming;
+
+  /// No description provided for @timelineLinkedClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Make independent copy'**
+  String get timelineLinkedClone;
+
+  /// No description provided for @timelineLinkedJoinTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Join to {title}'**
+  String timelineLinkedJoinTo(String title);
+
+  /// No description provided for @timelineLinkedEditJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit join'**
+  String get timelineLinkedEditJoin;
+
+  /// No description provided for @timelineLinkedInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'Use timeline default'**
+  String get timelineLinkedInherit;
+
+  /// No description provided for @timelineLinkedExplicitFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific fade length'**
+  String get timelineLinkedExplicitFade;
+
+  /// No description provided for @timelineLinkedFadeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'0.25 to 10 seconds. Auto uses the existing join behavior.'**
+  String get timelineLinkedFadeRange;
+
+  /// No description provided for @helpLinkedTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.'**
+  String get helpLinkedTimeline;
+
+  /// No description provided for @timelineLinkedKeepTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep timing'**
+  String get timelineLinkedKeepTiming;
+
+  /// No description provided for @timelineLinkedKeepJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep join'**
+  String get timelineLinkedKeepJoin;
+
+  /// No description provided for @fjFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get fjFocus;
+
+  /// No description provided for @fjInvalidFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the highlighted fields first.'**
+  String get fjInvalidFields;
+
+  /// No description provided for @fjLocalBed.
+  ///
+  /// In en, this message translates to:
+  /// **'User-owned bed'**
+  String get fjLocalBed;
+
+  /// No description provided for @fjOperationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this journey operation.'**
+  String get fjOperationFailed;
+
+  /// No description provided for @fjPreparationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare this component. Select or record local narration.'**
+  String get fjPreparationFailed;
+
+  /// No description provided for @fjInvalidTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid duration in seconds.'**
+  String get fjInvalidTime;
+
+  /// No description provided for @fjChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get fjChoose;
+
+  /// No description provided for @fjPreparationChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation choice'**
+  String get fjPreparationChoice;
+
+  /// No description provided for @fjPreparationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation mode'**
+  String get fjPreparationMode;
+
+  /// No description provided for @fjGuided.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided narration'**
+  String get fjGuided;
+
+  /// No description provided for @fjSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent interval'**
+  String get fjSilent;
+
+  /// No description provided for @fjResolveShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up exact shared narration'**
+  String get fjResolveShared;
+
+  /// No description provided for @fjSharedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No admitted shared source for this option and language. Select or record local narration.'**
+  String get fjSharedUnavailable;
+
+  /// No description provided for @fjRecordLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Record local narration'**
+  String get fjRecordLocal;
+
+  /// No description provided for @fjNeedsNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or record narration for this component.'**
+  String get fjNeedsNarration;
+
+  /// No description provided for @fjMissingNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected narration is missing'**
+  String get fjMissingNarration;
+
+  /// No description provided for @fjLocalNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Select or replace local narration'**
+  String get fjLocalNarration;
+
+  /// No description provided for @fjGuidedDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration in seconds (blank follows narration)'**
+  String get fjGuidedDuration;
+
+  /// No description provided for @fjDurationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration in seconds'**
+  String get fjDurationSeconds;
+
+  /// No description provided for @fjNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'not saved locally'**
+  String get fjNotSaved;
+
+  /// No description provided for @fjUnavailableBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected bed is unavailable'**
+  String get fjUnavailableBed;
+
+  /// No description provided for @fjMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get fjMoveEarlier;
+
+  /// No description provided for @fjMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get fjMoveLater;
+
+  /// No description provided for @fjRemoveHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove hold'**
+  String get fjRemoveHold;
+
+  /// No description provided for @fjLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus level'**
+  String get fjLevel;
+
+  /// No description provided for @fjSleep20.
+  ///
+  /// In en, this message translates to:
+  /// **'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.'**
+  String get fjSleep20;
+
+  /// No description provided for @fjNoCatalogBed.
+  ///
+  /// In en, this message translates to:
+  /// **'No pinned bed for this level. Select a user-owned bed or change the level.'**
+  String get fjNoCatalogBed;
+
+  /// No description provided for @fjBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact bed or variant'**
+  String get fjBed;
+
+  /// No description provided for @fjExperimentalAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'I choose this experimental profile.'**
+  String get fjExperimentalAccept;
+
+  /// No description provided for @fjBedGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed volume'**
+  String get fjBedGain;
+
+  /// No description provided for @fjSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Explicit stereo sweep to next hold'**
+  String get fjSweep;
+
+  /// No description provided for @fjSweepEligibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Only verified compatible levels, with sufficient transition time.'**
+  String get fjSweepEligibility;
+
+  /// No description provided for @fjHoldSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold duration in seconds'**
+  String get fjHoldSeconds;
+
+  /// No description provided for @fjLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall limit in seconds (zero uses full journey)'**
+  String get fjLimit;
+
+  /// No description provided for @fjFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transition seconds (blank uses Auto)'**
+  String get fjFade;
+
+  /// No description provided for @fjBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background ambience'**
+  String get fjBackground;
+
+  /// No description provided for @fjNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get fjNone;
+
+  /// No description provided for @fjTransitionCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition onset cue'**
+  String get fjTransitionCue;
+
+  /// No description provided for @fjEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get fjEnding;
+
+  /// No description provided for @fjEndingUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'No added waking signal'**
+  String get fjEndingUnchanged;
+
+  /// No description provided for @fjLeaveAsleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave asleep'**
+  String get fjLeaveAsleep;
+
+  /// No description provided for @fjWakeC1.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake with C1'**
+  String get fjWakeC1;
+
+  /// No description provided for @fjWakingSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking signal duration in seconds'**
+  String get fjWakingSeconds;
+
+  /// No description provided for @fjTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a Focus journey'**
+  String get fjTitle;
+
+  /// No description provided for @fjName.
+  ///
+  /// In en, this message translates to:
+  /// **'Journey name'**
+  String get fjName;
+
+  /// No description provided for @fjNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a journey name.'**
+  String get fjNameRequired;
+
+  /// No description provided for @fjPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation'**
+  String get fjPreparation;
+
+  /// No description provided for @fjPreparationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Full guided preparation is the starting choice. Select actual narration or explicitly customize each component.'**
+  String get fjPreparationHelp;
+
+  /// No description provided for @fjProgression.
+  ///
+  /// In en, this message translates to:
+  /// **'Unguided Focus progression'**
+  String get fjProgression;
+
+  /// No description provided for @fjTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Focus level'**
+  String get fjTarget;
+
+  /// No description provided for @fjUseProgression.
+  ///
+  /// In en, this message translates to:
+  /// **'Use suggested progression'**
+  String get fjUseProgression;
+
+  /// No description provided for @fjAddHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Add hold'**
+  String get fjAddHold;
+
+  /// No description provided for @fjCustomLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'User-defined hold level (1–99)'**
+  String get fjCustomLevel;
+
+  /// No description provided for @fjAddCustomHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Add user-defined hold'**
+  String get fjAddCustomHold;
+
+  /// No description provided for @fjSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save editable draft'**
+  String get fjSaveDraft;
+
+  /// No description provided for @fjReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review journey'**
+  String get fjReview;
+
+  /// No description provided for @fjReviewReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed timeline is ready.'**
+  String get fjReviewReady;
+
+  /// No description provided for @fjSecondsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get fjSecondsUnit;
+
+  /// No description provided for @fjTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Playable duration'**
+  String get fjTotal;
+
+  /// No description provided for @fjContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with reviewed timeline'**
+  String get fjContinue;
+
+  /// No description provided for @fjPartBodyComfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle in'**
+  String get fjPartBodyComfort;
+
+  /// No description provided for @fjPartPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmutation Box'**
+  String get fjPartPreparation;
+
+  /// No description provided for @fjPartRelaxation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation'**
+  String get fjPartRelaxation;
+
+  /// No description provided for @fjPartResonantTuning.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonant Tuning'**
+  String get fjPartResonantTuning;
+
+  /// No description provided for @fjPartEnergyBall.
+  ///
+  /// In en, this message translates to:
+  /// **'REBAL / Energy Ball'**
+  String get fjPartEnergyBall;
+
+  /// No description provided for @fjPartFocusTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 10 entry'**
+  String get fjPartFocusTen;
+
+  /// No description provided for @fjOptionFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get fjOptionFull;
+
+  /// No description provided for @fjOptionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get fjOptionShort;
+
+  /// No description provided for @fjOptionReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get fjOptionReminder;
+
+  /// No description provided for @fjOptionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Omit'**
+  String get fjOptionOff;
+
+  /// No description provided for @fjBackgroundWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White noise'**
+  String get fjBackgroundWhite;
+
+  /// No description provided for @fjBackgroundPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink noise'**
+  String get fjBackgroundPink;
+
+  /// No description provided for @fjBackgroundBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown noise'**
+  String get fjBackgroundBrown;
+
+  /// No description provided for @fjBackgroundRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get fjBackgroundRain;
+
+  /// No description provided for @fjBackgroundOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get fjBackgroundOcean;
+
+  /// No description provided for @fjCueChime.
+  ///
+  /// In en, this message translates to:
+  /// **'Chime'**
+  String get fjCueChime;
+
+  /// No description provided for @fjCueGong.
+  ///
+  /// In en, this message translates to:
+  /// **'Gong'**
+  String get fjCueGong;
+
+  /// No description provided for @fjJourneysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus journeys'**
+  String get fjJourneysTitle;
+
+  /// No description provided for @fjNewJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'New Focus journey'**
+  String get fjNewJourney;
+
+  /// No description provided for @fjImportJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Import editable journey'**
+  String get fjImportJourney;
+
+  /// No description provided for @fjExportJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Export editable recipe'**
+  String get fjExportJourney;
+
+  /// No description provided for @fjRemoveJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete saved journey'**
+  String get fjRemoveJourney;
+
+  /// No description provided for @fjConfirmRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete only this editable draft? Its audio and saved timelines will remain.'**
+  String get fjConfirmRemove;
+
+  /// No description provided for @fjEmptyJourneys.
+  ///
+  /// In en, this message translates to:
+  /// **'No editable Focus journeys saved yet.'**
+  String get fjEmptyJourneys;
+
+  /// No description provided for @fjSaveImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Save imported draft'**
+  String get fjSaveImported;
+
+  /// No description provided for @fjImportReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the imported preparation and Focus order. Local audio must be available and verified before review or playback.'**
+  String get fjImportReview;
+
+  /// No description provided for @fjLocalReferencesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The editable JSON contains choices and audio references only. It does not include audio or start playback.'**
+  String get fjLocalReferencesOnly;
+
+  /// No description provided for @fjSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable journey saved.'**
+  String get fjSaved;
+
+  /// No description provided for @fjExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable recipe exported.'**
+  String get fjExported;
+
+  /// No description provided for @fjCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation cancelled.'**
+  String get fjCancelled;
+
+  /// No description provided for @fjInvalidRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or save this editable journey recipe.'**
+  String get fjInvalidRecipe;
+
+  /// No description provided for @fjSourceVerificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'An audio source is missing or has changed. Restore the exact local source before continuing.'**
+  String get fjSourceVerificationFailed;
+
+  /// No description provided for @fjSharedChoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact shared takes are not ready. Record the missing prompts or select local narration.'**
+  String get fjSharedChoiceUnavailable;
+
+  /// No description provided for @fjReviewInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the selected local audio, exact shared takes, hold durations, transitions and ending before reviewing.'**
+  String get fjReviewInvalid;
+
+  /// No description provided for @fjMissingBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the exact Focus {level} bed before playing. No fallback bed is substituted.'**
+  String fjMissingBed(int level);
+
+  /// No description provided for @fjMissingNarrationFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or record actual narration for {part}, or explicitly select silence or omit it.'**
+  String fjMissingNarrationFor(String part);
+
+  /// No description provided for @fjFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF Focus journey recipe'**
+  String get fjFileType;
+
+  /// No description provided for @fjCueAllJoins.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected cue sounds at timeline block joins, including preparation.'**
+  String get fjCueAllJoins;
+
+  /// No description provided for @cfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a custom OCF function'**
+  String get cfTitle;
+
+  /// No description provided for @cfShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom OCF functions'**
+  String get cfShelf;
+
+  /// No description provided for @cfNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New custom function'**
+  String get cfNew;
+
+  /// No description provided for @cfImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import function recipe'**
+  String get cfImport;
+
+  /// No description provided for @cfExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export function recipe'**
+  String get cfExport;
+
+  /// No description provided for @cfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved custom functions yet.'**
+  String get cfEmpty;
+
+  /// No description provided for @cfCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom/community function, not official OCF.'**
+  String get cfCommunity;
+
+  /// No description provided for @cfTextOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe contains your exact wording and cues, not recordings, local paths, or official learning status. Review before sharing.'**
+  String get cfTextOnly;
+
+  /// No description provided for @cfSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact starter for this script language or revision is not available. You can review or export the text recipe; recording remains unavailable.'**
+  String get cfSourceUnavailable;
+
+  /// No description provided for @cfSaveRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this new revision separately'**
+  String get cfSaveRevision;
+
+  /// No description provided for @cfAlreadySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This exact revision is already saved.'**
+  String get cfAlreadySaved;
+
+  /// No description provided for @cfRevisionNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This function has another saved revision. Saving this one keeps the existing revisions.'**
+  String get cfRevisionNotice;
+
+  /// No description provided for @cfRecipeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Function recipe saved.'**
+  String get cfRecipeSaved;
+
+  /// No description provided for @cfRecipeExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Function recipe exported.'**
+  String get cfRecipeExported;
+
+  /// No description provided for @cfFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF custom function JSON recipe'**
+  String get cfFileType;
+
+  /// No description provided for @cfEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit function wording'**
+  String get cfEdit;
+
+  /// No description provided for @cfPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare custom function recordings'**
+  String get cfPrepare;
+
+  /// No description provided for @cfReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review function'**
+  String get cfReview;
+
+  /// No description provided for @cfName.
+  ///
+  /// In en, this message translates to:
+  /// **'Function name'**
+  String get cfName;
+
+  /// No description provided for @cfDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get cfDescription;
+
+  /// No description provided for @cfCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Function cues'**
+  String get cfCues;
+
+  /// No description provided for @cfAddCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cue'**
+  String get cfAddCue;
+
+  /// No description provided for @cfRemoveCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cue'**
+  String get cfRemoveCue;
+
+  /// No description provided for @cfCueRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue purpose or role'**
+  String get cfCueRole;
+
+  /// No description provided for @cfDisplayCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Displayed cue'**
+  String get cfDisplayCue;
+
+  /// No description provided for @cfSpokenCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken cue'**
+  String get cfSpokenCue;
+
+  /// No description provided for @cfPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation (optional)'**
+  String get cfPronunciation;
+
+  /// No description provided for @cfUsedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in these sections'**
+  String get cfUsedIn;
+
+  /// No description provided for @cfOrderedSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Default ordered session blocks'**
+  String get cfOrderedSections;
+
+  /// No description provided for @cfSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save function recipe'**
+  String get cfSave;
+
+  /// No description provided for @cfInvalidDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name, all three scripts and the cue fields and references.'**
+  String get cfInvalidDraft;
+
+  /// No description provided for @cfFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open, verify or export this function recipe. Saved recipes were not changed.'**
+  String get cfFileFailed;
+
+  /// No description provided for @cfSaveBeforeRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the reviewed function recipe before recording any parts.'**
+  String get cfSaveBeforeRecording;
+
+  /// No description provided for @cfInvalidTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording missing or could not be verified'**
+  String get cfInvalidTake;
+
+  /// No description provided for @cfRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh recordings'**
+  String get cfRefresh;
+
+  /// No description provided for @cfSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the function revision.'**
+  String get cfSaveFailed;
+
+  /// No description provided for @cfReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recipe text'**
+  String get cfReadOnly;
+
+  /// No description provided for @cfScriptLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Script language'**
+  String get cfScriptLanguage;
+
+  /// No description provided for @cfImportReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the exact script, source revision and cues before saving. Import never starts playback.'**
+  String get cfImportReview;
+
+  /// No description provided for @cfPreparationDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the standard guided preparation'**
+  String get cfPreparationDefault;
+
+  /// No description provided for @cfPreparationCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize preparation for this assembled session'**
+  String get cfPreparationCustom;
+
+  /// No description provided for @cfPreparationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes replace, rather than repeat, the default preparation. The opener, body and closer remain unchanged.'**
+  String get cfPreparationHelp;
+
+  /// No description provided for @cfPrepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review preparation'**
+  String get cfPrepReview;
+
+  /// No description provided for @cfPrepReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified preparation is ready.'**
+  String get cfPrepReady;
+
+  /// No description provided for @cfPrepUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use reviewed preparation'**
+  String get cfPrepUse;
+
+  /// No description provided for @cfPrepSessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.'**
+  String get cfPrepSessionOnly;
+
+  /// No description provided for @cfHelpTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.'**
+  String get cfHelpTemplates;
+
+  /// No description provided for @fjHelpTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
+  String get fjHelpTemplates;
 }
 
 class _AppLocalizationsDelegate
@@ -10990,7 +12132,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'pt'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -11015,6 +12157,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'es':
       return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
     case 'pt':
       return AppLocalizationsPt();
   }

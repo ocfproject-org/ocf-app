@@ -2,14 +2,16 @@
   "schema": 1,
   "locale_order": [
     "es",
-    "pt-BR"
+    "pt-BR",
+    "fr"
   ],
   "provenance": {
     "app_draft": "08599cc25d90ef3c24337fc13205554bc00517df",
     "app_canonical": "ed8075928a30f72289451d0f4186a82ea1b9e443",
     "core": "cd221c5d39d21a071419607753f546948287b13e",
     "affirmations_audio": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe",
-    "historical_audio": "3219583e2a97afa4fb512fe8765fc4770e24dedd"
+    "historical_audio": "3219583e2a97afa4fb512fe8765fc4770e24dedd",
+    "core_fr": "848b1abd0f5f9f36e91ce0fdfc9eeeefaf8deeb0"
   },
   "english": {
     "assets/personal/en-US.json": "fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c",
@@ -35,6 +37,14 @@
     "assets/catalog/function-locales-draft/guide-supplement-pt-BR.json": "5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79",
     "assets/catalog/preparation-locales-draft/es.json": "d57de72d0e5fd91bf8004ad7bbea98f98b9cb1fb4548685931cf475cdf327ee7",
     "assets/catalog/preparation-locales-draft/pt-BR.json": "09e66d2b329b2ea9466546ba5bb4bf700425a646eacf10efaff0c21658507b8e",
-    "assets/practice/historical-morning-cues.json": "feabf0c7f52645e2fe1f3acc95fc506a27c1d2adc1a0c4f30598966e1e79e44f"
+    "assets/practice/historical-morning-cues.json": "bd7c2a052f955260c53cd28498e16a8fb75f68d324f7cd06c9eb75b75e1ca69b",
+    "assets/personal/provisional/fr.json": "cdf5db3a7240a45e45a724ecb6fa57b2f585928127069302997f89e40a9d899f",
+    "assets/practice/affirmations-fr.json": "4c2c2ae3931ded7ae819c95020ffb8d47a2b57af4deebf2f39baccfcc877d57b",
+    "assets/practice/morning-cues-fr.json": "62e7fbaac46e9f1edf9351d1fc0b50988e6321d5e790802b24ad1533723a84f9",
+    "assets/catalog/function-locales-draft/fr.json": "c92188f1d00f7c421ae56a7638fdee72a137459d4a58c9c72452cd20fbdb0d83",
+    "assets/catalog/function-locales-draft/browse-cues-fr.json": "0a18041b829f4f900a27d96039c90b46b14aed38b192c94bd42e21168d9d3587",
+    "assets/catalog/function-locales-draft/cue-prose-fr.json": "06c335c3fa315e2d7a00db4da0948fb3c3f050828b786d2ee753b5dd832ef1ed",
+    "assets/catalog/function-locales-draft/guide-supplement-fr.json": "a6989c34871cefabd153487fc81b5c6aa6dca6ef23535913a298e40d71797f21",
+    "assets/catalog/preparation-locales-draft/fr.json": "99e86af5217c0ac4159d066c79abc4e6f586316350440b2e38885bb4268c452b"
   }
 }

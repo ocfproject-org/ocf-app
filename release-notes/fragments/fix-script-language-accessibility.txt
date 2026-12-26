@@ -1,0 +1,1 @@
+Screen readers use the known language of guides, cue wording, transcripts and recording scripts without changing on-screen text or choosing a different-language recording.

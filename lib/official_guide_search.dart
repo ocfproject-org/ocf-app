@@ -4,10 +4,11 @@ final _priorityMarkedLatin = RegExp(
   r'[a-z][\u0300\u0301\u0302\u0303\u0308\u0327]+',
 );
 
-/// Search-only accent tolerance for reviewed Spanish and Brazilian Portuguese
+/// Search-only accent tolerance for reviewed Spanish, Brazilian Portuguese and French
 /// titles/descriptions. Do not strip marks from other scripts, conflate ñ
 /// with n, or use the result for display, spoken cues or recording keys.
-String foldPriorityGuideSearch(String text) => text
+String foldPriorityGuideSearch(String text, {bool french = false}) =>
+    (french ? text.replaceAll(RegExp("[Œœ]"), "oe").replaceAll(RegExp("[Ææ]"), "ae") : text)
     .toLowerCase()
     .replaceAllMapped(_priorityMarkedLatin, (match) {
       final chars = match[0]!;

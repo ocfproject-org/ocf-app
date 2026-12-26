@@ -39,14 +39,14 @@ mkdir "$scratch"/{app,source,deliver,out,practice,projection,browse}
 readarray -t pins < <("$python_bin" - "$root" <<'PY'
 import json, pathlib, re, sys
 p = json.loads((pathlib.Path(sys.argv[1]) / "packaging/regular-locale-pins.json").read_bytes())["provenance"]
-for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio"):
+for key in ("app_draft", "app_canonical", "core", "affirmations_audio", "historical_audio", "core_fr"):
     sha = p[key]
     assert re.fullmatch(r"[0-9a-f]{40}", sha)
     # Native Windows Python text streams use CRLF; Bash readarray needs LF.
     sys.stdout.buffer.write((sha + "\n").encode("ascii"))
 PY
 )
-[[ ${#pins[@]} == 5 ]]
+[[ ${#pins[@]} == 6 ]]
 # Fetch detached public commits only; no private repository, credential or mutable branch.
 fetch_public() {
   local repo=$1 sha=$2 dest=$3
@@ -108,7 +108,43 @@ for locale in es pt-BR; do
 done
 fetch_public open-consciousness-functions-audio "${pins[4]}" "$scratch/historygit"
 git -C "$scratch/historygit" show "${pins[4]}:docs/localization/historical-human-plus-cues.json" > "$inputs/assets/practice/historical-morning-cues.json"
-cmp "$scratch/source/localization/historical-morning-cues.json" "$inputs/assets/practice/historical-morning-cues.json"
+# Reproduce French text from its own exact public Core revision. The prior
+# English, Spanish and Portuguese producer inputs remain unchanged.
+fetch_public open-consciousness-functions "${pins[5]}" "$scratch/corefrgit"
+mkdir "$scratch/french" "$scratch/french/deliver"
+git -C "$scratch/corefrgit" worktree add --quiet --detach "$scratch/french/core" "${pins[5]}"
+cp -R "$scratch/app" "$scratch/french/app"
+frproject="$scratch/source/localization/french-regular-payload/projectors"
+"$python_bin" "$frproject/verify-source.py" "$scratch/source" "$scratch/french/core" \
+  "$scratch/affirmations.js" "$scratch/app/assets/practice/affirmations.json" "$scratch/french/affirmations-fr.json"
+PYTHONPATH="$scratch/french/core/scripts" "$python_bin" "$frproject/project-personal.py" "$scratch/french"
+PYTHONPATH="$scratch/french/core/scripts" "$python_bin" "$frproject/project-preparation.py" \
+  --write --output-dir "$scratch/french/preparation"
+cmp "$scratch/french/deliver/fr.json" "$scratch/source/localization/french-regular-payload/personal-fr.json"
+cmp "$scratch/french/preparation/fr.json" "$scratch/source/assets/catalog/preparation-locales-draft/fr.json"
+cmp "$scratch/french/affirmations-fr.json" "$scratch/source/localization/french-regular-payload/affirmations-fr.json"
+for pair in 'personal-fr.json:personal/provisional/fr.json' 'affirmations-fr.json:practice/affirmations-fr.json' 'morning-cues-fr.json:practice/morning-cues-fr.json'; do
+  cp "$scratch/source/localization/french-regular-payload/${pair%%:*}" "$inputs/assets/${pair#*:}"
+done
+cp "$scratch/source/assets/catalog/preparation-locales-draft/fr.json" "$inputs/assets/catalog/preparation-locales-draft/fr.json"
+cp "$scratch/source/localization/browse-cue-drafts/browse-cues-fr.json" "$inputs/assets/catalog/function-locales-draft/"
+for prefix in '' cue-prose- guide-supplement-; do
+  cp "$scratch/source/assets/catalog/function-locales-draft/${prefix}fr.json" "$inputs/assets/catalog/function-locales-draft/"
+done
+# Retain original historical identity and all prior reading/translation content.
+"$python_bin" - "$inputs/assets/practice/historical-morning-cues.json" "$scratch/source/localization/historical-morning-cues.json" <<'PY'
+import json, pathlib, sys
+old = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+new = json.loads(pathlib.Path(sys.argv[2]).read_bytes())
+assert set(old) == set(new)
+assert set(old['rows']) == set(new['rows']) and len(old['rows']) == 65
+assert {k:v for k,v in new['conventions'].items() if k != 'fr'} == old['conventions']
+for key, row in new['rows'].items():
+    assert set(row) == {'es', 'pt-BR', 'fr'} and {k:v for k,v in row.items() if k != 'fr'} == old['rows'][key]
+    assert row['fr']['cue'].startswith('Active : ')
+assert all(new[k] == v for k,v in old.items() if k not in ('rows','conventions'))
+PY
+cp "$scratch/source/localization/historical-morning-cues.json" "$inputs/assets/practice/historical-morning-cues.json"
 work="$scratch/source"
 gate="$work/packaging/regular-locale-payload.py"
 "$python_bin" "$gate" --channel "$channel" --app-revision "$source_sha" \

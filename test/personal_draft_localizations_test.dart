@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show LocaleStringAttribute;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -86,6 +87,7 @@ void main() {
   testWidgets(
     'owned provisional headings and states use EN, ES and pt-BR without fallback, recording or writes',
     (tester) async {
+
       final root = Directory.systemTemp.createTempSync(
         'ocf-preview-translated-',
       );
@@ -196,6 +198,14 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text(row.words), findsOneWidget);
+        final label = tester.getSemantics(find.text(row.words)).getSemanticsData().attributedLabel;
+        final sourceLocale = row.contentLocale == 'es'
+            ? const Locale('es') : const Locale('pt', 'BR');
+        expect(label.attributes.whereType<LocaleStringAttribute>().any(
+          (attribute) => attribute.locale == sourceLocale &&
+            label.string.substring(attribute.range.start, attribute.range.end) == row.words,
+        ), isTrue);
+        expect(tester.widget<Text>(find.text(row.readOnly)).locale, isNull);
         await show(row.contentLocale, _gated, assets.loader());
         await tester.scrollUntilVisible(
           find.text(row.gate),

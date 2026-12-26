@@ -27,12 +27,15 @@ flutter:
     - CHANGELOG.md
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json
+    - assets/help/release-notes-fr.json
     - assets/legal/android-privacy.md
     - assets/legal/android-privacy-es.md
     - assets/legal/android-privacy-pt-BR.md
+    - assets/legal/android-privacy-fr.md
     - assets/help/listening-help.json
     - assets/help/listening-help-es.json
     - assets/help/listening-help-pt-BR.json
+    - assets/help/listening-help-fr.json
     - docs/screenshots/quick-play-android.png
     - docs/screenshots/android-preview-app-update-available.png
     - assets/catalog/catalog.json
@@ -51,4 +54,8 @@ flutter:
     - assets/focus/farfield-presets.json
     - assets/ambience/rain.flac
     - assets/ambience/ocean-surf.flac
+    - assets/ambience/rain-field-v1.flac
+    - assets/ambience/ocean-field-v1.flac
+    - assets/ambience/sea-field-v1.flac
+    - assets/ambience/FIELD_RECORDINGS.md
     - native/third_party/libflac/COPYING.Xiph

@@ -41,17 +41,18 @@ void main() {
           'media/$voice.json',
           pack,
           'personal-accepted-takes.json',
+          'website-library.json', // Projected saved-timeline favorites only.
         ]),
       );
     },
   );
 
-  test('saved sessions omit working mix, timeline, and My Morning settings', () {
+  test('saved sessions include projected favorites, not working mix or routine', () {
     final paths = choose({BackupCategory.sessions});
     expect(paths, contains(pack));
     expect(paths, isNot(contains('session-timeline.json')));
     expect(paths, isNot(contains('saved-mix.json')));
-    expect(paths, isNot(contains('website-library.json')));
+    expect(paths, contains('website-library.json'));
     expect(paths, isNot(contains('personal-accepted-takes.json')));
   });
 

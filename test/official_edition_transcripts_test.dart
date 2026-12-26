@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/official_edition_transcripts.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/official_transcript.dart';
@@ -214,10 +215,17 @@ void main() {
   );
 
   testWidgets(
-    'local reader never opens network when verified text is available',
+    'local reader retains exact English source language and selection under French UI',
     (tester) async {
+
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('en'), Locale('fr')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           home: OfficialTranscriptPage(
             asset: audio,
             transcript: item,
@@ -227,8 +235,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(utf8.decode(bytes)), findsOneWidget);
-      expect(find.text('Retry transcript'), findsNothing);
+      final text = find.byWidgetPredicate((w) =>
+          w is SelectableText && w.data == utf8.decode(bytes));
+      expect(text, findsOneWidget);
+      expect(tester.widget<SelectableText>(text).enableInteractiveSelection, isTrue);
+      expect(tester.getSemantics(text).getSemanticsData().locale, const Locale('en', 'US'));
+      final copy = await AppLocalizations.delegate.load(const Locale('fr'));
+      expect(find.text(copy.transcriptRetry), findsNothing);
+      expect(tester.widget<Text>(find.text(copy.transcriptTitle)).locale, isNull);
+      await tester.longPress(text);
+      await tester.pumpAndSettle();
+      final editable = find.descendant(of: text, matching: find.byType(EditableText));
+      expect(tester.state<EditableTextState>(editable).textEditingValue.selection.isCollapsed, isFalse);
     },
   );
 }

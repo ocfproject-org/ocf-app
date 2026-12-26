@@ -169,21 +169,51 @@ class PersonalFunctionPlan {
   );
   static const sleep = {'focus20-enter', 'sleep20-body', 'focus20-close'};
 
-  bool _skip(String section, bool playSleep, bool leaveAsleep, bool premixed) =>
+  bool _skip(
+    String section,
+    bool playSleep,
+    bool leaveAsleep,
+    bool premixed,
+    bool customPreparation,
+  ) =>
       (!playSleep && sleep.contains(section)) ||
       (leaveAsleep && section == 'return') ||
-      (premixed && preparation.contains(section));
+      ((premixed || customPreparation) && preparation.contains(section));
 
   Set<String> requiredPrompts({
     bool playSleep = true,
     bool leaveAsleep = false,
     bool premixed = false,
-  }) => {
-    for (final section in _sections)
-      if (!_skip(section.id, playSleep, leaveAsleep, premixed))
-        for (final event in section.events)
-          if (event.resource case final key?) key,
-  };
+    bool customPreparation = false,
+  }) {
+    _validateCustomPreparation(customPreparation, premixed);
+    return {
+      for (final section in _sections)
+        if (!_skip(
+          section.id,
+          playSleep,
+          leaveAsleep,
+          premixed,
+          customPreparation,
+        ))
+          for (final event in section.events)
+            if (event.resource case final key?) key,
+    };
+  }
+
+  void _validateCustomPreparation(bool replacement, bool premixed) {
+    if (replacement &&
+        (premixed ||
+            RegExp(
+                  r'^ocf\.custom\.[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+                ).stringMatch(id) !=
+                id ||
+            !supportsPremixedPreparation)) {
+      throw const FormatException(
+        'Only an independent custom plan may replace its standard preparation.',
+      );
+    }
+  }
 
   /// The published plan is ordered by semantic dependency. Only durations
   /// change when read in a new voice. A speech-end anchor includes the source
@@ -193,7 +223,9 @@ class PersonalFunctionPlan {
     bool playSleep = true,
     bool leaveAsleep = false,
     ({String key, int frames})? premixed,
+    bool customPreparation = false,
   }) {
+    _validateCustomPreparation(customPreparation, premixed != null);
     if (premixed != null && !supportsPremixedPreparation) {
       throw const FormatException(
         'Record the preparation for this function to keep its guided exercises in order.',
@@ -209,7 +241,13 @@ class PersonalFunctionPlan {
     String? prior;
     var voiceAvailable = 0;
     for (final section in _sections) {
-      if (_skip(section.id, playSleep, leaveAsleep, premixed != null)) {
+      if (_skip(
+        section.id,
+        playSleep,
+        leaveAsleep,
+        premixed != null,
+        customPreparation,
+      )) {
         omitted.addAll(section.events.map((e) => e.id));
         continue;
       }

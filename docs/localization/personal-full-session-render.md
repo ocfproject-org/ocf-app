@@ -6,7 +6,7 @@ historical Spanish-only `OCF_TEST_FULL_SPANISH_PERSONAL_PACK` fixture and exact
 legacy receipt remain supported; this is not the current regular locale
 admission gate.
 
-For the current Spanish and Brazilian Portuguese complete Personal Function
+For the current Spanish, Brazilian Portuguese and French complete Personal Function
 tests, prepare the genuine paired ordinary Linux payload at the exact clean
 checkout using the existing staging helper. This test uses a disposable source
 fixture, not an activation or release. It passes the receipt through the
@@ -45,3 +45,49 @@ native replay through the isolated sink. The test never records a real
 microphone or reads personal profiles, and produces no published audio.
 A skipped source fixture, or even an executed native synthetic fixture, is
 not an installed-device or signed release acceptance result.
+
+
+## Ordinary four-language full assembly route
+
+`test/ordinary_personal_native_assembly_route_test.dart` additionally verifies
+the ordinary app entry point for English, Spanish, Brazilian Portuguese and
+French, rather than assembling from a historical private registry or
+translated strings alone. It stages the exact ordinary locale receipt and
+verifies all English and localized asset hashes against the source-owned
+pins. Each locale has the same 40 canonical accepted prompt identities and
+15 authored blocks, 482 seconds with one-second synthetic placeholder takes.
+It exercises the actual Settings selector, Personal Function guided source
+prompt/recorder identity, Focus-bed choices, Review in timeline, named saved
+session, reopen, playback/pause/resume/stop, independent complete stereo FLAC
+decode and exported playback. Distinct synthetic L/R markers at each authored
+speech window and silent-gap probes distinguish the active locale's exact
+take identities; original English and all media byte hashes are unchanged.
+
+Use the exact clean source and already staged ordinary payload above:
+
+```sh
+bash tool/verify-ordinary-personal-native-assembly.sh "$d/payload"
+```
+
+The helper builds the exact source with the explicitly paced-null test-only
+audio backend (including its required test symbol), sets an owned temporary
+profile, and refuses the real audio output or ordinary personal library.
+It saves, independently decodes and replays each complete synthetic FLAC once;
+there is no microphone capture, personal audio, translated recording,
+external audio access, or claim of physical-device installation. Native
+playback is exercised and the export is seeked to its end on the test engine;
+it is not claimed that a 482-second recording was listened to in full.
+
+## Historical draft reconciliation (source basis #431)
+
+| Draft | Exact reviewed head | Status and distinct evidence |
+|---|---|---|
+| #204 | `4053eb550781219cdd409fc53c33b17dbea018c9` | Private ES/PT registry, projection and admission scaffolding; the ordinary production resolver and exact pinned locale staging now carry these content/identity checks, plus complete French. Do not restore the obsolete private app entry point. |
+| #234 | `5b75e4e0253a63e155b0e27575f9c2646309d870` | Three-file follow-up repins the private locale harness to historical Alpha.238. Current ordinary route receipt/source and existing full prompt/locale tests are the replacement; historical source remains inspectable. |
+| #236 | `84e5918d7da1d4678c14d8e4b7aaf0cff2dc4164` | Adds actual synthetic virtual capture, audition, accept/save, read and replay. Native callback and controlled accepted-take assembly tests cover encoding, persistence and replay separately but not this full capture-device journey. Preserve this distinct acceptance until it is exercised on the ordinary current route; never fall back to a real microphone. |
+| #237 | `95c0c4c82959c883f40b21e4a19d649527da546c` | Historical hosted private-bundle launch plus #236 virtual capture. Current ordinary source and installed package rehearsals replace the old private selector/bundle, but current ordinary virtual microphone capture remains distinct. |
+| #238 | `91f3147369c4d5884345c293fb275af88a97d20f` | Private ES/PT full-session harness expanded from old Spanish-only. Current regular resolver render fixture already supports ES/PT/FR; the ordinary four-language route above additionally tests EN and real user entry point plus independent decoded timing/stereo. Preserve the old Spanish entry point for its original exact receipt. |
+
+This is lineage and acceptance reconciliation, not authority to close an
+unmerged draft, change a release gate, approve a locale translation, or
+publish a build.

@@ -4,7 +4,7 @@ import 'app_localizations.dart';
 import 'library_copy.dart';
 
 bool _hasPracticeTranslation(AppLocalizations copy) =>
-    const {'es', 'pt_BR', 'pt-BR'}.contains(copy.localeName);
+    const {'es', 'pt_BR', 'pt-BR', 'fr'}.contains(copy.localeName);
 
 /// Translate only the built-in category IDs. User labels and English sources
 /// remain exactly as supplied; persistence and filtering still use the IDs.

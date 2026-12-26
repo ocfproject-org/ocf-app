@@ -129,7 +129,7 @@ final class ImportRemovalJournal {
       if (staged != null) {
         await _verifyCopy(staged as Directory, receipt, partial: true);
       }
-      await WebBackupStore(root).removeMorningPinWithExclusiveLease(receipt.id);
+      await WebBackupStore(root).removeSavedSessionReferences(receipt.id, exclusive: true);
       if (staged != null) {
         for (final relative in receipt.files) {
           final file = File('${staged.path}/$relative');

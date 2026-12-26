@@ -18,19 +18,23 @@ void main() {
     addTearDown(() => root.delete(recursive: true));
     final work = await Directory('${root.path}/work').create();
     final source = await Directory('${root.path}/source').create();
-    for (final kind in [NoiseColor.rain, NoiseColor.ocean]) {
+    for (final kind in NoiseColor.values.where((n) => n.isNatural)) {
       final mix = MixDraft()..noise = kind;
       mix.gains[3] = .57;
       mix.muted[3] = true;
       final encoded = mix.encode();
-      expect(encoded['schemaVersion'], 2);
+      expect(encoded['schemaVersion'], kind.isFieldRecording ? 4 : 2);
       expect(MixDraft.decode(encoded).encode(), encoded);
       expect(() => MixDraft.decode({...encoded, 'schemaVersion': 1}), throwsFormatException);
       expect(() => MixDraft.decode({...encoded, 'noise': 'pink'}), throwsFormatException);
       await mix.save(source);
       expect((await MixDraft.load(source))!.encode(), encoded);
       final recipe = PackRecipe('Natural mix', mix, [], {}).encode();
-      expect(recipe['requiredCapabilities'], ['ocf.mix.v1', 'ocf.mix.bundled-ambience.v1']);
+      expect(recipe['requiredCapabilities'], ['ocf.mix.v1', 'ocf.mix.bundled-ambience.v1', if (kind.isFieldRecording) 'ocf.background.field-recordings.v1']);
+      if (kind.isFieldRecording) {
+        expect(() => MixDraft.decode({...encoded, 'schemaVersion': 2}), throwsFormatException);
+        expect(() => PackRecipe.decode({...recipe, 'requiredCapabilities': ['ocf.mix.v1', 'ocf.mix.bundled-ambience.v1']}), throwsFormatException);
+      }
       expect(PackRecipe.decode(recipe).mix.encode(), encoded);
       expect(() => PackRecipe.decode({...recipe, 'requiredCapabilities': ['ocf.mix.v1']}), throwsFormatException);
       final target = await Directory('${root.path}/${kind.name}').create();
@@ -55,6 +59,9 @@ void main() {
     for (final (kind, file) in [
       (TimelineBackground.rain, 'rain.flac'),
       (TimelineBackground.ocean, 'ocean-surf.flac'),
+      (TimelineBackground.rainFieldV1, 'rain-field-v1.flac'),
+      (TimelineBackground.oceanFieldV1, 'ocean-field-v1.flac'),
+      (TimelineBackground.seaFieldV1, 'sea-field-v1.flac'),
     ]) {
       final timeline = SessionTimeline(
         title: kind.name,
@@ -64,7 +71,8 @@ void main() {
         bedTransitionFrames: timelineRate,
       );
       final encoded = timeline.toJson();
-      expect(encoded['schemaVersion'], 10);
+      expect(encoded['schemaVersion'], kind.isFieldRecording ? 13 : 10);
+      if (kind.isFieldRecording) expect(() => SessionTimeline.fromJson({...encoded, 'schemaVersion': 10}), throwsFormatException);
       expect(encoded['background'], kind.name);
       expect(SessionTimeline.fromJson(encoded).toJson(), encoded);
       expect(() => SessionTimeline.fromJson({...encoded, 'schemaVersion': 9}), throwsFormatException);
@@ -82,7 +90,9 @@ void main() {
       final recipe = PackRecipe(timeline.title, MixDraft()..noise = null, [], {}, {}, timeline).encode();
       expect(recipe['requiredCapabilities'], [
         'ocf.timeline.v1', 'ocf.timeline.bed-transition.v1', 'ocf.timeline.bundled-ambience.v1',
+        if (kind.isFieldRecording) 'ocf.background.field-recordings.v1',
       ]);
+      if (kind.isFieldRecording) expect(() => PackRecipe.decode({...recipe, 'requiredCapabilities': ['ocf.timeline.v1', 'ocf.timeline.bed-transition.v1', 'ocf.timeline.bundled-ambience.v1']}), throwsFormatException);
       expect(PackRecipe.decode(recipe).timeline!.toJson(), encoded);
       expect(() => PackRecipe.decode({...recipe, 'requiredCapabilities': ['ocf.timeline.v1', 'ocf.timeline.bed-transition.v1']}), throwsFormatException);
       final target = await Directory('${root.path}/${kind.name}').create();

@@ -17,7 +17,13 @@ namespace ocf {
 class LabsAnalysisFeed {
  public:
   static constexpr std::uint32_t max_frames = 1024;
-  static constexpr std::uint32_t slots = 16;
+  // The callback currently publishes 128-frame packets (2.67 ms at
+  // 48 kHz). Reserve about 171 ms of backlogged packets while the worker
+  // computes a four-second estimate or waits to be scheduled. The old 16
+  // slots held only 42.7 ms and could lose the result during FFT processing.
+  // The queue remains fixed-size and lock-free, with the same loss epoch
+  // invalidation and no producer waits (about 512 KiB of sample storage).
+  static constexpr std::uint32_t slots = 64;
 
   struct Stamp {
     std::uint64_t first_frame;

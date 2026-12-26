@@ -53,6 +53,7 @@ class WebBackup {
       ..remove('nativePracticeConsent')
       ..remove('nativePracticeEvents')
       ..remove('nativeMorningPins')
+      ..remove('nativeTimelineFavorites')
       ..remove('nativeMorningAffirmations');
     _obj(
       withoutNative,
@@ -63,6 +64,7 @@ class WebBackup {
     nativePracticeConsent(root);
     nativePracticeEvents(root);
     nativeMorningPins(root);
+    nativeTimelineFavorites(root);
     nativeMorningAffirmations(root);
     if (root['schema'] != 1) _invalid();
     const nativeLimit = 4 * 1024 * 1024;
@@ -225,6 +227,26 @@ List<String> nativeMorningPins(JsonObject state) {
   if (!state.containsKey('nativeMorningPins')) return const [];
   final ids = <String>{};
   for (final id in _arr(state['nativeMorningPins'], maxNativeMorningPins)) {
+    if (id is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
+        !ids.add(id)) {
+      _invalid();
+    }
+  }
+  return ids.toList(growable: false);
+}
+
+/// Native-only references to saved timelines, independent of website flags,
+/// affirmation favorites and My Morning. Missing references remain reviewable.
+const maxNativeTimelineFavorites = 500;
+
+List<String> nativeTimelineFavorites(JsonObject state) {
+  if (!state.containsKey('nativeTimelineFavorites')) return const [];
+  final ids = <String>{};
+  for (final id in _arr(
+    state['nativeTimelineFavorites'],
+    maxNativeTimelineFavorites,
+  )) {
     if (id is! String ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
         !ids.add(id)) {

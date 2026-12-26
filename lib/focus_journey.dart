@@ -1,0 +1,623 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'media.dart';
+import 'mix.dart';
+import 'official_focus_beds.dart';
+import 'session_pack.dart';
+import 'template_preparation.dart';
+import 'timeline.dart';
+
+final _mediaKey = RegExp(r'^[a-f0-9]{64}\.(wav|flac|mp3)$');
+
+Never _invalid(String message) => throw FormatException(message);
+
+Map<String, Object?> _object(Object? value, Set<String> keys) {
+  if (value is! Map<String, Object?> ||
+      value.length != keys.length ||
+      !value.keys.toSet().containsAll(keys)) {
+    _invalid('Invalid Focus journey recipe.');
+  }
+  return value;
+}
+
+String _key(Object? value) {
+  if (value is! String || !_mediaKey.hasMatch(value)) {
+    _invalid('Choose an exact local audio identity for the Focus bed.');
+  }
+  return value;
+}
+
+int _level(Object? value) {
+  if (value is! int || value < 1 || value > 99) {
+    _invalid('Choose a numbered Focus level between 1 and 99.');
+  }
+  return value;
+}
+
+int _frames(Object? value, {int min = 0}) {
+  if (value is! int || value < min || value > timelineMaxFrames) {
+    _invalid('Set a journey time within 24 hours.');
+  }
+  return value;
+}
+
+double _gain(Object? value) {
+  if (value is! num || !value.isFinite || value < 0 || value > 1) {
+    _invalid('Set the bed gain between zero and 100%.');
+  }
+  return value.toDouble();
+}
+
+String _title(Object? value) {
+  if (value is! String ||
+      value.trim().isEmpty ||
+      value.trim().length > 120 ||
+      value.codeUnits.any((c) => c < 32 || c == 127)) {
+    _invalid('Use a name between 1 and 120 characters.');
+  }
+  return value.trim();
+}
+
+T _enum<T extends Enum>(List<T> values, Object? name) =>
+    values.where((value) => value.name == name).firstOrNull ??
+    _invalid('Unknown journey option.');
+
+bool _bool(Object? value) =>
+    value is bool ? value : _invalid('Invalid journey boolean.');
+
+enum JourneyBedOrigin { catalog, local }
+
+/// An exact content-addressed selection, not a guessed bed by title or number.
+class JourneyBedReference {
+  JourneyBedReference({
+    required String audioKey,
+    required this.origin,
+    this.acknowledgeExperimental = false,
+  }) : audioKey = _key(audioKey) {
+    if (origin == JourneyBedOrigin.local && acknowledgeExperimental) {
+      _invalid(
+        'A user-selected local bed is not an official experimental preset.',
+      );
+    }
+  }
+
+  factory JourneyBedReference.fromJson(Object? value) {
+    final data = _object(value, {
+      'audioKey',
+      'origin',
+      'acknowledgeExperimental',
+    });
+    return JourneyBedReference(
+      audioKey: _key(data['audioKey']),
+      origin: _enum(JourneyBedOrigin.values, data['origin']),
+      acknowledgeExperimental: _bool(data['acknowledgeExperimental']),
+    );
+  }
+
+  final String audioKey;
+  final JourneyBedOrigin origin;
+  final bool acknowledgeExperimental;
+
+  Map<String, Object?> toJson() => {
+    'audioKey': audioKey,
+    'origin': origin.name,
+    'acknowledgeExperimental': acknowledgeExperimental,
+  };
+}
+
+/// The current bundled catalog and its explicit variants. Availability is
+/// deliberately separate from timeline Focus metadata and sweep eligibility.
+class FocusJourneyBedCatalog {
+  factory FocusJourneyBedCatalog(Iterable<OfficialFocusBed> beds) {
+    final numbered = <int>{};
+    final indexed = <String, OfficialFocusBed>{};
+    for (final bed in beds) {
+      if (_relatedLevel(bed) == null) continue;
+      if (indexed.containsKey(bed.key) ||
+          bed.preset == null && !numbered.add(bed.level)) {
+        _invalid('Ambiguous numbered Focus bed in catalogue.');
+      }
+      indexed[bed.key] = bed;
+    }
+    return FocusJourneyBedCatalog._(Map.unmodifiable(indexed));
+  }
+
+  FocusJourneyBedCatalog._(this._beds);
+  final Map<String, OfficialFocusBed> _beds;
+
+  static int? _relatedLevel(OfficialFocusBed bed) =>
+      bed.preset == null ? bed.level : bed.preset!.relatedFocusLevel;
+
+  /// The explicitly named older profile in the existing pinned catalogue.
+  /// Never decide a profile's provenance by matching a translated title.
+  static bool isExperimental(OfficialFocusBed bed) =>
+      bed.preset?.id == 'focus-11-older-flac';
+
+  List<OfficialFocusBed> choicesFor(int level) => List.unmodifiable([
+    for (final bed in _beds.values)
+      if (_relatedLevel(bed) == level && level != 20) bed,
+  ]);
+
+  Set<int> get availableLevels => {
+    for (final bed in _beds.values)
+      if (_relatedLevel(bed) case final int level when level != 20) level,
+  };
+
+  /// A starter may preselect the exact same-level numbered asset only; never
+  /// pick a derivative or another level when that asset is unavailable.
+  JourneyBedReference? preferred(int level) {
+    if (level == 20) return null;
+    final bed = choicesFor(level)
+        .where((bed) => bed.preset == null)
+        .firstOrNull;
+    return bed == null
+        ? null
+        : JourneyBedReference(
+            audioKey: bed.key,
+            origin: JourneyBedOrigin.catalog,
+          );
+  }
+
+  OfficialFocusBed requireCatalogBed(int level, JourneyBedReference ref) {
+    final bed = _beds[ref.audioKey];
+    if (ref.origin != JourneyBedOrigin.catalog ||
+        bed == null ||
+        _relatedLevel(bed) != level ||
+        level == 20) {
+      _invalid(
+        'No exact pinned Focus $level bed matches this selection. Choose a supported profile or explicitly select a local bed.',
+      );
+    }
+    if (isExperimental(bed) && !ref.acknowledgeExperimental) {
+      _invalid(
+        'Confirm the experimental Focus $level profile before using it.',
+      );
+    }
+    if (!isExperimental(bed) && ref.acknowledgeExperimental) {
+      _invalid(
+        'The selected Focus $level profile is not the acknowledged experimental variant.',
+      );
+    }
+    return bed;
+  }
+}
+
+/// Suggested editing starters, not a claimed signal protocol. Unsupported
+/// target 18 is deliberately included only as a visible unresolved choice.
+List<int> suggestedFocusProgression(int target) {
+  _level(target);
+  return switch (target) {
+    10 => const [10],
+    11 => const [10, 11],
+    12 => const [10, 12],
+    15 => const [10, 12, 15],
+    18 => const [10, 12, 15, 18],
+    20 => const [10, 20],
+    21 => const [10, 12, 15, 21],
+    _ => [10, target],
+  };
+}
+
+class FocusJourneyHold {
+  FocusJourneyHold({
+    required int level,
+    required int durationFrames,
+    this.bed,
+    double bedGain = .65,
+    this.sweepToNext = false,
+  }) : level = _level(level),
+       durationFrames = _frames(durationFrames, min: 2),
+       bedGain = _gain(bedGain) {
+    if (level == 20 && (bed != null || sweepToNext)) {
+      _invalid(
+        'Focus 20 is an explicit sleep hold without a Focus bed or sweep.',
+      );
+    }
+  }
+
+  factory FocusJourneyHold.fromJson(Object? value) {
+    final data = _object(value, {
+      'level',
+      'durationFrames',
+      'bed',
+      'bedGain',
+      'sweepToNext',
+    });
+    return FocusJourneyHold(
+      level: _level(data['level']),
+      durationFrames: _frames(data['durationFrames'], min: 2),
+      bed: data['bed'] == null
+          ? null
+          : JourneyBedReference.fromJson(data['bed']),
+      bedGain: _gain(data['bedGain']),
+      sweepToNext: _bool(data['sweepToNext']),
+    );
+  }
+
+  final int level, durationFrames;
+
+  /// Null in a normal hold is an unresolved draft, never silent playback.
+  /// A deliberate Focus 20 sleep hold is the only source-free hold.
+  final JourneyBedReference? bed;
+  final double bedGain;
+  final bool sweepToNext;
+
+  Map<String, Object?> toJson() => {
+    'level': level,
+    'durationFrames': durationFrames,
+    'bed': bed?.toJson(),
+    'bedGain': bedGain,
+    'sweepToNext': sweepToNext,
+  };
+}
+
+/// Independent original editable recipe. It is intentionally not a session
+/// package: the current portable timeline can store the compiled playback
+/// while this envelope retains exact preparation and progression choices.
+class FocusJourneyDraft {
+  FocusJourneyDraft({
+    required String title,
+    required this.preparation,
+    required List<FocusJourneyHold> holds,
+    int limitFrames = 0,
+    this.ending = TimelineEnding.unchanged,
+    this.wakingTailFrames,
+    this.bedTransitionFrames,
+    this.endFadeFrames,
+    this.background,
+    this.transitionCue,
+  }) : title = _title(title),
+       holds = List.unmodifiable(holds),
+       limitFrames = _frames(limitFrames) {
+    if (holds.isEmpty || holds.length > timelineMaxBlocks) {
+      _invalid('Choose between one and 64 Focus holds.');
+    }
+    if ((ending == TimelineEnding.wakingC1) != (wakingTailFrames != null)) {
+      _invalid('Choose explicit Waking C1 timing only for that ending.');
+    }
+    if (wakingTailFrames != null) {
+      _frames(wakingTailFrames, min: timelineRate);
+    }
+    if (bedTransitionFrames != null &&
+        (bedTransitionFrames! < timelineBedTransitionMinFrames ||
+            bedTransitionFrames! > timelineBedTransitionMaxFrames)) {
+      _invalid('Bed transition fade must be between 0.25 and 10 seconds.');
+    }
+    if (endFadeFrames != null &&
+        (endFadeFrames! < timelineRate ||
+            endFadeFrames! > timelineEndFadeMaxFrames)) {
+      _invalid('End fade must be between 1 and 300 seconds.');
+    }
+  }
+
+  factory FocusJourneyDraft.starter({
+    required String title,
+    required int target,
+    required FocusJourneyBedCatalog catalog,
+    int holdFrames = 5 * 60 * timelineRate,
+  }) => FocusJourneyDraft(
+    title: title,
+    preparation: PreparationPlan.full(),
+    holds: [
+      for (final level in suggestedFocusProgression(target))
+        FocusJourneyHold(
+          level: level,
+          durationFrames: holdFrames,
+          bed: catalog.preferred(level),
+        ),
+    ],
+    ending: target == 20
+        ? TimelineEnding.leaveAsleep
+        : TimelineEnding.unchanged,
+  );
+
+  factory FocusJourneyDraft.fromJson(Object? value) {
+    if (value is! Map<String, Object?> ||
+        value['schemaVersion'] is! int ||
+        !const {1, 2}.contains(value['schemaVersion'])) {
+      _invalid('Unsupported Focus journey recipe.');
+    }
+    final version = value['schemaVersion'] as int;
+    final data = _object(value, {
+      'format',
+      'schemaVersion',
+      'title',
+      'preparation',
+      'holds',
+      'limitFrames',
+      'ending',
+      'wakingTailFrames',
+      'bedTransitionFrames',
+      'background',
+      'transitionCue',
+      if (version == 2) 'requiredCapabilities',
+      if (version == 2 && value.containsKey('endFadeFrames')) 'endFadeFrames',
+    });
+    final holds = data['holds'];
+    if (data['format'] != 'org.ocfproject.focus-journey' ||
+        holds is! List ||
+        holds.isEmpty ||
+        holds.length > timelineMaxBlocks) {
+      _invalid('Unsupported Focus journey recipe.');
+    }
+    final result = FocusJourneyDraft(
+      title: _title(data['title']),
+      preparation: PreparationPlan.fromJson(data['preparation']),
+      holds: holds.map(FocusJourneyHold.fromJson).toList(),
+      limitFrames: _frames(data['limitFrames']),
+      ending: _enum(TimelineEnding.values, data['ending']),
+      wakingTailFrames: data['wakingTailFrames'] == null
+          ? null
+          : _frames(data['wakingTailFrames'], min: timelineRate),
+      bedTransitionFrames: data['bedTransitionFrames'] == null
+          ? null
+          : _frames(data['bedTransitionFrames'], min: 2),
+      endFadeFrames: data.containsKey('endFadeFrames')
+          ? _frames(data['endFadeFrames'], min: timelineRate)
+          : null,
+      background: data['background'] == null
+          ? null
+          : _enum(TimelineBackground.values, data['background']),
+      transitionCue: data['transitionCue'] == null
+          ? null
+          : _enum(TimelineTransitionCue.values, data['transitionCue']),
+    );
+    // Old v1 envelopes are deliberately unchanged. A new background or
+    // final fade needs the v2 envelope and an exact, ordered capability
+    // declaration. Unknown, duplicate or omitted capabilities fail closed.
+    final expected = result.requiredCapabilities;
+    if ((version == 2) != expected.isNotEmpty) {
+      _invalid('Unsupported Focus journey recipe capability.');
+    }
+    if (version == 2) {
+      final supplied = data['requiredCapabilities'];
+      if (supplied is! List ||
+          supplied.length != expected.length ||
+          !expected.indexed.every((row) => supplied[row.$1] == row.$2)) {
+        _invalid('Unsupported Focus journey recipe capability.');
+      }
+    }
+    return result;
+  }
+
+  factory FocusJourneyDraft.decode(String raw) {
+    if (raw.length > 256 * 1024 || utf8.encode(raw).length > 256 * 1024) {
+      _invalid('Focus journey recipe is too large.');
+    }
+    return FocusJourneyDraft.fromJson(jsonDecode(raw));
+  }
+
+  final String title;
+  final PreparationPlan preparation;
+  final List<FocusJourneyHold> holds;
+  final int limitFrames;
+  final TimelineEnding ending;
+  final int? wakingTailFrames, bedTransitionFrames, endFadeFrames;
+  final TimelineBackground? background;
+  final TimelineTransitionCue? transitionCue;
+
+  List<String> get requiredCapabilities => [
+    if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
+    if (background == TimelineBackground.sweepingPink)
+      'ocf.background.stereo-sweeping-pink.v1',
+    if (background?.isFieldRecording == true)
+      'ocf.background.field-recordings.v1',
+  ];
+
+  Map<String, Object?> toJson() => {
+    'format': 'org.ocfproject.focus-journey',
+    'schemaVersion': requiredCapabilities.isEmpty ? 1 : 2,
+    if (requiredCapabilities.isNotEmpty)
+      'requiredCapabilities': requiredCapabilities,
+    'title': title,
+    'preparation': preparation.toJson(),
+    'holds': holds.map((hold) => hold.toJson()).toList(),
+    'limitFrames': limitFrames,
+    'ending': ending.name,
+    'wakingTailFrames': wakingTailFrames,
+    'bedTransitionFrames': bedTransitionFrames,
+    if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
+    'background': background?.name,
+    'transitionCue': transitionCue?.name,
+  };
+
+  String encode() => jsonEncode(toJson());
+
+  /// Every transition and source is validated through the existing timeline
+  /// engine contract. A missing/unpinned level never compiles into silence
+  /// or a nearby bed. Local user-labelled beds and unsupported metadata
+  /// remain playable, but cannot imply verified stereo sweep eligibility.
+  FocusJourneyCompilation compile({
+    required FocusJourneyBedCatalog catalog,
+    required Map<String, LocalAudio> library,
+    SharedPreparationBindings? shared,
+    String Function(PreparationPart)? preparationLabel,
+    String Function(int)? focusLabel,
+    String Function(int, OfficialFocusBed?, JourneyBedOrigin)? bedLabel,
+  }) {
+    final prep = preparation.compile(
+      library,
+      shared: shared,
+      label: preparationLabel,
+    );
+    final blocks = <SessionSegment>[...prep];
+    final sweepEligible = <bool>[];
+    for (final hold in holds) {
+      final label = focusLabel?.call(hold.level) ?? 'Focus ${hold.level}';
+      if (hold.level == 20) {
+        sweepEligible.add(false);
+        blocks.add(
+          SessionSegment(
+            title: label,
+            voices: const [],
+            fixedFrames: hold.durationFrames,
+            focusLevel: 20,
+          ),
+        );
+        continue;
+      }
+      final ref = hold.bed;
+      if (ref == null) {
+        _invalid(
+          'Choose the exact Focus ${hold.level} bed before playing. No fallback bed is substituted.',
+        );
+      }
+      final pinned = ref.origin == JourneyBedOrigin.catalog
+          ? catalog.requireCatalogBed(hold.level, ref)
+          : null;
+      final media = library[ref.audioKey];
+      if (media == null || media.key != ref.audioKey) {
+        _invalid(
+          'Restore or select the exact Focus ${hold.level} audio locally before playing.',
+        );
+      }
+      if (!const {
+            MediaRole.signalBed,
+            MediaRole.ambience,
+          }.contains(media.role) ||
+          timelineFramesForSeconds(media.seconds) < 2) {
+        _invalid(
+          'Choose a saved signal bed or ambience for Focus ${hold.level}, not a mixed recording.',
+        );
+      }
+      if (pinned != null && (media.seconds - pinned.seconds).abs() > .005) {
+        _invalid(
+          'The Focus ${hold.level} bed duration differs from the pinned catalog.',
+        );
+      }
+      final eligible =
+          pinned != null &&
+          !FocusJourneyBedCatalog.isExperimental(pinned) &&
+          selectableFocusLevels.contains(hold.level);
+      sweepEligible.add(eligible);
+      if (hold.sweepToNext && !eligible) {
+        _invalid(
+          'Focus ${hold.level} has no verified outgoing sweep eligibility.',
+        );
+      }
+      final descriptiveLabel =
+          bedLabel?.call(hold.level, pinned, ref.origin) ??
+          (ref.origin == JourneyBedOrigin.local
+              ? '$label · User-selected bed'
+              : pinned?.preset?.title ?? label);
+      blocks.add(
+        SessionSegment(
+          title: descriptiveLabel,
+          bedKey: media.key,
+          loopBed: true,
+          bedGain: hold.bedGain,
+          voices: const [],
+          fixedFrames: hold.durationFrames,
+          focusLevel: eligible ? hold.level : null,
+          sweepToNext: hold.sweepToNext,
+        ),
+      );
+    }
+    for (final (index, hold) in holds.indexed) {
+      if (hold.sweepToNext &&
+          (index + 1 >= holds.length || !sweepEligible[index + 1])) {
+        _invalid(
+          'The next selected Focus bed is not verified for a stereo sweep. Turn off the sweep or choose a supported profile.',
+        );
+      }
+    }
+    final timeline = SessionTimeline(
+      title: title,
+      blocks: blocks,
+      limitFrames: limitFrames,
+      ending: ending,
+      wakingTailFrames: wakingTailFrames,
+      bedTransitionFrames: bedTransitionFrames,
+      endFadeFrames: endFadeFrames,
+      background: background,
+      transitionCue: transitionCue,
+    );
+    final durations = timeline.resolveDurations(library);
+    final sweeps = timeline.resolveSweeps(durations);
+    final total = durations.fold<int>(0, (a, b) => a + b);
+    final stop = limitFrames == 0 ? total : math.min(limitFrames, total);
+    if (stop <= total - durations.last) {
+      _invalid(
+        'The time limit ends before the final selected Focus hold. Increase the limit or edit the progression.',
+      );
+    }
+    var cursor = 0;
+    return FocusJourneyCompilation(
+      timeline: timeline,
+      durations: durations,
+      intervals: [
+        for (final (index, duration) in durations.indexed)
+          (
+            title: blocks[index].title,
+            startFrame: cursor,
+            endFrame: cursor += duration,
+            preparation: index < prep.length,
+          ),
+      ],
+      stopFrame: stop,
+      sweeps: sweeps,
+      media: [
+        for (final key in timeline.sources)
+          if (library[key] case final LocalAudio audio when audio.key == key)
+            LocalAudio(
+              audio.sha256,
+              audio.extension,
+              audio.title,
+              audio.role,
+              audio.seconds,
+            )
+          else
+            _invalid('Restore missing journey media before review.'),
+      ],
+    );
+  }
+}
+
+typedef FocusJourneyInterval = ({
+  String title,
+  int startFrame,
+  int endFrame,
+  bool preparation,
+});
+
+class FocusJourneyCompilation {
+  FocusJourneyCompilation({
+    required this.timeline,
+    required List<int> durations,
+    required List<FocusJourneyInterval> intervals,
+    required this.stopFrame,
+    required List<TimelineSweep> sweeps,
+    required List<LocalAudio> media,
+  }) : _media = List.unmodifiable(media),
+       durations = List.unmodifiable(durations),
+       intervals = List.unmodifiable(intervals),
+       sweeps = List.unmodifiable(sweeps);
+
+  final SessionTimeline timeline;
+  final List<int> durations;
+  final List<FocusJourneyInterval> intervals;
+  final int stopFrame;
+  final List<TimelineSweep> sweeps;
+  final List<LocalAudio> _media;
+
+  /// Ordinary portable playback metadata. The independent editable journey
+  /// recipe retains the starter choices; this uses the existing PackRecipe
+  /// and selected-media ZIP path without changing any required capabilities.
+  /// Personal notes, local paths and unrelated media are never copied.
+  PackRecipe playbackRecipe({Set<String> includedMedia = const {}}) {
+    final sources = timeline.sources;
+    if (!sources.containsAll(includedMedia)) {
+      _invalid('Choose only media referenced by this Focus journey.');
+    }
+    return PackRecipe(
+      timeline.title,
+      MixDraft()..noise = null,
+      _media,
+      Set.unmodifiable(includedMedia),
+      const {},
+      timeline,
+    );
+  }
+}

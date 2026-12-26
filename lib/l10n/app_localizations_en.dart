@@ -277,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regularLanguageHelp =>
-      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish or Brazilian Portuguese, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
+      'Spanish, Brazilian Portuguese and French include provisional translated text and cues for personal practice. Official recordings remain in their original language. In Android builds with localized notifications, built-in playback and reminder messages follow the app language, with English fallback. Your own text stays unchanged. When using Spanish, Brazilian Portuguese or French, you can report a translation problem from the Function Guide index, a translated guide or script, or Listening help. Nothing is sent automatically.';
 
   @override
   String get languageLoadError => 'Could not read the saved app language.';
@@ -4740,7 +4740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.';
+      'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Choose when playback stops';
@@ -4785,10 +4785,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickPinkNoise => 'Pink noise';
 
   @override
+  String get quickSweepingPinkNoise => 'Slow stereo-sweeping pink noise';
+
+  @override
   String get quickBrownNoise => 'Brown noise';
 
   @override
   String get quickWhiteNoise => 'White noise';
+
+  @override
+  String get quickRainField => 'Rain (field recording, stereo)';
+
+  @override
+  String get quickOceanField => 'Ocean (field recording, stereo)';
+
+  @override
+  String get quickSeaField => 'Sea (field recording, mono)';
 
   @override
   String get quickRain => 'Rain';
@@ -5401,7 +5413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.';
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.';
 
   @override
   String get helpTimelineClock =>
@@ -6544,7 +6556,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.';
+      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.';
 
   @override
   String get tourLibraryBody =>
@@ -6552,7 +6564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Build a timeline with reusable blocks, optional background sounds (noise, rain or ocean surf), transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.';
+      'Build a timeline with reusable blocks, optional background sounds, transition sounds, bed fades, an optional end fade, and timed silent blocks. New bed-backed blocks loop by default. Or try a Personal Function template and record shared parts once to reuse them.';
 
   @override
   String get tourSettingsBody =>
@@ -6579,4 +6591,619 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagConsentRevoked =>
       'Diagnostics were turned off. This report is no longer available.';
+
+  @override
+  String get timelineEndFadeLabel => 'End-of-timeline fade';
+
+  @override
+  String get timelineEndFadeOff => 'Off (existing ending)';
+
+  @override
+  String get timelineEndFadeHelp =>
+      'Fades the full mix at its natural end. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds.';
+
+  @override
+  String get timelineEndFadeRange =>
+      'End fade must be between 1 and 300 seconds.';
+
+  @override
+  String get timelineEndFadeLong => 'End fade is longer than the timeline.';
+
+  @override
+  String get timelineEndFadeSignalOverlap =>
+      'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.';
+
+  @override
+  String get timelineEndFadeTransitionOverlap =>
+      'End fade overlaps a transition sound. Shorten the fade or add a later block.';
+
+  @override
+  String segBedMeasuredLength(String duration) {
+    return 'Included bed duration: $duration';
+  }
+
+  @override
+  String segBedRemainingLength(String duration) {
+    return 'Available from the selected start: $duration';
+  }
+
+  @override
+  String get segBedHoldLoops => 'The hold exceeds the bed. It will loop.';
+
+  @override
+  String get segBedHoldEnds =>
+      'The hold exceeds the bed. The bed will end early.';
+
+  @override
+  String get segBedCompactExceeds =>
+      'This hold exceeds the included compact audio. Restore the full bed or shorten the hold as needed.';
+
+  @override
+  String get helpPlayFavorites =>
+      'On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.';
+
+  @override
+  String get helpTimelineEndFade =>
+      'End-of-timeline fade gently fades the full mix at natural completion. Early time limits keep their existing fade. Leave room after waking signals, Focus sweeps and transition sounds. New bed-backed blocks loop by default; the editor shows the included and available duration from the selected start, so you can decide whether to loop or let the bed end. Saved choices remain unchanged.';
+
+  @override
+  String get timelineLinkedEditor => 'Linked block editor';
+
+  @override
+  String get timelineLinkedConvertHelp =>
+      'Convert this timeline to linked definitions and placements? Existing blocks stay independent; add linked uses deliberately. Nothing is saved until you save the timeline.';
+
+  @override
+  String get timelineLinkedContinue => 'Continue';
+
+  @override
+  String get timelineLinkedActive =>
+      'Linked mode is active. Edit content, occurrence timing and joins in the linked block editor.';
+
+  @override
+  String get timelineLinkedEditContent => 'Edit shared content';
+
+  @override
+  String timelineLinkedSharedEdit(int count) {
+    return 'This definition has $count linked uses. Editing its content changes all of them; make an independent copy to edit only one.';
+  }
+
+  @override
+  String get timelineLinkedCopyPreset => 'Copy saved block definition';
+
+  @override
+  String get timelineLinkedOrderChange => 'Changing the play order';
+
+  @override
+  String timelineLinkedRemoveJoins(int count) {
+    return 'This change removes $count joins whose placements are no longer adjacent. They will not move to another pair automatically.';
+  }
+
+  @override
+  String get timelineLinkedKeep => 'Keep linked arrangement';
+
+  @override
+  String get timelineLinkedHelp =>
+      'Definitions hold content. Each linked occurrence has its own length and exit signal; each adjacent pair has its own transition, fade and Focus sweep.';
+
+  @override
+  String get timelineLinkedDefinitions => 'Block definitions';
+
+  @override
+  String get timelineLinkedNewDefinition => 'New reusable definition';
+
+  @override
+  String timelineLinkedUses(int count) {
+    return 'Linked uses: $count';
+  }
+
+  @override
+  String get timelineLinkedAddOccurrence => 'Add linked occurrence';
+
+  @override
+  String get timelineLinkedDeleteDefinition => 'Delete unused definition';
+
+  @override
+  String get timelineLinkedEditTiming => 'Edit occurrence timing';
+
+  @override
+  String get timelineLinkedClone => 'Make independent copy';
+
+  @override
+  String timelineLinkedJoinTo(String title) {
+    return 'Join to $title';
+  }
+
+  @override
+  String get timelineLinkedEditJoin => 'Edit join';
+
+  @override
+  String get timelineLinkedInherit => 'Use timeline default';
+
+  @override
+  String get timelineLinkedExplicitFade => 'Specific fade length';
+
+  @override
+  String get timelineLinkedFadeRange =>
+      '0.25 to 10 seconds. Auto uses the existing join behavior.';
+
+  @override
+  String get helpLinkedTimeline =>
+      'Open Linked block editor in Create → Timeline. Existing blocks remain independent when converted. Add linked occurrences to reuse content with different lengths, and make an independent copy before changing just one use. Joins apply only to their ordered adjacent pair; reordering may remove a join after confirmation. New bed-backed blocks loop by default; existing choices stay unchanged. Save the timeline to keep the arrangement, or export a portable session; older apps cannot read linked arrangements.';
+
+  @override
+  String get timelineLinkedKeepTiming => 'Keep timing';
+
+  @override
+  String get timelineLinkedKeepJoin => 'Keep join';
+
+  @override
+  String get fjFocus => 'Focus';
+
+  @override
+  String get fjInvalidFields => 'Correct the highlighted fields first.';
+
+  @override
+  String get fjLocalBed => 'User-owned bed';
+
+  @override
+  String get fjOperationFailed => 'Could not complete this journey operation.';
+
+  @override
+  String get fjPreparationFailed =>
+      'Could not prepare this component. Select or record local narration.';
+
+  @override
+  String get fjInvalidTime => 'Enter a valid duration in seconds.';
+
+  @override
+  String get fjChoose => 'Choose';
+
+  @override
+  String get fjPreparationChoice => 'Preparation choice';
+
+  @override
+  String get fjPreparationMode => 'Preparation mode';
+
+  @override
+  String get fjGuided => 'Guided narration';
+
+  @override
+  String get fjSilent => 'Silent interval';
+
+  @override
+  String get fjResolveShared => 'Set up exact shared narration';
+
+  @override
+  String get fjSharedUnavailable =>
+      'No admitted shared source for this option and language. Select or record local narration.';
+
+  @override
+  String get fjRecordLocal => 'Record local narration';
+
+  @override
+  String get fjNeedsNarration =>
+      'Choose or record narration for this component.';
+
+  @override
+  String get fjMissingNarration => 'Selected narration is missing';
+
+  @override
+  String get fjLocalNarration => 'Select or replace local narration';
+
+  @override
+  String get fjGuidedDuration =>
+      'Duration in seconds (blank follows narration)';
+
+  @override
+  String get fjDurationSeconds => 'Duration in seconds';
+
+  @override
+  String get fjNotSaved => 'not saved locally';
+
+  @override
+  String get fjUnavailableBed => 'Selected bed is unavailable';
+
+  @override
+  String get fjMoveEarlier => 'Move earlier';
+
+  @override
+  String get fjMoveLater => 'Move later';
+
+  @override
+  String get fjRemoveHold => 'Remove hold';
+
+  @override
+  String get fjLevel => 'Focus level';
+
+  @override
+  String get fjSleep20 =>
+      'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.';
+
+  @override
+  String get fjNoCatalogBed =>
+      'No pinned bed for this level. Select a user-owned bed or change the level.';
+
+  @override
+  String get fjBed => 'Exact bed or variant';
+
+  @override
+  String get fjExperimentalAccept => 'I choose this experimental profile.';
+
+  @override
+  String get fjBedGain => 'Bed volume';
+
+  @override
+  String get fjSweep => 'Explicit stereo sweep to next hold';
+
+  @override
+  String get fjSweepEligibility =>
+      'Only verified compatible levels, with sufficient transition time.';
+
+  @override
+  String get fjHoldSeconds => 'Hold duration in seconds';
+
+  @override
+  String get fjLimit => 'Overall limit in seconds (zero uses full journey)';
+
+  @override
+  String get fjFade => 'Bed transition seconds (blank uses Auto)';
+
+  @override
+  String get fjBackground => 'Background ambience';
+
+  @override
+  String get fjNone => 'None';
+
+  @override
+  String get fjTransitionCue => 'Transition onset cue';
+
+  @override
+  String get fjEnding => 'Ending';
+
+  @override
+  String get fjEndingUnchanged => 'No added waking signal';
+
+  @override
+  String get fjLeaveAsleep => 'Leave asleep';
+
+  @override
+  String get fjWakeC1 => 'Wake with C1';
+
+  @override
+  String get fjWakingSeconds => 'Waking signal duration in seconds';
+
+  @override
+  String get fjTitle => 'Build a Focus journey';
+
+  @override
+  String get fjName => 'Journey name';
+
+  @override
+  String get fjNameRequired => 'Enter a journey name.';
+
+  @override
+  String get fjPreparation => 'Preparation';
+
+  @override
+  String get fjPreparationHelp =>
+      'Full guided preparation is the starting choice. Select actual narration or explicitly customize each component.';
+
+  @override
+  String get fjProgression => 'Unguided Focus progression';
+
+  @override
+  String get fjTarget => 'Target Focus level';
+
+  @override
+  String get fjUseProgression => 'Use suggested progression';
+
+  @override
+  String get fjAddHold => 'Add hold';
+
+  @override
+  String get fjCustomLevel => 'User-defined hold level (1–99)';
+
+  @override
+  String get fjAddCustomHold => 'Add user-defined hold';
+
+  @override
+  String get fjSaveDraft => 'Save editable draft';
+
+  @override
+  String get fjReview => 'Review journey';
+
+  @override
+  String get fjReviewReady => 'Reviewed timeline is ready.';
+
+  @override
+  String get fjSecondsUnit => 's';
+
+  @override
+  String get fjTotal => 'Playable duration';
+
+  @override
+  String get fjContinue => 'Continue with reviewed timeline';
+
+  @override
+  String get fjPartBodyComfort => 'Settle in';
+
+  @override
+  String get fjPartPreparation => 'Transmutation Box';
+
+  @override
+  String get fjPartRelaxation => 'Relaxation';
+
+  @override
+  String get fjPartResonantTuning => 'Resonant Tuning';
+
+  @override
+  String get fjPartEnergyBall => 'REBAL / Energy Ball';
+
+  @override
+  String get fjPartFocusTen => 'Focus 10 entry';
+
+  @override
+  String get fjOptionFull => 'Full';
+
+  @override
+  String get fjOptionShort => 'Short';
+
+  @override
+  String get fjOptionReminder => 'Reminder';
+
+  @override
+  String get fjOptionOff => 'Omit';
+
+  @override
+  String get fjBackgroundWhite => 'White noise';
+
+  @override
+  String get fjBackgroundPink => 'Pink noise';
+
+  @override
+  String get fjBackgroundBrown => 'Brown noise';
+
+  @override
+  String get fjBackgroundRain => 'Rain';
+
+  @override
+  String get fjBackgroundOcean => 'Ocean';
+
+  @override
+  String get fjCueChime => 'Chime';
+
+  @override
+  String get fjCueGong => 'Gong';
+
+  @override
+  String get fjJourneysTitle => 'Focus journeys';
+
+  @override
+  String get fjNewJourney => 'New Focus journey';
+
+  @override
+  String get fjImportJourney => 'Import editable journey';
+
+  @override
+  String get fjExportJourney => 'Export editable recipe';
+
+  @override
+  String get fjRemoveJourney => 'Delete saved journey';
+
+  @override
+  String get fjConfirmRemove =>
+      'Delete only this editable draft? Its audio and saved timelines will remain.';
+
+  @override
+  String get fjEmptyJourneys => 'No editable Focus journeys saved yet.';
+
+  @override
+  String get fjSaveImported => 'Save imported draft';
+
+  @override
+  String get fjImportReview =>
+      'Review the imported preparation and Focus order. Local audio must be available and verified before review or playback.';
+
+  @override
+  String get fjLocalReferencesOnly =>
+      'The editable JSON contains choices and audio references only. It does not include audio or start playback.';
+
+  @override
+  String get fjSaved => 'Editable journey saved.';
+
+  @override
+  String get fjExported => 'Editable recipe exported.';
+
+  @override
+  String get fjCancelled => 'Operation cancelled.';
+
+  @override
+  String get fjInvalidRecipe =>
+      'Could not read or save this editable journey recipe.';
+
+  @override
+  String get fjSourceVerificationFailed =>
+      'An audio source is missing or has changed. Restore the exact local source before continuing.';
+
+  @override
+  String get fjSharedChoiceUnavailable =>
+      'The exact shared takes are not ready. Record the missing prompts or select local narration.';
+
+  @override
+  String get fjReviewInvalid =>
+      'Check the selected local audio, exact shared takes, hold durations, transitions and ending before reviewing.';
+
+  @override
+  String fjMissingBed(int level) {
+    return 'Choose the exact Focus $level bed before playing. No fallback bed is substituted.';
+  }
+
+  @override
+  String fjMissingNarrationFor(String part) {
+    return 'Choose or record actual narration for $part, or explicitly select silence or omit it.';
+  }
+
+  @override
+  String get fjFileType => 'OCF Focus journey recipe';
+
+  @override
+  String get fjCueAllJoins =>
+      'The selected cue sounds at timeline block joins, including preparation.';
+
+  @override
+  String get cfTitle => 'Create a custom OCF function';
+
+  @override
+  String get cfShelf => 'Custom OCF functions';
+
+  @override
+  String get cfNew => 'New custom function';
+
+  @override
+  String get cfImport => 'Import function recipe';
+
+  @override
+  String get cfExport => 'Export function recipe';
+
+  @override
+  String get cfEmpty => 'No saved custom functions yet.';
+
+  @override
+  String get cfCommunity => 'Custom/community function, not official OCF.';
+
+  @override
+  String get cfTextOnly =>
+      'A recipe contains your exact wording and cues, not recordings, local paths, or official learning status. Review before sharing.';
+
+  @override
+  String get cfSourceUnavailable =>
+      'The exact starter for this script language or revision is not available. You can review or export the text recipe; recording remains unavailable.';
+
+  @override
+  String get cfSaveRevision => 'Save this new revision separately';
+
+  @override
+  String get cfAlreadySaved => 'This exact revision is already saved.';
+
+  @override
+  String get cfRevisionNotice =>
+      'This function has another saved revision. Saving this one keeps the existing revisions.';
+
+  @override
+  String get cfRecipeSaved => 'Function recipe saved.';
+
+  @override
+  String get cfRecipeExported => 'Function recipe exported.';
+
+  @override
+  String get cfFileType => 'OCF custom function JSON recipe';
+
+  @override
+  String get cfEdit => 'Edit function wording';
+
+  @override
+  String get cfPrepare => 'Prepare custom function recordings';
+
+  @override
+  String get cfReview => 'Review function';
+
+  @override
+  String get cfName => 'Function name';
+
+  @override
+  String get cfDescription => 'Description (optional)';
+
+  @override
+  String get cfCues => 'Function cues';
+
+  @override
+  String get cfAddCue => 'Add cue';
+
+  @override
+  String get cfRemoveCue => 'Remove cue';
+
+  @override
+  String get cfCueRole => 'Cue purpose or role';
+
+  @override
+  String get cfDisplayCue => 'Displayed cue';
+
+  @override
+  String get cfSpokenCue => 'Spoken cue';
+
+  @override
+  String get cfPronunciation => 'Pronunciation (optional)';
+
+  @override
+  String get cfUsedIn => 'Used in these sections';
+
+  @override
+  String get cfOrderedSections => 'Default ordered session blocks';
+
+  @override
+  String get cfSave => 'Save function recipe';
+
+  @override
+  String get cfInvalidDraft =>
+      'Check the name, all three scripts and the cue fields and references.';
+
+  @override
+  String get cfFileFailed =>
+      'Could not open, verify or export this function recipe. Saved recipes were not changed.';
+
+  @override
+  String get cfSaveBeforeRecording =>
+      'Save the reviewed function recipe before recording any parts.';
+
+  @override
+  String get cfInvalidTake => 'Recording missing or could not be verified';
+
+  @override
+  String get cfRefresh => 'Refresh recordings';
+
+  @override
+  String get cfSaveFailed => 'Could not save the function revision.';
+
+  @override
+  String get cfReadOnly => 'Review recipe text';
+
+  @override
+  String get cfScriptLanguage => 'Script language';
+
+  @override
+  String get cfImportReview =>
+      'Review the exact script, source revision and cues before saving. Import never starts playback.';
+
+  @override
+  String get cfPreparationDefault => 'Use the standard guided preparation';
+
+  @override
+  String get cfPreparationCustom =>
+      'Customize preparation for this assembled session';
+
+  @override
+  String get cfPreparationHelp =>
+      'Changes replace, rather than repeat, the default preparation. The opener, body and closer remain unchanged.';
+
+  @override
+  String get cfPrepReview => 'Review preparation';
+
+  @override
+  String get cfPrepReady => 'Verified preparation is ready.';
+
+  @override
+  String get cfPrepUse => 'Use reviewed preparation';
+
+  @override
+  String get cfPrepSessionOnly =>
+      'This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.';
+
+  @override
+  String get cfHelpTemplates =>
+      'In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.';
+
+  @override
+  String get fjHelpTemplates =>
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
 }

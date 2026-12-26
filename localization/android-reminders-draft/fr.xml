@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="ocf_reminder_affirmations">Affirmations</string>
+    <string name="ocf_reminder_morning">Ma routine du matin</string>
+    <string name="ocf_reminder_reality">Test de réalité</string>
+    <string name="ocf_reminder_bedtime">Signal du coucher</string>
+    <string name="ocf_reminder_dream">Rappel de rêve lucide</string>
+    <string name="ocf_reminder_tone_chime">Carillon doux</string>
+    <string name="ocf_reminder_tone_bell">Cloche douce</string>
+    <string name="ocf_reminder_channel_device">Rappels OCF · Sonnerie de l’appareil</string>
+    <string name="ocf_reminder_channel_chime">Rappels OCF · Carillon doux</string>
+    <string name="ocf_reminder_channel_bell">Rappels OCF · Cloche douce</string>
+    <string name="ocf_reminder_channel_bedtime">Signaux du coucher · %1$s</string>
+    <string name="ocf_reminder_backup_channel">Examen de la sauvegarde</string>
+    <string name="ocf_reminder_backup_title">Sauvegarde prête à être vérifiée</string>
+    <string name="ocf_reminder_backup_body">Ouvrez OCF pour vérifier la sauvegarde avant de la restaurer.</string>
+
+    <!-- Built-in reality-check copy mirrors the Flutter picker. -->
+    <string name="ocf_reminder_reality_standard_label">Se questionner et observer</string>
+    <string name="ocf_reminder_reality_standard_prompt">Est-ce que je rêve ? Faites une pause et remarquez ce qui se passe autour de vous.</string>
+    <string name="ocf_reminder_reality_finger_through_palm_label">Doigt à travers la paume</string>
+    <string name="ocf_reminder_reality_finger_through_palm_prompt">Appuyez doucement un doigt contre la paume de la main opposée. La traverse-t-il de manière inattendue ? Ne forcez jamais.</string>
+    <string name="ocf_reminder_reality_stretch_finger_label">Étirement du doigt</string>
+    <string name="ocf_reminder_reality_stretch_finger_prompt">Tirez légèrement sur un doigt sans le plier ni forcer. Semble-t-il s’étirer de façon impossible ?</string>
+    <string name="ocf_reminder_reality_pinch_nose_label">Se pincer le nez et respirer</string>
+    <string name="ocf_reminder_reality_pinch_nose_prompt">Pincez doucement vos narines et essayez d’inspirer légèrement par le nez une fois. Relâchez immédiatement. L’air passe-t-il encore ?</string>
+    <string name="ocf_reminder_reality_check_time_label">Vérifier deux fois l’heure</string>
+    <string name="ocf_reminder_reality_check_time_prompt">Regardez une horloge, détournez le regard, puis vérifiez à nouveau. L’heure ou l’affichage ont-ils changé de manière inattendue ?</string>
+    <string name="ocf_reminder_reality_simple_math_label">Faire un calcul simple</string>
+    <string name="ocf_reminder_reality_simple_math_prompt">Faites une addition simple de tête, puis vérifiez-la à nouveau. Le résultat reste-t-il cohérent ?</string>
+    <string name="ocf_reminder_reality_mental_flight_label">Imaginer flotter</string>
+    <string name="ocf_reminder_reality_mental_flight_prompt">Les pieds au sol, imaginez que vous flottez ou volez. Remarquez ce qui se passe. Ne sautez jamais réellement.</string>
+    <string name="ocf_reminder_reality_check_reflection_label">Vérifier un reflet</string>
+    <string name="ocf_reminder_reality_check_reflection_prompt">Si un miroir se trouve à proximité, détournez le regard puis regardez à nouveau. Quelque chose dans le reflet semble-t-il anormal ?</string>
+    <string name="ocf_reminder_reality_read_twice_label">Lire deux fois</string>
+    <string name="ocf_reminder_reality_read_twice_prompt">Lisez une courte ligne. Détournez le regard, puis relisez-la. Quelque chose a-t-il changé ?</string>
+    <string name="ocf_reminder_reality_count_fingers_label">Compter ses doigts</string>
+    <string name="ocf_reminder_reality_count_fingers_prompt">Regardez une main et comptez lentement vos doigts. Regardez à nouveau. Y a-t-il quelque chose d’inhabituel ?</string>
+    <string name="ocf_reminder_reality_personal_totem_label">Totem personnel</string>
+    <string name="ocf_reminder_reality_personal_totem_prompt">Pensez à l’objet que vous utilisez habituellement pour vos tests de réalité. A-t-il l’apparence ou le comportement attendu ?</string>
+    <string name="ocf_reminder_reality_trace_steps_label">Retracer ses pas</string>
+    <string name="ocf_reminder_reality_trace_steps_prompt">Repensez à il y a quelques minutes. Que faisiez-vous et comment êtes-vous arrivé ici ?</string>
+    <string name="ocf_reminder_reality_custom_line">%1$s : %2$s</string>
+    <string name="ocf_reminder_reality_missing_custom">Test personnalisé</string>
+    <plurals name="ocf_reminder_reality_count">
+        <item quantity="other">%1$d tests · Développer pour les afficher</item>
+    </plurals>
+    <string name="ocf_backup_complete_channel">Fin de sauvegarde</string>
+    <string name="ocf_backup_complete_title">Sauvegarde terminée</string>
+    <string name="ocf_backup_selected_location">Emplacement sélectionné</string>
+    <string name="ocf_backup_complete_location">%1$s · %2$s</string>
+</resources>

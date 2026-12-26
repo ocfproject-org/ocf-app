@@ -1,0 +1,49 @@
+{
+  "format": "org.ocfproject.custom-function",
+  "schemaVersion": 1,
+  "requiredCapabilities": [
+    "ocf.custom-function.recipe.v1"
+  ],
+  "id": "ocf.custom.12345678-1234-4567-8123-123456789abc",
+  "parentRevision": null,
+  "title": "Example custom function",
+  "description": "A synthetic text-only exchange fixture.",
+  "locale": "en-US",
+  "template": {
+    "id": "ocf.starter.standard-personal-function",
+    "version": 1,
+    "locale": "en-US",
+    "canonicalSourceRevision": "971dcbba822ff1070de304b70ce35e037aa3efb4",
+    "digest": "0820f986fabcbc092849953ea45739da033cb6a7062d7a704b9fbabac9f14a75"
+  },
+  "slots": {
+    "opener": {
+      "text": "Begin the example.",
+      "cueIds": [],
+      "wordingSha256": "3a275e67326fc725dc5d5f9e94a0ddffcc181abf8d02b272655c63906125d6d7"
+    },
+    "body": {
+      "text": "Say Calm now. Pause.",
+      "cueIds": [
+        "cue.activate"
+      ],
+      "wordingSha256": "b7aa945aef5593ee142d02d884f3f63ecdd4c34a7c5d1db3962493dad05d751d"
+    },
+    "closer": {
+      "text": "Finish the example.",
+      "cueIds": [],
+      "wordingSha256": "fe49d8a623ae0c50792bc0ebb077dfafd3ca88fff835ee3cd6a8d4daccda8c2c"
+    }
+  },
+  "cues": [
+    {
+      "id": "cue.activate",
+      "role": "activate",
+      "display": "CALM",
+      "spoken": "Calm now",
+      "pronunciation": ""
+    }
+  ],
+  "provenance": "custom-community",
+  "revision": "7a675fa838edf4ab3e2d7431c96528d104abc53823e6d7e147158af148322261"
+}

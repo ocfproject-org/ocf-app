@@ -143,7 +143,7 @@ List<HelpArticle> _allAppGuides(
   AppLocalizations copy, {
   bool regularLocaleAvailable = false,
 }) => [
-  _localNativeGuide(copy, _appGuides.first),
+  _startGuide(copy),
   if (regularLocaleAvailable)
     _nativeGuide('app-language', copy.languageLabel, [
       _nativeSection('personal-practice', copy.helpTopicPractice, [
@@ -190,12 +190,41 @@ List<HelpArticle> _allAppGuides(
           _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
+            copy.helpTimelineEndFade,
+          ]),
+          _nativeSection('linked-timeline', copy.timelineLinkedEditor, [
+            copy.helpLinkedTimeline,
+            copy.timelineLinkedHelp,
+            copy.timelineEndFadeHelp,
+          ]),
+          _nativeSection('custom-function-templates', copy.cfShelf, [
+            copy.cfHelpTemplates,
+          ]),
+          _nativeSection('focus-journey-templates', copy.fjJourneysTitle, [
+            copy.fjHelpTemplates,
+            '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
+            copy.timelineEndFadeHelp,
           ]),
         ],
       )
     else
       article,
 ];
+
+HelpArticle _startGuide(AppLocalizations copy) {
+  final article = _localNativeGuide(copy, _appGuides.first);
+  return (
+    id: article.id,
+    title: article.title,
+    uri: article.uri,
+    sections: [
+      ...article.sections,
+      _nativeSection('play-favorites', copy.browseFavorites, [
+        copy.helpPlayFavorites,
+      ]),
+    ],
+  );
+}
 
 /// Complete native article registry for regression checks and contextual help.
 List<HelpArticle> appHelpGuides(AppLocalizations copy) => _allAppGuides(copy);
@@ -204,6 +233,7 @@ String? _helpLocale(AppLocalizations copy) =>
     switch (copy.localeName.replaceAll('_', '-')) {
       'es' => 'es',
       'pt-BR' => 'pt-BR',
+      'fr' => 'fr',
       _ => null,
     };
 
@@ -597,7 +627,8 @@ final class ListeningHelp {
     Iterable<HelpArticle>? within,
   }) {
     String normalize(String input) {
-      final lower = input.toLowerCase();
+      final inputLower = input.toLowerCase();
+      final lower = locale == "fr" ? inputLower.replaceAll("œ", "oe").replaceAll("æ", "ae") : inputLower;
       if (locale == null) return lower;
       return lower
           .replaceAllMapped(

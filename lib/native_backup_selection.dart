@@ -39,6 +39,9 @@ JsonObject selectBackupLibrary(
     'favorites': affirmations ? source['favorites'] : <Object?>[],
     // My Morning is a separate routine, not an affirmation collection.
     'routine': <Object?>[],
+    if (includes(BackupCategory.sessions) &&
+        source.containsKey('nativeTimelineFavorites'))
+      'nativeTimelineFavorites': source['nativeTimelineFavorites'],
     'site': settings ? source['site'] : null,
     'smart': settings ? source['smart'] : null,
     if (learned)
@@ -98,7 +101,8 @@ Set<String> selectNativeBackupPaths(
         (item) =>
             item == BackupCategory.learned ||
             item == BackupCategory.affirmations ||
-            item == BackupCategory.settings,
+            item == BackupCategory.settings ||
+            item == BackupCategory.sessions,
       ),
       _ =>
         (path.startsWith('session-packs/') &&

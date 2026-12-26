@@ -19,6 +19,24 @@ Edited recordings and their wording stay on this device; reopen the prompt,
 load the previously accepted wording and choose **Use this wording** to reuse
 that version. Retakes do not change old timelines.
 
+For assistive technology, the known source wording in the editor and
+guided reading pane carries its declared script locale (en-US, es, pt-BR,
+or fr), independently of the interface language. The editable field
+attributes just the exact source text, not its label, help, or action
+buttons. Arbitrary edits are not assigned a guessed language; restoring
+the original wording restores that source language. The guided recorder
+keeps the selected prompt's existing declared identity. No change to
+accepted-take matching, wording, recording, or storage is needed.
+
+The ordinary guide and selectable script readers similarly distinguish
+known source text from interface controls. A canonical English fallback
+keeps en-US metadata under another UI language; localized guide content
+uses its actual resolved source locale, including a reviewed parent pack
+where applicable. Standalone English cues or mixed link reasons keep
+independent source attributes; languages are not inferred from arbitrary
+user-entered words or opaque embedded fragments. This provides accessibility
+metadata, not a guarantee about device screen-reader voices or pronunciation.
+
 **Use a premixed preparation instead** accepts an existing local excerpt.
 Confirm it ends in Focus 10 and has no waking return. The excerpt substitutes
 only for settling through the Focus 10 count and is not layered over a new
@@ -37,6 +55,14 @@ replaces the current draft. A ZIP can contain the actual selected recordings
 and beds for another device. It does not include the accepted-take index or
 the edited wording metadata. Share a ZIP only if you want to share those
 recorded audio clips.
+
+## Planned custom function templates
+
+The [custom function roadmap](CUSTOM_FUNCTION_TEMPLATES.md) adds a separate,
+versioned starter for user-authored opener, body, closer and cues, with
+editable local recipes and explicit share/import. This planned path will not
+require adding a function to the official catalog, and does not change the
+existing 59 official Personal Function plans.
 
 ## Refresh the bundled catalog
 

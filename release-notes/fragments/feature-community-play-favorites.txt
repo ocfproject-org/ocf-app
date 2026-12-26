@@ -1,0 +1,1 @@
+Open Favorites directly from Play to review favorite official recordings and saved custom timelines. Add or remove favorites using the heart action. Favorites never start playback automatically and stay with the relevant backup categories.

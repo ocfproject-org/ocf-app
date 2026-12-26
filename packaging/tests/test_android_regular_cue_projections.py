@@ -27,6 +27,12 @@ LOCALES = {
         "Ative a abertura do canal do Foco Onze",
         "Ative o fechamento do canal do Foco Onze",
     ),
+    "fr": (
+        "Active ",
+        "8b1e119724d808daaaa4b2b2368b677510bb9d6328f8a0fd1e3f7336c46e76a8",
+        " Active l’accès Onze. ",
+        " Active la libération de l’accès Onze. ",
+    ),
 }
 
 
@@ -56,7 +62,7 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
                         "schema_version": 1,
                         "locale": locale,
                         "status": "translation-draft",
-                        "source_revision": PINS["provenance"]["core"],
+                        "source_revision": PINS["provenance"]["core_fr" if locale == "fr" else "core"],
                         "guide_sha256": guide_sha,
                     },
                 )
@@ -73,8 +79,13 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
                         self.assertEqual(len(expected), len(set(expected)))
                         for row in actual:
                             self.assertEqual(set(row), {"command_id", "cue"})
-                            self.assertTrue(row["cue"].startswith(prefix))
-                            self.assertTrue(row["cue"][len(prefix):].strip())
+                            if locale == "fr" and row["command_id"] == "OCF-CMD-FND-001-ACCESS-CLOSE":
+                                # Preserve the exact punctuation of the documented special
+                                # catalog-only phrase; never substitute an activation cue.
+                                self.assertEqual(row["cue"], "active, la libération, de l’accès, Onze")
+                            else:
+                                self.assertTrue(row["cue"].startswith(prefix))
+                                self.assertTrue(row["cue"][len(prefix):].strip())
 
     def test_standalone_preparation_preserves_site_digest_and_six_cue_uses(self):
         for locale, (_, transcript_sha, open_cue, close_cue) in LOCALES.items():
@@ -90,7 +101,7 @@ class OrdinaryCueProjectionTest(unittest.TestCase):
                 self.assertEqual(data["schema_version"], 1)
                 self.assertEqual(data["locale"], locale)
                 self.assertEqual(data["status"], "provisional")
-                self.assertEqual(data["source_commit"], PINS["provenance"]["core"])
+                self.assertEqual(data["source_commit"], PINS["provenance"]["core_fr" if locale == "fr" else "core"])
                 self.assertEqual(data["recording_id"], "preparation-learning")
                 self.assertTrue(data["title"].strip())
                 self.assertTrue(data["category"].strip())
