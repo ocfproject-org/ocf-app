@@ -16,7 +16,7 @@
       "docs/screenshots/quick-play-levels-source-player.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-levels-source-setup.png",
-    "capture": "Actual isolated Pop!_OS Linux Flutter source-candidate application route from exact Alpha.284 base a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7 plus this feature. 490×950 dark source widget screenshot; synthetic checksum-verified Focus 12 and synthetic Ocean surf test vectors, native paced-null output; exact render PCM checked. Not installed Android/device proof."
+    "capture": "Actual isolated Pop!_OS Linux Flutter source candidate b9917e010a7603f59e39be5f44fbb8dcbaf7ccb4, 490×950 dark source widget screenshot, shared Library, Presets and Choose file controls, synthetic checksum-verified Focus 12 and synthetic Ocean surf marker, native paced-null stereo independent level and source-only unity proof. Not installed device evidence."
   },
   "feature-quick-play-custom-background.txt": {
     "name": "Quick Play",
@@ -30,7 +30,7 @@
       "docs/screenshots/quick-play-custom-background-android-qa-library.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-custom-background-source-setup.png",
-    "capture": "Actual isolated Pop!_OS Linux source candidate application Quick Play route, based on exact level feature 24102d4 and scoped Apple parity 75bf09b plus this change. Phone-sized 490x950 and desktop 1060x800 captures, synthetic Focus and custom external/Library FLAC markers, actual native paced-null looping and nonlooping stereo PCM. Android installed disposable debug QA build 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
+    "capture": "Actual current Pop!_OS Linux source candidate b9917e010a7603f59e39be5f44fbb8dcbaf7ccb4 with shared Library, Presets and Choose file actions, 490×950 dark and desktop captures using synthetic markers and actual native PCM, including invalid/cancel/clear, both loop choices and source/background gain. Historical installed Android debug QA evidence retained: 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",

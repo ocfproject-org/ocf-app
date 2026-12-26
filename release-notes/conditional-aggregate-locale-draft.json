@@ -1,5 +1,5 @@
 {
-  "status": "conditional broad source-only rehearsal after the exact Alpha.285 candidate is actually published, never a version reservation; requires rebinding if predecessor notes or source change; excludes held remaining picker presentation/reminder follow-up",
+  "status": "conditional broad source-only rehearsal after the exact Alpha.285 candidate is actually published, never a version reservation; requires rebinding if predecessor notes or source change; excludes remaining separate bedtime tone Library adapter",
   "previous_version": "0.1.0-alpha.285",
   "previous_source": "95b3af4ffeff0c1271ad362bb05cac7218c0e696",
   "conditional_candidate_version": "0.1.0-alpha.286",
@@ -201,7 +201,8 @@
   "ordered_fragments": [
     "feature-consistent-audio-source-chooser.txt",
     "feature-continuous-custom-timeline-background.txt",
-    "fix-editable-journey-audio-references.txt"
+    "fix-editable-journey-audio-references.txt",
+    "fix-shared-quick-personal-source-controls.txt"
   ],
   "fragments": {
     "feature-consistent-audio-source-chooser.txt": {
@@ -230,7 +231,16 @@
         "pt-BR": "As referências de áudio de jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental antiga de preparação Focus 11 exige confirmação explícita e nunca alega um nível Focus verificado.",
         "fr": "Les références audio des parcours Focus modifiables sont protégées contre la suppression et la substitution globale silencieuse. L’ancien préréglage expérimental de préparation Focus 11 exige une confirmation explicite et ne prétend jamais à un niveau Focus vérifié."
       }
+    },
+    "fix-shared-quick-personal-source-controls.txt": {
+      "english": "Quick Play and Personal/Custom Function setup use the same Library, Presets and Choose file actions where eligible. Direct Quick Play files remain temporary; durable function sources retain exact managed audio references.",
+      "source_sha256": "53ab37be0ff45d2400c6c611e8daadad8671d0beba81c019aefa05ecf718ad66",
+      "translations": {
+        "es": "La Reproducción rápida y la configuración de funciones personales o personalizadas usan las mismas acciones Biblioteca, Preajustes y Elegir archivo cuando corresponda. Los archivos directos de Reproducción rápida siguen siendo temporales; las fuentes de funciones duraderas conservan referencias exactas al audio gestionado.",
+        "pt-BR": "A Reprodução rápida e a configuração de funções pessoais ou personalizadas usam as mesmas ações Biblioteca, Predefinições e Escolher arquivo quando aplicável. Os arquivos diretos da Reprodução rápida continuam temporários; as fontes de funções duradouras mantêm referências exatas ao áudio gerenciado.",
+        "fr": "La Lecture rapide et la configuration des fonctions personnelles ou personnalisées utilisent les mêmes actions Bibliothèque, Préréglages et Choisir un fichier selon le rôle. Les fichiers ouverts directement en Lecture rapide restent temporaires ; les sources de fonctions durables conservent les références audio gérées exactes."
+      }
     }
   },
-  "english_source_sha256": "fc3a685888c1e6fbc9b829d4bc813b4ae6e143ca163ae9561e492e515fa5e768"
+  "english_source_sha256": "91bb174923af9f4f687ffae53a927885e41b318a36d1a99bf810a516e62d68c7"
 }

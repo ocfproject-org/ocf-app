@@ -4,14 +4,15 @@
   "notes": {
     "0.1.0-alpha.286": {
       "title": "0.1.0-alpha.286 — préversion publique",
-      "source_sha256": "fc3a685888c1e6fbc9b829d4bc813b4ae6e143ca163ae9561e492e515fa5e768",
+      "source_sha256": "91bb174923af9f4f687ffae53a927885e41b318a36d1a99bf810a516e62d68c7",
       "blocks": [
         "Version de test.",
         "Nouveautés",
         "• Commandes cohérentes Bibliothèque, Préréglages et Choisir un fichier selon le rôle dans les éditeurs de chronologie et de parcours, les mixes, les pistes d’affirmations, le remplacement audio et la lecture locale. Les choix durables conservent une copie dans la bibliothèque ; les fichiers de lecture locale ouverts directement restent temporaires.",
         "• Les chronologies et les parcours Focus acceptent un fond sonore personnalisé continu de la bibliothèque ou d’un fichier choisi, en conservant exactement son audio dans les sessions enregistrées et les ZIP portables. Il se répète pendant les blocs minutés sans source ; les choix intégrés restent disponibles.",
         "Corrections",
-        "• Les références audio des parcours Focus modifiables sont protégées contre la suppression et la substitution globale silencieuse. L’ancien préréglage expérimental de préparation Focus 11 exige une confirmation explicite et ne prétend jamais à un niveau Focus vérifié."
+        "• Les références audio des parcours Focus modifiables sont protégées contre la suppression et la substitution globale silencieuse. L’ancien préréglage expérimental de préparation Focus 11 exige une confirmation explicite et ne prétend jamais à un niveau Focus vérifié.",
+        "• La Lecture rapide et la configuration des fonctions personnelles ou personnalisées utilisent les mêmes actions Bibliothèque, Préréglages et Choisir un fichier selon le rôle. Les fichiers ouverts directement en Lecture rapide restent temporaires ; les sources de fonctions durables conservent les références audio gérées exactes."
       ]
     },
     "0.1.0-alpha.285": {

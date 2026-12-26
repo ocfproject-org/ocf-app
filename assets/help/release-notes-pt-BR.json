@@ -4,14 +4,15 @@
   "notes": {
     "0.1.0-alpha.286": {
       "title": "0.1.0-alpha.286 — pré-lançamento público",
-      "source_sha256": "fc3a685888c1e6fbc9b829d4bc813b4ae6e143ca163ae9561e492e515fa5e768",
+      "source_sha256": "91bb174923af9f4f687ffae53a927885e41b318a36d1a99bf810a516e62d68c7",
       "blocks": [
         "Versão de teste.",
         "Novidades",
         "• Controles consistentes de Biblioteca, Predefinições e Escolher arquivo quando aplicável nos editores de sequência e jornadas, mixes, faixas de afirmações, substituição de áudio e reprodução local. As escolhas duradouras mantêm cópias na biblioteca; os arquivos abertos diretamente na reprodução local são temporários.",
         "• As sequências e jornadas Focus aceitam um fundo personalizado contínuo da biblioteca ou de um arquivo escolhido, preservando o áudio exato nas sessões salvas e nos ZIPs portáteis. Ele se repete durante blocos cronometrados sem fontes; as opções incluídas continuam disponíveis.",
         "Correções",
-        "• As referências de áudio de jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental antiga de preparação Focus 11 exige confirmação explícita e nunca alega um nível Focus verificado."
+        "• As referências de áudio de jornadas Focus editáveis são protegidas contra exclusão e substituição global silenciosa. A predefinição experimental antiga de preparação Focus 11 exige confirmação explícita e nunca alega um nível Focus verificado.",
+        "• A Reprodução rápida e a configuração de funções pessoais ou personalizadas usam as mesmas ações Biblioteca, Predefinições e Escolher arquivo quando aplicável. Os arquivos diretos da Reprodução rápida continuam temporários; as fontes de funções duradouras mantêm referências exatas ao áudio gerenciado."
       ]
     },
     "0.1.0-alpha.285": {

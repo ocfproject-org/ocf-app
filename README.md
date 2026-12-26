@@ -138,7 +138,7 @@ Focus downloads show the active preset and progress. The bulk picker displays th
 
 Quick Play and preset picker: signed Alpha.277 Preview on API 36. Download-progress screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
 
-Current source candidate: independent Focus bed and background levels in setup and Now playing. These are actual Pop!_OS Linux Flutter application route captures using a checksum-verified synthetic test bed and synthetic background, with paced-null native playback; not installed Android or physical audio-device screenshots.
+Current source candidate: shared Library, Presets and Choose file controls with independent Focus bed and background levels in setup and Now playing. These are actual Pop!_OS Linux Flutter application route captures using a checksum-verified synthetic test bed and synthetic background, with paced-null native playback; not installed Android or physical audio-device screenshots.
 
 <img src="docs/screenshots/quick-play-levels-source-setup.png" alt="Quick Play setup shows the Focus bed level at 25 percent and background volume at 80 percent, with Ocean surf selected" width="300"> <img src="docs/screenshots/quick-play-levels-source-player.png" alt="Now playing controls show master volume 70 percent, Focus bed level 35 percent and background volume 80 percent" width="300">
 
