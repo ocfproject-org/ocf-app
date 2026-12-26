@@ -1,1 +1,1 @@
-Long audio imports now show processing stages and decoded MiB, support cancellation, check output storage, and reuse a verified Library copy when the same original bytes and role are chosen again. Prior selections remain intact on cancellation or failure.
+First long audio imports can take time. OCF shows processing stages and decoded MiB, checks output storage, and allows cancellation. Identical original bytes and role reuse a verified Library copy without decoding again. Cancellation or failure keeps the prior selection.
