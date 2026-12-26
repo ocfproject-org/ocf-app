@@ -1,15 +1,15 @@
 {
-  "status": "conditional combined journey review, official identity, user stereo motion and role choices hotfix; no version assigned or release publication",
-  "previous_version": "0.1.0-alpha.285",
-  "previous_source": "7a03636a35942230899973713f9f9b57202d04ad",
-  "conditional_candidate_version": "0.1.0-alpha.286",
-  "fragment_source": "unpublished-hotfix-source",
-  "english_source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
-  "prior_entry_count": 184,
+  "status": "conditional successor only: compatible selected-audio fix if the exact .286 aggregate is published; no version assigned or release publication",
+  "previous_version": "0.1.0-alpha.286",
+  "previous_source": "b750bd6f28dd731ec2a546fa7afeee5578cb7a4e",
+  "conditional_candidate_version": "0.1.0-alpha.287",
+  "fragment_source": "unpublished-selected-audio-fix",
+  "english_source_sha256": "32c645a5de0043df2c2a8e0487d65c4d19b455957edd105c9345c6a0a598ee70",
+  "prior_entry_count": 185,
   "prior_archive_suffix_sha256": {
-    "es": "cb6065a745aa62199098e56e1b84154e2694437390e54885db636046d59852ae",
-    "pt-BR": "6266950e4943a77b4f01067c59e8d0343b4a9f4c7497a5be331033fb02c9eae5",
-    "fr": "f625d195d32bc796b8d0598d3c9eb5196e4d085626623f7e11460f8943206ece"
+    "es": "6bdc33af08fbfca51907d16dc2038600a80fac2d4fb78ba06a9c17a65b90a461",
+    "pt-BR": "29e7ccf208f8bca62bf7723da3f719cbdf1224c01e8638a4b66e8420cd51729f",
+    "fr": "f26b8aaf5cb77c0bdc013f2af27e6be94127af3594469f7faea85ad52af60938"
   },
   "previous_fragments": [
     "feature-abundance-affirmation.txt",
@@ -82,6 +82,7 @@
     "fix-guided-recording-source-language.txt",
     "fix-imported-copy-removal-recovery.txt",
     "fix-ios-playback-interruptions.txt",
+    "fix-journey-personal-role-choices.txt",
     "fix-labs-original-shuffle.txt",
     "fix-linux-native-exception-recovery.txt",
     "fix-linux-visualizer-guide-current-release.txt",
@@ -132,8 +133,10 @@
     "fix-timeline-auto-block-names.txt",
     "fix-timeline-focus-mss.txt",
     "fix-timeline-mss-focus-sweep.txt",
+    "fix-timeline-role-choices.txt",
     "fix-timeline-sweep-wording.txt",
     "fix-untimed-visual-source-clock.txt",
+    "fix-user-stereo-sweep-review.txt",
     "fix-visualizer-layered-stereo.txt",
     "fix-visualizer-preset-download-ready.txt",
     "fix-windows-updater-identity-encoding.txt",
@@ -175,7 +178,7 @@
   ],
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.286 — prelanzamiento público",
+      "title": "0.1.0-alpha.287 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
       "Fixes": "Correcciones",
@@ -183,7 +186,7 @@
       "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.286 — pré-lançamento público",
+      "title": "0.1.0-alpha.287 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
       "Fixes": "Correções",
@@ -191,7 +194,7 @@
       "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.286 — préversion publique",
+      "title": "0.1.0-alpha.287 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
       "Fixes": "Corrections",
@@ -200,36 +203,16 @@
     }
   },
   "ordered_fragments": [
-    "fix-journey-personal-role-choices.txt",
-    "fix-timeline-role-choices.txt",
-    "fix-user-stereo-sweep-review.txt"
+    "fix-audio-picker-compressed-formats.txt"
   ],
   "fragments": {
-    "fix-user-stereo-sweep-review.txt": {
-      "english": "Custom Focus journeys and timelines can use stereo motion with any selected bed. Review identifies matching downloaded catalog audio by content, preserves existing choices, and explains insufficient transition time without requiring a different bed.",
-      "source_sha256": "ac2962113896b80bb9f658cf4a7c827ec167ff78fb0ebf9480ca441c97518e98",
+    "fix-audio-picker-compressed-formats.txt": {
+      "english": "Audio file pickers accept compatible M4A, plus OGG on Android and Linux. Files decode locally; temporary playback stays separate from saved Library audio.",
+      "source_sha256": "ca627393c87ca703c2a2c5117ae8ae029fe832cbe83253540f54f6637a5a91ea",
       "translations": {
-        "es": "Los recorridos Focus y cronologías personalizados permiten movimiento estéreo con cualquier fondo elegido. La revisión reconoce el audio descargado del catálogo por su contenido, conserva las elecciones e indica si falta tiempo de transición.",
-        "pt-BR": "Jornadas Focus e cronologias personalizadas permitem movimento estéreo com qualquer fundo selecionado. A revisão reconhece o áudio baixado do catálogo pelo conteúdo, preserva as escolhas e indica tempo de transição insuficiente.",
-        "fr": "Les parcours Focus et chronologies personnalisés permettent un mouvement stéréo avec tout fond choisi. La vérification reconnaît l’audio téléchargé du catalogue par son contenu, conserve les choix et signale un temps de transition insuffisant."
-      }
-    },
-    "fix-journey-personal-role-choices.txt": {
-      "english": "Focus journey, Personal and Custom Function audio menus show eligible narration or signal beds instead of unrelated recordings and ambience. Existing selections remain visible with clear replacement and removal options.",
-      "source_sha256": "b0781c0ae5d449e9eae7b3caa6ca4a65788106707d8359fc9c909aba5e2f53a3",
-      "translations": {
-        "es": "Los menús de recorridos Focus y funciones personales y personalizadas muestran narración y fondos de señal adecuados en lugar de grabaciones y ambientes ajenos. Las selecciones anteriores siguen visibles, con opciones para sustituirlas o quitarlas.",
-        "pt-BR": "Os menus de jornadas Focus e funções pessoais e personalizadas mostram narrações e fundos de sinal adequados, em vez de gravações e ambientes não relacionados. As escolhas anteriores continuam visíveis, com opções de substituição e remoção.",
-        "fr": "Les menus des parcours Focus et fonctions personnelles et personnalisées proposent les narrations et fonds de signal adaptés plutôt que les enregistrements et ambiances sans rapport. Les choix précédents restent visibles, avec des options pour les remplacer ou les supprimer."
-      }
-    },
-    "fix-timeline-role-choices.txt": {
-      "english": "Timeline block editors show signal beds and ambience for sound beds, and narration or affirmations for voice clips. Exact accepted scripted takes and mixed recordings are not offered as unrelated choices; existing references remain visible.",
-      "source_sha256": "4742e1acc954ff174471f76c1635ca36955526f0da0600840483373f936d33c9",
-      "translations": {
-        "es": "Los editores de bloques ofrecen fondos de señal y ambiente como fondos, y narración o afirmaciones como voz. Las tomas de guion aceptadas y las grabaciones mezcladas no aparecen como opciones ajenas; las referencias anteriores siguen visibles.",
-        "pt-BR": "Os editores de blocos oferecem fundos de sinal e ambiente como fundos, e narrações ou afirmações como voz. Gravações guiadas aceitas e gravações mixadas não aparecem como opções não relacionadas; referências anteriores continuam visíveis.",
-        "fr": "Les éditeurs de blocs proposent les fonds de signal et ambiances pour le fond sonore, et la narration ou les affirmations pour la voix. Les prises de texte acceptées et enregistrements mixtes ne figurent pas parmi les choix sans rapport ; les références existantes restent visibles."
+        "es": "Los selectores de audio aceptan M4A compatibles y también OGG en Android y Linux. Los archivos se decodifican localmente; la reproducción temporal sigue separada del audio guardado en la Biblioteca.",
+        "pt-BR": "Os seletores de áudio aceitam M4A compatíveis e também OGG no Android e Linux. Os arquivos são decodificados localmente; a reprodução temporária permanece separada dos áudios salvos na Biblioteca.",
+        "fr": "Les sélecteurs de fichiers audio acceptent les M4A compatibles, ainsi que les OGG sur Android et Linux. Le décodage est local ; la lecture temporaire reste distincte des fichiers enregistrés dans la bibliothèque."
       }
     }
   }

@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.287": {
+      "source_sha256": "32c645a5de0043df2c2a8e0487d65c4d19b455957edd105c9345c6a0a598ee70",
+      "title": "0.1.0-alpha.287 — préversion publique",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• Les sélecteurs de fichiers audio acceptent les M4A compatibles, ainsi que les OGG sur Android et Linux. Le décodage est local ; la lecture temporaire reste distincte des fichiers enregistrés dans la bibliothèque."
+      ]
+    },
     "0.1.0-alpha.286": {
       "source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
       "title": "0.1.0-alpha.286 — préversion publique",
