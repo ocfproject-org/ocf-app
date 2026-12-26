@@ -139,13 +139,12 @@ void main() {
 
       await mount();
       expect(find.text('Small sun at heart center'), findsOneWidget);
+      await tap('Manual steps');
       await tap('Expand around body');
       expect(find.text('Whole body surrounded'), findsOneWidget);
       expect(
         tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Turn sphere'),
-            )
+            .widget<FilledButton>(find.byKey(const Key('visual-play-pause')))
             .onPressed,
         isNull,
       );
@@ -153,16 +152,17 @@ void main() {
       expect(find.text('Same sphere kept established'), findsOneWidget);
       await tap('Draw back through heart');
       expect(find.text('Visualization withdrawn'), findsOneWidget);
-      await tap('Start a new visual example');
-      await tap('No image');
+      await tester.tap(find.byKey(const Key('visual-reset')));
+      await tester.pumpAndSettle();
       await tester.runAsync(() async {
-        await tap('Save appearance');
+        await tap('No image');
         for (var i = 0; i < 15; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump();
         }
       });
       expect((await tester.runAsync(store.load))!.color, BallColor.none);
+      expect(find.text('Appearance saved on this device.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       await mount(lang: 'es');
@@ -173,6 +173,76 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(tester.widget<ChoiceChip>(option).selected, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'automatic Play/Pause resumes exact stage; safe persistent controls at large text',
+    (tester) async {
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('visual-ux-'),
+      ))!;
+      addTearDown(() => root.delete(recursive: true));
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+                padding: const EdgeInsets.only(bottom: 32),
+                viewPadding: const EdgeInsets.only(bottom: 32),
+              ),
+              child: child!,
+            ),
+            home: VisualPracticeLabsPage(
+              store: LocalVisualPracticePreferences(root),
+            ),
+          ),
+        );
+        for (
+          var i = 0;
+          i < 25 &&
+              find.byKey(const Key('visual-play-pause')).evaluate().isEmpty;
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      final play = find.byKey(const Key('visual-play-pause')),
+          reset = find.byKey(const Key('visual-reset'));
+      expect(tester.getRect(play).bottom, lessThanOrEqualTo(608));
+      expect(tester.getRect(reset).bottom, lessThanOrEqualTo(608));
+      expect(find.byTooltip('Save appearance'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Expanding around whole body'), findsOneWidget);
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Expanding around whole body'), findsOneWidget);
+      expect(find.text('Paused — visual held'), findsOneWidget);
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Turning — sphere established'), findsOneWidget);
+      expect(find.text('Same sphere kept established'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(find.text('Paused — visual held'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.text('Paused — visual held'), findsOneWidget);
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(find.text('Small sun at heart center'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

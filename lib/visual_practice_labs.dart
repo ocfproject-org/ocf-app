@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -309,12 +310,114 @@ class VisualPracticeCopy {
     'Não foi possível ler ou salvar a aparência. Tente novamente.',
     'Impossible de lire ou d’enregistrer l’apparence. Réessayez.',
   );
+  String get autoMode => t(
+    'Automatic example',
+    'Ejemplo automático',
+    'Exemplo automático',
+    'Exemple automatique',
+  );
+  String get manualMode =>
+      t('Manual steps', 'Pasos manuales', 'Etapas manuais', 'Étapes manuelles');
+  String get autoHelp => t(
+    'Play expands the sphere, then keeps it established and turning if motion is allowed. Pause holds the current view; withdrawal is always your choice.',
+    'Reproducir expande la esfera, la mantiene y la gira si se permite el movimiento. Pausar mantiene la vista actual; recogerla es tu decisión.',
+    'Reproduzir expande a esfera, mantém e gira se o movimento for permitido. Pausar mantém a vista atual; recolher é sua escolha.',
+    'Lire étend la sphère, la garde en place et la fait tourner si le mouvement est autorisé. Pause garde la vue actuelle ; le retrait reste votre choix.',
+  );
+  String get manualHelp => t(
+    'Choose a step, or use Play to start or resume the current visual movement. The sphere stays in place when held.',
+    'Elige un paso o usa Reproducir para iniciar o reanudar el movimiento visual actual. La esfera se mantiene al pausarla.',
+    'Escolha uma etapa ou use Reproduzir para iniciar ou retomar o movimento visual atual. A esfera permanece ao pausar.',
+    'Choisissez une étape ou utilisez Lire pour démarrer ou reprendre le mouvement visuel actuel. La sphère reste en place à l’arrêt.',
+  );
+  String get play => t('Play', 'Reproducir', 'Reproduzir', 'Lire');
+  String get pause => t('Pause', 'Pausar', 'Pausar', 'Pause');
+  String get reset => t('Reset', 'Reiniciar', 'Reiniciar', 'Réinitialiser');
+  String get expanding => t(
+    'Expanding around whole body',
+    'Expandiendo alrededor de todo el cuerpo',
+    'Expandindo ao redor de todo o corpo',
+    'Extension autour de tout le corps',
+  );
+  String get withdrawing => t(
+    'Drawing back through heart',
+    'Recogiendo por el corazón',
+    'Recolhendo pelo coração',
+    'Retour par le cœur',
+  );
+  String get playing =>
+      t('Playing', 'Reproduciendo', 'Reproduzindo', 'Lecture');
+  String get paused => t(
+    'Paused — visual held',
+    'Pausado — vista mantenida',
+    'Pausado — imagem mantida',
+    'Pause — vue maintenue',
+  );
+  String get rotating => t(
+    'Turning — sphere established',
+    'Girando — esfera establecida',
+    'Girando — esfera estabelecida',
+    'Rotation — sphère en place',
+  );
+  String get nextExpand => t(
+    'Next: expand the sphere',
+    'Siguiente: expandir la esfera',
+    'A seguir: expandir a esfera',
+    'Puis : étendre la sphère',
+  );
+  String get nextHold => t(
+    'Keep established, turn or withdraw',
+    'Mantener, girar o recoger',
+    'Manter, girar ou recolher',
+    'Garder, tourner ou ramener',
+  );
+  String get nextReset => t(
+    'Reset to start again',
+    'Reinicia para volver a empezar',
+    'Reinicie para começar novamente',
+    'Réinitialisez pour recommencer',
+  );
+  String get staticMode => t(
+    'Motion is off. Play advances to the next still pose; turning stays off.',
+    'Movimiento desactivado. Reproducir avanza a la siguiente pose fija; el giro sigue desactivado.',
+    'Movimento desligado. Reproduzir avança para a próxima pose fixa; a rotação permanece desligada.',
+    'Mouvement désactivé. Lire avance à la prochaine pose fixe ; la rotation reste arrêtée.',
+  );
+  String get about => t(
+    'About this example',
+    'Sobre este ejemplo',
+    'Sobre este exemplo',
+    'À propos de cet exemple',
+  );
+  String get saving => t(
+    'Saving appearance…',
+    'Guardando apariencia…',
+    'Salvando aparência…',
+    'Enregistrement de l’apparence…',
+  );
+  String get autoSaved => t(
+    'Appearance saves automatically.',
+    'La apariencia se guarda automáticamente.',
+    'A aparência é salva automaticamente.',
+    'L’apparence s’enregistre automatiquement.',
+  );
+  String get explicitSave => t('Save', 'Guardar', 'Salvar', 'Enregistrer');
 }
 
-enum BallVisualStage { heart, surrounding, retained, withdrawn }
+enum BallVisualStage {
+  heart,
+  expanding,
+  surrounding,
+  retained,
+  withdrawing,
+  withdrawn,
+}
 
-/// Interactive rather than guided: no guessed transcript timestamps, forced
-/// breathing or automatic withdrawal. User starts all state transitions.
+enum BallExampleMode { automatic, manual }
+
+/// A silent illustration clock, not narrated lesson timing. Play starts or
+/// resumes visual movement; Pause freezes both controllers at their positions.
+/// Retention is the default. Withdrawal is a separate intentional action.
 class VisualPracticeLabsPage extends StatefulWidget {
   const VisualPracticeLabsPage({super.key, required this.store});
   final LocalVisualPracticePreferences store;
@@ -334,17 +437,36 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   );
   VisualPracticePreferences _preferences = const VisualPracticePreferences();
   BallVisualStage _stage = BallVisualStage.heart;
+  BallExampleMode _mode = BallExampleMode.automatic;
   bool _loading = true, _saving = false, _saved = false, _failed = false;
-  bool _turning = false, _systemStill = false, _foreground = true;
-  bool get _canTurn => _preferences.motion && !_systemStill && _foreground;
+  bool _playing = false,
+      _turning = false,
+      _systemStill = false,
+      _foreground = true;
+  Future<void> _saveTail = Future<void>.value();
+  int _saveGeneration = 0;
+  bool get _canAnimate =>
+      _preferences.motion &&
+      !_systemStill &&
+      _foreground &&
+      _preferences.color != BallColor.none;
   bool get _hasSphere =>
       _stage == BallVisualStage.surrounding ||
       _stage == BallVisualStage.retained;
+  bool get _transition =>
+      _stage == BallVisualStage.expanding ||
+      _stage == BallVisualStage.withdrawing;
+  bool get _canPlay =>
+      _playing ||
+      _stage == BallVisualStage.heart ||
+      _transition ||
+      (_hasSphere && _canAnimate);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _extent.addStatusListener(_extentStatus);
     _load();
   }
 
@@ -353,9 +475,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     super.didChangeDependencies();
     _systemStill = MediaQuery.of(context).disableAnimations;
     if (_systemStill) {
-      _turn.stop();
       _extent.stop();
-      _extent.value = _hasSphere ? 1 : 0;
+      _turn.stop();
+      _playing = false;
       _turning = false;
     }
   }
@@ -363,12 +485,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (!_foreground) {
-      _turn.stop();
-      _extent.stop();
-      _extent.value = _hasSphere ? 1 : 0;
-      if (mounted) setState(() => _turning = false);
-    }
+    if (!_foreground) _pause();
   }
 
   Future<void> _load() async {
@@ -389,79 +506,158 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   }
 
   void _select(VisualPracticePreferences prefs) {
-    if (!prefs.motion || prefs.color == BallColor.none) {
-      _extent.stop();
-      _extent.value = _hasSphere ? 1 : 0;
-      _turn.stop();
-      _turning = false;
-    }
     setState(() {
       _preferences = prefs;
-      _saved = false;
       _failed = false;
+      _saved = false;
     });
+    if (!_canAnimate) _pause();
+    // Serialize immutable snapshots. A queued write survives route disposal;
+    // the newest selection wins, and stale completion never reports success.
+    unawaited(_save());
   }
 
-  Future<void> _save() async {
+  Future<void> _save() {
+    final prefs = _preferences, generation = ++_saveGeneration;
     setState(() {
       _saving = true;
       _failed = false;
       _saved = false;
     });
-    try {
-      await widget.store.save(_preferences);
-      if (mounted) setState(() => _saved = true);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
+    _saveTail = _saveTail.then((_) async {
+      try {
+        await widget.store.save(prefs);
+        if (mounted && generation == _saveGeneration)
+          setState(() {
+            _saving = false;
+            _saved = true;
+          });
+      } catch (_) {
+        if (mounted && generation == _saveGeneration)
+          setState(() {
+            _saving = false;
+            _failed = true;
+          });
+      }
+    });
+    return _saveTail;
+  }
+
+  void _pause() {
+    _extent.stop();
+    _turn.stop();
+    if (mounted)
+      setState(() {
+        _playing = false;
+        _turning = false;
+      });
+  }
+
+  void _startTurn() {
+    if (!_canAnimate || !_hasSphere) {
+      _pause();
+      return;
+    }
+    _turn.repeat();
+    setState(() {
+      _playing = true;
+      _turning = true;
+    });
+  }
+
+  void _extentStatus(AnimationStatus status) {
+    if (!mounted) return;
+    if (_stage == BallVisualStage.expanding &&
+        status == AnimationStatus.completed) {
+      final automatic = _mode == BallExampleMode.automatic && _playing;
+      setState(() {
+        _stage = automatic
+            ? BallVisualStage.retained
+            : BallVisualStage.surrounding;
+        _playing = false;
+      });
+      if (automatic && _canAnimate) _startTurn();
+    } else if (_stage == BallVisualStage.withdrawing &&
+        status == AnimationStatus.dismissed) {
+      setState(() {
+        _stage = BallVisualStage.withdrawn;
+        _playing = false;
+        _turning = false;
+      });
+    }
+  }
+
+  void _resumeTransition() {
+    setState(() => _playing = true);
+    if (_stage == BallVisualStage.expanding) {
+      if (_canAnimate) {
+        _extent.animateTo(1, curve: Curves.easeInOut);
+      } else {
+        _extent.value = 1;
+        _extentStatus(AnimationStatus.completed);
+      }
+    } else if (_stage == BallVisualStage.withdrawing) {
+      if (_canAnimate) {
+        _extent.animateBack(0, curve: Curves.easeInOut);
+      } else {
+        _extent.value = 0;
+        _extentStatus(AnimationStatus.dismissed);
+      }
     }
   }
 
   void _expand() {
-    setState(() => _stage = BallVisualStage.surrounding);
-    if (_systemStill || !_preferences.motion)
-      _extent.value = 1;
-    else
-      _extent.animateTo(1, curve: Curves.easeInOut);
-  }
-
-  void _toggleTurn() {
-    if (_turning) {
-      _turn.stop();
-      setState(() => _turning = false);
-    } else if (_canTurn && _hasSphere) {
-      _turn.repeat();
-      setState(() => _turning = true);
-    }
+    if (_stage != BallVisualStage.heart) return;
+    setState(() => _stage = BallVisualStage.expanding);
+    _resumeTransition();
   }
 
   void _withdraw() {
-    _turn.stop();
-    setState(() {
-      _turning = false;
-      _stage = BallVisualStage.withdrawn;
-    });
-    if (_systemStill || !_preferences.motion)
-      _extent.value = 0;
-    else
-      _extent.animateTo(0, curve: Curves.easeInOut);
+    if (!_hasSphere) return;
+    _pause();
+    setState(() => _stage = BallVisualStage.withdrawing);
+    _resumeTransition();
+  }
+
+  void _retain() {
+    if (!_hasSphere) return;
+    _pause();
+    setState(() => _stage = BallVisualStage.retained);
+  }
+
+  void _playPause() {
+    if (_playing) {
+      _pause();
+      return;
+    }
+    if (_stage == BallVisualStage.heart) {
+      _expand();
+      return;
+    }
+    if (_transition) {
+      _resumeTransition();
+      return;
+    }
+    if (_hasSphere) _startTurn();
   }
 
   void _restart() {
-    _extent.stop();
+    _pause();
+    setState(() => _stage = BallVisualStage.heart);
     _extent.value = 0;
-    _turn.stop();
     _turn.value = 0;
-    setState(() {
-      _turning = false;
-      _stage = BallVisualStage.heart;
-    });
+  }
+
+  void _chooseMode(BallExampleMode mode) {
+    if (_mode == mode) return;
+    _pause();
+    setState(() => _mode = mode);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _extent.removeStatusListener(_extentStatus);
     _extent.dispose();
     _turn.dispose();
     super.dispose();
@@ -472,133 +668,250 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     final c = VisualPracticeCopy.of(context);
     final stage = switch (_stage) {
       BallVisualStage.heart => c.heart,
+      BallVisualStage.expanding => c.expanding,
       BallVisualStage.surrounding => c.surrounding,
       BallVisualStage.retained => c.kept,
+      BallVisualStage.withdrawing => c.withdrawing,
       BallVisualStage.withdrawn => c.withdrawn,
     };
+    final status = _turning
+        ? c.rotating
+        : _playing
+        ? c.playing
+        : c.paused;
+    final next = switch (_stage) {
+      BallVisualStage.heart => c.nextExpand,
+      BallVisualStage.withdrawing || BallVisualStage.withdrawn => c.nextReset,
+      _ => c.nextHold,
+    };
+    final saveStatus = _saving
+        ? c.saving
+        : _failed
+        ? c.failed
+        : _saved
+        ? c.saved
+        : c.autoSaved;
     return Scaffold(
-      appBar: AppBar(title: Text(c.title)),
+      appBar: AppBar(
+        title: Text(c.ball),
+        actions: [
+          IconButton(
+            key: const Key('visual-save-appearance'),
+            tooltip: c.save,
+            onPressed: _loading || _saving ? null : _save,
+            icon: const Icon(Icons.save_outlined),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _loading
+          ? null
+          : SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+              child: Material(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        status,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        stage,
+                        key: const Key('visual-current-stage'),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        saveStatus,
+                        key: const Key('visual-save-status'),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('visual-play-pause'),
+                          onPressed: _canPlay ? _playPause : null,
+                          icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                          label: Text(_playing ? c.pause : c.play),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('visual-reset'),
+                          onPressed: _restart,
+                          icon: const Icon(Icons.restart_alt),
+                          label: Text(c.reset),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(c.ball, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 8),
-                Text(c.intro),
-                const SizedBox(height: 12),
-                Semantics(
-                  label: stage,
-                  image: true,
-                  child: AspectRatio(
-                    aspectRatio: 1.15,
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _BallPainter(
-                          _preferences,
-                          _extent,
-                          _turn,
-                          _stage,
+          : SafeArea(
+              bottom: false,
+              top: false,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final canvasHeight = (constraints.maxHeight * .32)
+                      .clamp(94.0, 205.0)
+                      .toDouble();
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          ChoiceChip(
+                            label: Text(c.autoMode),
+                            selected: _mode == BallExampleMode.automatic,
+                            onSelected: (_) =>
+                                _chooseMode(BallExampleMode.automatic),
+                          ),
+                          ChoiceChip(
+                            label: Text(c.manualMode),
+                            selected: _mode == BallExampleMode.manual,
+                            onSelected: (_) =>
+                                _chooseMode(BallExampleMode.manual),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Semantics(
+                        label: stage,
+                        image: true,
+                        child: SizedBox(
+                          height: canvasHeight,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              key: const Key('visual-practice-canvas'),
+                              painter: _BallPainter(
+                                _preferences,
+                                _extent,
+                                _turn,
+                                _stage,
+                              ),
+                            ),
+                          ),
                         ),
-                        key: const Key('visual-practice-canvas'),
                       ),
-                    ),
-                  ),
-                ),
-                Semantics(liveRegion: true, child: Text(stage)),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton(
-                      onPressed: _stage == BallVisualStage.heart
-                          ? _expand
-                          : null,
-                      child: Text(c.expand),
-                    ),
-                    OutlinedButton(
-                      onPressed:
-                          _hasSphere &&
-                              _canTurn &&
-                              _preferences.color != BallColor.none
-                          ? _toggleTurn
-                          : null,
-                      child: Text(_turning ? c.still : c.turn),
-                    ),
-                    OutlinedButton(
-                      onPressed: _stage == BallVisualStage.surrounding
-                          ? () => setState(
-                              () => _stage = BallVisualStage.retained,
-                            )
-                          : null,
-                      child: Text(c.retain),
-                    ),
-                    OutlinedButton(
-                      onPressed: _hasSphere ? _withdraw : null,
-                      child: Text(c.withdraw),
-                    ),
-                    TextButton(onPressed: _restart, child: Text(c.restart)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(c.color),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final color in BallColor.values)
-                      ChoiceChip(
-                        label: Text(c.colorName(color)),
-                        selected: _preferences.color == color,
-                        onSelected: _saving
-                            ? null
-                            : (_) =>
+                      const SizedBox(height: 8),
+                      Text(next),
+                      if (!_canAnimate) Text(c.staticMode),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          if (_mode == BallExampleMode.manual)
+                            OutlinedButton(
+                              onPressed: _stage == BallVisualStage.heart
+                                  ? _expand
+                                  : null,
+                              child: Text(c.expand),
+                            ),
+                          if (_hasSphere)
+                            OutlinedButton(
+                              onPressed: _retain,
+                              child: Text(c.retain),
+                            ),
+                          if (_hasSphere)
+                            OutlinedButton(
+                              onPressed: _withdraw,
+                              child: Text(c.withdraw),
+                            ),
+                        ],
+                      ),
+                      ExpansionTile(
+                        title: Text(c.about),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Text(
+                              _mode == BallExampleMode.automatic
+                                  ? c.autoHelp
+                                  : c.manualHelp,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Text(c.intro),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(c.color),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final color in BallColor.values)
+                            ChoiceChip(
+                              label: Text(c.colorName(color)),
+                              selected: _preferences.color == color,
+                              onSelected: (_) =>
                                   _select(_preferences.copyWith(color: color)),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(c.size),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final size in BallSize.values)
-                      ChoiceChip(
-                        label: Text(c.sizeName(size)),
-                        selected: _preferences.size == size,
-                        onSelected: _saving
-                            ? null
-                            : (_) => _select(_preferences.copyWith(size: size)),
+                      const SizedBox(height: 12),
+                      Text(c.size),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final size in BallSize.values)
+                            ChoiceChip(
+                              label: Text(c.sizeName(size)),
+                              selected: _preferences.size == size,
+                              onSelected: (_) =>
+                                  _select(_preferences.copyWith(size: size)),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(c.density),
-                Slider(
-                  value: _preferences.density,
-                  divisions: 10,
-                  label: '${(_preferences.density * 100).round()}%',
-                  semanticFormatterCallback: (v) => '${(v * 100).round()}%',
-                  onChanged: _saving
-                      ? null
-                      : (v) => _select(_preferences.copyWith(density: v)),
-                ),
-                SwitchListTile(
-                  title: Text(c.motion),
-                  value: _preferences.motion,
-                  onChanged: _saving
-                      ? null
-                      : (v) => _select(_preferences.copyWith(motion: v)),
-                ),
-                OutlinedButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(c.save),
-                ),
-                if (_saved || _failed)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(_failed ? c.failed : c.saved),
-                  ),
-              ],
+                      const SizedBox(height: 12),
+                      Text(c.density),
+                      Slider(
+                        value: _preferences.density,
+                        divisions: 10,
+                        label: '${(_preferences.density * 100).round()}%',
+                        semanticFormatterCallback: (v) =>
+                            '${(v * 100).round()}%',
+                        onChanged: (v) =>
+                            _select(_preferences.copyWith(density: v)),
+                      ),
+                      SwitchListTile(
+                        title: Text(c.motion),
+                        value: _preferences.motion,
+                        onChanged: (v) =>
+                            _select(_preferences.copyWith(motion: v)),
+                      ),
+                      OutlinedButton(
+                        onPressed: _saving ? null : _save,
+                        child: Text(c.save),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
     );
   }
@@ -616,7 +929,7 @@ class _BallPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final unit = math.min(size.width, size.height);
     final center = size.center(Offset.zero);
-    final heart = center - Offset(0, unit * .095);
+    final heart = center - Offset(0, unit * .026);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       Paint()..color = const Color(0xff121d2e),
@@ -716,8 +1029,9 @@ class _BallPainter extends CustomPainter {
           Paint()
             ..color = hue.withValues(alpha: alpha * .65 * p)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = radius * .08
-            ..strokeCap = StrokeCap.round,
+            ..strokeWidth = radius * .13
+            ..strokeCap = StrokeCap.round
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * .065),
         );
       }
       canvas.restore();

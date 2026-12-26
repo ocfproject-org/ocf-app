@@ -130,3 +130,18 @@ The admission work is a separate source change:
   before claiming multilingual parity. Existing signed private Labs help,
   release notes, and screenshots should accurately reflect the actual feature
   set rather than imply guided visual or localized audio support.
+
+## Control refinement after actual Labs .10 feedback (draft)
+
+The delivered .10 remains unchanged. The next source checkpoint uses a compact
+responsive canvas and viewport-independent safe-area Play/Pause/Reset bar with
+current stage, motion status and automatic appearance-save feedback; a visible
+Save icon and scrollable backup Save control provide manual retry. Automatic
+example expands from the heart and keeps the sphere established, turning only
+when movement is allowed. Pause freezes current interpolation/rotation, and
+backgrounding or system reduced motion holds the current visual. No automatic
+withdrawal or forced breathing/timing. Manual steps are explicitly selectable;
+withdrawal is always intentional. Appearance snapshots serialize locally, the
+latest wins, and the existing v1 preference data remains compatible. The
+heart marker is below the shoulder junction and the texture is a soft glow.
+This is silent illustrative playback, not the authored guided lesson clock.
