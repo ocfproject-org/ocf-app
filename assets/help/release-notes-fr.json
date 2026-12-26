@@ -4,11 +4,13 @@
   "notes": {
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — préversion publique",
-      "source_sha256": "fcb3da0f0cf0f2f43add5573f223ab607776c27ce9f909a269f277e398089257",
+      "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
       "blocks": [
         "Version de test.",
+        "Corrections",
+        "• Sur iPhone, iPad et Mac, À propos ouvre la politique de confidentialité et l’aide Apple adoptées, avec liens. Le chinois simplifié affiche les textes anglais approuvés jusqu’à adoption des traductions juridiques.",
         "Installation et mises à jour",
-        "• La préversion Android distribuée directement par GitHub vérifie l’autorisation d’installation depuis cette source avant de télécharger une mise à jour. Si elle manque, ouvrez les paramètres d’installation Android ou enregistrez l’APK vérifié dans Téléchargements pour une installation manuelle. Android exige toujours votre confirmation ; les mises à jour Google Play restent inchangées."
+        "• Avant téléchargement, la préversion Android via GitHub vérifie si cette source est autorisée à installer. Sinon, ouvrez les réglages d’installation Android ou enregistrez l’APK vérifié dans Téléchargements pour l’installer. Android exige confirmation ; Google Play ne change pas."
       ]
     },
     "0.1.0-alpha.293": {

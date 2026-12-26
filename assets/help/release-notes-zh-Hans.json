@@ -4,9 +4,11 @@
   "notes": {
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — 公开预发行版",
-      "source_sha256": "fcb3da0f0cf0f2f43add5573f223ab607776c27ce9f909a269f277e398089257",
+      "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
       "blocks": [
         "测试版本。",
+        "修复",
+        "• 在 iPhone、iPad 和 Mac 上，“关于”现在可打开已采用的 Apple 应用隐私政策和支持信息，并提供相应网页链接。在简体中文法律译文获准采用前，简体中文界面会显示经批准的英语文档。",
         "安装与更新",
         "• 从 GitHub 直接分发的 Android 预览版会在下载更新前检查此安装来源的权限。如果尚未授权，可打开 Android 安装设置，或将经验证的 APK 保存到下载目录以手动安装。Android 仍要求您确认；Google Play 更新方式不变。"
       ]

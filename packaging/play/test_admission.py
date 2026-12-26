@@ -164,15 +164,18 @@ class NotesTests(unittest.TestCase):
             self.assertEqual(len(notes),5)
         draft = json.loads((a.ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text())
         version = draft["conditional_candidate_version"]
-        fragment = draft["fragments"]["install-preview-preflight-permission.txt"]["english"]
+        apple = draft["fragments"]["fix-apple-about-privacy-support.txt"]["english"]
+        preview = draft["fragments"]["install-preview-preflight-permission.txt"]["english"]
         next_chapter = (f"## {version} — public prerelease\n\nTest release.\n\n"
-                        f"Installation and updates\n\n- {fragment}\n").encode()
+                        f"Fixes\n\n- {apple}\n\nInstallation and updates\n\n- {preview}\n").encode()
         self.assertEqual(a.maintenance_projection(next_chapter,packs,version),(packs,None))
         notes,selection,omitted = a.play_notes(next_chapter,packs,version)
-        self.assertEqual(selection,[2]); self.assertFalse(omitted)
+        self.assertEqual(selection,[2,4]); self.assertFalse(omitted)
         self.assertEqual({n["language"] for n in notes},set(a.LOCALES.values()))
         self.assertTrue(all(0<len(n["text"])<=500 for n in notes))
         self.assertIn("Google Play updates are unchanged",notes[0]["text"])
+        self.assertIn("iPhone, iPad and Mac",notes[0]["text"])
+        self.assertTrue(all(len(row["text"].splitlines()) == 2 for row in notes))
         # A feature note may never use the maintenance template fallback.
         missing = copy.deepcopy(packs)
         for pack in missing.values():

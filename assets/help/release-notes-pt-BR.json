@@ -4,11 +4,13 @@
   "notes": {
     "0.1.0-alpha.294": {
       "title": "0.1.0-alpha.294 — pré-lançamento público",
-      "source_sha256": "fcb3da0f0cf0f2f43add5573f223ab607776c27ce9f909a269f277e398089257",
+      "source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
       "blocks": [
         "Versão de teste.",
+        "Correções",
+        "• No iPhone, iPad e Mac, Sobre abre a política de privacidade e o suporte da Apple adotados, com links. O chinês simplificado mostra os documentos aprovados em inglês até a adoção de traduções jurídicas em chinês.",
         "Instalação e atualizações",
-        "• O Preview para Android distribuído diretamente pelo GitHub verifica a permissão de instalação desta fonte antes de baixar uma atualização. Se faltar, abra as configurações de instalação do Android ou salve o APK verificado em Downloads para instalação manual. O Android ainda exige sua confirmação; as atualizações do Google Play não mudaram."
+        "• O Preview para Android via GitHub verifica a permissão de instalação desta fonte antes do download. Se faltar, abra as configurações de instalação do Android ou salve o APK verificado em Downloads para instalar manualmente. O Android exige confirmação; o Google Play não muda."
       ]
     },
     "0.1.0-alpha.293": {

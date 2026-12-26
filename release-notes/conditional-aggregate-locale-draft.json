@@ -1,5 +1,5 @@
 {
-  "status": "conditional next ordinary rehearsal only; no release version reserved or publication; re-pin after actual selected source and prior frozen release are confirmed",
+  "status": "conditional alternate ordinary rehearsal with the independently verified Apple About correction; not reserved or authorized for release; re-pin actual selected source and previous published release",
   "previous_version": "0.1.0-alpha.293",
   "previous_source": "6823e55a0c975996a37c18daf1965b39999df972",
   "previous_release_id": 498733451,
@@ -8,7 +8,7 @@
   "conditional_candidate_version": "0.1.0-alpha.294",
   "reviewed_feature_source": "edf43f9cef4a66046e74281144808fb277819112",
   "reviewed_held_maintenance_source": "94cfd46da8288950ad4fc223b78ff80c601b6e5e",
-  "english_source_sha256": "fcb3da0f0cf0f2f43add5573f223ab607776c27ce9f909a269f277e398089257",
+  "english_source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
   "prior_entry_count": 192,
   "prior_archive_suffix_sha256": {
     "es": "201e6c7100dcaaa0ed94ba007dca188a8dc477f82f0dc2dcea0804e9160235b2",
@@ -51,16 +51,27 @@
     }
   },
   "ordered_fragments": [
+    "fix-apple-about-privacy-support.txt",
     "install-preview-preflight-permission.txt"
   ],
   "fragments": {
+    "fix-apple-about-privacy-support.txt": {
+      "english": "On iPhone, iPad and Mac, About now opens the adopted Apple privacy policy and support information, with matching web links. Simplified Chinese shows the approved English documents until Chinese legal translations are adopted.",
+      "source_sha256": "a94934a1775a3d125cecb701b708024629b89f7285d006ed7c11d3a5b3ada8f1",
+      "translations": {
+        "es": "En iPhone, iPad y Mac, Acerca de abre la política de privacidad y la ayuda de Apple adoptadas y sus enlaces. El chino simplificado muestra los documentos aprobados en inglés hasta adoptar traducciones legales al chino.",
+        "pt-BR": "No iPhone, iPad e Mac, Sobre abre a política de privacidade e o suporte da Apple adotados, com links. O chinês simplificado mostra os documentos aprovados em inglês até a adoção de traduções jurídicas em chinês.",
+        "fr": "Sur iPhone, iPad et Mac, À propos ouvre la politique de confidentialité et l’aide Apple adoptées, avec liens. Le chinois simplifié affiche les textes anglais approuvés jusqu’à adoption des traductions juridiques.",
+        "zh-Hans": "在 iPhone、iPad 和 Mac 上，“关于”现在可打开已采用的 Apple 应用隐私政策和支持信息，并提供相应网页链接。在简体中文法律译文获准采用前，简体中文界面会显示经批准的英语文档。"
+      }
+    },
     "install-preview-preflight-permission.txt": {
       "english": "Direct GitHub Android Preview checks install-source permission before downloading an update. If missing, open Android install settings or save the verified APK to Downloads for manual installation. Android still requires confirmation; Google Play updates are unchanged.",
       "source_sha256": "a1ac9bb1c25f6e1831540155ecab760d5d3d370c47a87b529c7cf3319a3868f5",
       "translations": {
-        "es": "La versión Preview de Android distribuida directamente desde GitHub comprueba el permiso de instalación desde esta fuente antes de descargar una actualización. Si falta, abre los ajustes de instalación de Android o guarda el APK verificado en Descargas para instalarlo manualmente. Android sigue exigiendo tu confirmación; las actualizaciones de Google Play no cambian.",
-        "pt-BR": "O Preview para Android distribuído diretamente pelo GitHub verifica a permissão de instalação desta fonte antes de baixar uma atualização. Se faltar, abra as configurações de instalação do Android ou salve o APK verificado em Downloads para instalação manual. O Android ainda exige sua confirmação; as atualizações do Google Play não mudaram.",
-        "fr": "La préversion Android distribuée directement par GitHub vérifie l’autorisation d’installation depuis cette source avant de télécharger une mise à jour. Si elle manque, ouvrez les paramètres d’installation Android ou enregistrez l’APK vérifié dans Téléchargements pour une installation manuelle. Android exige toujours votre confirmation ; les mises à jour Google Play restent inchangées.",
+        "es": "Preview de Android desde GitHub comprueba antes de descargar si puede instalar desde esta fuente. Si falta permiso, abre los ajustes de instalación de Android o guarda el APK verificado en Descargas para instalarlo manualmente. Android pide confirmación; Google Play no cambia.",
+        "pt-BR": "O Preview para Android via GitHub verifica a permissão de instalação desta fonte antes do download. Se faltar, abra as configurações de instalação do Android ou salve o APK verificado em Downloads para instalar manualmente. O Android exige confirmação; o Google Play não muda.",
+        "fr": "Avant téléchargement, la préversion Android via GitHub vérifie si cette source est autorisée à installer. Sinon, ouvrez les réglages d’installation Android ou enregistrez l’APK vérifié dans Téléchargements pour l’installer. Android exige confirmation ; Google Play ne change pas.",
         "zh-Hans": "从 GitHub 直接分发的 Android 预览版会在下载更新前检查此安装来源的权限。如果尚未授权，可打开 Android 安装设置，或将经验证的 APK 保存到下载目录以手动安装。Android 仍要求您确认；Google Play 更新方式不变。"
       }
     }
@@ -328,9 +339,10 @@
     }
   },
   "pack_sha256": {
-    "es": "2cd2c9c307e6fbebd2bb06d1581b84762468bcfdf01cb1cda6f8ce60968e6b3f",
-    "pt-BR": "f654043d2ae4ed69f38a283c59b80a290e6e476f7b9edff658c318fb278f4971",
-    "fr": "b792cc1e15d10ef2c870a829462cb8fbdec46bf410f05ba1af12dd8a4b1de659",
-    "zh-Hans": "43e1bac90bbea5a9def758f4598eba9b306cd3cd93b83cb147f36dc4f7e4ddfd"
-  }
+    "es": "e9a90c2c0e1ff18648a1c502dfc7107c1a73248ca388f1e32529aaeca387c504",
+    "pt-BR": "88345abd2d9ede6f6893c706ba359a3a6e72f56631671255ed64d5f31dc15265",
+    "fr": "9b2356ca7d7d6518cd9ea3c27a2a04472e417717018322d94576abfcbf4ef69f",
+    "zh-Hans": "4a397ee59187629b4be6a63e3c69785ee2bdedaa6fb2e30c1f9340cca54599f5"
+  },
+  "reviewed_apple_about_source": "f10fd23872ca3175f0010f5f2e93035ba1580fbb"
 }
