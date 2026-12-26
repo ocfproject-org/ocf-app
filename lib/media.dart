@@ -840,6 +840,10 @@ class ManagedLibrary {
     final duration = await (inspect?.call(path) ??
         Isolate.run(() => NativeEngine.fileDuration(path, inspect: true)));
     if (!duration.isFinite || duration <= 0) {
+      if (storedFormat != null) {
+        throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding,
+          'This decoded audio is corrupt or uses an unsupported codec.');
+      }
       throw const FormatException('This audio uses an unsupported encoding.');
     }
     // Empty digest is deliberate: this transient item is never a Library key.

@@ -159,7 +159,15 @@ int decode(const char* source, const char* destination, bool ogg) {
   const double expectedFrames = durationUs > 0 ? static_cast<double>(durationUs)*rate/1e6 : 0;
   if (expectedFrames > (0xffffffffULL-65536)/(4*channels)) return MA_OUT_OF_RANGE;
   Writer writer;
-  bool formatReady = false, inputDone = false;
+  bool formatReady = false, inputDone = false, firstPacket = true;
+  // AAC MP4 edit lists can expose a legitimate negative first packet time
+  // for codec priming. NDK input timestamps are unsigned. Shift the entire
+  // input clock by one common offset and discard only PCM presented before
+  // the original time zero, instead of rejecting common M4A recordings.
+  int64_t timestampShiftUs = 0;
+  ma_uint64 decodedAfterPriming = 0;
+  const auto targetFrames = expectedFrames > 0
+      ? static_cast<ma_uint64>(std::llround(expectedFrames)) : 0;
   int32_t encoding = 2;
   auto progress = Clock::now();
   const auto started = progress;
@@ -178,9 +186,16 @@ int decode(const char* source, const char* destination, bool ogg) {
           inputDone = true;
         } else {
           const auto time = AMediaExtractor_getSampleTime(demux.get());
-          if (!count || static_cast<size_t>(count) > capacity || time < 0 ||
+          if (firstPacket) {
+            if (time < -1000000) return MA_INVALID_FILE;
+            if (time < 0) timestampShiftUs = -time;
+            firstPacket = false;
+          }
+          if (!count || static_cast<size_t>(count) > capacity ||
+              time < -timestampShiftUs || time > 86400LL*1000000 ||
               (AMediaExtractor_getSampleFlags(demux.get()) & 2u) ||
-              AMediaCodec_queueInputBuffer(codec.get(), index, 0, count, time, 0) != AMEDIA_OK)
+              AMediaCodec_queueInputBuffer(codec.get(), index, 0, count,
+                  static_cast<uint64_t>(time+timestampShiftUs), 0) != AMEDIA_OK)
             return MA_INVALID_FILE;
           AMediaExtractor_advance(demux.get());
         }
@@ -216,7 +231,22 @@ int decode(const char* source, const char* destination, bool ogg) {
         if (bytes % (width*channels) || bytes > 16*1024*1024) return MA_INVALID_FILE;
         std::array<float,8192> buffer{};
         auto input = data + info.offset;
-        for (size_t samples = bytes/width; samples != 0;) {
+        const size_t availableFrames = bytes/(width*channels);
+        size_t dropped = 0;
+        if (info.presentationTimeUs < timestampShiftUs) {
+          if (info.presentationTimeUs < -1000000) return MA_INVALID_FILE;
+          dropped = std::min<ma_uint64>(availableFrames,
+              static_cast<ma_uint64>(std::llround(
+                static_cast<double>(timestampShiftUs-info.presentationTimeUs)*rate/1e6)));
+        }
+        input += dropped*width*channels;
+        const size_t frames = availableFrames-dropped;
+        decodedAfterPriming += frames;
+        // Device extractors differ on whether duration includes preroll and
+        // the final codec packet. Keep the actually decoded PCM clock, not an
+        // inferred trim or padded tail, and reject a gross discrepancy.
+        if (targetFrames && decodedAfterPriming > targetFrames+4096) return MA_INVALID_FILE;
+        for (size_t samples = frames*channels; samples != 0;) {
           size_t n = std::min(samples, buffer.size());
           n -= n % channels;
           for (size_t j=0; j<n; ++j, input+=width) {
