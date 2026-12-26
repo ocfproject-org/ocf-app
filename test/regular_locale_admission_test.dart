@@ -319,7 +319,7 @@ void main() {
     }
   });
 
-  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale('en')]) {
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('fr'), Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'), Locale('en')]) {
     final tag = locale.toLanguageTag();
     final copy = lookupAppLocalizations(locale);
 
