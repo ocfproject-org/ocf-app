@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "locale": "zh-Hans",
-  "app_source_commit": "0ff96ef496d6e9b6b640827aa9dcedfa9066f481",
+  "app_source_commit": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
   "published_bundled_changelog_sha256": "8858d1d01d2641ede2a14f7098075b7fbf39e450c03d1ff84f5a1e5ac18e6d0e",
   "files": {
-    "lib/l10n/app_en.arb": "ddfe305a9aa5e05ef71df35922f3b1e1da53e35f88f93c4adb67815758913871",
+    "lib/l10n/app_en.arb": "9c07e60990afe188c153f2eb27c4562a8a0d751c814dc4bfe9ed1c2a0ad33ddf",
     "lib/l10n/playback_copy.dart": "8e0f5efa97d9c26fbfd03d4b627cdda21f7449a647582700596fb62627ace1af",
     "lib/l10n/mix_website_backup_copy.dart": "98a763dac58bbc45d7ddab24017cc9427a1cea5fe986f293de79e3732d79689c",
     "lib/interval_cue_settings.dart": "b0545f1f85ab20da14e104405eaf3026737f0a6b5b372f7b130ff6da7f62aa67",
     "lib/labs_milkdrop_gallery.dart": "e53ba08da8489ef6d60a33436fe485bfd80c26c7c47fde5182d30eefb18f8422",
-    "lib/l10n/native_help_copy.dart": "bc329674f0681eef00abf67353331b2d824917401ddfe80debbd7c442685da5a",
-    "lib/listening_help.dart": "c9b9035f3bf25f583d29ed28f807ba9c1c433ea574ad94d35decb1b269b1b425",
+    "lib/l10n/native_help_copy.dart": "eef755a1e961b292c09cac0c054d7f1abd6b2945bbe27b4ed4bb94eb58898056",
+    "lib/listening_help.dart": "25d67c79a75be18eff17c1f626bb86156543e140e175030230a739257cf52925",
     "lib/reality_practice.dart": "1b6db286150187e5570759fe3e9c1e0a230d610be1ba7538003203949ee267a9",
     "lib/official_page.dart": "8aacd26023e5dcc8c94707d85672ade15da27049027e82476095a202ea8c0c11",
     "lib/regular_function_transcript.dart": "7f1ab46f55ca9a7a38bd6c9d32a8e041f3ba1b7bc67b63c58326596fcb253c19",
@@ -25,16 +25,19 @@
     "lib/l10n/narration_language.dart": "750ce04358fd6d35535bb544181fc9600f937596ef054af9132974e99ee208d1",
     "lib/privacy_policy_page.dart": "e2c8b4f1a40ee99975e9676bdb9ad03adc8e5c985ebe21dd5a8ec20f9870c660",
     "lib/about.dart": "b3dcd0d210cd2c60ddd7aa9cc51e27f9f5e38119d678aa837213b86a19783d22",
-    "lib/translation_report.dart": "3f2576d61e57cd4cd4cbc3ad021cb263ba26943f9840dd3ff1999b981f5565a8"
+    "lib/translation_report.dart": "3f2576d61e57cd4cd4cbc3ad021cb263ba26943f9840dd3ff1999b981f5565a8",
+    "native/apple/OcfAppleReminderPlan.swift": "8fd1ca662c82900d1067e9649f1ed959b815f98d967541a54c5662f2fdd20d11",
+    "native/linux/ocf_reminder_helper.cc": "2c214499cb7732bf9a3a7d098dd8fbe11804389b1fbfee8f10acfc11f3edda3c",
+    "native/windows_reminders/reminder_plan.h": "04e12c54d9db59ce36fc0fc69d2036626c81e1765727f0eb3c25de8f7804c761"
   },
   "counts": {
-    "ui_messages": 2068,
+    "ui_messages": 2094,
     "website_help_articles": 4,
     "website_help_sections": 41,
     "website_help_blocks": 68,
     "native_help_articles": 15,
     "native_help_sections": 23,
-    "native_help_paragraphs": 55,
+    "native_help_paragraphs": 63,
     "native_android_playback_values": 4,
     "native_android_reminder_values": 45,
     "release_versions": 186,
@@ -49,7 +52,7 @@
     "QA.md": "c605b4ee9522b907196de6f72365f6fdb7a085e2206d45efd264ac2f92ae86a6",
     "README.md": "a1e66b2c35f0524628d14c942c8b8452f935ea84bfd4088663de9228cf91d749",
     "android-privacy-zh-Hans.md": "2a72fc22dcff23748a610991adcd2a26af478ad10c48b5446e2739c754dd941d",
-    "app_zh_Hans.arb": "3cce2f04c52f39c9317638f0f89e18d877217d3d4735ebd4b8d8a64bcaa3bde6",
+    "app_zh_Hans.arb": "b249c5897ea8179de0ea5e9c82151fdad228d1bcb510edc2cbb4c0bb1137abd6",
     "checkpoint.py": "bd6c12c949b9a5d598b471bc7733f7cee9072550c8bd20c85dea8b4ccc5dd204",
     "help-blocks.tsv": "c6593de9dd908a2e33226bae31193a4912252c6cebbc07b3710c40d66cccc0bf",
     "listening-help-zh-Hans.json": "9627e52f780bfe193f21b25985b1d63e6764382a5e890993376b5f479203c264",
@@ -58,8 +61,8 @@
     "manual-playback.tsv": "d6c2db2179249676772936fa91c8c7fd2a09fa73612b87687defec4aad6e2caf",
     "manual-visualizer.tsv": "18ea5d25e29ed4eeb8ea14103f77830f546260fe0e6b47108a1f7988b418a100",
     "manual-website-backup.tsv": "efa6943ca751c56dfa76aa2f2d77821cdd4fab4333c7831abfb6b20554cd8b28",
-    "messages.tsv": "8d1e821afcfb6e677c3876db9acd619988a9bf84c913ba2ab50f83c3ce3c2f81",
-    "native-help-zh-Hans.json": "7f8531348aa06d4236c4f238666bb45be78fc156e4ea683f9d89f6c639c566e8",
+    "messages.tsv": "56123e3210a435865b6fe99fe5a1c0b780f3eb3dfd7c079c13795f32e34a6e44",
+    "native-help-zh-Hans.json": "8a694d9e5953373086952c3e64a0fdf8088a08c171825247c5fdfb214d38e06d",
     "ocf_playback-zh-Hans.xml": "3682d5ad8a3bc7b921d1a9cce5287dc65b6ecf3f90dc0330191112d1a8dc341c",
     "ocf_reminders-zh-Hans.xml": "4150b19e2ce9e4d95cef1ffa9a3281dd4c1352bd72706b96eff77c3da3438f0f",
     "prepare-manual-adapters.py": "c7bbf477fcaada742026eddc95bb720cb29d64fe1432b0b6ad8cfb049d25778c",
@@ -67,6 +70,7 @@
     "release-notes-zh-Hans.json": "0fbf0d4ec9942c1503b695a1d6e5886693b4077c217dec9b3f827ba9a8a1dcab",
     "scratch-app-runtime-test.dart.txt": "687d7f39f6f541853ab3c3eaa02b3f9455a0faf7f4943c2c41171ff545012e27",
     "scratch-cjk-test.dart.txt": "39894ad7138820f830c0ae9b5dc59b0ac29055d49e0546fa036e9e35781d15d2",
-    "validate-draft.py": "93a78d9c2a05c12c23e2927ddf94a58662324b64a6234b0cdac27a07391471d5"
-  }
+    "validate-draft.py": "22e7d4e24a8168ce2b7e145aa624fe37fea9579d008199b6f5d1219c87764e01"
+  },
+  "release_history_pending": "New frozen release entry not yet obtained; exact Alpha.287 history retained unchanged."
 }
