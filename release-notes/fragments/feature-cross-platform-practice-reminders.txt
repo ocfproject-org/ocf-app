@@ -1,0 +1,1 @@
+Supported native builds add opt-in local practice reminders for affirmations, My Morning, reality checks, bedtime and one-time dream cues on iOS/iPadOS, macOS, installed Linux and Windows Setup. New schedules start off; save to enable. Reminders never start audio.

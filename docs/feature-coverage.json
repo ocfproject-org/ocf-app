@@ -297,5 +297,31 @@
       "docs/screenshots/interval-reminder-source-block.png"
     ],
     "capture": "Actual isolated Pop!_OS Flutter source editor based on b45fb55, 490×950, OCF dark theme, synthetic non-musical audio metadata, bundled Roboto fonts. Native sample timing and stereo FLAC tests use original synthetic fixtures. Not installed or physical-device evidence."
+  },
+  "feature-cross-platform-practice-reminders.txt": {
+    "name": "Practice reminders on supported platforms",
+    "help_id": "app-reminders",
+    "screenshots": [
+      "docs/screenshots/apple-practice-reminders-widget-dark.png",
+      "docs/screenshots/windows-practice-reminders-widget-light.png"
+    ],
+    "capture": "Actual isolated Flutter Settings widget captures from a0b7b303a26b0f93a20c6c5a4a459f048ae143c2, 460×950, OCF dark/light, pinned Roboto fonts, synthetic state with all reminders off. Hosted native and installed software acceptance is separate; no user/device notification was sent."
+  },
+  "feature-native-reminder-platform-limits.txt": {
+    "name": "Native reminder platform limits",
+    "help_id": "app-reminders",
+    "screenshots": [
+      "docs/screenshots/linux-reminder-session-unavailable-widget-dark.png",
+      "docs/screenshots/windows-practice-reminders-widget-light.png"
+    ],
+    "capture": "Actual isolated Flutter Settings widget captures from a0b7b303a26b0f93a20c6c5a4a459f048ae143c2, 460×950, OCF dark/light, pinned Roboto fonts, synthetic state with all reminders off. Hosted native and installed software acceptance is separate; no user/device notification was sent."
+  },
+  "feature-bedtime-library-tone-sources.txt": {
+    "name": "Bedtime tone sources",
+    "help_id": "app-reminders",
+    "screenshots": [
+      "docs/screenshots/bedtime-library-tone-widget.png"
+    ],
+    "capture": "Actual Android-style Flutter Settings widget from isolated 467a432bf23db341fea64ce93b89ea561dd56c59 with exact current chooser wording, production light theme, synthetic short standalone PCM Library clip. App source and native Android compile/PCM proof tested separately; actual Android device playback/permission/delivery is not claimed."
   }
 }

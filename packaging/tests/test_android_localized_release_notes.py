@@ -56,6 +56,12 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.284")
         self._assert_exact_fragment_receipt(manifest, next_draft=False)
 
+    def test_published_alpha287_fragment_receipt_and_archive_remain_exact(self):
+        # Preserve the published aggregate when preparing subsequent features.
+        manifest = json.loads((ROOT / "release-notes/aggregate-alpha.287-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.287")
+        self._assert_exact_fragment_receipt(manifest, next_draft=False)
+
     def _assert_exact_fragment_receipt(self, manifest, *, next_draft):
         version = manifest["conditional_candidate_version"]
         base = set(manifest["previous_fragments"])
