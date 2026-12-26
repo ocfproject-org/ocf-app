@@ -52,10 +52,12 @@ Future<void> verifyFocusJourneySources(
         (expected.seconds - audio.seconds).abs() > .005) {
       throw const FormatException('An audio source metadata has changed.');
     }
+    final pinned = reviewed.catalogBeds[key];
     if (await FileSystemEntity.type(file.path, followLinks: false) !=
             FileSystemEntityType.file ||
         !normalize(await file.resolveSymbolicLinks())
             .startsWith('$canonicalRoot${Platform.pathSeparator}') ||
+        (pinned != null && await file.length() != pinned.bytes) ||
         (await sha256.bind(file.openRead()).first).toString() != audio.sha256) {
       throw const FormatException('An audio source has changed.');
     }
@@ -338,6 +340,9 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           catalog: catalog,
           library: sources.library,
           shared: sources.shared,
+          acceptedTakeKeys: sources.accepted.values
+              .map((take) => take.audio)
+              .toSet(),
           copy: words.label,
           validationCopy: words.validation,
           supportsShared: (selection) => _neutral?.supports(selection) ?? false,

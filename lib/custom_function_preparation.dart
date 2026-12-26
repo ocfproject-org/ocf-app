@@ -82,6 +82,9 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
   }
 
   final initial = await sources();
+  final awaitedTakeKeys = (await index.entries()).values
+      .map((take) => take.audio)
+      .toSet();
   var plan = practice.preparation ?? PreparationPlan.full();
   if (practice.preparation == null) {
     for (final step in plan.steps) {
@@ -204,6 +207,7 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
         catalog: catalog,
         library: initial.media,
         shared: neutral.bindings(initial.accepted, initial.media),
+        acceptedTakeKeys: (awaitedTakeKeys),
         preparationOnly: true,
         requiredGuided: const {PreparationPart.focusTen},
         copy: (key, fallback) => switch (key) {

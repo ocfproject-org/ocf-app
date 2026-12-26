@@ -1,0 +1,167 @@
+name: Apple iOS owner-only TestFlight Alpha.285 QA
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_workflow_sha:
+        description: Exact approved current protected main workflow commit
+        required: true
+        type: string
+      reviewed_product_sha:
+        description: Exact separately admitted published Alpha.285 product commit
+        required: true
+        type: string
+      upload_to_internal_testflight:
+        description: Upload only signed Apple-marked Internal Only IPA; no tester assignment/review
+        required: true
+        default: false
+        type: boolean
+      owner_pending_upload_observation:
+        description: Exact factual owner UI observation, only if both documented pending-upload API scopes reject
+        required: false
+        default: ''
+        type: string
+      owner_pending_upload_observed_at_utc:
+        description: UTC All Statuses observation, YYYY-MM-DDTHH:MM:SSZ (maximum 30 minutes old at upload)
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: apple-testflight-delivery
+  cancel-in-progress: false
+env:
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_workflow_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.reviewed_product_sha }}
+  OCF_INTERNAL_QA_ENABLED: ${{ vars.APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED }}
+  OCF_INTERNAL_QA_SCOPE: owner-only-ios
+  OCF_APPLE_VERSION: '0.1.0'
+  OCF_APPLE_BUILD_NUMBER: '285'
+  OCF_INTERNAL_QA_UPLOAD_REQUESTED: ${{ inputs.upload_to_internal_testflight }}
+  OCF_INTERNAL_QA_UPLOAD_ENABLED: ${{ vars.APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED }}
+  OCF_OWNER_UPLOAD_OBSERVATION: ${{ inputs.owner_pending_upload_observation }}
+  OCF_OWNER_UPLOAD_OBSERVED_AT_UTC: ${{ inputs.owner_pending_upload_observed_at_utc }}
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  production-payload:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha &&
+      inputs.reviewed_product_sha == '7a03636a35942230899973713f9f9b57202d04ad'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify reviewed source and stage exact already-published Preview without credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/internal-qa-admission.py
+          [[ "$OCF_INTERNAL_QA_UPLOAD_REQUESTED" != true || "$OCF_INTERNAL_QA_UPLOAD_ENABLED" == true ]]
+          # Same pinned isolated public projection dependencies as ordinary release CI.
+          python3 -m venv "$RUNNER_TEMP/ocf-regular-python"
+          "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-regular-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-regular-python/bin/python"
+          source="$RUNNER_TEMP/ocf-apple-product"
+          git worktree add --detach "$source" "$OCF_REVIEWED_SHA"
+          cd "$source"
+          bash packaging/apple/stage-production.sh "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-ios-internal-qa-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+  candidate:
+    needs: production-payload
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha &&
+      inputs.reviewed_product_sha == '7a03636a35942230899973713f9f9b57202d04ad'
+    environment: apple-testflight
+    runs-on: macos-26
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+    env:
+      OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+      OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify same source, identity and Xcode export capability
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/internal-qa-admission.py
+          python3 packaging/apple/release.py config
+          xcode=$(xcodebuild -version)
+          grep -Fxq 'Xcode 26.5' <<< "$xcode"
+          grep -Fxq 'Build version 17F42' <<< "$xcode"
+          test "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" -ge 26
+          xcodebuild -help > "$RUNNER_TEMP/ocf-xcode-public-help" 2>&1
+          grep -Eq '^[[:space:]]*testFlightInternalTestingOnly[[:space:]]*:[[:space:]]*Bool' "$RUNNER_TEMP/ocf-xcode-public-help"
+          command -v cmake >/dev/null
+          sdk="$RUNNER_TEMP/ocf-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-ios-internal-qa-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Prepare exact archived product, not current workflow tree
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/internal-qa-admission.py
+          work="$RUNNER_TEMP/ocf-apple-production-source"
+          mkdir "$work"
+          git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
+          cd "$work"
+          python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+          before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$before" = "$(shasum -a 256 pubspec.lock)"
+      - name: Import approved distribution certificate and iOS profile
+        env:
+          OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          OCF_APPLE_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: bash packaging/apple/internal-qa-signing.sh provision
+      - name: Build and verify exact signed Internal Only iPhone IPA
+        run: bash packaging/apple/internal-qa-signing.sh build
+      - name: Validate and upload only signed IPA with genuine Xcode internal marker
+        if: inputs.upload_to_internal_testflight && vars.APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED == 'true'
+        env:
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        run: bash packaging/apple/internal-qa-signing.sh upload
+      - name: Verify output witness and request gates
+        if: success()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ocf-apple-testflight"
+          test -s "$root/verified.ipa"
+          test "$(shasum -a 256 "$root/verified.ipa" | cut -d ' ' -f1)" = "$(cat "$root/verified-sha256")"
+          [[ "$OCF_INTERNAL_QA_UPLOAD_REQUESTED" != true || "$OCF_INTERNAL_QA_UPLOAD_ENABLED" == true ]]
+          echo 'Signed verification completed. No signed artifact published; no tester assignment or review requested.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove private credentials, package, signing logs and source archive
+        if: always()
+        run: bash packaging/apple/internal-qa-signing.sh cleanup

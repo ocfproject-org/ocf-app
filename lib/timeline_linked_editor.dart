@@ -428,6 +428,8 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
                               .firstOrNull
                           case final edge?) ...[
                         if (edge.sweep) Text(copy.segSweep),
+                        if (edge.userSweepDirection != null)
+                          Text(copy.segUserSweep),
                         Text(
                           '${copy.timelineCueLabel}: ${switch (edge.cue) {
                             PlacementCue.inherit => copy.timelineLinkedInherit,
@@ -580,6 +582,7 @@ class _PlacementJoinPage extends StatefulWidget {
 
 class _PlacementJoinPageState extends State<_PlacementJoinPage> {
   late bool _sweep = widget.initial.sweep;
+  late UserStereoSweep? _userSweep = widget.initial.userSweepDirection;
   late PlacementCue _cue = widget.initial.cue;
   late PlacementFade _fade = widget.initial.fade;
   late final _duration = TextEditingController(
@@ -609,6 +612,7 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
           fromId: widget.initial.fromId,
           toId: widget.initial.toId,
           sweep: _sweep,
+          userSweepDirection: _userSweep,
           cue: _cue,
           fade: _fade,
           fadeFrames: fadeFrames,
@@ -637,8 +641,29 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
             title: Text(copy.segSweep),
             subtitle: Text(copy.segSweepHelp),
             value: _sweep,
-            onChanged: (v) => setState(() => _sweep = v),
+            onChanged: (v) => setState(() {
+              _sweep = v;
+              if (v) _userSweep = null;
+            }),
           ),
+          DropdownButtonFormField<int>(
+            key: const ValueKey('join-user-sweep'),
+            isExpanded: true,
+            initialValue: _userSweep == null ? 0 : _userSweep!.index + 1,
+            decoration: InputDecoration(labelText: copy.segUserSweep),
+            items: [
+              DropdownMenuItem(value: 0, child: Text(copy.segUserSweepOff)),
+              DropdownMenuItem(value: 1, child: Text(copy.segUserSweepUp)),
+              DropdownMenuItem(value: 2, child: Text(copy.segUserSweepDown)),
+            ],
+            onChanged: (value) => setState(() {
+              _userSweep = value == null || value == 0
+                  ? null
+                  : UserStereoSweep.values[value - 1];
+              if (_userSweep != null) _sweep = false;
+            }),
+          ),
+          Text(copy.segUserSweepHelp),
           DropdownButtonFormField<PlacementCue>(
             isExpanded: true,
             initialValue: _cue,

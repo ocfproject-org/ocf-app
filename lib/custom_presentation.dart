@@ -26,6 +26,7 @@ class CustomPresentation {
     final words = copy == null ? null : PlaybackCopy(copy);
     return List.unmodifiable(_layerLabels.map((label) => label(words)));
   }
+
   final int timerSeconds;
   final bool isTimeline;
 
@@ -43,7 +44,8 @@ class CustomPresentation {
     ) {
       final quiet = mix.gain(lane) == 0;
       final repeat = lane < 3 && mix.repeats[lane];
-      return (copy) => '${copy?.mixLayer(label) ?? label}: ${source(copy)}'
+      return (copy) =>
+          '${copy?.mixLayer(label) ?? label}: ${source(copy)}'
           '${quiet ? (copy?.mutedSuffix ?? ' (muted)') : ''}'
           '${repeat ? (copy?.repeatSuffix ?? ' · loops') : ''}';
     }
@@ -55,15 +57,24 @@ class CustomPresentation {
           if (resolved[i] case final audio?)
             description(i, labels[i], (_) => audio.title),
         if (mix.noise case final noise?)
-          description(3, noise.isNatural ? 'Ambience' : 'Noise',
-              (copy) => copy?.noiseSource(noise.name) ??
-                  (noise.name == 'sweepingPink' ? 'Slow stereo-sweeping pink noise' :
-                      noise.isFieldRecording ? switch (noise.name) {
+          description(
+            3,
+            noise.isNatural ? 'Ambience' : 'Noise',
+            (copy) =>
+                copy?.noiseSource(noise.name) ??
+                (noise.name == 'sweepingPink'
+                    ? 'Slow stereo-sweeping pink noise'
+                    : noise.isFieldRecording
+                    ? switch (noise.name) {
                         'rainFieldV1' => 'Rain (field recording, stereo)',
                         'oceanFieldV1' => 'Ocean (field recording, stereo)',
                         'seaFieldV1' => 'Sea (field recording, mono)',
                         _ => noise.name,
-                      } : noise.isNatural ? noise.name : '${noise.name} noise')),
+                      }
+                    : noise.isNatural
+                    ? noise.name
+                    : '${noise.name} noise'),
+          ),
       ]),
       timerSeconds,
     );
@@ -76,9 +87,10 @@ class CustomPresentation {
     timeline.title,
     List.unmodifiable([
       for (final (i, block) in timeline.blocks.indexed)
-        (PlaybackCopy? copy) => '${i + 1}. ${block.title} · ${frames[i] ~/ timelineRate}s'
+        (PlaybackCopy? copy) =>
+            '${i + 1}. ${block.title} · ${frames[i] ~/ timelineRate}s'
             '${block.focusLevel == null ? '' : ' · Focus ${block.focusLevel}'}'
-            '${block.sweepToNext ? ' · ${copy?.stereoSweep ?? 'Stereo sweep out'}' : ''}',
+            '${(block.sweepToNext || block.userSweepDirection != null) ? ' · ${copy?.stereoSweep ?? 'Stereo sweep out'}' : ''}',
     ]),
     (timeline.limitFrames / timelineRate).ceil(),
     isTimeline: true,
@@ -153,7 +165,13 @@ class CustomPresentation {
 
     text(words?.coverHeading ?? 'OCF  /  CUSTOM SESSION', 48, 21, mint, 1);
     text(title, 263, 50, const ui.Color(0xfff4f7ff), 2);
-    text(words?.coverCount(isTimeline, _layerLabels.length) ?? coverSubtitle, 426, 23, purple, 1);
+    text(
+      words?.coverCount(isTimeline, _layerLabels.length) ?? coverSubtitle,
+      426,
+      23,
+      purple,
+      1,
+    );
     final picture = recorder.endRecording();
     try {
       final image = await picture.toImage(size.toInt(), size.toInt());

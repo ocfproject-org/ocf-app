@@ -30,6 +30,7 @@ const _blockExitCapability = 'ocf.timeline.block-exit.v1';
 const _c1TailCapability = 'ocf.timeline.ending-tail.v1';
 const _c1Capability = 'ocf.timeline.ending.v1';
 const _sweepCapability = 'ocf.timeline.focus-sweep.v1';
+const _userSweepCapability = 'ocf.timeline.user-stereo-sweep.v1';
 const _maxTimelineMedia = 128;
 
 const _capabilities = {
@@ -44,6 +45,7 @@ const _capabilities = {
   _fieldRecordingCapability,
   _timelineRangesCapability,
   _sweepCapability,
+  _userSweepCapability,
   _c1Capability,
   _c1TailCapability,
   _blockExitCapability,
@@ -81,14 +83,17 @@ class PackRecipe {
       if (timeline?.endFadeFrames != null) _endFadeCapability,
       if (timeline?.arrangement != null) _reusablePlacementsCapability,
       if (timeline?.background?.isNatural == true) _ambienceCapability,
-      if (timeline == null && mix.noise?.isNatural == true) _mixAmbienceCapability,
+      if (timeline == null && mix.noise?.isNatural == true)
+        _mixAmbienceCapability,
       if (timeline?.background == TimelineBackground.sweepingPink ||
           (timeline == null && mix.noise == NoiseColor.sweepingPink))
         _sweepingPinkCapability,
       if (timeline?.background?.isFieldRecording == true ||
-          (timeline == null && mix.noise?.isFieldRecording == true)) _fieldRecordingCapability,
+          (timeline == null && mix.noise?.isFieldRecording == true))
+        _fieldRecordingCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
+      if (timeline?.hasUserSweeps == true) _userSweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
       if (timeline?.wakingTailFrames != null) _c1TailCapability,
       if (timeline?.hasExitSignals == true) _blockExitCapability,
@@ -155,21 +160,35 @@ class PackRecipe {
     }
     if ((timeline?.bedTransitionFrames != null) !=
         required.contains(_bedTransitionCapability)) {
-      throw const FormatException('Invalid timeline bed transition capability.');
+      throw const FormatException(
+        'Invalid timeline bed transition capability.',
+      );
     }
-    if ((timeline?.arrangement != null) != required.contains(_reusablePlacementsCapability)) {
-      throw const FormatException('Invalid linked timeline placement capability.');
+    if ((timeline?.arrangement != null) !=
+        required.contains(_reusablePlacementsCapability)) {
+      throw const FormatException(
+        'Invalid linked timeline placement capability.',
+      );
     }
-    if ((timeline?.endFadeFrames != null) != required.contains(_endFadeCapability)) {
+    if ((timeline?.endFadeFrames != null) !=
+        required.contains(_endFadeCapability)) {
       throw const FormatException('Invalid timeline end fade capability.');
     }
     if ((timeline?.background?.isNatural == true) !=
         required.contains(_ambienceCapability)) {
-      throw const FormatException('Invalid bundled timeline ambience capability.');
+      throw const FormatException(
+        'Invalid bundled timeline ambience capability.',
+      );
     }
     if ((timeline?.hasBedRanges == true) !=
         required.contains(_timelineRangesCapability)) {
       throw const FormatException('Invalid bed range playback capability.');
+    }
+    if ((timeline?.hasUserSweeps == true) !=
+        required.contains(_userSweepCapability)) {
+      throw const FormatException(
+        'User stereo sweep capability does not match the timeline.',
+      );
     }
     if ((timeline?.hasFocusSettings == true) !=
         required.contains(_sweepCapability)) {
@@ -205,12 +224,16 @@ class PackRecipe {
     if ((timeline?.background == TimelineBackground.sweepingPink ||
             (timeline == null && draft.noise == NoiseColor.sweepingPink)) !=
         required.contains(_sweepingPinkCapability)) {
-      throw const FormatException('Invalid stereo-sweeping pink background capability.');
+      throw const FormatException(
+        'Invalid stereo-sweeping pink background capability.',
+      );
     }
     if ((timeline?.background?.isFieldRecording == true ||
             (timeline == null && draft.noise?.isFieldRecording == true)) !=
         required.contains(_fieldRecordingCapability)) {
-      throw const FormatException('Invalid field recording background capability.');
+      throw const FormatException(
+        'Invalid field recording background capability.',
+      );
     }
     final wanted = timeline?.sources ?? draft.files.whereType<String>().toSet();
     final items = <LocalAudio>[];

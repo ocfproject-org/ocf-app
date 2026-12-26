@@ -5,8 +5,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_roles.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/library_copy.dart';
 import 'l10n/strings.dart';
 import 'mix.dart';
 import 'recording_removal.dart';
@@ -15,6 +17,7 @@ import 'timeline.dart';
 import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
+import 'personal_takes.dart';
 import 'listening_help.dart';
 import 'timeline_reusable_blocks.dart';
 
@@ -70,6 +73,12 @@ String _sweepValidationCopy(AppLocalizations copy, String message) {
       message.substring(1, message.length - suffix.length),
     );
   }
+  const userSuffix = '” needs a next block for its stereo sweep.';
+  if (message.startsWith('“') && message.endsWith(userSuffix)) {
+    return copy.segUserSweepNextInvalid(
+      message.substring(1, message.length - userSuffix.length),
+    );
+  }
   return message;
 }
 
@@ -120,7 +129,8 @@ class _TimelinePageState extends State<TimelinePage> {
   String get _workingTitle =>
       _usesSynthesizedTitle ? _defaultWorkingTitle : _title.text;
 
-  String _newTitle(BuildContext context) => ocfStrings(context).timelineDefaultName;
+  String _newTitle(BuildContext context) =>
+      ocfStrings(context).timelineDefaultName;
   final _limit = TextEditingController();
   final _returned = TextEditingController();
   final _closer = TextEditingController();
@@ -172,7 +182,9 @@ class _TimelinePageState extends State<TimelinePage> {
           widget.starter ?? incoming?.recipe.timeline ?? data.timeline;
       setState(() {
         _usesSynthesizedTitle = !_separateLibrary && isNew;
-        _title.text = _usesSynthesizedTitle ? _newTitle(context) : timeline.title;
+        _title.text = _usesSynthesizedTitle
+            ? _newTitle(context)
+            : timeline.title;
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
@@ -210,9 +222,7 @@ class _TimelinePageState extends State<TimelinePage> {
               reference.index < 0 ||
               reference.index >= items.length ||
               jsonEncode(items[reference.index].toJson()) != reference.recipe) {
-            setState(
-              () => _status = (copy) => copy.timelineChangedBlock,
-            );
+            setState(() => _status = (copy) => copy.timelineChangedBlock);
             return;
           }
           if (inDraft) {
@@ -234,28 +244,29 @@ class _TimelinePageState extends State<TimelinePage> {
   SessionTimeline _document({bool creatingNamed = false}) {
     final graph = _arrangement;
     final settings = SessionTimeline(
-    templateOrigin: _templateOrigin,
-    personalFunctionId: _personalFunctionId,
-    title: creatingNamed ? _title.text : _workingTitle,
-    blocks: graph == null ? _blocks : [],
-    limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
-    ending: _ending,
-    bedTransitionFrames: _bedTransitionFrames,
-    endFadeFrames: _endFadeFrames,
-    background: _background,
-    transitionCue: _transitionCue,
-    wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
-        ? _parseTime(_c1Tail.text)
-        : null,
-    wakingMarkers: _ending != TimelineEnding.wakingC1 || !_legacyC1
-        ? null
-        : (
-            returned: _parseTime(_returned.text),
-            closer: _parseTime(_closer.text),
-            lastWord: _parseTime(_lastWord.text),
-          ),
+      templateOrigin: _templateOrigin,
+      personalFunctionId: _personalFunctionId,
+      title: creatingNamed ? _title.text : _workingTitle,
+      blocks: graph == null ? _blocks : [],
+      limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
+      ending: _ending,
+      bedTransitionFrames: _bedTransitionFrames,
+      endFadeFrames: _endFadeFrames,
+      background: _background,
+      transitionCue: _transitionCue,
+      wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
+          ? _parseTime(_c1Tail.text)
+          : null,
+      wakingMarkers: _ending != TimelineEnding.wakingC1 || !_legacyC1
+          ? null
+          : (
+              returned: _parseTime(_returned.text),
+              closer: _parseTime(_closer.text),
+              lastWord: _parseTime(_lastWord.text),
+            ),
     );
-    return graph == null ? settings
+    return graph == null
+        ? settings
         : SessionTimeline.fromArrangement(graph.withSettings(settings));
   }
 
@@ -297,15 +308,10 @@ class _TimelinePageState extends State<TimelinePage> {
         }
       }
     } on FormatException catch (e) {
-      if (mounted)
-        setState(
-          () => _status = _errorCopy(e.message),
-        );
+      if (mounted) setState(() => _status = _errorCopy(e.message));
     } catch (_) {
       if (mounted)
-        setState(
-          () => _status = (copy) => copy.timelineSaveNamedFailed,
-        );
+        setState(() => _status = (copy) => copy.timelineSaveNamedFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -341,10 +347,7 @@ class _TimelinePageState extends State<TimelinePage> {
         });
       }
     } on FormatException catch (error) {
-      if (mounted)
-        setState(
-          () => _status = _errorCopy(error.message),
-        );
+      if (mounted) setState(() => _status = _errorCopy(error.message));
     } catch (_) {
       if (mounted) setState(() => _status = (copy) => copy.timelineSaveFailed);
     } finally {
@@ -381,10 +384,7 @@ class _TimelinePageState extends State<TimelinePage> {
             : copy.timelineCoverWorking;
       });
     } on FormatException catch (e) {
-      if (mounted)
-        setState(
-          () => _status = _errorCopy(e.message),
-        );
+      if (mounted) setState(() => _status = _errorCopy(e.message));
     }
   }
 
@@ -400,24 +400,38 @@ class _TimelinePageState extends State<TimelinePage> {
             title: Text(copy.timelineLinkedEditor),
             content: Text(copy.timelineLinkedConvertHelp),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(copy.cancel)),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(copy.timelineLinkedContinue)),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(copy.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(copy.timelineLinkedContinue),
+              ),
             ],
           ),
         );
         if (!mounted || accepted != true) return;
       }
       final updated = await Navigator.of(context).push<ReusableTimeline>(
-        MaterialPageRoute(builder: (_) => _LinkedEditorPage(
-          initial: graph, library: widget.library, media: _media, presets: _presets,
-          focusDownloads: widget.focusDownloads, loadFocusBeds: widget.loadFocusBeds,
-          saveFocusBed: widget.saveFocusBed,
-        )),
+        MaterialPageRoute(
+          builder: (_) => _LinkedEditorPage(
+            initial: graph,
+            library: widget.library,
+            media: _media,
+            presets: _presets,
+            focusDownloads: widget.focusDownloads,
+            loadFocusBeds: widget.loadFocusBeds,
+            saveFocusBed: widget.saveFocusBed,
+          ),
+        ),
       );
       if (!mounted || updated == null) return;
       setState(() {
         _arrangement = updated;
-        _blocks..clear()..addAll(updated.materializeBlocks());
+        _blocks
+          ..clear()
+          ..addAll(updated.materializeBlocks());
         _status = null;
       });
     } on FormatException catch (e) {
@@ -491,7 +505,9 @@ class _TimelinePageState extends State<TimelinePage> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(block.title),
-                subtitle: Text(optionCopy.timelineVoiceCount(block.voices.length)),
+                subtitle: Text(
+                  optionCopy.timelineVoiceCount(block.voices.length),
+                ),
                 trailing: const Icon(Icons.add),
               ),
             ),
@@ -599,14 +615,17 @@ class _TimelinePageState extends State<TimelinePage> {
     if (!mounted || levels == null) return;
     try {
       final changed = [
-        for (final block in _blocks) block.withLevels(
-          bed: _hasSeparateBed(block) ? levels.bed : null,
-          voice: levels.voice,
-        ),
+        for (final block in _blocks)
+          block.withLevels(
+            bed: _hasSeparateBed(block) ? levels.bed : null,
+            voice: levels.voice,
+          ),
       ];
       final graph = _arrangement?.replaceMaterializedContent(changed);
       setState(() {
-        _blocks..clear()..addAll(changed);
+        _blocks
+          ..clear()
+          ..addAll(changed);
         _arrangement = graph;
         _status = (copy) => widget.editingNamedSession
             ? copy.timelineLevelsNamed
@@ -676,9 +695,11 @@ class _TimelinePageState extends State<TimelinePage> {
         _status = (copy) => copy.workingTimelineResetDone;
       });
     } on WorkingTimelineChanged {
-      if (mounted) setState(() => _status = (copy) => copy.workingTimelineChanged);
+      if (mounted)
+        setState(() => _status = (copy) => copy.workingTimelineChanged);
     } on Exception {
-      if (mounted) setState(() => _status = (copy) => copy.workingTimelineResetFailed);
+      if (mounted)
+        setState(() => _status = (copy) => copy.workingTimelineResetFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -801,9 +822,7 @@ class _TimelinePageState extends State<TimelinePage> {
           NavigationPath([optionCopy.tabCreate, optionCopy.timelineTitle]),
           if (_templateOrigin case final source?)
             Text(optionCopy.timelineTemplate(source.label)),
-          Text(
-            optionCopy.timelineIntro,
-          ),
+          Text(optionCopy.timelineIntro),
           if (_importPreview)
             Text(
               widget.starter == null
@@ -836,7 +855,9 @@ class _TimelinePageState extends State<TimelinePage> {
             label: Text(transitionCopy.timelineBedTransitionLabel),
             onSelected: (frames) {
               if (frames != null) {
-                setState(() => _bedTransitionFrames = frames == 0 ? null : frames);
+                setState(
+                  () => _bedTransitionFrames = frames == 0 ? null : frames,
+                );
               }
             },
             dropdownMenuEntries: [
@@ -897,38 +918,95 @@ class _TimelinePageState extends State<TimelinePage> {
               DropdownButtonFormField<int>(
                 key: ValueKey(('timeline-background', _background)),
                 initialValue: _background?.index ?? -1,
-                decoration: InputDecoration(labelText: transitionCopy.timelineBackgroundLabel),
+                decoration: InputDecoration(
+                  labelText: transitionCopy.timelineBackgroundLabel,
+                ),
                 isExpanded: true,
                 items: [
-                  DropdownMenuItem(value: -1, child: Text(transitionCopy.timelineBackgroundOff)),
-                  DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineBackgroundWhite)),
-                  DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineBackgroundPink)),
-                  DropdownMenuItem(value: 2, child: Text(transitionCopy.timelineBackgroundBrown)),
-                  DropdownMenuItem(value: 3, child: Text(transitionCopy.quickRain)),
-                  DropdownMenuItem(value: 4, child: Text(transitionCopy.quickOcean)),
-                  DropdownMenuItem(value: 5, child: Text(transitionCopy.quickSweepingPinkNoise)),
-                  DropdownMenuItem(value: 6, child: Text(transitionCopy.quickRainField)),
-                  DropdownMenuItem(value: 7, child: Text(transitionCopy.quickOceanField)),
-                  DropdownMenuItem(value: 8, child: Text(transitionCopy.quickSeaField)),
+                  DropdownMenuItem(
+                    value: -1,
+                    child: Text(transitionCopy.timelineBackgroundOff),
+                  ),
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(transitionCopy.timelineBackgroundWhite),
+                  ),
+                  DropdownMenuItem(
+                    value: 1,
+                    child: Text(transitionCopy.timelineBackgroundPink),
+                  ),
+                  DropdownMenuItem(
+                    value: 2,
+                    child: Text(transitionCopy.timelineBackgroundBrown),
+                  ),
+                  DropdownMenuItem(
+                    value: 3,
+                    child: Text(transitionCopy.quickRain),
+                  ),
+                  DropdownMenuItem(
+                    value: 4,
+                    child: Text(transitionCopy.quickOcean),
+                  ),
+                  DropdownMenuItem(
+                    value: 5,
+                    child: Text(transitionCopy.quickSweepingPinkNoise),
+                  ),
+                  DropdownMenuItem(
+                    value: 6,
+                    child: Text(transitionCopy.quickRainField),
+                  ),
+                  DropdownMenuItem(
+                    value: 7,
+                    child: Text(transitionCopy.quickOceanField),
+                  ),
+                  DropdownMenuItem(
+                    value: 8,
+                    child: Text(transitionCopy.quickSeaField),
+                  ),
                 ],
-                onChanged: !enabled ? null : (value) {
-                  if (value != null) setState(() => _background = value < 0 ? null : TimelineBackground.values[value]);
-                },
+                onChanged: !enabled
+                    ? null
+                    : (value) {
+                        if (value != null)
+                          setState(
+                            () => _background = value < 0
+                                ? null
+                                : TimelineBackground.values[value],
+                          );
+                      },
               ),
               Text(transitionCopy.timelineBackgroundHelp),
               DropdownButtonFormField<int>(
                 key: ValueKey(('timeline-transition-cue', _transitionCue)),
                 initialValue: _transitionCue?.index ?? -1,
-                decoration: InputDecoration(labelText: transitionCopy.timelineCueLabel),
+                decoration: InputDecoration(
+                  labelText: transitionCopy.timelineCueLabel,
+                ),
                 isExpanded: true,
                 items: [
-                  DropdownMenuItem(value: -1, child: Text(transitionCopy.timelineCueOff)),
-                  DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineCueChime)),
-                  DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineCueGong)),
+                  DropdownMenuItem(
+                    value: -1,
+                    child: Text(transitionCopy.timelineCueOff),
+                  ),
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(transitionCopy.timelineCueChime),
+                  ),
+                  DropdownMenuItem(
+                    value: 1,
+                    child: Text(transitionCopy.timelineCueGong),
+                  ),
                 ],
-                onChanged: !enabled ? null : (value) {
-                  if (value != null) setState(() => _transitionCue = value < 0 ? null : TimelineTransitionCue.values[value]);
-                },
+                onChanged: !enabled
+                    ? null
+                    : (value) {
+                        if (value != null)
+                          setState(
+                            () => _transitionCue = value < 0
+                                ? null
+                                : TimelineTransitionCue.values[value],
+                          );
+                      },
               ),
               Text(transitionCopy.timelineCueHelp),
             ],
@@ -967,14 +1045,10 @@ class _TimelinePageState extends State<TimelinePage> {
                 hintText: optionCopy.timelineTimeFormat,
               ),
             ),
-            Text(
-              optionCopy.timelineWakingHelp,
-            ),
+            Text(optionCopy.timelineWakingHelp),
           ],
           if (_ending == TimelineEnding.wakingC1 && _legacyC1) ...[
-            Text(
-              optionCopy.timelineLegacyHelp,
-            ),
+            Text(optionCopy.timelineLegacyHelp),
             TextButton(
               onPressed: enabled
                   ? () => setState(() => _legacyC1 = false)
@@ -1001,7 +1075,10 @@ class _TimelinePageState extends State<TimelinePage> {
             label: Text(optionCopy.timelinePortability),
           ),
           const SizedBox(height: 20),
-          Text(optionCopy.timelineOrder, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            optionCopy.timelineOrder,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           OutlinedButton.icon(
             onPressed: enabled ? _editLinked : null,
             icon: const Icon(Icons.link),
@@ -1014,10 +1091,7 @@ class _TimelinePageState extends State<TimelinePage> {
               icon: const Icon(Icons.tune),
               label: Text(optionCopy.timelineSetLevels),
             ),
-          if (_blocks.isEmpty)
-            Text(
-              optionCopy.timelineNoBlocks,
-            ),
+          if (_blocks.isEmpty) Text(optionCopy.timelineNoBlocks),
           if (_blocks.isNotEmpty && known)
             Text(optionCopy.timelineTotal(_time(running))),
           for (final (i, block) in _blocks.indexed)
@@ -1038,131 +1112,145 @@ class _TimelinePageState extends State<TimelinePage> {
                       Text(
                         'Focus $level${block.sweepToNext ? ' · ${ocfStrings(context).segSweep}' : ''}',
                       ),
+                    if (block.userSweepDirection != null)
+                      Text(ocfStrings(context).segUserSweep),
                     if (_arrangement == null)
-                    Wrap(
-                      children: [
-                        IconButton(
-                          onPressed: enabled && i > 0
-                              ? () => _move(i, i - 1)
-                              : null,
-                          tooltip: optionCopy.timelineMoveUp(i + 1),
-                          icon: Icon(
-                            Icons.arrow_upward,
-                            semanticLabel: optionCopy.timelineMoveUp(i + 1),
+                      Wrap(
+                        children: [
+                          IconButton(
+                            onPressed: enabled && i > 0
+                                ? () => _move(i, i - 1)
+                                : null,
+                            tooltip: optionCopy.timelineMoveUp(i + 1),
+                            icon: Icon(
+                              Icons.arrow_upward,
+                              semanticLabel: optionCopy.timelineMoveUp(i + 1),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: enabled && i + 1 < _blocks.length
-                              ? () => _move(i, i + 1)
-                              : null,
-                          tooltip: optionCopy.timelineMoveDown(i + 1),
-                          icon: Icon(
-                            Icons.arrow_downward,
-                            semanticLabel: optionCopy.timelineMoveDown(i + 1),
+                          IconButton(
+                            onPressed: enabled && i + 1 < _blocks.length
+                                ? () => _move(i, i + 1)
+                                : null,
+                            tooltip: optionCopy.timelineMoveDown(i + 1),
+                            icon: Icon(
+                              Icons.arrow_downward,
+                              semanticLabel: optionCopy.timelineMoveDown(i + 1),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: enabled
-                              ? () => _edit(inTimeline: i)
-                              : null,
-                          tooltip: optionCopy.timelineEditBlock(i + 1),
-                          icon: Icon(
-                            Icons.edit_outlined,
-                            semanticLabel: optionCopy.timelineEditBlock(i + 1),
+                          IconButton(
+                            onPressed: enabled
+                                ? () => _edit(inTimeline: i)
+                                : null,
+                            tooltip: optionCopy.timelineEditBlock(i + 1),
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              semanticLabel: optionCopy.timelineEditBlock(
+                                i + 1,
+                              ),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: enabled
-                              ? () => setState(() => _blocks.removeAt(i))
-                              : null,
-                          tooltip: optionCopy.timelineRemoveBlock(i + 1),
-                          icon: Icon(
-                            Icons.remove_circle_outline,
-                            semanticLabel: optionCopy.timelineRemoveBlock(i + 1),
+                          IconButton(
+                            onPressed: enabled
+                                ? () => setState(() => _blocks.removeAt(i))
+                                : null,
+                            tooltip: optionCopy.timelineRemoveBlock(i + 1),
+                            icon: Icon(
+                              Icons.remove_circle_outline,
+                              semanticLabel: optionCopy.timelineRemoveBlock(
+                                i + 1,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                   ],
                 ),
               ),
             ),
           if (_arrangement == null) ...[
-          const SizedBox(height: 18),
-          Text(
-            optionCopy.timelineReusable,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(
-            _separateLibrary
-                ? optionCopy.timelineSavedStay
-                : optionCopy.timelineEditsLocal,
-          ),
-          if (_separateLibrary)
-            OutlinedButton.icon(
-              onPressed:
-                  enabled &&
-                      _presets.isNotEmpty &&
-                      _blocks.length < timelineMaxBlocks
-                  ? _browseSavedBlocks
-                  : null,
-              icon: const Icon(Icons.inventory_2_outlined),
-              label: Text(optionCopy.timelineBrowseSaved),
-            ),
-          OutlinedButton.icon(
-            onPressed: enabled && _presets.length < timelineMaxBlocks
-                ? () => _edit()
-                : null,
-            icon: const Icon(Icons.add),
-            label: Text(optionCopy.timelineNewBlock),
-          ),
-          if (_media.isEmpty)
+            const SizedBox(height: 18),
             Text(
-              optionCopy.timelineNoMedia,
+              optionCopy.timelineReusable,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-          if (!_separateLibrary)
-            for (final (i, block) in _presets.indexed)
-              Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ListTile(
-                      title: Text(block.title),
-                      subtitle: Text(optionCopy.timelineVoiceCount(block.voices.length)),
-                      trailing: IconButton(
-                        onPressed: enabled ? () => _edit(inLibrary: i) : null,
-                        tooltip: optionCopy.timelineEditSaved(block.title),
-                        icon: Icon(
-                          Icons.edit_outlined,
-                          semanticLabel: optionCopy.timelineEditSaved(block.title),
+            Text(
+              _separateLibrary
+                  ? optionCopy.timelineSavedStay
+                  : optionCopy.timelineEditsLocal,
+            ),
+            if (_separateLibrary)
+              OutlinedButton.icon(
+                onPressed:
+                    enabled &&
+                        _presets.isNotEmpty &&
+                        _blocks.length < timelineMaxBlocks
+                    ? _browseSavedBlocks
+                    : null,
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: Text(optionCopy.timelineBrowseSaved),
+              ),
+            OutlinedButton.icon(
+              onPressed: enabled && _presets.length < timelineMaxBlocks
+                  ? () => _edit()
+                  : null,
+              icon: const Icon(Icons.add),
+              label: Text(optionCopy.timelineNewBlock),
+            ),
+            if (_media.isEmpty) Text(optionCopy.timelineNoMedia),
+            if (!_separateLibrary)
+              for (final (i, block) in _presets.indexed)
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ListTile(
+                        title: Text(block.title),
+                        subtitle: Text(
+                          optionCopy.timelineVoiceCount(block.voices.length),
+                        ),
+                        trailing: IconButton(
+                          onPressed: enabled ? () => _edit(inLibrary: i) : null,
+                          tooltip: optionCopy.timelineEditSaved(block.title),
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            semanticLabel: optionCopy.timelineEditSaved(
+                              block.title,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    Wrap(
-                      children: [
-                        TextButton(
-                          onPressed:
-                              enabled && _blocks.length < timelineMaxBlocks
-                              ? () => setState(() {
-                                  _blocks.add(block);
-                                  final number = _blocks.length;
+                      Wrap(
+                        children: [
+                          TextButton(
+                            onPressed:
+                                enabled && _blocks.length < timelineMaxBlocks
+                                ? () => setState(() {
+                                    _blocks.add(block);
+                                    final number = _blocks.length;
                                     _status = (copy) =>
-                                        copy.timelineAddedNumber(block.title, number);
-                                })
-                              : null,
-                          child: Text(optionCopy.timelineAddSaved(block.title)),
-                        ),
-                        TextButton(
-                          onPressed: enabled
-                              ? () => setState(() => _presets.removeAt(i))
-                              : null,
-                          child: Text(optionCopy.timelineRemoveSaved(block.title)),
-                        ),
-                      ],
-                    ),
-                  ],
+                                        copy.timelineAddedNumber(
+                                          block.title,
+                                          number,
+                                        );
+                                  })
+                                : null,
+                            child: Text(
+                              optionCopy.timelineAddSaved(block.title),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: enabled
+                                ? () => setState(() => _presets.removeAt(i))
+                                : null,
+                            child: Text(
+                              optionCopy.timelineRemoveSaved(block.title),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
           ],
         ],
       ),
@@ -1234,10 +1322,38 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   late bool _repeat = widget.initial?.loopBed ?? true;
   late int _focus = widget.initial?.focusLevel ?? 0;
   late bool _sweep = widget.initial?.sweepToNext ?? false;
+  late UserStereoSweep? _userSweep = widget.initial?.userSweepDirection;
   late double _bedGain = widget.initial?.bedGain ?? .65;
   late bool _fit =
       widget.initial != null && widget.initial!.fixedFrames == null;
   String Function(AppLocalizations)? _error;
+  // Pre-origin accepted takes are still prompt-bound. Read their existing
+  // index before offering new choices, but never remove a stored reference.
+  Set<String>? _acceptedTakeKeys;
+  bool _acceptedTakeIndexUnavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAcceptedTakeKeys();
+  }
+
+  Future<void> _loadAcceptedTakeKeys() async {
+    try {
+      final keys = (await PersonalTakeIndex(
+        widget.library.root,
+      ).read()).values.toSet();
+      if (mounted) setState(() => _acceptedTakeKeys = keys);
+    } catch (_) {
+      // A corrupt index does not prevent editing the existing block or its bed.
+      // Do not offer potentially prompt-bound old takes as new voice choices.
+      if (mounted)
+        setState(() {
+          _acceptedTakeIndexUnavailable = true;
+          _acceptedTakeKeys = const {};
+        });
+    }
+  }
 
   Widget _picker(
     String label,
@@ -1246,6 +1362,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     bool bed = false,
   }) {
     final copy = ocfStrings(context);
+    final acceptedKeys = _acceptedTakeKeys ?? const <String>{};
+    bool promptBound(LocalAudio item) =>
+        isScriptedTake(item, acceptedTakeKeys: acceptedKeys);
+    bool eligible(LocalAudio item) => bed
+        ? isGenericBed(item, acceptedTakeKeys: acceptedKeys)
+        : !_acceptedTakeIndexUnavailable &&
+              _acceptedTakeKeys != null &&
+              !promptBound(item) &&
+              const {
+                MediaRole.narration,
+                MediaRole.affirmation,
+              }.contains(item.role);
+    final existing = widget.media[current];
     return DropdownButtonFormField<String>(
       key: bed ? ValueKey(current) : null,
       isExpanded: true,
@@ -1255,13 +1384,27 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         DropdownMenuItem(value: '', child: Text(copy.segNone)),
         if (current != null && !widget.media.containsKey(current))
           DropdownMenuItem(value: current, child: Text(copy.segMissing)),
-        for (final item in widget.media.values)
+        // Keep an already referenced legacy item without offering it as a
+        // new choice in this or another slot. Its actual Library role is
+        // visible, and choosing another item or None removes the exception.
+        if (existing != null && !eligible(existing))
+          DropdownMenuItem(
+            value: existing.key,
+            enabled: false,
+            child: Text(
+              '${existing.title} · ${promptBound(existing) ? copy.libraryUseAcceptedTake : libraryRoleName(copy, existing.role)}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        for (final item in widget.media.values.where(eligible))
           DropdownMenuItem(
             value: item.key,
             child: Text(item.title, overflow: TextOverflow.ellipsis),
           ),
       ],
-      onChanged: (value) => onChanged(value == '' ? null : value),
+      onChanged: !bed && _acceptedTakeKeys == null
+          ? null
+          : (value) => onChanged(value == '' ? null : value),
     );
   }
 
@@ -1272,7 +1415,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         title: title,
         focusLevel: _focus == 0 ? null : _focus,
         sweepToNext: !widget.contentOnly && _sweep,
-        exitSignalFrames: !widget.contentOnly && _exit ? _parseTime(_exitDuration.text) : null,
+        userSweepDirection: widget.contentOnly ? null : _userSweep,
+        exitSignalFrames: !widget.contentOnly && _exit
+            ? _parseTime(_exitDuration.text)
+            : null,
         bedKey: _bed,
         loopBed: _bed != null && _repeat,
         bedGain: _bedGain,
@@ -1297,13 +1443,21 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               voice.gain,
             ),
         ],
-        fixedFrames: widget.contentOnly ? 2 : _fit ? null : _parseTime(_duration.text),
+        fixedFrames: widget.contentOnly
+            ? 2
+            : _fit
+            ? null
+            : _parseTime(_duration.text),
         tailFrames: !widget.contentOnly && _fit ? _parseTime(_tail.text) : 0,
       );
       if (!widget.contentOnly) block.resolveFrames(widget.media);
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
-      setState(() => _error = (copy) => _blockError(copy, e.message, title) ?? copy.segSaveFailed);
+      setState(
+        () =>
+            _error = (copy) =>
+                _blockError(copy, e.message, title) ?? copy.segSaveFailed,
+      );
     }
   }
 
@@ -1337,7 +1491,9 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         for (final voice in _voices) {
           final clip = widget.media[voice.key];
           if (clip == null) continue;
-          final end = _parseTime(voice.start.text) + timelineFramesForSeconds(clip.seconds);
+          final end =
+              _parseTime(voice.start.text) +
+              timelineFramesForSeconds(clip.seconds);
           if (end > hold) hold = end;
         }
         hold += _parseTime(_tail.text);
@@ -1348,15 +1504,20 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       // A partially edited time is not a resolved hold length.
       hold = 0;
     }
-    final compact = _bed == widget.initial?.bedKey &&
+    final compact =
+        _bed == widget.initial?.bedKey &&
         (widget.initial?.bedOriginalFrames ?? 0) > 0;
     return [
       Text(copy.segBedMeasuredLength(_blockClock(measured))),
       Text(copy.segBedRemainingLength(_blockClock(available))),
       if (!widget.contentOnly && hold > available && available > 0)
-        Text(compact
-            ? copy.segBedCompactExceeds
-            : _repeat ? copy.segBedHoldLoops : copy.segBedHoldEnds),
+        Text(
+          compact
+              ? copy.segBedCompactExceeds
+              : _repeat
+              ? copy.segBedHoldLoops
+              : copy.segBedHoldEnds,
+        ),
     ];
   }
 
@@ -1465,16 +1626,42 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 title: Text(copy.segSweep),
                 subtitle: Text(copy.segSweepHelp),
                 value: _sweep,
-                onChanged: (value) => setState(() => _sweep = value),
+                onChanged: (value) => setState(() {
+                  _sweep = value;
+                  if (value) _userSweep = null;
+                }),
               ),
+            if (!widget.contentOnly) ...[
+              DropdownButtonFormField<int>(
+                key: const ValueKey('seg-user-sweep'),
+                isExpanded: true,
+                initialValue: _userSweep == null ? 0 : _userSweep!.index + 1,
+                decoration: InputDecoration(labelText: copy.segUserSweep),
+                items: [
+                  DropdownMenuItem(value: 0, child: Text(copy.segUserSweepOff)),
+                  DropdownMenuItem(value: 1, child: Text(copy.segUserSweepUp)),
+                  DropdownMenuItem(
+                    value: 2,
+                    child: Text(copy.segUserSweepDown),
+                  ),
+                ],
+                onChanged: (value) => setState(() {
+                  _userSweep = value == null || value == 0
+                      ? null
+                      : UserStereoSweep.values[value - 1];
+                  if (_userSweep != null) _sweep = false;
+                }),
+              ),
+              Text(copy.segUserSweepHelp),
+            ],
             if (!widget.contentOnly)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(copy.segExit),
-              subtitle: Text(copy.segExitHelp),
-              value: _exit,
-              onChanged: (value) => setState(() => _exit = value),
-            ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.segExit),
+                subtitle: Text(copy.segExitHelp),
+                value: _exit,
+                onChanged: (value) => setState(() => _exit = value),
+              ),
             if (!widget.contentOnly && _exit)
               TextField(
                 controller: _exitDuration,
@@ -1528,27 +1715,32 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               child: Text(copy.segAddVoice),
             ),
             if (!widget.contentOnly) ...[
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(copy.segFit),
-              subtitle: Text(copy.segFitHelp),
-              value: _fit,
-              onChanged: (value) => setState(() => _fit = value),
-            ),
-            if (!_fit && _bed == null && _voices.isEmpty && !_sweep && !_exit)
-              Text(copy.timelineSilentBlockHint),
-            if (_fit)
-              TextField(
-                controller: _tail,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(labelText: copy.segTail),
-              )
-            else
-              TextField(
-                controller: _duration,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(labelText: copy.segLength),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.segFit),
+                subtitle: Text(copy.segFitHelp),
+                value: _fit,
+                onChanged: (value) => setState(() => _fit = value),
               ),
+              if (!_fit &&
+                  _bed == null &&
+                  _voices.isEmpty &&
+                  !_sweep &&
+                  _userSweep == null &&
+                  !_exit)
+                Text(copy.timelineSilentBlockHint),
+              if (_fit)
+                TextField(
+                  controller: _tail,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(labelText: copy.segTail),
+                )
+              else
+                TextField(
+                  controller: _duration,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(labelText: copy.segLength),
+                ),
             ],
             const SizedBox(height: 16),
             if (_error != null)

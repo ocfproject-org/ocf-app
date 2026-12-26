@@ -18,13 +18,25 @@ const selectableFocusLevels = [10, 11, 12, 15, 20, 21];
 const focusSweepBefore = 30 * timelineRate;
 const focusSweepAfter = 4 * timelineRate;
 typedef TimelineSweep = ({int start, bool upward});
+
+/// An explicitly user-directed, bed-independent directional texture overlay.
+/// Uses the existing real stereo overlay, not a verified Focus transition.
+enum UserStereoSweep { up, down }
+
+UserStereoSweep? decodeUserStereoSweep(Object? value) => switch (value) {
+  'up' => UserStereoSweep.up,
+  'down' => UserStereoSweep.down,
+  _ => throw const FormatException('Invalid user stereo sweep direction.'),
+};
 const wakingC1Tail = 30 * timelineRate;
 const timelineBedTransitionMinFrames = timelineRate ~/ 4;
 const timelineBedTransitionMaxFrames = 10 * timelineRate;
 const timelineEndFadeMaxFrames = 300 * timelineRate;
 
 int _endFade(Object? value) {
-  if (value is! int || value < timelineRate || value > timelineEndFadeMaxFrames) {
+  if (value is! int ||
+      value < timelineRate ||
+      value > timelineEndFadeMaxFrames) {
     throw const FormatException('End fade must be between 1 and 300 seconds.');
   }
   return value;
@@ -41,10 +53,20 @@ int _bedTransition(Object? value) {
   return value;
 }
 
-enum TimelineBackground { white, pink, brown, rain, ocean, sweepingPink, rainFieldV1, oceanFieldV1, seaFieldV1;
+enum TimelineBackground {
+  white,
+  pink,
+  brown,
+  rain,
+  ocean,
+  sweepingPink,
+  rainFieldV1,
+  oceanFieldV1,
+  seaFieldV1;
 
   bool get isNatural => this == rain || this == ocean || isFieldRecording;
-  bool get isFieldRecording => this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
+  bool get isFieldRecording =>
+      this == rainFieldV1 || this == oceanFieldV1 || this == seaFieldV1;
 
   // Low nibble: 0 = no procedural background; bundled files use a separate path.
   int get nativeMixFlag => switch (this) {
@@ -159,6 +181,7 @@ class SessionSegment {
     int tailFrames = 0,
     this.focusLevel,
     this.sweepToNext = false,
+    this.userSweepDirection,
     int? exitSignalFrames,
   }) : title = _title(title),
        bedKey = bedKey == null ? null : _source(bedKey),
@@ -193,7 +216,13 @@ class SessionSegment {
         'Choose a supported awake Focus level for the outgoing sweep.',
       );
     }
-    if (this.exitSignalFrames != null && sweepToNext) {
+    if (sweepToNext && userSweepDirection != null) {
+      throw const FormatException(
+        'Choose either a Focus sweep or a user stereo sweep.',
+      );
+    }
+    if (this.exitSignalFrames != null &&
+        (sweepToNext || userSweepDirection != null)) {
       throw const FormatException(
         'Choose either an exit signal or a stereo sweep at this block’s end.',
       );
@@ -203,6 +232,7 @@ class SessionSegment {
   final String title;
   final int? focusLevel;
   final bool sweepToNext;
+  final UserStereoSweep? userSweepDirection;
   final int? exitSignalFrames;
   bool get hasFocusSettings => focusLevel != null || sweepToNext;
   final String? bedKey;
@@ -247,6 +277,7 @@ class SessionSegment {
         tailFrames: tailFrames,
         focusLevel: focusLevel,
         sweepToNext: sweepToNext,
+        userSweepDirection: userSweepDirection,
         exitSignalFrames: exitSignalFrames,
       );
 
@@ -331,6 +362,9 @@ class SessionSegment {
       tailFrames: _frames(data['tailFrames']),
       focusLevel: data['focusLevel'] as int?,
       sweepToNext: data['sweepToNext'] == true,
+      userSweepDirection: data.containsKey('userSweepDirection')
+          ? decodeUserStereoSweep(data['userSweepDirection'])
+          : null,
       exitSignalFrames: data.containsKey('exitSignalFrames')
           ? _frames(data['exitSignalFrames'], min: timelineRate)
           : null,
@@ -351,6 +385,8 @@ class SessionSegment {
     'tailFrames': tailFrames,
     if (focusLevel != null) 'focusLevel': focusLevel,
     if (sweepToNext) 'sweepToNext': true,
+    if (userSweepDirection != null)
+      'userSweepDirection': userSweepDirection!.name,
     if (exitSignalFrames != null) 'exitSignalFrames': exitSignalFrames,
   };
 }
@@ -408,19 +444,19 @@ class SessionTimeline {
   /// from legacy snapshot timelines. Playback always gets exact materialized
   /// blocks from its definitions and stable placement IDs.
   SessionTimeline.fromArrangement(ReusableTimeline graph)
-      : arrangement = graph,
-        title = graph.settings.title,
-        blocks = List.unmodifiable(graph.materializeBlocks()),
-        limitFrames = graph.settings.limitFrames,
-        ending = graph.settings.ending,
-        wakingMarkers = graph.settings.wakingMarkers,
-        wakingTailFrames = graph.settings.wakingTailFrames,
-        templateOrigin = graph.settings.templateOrigin,
-        personalFunctionId = graph.settings.personalFunctionId,
-        bedTransitionFrames = graph.settings.bedTransitionFrames,
-        endFadeFrames = graph.settings.endFadeFrames,
-        background = graph.settings.background,
-        transitionCue = graph.settings.transitionCue;
+    : arrangement = graph,
+      title = graph.settings.title,
+      blocks = List.unmodifiable(graph.materializeBlocks()),
+      limitFrames = graph.settings.limitFrames,
+      ending = graph.settings.ending,
+      wakingMarkers = graph.settings.wakingMarkers,
+      wakingTailFrames = graph.settings.wakingTailFrames,
+      templateOrigin = graph.settings.templateOrigin,
+      personalFunctionId = graph.settings.personalFunctionId,
+      bedTransitionFrames = graph.settings.bedTransitionFrames,
+      endFadeFrames = graph.settings.endFadeFrames,
+      background = graph.settings.background,
+      transitionCue = graph.settings.transitionCue;
 
   final ReusableTimeline? arrangement;
   final String title;
@@ -445,9 +481,11 @@ class SessionTimeline {
   /// Optional learning metadata for sessions created without an official
   /// recording source. It has no effect on playback format or eligibility.
   final String? personalFunctionId;
-  String? get practicedFunctionId => templateOrigin?.functionId ?? personalFunctionId;
+  String? get practicedFunctionId =>
+      templateOrigin?.functionId ?? personalFunctionId;
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
+  bool get hasUserSweeps => blocks.any((b) => b.userSweepDirection != null);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
   bool get hasSourceFreeBlocks => blocks.any((b) => b.isSourceFree);
@@ -474,8 +512,10 @@ class SessionTimeline {
       if (limitFrames == 0 || limitFrames >= total) {
         final start = total - fade;
         if (windows.any((window) => window.end > start) ||
-            resolveSweeps(durations).any((sweep) =>
-              sweep.start + focusSweepBefore + focusSweepAfter > start)) {
+            resolveSweeps(durations).any(
+              (sweep) =>
+                  sweep.start + focusSweepBefore + focusSweepAfter > start,
+            )) {
           throw const FormatException(
             'End fade overlaps a waking signal or Focus sweep. Shorten the fade or add a later block.',
           );
@@ -484,12 +524,13 @@ class SessionTimeline {
         // may start the cue earlier than the nominal block boundary.
         final joins = arrangement?.resolvedJoins;
         var boundary = 0;
-        for (var i=0; i+1<durations.length; i++) {
+        for (var i = 0; i + 1 < durations.length; i++) {
           boundary += durations[i];
           final cue = joins == null ? transitionCue : joins[i].cue;
           if (cue == null) continue;
           final span = cue == TimelineTransitionCue.gong
-              ? timelineRate * 7 ~/ 10 : timelineRate * 38 ~/ 100;
+              ? timelineRate * 7 ~/ 10
+              : timelineRate * 38 ~/ 100;
           if (boundary + span > start) {
             throw const FormatException(
               'End fade overlaps a transition sound. Shorten the fade or add a later block.',
@@ -512,12 +553,18 @@ class SessionTimeline {
     for (final (index, block) in blocks.indexed) {
       final length = durations[index];
       cursor += length;
-      if (!block.sweepToNext) continue;
-      final current = block.focusLevel!;
-      final next = index + 1 < blocks.length
-          ? blocks[index + 1].focusLevel
-          : null;
-      if (next == null || next == current || next == 20) {
+      final user = block.userSweepDirection;
+      if (!block.sweepToNext && user == null) continue;
+      if (index + 1 >= blocks.length) {
+        throw FormatException(
+          user == null
+              ? '“${block.title}” needs a different awake Focus level in the next block for its sweep.'
+              : '“${block.title}” needs a next block for its stereo sweep.',
+        );
+      }
+      final current = block.focusLevel;
+      final next = blocks[index + 1].focusLevel;
+      if (user == null && (next == null || next == current || next == 20)) {
         throw FormatException(
           '“${block.title}” needs a different awake Focus level in the next block for its sweep.',
         );
@@ -534,7 +581,10 @@ class SessionTimeline {
           'The sweep after “${block.title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.',
         );
       }
-      output.add((start: start, upward: next > current));
+      output.add((
+        start: start,
+        upward: user == null ? next! > current! : user == UserStereoSweep.up,
+      ));
       priorEnd = end;
     }
     return output;
@@ -660,7 +710,9 @@ class SessionTimeline {
       );
     }
     if (data.containsKey('arrangement')) {
-      throw const FormatException('Linked timelines require timeline format 14.');
+      throw const FormatException(
+        'Linked timelines require timeline format 14.',
+      );
     }
     if (version != 1 &&
         version != 2 &&
@@ -674,17 +726,27 @@ class SessionTimeline {
         version != 10 &&
         version != 11 &&
         version != 12 &&
-        version != 13) {
+        version != 13 &&
+        version != 16) {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasEndFade = data.containsKey('endFadeFrames');
     if ((version == 11 && !hasEndFade) ||
-        (version != 11 && version != 12 && version != 13 && hasEndFade)) {
+        (version != 11 &&
+            version != 12 &&
+            version != 13 &&
+            version != 16 &&
+            hasEndFade)) {
       throw const FormatException('Invalid timeline end fade format.');
     }
     final hasBedTransition = data.containsKey('bedTransitionFrames');
-    if (version != 9 && version != 10 && version != 11 &&
-        version != 12 && version != 13 && (version == 8) != hasBedTransition) {
+    if (version != 9 &&
+        version != 10 &&
+        version != 11 &&
+        version != 12 &&
+        version != 13 &&
+        version != 16 &&
+        (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
     final hasBackground = data.containsKey('background');
@@ -726,6 +788,7 @@ class SessionTimeline {
             version != 11 &&
             version != 12 &&
             version != 13 &&
+            version != 16 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
@@ -737,7 +800,8 @@ class SessionTimeline {
             version != 10 &&
             version != 11 &&
             version != 12 &&
-            version != 13) ||
+            version != 13 &&
+            version != 16) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -750,8 +814,14 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 && version != 9 && version != 10 && version != 11 &&
-        version != 12 && version != 13 && (version == 7) != hasOrigin) {
+    if (version != 8 &&
+        version != 9 &&
+        version != 10 &&
+        version != 11 &&
+        version != 12 &&
+        version != 13 &&
+        version != 16 &&
+        (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
@@ -783,10 +853,19 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
-    if ((version == 13) != timeline._usesV13 ||
-        (version == 12) != timeline._usesV12 ||
-        (version != 11 && ((version == 10) != timeline._usesV10 ||
-            ((version == 9 || version == 10 || version == 12 || version == 13) != timeline._usesV9)))) {
+    if ((version == 16) != timeline.hasUserSweeps) {
+      throw const FormatException('Invalid user stereo sweep format.');
+    }
+    if (version != 16 &&
+        ((version == 13) != timeline._usesV13 ||
+            (version == 12) != timeline._usesV12 ||
+            (version != 11 &&
+                ((version == 10) != timeline._usesV10 ||
+                    ((version == 9 ||
+                            version == 10 ||
+                            version == 12 ||
+                            version == 13) !=
+                        timeline._usesV9))))) {
       throw const FormatException('Invalid timeline mix settings format.');
     }
     if (version == 1 && timeline.hasBedRanges) {
@@ -802,59 +881,64 @@ class SessionTimeline {
         version != 11 &&
         version != 12 &&
         version != 13 &&
+        version != 16 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
     return timeline;
   }
 
-  Map<String, Object?> toJson() => arrangement != null ? {
-    'schemaVersion': 14,
-    'arrangement': arrangement!.toJson(),
-  } : {
-    'schemaVersion': _usesV13
-        ? 13
-        : _usesV12
-        ? 12
-        : endFadeFrames != null
-        ? 11
-        : _usesV10
-        ? 10
-        : _usesV9
-        ? 9
-        : bedTransitionFrames != null
-        ? 8
-        : templateOrigin != null
-        ? 7
-        : hasExitSignals
-        ? 6
-        : wakingTailFrames != null
-        ? 5
-        : hasEndingSettings
-        ? 4
-        : hasFocusSettings
-        ? 3
-        : hasBedRanges
-        ? 2
-        : 1,
-    'title': title,
-    if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
-    if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
-    if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
-    if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
-    if (background != null) 'background': background!.name,
-    if (transitionCue != null) 'transitionCue': transitionCue!.name,
-    'blocks': blocks.map((b) => b.toJson()).toList(),
-    'limitFrames': limitFrames,
-    if (hasEndingSettings) 'ending': ending.name,
-    if (wakingTailFrames != null) 'wakingTailFrames': wakingTailFrames,
-    if (wakingMarkers case final markers?)
-      'wakingMarkers': {
-        'returned': markers.returned,
-        'closer': markers.closer,
-        'lastWord': markers.lastWord,
-      },
-  };
+  Map<String, Object?> toJson() => arrangement != null
+      ? {'schemaVersion': 14, 'arrangement': arrangement!.toJson()}
+      : {
+          'schemaVersion': hasUserSweeps
+              ? 16
+              : _usesV13
+              ? 13
+              : _usesV12
+              ? 12
+              : endFadeFrames != null
+              ? 11
+              : _usesV10
+              ? 10
+              : _usesV9
+              ? 9
+              : bedTransitionFrames != null
+              ? 8
+              : templateOrigin != null
+              ? 7
+              : hasExitSignals
+              ? 6
+              : wakingTailFrames != null
+              ? 5
+              : hasEndingSettings
+              ? 4
+              : hasFocusSettings
+              ? 3
+              : hasBedRanges
+              ? 2
+              : 1,
+          'title': title,
+          if (templateOrigin != null)
+            'templateOrigin': templateOrigin!.toJson(),
+          if (personalFunctionId != null)
+            'personalFunctionId': personalFunctionId,
+          if (bedTransitionFrames != null)
+            'bedTransitionFrames': bedTransitionFrames,
+          if (endFadeFrames != null) 'endFadeFrames': endFadeFrames,
+          if (background != null) 'background': background!.name,
+          if (transitionCue != null) 'transitionCue': transitionCue!.name,
+          'blocks': blocks.map((b) => b.toJson()).toList(),
+          'limitFrames': limitFrames,
+          if (hasEndingSettings) 'ending': ending.name,
+          if (wakingTailFrames != null) 'wakingTailFrames': wakingTailFrames,
+          if (wakingMarkers case final markers?)
+            'wakingMarkers': {
+              'returned': markers.returned,
+              'closer': markers.closer,
+              'lastWord': markers.lastWord,
+            },
+        };
 }
 
 /// One atomic app-owned save for the in-progress assembly and reusable
@@ -930,7 +1014,8 @@ class TimelineStore {
         data['schemaVersion'] != 5 &&
         data['schemaVersion'] != 6 &&
         data['schemaVersion'] != 7 &&
-        data['schemaVersion'] != 8) {
+        data['schemaVersion'] != 8 &&
+        data['schemaVersion'] != 9) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -953,20 +1038,22 @@ class TimelineStore {
       ).map((value) => SessionSegment.fromJson(_object(value))),
     );
     final version = data['schemaVersion'];
-    if ((version == 8) != presets.any((p) => p.isSourceFree)) {
+    final usesUserSweeps =
+        timeline.hasUserSweeps ||
+        presets.any((p) => p.userSweepDirection != null);
+    if ((version == 9) != usesUserSweeps)
+      throw const FormatException('Invalid saved user sweep format.');
+    if (version != 9 && (version == 8) != presets.any((p) => p.isSourceFree)) {
       throw const FormatException('Invalid saved empty block preset format.');
     }
     if (version != 8 &&
+        version != 9 &&
         (version == 7) != (timeline.bedTransitionFrames != null)) {
       throw const FormatException(
         'Invalid saved timeline bed transition format.',
       );
     }
-    return (
-      timeline: timeline,
-      artwork: artwork,
-      presets: presets,
-    );
+    return (timeline: timeline, artwork: artwork, presets: presets);
   }
 
   Future<void> write(
@@ -983,7 +1070,11 @@ class TimelineStore {
   ) async {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
-      'schemaVersion': presets.any((p) => p.isSourceFree)
+      'schemaVersion':
+          timeline.hasUserSweeps ||
+              presets.any((p) => p.userSweepDirection != null)
+          ? 9
+          : presets.any((p) => p.isSourceFree)
           ? 8
           : timeline.bedTransitionFrames != null
           ? 7

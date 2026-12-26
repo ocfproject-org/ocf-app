@@ -228,6 +228,339 @@ void main() {
     }
   });
 
+  test('legacy user-owned Focus journey checked joins render real independent stereo motion', () async {
+    final root = Directory('$fixture/custom-sweep')
+      ..createSync(recursive: true);
+    final library = ManagedLibrary(root);
+    final bed = await library.importFile(
+      await _wav(root, 'marker', 200, rightSample: -87),
+      'Synthetic MSS-like marker.wav',
+      MediaRole.signalBed,
+    );
+    final inventory = await library.list();
+    final byKey = {for (final item in inventory) item.key: item};
+    final catalog = FocusJourneyBedCatalog(await loadTimelineFocusBeds());
+    FocusJourneyDraft draft(bool sweep, {bool short = false}) =>
+        FocusJourneyDraft(
+          title: 'Recovered synthetic journey',
+          preparation: PreparationPlan([
+            for (final part in PreparationPart.values)
+              PreparationStep(
+                part: part,
+                option: PreparationOption.off,
+                mode: PreparationMode.omitted,
+              ),
+          ]),
+          holds: [
+            for (final (index, level) in [10, 12, 15].indexed)
+              FocusJourneyHold(
+                level: level,
+                durationFrames:
+                    (short ? [35, 35, 10][index] : [300, 300, 3600][index]) *
+                    timelineRate,
+                bed: JourneyBedReference(
+                  audioKey: bed.key,
+                  origin: JourneyBedOrigin.local,
+                ),
+                sweepToNext: sweep && index < 2,
+              ),
+          ],
+        );
+    final store = FocusJourneyStore(root);
+    await store.save(draft(true));
+    final saved = (await store.list()).single.draft;
+    final accepted = saved.compile(catalog: catalog, library: byKey);
+    expect(accepted.durations, [
+      300 * timelineRate,
+      300 * timelineRate,
+      3600 * timelineRate,
+    ]);
+    expect(accepted.sweeps.map((x) => x.start), [
+      270 * timelineRate,
+      570 * timelineRate,
+    ]);
+    expect(
+      accepted.timeline.blocks.every(
+        (b) => b.focusLevel == null && b.bedKey == bed.key,
+      ),
+      true,
+    );
+    await verifyFocusJourneySources(library, accepted);
+    final short = draft(
+      true,
+      short: true,
+    ).compile(catalog: catalog, library: byKey);
+    final plan = await buildNativeTimelinePlan(
+      short.timeline,
+      library,
+      inventory,
+    );
+    expect(plan.sweeps, hasLength(2));
+    if (Platform.environment['OCF_FJ_DECODE_FLAC'] != '1') return;
+    Future<ByteData> render(bool sweep) async {
+      final p = await buildNativeTimelinePlan(
+        draft(
+          sweep,
+          short: true,
+        ).compile(catalog: catalog, library: byKey).timeline,
+        library,
+        inventory,
+      );
+      final output = File('${root.path}/motion-$sweep.flac');
+      expect(
+        await NativeFlacExport().render(
+          blocks: p.blocks,
+          sweeps: p.sweeps,
+          waking: null,
+          stop: p.stop,
+          fade: p.fade,
+          mixFlags: p.mixFlags,
+          ambiencePath: p.ambiencePath,
+          endFadeFrames: p.endFadeFrames,
+          path: output.path,
+          title: 'Synthetic',
+          cover: base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
+          ),
+          onProgress: (_, _) {},
+        ),
+        true,
+      );
+      final result = await Process.run('ffmpeg', [
+        '-nostdin',
+        '-v',
+        'error',
+        '-i',
+        output.path,
+        '-f',
+        's32le',
+        '-acodec',
+        'pcm_s32le',
+        '-',
+      ], stdoutEncoding: null);
+      expect(result.exitCode, 0);
+      return ByteData.sublistView(
+        Uint8List.fromList(result.stdout as List<int>),
+      );
+    }
+
+    final base = await render(false), motion = await render(true);
+    expect(motion.lengthInBytes, 80 * timelineRate * 8);
+    expect(base.lengthInBytes, motion.lengthInBytes);
+    var changed = 0, differentChannels = 0;
+    for (var i = 0; i < 80 * timelineRate; i += 17) {
+      final l =
+          motion.getInt32(i * 8, Endian.little) -
+          base.getInt32(i * 8, Endian.little);
+      final r =
+          motion.getInt32(i * 8 + 4, Endian.little) -
+          base.getInt32(i * 8 + 4, Endian.little);
+      if (i < 4 * timelineRate || i >= 75 * timelineRate) {
+        expect(l, 0);
+        expect(r, 0);
+      } else {
+        if (l != 0 || r != 0) changed++;
+        if (l != r) differentChannels++;
+      }
+    }
+    expect(changed, greaterThan(1000));
+    expect(differentChannels, greaterThan(1000));
+    stdout.writeln(
+      'Native custom motion: changed=$changed, stereo difference=$differentChannels, unchanged outside effect windows.',
+    );
+  }, skip: !isolated);
+  testWidgets(
+    'prior checked journey reopens through actual Create review and named playback',
+    (t) async {
+      // AssetBundle caches Futures created by the current widget-test zone.
+      // This complete native route must not leave its completed asset futures
+      // owned by a different FakeAsync zone for subsequent route fixtures.
+      addTearDown(rootBundle.clear);
+      final root = Directory('$fixture/recovered-route')
+        ..createSync(recursive: true);
+      final library = ManagedLibrary(root);
+      final store = FocusJourneyStore(root);
+      final welcome = LocalWelcomeStore(root: root);
+      final stereo = LocalStereoPromptStore(root: root);
+      final guard = _DeniedNetwork();
+      HttpOverrides.global = guard;
+      addTearDown(() => HttpOverrides.global = null);
+      late FocusJourneyDraft prior;
+      late NativeEngine engine;
+      await t.runAsync(() async {
+        await welcome.dismiss();
+        await stereo.dismiss();
+        final voice = await library.importFile(
+          await _wav(root, 'voice', 123),
+          'Synthetic reusable guide.wav',
+          MediaRole.narration,
+        );
+        final bed = await library.importFile(
+          await _wav(root, 'bed', 231, rightSample: -91),
+          'Synthetic custom bed.wav',
+          MediaRole.signalBed,
+        );
+        final durations = [38.88, 105.064, 316.488, 167.0, 0.0, 121.184];
+        final steps = [
+          for (final (i, part) in PreparationPart.values.indexed)
+            if (durations[i] == 0)
+              PreparationStep(
+                part: part,
+                option: PreparationOption.off,
+                mode: PreparationMode.omitted,
+              )
+            else
+              PreparationStep(
+                part: part,
+                option: PreparationOption.full,
+                mode: PreparationMode.guided,
+                clips: [PreparationClip(audioKey: voice.key)],
+                durationFrames: timelineFramesForSeconds(durations[i]),
+              ),
+        ];
+        prior = FocusJourneyDraft(
+          title: 'Recovered checked journey',
+          preparation: PreparationPlan(steps),
+          preparationBeds: {
+            for (final step in steps)
+              if (step.mode == PreparationMode.guided)
+                step.part: JourneyPreparationBed(
+                  bed: JourneyBedReference(
+                    audioKey: bed.key,
+                    origin: JourneyBedOrigin.local,
+                  ),
+                  gain: .65,
+                ),
+          },
+          holds: [
+            for (final (i, level) in [10, 12, 15].indexed)
+              FocusJourneyHold(
+                level: level,
+                durationFrames: [300, 300, 3600][i] * timelineRate,
+                bed: JourneyBedReference(
+                  audioKey: bed.key,
+                  origin: JourneyBedOrigin.local,
+                ),
+                sweepToNext: i < 2,
+              ),
+          ],
+        );
+        await store.save(prior);
+        await t.pumpWidget(
+          _app(
+            ListeningPage(
+              createEngine: () => engine = NativeEngine(),
+              openLibrary: () async => library,
+              themeMode: ThemeMode.system,
+              onThemeChanged: null,
+              welcome: welcome,
+              stereoPrompt: stereo,
+            ),
+            const Locale('en'),
+          ),
+        );
+      });
+      await t.binding.setSurfaceSize(const Size(480, 1050));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await _tap(
+        t,
+        find.byWidgetPredicate(
+          (w) => w is NavigationDestination && w.label == en.tabCreate,
+        ),
+      );
+      final entry = find.widgetWithText(OutlinedButton, en.fjTitle);
+      await _until(
+        t,
+        () =>
+            entry.evaluate().length == 1 &&
+            t.widget<OutlinedButton>(entry).onPressed != null,
+        'Create route',
+      );
+      await _tap(t, entry);
+      await _until(
+        t,
+        () => find.text(prior.title).evaluate().isNotEmpty,
+        'existing draft',
+      );
+      await _tap(t, find.text(prior.title));
+      await _until(
+        t,
+        () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
+        'legacy editor',
+      );
+      await _tap(t, find.text(en.fjReview));
+      await _until(
+        t,
+        () => find.text(en.fjReviewReady).evaluate().length == 1,
+        'checked custom joins reviewed',
+      );
+      await _tap(t, find.text(en.fjContinue));
+      await _until(
+        t,
+        () => find.byType(TimelinePage).evaluate().length == 1,
+        'ordinary timeline',
+      );
+      final timeline = t
+          .widget<TimelinePage>(find.byType(TimelinePage))
+          .starter!;
+      expect(
+        timeline.blocks.take(5).map((b) => b.fixedFrames),
+        prior.preparation.steps
+            .where((s) => s.mode == PreparationMode.guided)
+            .map((s) => s.durationFrames),
+      );
+      expect(
+        timeline.blocks.skip(5).map((b) => b.fixedFrames),
+        [300, 300, 3600].map((s) => s * timelineRate),
+      );
+      expect(timeline.blocks.skip(5).map((b) => b.userSweepDirection), [
+        UserStereoSweep.up,
+        UserStereoSweep.up,
+        null,
+      ]);
+      await _tap(t, find.text(en.timelineSaveNamed));
+      await _until(
+        t,
+        () => find.text(en.savedSessionsConfirmation).evaluate().isNotEmpty,
+        'named save',
+      );
+      final shelf = MorningSessionStore(library);
+      final named = (await t.runAsync(shelf.list))!
+          .singleWhere((s) => s.title == prior.title);
+      final saved = (await t.runAsync(() => shelf.load(named.id)))!;
+      expect(saved.recipe!.timeline!.toJson(), timeline.toJson());
+      expect(
+        PackRecipe.decode(saved.recipe!.encode()).timeline!.toJson(),
+        timeline.toJson(),
+      );
+      expect(
+        (await t.runAsync(store.list))!.single.draft.toJson(),
+        prior.toJson(),
+      );
+      await _tap(t, find.text(en.timelinePlay));
+      await _until(
+        t,
+        () => engine.state == PlaybackState.playing,
+        'native playback',
+      );
+      await _until(
+        t,
+        () => find.text(en.playerRestart).evaluate().isNotEmpty,
+        'native Now Playing',
+      );
+      await _tap(t, find.text(en.playerRestart));
+      await _until(
+        t,
+        () => engine.state != PlaybackState.playing,
+        'native stop',
+      );
+      expect(guard.attempts, 0);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump();
+    },
+    skip: !isolated,
+  );
+
   testWidgets(
     'actual Create entry, local saved draft, reopen, native timeline review and paced-null playback',
     (t) async {

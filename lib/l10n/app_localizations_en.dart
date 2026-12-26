@@ -6874,8 +6874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fjLevel => 'Focus level';
 
   @override
-  String get fjSleep20 =>
-      'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.';
+  String get fjSleep20 => 'Explicit Focus 20 sleep hold; no Focus bed.';
 
   @override
   String get fjNoCatalogBed =>
@@ -6891,11 +6890,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fjBedGain => 'Bed volume';
 
   @override
-  String get fjSweep => 'Explicit stereo sweep to next hold';
+  String get fjSweep => 'Stereo motion to next hold';
 
   @override
   String get fjSweepEligibility =>
-      'Only verified compatible levels, with sufficient transition time.';
+      'Optional directional stereo motion, independent of the bed. Requires sufficient transition time.';
 
   @override
   String get fjHoldSeconds => 'Hold duration in seconds';
@@ -7262,7 +7261,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.';
 
   @override
   String get fjPreparationBed => 'Preparation sound bed';
@@ -7286,4 +7285,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Choose narration from Library';
+
+  @override
+  String get fjSweepNoAwakeJoin => 'A sweep needs a next hold.';
+
+  @override
+  String get fjSweepShortJoin =>
+      'A sweep needs 30 seconds before the join and 4 seconds in the next hold.';
+
+  @override
+  String get fjSweepOverlap =>
+      'This sweep overlaps the previous sweep. Extend the hold or use a regular transition.';
+
+  @override
+  String get fjSweepReviewBlocked =>
+      'Review paused: fix the highlighted stereo sweep choices or use regular transitions.';
+
+  @override
+  String get fjUseRegularTransition => 'Use regular transition';
+
+  @override
+  String get fjUseRegularTransitions =>
+      'Use regular transitions for incompatible sweeps';
+
+  @override
+  String get fjUseVerifiedPreset =>
+      'Use matching catalog preset (verified on review)';
+
+  @override
+  String get fjPrepDurationFit =>
+      'Increase this preparation duration or leave it blank to follow narration.';
+
+  @override
+  String get fjHoldReviewSource =>
+      'Check this hold’s selected bed, level, duration and sweep.';
+
+  @override
+  String get segUserSweep => 'User stereo motion';
+
+  @override
+  String get segUserSweepOff => 'Off';
+
+  @override
+  String get segUserSweepUp => 'Upward motion';
+
+  @override
+  String get segUserSweepDown => 'Downward motion';
+
+  @override
+  String get segUserSweepHelp =>
+      'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.';
+
+  @override
+  String get fjMatchingCatalogAudio => 'Matching catalog audio';
+
+  @override
+  String get fjLegacySelected => 'Previously selected';
+
+  @override
+  String get fjLegacySourceHelp =>
+      'This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.';
+
+  @override
+  String get fjClearNarration => 'Remove selected narration';
+
+  @override
+  String get fjClearBed => 'Remove selected bed';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'For the stereo motion after “$block”, add a following block or turn off its stereo motion.';
+  }
 }

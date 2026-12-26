@@ -1225,10 +1225,22 @@
   "backupPortableSmartPlay": "Smart Play",
   "backupPortableWebsite": "Compatible website preferences",
   "backupPortableWelcome": "Welcome prompt",
-  "@backupSettingsSavedScope": {"placeholders": {"settings": {"type": "String"}}},
+  "@backupSettingsSavedScope": {
+    "placeholders": {
+      "settings": {
+        "type": "String"
+      }
+    }
+  },
   "backupSettingsEmpty": "No saved appearance or Smart Play preferences were found to include.",
   "backupSettingsNotSelected": "Appearance and Smart Play settings were not selected.",
-  "@backupSelectedCategories": {"placeholders": {"categories": {"type": "String"}}},
+  "@backupSelectedCategories": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
   "backupRestoreFullScope": "When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.",
   "atReuseVoice": "Use a voice recording already in your Library, import a file, or record a new one.",
   "atImportVoice": "Import a voice recording",
@@ -1990,7 +2002,13 @@
   "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
   "segDefaultBlockName": "Block {number}",
-  "@segDefaultBlockName": {"placeholders": {"number": {"type": "int"}}},
+  "@segDefaultBlockName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "segBlockName": "Block name",
   "segBed": "Sound bed",
   "segNone": "None",
@@ -2067,7 +2085,13 @@
   "segItemsInvalid": "This timeline has too many items or is invalid.",
   "segSweepInvalid": "Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.",
   "segSweepNextInvalid": "For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.",
-  "@segSweepNextInvalid": {"placeholders": {"block": {"type": "String"}}},
+  "@segSweepNextInvalid": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
   "segSweepOrExit": "Choose either an exit signal or a stereo sweep at this block’s end.",
   "segMissingBed": "Restore the missing bed for “{title}”.",
   "@segMissingBed": {
@@ -2823,7 +2847,13 @@
     }
   },
   "quickPresetQueued": "Queued: {name}",
-  "@quickPresetQueued": {"placeholders": {"name": {"type": "String"}}},
+  "@quickPresetQueued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "quickPresetPaused": "Download paused. Start it again to resume the remaining data.",
   "quickPresetForegroundOnly": "Android background downloads are unavailable right now. Keep OCF open to continue.",
   "helpQuickPlayDownloads": "Use Download missing presets to see how much data remains before starting. While it downloads, you can keep browsing, play a saved preset, or leave the picker. A brief message appears when the download finishes. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.",
@@ -2831,7 +2861,13 @@
   "officialSaveQueued": "Queued for offline",
   "officialSaveWaiting": "Waiting in queue: {count}",
   "officialSaveQueuedCopy": "This download will wait in the queue. Once it is saved, choose Copy to folder again.",
-  "@officialSaveWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "@officialSaveWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "officialSavePause": "Pause download",
   "officialSavePaused": "Download paused. Choose Keep offline again to resume.",
   "officialSaveBackgroundPaused": "Android paused the background download. Choose Keep offline again to resume.",
@@ -2913,18 +2949,18 @@
       }
     }
   },
-    "timelineBedTransitionLabel": "Bed transition fade",
-    "timelineBedTransitionAuto": "Auto",
-    "timelineBedTransitionDuration": "{seconds} s",
-    "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
-    "@timelineBedTransitionDuration": {
-      "placeholders": {
-        "seconds": {
-          "type": "double",
-          "format": "decimalPattern"
-        }
+  "timelineBedTransitionLabel": "Bed transition fade",
+  "timelineBedTransitionAuto": "Auto",
+  "timelineBedTransitionDuration": "{seconds} s",
+  "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
+  "@timelineBedTransitionDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "double",
+        "format": "decimalPattern"
       }
-    },
+    }
+  },
   "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes and the option to download a verified update.",
   "helpPreviewUpdatesCheck": "On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.",
   "helpPreviewUpdatesPreferences": "Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.",
@@ -3114,9 +3150,21 @@
   "winUpdateOpen": "Open Windows setup",
   "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
   "winUpdateNotes": "What’s new in {version}",
-  "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
+  "@winUpdateNotes": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "winUpdateVersion": "Windows update {version}",
-  "@winUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@winUpdateVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "winUpdateHelpTitle": "Windows Setup updates",
   "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
   "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
@@ -3843,13 +3891,13 @@
   "fjMoveLater": "Move later",
   "fjRemoveHold": "Remove hold",
   "fjLevel": "Focus level",
-  "fjSleep20": "Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.",
+  "fjSleep20": "Explicit Focus 20 sleep hold; no Focus bed.",
   "fjNoCatalogBed": "No pinned bed for this level. Select a user-owned bed or change the level.",
   "fjBed": "Exact bed or variant",
   "fjExperimentalAccept": "I choose this experimental profile.",
   "fjBedGain": "Bed volume",
-  "fjSweep": "Explicit stereo sweep to next hold",
-  "fjSweepEligibility": "Only verified compatible levels, with sufficient transition time.",
+  "fjSweep": "Stereo motion to next hold",
+  "fjSweepEligibility": "Optional directional stereo motion, independent of the bed. Requires sufficient transition time.",
   "fjHoldSeconds": "Hold duration in seconds",
   "fjLimit": "Overall limit in seconds (zero uses full journey)",
   "fjFade": "Bed transition seconds (blank uses Auto)",
@@ -3977,12 +4025,39 @@
   "cfPrepUse": "Use reviewed preparation",
   "cfPrepSessionOnly": "This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.",
   "cfHelpTemplates": "In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.",
-  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.",
+  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.",
   "fjPreparationBed": "Preparation sound bed",
   "fjPreparationBedHelp": "Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.",
   "fjPickNarrationFile": "Choose narration audio file",
   "fjPickBedFile": "Choose sound bed audio file",
   "fjPreparationFileHelp": "Selected audio files are copied into the Library so saved sessions can reopen and export.",
   "fjBedSources": "Library / Focus presets",
-  "fjNarrationLibrary": "Choose narration from Library"
+  "fjNarrationLibrary": "Choose narration from Library",
+  "fjSweepNoAwakeJoin": "A sweep needs a next hold.",
+  "fjSweepShortJoin": "A sweep needs 30 seconds before the join and 4 seconds in the next hold.",
+  "fjSweepOverlap": "This sweep overlaps the previous sweep. Extend the hold or use a regular transition.",
+  "fjSweepReviewBlocked": "Review paused: fix the highlighted stereo sweep choices or use regular transitions.",
+  "fjUseRegularTransition": "Use regular transition",
+  "fjUseRegularTransitions": "Use regular transitions for incompatible sweeps",
+  "fjUseVerifiedPreset": "Use matching catalog preset (verified on review)",
+  "fjPrepDurationFit": "Increase this preparation duration or leave it blank to follow narration.",
+  "fjHoldReviewSource": "Check this hold’s selected bed, level, duration and sweep.",
+  "segUserSweep": "User stereo motion",
+  "segUserSweepOff": "Off",
+  "segUserSweepUp": "Upward motion",
+  "segUserSweepDown": "Downward motion",
+  "segUserSweepHelp": "Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.",
+  "fjMatchingCatalogAudio": "Matching catalog audio",
+  "fjLegacySelected": "Previously selected",
+  "fjLegacySourceHelp": "This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.",
+  "fjClearNarration": "Remove selected narration",
+  "fjClearBed": "Remove selected bed",
+  "segUserSweepNextInvalid": "For the stereo motion after “{block}”, add a following block or turn off its stereo motion.",
+  "@segUserSweepNextInvalid": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  }
 }

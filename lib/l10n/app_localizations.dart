@@ -11493,7 +11493,7 @@ abstract class AppLocalizations {
   /// No description provided for @fjSleep20.
   ///
   /// In en, this message translates to:
-  /// **'Explicit Focus 20 sleep hold; no Focus bed or stereo sweep.'**
+  /// **'Explicit Focus 20 sleep hold; no Focus bed.'**
   String get fjSleep20;
 
   /// No description provided for @fjNoCatalogBed.
@@ -11523,13 +11523,13 @@ abstract class AppLocalizations {
   /// No description provided for @fjSweep.
   ///
   /// In en, this message translates to:
-  /// **'Explicit stereo sweep to next hold'**
+  /// **'Stereo motion to next hold'**
   String get fjSweep;
 
   /// No description provided for @fjSweepEligibility.
   ///
   /// In en, this message translates to:
-  /// **'Only verified compatible levels, with sufficient transition time.'**
+  /// **'Optional directional stereo motion, independent of the bed. Requires sufficient transition time.'**
   String get fjSweepEligibility;
 
   /// No description provided for @fjHoldSeconds.
@@ -12213,7 +12213,7 @@ abstract class AppLocalizations {
   /// No description provided for @fjHelpTemplates.
   ///
   /// In en, this message translates to:
-  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
+  /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.'**
   String get fjHelpTemplates;
 
   /// No description provided for @fjPreparationBed.
@@ -12257,6 +12257,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose narration from Library'**
   String get fjNarrationLibrary;
+
+  /// No description provided for @fjSweepNoAwakeJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'A sweep needs a next hold.'**
+  String get fjSweepNoAwakeJoin;
+
+  /// No description provided for @fjSweepShortJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'A sweep needs 30 seconds before the join and 4 seconds in the next hold.'**
+  String get fjSweepShortJoin;
+
+  /// No description provided for @fjSweepOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'This sweep overlaps the previous sweep. Extend the hold or use a regular transition.'**
+  String get fjSweepOverlap;
+
+  /// No description provided for @fjSweepReviewBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Review paused: fix the highlighted stereo sweep choices or use regular transitions.'**
+  String get fjSweepReviewBlocked;
+
+  /// No description provided for @fjUseRegularTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regular transition'**
+  String get fjUseRegularTransition;
+
+  /// No description provided for @fjUseRegularTransitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regular transitions for incompatible sweeps'**
+  String get fjUseRegularTransitions;
+
+  /// No description provided for @fjUseVerifiedPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use matching catalog preset (verified on review)'**
+  String get fjUseVerifiedPreset;
+
+  /// No description provided for @fjPrepDurationFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase this preparation duration or leave it blank to follow narration.'**
+  String get fjPrepDurationFit;
+
+  /// No description provided for @fjHoldReviewSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this hold’s selected bed, level, duration and sweep.'**
+  String get fjHoldReviewSource;
+
+  /// No description provided for @segUserSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'User stereo motion'**
+  String get segUserSweep;
+
+  /// No description provided for @segUserSweepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get segUserSweepOff;
+
+  /// No description provided for @segUserSweepUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Upward motion'**
+  String get segUserSweepUp;
+
+  /// No description provided for @segUserSweepDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Downward motion'**
+  String get segUserSweepDown;
+
+  /// No description provided for @segUserSweepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional directional stereo texture, independent of selected audio. Not a verified frequency transition. Starts 30 seconds before the join and fades out in the first 4 seconds of the next block.'**
+  String get segUserSweepHelp;
+
+  /// No description provided for @fjMatchingCatalogAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching catalog audio'**
+  String get fjMatchingCatalogAudio;
+
+  /// No description provided for @fjLegacySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Previously selected'**
+  String get fjLegacySelected;
+
+  /// No description provided for @fjLegacySourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This existing selection is kept, but is not offered for new choices in this field. Replace it or remove it if it is not intended.'**
+  String get fjLegacySourceHelp;
+
+  /// No description provided for @fjClearNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected narration'**
+  String get fjClearNarration;
+
+  /// No description provided for @fjClearBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected bed'**
+  String get fjClearBed;
+
+  /// No description provided for @segUserSweepNextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'For the stereo motion after “{block}”, add a following block or turn off its stereo motion.'**
+  String segUserSweepNextInvalid(String block);
 }
 
 class _AppLocalizationsDelegate

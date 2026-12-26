@@ -4,9 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/focus_journey.dart';
 import 'package:ocf_preview/focus_journey_setup.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/focus_journey_copy.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
+
+Matcher containsAny(Iterable<Object?> keys) =>
+    predicate<Iterable<Object?>>((values) => keys.any(values.contains));
 
 int f(num seconds) => timelineFramesForSeconds(seconds.toDouble());
 
@@ -107,6 +113,258 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final locale in const [
+    Locale('en'),
+    Locale('es'),
+    Locale('pt', 'BR'),
+    Locale('fr'),
+  ]) {
+    testWidgets(
+      'role-aware chooser filters all unrelated roles and preserves selected legacy references $locale',
+      (tester) async {
+        final copy = lookupAppLocalizations(locale);
+        final adapter = FocusJourneyCopy(copy);
+        final template = LocalAudio(
+          '1' * 64,
+          'wav',
+          'Scripted accepted take',
+          MediaRole.narration,
+          12,
+          null,
+          null,
+          MediaOrigin.templateTake,
+        );
+        final legacyTake = LocalAudio(
+          '2' * 64,
+          'wav',
+          'Legacy accepted take',
+          MediaRole.narration,
+          12,
+        );
+        final ambient = LocalAudio(
+          '3' * 64,
+          'wav',
+          'Ambient audio',
+          MediaRole.ambience,
+          12,
+        );
+        final affirmation = LocalAudio(
+          '4' * 64,
+          'wav',
+          'Affirmation source',
+          MediaRole.affirmation,
+          12,
+        );
+        final mixed = LocalAudio(
+          '5' * 64,
+          'wav',
+          'Mixed source',
+          MediaRole.completeRecording,
+          12,
+        );
+        final badBed = LocalAudio(
+          '6' * 64,
+          'wav',
+          'Incorrect scripted bed role',
+          MediaRole.signalBed,
+          12,
+          null,
+          null,
+          MediaOrigin.templateTake,
+        );
+        final excerpt = LocalAudio(
+          '7' * 64,
+          'wav',
+          'Deliberate narration excerpt',
+          MediaRole.narration,
+          12,
+          null,
+          null,
+          MediaOrigin.excerpt,
+        );
+        final inventory = {
+          ...library,
+          for (final item in [
+            template,
+            legacyTake,
+            ambient,
+            affirmation,
+            mixed,
+            badBed,
+            excerpt,
+          ])
+            item.key: item,
+        };
+        final draft = FocusJourneyDraft(
+          title: 'Saved legacy choices',
+          preparation: guided().withStep(
+            PreparationStep(
+              part: PreparationPart.comfort,
+              option: PreparationOption.full,
+              mode: PreparationMode.guided,
+              durationFrames: f(30),
+              clips: [PreparationClip(audioKey: legacyTake.key)],
+            ),
+          ),
+          holds: [
+            FocusJourneyHold(
+              level: 10,
+              durationFrames: f(300),
+              bed: JourneyBedReference(
+                audioKey: ambient.key,
+                origin: JourneyBedOrigin.local,
+              ),
+              sweepToNext: true,
+            ),
+            hold(12),
+          ],
+        );
+        FocusJourneyDraft? saved;
+        await tester.binding.setSurfaceSize(const Size(700, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: FocusJourneySetupPage(
+              initial: draft,
+              catalog: catalog,
+              library: inventory,
+              acceptedTakeKeys: {legacyTake.key, excerpt.key},
+              copy: adapter.label,
+              onSaveDraft: (v) => saved = v,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        SettingsDropdown<String> choice(String key) =>
+            tester.widget<SettingsDropdown<String>>(find.byKey(ValueKey(key)));
+        final ordinary = choice('prep-clip-preparation').options;
+        expect(ordinary.keys, containsAll([guide.key, excerpt.key]));
+        expect(
+          ordinary.keys,
+          isNot(
+            containsAny([
+              template.key,
+              legacyTake.key,
+              ambient.key,
+              affirmation.key,
+              mixed.key,
+              badBed.key,
+              custom.key,
+            ]),
+          ),
+        );
+        expect(choice('prep-clip-body-comfort').value, legacyTake.key);
+        expect(
+          choice('prep-clip-body-comfort').options[legacyTake.key],
+          contains(copy.fjLegacySelected),
+        );
+        final prep = choice('prep-bed-body-comfort').options;
+        expect(prep.keys, contains('local:${ambient.key}'));
+        expect(
+          prep.keys,
+          isNot(
+            containsAny(
+              [
+                template,
+                legacyTake,
+                affirmation,
+                mixed,
+                badBed,
+              ].map((a) => 'local:${a.key}'),
+            ),
+          ),
+        );
+        final held = choice('hold-bed-0');
+        expect(held.value, 'local:${ambient.key}');
+        expect(held.options[held.value], contains(copy.fjLegacySelected));
+        final fresh = choice('hold-bed-1').options;
+        expect(fresh.keys, contains('local:${custom.key}'));
+        expect(
+          fresh.keys,
+          isNot(
+            containsAny(
+              [
+                ambient,
+                template,
+                legacyTake,
+                affirmation,
+                mixed,
+                badBed,
+              ].map((a) => 'local:${a.key}'),
+            ),
+          ),
+        );
+        expect(find.text(copy.fjLegacySourceHelp), findsWidgets);
+        await tap(tester, find.text(copy.fjSaveDraft));
+        expect(saved!.toJson(), draft.toJson());
+        expect(inventory[legacyTake.key]?.role, MediaRole.narration);
+        expect(inventory[ambient.key]?.role, MediaRole.ambience);
+      },
+    );
+  }
+
+  testWidgets(
+    'matching downloaded catalog entries have explicit repair without clearing checked motion',
+    (tester) async {
+      final exact = catalog
+          .choicesFor(10)
+          .firstWhere(
+            (b) => b.sha == '1bbb9e8576f2a7e09ddc305a77469294481c26b02a0148be75387b960911635d',
+          );
+      final ref = JourneyBedReference(
+        audioKey: exact.key,
+        origin: JourneyBedOrigin.local,
+      );
+      FocusJourneyDraft? saved;
+      FocusJourneyCompilation? compiled;
+      await show(
+        tester,
+        FocusJourneyDraft(
+          title: 'Legacy downloaded entry',
+          preparation: guided(),
+          preparationBeds: {
+            PreparationPart.comfort: JourneyPreparationBed(bed: ref, gain: .4),
+          },
+          holds: [
+            FocusJourneyHold(
+              level: 10,
+              durationFrames: f(300),
+              bed: ref,
+              bedGain: .5,
+              sweepToNext: true,
+            ),
+            hold(12),
+          ],
+        ),
+        onSaveDraft: (v) => saved = v,
+        onContinue: (v) => compiled = v,
+      );
+      expect(find.textContaining('Matching catalog audio:'), findsWidgets);
+      await tap(
+        tester,
+        find.byKey(const ValueKey('prep-verified-body-comfort')),
+      );
+      await tap(tester, find.byKey(const ValueKey('hold-verified-0')));
+      expect(saved, isNull);
+      await tap(tester, find.text('Save editable draft'));
+      expect(saved!.preparationBeds[PreparationPart.comfort]!.level, 10);
+      expect(saved!.preparationBeds[PreparationPart.comfort]!.gain, .4);
+      expect(saved!.holds.first.bed!.origin, JourneyBedOrigin.catalog);
+      expect(saved!.holds.first.bedGain, .5);
+      expect(saved!.holds.first.sweepToNext, true);
+      await tap(tester, find.text('Review journey'));
+      await tap(tester, find.text('Continue with reviewed timeline'));
+      expect(compiled!.timeline.blocks[6].sweepToNext, true);
+      expect(compiled!.timeline.blocks[6].focusLevel, 10);
+      expect(compiled!.catalogBeds[exact.key], exact);
+    },
+  );
   testWidgets(
     'explicit preparation bed selections are retained and cleared by silence',
     (tester) async {

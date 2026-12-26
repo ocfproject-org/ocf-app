@@ -7030,7 +7030,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjSleep20 =>
-      'Etapa de sueño Focus 20 explícita; sin fondo Focus ni barrido estéreo.';
+      'Bloque explícito de sueño Focus 20; sin fondo Focus.';
 
   @override
   String get fjNoCatalogBed =>
@@ -7046,11 +7046,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fjBedGain => 'Volumen del fondo';
 
   @override
-  String get fjSweep => 'Barrido estéreo explícito hacia la siguiente etapa';
+  String get fjSweep => 'Movimiento estéreo al siguiente bloque';
 
   @override
   String get fjSweepEligibility =>
-      'Solo niveles compatibles verificados, con tiempo de transición suficiente.';
+      'Movimiento estéreo direccional opcional, independiente del fondo. Requiere tiempo de transición suficiente.';
 
   @override
   String get fjHoldSeconds => 'Duración de la etapa en segundos';
@@ -7419,7 +7419,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
+      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta.';
 
   @override
   String get fjPreparationBed => 'Fondo sonoro de preparación';
@@ -7443,4 +7443,75 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
+
+  @override
+  String get fjSweepNoAwakeJoin => 'El barrido necesita un bloque siguiente.';
+
+  @override
+  String get fjSweepShortJoin =>
+      'El barrido requiere 30 segundos antes de la unión y 4 segundos en la etapa siguiente.';
+
+  @override
+  String get fjSweepOverlap =>
+      'Este barrido se superpone al anterior. Alarga la etapa o usa una transición normal.';
+
+  @override
+  String get fjSweepReviewBlocked =>
+      'Revisión en pausa: corrige los barridos estéreo destacados o usa transiciones normales.';
+
+  @override
+  String get fjUseRegularTransition => 'Usar transición normal';
+
+  @override
+  String get fjUseRegularTransitions =>
+      'Usar transiciones normales para barridos incompatibles';
+
+  @override
+  String get fjUseVerifiedPreset =>
+      'Usar el preajuste coincidente del catálogo (se verifica al revisar)';
+
+  @override
+  String get fjPrepDurationFit =>
+      'Aumenta la duración de esta preparación o déjala en blanco para seguir la narración.';
+
+  @override
+  String get fjHoldReviewSource =>
+      'Comprueba el fondo, nivel, duración y barrido de esta etapa.';
+
+  @override
+  String get segUserSweep => 'Movimiento estéreo personalizado';
+
+  @override
+  String get segUserSweepOff => 'Desactivado';
+
+  @override
+  String get segUserSweepUp => 'Movimiento ascendente';
+
+  @override
+  String get segUserSweepDown => 'Movimiento descendente';
+
+  @override
+  String get segUserSweepHelp =>
+      'Textura estéreo direccional opcional, independiente del audio elegido. No es una transición de frecuencia verificada. Empieza 30 segundos antes de la unión y se desvanece en los primeros 4 segundos del bloque siguiente.';
+
+  @override
+  String get fjMatchingCatalogAudio => 'Audio coincidente del catálogo';
+
+  @override
+  String get fjLegacySelected => 'Selección anterior';
+
+  @override
+  String get fjLegacySourceHelp =>
+      'Se conserva esta selección anterior, pero no se ofrece para nuevas selecciones en este campo. Sustitúyela o elimínala si no es la deseada.';
+
+  @override
+  String get fjClearNarration => 'Quitar narración seleccionada';
+
+  @override
+  String get fjClearBed => 'Quitar fondo seleccionado';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Para el movimiento estéreo después de «$block», añade un bloque siguiente o desactiva el movimiento estéreo.';
+  }
 }

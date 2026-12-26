@@ -10,6 +10,7 @@ import 'custom_function_starter.dart';
 import 'custom_function_store.dart';
 import 'engine.dart';
 import 'focus_journey_shared_preparation.dart';
+import 'audio_source_roles.dart';
 import 'media.dart';
 import 'personal_assembly.dart';
 import 'personal_takes.dart';
@@ -226,29 +227,31 @@ class CustomFunctionPractice {
     );
   }
 
-  Future<List<LocalAudio>> availableBeds() => PortableStoreAccess.read(
-    library.root,
-    () async {
-      // Refuse discovery through a symlinked library container before
-      // inspecting managed records (individual selected files reverified).
-      for (final name in ['media', 'session-packs']) {
-        final kind = await FileSystemEntity.type(
-          '${library.root.path}/$name',
-          followLinks: false,
-        );
-        if (kind != FileSystemEntityType.directory &&
-            kind != FileSystemEntityType.notFound) {
-          throw const FormatException(
-            'The local sound bed library did not verify.',
+  Future<List<LocalAudio>> availableBeds() =>
+      PortableStoreAccess.read(library.root, () async {
+        // Refuse discovery through a symlinked library container before
+        // inspecting managed records (individual selected files reverified).
+        for (final name in ['media', 'session-packs']) {
+          final kind = await FileSystemEntity.type(
+            '${library.root.path}/$name',
+            followLinks: false,
           );
+          if (kind != FileSystemEntityType.directory &&
+              kind != FileSystemEntityType.notFound) {
+            throw const FormatException(
+              'The local sound bed library did not verify.',
+            );
+          }
         }
-      }
-      return (await library.inspect()).where(_bedRole).toList(growable: false);
-    },
-  );
+        final acceptedKeys = (await PersonalTakeIndex(
+          library.root,
+        ).entries()).values.map((take) => take.audio).toSet();
+        return (await library.inspect())
+            .where((item) => isGenericBed(item, acceptedTakeKeys: acceptedKeys))
+            .toList(growable: false);
+      });
 
-  static bool _bedRole(LocalAudio item) =>
-      const {MediaRole.signalBed, MediaRole.ambience}.contains(item.role);
+  static bool _bedRole(LocalAudio item) => isGenericBed(item);
 
   Future<LocalAudio> _verifyBed(LocalAudio item) async {
     if (!_bedRole(item) ||

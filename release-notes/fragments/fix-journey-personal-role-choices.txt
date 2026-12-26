@@ -1,0 +1,1 @@
+Focus journey, Personal and Custom Function audio menus show eligible narration or signal beds instead of unrelated recordings and ambience. Existing selections remain visible with clear replacement and removal options.

@@ -2,6 +2,17 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.286": {
+      "source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
+      "title": "0.1.0-alpha.286 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Los menús de recorridos Focus y funciones personales y personalizadas muestran narración y fondos de señal adecuados en lugar de grabaciones y ambientes ajenos. Las selecciones anteriores siguen visibles, con opciones para sustituirlas o quitarlas.",
+        "• Los editores de bloques ofrecen fondos de señal y ambiente como fondos, y narración o afirmaciones como voz. Las tomas de guion aceptadas y las grabaciones mezcladas no aparecen como opciones ajenas; las referencias anteriores siguen visibles.",
+        "• Los recorridos Focus y cronologías personalizados permiten movimiento estéreo con cualquier fondo elegido. La revisión reconoce el audio descargado del catálogo por su contenido, conserva las elecciones e indica si falta tiempo de transición."
+      ]
+    },
     "0.1.0-alpha.285": {
       "source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
       "title": "0.1.0-alpha.285 — prelanzamiento público",

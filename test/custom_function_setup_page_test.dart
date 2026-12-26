@@ -97,7 +97,8 @@ void main() {
         () async => (
           await _fixture(root, 'Narration', 1000, MediaRole.narration),
           await _fixture(root, 'Bed A', 16000, MediaRole.signalBed),
-          await _fixture(root, 'Bed B', 20000, MediaRole.ambience),
+          await _fixture(root, 'Bed B', 20000, MediaRole.signalBed),
+          await _fixture(root, 'Unrelated ambience', 22000, MediaRole.ambience),
         ),
       ))!;
       final expected = practice.prompts(CustomFunctionEnding.waking);
@@ -176,6 +177,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Unrelated ambience'), findsNothing);
+      expect(find.text('Narration'), findsNothing);
       await tester.tap(find.text('Bed A').last);
       await tester.pumpAndSettle();
       await tester.tap(

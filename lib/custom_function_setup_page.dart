@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'custom_function_practice.dart';
 import 'custom_function_starter.dart';
 import 'custom_function_store.dart';
+import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
@@ -146,6 +147,7 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
   Map<String, CustomTakeReadiness> _takes = const {};
   List<LocalAudio> _beds = const [];
   String? _focus10, _focus11;
+  final _verifiedFocusSelections = <int, String>{};
   CustomFunctionSetupText? _status;
   bool _busy = true, _sleepCloserConfirmed = false;
   bool get _saved =>
@@ -155,8 +157,8 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
       !_busy &&
       _takes.isNotEmpty &&
       _takes.values.every((take) => take.status == CustomTakeStatus.ready) &&
-      _focus10 != null &&
-      _focus11 != null &&
+      _beds.any((bed) => bed.key == _focus10) &&
+      _beds.any((bed) => bed.key == _focus11) &&
       (!_ending.leavesAsleep || _sleepCloserConfirmed);
 
   String _word(CustomFunctionSetupText key) => widget.copy(key);
@@ -184,8 +186,6 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
         _saveReview = review;
         _takes = takes;
         _beds = beds;
-        if (!beds.any((bed) => bed.key == _focus10)) _focus10 = null;
-        if (!beds.any((bed) => bed.key == _focus11)) _focus11 = null;
       });
     } on Exception {
       if (mounted)
@@ -291,13 +291,18 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
           CustomFunctionSetupText.invalidRecording,
       };
 
-  Future<void> _setBedFromPicker(int level, LocalAudio item) async {
+  Future<void> _setBedFromPicker(
+    int level,
+    LocalAudio item, {
+    bool verifiedPreset = false,
+  }) async {
     if (!mounted) return;
-    if (!const {MediaRole.signalBed, MediaRole.ambience}.contains(item.role)) {
+    if (verifiedPreset ? !isGenericBed(item) : !isSignalBed(item)) {
       setState(() => _status = CustomFunctionSetupText.assemblyFailed);
       return;
     }
     setState(() {
+      if (verifiedPreset) _verifiedFocusSelections[level] = item.key;
       if (level == 10)
         _focus10 = item.key;
       else
@@ -328,7 +333,8 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
         level: level,
         enabled: !_busy,
         quickDownloads: widget.focusDownloads,
-        onSelected: (_, item) => _setBedFromPicker(level, item),
+        onSelected: (_, item) =>
+            _setBedFromPicker(level, item, verifiedPreset: true),
       ),
       OutlinedButton(
         onPressed: _busy ? null : () => _importBed(level),
@@ -341,20 +347,52 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     CustomFunctionSetupText label,
     String? selected,
     ValueChanged<String?> changed,
-  ) => DropdownButtonFormField<String>(
-    key: ValueKey((label, selected)),
-    isExpanded: true,
-    initialValue: _beds.any((bed) => bed.key == selected) ? selected : null,
-    decoration: InputDecoration(labelText: _word(label)),
-    items: [
-      for (final bed in _beds)
-        DropdownMenuItem(
-          value: bed.key,
-          child: Text(bed.title, overflow: TextOverflow.ellipsis),
+  ) {
+    final choices = _beds.where(isSignalBed).toList();
+    final retained =
+        selected != null && !choices.any((bed) => bed.key == selected);
+    final verified =
+        selected != null &&
+        _verifiedFocusSelections[label == CustomFunctionSetupText.focus10
+                ? 10
+                : 11] ==
+            selected;
+    final legacy = retained && !verified;
+    final prior = _beds.where((bed) => bed.key == selected).firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          key: ValueKey((label, selected)),
+          isExpanded: true,
+          initialValue: selected,
+          decoration: InputDecoration(labelText: _word(label)),
+          items: [
+            if (retained)
+              DropdownMenuItem(
+                value: selected,
+                child: Text(
+                  '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${prior?.title ?? ocfStrings(context).fjUnavailableBed}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            for (final bed in choices)
+              DropdownMenuItem(
+                value: bed.key,
+                child: Text(bed.title, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _busy ? null : changed,
         ),
-    ],
-    onChanged: _busy ? null : changed,
-  );
+        if (legacy) Text(ocfStrings(context).fjLegacySourceHelp),
+        if (selected != null)
+          TextButton(
+            onPressed: _busy ? null : () => changed(null),
+            child: Text(ocfStrings(context).fjClearBed),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
