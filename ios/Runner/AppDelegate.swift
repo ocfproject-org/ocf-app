@@ -35,6 +35,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    OcfReminderChannel.shared.installDelegate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -45,6 +46,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     clearStaleRecipeExports()
     if let root = try? appDataRoot() { AppleOfficialExport.recoverIOSStage(root: root) }
     registerRecipeChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    OcfReminderChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func registerRegularLocaleChannel(messenger: FlutterBinaryMessenger) {

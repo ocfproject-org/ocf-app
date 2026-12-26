@@ -7486,4 +7486,91 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get localSourceTemporaryHelp =>
       'Elegir archivo reproduce el audio temporalmente sin añadirlo a la Biblioteca. La selección del archivo se borra cuando comienza la reproducción.';
+
+  @override
+  String get reminderAppleInstruction =>
+      'En dispositivos Apple, las notificaciones muestran solo un recordatorio general de práctica. Toca uno para abrir tus comprobaciones elegidas en OCF.';
+
+  @override
+  String get reminderAppleBedtimeHelp =>
+      'Tonos breves opcionales en el horario que elijas. OCF no detecta el sueño. Se aplican los ajustes de Concentración, notificaciones y volumen del sistema. El sistema operativo puede retrasar u omitir un aviso.';
+
+  @override
+  String get reminderApplePreviewPolicy =>
+      'Las muestras utilizan la salida de audio actual. Los avisos programados utilizan los ajustes de sonido y notificaciones de Apple.';
+
+  @override
+  String get reminderAppleDreamHelp =>
+      'Una notificación programada con un tono breve. Se aplican los ajustes de Concentración y notificaciones; no se garantizan el momento exacto ni el sonido.';
+
+  @override
+  String get reminderAppleSchedule =>
+      'Los horarios diarios, por hora y de acostarse se repiten según el reloj del dispositivo. Las comprobaciones aleatorias usan una cola limitada (hasta 60 solicitudes en total); abre OCF con regularidad para renovarla. Las notificaciones pueden llegar con OCF cerrado, según los ajustes del sistema.';
+
+  @override
+  String get reminderAppleCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Apple. No se ha aplicado esta configuración importada; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderLinuxInstruction =>
+      'Las notificaciones de Linux muestran un recordatorio general de práctica. Si el escritorio permite acciones, tócalo para abrir tus comprobaciones elegidas en OCF.';
+
+  @override
+  String get reminderLinuxBedtimeHelp =>
+      'Recordatorios breves opcionales en el horario que elijas. OCF no detecta el sueño. El escritorio puede ignorar el sonido elegido, retrasar u omitir un aviso.';
+
+  @override
+  String get reminderLinuxPreviewPolicy =>
+      'Las muestras de tonos utilizan la salida de audio actual si está disponible la utilidad local de sonido. El servicio de notificaciones del escritorio decide si los recordatorios programados emiten sonido.';
+
+  @override
+  String get reminderLinuxDreamHelp =>
+      'Una notificación programada a la hora elegida. El escritorio controla la hora y el sonido; los avisos pueden perderse al cerrar sesión, suspender o apagar.';
+
+  @override
+  String get reminderLinuxSchedule =>
+      'Los horarios diarios, por hora y de acostarse se repiten según el reloj local. Las comprobaciones aleatorias usan una cola limitada (hasta 60 solicitudes en total); abre OCF regularmente para renovarla. La entrega requiere una sesión de usuario activa con un servicio de notificaciones.';
+
+  @override
+  String get reminderLinuxCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Linux. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderLinuxOptIn =>
+      'Guardar recordatorios activados crea temporizadores locales de usuario de systemd. OCF no tiene que permanecer abierto. Desactiva todos los recordatorios y guarda para quitar sus temporizadores, incluso antes de desinstalar. No se utiliza acceso de administrador ni red.';
+
+  @override
+  String get reminderChecksOnOpen => 'Comprobaciones al abrir un recordatorio';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Los recordatorios de práctica requieren la versión instalada de Windows Setup, registrada para notificaciones, y un servicio de notificaciones de Windows disponible. Las copias portátiles no registran recordatorios.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Las notificaciones de Windows muestran un recordatorio general de práctica. Tócalo para abrir la página de práctica correspondiente y tus comprobaciones elegidas.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Recordatorios breves opcionales en el horario elegido. OCF no detecta el sueño. Windows puede retrasar u omitir un aviso según los ajustes de energía, Concentración y notificaciones.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows determina el sonido de las notificaciones. Los tonos incluidos y personalizados de OCF no se utilizan en Windows; el tono guardado se conserva en los ajustes portátiles.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Una notificación de Windows programada a la hora elegida. El sistema controla el sonido y la entrega; el aviso puede perderse si el equipo está apagado.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows programa una cola finita de hasta 18 días, más un recordatorio de sueños único de hasta 30 días. Abre OCF regularmente para renovarla. Las notificaciones pueden llegar con OCF cerrado; Windows puede descartar avisos si el equipo estuvo apagado más allá de su ventana de entrega. Si están bloqueadas, habilita OCF en los ajustes de notificaciones de Windows y vuelve a guardar.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar.';
 }

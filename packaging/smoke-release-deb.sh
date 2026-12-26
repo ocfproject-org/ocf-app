@@ -8,6 +8,18 @@ trap 'rm -rf -- "$work"' EXIT
 dpkg-deb -x "$package" "$work/extracted"
 app="$work/extracted/usr/lib/ocf-preview/ocf_preview"
 test -x "$app"
+# Reminder-capable package must carry the exact native sender and original
+# bundled gentle tones. Do not contact a desktop session during this check.
+repo=$(cd "$(dirname "$0")/.." && pwd)
+helper="$work/extracted/usr/lib/ocf-preview/ocf_reminder_helper"
+test -f "$helper" && test ! -L "$helper" && test -x "$helper"
+for tone in ocf_soft_chime ocf_soft_bell; do
+  cmp "$repo/android/app/src/main/res/raw/$tone.wav" \
+    "$work/extracted/usr/lib/ocf-preview/ocf-reminder-tones/$tone.wav"
+done
+status=0
+"$helper" invalid-action device en wall 0 || status=$?
+test "$status" -eq 2
 mkdir -p "$work/profile/"{config,data,cache}
 xvfb-run -a bash -c '
   set -euo pipefail

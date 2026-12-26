@@ -1,0 +1,83 @@
+name: Apple native reminder rehearsal (no signing or publication)
+
+on:
+  pull_request:
+    paths:
+      - 'native/apple/Ocf*Reminder*.swift'
+      - 'lib/apple_reminder_plan.dart'
+      - 'packaging/apple/tests/OcfAppleReminderPlanProbe.swift'
+      - '.github/workflows/apple-reminder-rehearsal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-native-reminder-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise actual Apple calendar trigger construction
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          probe="$RUNNER_TEMP/OCFReminderProbe.app"
+          mkdir -p "$probe/Contents/MacOS"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string org.ocfproject.ocf.reminder-probe' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleExecutable string OCFReminderProbe' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundlePackageType string APPL' "$probe/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleVersion string 1' "$probe/Contents/Info.plist"
+          xcrun swiftc native/apple/OcfAppleReminderPlan.swift packaging/apple/tests/OcfAppleReminderPlanProbe.swift -o "$probe/Contents/MacOS/OCFReminderProbe"
+          codesign --force --sign - "$probe"
+          "$probe/Contents/MacOS/OCFReminderProbe" | tee "$RUNNER_TEMP/ocf-reminders-probe.log"
+          grep -Fxq OCF_APPLE_NATIVE_REMINDER_PLAN_PASS "$RUNNER_TEMP/ocf-reminders-probe.log"
+      - name: Install pinned Flutter and validate locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          "$sdk/bin/flutter" pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Compile real Flutter native runner (no credentials)
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          flutter build ios --debug --simulator --no-codesign --no-pub
+          app=build/ios/iphonesimulator/Runner.app
+          test -f "$app/Runner"
+          for tone in ocf_soft_chime ocf_soft_bell; do
+            cmp "android/app/src/main/res/raw/$tone.wav" "$app/$tone.wav"
+          done
+          echo OCF_APPLE_REMINDER_IOS_PACKAGE_PASS
+      - name: Compile real macOS runner (local ad hoc, no credentials)
+        if: matrix.platform == 'macos'
+        run: |
+          set -euo pipefail
+          flutter build macos --debug --no-pub
+          app=$(find build/macos/Build/Products/Debug -maxdepth 1 -name '*.app' -type d)
+          test -d "$app/Contents/MacOS"
+          for tone in ocf_soft_chime ocf_soft_bell; do
+            cmp "android/app/src/main/res/raw/$tone.wav" "$app/Contents/Resources/$tone.wav"
+          done
+          echo OCF_APPLE_REMINDER_MAC_PACKAGE_PASS
