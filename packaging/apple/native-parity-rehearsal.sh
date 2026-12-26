@@ -63,13 +63,13 @@ verify() {
 import plistlib,sys
 assert plistlib.load(open(sys.argv[1],"rb"))==plistlib.load(open(sys.argv[2],"rb"))
 PY
-  for lang in en es pt-BR fr; do
+  for lang in en es pt-BR fr zh-Hans; do
     [[ -f "$privacy/$lang.lproj/InfoPlist.strings" ]]
     /usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$privacy/$lang.lproj/InfoPlist.strings" >/dev/null
   done
   python3 packaging/regular-locale-payload.py --channel "$channel" --app-revision "$GITHUB_SHA" --version-name "$QA_VERSION" --version-code "$QA_BUILD" verify-apple-tree "$assets"
   find "$app" -name PrivacyInfo.xcprivacy -print | sort
-  printf 'QA exact %s identity, resource manifest, four permission purpose translations and all locale bytes.\n' "$channel"
+  printf 'QA exact %s identity, resource manifest, five permission purpose translations and all locale bytes.\n' "$channel"
 }
 common=(--no-pub --build-name=0.1.0 --build-number="$QA_BUILD" --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=$QA_VERSION" --dart-define="OCF_APP_BUILD=$QA_BUILD")
 if [[ "$PLATFORM" == ios ]]; then

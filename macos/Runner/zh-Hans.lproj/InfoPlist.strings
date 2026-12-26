@@ -1,0 +1,2 @@
+/* Microphone purpose: localized system permission prompt. */
+"NSMicrophoneUsageDescription" = "只有当您选择录制以创建本地个人语音录音时，OCF 才会使用麦克风。除非您主动选择分享，否则录音会保留在此设备上。";
