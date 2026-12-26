@@ -1,14 +1,14 @@
 {
-  "status": "conditional next release rehearsal only; no version reserved or release publication; provisional native app text, actual platform acceptance and website admission separate",
+  "status": "conditional combined next release rehearsal only; no version reserved or release publication; provisional native app text, verified source fixes and count-up option; actual platform and website admission separate",
   "previous_version": "0.1.0-alpha.288",
   "previous_source": "84ff10cf85db1c53a77ba1861306bf9abd634d8d",
   "previous_release_id": 498253189,
   "previous_frozen_body_sha256": "45b6e763e9360c56814e06d4823424908ac19b15d94161b5f4ec22fece12a898",
   "previous_bundled_sha256": "9370bfe4d64884526852a267ea81cf08ddbdd8bb70c95b50ae66b68d8b0067ab",
   "conditional_candidate_version": "0.1.0-alpha.289",
-  "fragment_source": "89916a9dc7765da64c85589016a8410ecf49bc65",
-  "synthetic_normal_merge": "93000d5b114bbb50304ea000055e731185864a4f",
-  "english_source_sha256": "81d748c7dff64e8edfd55243efed71fdebc98351ec43a102f6eccdf12d275e52",
+  "fragment_source": "65d3692bb9d97fbe15c039a5b47a5493581316bd",
+  "synthetic_normal_merge": "777071ec33ea1c2c5133a2655a2da09f40ecf6b4",
+  "english_source_sha256": "a3336363fa22f4532bc807f3bed41567b56eafae42fe57b1819aef92db5b1979",
   "prior_entry_count": 187,
   "prior_archive_suffix_sha256": {
     "es": "4f0a22714c066527e8bb18b71fd77e3ebba664935fcba43d658d4a83e311fcb0",
@@ -51,7 +51,11 @@
     }
   },
   "ordered_fragments": [
+    "feature-focus-journey-count-up-prompt.txt",
     "fix-bedtime-duration-help-copy.txt",
+    "fix-guided-preparation-fit-duration.txt",
+    "fix-long-audio-import-progress-reuse.txt",
+    "fix-saved-session-notice-expiry.txt",
     "locale-simplified-chinese-app.txt",
     "locale-simplified-chinese-device-fallback.txt"
   ],
@@ -84,6 +88,46 @@
         "pt-BR": "O idioma do dispositivo pode corresponder ao chinês simplificado explícito (zh-Hans) ou ao chinês da China ou de Singapura sem especificação de escrita. O chinês tradicional ou ambíguo segue o mecanismo existente de seleção de idiomas compatíveis. A escolha manual do idioma continua disponível.",
         "fr": "La langue de l’appareil peut correspondre au chinois simplifié explicitement indiqué (zh-Hans) ou au chinois de Chine ou de Singapour sans indication d’écriture. Le chinois traditionnel ou ambigu suit le mécanisme existant de repli vers les langues prises en charge. Le choix manuel de langue reste disponible.",
         "zh-Hans": "设备语言可匹配明确标注的简体中文（zh-Hans），或未指定文字体系的中国、新加坡中文。繁体中文或无法明确判断的中文仍按现有的受支持语言回退规则处理。也可继续手动选择语言。"
+      }
+    },
+    "fix-saved-session-notice-expiry.txt": {
+      "english": "The saved-session confirmation now dismisses automatically even with its Saved sessions action: after 6 seconds normally, or 12 seconds with accessible navigation. The saved session remains available, and the action can be used before the notice expires.",
+      "source_sha256": "6e8c55848b0a286c398b52b383adbdff4ad3025591d2c7acad70d6378769daea",
+      "translations": {
+        "es": "La confirmación de sesión guardada se cierra automáticamente aunque incluya la acción Sesiones guardadas: tras 6 segundos normalmente o 12 con la navegación accesible. La sesión guardada sigue disponible y puedes usar la acción antes de que desaparezca el aviso.",
+        "pt-BR": "A confirmação de sessão salva desaparece automaticamente mesmo com a ação Sessões salvas: após 6 segundos normalmente ou 12 segundos com navegação acessível. A sessão salva continua disponível, e a ação pode ser usada antes que o aviso desapareça.",
+        "fr": "La confirmation d’enregistrement d’une séance disparaît automatiquement, même avec l’action Séances enregistrées : après 6 secondes normalement ou 12 secondes avec la navigation accessible. La séance enregistrée reste disponible et l’action peut être utilisée avant la disparition de l’avis.",
+        "zh-Hans": "已保存会话的确认通知即使包含“已保存的会话”操作，也会自动消失：通常为 6 秒，无障碍导航开启时为 12 秒。已保存的会话仍然可用，也可在通知消失前使用该操作。"
+      }
+    },
+    "fix-guided-preparation-fit-duration.txt": {
+      "english": "Guided preparation with automatic timing fits verified narration and authored pauses. The duration field shows the fitted time; Fit duration to voice restores automatic timing. Explicitly entered and legacy saved fixed durations are retained when changing narration.",
+      "source_sha256": "74ed31183488bef59b8bf22a24f02d1d99f0a7f9a8b2091f11a669b9ca27487b",
+      "translations": {
+        "es": "La preparación guiada con duración automática se ajusta a la narración verificada y a las pausas previstas. El campo de duración muestra el tiempo ajustado; Ajustar la duración a la voz vuelve a activar el cálculo automático. Las duraciones fijas introducidas explícitamente y las guardadas anteriormente se conservan al cambiar la narración.",
+        "pt-BR": "A preparação guiada com duração automática se ajusta à narração verificada e às pausas previstas. O campo de duração mostra o tempo ajustado; Ajustar a duração à voz restaura o ajuste automático. As durações fixas inseridas explicitamente e as salvas anteriormente são mantidas ao mudar a narração.",
+        "fr": "La préparation guidée à durée automatique s’ajuste à la narration vérifiée et aux pauses prévues. Le champ de durée indique le temps ajusté ; Adapter la durée à la voix rétablit le calcul automatique. Les durées fixes saisies explicitement et celles enregistrées précédemment sont conservées lors d’un changement de narration.",
+        "zh-Hans": "采用自动计时的引导式准备会按已验证的旁白及预设停顿调整时长。时长字段会显示适配后的时间；选择“时长适配语音”可恢复自动计时。更换旁白时，明确输入的固定时长和旧版保存的固定时长保持不变。"
+      }
+    },
+    "feature-focus-journey-count-up-prompt.txt": {
+      "english": "Optional count-up before ascending Focus transitions: record or select narration for “Please count slowly from the current level to the next”, then set quiet counting time. The bed continues; any chosen sweep follows. Adds time, off by default; no audio generated or included.",
+      "source_sha256": "15d39683b829511f4910cce2cf57fdbfcd24a457bff6035c4e76e57d21ca20b9",
+      "translations": {
+        "es": "Cuenta ascendente opcional antes de las transiciones Focus ascendentes: graba o selecciona una narración para «Cuenta lentamente desde el nivel actual hasta el siguiente» y luego establece un tiempo de conteo en silencio. La base sigue sonando y después se aplica el barrido elegido, si lo hay. Añade tiempo, viene desactivado y no genera ni incluye audio.",
+        "pt-BR": "Contagem ascendente opcional antes das transições Focus ascendentes: grave ou escolha uma narração para “Conte devagar do nível atual até o próximo” e defina um tempo de contagem em silêncio. A base continua tocando; a varredura escolhida, se houver, vem depois. Adiciona tempo, vem desativada e não gera nem inclui áudio.",
+        "fr": "Comptage ascendant facultatif avant les transitions Focus ascendantes : enregistrez ou sélectionnez une narration pour « Comptez lentement du niveau actuel au suivant », puis réglez le temps de comptage silencieux. Le fond sonore continue ; le balayage choisi, s’il y en a un, suit. Ajoute du temps, désactivé par défaut ; aucun audio généré ni inclus.",
+        "zh-Hans": "在向更高 Focus 层级过渡之前可选向上计数提示：录制或选择“请从当前层级缓慢数到下一层级”的旁白，然后设置安静计数的时间。声底持续播放；如已选择声道扫动，则随后进行。此功能会增加时长，默认关闭，不生成或附带音频。"
+      }
+    },
+    "fix-long-audio-import-progress-reuse.txt": {
+      "english": "First long audio imports can take time. OCF shows processing stages and decoded MiB, checks output storage, and allows cancellation. Identical original bytes and role reuse a verified Library copy without decoding again. Cancellation or failure keeps the prior selection.",
+      "source_sha256": "54afe54592bec270a706d1bb2b0953a5feb5e2e4d93117b3b5aa0d11fdc2d15e",
+      "translations": {
+        "es": "La primera importación de un audio largo puede llevar tiempo. OCF muestra las fases y los MiB decodificados, comprueba el almacenamiento de salida y permite cancelar. Con los mismos bytes originales y la misma función se reutiliza una copia verificada de la Biblioteca sin decodificarla de nuevo. Al cancelar o si hay un fallo, se conserva la selección anterior.",
+        "pt-BR": "A primeira importação de áudio longo pode levar tempo. O OCF mostra as etapas e os MiB decodificados, verifica o armazenamento de saída e permite cancelar. Com os mesmos bytes originais e a mesma função, reutiliza uma cópia verificada da Biblioteca sem decodificar novamente. O cancelamento ou uma falha mantém a seleção anterior.",
+        "fr": "La première importation d’un audio long peut prendre du temps. OCF affiche les étapes et les Mio décodés, vérifie l’espace de stockage de sortie et permet d’annuler. Les mêmes octets d’origine et le même rôle réutilisent une copie vérifiée de la Bibliothèque sans nouveau décodage. En cas d’annulation ou d’échec, la sélection précédente est conservée.",
+        "zh-Hans": "首次导入长音频可能需要一些时间。OCF 会显示处理阶段和已解码的 MiB、检查输出所需的存储空间，并允许取消。原始字节内容和音频角色均相同时，会复用经验证的媒体库副本，无须再次解码。取消或失败时会保留此前的选择。"
       }
     }
   },
