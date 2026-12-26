@@ -555,6 +555,7 @@ class _ListeningPageState extends State<ListeningPage>
   bool _playingOfficialLocalizedTitle = false;
   DateTime? _quickPlaybackEnd;
   QuickBackground _playingBackground = QuickBackground.none;
+  ({bool focus, double primary, double background})? _quickMixLevels;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -568,6 +569,7 @@ class _ListeningPageState extends State<ListeningPage>
     _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
     _playingBackground = QuickBackground.none;
+    _quickMixLevels = null;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1681,12 +1683,8 @@ class _ListeningPageState extends State<ListeningPage>
       final limit = selection.audioTimeLimit;
       engine.playMix(
         files: [external?.path ?? library.pathOf(selected), ambience, null],
-        gains: [
-          1,
-          ambience == null ? 0 : selection.backgroundGain,
-          0,
-          selection.background.noise == null ? 0 : selection.backgroundGain,
-        ],
+        gains: selection.nativeGains,
+        reserveQuickPrimaryHeadroom: selection.hasBackground,
         noise: selection.background.noise,
         loopMask: (selection.loop ? 1 : 0) | (ambience == null ? 0 : 2),
         stopAfter: limit,
@@ -1706,6 +1704,13 @@ class _ListeningPageState extends State<ListeningPage>
       _playingTitle = selected.title;
       _playingMode = 'Quick Play';
       _playingBackground = selection.background;
+      _quickMixLevels = selection.hasBackground
+          ? (
+              focus: selection.isFocusSource,
+              primary: selection.primaryGain,
+              background: selection.backgroundGain,
+            )
+          : null;
       _playingQuickFocusBed = selection.focusBed;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
@@ -3485,6 +3490,22 @@ class _ListeningPageState extends State<ListeningPage>
     super.dispose();
   }
 
+  void _changeQuickLevel(double value, {required bool primary}) {
+    final levels = _quickMixLevels;
+    if (levels == null || _preparing || !_hasPlayback(_engine?.state)) return;
+    _control((engine) {
+      engine.setGain(
+        primary ? 0 : (_playingBackground.noise != null ? 3 : 1),
+        value,
+      );
+      _quickMixLevels = (
+        focus: levels.focus,
+        primary: primary ? value : levels.primary,
+        background: primary ? levels.background : value,
+      );
+    });
+  }
+
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
@@ -3493,6 +3514,7 @@ class _ListeningPageState extends State<ListeningPage>
         : mode;
     final custom = _playingCustom;
     final quickEnd = _quickPlaybackEnd;
+    final quickLevels = _quickMixLevels;
     final local = MaterialLocalizations.of(context);
     final wallTimer = quickEnd == null
         ? null
@@ -3524,6 +3546,19 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: custom?.layersFor(l10n) ?? const [],
+        mixControls: quickLevels != null
+            ? QuickPlayLevelControls(
+                isFocusSource: quickLevels.focus,
+                primaryGain: quickLevels.primary,
+                backgroundGain: quickLevels.background,
+                onPrimary: _preparing
+                    ? null
+                    : (v) => _changeQuickLevel(v, primary: true),
+                onBackground: _preparing
+                    ? null
+                    : (v) => _changeQuickLevel(v, primary: false),
+              )
+            : null,
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,

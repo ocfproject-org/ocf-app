@@ -88,6 +88,65 @@ int main() {
   for (const auto frame : result)
     assert(frame.left == .99f && frame.right == -.73f);
 
+  // Mixed Quick Play reserves the same headroom at every source level.
+  // Compare exact deterministic stereo streams: the background cancels
+  // independently when subtracting the reduced source output.
+  for (const auto kind : {NoiseKind::white, NoiseKind::pink, NoiseKind::brown,
+                          NoiseKind::sweeping_pink}) {
+    Mixer prior, full, reduced, muted;
+    for (auto* m : {&prior, &full, &reduced, &muted}) {
+      m->master(1.f, 0);
+      m->gain(0, 1.f, 0);
+      m->gain(3, .8f, 0);
+      m->noise(true, kind);
+      m->transport().start();
+    }
+    full.reserve_quick_primary(true);
+    reduced.reserve_quick_primary(true);
+    muted.reserve_quick_primary(true);
+    reduced.gain(0, .25f, 0);
+    muted.gain(0, 0.f, 0);
+    left.fill({.73f, -.41f});
+    std::array<Stereo, 8> before{}, after{}, only_noise{};
+    for (int block = 0; block < 500; ++block) {
+      prior.render(before.data(), before.size(), {left.data(), nullptr, nullptr});
+      full.render(result.data(), result.size(), {left.data(), nullptr, nullptr});
+      reduced.render(after.data(), after.size(), {left.data(), nullptr, nullptr});
+      muted.render(only_noise.data(), only_noise.size(), {left.data(), nullptr, nullptr});
+      for (std::size_t i = 0; i < result.size(); ++i) {
+        assert(before[i].left == result[i].left && before[i].right == result[i].right);
+        assert(std::abs(after[i].left - only_noise[i].left - .25f * .73f / 1.8f) < 2e-7f);
+        assert(std::abs(after[i].right - only_noise[i].right + .25f * .41f / 1.8f) < 2e-7f);
+        assert(std::abs(result[i].left - only_noise[i].left - .73f / 1.8f) < 2e-7f);
+        assert(std::abs(result[i].right - only_noise[i].right + .41f / 1.8f) < 2e-7f);
+      }
+    }
+  }
+  // A natural background file follows the very same independent semantics,
+  // retaining the old initial mix and the master multiplier. A paused
+  // clock stays paused while the source gain is retargeted.
+  Mixer fixed;
+  fixed.reserve_quick_primary(true);
+  fixed.master(.5f, 0);
+  fixed.gain(0, 1.f, 0);
+  fixed.gain(1, .8f, 0);
+  left.fill({.73f, -.41f});
+  right.fill({.18f, .24f});
+  fixed.transport().start();
+  fixed.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
+  const auto frames_before = fixed.transport().frame();
+  fixed.transport().pause();
+  fixed.gain(0, .2f, 0);
+  fixed.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
+  assert(fixed.transport().frame() == frames_before);
+  for (const auto frame : result) assert(frame.left == 0.f && frame.right == 0.f);
+  fixed.transport().resume();
+  fixed.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
+  for (const auto frame : result) {
+    assert(std::abs(frame.left - (.73f*.2f + .18f*.8f)*.5f/1.8f) < 1e-7f);
+    assert(std::abs(frame.right - (-.41f*.2f + .24f*.8f)*.5f/1.8f) < 1e-7f);
+  }
+
   // Natural ambience occupies lane 3 without sacrificing the three file
   // lanes; its independent gain and stereo balance remain intact.
   Mixer ambient;

@@ -4821,7 +4821,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Reprodução rápida no Android com Ondas do mar, Repetir áudio e Até você parar selecionados.';
+      'Configuração da Reprodução rápida com nível da base de Focus em 25%, volume do fundo em 80%, Ondas do mar e Até você parar.';
 
   @override
   String get quickPlay => 'Reprodução rápida';
@@ -4883,6 +4883,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volume do som de fundo';
+
+  @override
+  String get quickFocusBedVolume => 'Nível da base de Focus';
+
+  @override
+  String get quickSourceVolume => 'Nível do áudio principal';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A Reprodução rápida não salva uma sessão nem inclui estes níveis temporários nos backups. Escolha Sem som de fundo para reproduzir seu áudio principal no nível integral habitual.';
 
   @override
   String get quickDuration => 'Reproduzir por um período';
@@ -6670,7 +6680,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.';
+      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente.';
 
   @override
   String get tourLibraryBody =>

@@ -7959,7 +7959,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayScreenshot.
   ///
   /// In en, this message translates to:
-  /// **'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.'**
+  /// **'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.'**
   String get helpQuickPlayScreenshot;
 
   /// No description provided for @quickPlay.
@@ -8081,6 +8081,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Background volume'**
   String get quickBackgroundVolume;
+
+  /// No description provided for @quickFocusBedVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus bed level'**
+  String get quickFocusBedVolume;
+
+  /// No description provided for @quickSourceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Source audio level'**
+  String get quickSourceVolume;
+
+  /// No description provided for @helpQuickPlayLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.'**
+  String get helpQuickPlayLevels;
 
   /// No description provided for @quickDuration.
   ///
@@ -10947,7 +10965,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
+  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.

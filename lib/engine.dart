@@ -533,6 +533,7 @@ final class NativeEngine {
     required double ambienceCrossfade,
     DateTime? endAt,
     String? ambiencePath,
+    bool reserveQuickPrimaryHeadroom = false,
   }) {
     if ((noise?.isNatural == true) != (ambiencePath != null) ||
         (ambiencePath != null && endAt != null)) {
@@ -566,7 +567,18 @@ final class NativeEngine {
       config.speechLength = speechLength;
       config.speechGap = speechGap;
       config.ambienceCrossfade = ambienceCrossfade;
-      if (ambiencePath != null) {
+      if (reserveQuickPrimaryHeadroom) {
+        if (ambiencePath != null ||
+            !_lib.providesSymbol('ocf_play_quick_mix')) {
+          throw const TimelineMixUnsupported();
+        }
+        final playQuick = _lib
+            .lookupFunction<
+              Int32 Function(Pointer<_Engine>, Pointer<_Mix>, Int64),
+              int Function(Pointer<_Engine>, Pointer<_Mix>, int)
+            >('ocf_play_quick_mix');
+        _check(playQuick(_ptr, ptr, endAt?.millisecondsSinceEpoch ?? 0));
+      } else if (ambiencePath != null) {
         final playAmbience = _lib.lookupFunction<
           Int32 Function(Pointer<_Engine>, Pointer<_Mix>, Pointer<Utf8>),
           int Function(Pointer<_Engine>, Pointer<_Mix>, Pointer<Utf8>)

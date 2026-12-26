@@ -34,6 +34,7 @@ class NowPlayingPanel extends StatelessWidget {
     this.details = const [],
     this.timerLabel,
     this.timerHelp,
+    this.mixControls,
     this.extraControls,
   });
 
@@ -51,7 +52,7 @@ class NowPlayingPanel extends StatelessWidget {
   final Future<Uint8List?>? generatedCover;
   final List<String> details;
   final String? timerLabel, timerHelp;
-  final Widget? extraControls;
+  final Widget? mixControls, extraControls;
 
   @override
   Widget build(BuildContext context) {
@@ -240,6 +241,7 @@ class NowPlayingPanel extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            if (mixControls != null) mixControls!,
                             if (extraControls != null) extraControls!,
                             Center(
                               child: TextButton(

@@ -125,6 +125,12 @@ class Mixer {
     noise_enabled_ = enabled;
     noise_kind_ = kind;
   }
+  // Quick Play reserves the source's full-level headroom so reducing just
+  // that source cannot raise the background. Other mixes retain their
+  // existing gain-dependent headroom; no signal-dependent processing.
+  void reserve_quick_primary(bool enabled) noexcept {
+    reserve_quick_primary_ = enabled;
+  }
   void gain(std::size_t lane, float level, std::uint32_t ramp) noexcept {
     if (lane < levels_.size()) levels_[lane].target(level, ramp);
   }
@@ -141,7 +147,7 @@ class Mixer {
       for (std::size_t lane = 0; lane < file_lanes; ++lane) {
         const auto g = levels_[lane].advance();
         if (const auto* samples = files[lane]) {
-          active_gain += g;
+          active_gain += (reserve_quick_primary_ && lane == 0) ? 1.f : g;
           mix.left += safe(samples[i].left) * g;
           mix.right += safe(samples[i].right) * g;
         }
@@ -204,6 +210,7 @@ class Mixer {
   Noise noise_left_{0xd8372309}, noise_right_{0x74a2bf19};
   std::array<Gain, 4> levels_{};
   Gain master_{};
+  bool reserve_quick_primary_ = false;
   bool noise_enabled_ = false;
   NoiseKind noise_kind_ = NoiseKind::white;
 };

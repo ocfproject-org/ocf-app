@@ -660,7 +660,7 @@ void ocf_engine_free(ocf_engine* e) {
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
                     bool direct_recording = false, std::int64_t wall_deadline_ms = 0,
-                    const char* ambience = nullptr) {
+                    const char* ambience = nullptr, bool reserve_quick_primary = false) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 3 ||
       mix->loop_mask > 7 ||
       (ambience && (!*ambience || mix->noise_color >= 0 || track_single || direct_recording)) ||
@@ -731,6 +731,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   const auto code = open_device(*e);
   if (code) return code;
   reset_clock(*e, mix->stop_after, mix->fade);
+  e->mixer.reserve_quick_primary(reserve_quick_primary);
   if (wall_deadline_ms) {
     e->wall_fade_frames = static_cast<std::uint64_t>(std::llround(mix->fade * rate));
     e->wall_playback_limit = e->mixer.transport().remaining();
@@ -760,6 +761,14 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
 
 int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
   return play_mix(e, mix, false);
+}
+
+// Mixed Quick Play keeps its original full-level primary reserve even
+// while the user lowers lane 0. No changes to unrelated native entry points.
+int ocf_play_quick_mix(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
+  if (!mix || !mix->files[0] || mix->files[2] || epoch_ms < 0 ||
+      (mix->files[1] != nullptr) == (mix->noise_color >= 0)) return MA_INVALID_ARGS;
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true);
 }
 
 int ocf_play_mix_ambience(ocf_engine* e, const ocf_mix_config* mix, const char* ambience) {

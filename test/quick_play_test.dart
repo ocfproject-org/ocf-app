@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/app_localizations_en.dart';
+import 'package:ocf_preview/l10n/app_localizations_fr.dart';
+import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/l10n/app_localizations_es.dart';
 import 'package:ocf_preview/l10n/app_localizations_pt.dart';
 import 'package:ocf_preview/media.dart';
@@ -103,6 +106,42 @@ void main() {
   });
 
 
+  for (final variant in [
+    (const Locale('en'), AppLocalizationsEn()),
+    (const Locale('es'), AppLocalizationsEs()),
+    (const Locale('pt'), AppLocalizationsPt()),
+    (const Locale('pt', 'BR'), AppLocalizationsPtBr()),
+    (const Locale('fr'), AppLocalizationsFr()),
+  ]) {
+    testWidgets('Quick Play accessible independent levels in ${variant.$1}', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(350, 680));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final copy = variant.$2;
+      await tester.pumpWidget(MaterialApp(
+        locale: variant.$1,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        home: QuickPlayPage(media: [_file], focusPicker: (_) => const SizedBox()),
+      ));
+      final key = find.byKey(const ValueKey('quick-primary-level'));
+      expect(key, findsNothing);
+      await tester.ensureVisible(find.text(copy.quickNoBackground));
+      await tester.tap(find.text(copy.quickNoBackground));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(copy.quickPinkNoise).last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(key);
+      expect(tester.widget<LevelSlider>(key).label, copy.quickFocusBedVolume);
+      expect(tester.widget<LevelSlider>(key).value, 1);
+      await tester.ensureVisible(find.text(copy.quickAudioFile));
+      await tester.tap(find.text(copy.quickAudioFile));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(key);
+      expect(tester.widget<LevelSlider>(key).label, copy.quickSourceVolume);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('duration bounds and intended next wall time, including midnight', () {
     expect(quickPlayDurationSeconds('2', '30'), 9000);
     expect(quickPlayDurationSeconds('24', '0'), 86400);
@@ -195,6 +234,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pink noise').last);
       await tester.pumpAndSettle();
+      final sourceLevel = find.byKey(const ValueKey('quick-primary-level'));
+      final backgroundLevel = find.byKey(const ValueKey('quick-background-level'));
+      expect(tester.widget<LevelSlider>(sourceLevel).value, 1.0);
+      expect(tester.widget<LevelSlider>(backgroundLevel).value, .25);
+      await tester.ensureVisible(sourceLevel);
+      tester.widget<LevelSlider>(sourceLevel).onChanged!(.4);
+      await tester.pumpAndSettle();
+      expect(tester.widget<LevelSlider>(sourceLevel).value, .4);
+      expect(tester.widget<LevelSlider>(backgroundLevel).value, .25);
       final hours = find.widgetWithText(TextField, 'Hours');
       await tester.ensureVisible(hours);
       await tester.enterText(hours, '2');
@@ -203,6 +251,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(result?.source, same(_focus));
       expect(result?.background, QuickBackground.pink);
+      expect(result?.nativeGains, [.4, 0.0, 0.0, .25]);
+      expect(result?.isFocusSource, isTrue);
       expect(result?.loop, isTrue);
       expect(result?.audioTimeLimit, 7200);
     },
@@ -321,5 +371,7 @@ void main() {
     expect(result?.endAt, DateTime(2026, 12, 17, 21, 30));
     expect(result?.audioTimeLimit, 7.25);
     expect(result?.background.asset, 'assets/ambience/ocean-surf.flac');
+    expect(result?.nativeGains, [1.0, .25, 0.0, 0.0]);
+    expect(result?.isFocusSource, isFalse);
   });
 }

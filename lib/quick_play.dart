@@ -8,6 +8,7 @@ import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
+import 'level_slider.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
 import 'quick_play_ambience.dart';
@@ -114,6 +115,8 @@ class QuickPlayRequest {
     required this.loop,
     required this.background,
     required this.backgroundGain,
+    this.primaryGain = 1,
+    this.isFocusSource = false,
     required this.durationSeconds,
     required this.endAt,
     this.externalFile,
@@ -126,8 +129,21 @@ class QuickPlayRequest {
   final bool loop;
   final QuickBackground background;
   final double backgroundGain;
+  final double primaryGain;
+  final bool isFocusSource;
   final int? durationSeconds;
   final DateTime? endAt;
+
+  bool get hasBackground => background != QuickBackground.none;
+
+  // Quick Play source uses the existing lane 0; natural file uses lane 1
+  // and generated noise lane 3. No-background playback stays at unity.
+  List<double> get nativeGains => [
+    hasBackground ? primaryGain : 1,
+    background.asset == null ? 0 : backgroundGain,
+    0,
+    background.noise == null ? 0 : backgroundGain,
+  ];
 
   double get audioTimeLimit {
     final limit = durationSeconds?.toDouble();
@@ -178,6 +194,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   var _end = _QuickEnd.duration;
   var _background = QuickBackground.none;
   var _backgroundGain = .25;
+  var _primaryGain = 1.0;
   var _loop = true;
   var _importing = false;
   LocalAudio? _focus;
@@ -278,6 +295,8 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         loop: _loop,
         background: _background,
         backgroundGain: _backgroundGain,
+        primaryGain: _background == QuickBackground.none ? 1 : _primaryGain,
+        isFocusSource: _sourceKind == _QuickSource.focus,
         durationSeconds: duration,
         endAt: endAt,
       ),
@@ -416,12 +435,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
           if (_background != QuickBackground.none) ...[
             const SizedBox(height: 8),
-            Text(copy.quickBackgroundVolume),
-            Slider(
-              value: _backgroundGain,
-              semanticFormatterCallback: (v) =>
-                  '${copy.quickBackgroundVolume}: ${(v * 100).round()}%',
-              onChanged: (value) => setState(() => _backgroundGain = value),
+            QuickPlayLevelControls(
+              isFocusSource: _sourceKind == _QuickSource.focus,
+              primaryGain: _primaryGain,
+              backgroundGain: _backgroundGain,
+              onPrimary: (value) => setState(() => _primaryGain = value),
+              onBackground: (value) => setState(() => _backgroundGain = value),
             ),
           ],
           const SizedBox(height: 12),
@@ -489,6 +508,70 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shared accessible source/background controls used by setup and the
+/// focused Now Playing route, independent of the global master volume.
+class QuickPlayLevelControls extends StatelessWidget {
+  const QuickPlayLevelControls({
+    super.key,
+    required this.isFocusSource,
+    required this.primaryGain,
+    required this.backgroundGain,
+    required this.onPrimary,
+    required this.onBackground,
+  });
+
+  final bool isFocusSource;
+  final double primaryGain, backgroundGain;
+  final ValueChanged<double>? onPrimary, onBackground;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    Widget level(
+      String label,
+      double value,
+      ValueChanged<double>? changed,
+      Key key,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              Expanded(child: Text(label)),
+              Text(levelDisplay(value)),
+            ],
+          ),
+        ),
+        LevelSlider(
+          key: key,
+          label: label,
+          value: value,
+          semanticPercent: copy.playerPercentSpoken,
+          onChanged: changed,
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        level(
+          isFocusSource ? copy.quickFocusBedVolume : copy.quickSourceVolume,
+          primaryGain,
+          onPrimary,
+          const ValueKey('quick-primary-level'),
+        ),
+        level(
+          copy.quickBackgroundVolume,
+          backgroundGain,
+          onBackground,
+          const ValueKey('quick-background-level'),
+        ),
+      ],
     );
   }
 }

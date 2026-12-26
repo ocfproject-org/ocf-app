@@ -156,6 +156,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayOffline,
       copy.helpQuickPlayDownloads,
       copy.helpQuickPlayBackground,
+      copy.helpQuickPlayLevels,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -204,6 +205,18 @@ List<HelpArticle> _allAppGuides(
             copy.fjHelpTemplates,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
+          ]),
+        ],
+      )
+    else if (article.id == AppHelpTopic.player.id)
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _nativeSection('quick-play-levels', copy.quickPlay, [
+            copy.helpQuickPlayLevels,
           ]),
         ],
       )
@@ -288,7 +301,7 @@ HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
   ]);
 }
 
-const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
+const _quickPlayScreenshot = 'docs/screenshots/quick-play-levels-source-setup.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 

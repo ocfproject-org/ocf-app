@@ -4755,7 +4755,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.';
+      'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.';
 
   @override
   String get quickPlay => 'Quick Play';
@@ -4816,6 +4816,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Background volume';
+
+  @override
+  String get quickFocusBedVolume => 'Focus bed level';
+
+  @override
+  String get quickSourceVolume => 'Source audio level';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.';
 
   @override
   String get quickDuration => 'Play for a duration';
@@ -6556,7 +6566,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.';
+      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently.';
 
   @override
   String get tourLibraryBody =>

@@ -4850,7 +4850,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Reproducción rápida en Android con Oleaje, Repetir audio y Hasta que lo detengas seleccionados.';
+      'Configuración de Reproducción rápida con nivel de base de Focus al 25 %, volumen del fondo al 80 %, Oleaje y Hasta que lo detengas.';
 
   @override
   String get quickPlay => 'Reproducción rápida';
@@ -4911,6 +4911,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volumen del fondo';
+
+  @override
+  String get quickFocusBedVolume => 'Nivel de la base de Focus';
+
+  @override
+  String get quickSourceVolume => 'Nivel del audio principal';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Ajusta el nivel de la base de Focus (o del audio principal) independientemente del fondo, de 0 % a 100 %. Con un fondo seleccionado, ambos niveles siguen disponibles en En reproducción. El audio principal empieza al 100 % en cada configuración nueva de Reproducción rápida. Volumen controla toda la mezcla; bajar el audio principal conserva su balance estéreo y no aumenta el fondo. Reproducción rápida no guarda una sesión ni incluye estos niveles temporales en las copias de seguridad. Elige Sin fondo para reproducir el audio principal a su nivel habitual completo.';
 
   @override
   String get quickDuration => 'Reproducir durante un tiempo';
@@ -6706,7 +6716,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
+      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia. Ajusta los niveles del audio principal y del fondo por separado.';
 
   @override
   String get tourLibraryBody =>

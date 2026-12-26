@@ -4875,7 +4875,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Lecture rapide sur Android avec Ressac de l’océan, Répéter l’audio et Jusqu’à l’arrêt sélectionnés.';
+      'Configuration de Lecture rapide avec niveau du fond sonore Focus à 25 %, volume du fond sonore à 80 %, Ressac de l’océan et Jusqu’à l’arrêt.';
 
   @override
   String get quickPlay => 'Lecture rapide';
@@ -4937,6 +4937,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volume du fond sonore';
+
+  @override
+  String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
+
+  @override
+  String get quickSourceVolume => 'Niveau de l’audio principal';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes. Choisissez Sans fond sonore pour lire l’audio principal à son niveau habituel maximal.';
 
   @override
   String get quickDuration => 'Lire pendant une durée';
@@ -6727,7 +6737,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard.';
+      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard. Réglez séparément les niveaux de l’audio principal et du fond sonore.';
 
   @override
   String get tourLibraryBody =>

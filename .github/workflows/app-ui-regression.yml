@@ -63,7 +63,7 @@ jobs:
           # Compile this test separately. Normal layout tests still use the real engine above.
           out="$RUNNER_TEMP/ocf-engine-paced-test"
           cmake -S native -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+            -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO -DOCF_LABS_VISUAL_AUDIO=ON
           cmake --build "$out" --target ocf_engine --parallel 2
           python3 -c 'import struct, sys, wave; w = wave.open(sys.argv[1], "wb"); w.setparams((2, 2, 48000, 0, "NONE", "")); w.writeframes(struct.pack("<hh", 1000, -1000) * 48000); w.close()' "$out/focus.wav"
           g++ -std=c++17 -O2 -pthread -DOCF_TEST_PACED_NULL_AUDIO native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
@@ -82,6 +82,8 @@ jobs:
           timeout 90 "$out/placement-test" "$out"
           python3 native/tests/timeline_placement_flac_test.py "$out/libocf_engine.so" "$out"
           OCF_FADE_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/timeline_bed_transition_test.dart test/timeline_end_fade_test.dart test/sweeping_pink_noise_test.dart test/timeline_linked_native_test.dart
+      - name: Verify actual Quick Play independent native stereo levels
+        run: tool/verify-quick-play-levels-route.sh "$RUNNER_TEMP/ocf-engine-paced-test"
       - name: Verify Play favorites via native routes
         run: |
           set -euo pipefail

@@ -6,8 +6,17 @@
       "docs/screenshots/quick-play-android.png",
       "docs/screenshots/quick-play-presets-android.png"
     ],
-    "in_app_screenshot": "docs/screenshots/quick-play-android.png",
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Synthetic external WAV selected without importing; optional Ocean surf and Until stopped are selected. The preset picker groups Focus 10 MSS and Focus 11 variants."
+  },
+  "feature-quick-play-independent-levels.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-play-levels-source-setup.png",
+      "docs/screenshots/quick-play-levels-source-player.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-play-levels-source-setup.png",
+    "capture": "Actual isolated Pop!_OS Linux Flutter source-candidate application route from exact Alpha.284 base a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7 plus this feature. 490×950 dark source widget screenshot; synthetic checksum-verified Focus 12 and synthetic Ocean surf test vectors, native paced-null output; exact render PCM checked. Not installed Android/device proof."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
