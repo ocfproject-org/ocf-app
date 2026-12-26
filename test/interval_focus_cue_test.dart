@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/appearance.dart';
 import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/focus_journey.dart';
 import 'package:ocf_preview/interval_cue_settings.dart';
@@ -495,6 +496,13 @@ void main() {
           RepaintBoundary(
             key: boundary,
             child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: capture == null
+                  ? null
+                  : ocfTheme(Brightness.dark).copyWith(
+                      textTheme: ocfTheme(Brightness.dark).textTheme
+                          .apply(fontFamily: 'Roboto'),
+                    ),
               locale: locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: delegates,

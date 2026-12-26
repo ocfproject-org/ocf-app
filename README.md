@@ -133,7 +133,7 @@ The localized correction form prepares a reference template without sending anyt
 
 ### Interval reminders
 
-Actual 490×950 Flutter block editor source capture from the isolated development candidate based on b45fb55, with synthetic local audio metadata and bundled Roboto fonts. Not installed or physical-device evidence.
+Actual 490×950 Flutter block editor source capture from the isolated development candidate based on b45fb55, with the actual OCF dark theme, synthetic local audio metadata and bundled Roboto fonts. Not installed or physical-device evidence.
 
 <img src="docs/screenshots/interval-reminder-source-block.png" alt="Source block editor with its optional interval reminder enabled and a short Library reminder selected" width="300">
 
