@@ -258,6 +258,6 @@
       "docs/screenshots/focus-journey-progression-widget-dark.png",
       "docs/screenshots/focus-journey-sounds-widget-dark.png"
     ],
-    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Actual v1/v2 choice, native playback and decoded FLAC tests separately exercised EN/ES/PT-BR/FR; not installed-device evidence."
+    "capture": "Actual source-widget capture from f7f24851ce6a80ec9bd709fca27d9ce212d18569 on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Preparation shows the verified catalog level, optional None, independent gain, Library/preset and direct-file choices; progression and unresolved Focus 18 are shown. Actual managed narration and bed selection, saved timeline roundtrip, paced-null playback and decoded stereo FLAC separately exercised; not installed-device evidence."
   }
 }

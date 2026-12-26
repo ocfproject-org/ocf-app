@@ -99,7 +99,7 @@ Custom OCF function authoring and review (actual source widgets, clean synthetic
 
 Focus journey preparation, progression and end settings (same source-widget capture, with the unresolved Focus 18 choice explicitly visible):
 
-<img src="docs/screenshots/focus-journey-preparation-widget-light.png" alt="Focus journey full guided preparation with adjustable component choices, selected local narration and duration" width="280"> <img src="docs/screenshots/focus-journey-progression-widget-dark.png" alt="Suggested progression toward Focus 18 with independent Focus 10, 12 and 15 holds and bed selection" width="280"> <img src="docs/screenshots/focus-journey-sounds-widget-dark.png" alt="Unresolved Focus 18 bed prompts explicit selection; natural end fade and credited stereo field rain selection are visible" width="280">
+<img src="docs/screenshots/focus-journey-preparation-widget-light.png" alt="Focus journey full guided preparation with selected narration, optional sound bed, verified level, independent gain and direct file choices" width="280"> <img src="docs/screenshots/focus-journey-progression-widget-dark.png" alt="Suggested progression toward Focus 18 with independent Focus 10, 12 and 15 holds and bed selection" width="280"> <img src="docs/screenshots/focus-journey-sounds-widget-dark.png" alt="Unresolved Focus 18 bed prompts explicit selection; natural end fade and credited stereo field rain selection are visible" width="280">
 
 Earlier Flutter test captures: [four-second bed transition](docs/screenshots/timeline-bed-transition.png), [optional sounds and two timed blocks](docs/screenshots/timeline-optional-sounds.png).
 
