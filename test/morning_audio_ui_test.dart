@@ -65,13 +65,28 @@ void main() {
     await tester.tap(find.text('Record your voice'));
     await tester.pumpAndSettle();
     expect(find.text('My voice'), findsOneWidget);
-    final bedChooser = find.byWidgetPredicate((w)=>w is AudioSourceChooser<String> && w.label=='Background bed');
-    final bedField = find.descendant(of:bedChooser,matching:find.widgetWithText(OutlinedButton,'Library'));
-    await tester.scrollUntilVisible(bedField,175,scrollable:find.byType(Scrollable).first);
+    final bedChooser = find.byWidgetPredicate(
+      (w) => w is AudioSourceChooser<String> && w.label == 'Background bed',
+    );
+    final bedField = find.descendant(
+      of: bedChooser,
+      matching: find.widgetWithText(OutlinedButton, 'Library'),
+    );
+    await tester.scrollUntilVisible(
+      bedField,
+      175,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(bedField);
+    await tester.pumpAndSettle();
     await tester.tap(bedField);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Soft stereo bed')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Soft stereo bed'),
+      ),
+    );
     await tester.pumpAndSettle();
     final pin = find.widgetWithText(
       CheckboxListTile,
@@ -126,13 +141,31 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final voiceChooser = find.byWidgetPredicate((w)=>w is AudioSourceChooser<String> && w.label=='Affirmation recording');
-      final selector = find.descendant(of:voiceChooser,matching:find.widgetWithText(OutlinedButton,'Library'));
+      final voiceChooser = find.byWidgetPredicate(
+        (w) =>
+            w is AudioSourceChooser<String> &&
+            w.label == 'Affirmation recording',
+      );
+      final selector = find.descendant(
+        of: voiceChooser,
+        matching: find.widgetWithText(OutlinedButton, 'Library'),
+      );
       await tester.ensureVisible(selector);
       await tester.tap(selector);
       await tester.pumpAndSettle();
-      expect(find.descendant(of:find.byType(AlertDialog),matching:find.text('Soft stereo bed')),findsNothing);
-      await tester.tap(find.descendant(of:find.byType(AlertDialog),matching:find.text('Restored Morning voice')));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Soft stereo bed'),
+        ),
+        findsNothing,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Restored Morning voice'),
+        ),
+      );
       await tester.pumpAndSettle();
       final pin = find.widgetWithText(
         CheckboxListTile,

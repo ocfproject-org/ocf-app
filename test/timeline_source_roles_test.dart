@@ -210,6 +210,12 @@ void main() {
           find.text('${ambience.title} · ${copy.libraryRoleAmbience}'),
           findsOneWidget,
         );
+        Finder gain(String label) => find.byWidgetPredicate((widget) =>
+            widget is Semantics && widget.properties.label == label);
+        expect(tester.getTopLeft(gain(copy.segBedVolume)).dy-
+            tester.getBottomLeft(bedMenu).dy,inInclusiveRange(0,12));
+        expect(tester.getTopLeft(gain(copy.segVoiceVolume(1))).dy-
+            tester.getBottomLeft(voiceMenu).dy,inInclusiveRange(0,12));
         await _tap(tester, libraryButton(bedMenu));
         expect(dialogAudio(bed.title).hitTestable(), findsOneWidget);
         expect(dialogAudio(ambience.title).hitTestable(), findsOneWidget);

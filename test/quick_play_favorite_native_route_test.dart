@@ -375,7 +375,9 @@ void main() {
       final backgroundButton = sourceButton('Choose file', background: true);
       await tap(backgroundButton);
       await waitFor(
-        () => picks == (useOfficial ? 2 : 3),
+        () =>
+            picks == (useOfficial ? 2 : 3) &&
+            tester.widget<OutlinedButton>(backgroundButton).onPressed != null,
         'Native picker cancel',
       );
       expect(
@@ -532,6 +534,13 @@ void main() {
       });
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
+      if (useM4a) {
+        final intake = Directory('${library.root.path}/quick-play-intake');
+        await waitFor(
+          () => !intake.existsSync() || intake.listSync().isEmpty,
+          'Normalized picker files retired before cold reopen',
+        );
+      }
       rootBundle.clear();
       await mount();
       await tap(find.widgetWithText(OutlinedButton, 'Favorites'));
@@ -574,12 +583,35 @@ void main() {
         'Native favorite playback',
       );
       expect(find.text('Quick Play · $backgroundTitle'), findsOneWidget);
-      // Save a separate favorite after changing the actual live engine gains.
+      // Actual paced-null playback must keep advancing, without reinitializing
+      // transport or clock, as each independently live level is changed.
+      final playingEngine = engine;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1600)),
+      );
+      await tester.pump();
+      final beforeGain = engine.remaining;
+      expect(beforeGain, lessThan(3600));
+      expect(engine.state, PlaybackState.playing);
       await tester.ensureVisible(level);
       tester.widget<LevelSlider>(level).onChanged!(.55);
       await tester.pump();
+      expect(engine.state, PlaybackState.playing);
+      expect(engine.remaining, lessThanOrEqualTo(beforeGain + .01));
       tester.widget<LevelSlider>(bgLevel).onChanged!(.72);
       await tester.pump();
+      expect(engine.state, PlaybackState.playing);
+      expect(engine.remaining, lessThanOrEqualTo(beforeGain + .01));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+      );
+      await tester.pump();
+      expect(identical(engine, playingEngine), isTrue);
+      expect(engine.state, PlaybackState.playing);
+      expect(engine.remaining, lessThan(beforeGain));
+      await tester.runAsync(
+        () async => expect(await MorningSessionStore(library).list(), isEmpty),
+      );
       await captureScreen('quick-favorite-player');
       await tap(find.byKey(const ValueKey('quick-player-save-favorite')));
       await tester.enterText(

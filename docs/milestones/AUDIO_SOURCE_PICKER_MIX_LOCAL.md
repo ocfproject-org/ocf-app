@@ -52,3 +52,5 @@ saved bed, working bed). Linux paced-null native engine built directly from
 the same App source with `OCF_TEST_PACED_NULL_AUDIO`; no hardware audio output,
 signing or device deployment. Hosted integrated CI and actual platform file
 permission/chooser acceptance remain separate gates.
+
+In Quick Play, each independent layer level follows its corresponding source chooser: Focus bed/source gain beneath the primary chooser, background gain beneath the background chooser. Structured editable block/hold bed and voice gains likewise follow their related source. The master volume retains its existing meaning. Cancelled or failed decoding never changes the previous choice or level; a compatible compressed source displays its original filename while using validated local WAV bytes.

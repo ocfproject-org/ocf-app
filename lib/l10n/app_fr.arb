@@ -4045,5 +4045,6 @@
   "audioSourceReplace": "Remplacer l’audio",
   "audioSourceRemove": "Retirer l’audio",
   "managedSourceImportHelp": "Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.",
-  "localSourceTemporaryHelp": "Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture."
+  "localSourceTemporaryHelp": "Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture.",
+  "segUserSweepNextInvalid": "Pour le mouvement stéréo après « {block} », ajoutez un bloc suivant ou désactivez le mouvement stéréo."
 }

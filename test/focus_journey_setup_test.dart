@@ -297,6 +297,10 @@ void main() {
             ),
           ),
         );
+        final heldChooser=find.byKey(const ValueKey('hold-bed-0'));
+        final heldGain=find.byKey(const ValueKey('hold-bed-gain-0'));
+        expect(tester.getTopLeft(heldGain).dy-tester.getBottomLeft(heldChooser).dy,
+          inInclusiveRange(0,35));
         final held = choice('hold-bed-0');
         expect(held.selection?.value, 'local:${ambient.key}');
         expect(held.selection?.title, contains(copy.fjLegacySelected));
@@ -372,6 +376,11 @@ void main() {
         onContinue: (v) => compiled = v,
       );
       expect(find.text('Matching catalog audio'), findsWidgets);
+      final prepChooser=find.byKey(const ValueKey('prep-bed-body-comfort'));
+      final prepGain=find.byKey(const ValueKey('prep-bed-gain-body-comfort'));
+      expect(tester.getTopLeft(prepGain).dy-tester.getBottomLeft(prepChooser).dy,
+          inInclusiveRange(0,35));
+
       await tap(
         tester,
         find.byKey(const ValueKey('prep-verified-body-comfort')),

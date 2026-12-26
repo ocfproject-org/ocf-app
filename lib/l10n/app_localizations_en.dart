@@ -7427,4 +7427,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get localSourceTemporaryHelp =>
       'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'For the stereo motion after “$block”, add a following block or turn off its stereo motion.';
+  }
 }

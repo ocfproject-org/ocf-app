@@ -43,7 +43,7 @@
       "docs/screenshots/quick-favorite-player-dark.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-favorite-confirm-dark.png",
-    "capture": "Actual isolated Pop!_OS Linux source-candidate OcfPreview route, exact Alpha.285 base 7a03636a35942230899973713f9f9b57202d04ad plus this feature, 480×1050 dark and light, synthetic non-musical marker sources, native paced-null output. Explicit save/cancel, no autoplay, cold reopen, native playback/stop, adjusted live-level save and immediate list refresh, stopped-under-dialog external file retention and selective archive restore verified; official Focus path separately audited with checksum-pinned synthetic FLAC. Not signed installed app or physical hardware proof."
+    "capture": "Actual isolated Pop!_OS Linux OcfPreview route combining common chooser #482 a945dcf, role/sweep hotfix #485 a78ad0c, favorites #487 db5a9d4, and native codec #488 287a9e7 plus source/gain ordering; 480×1050 dark/light. Synthetic non-musical WAV, checksum-pinned FLAC and M4A fixture markers, native paced-null. Actual selected-file labels, cancel/failure preserving prior source, explicit durable copies, cold reopen, playback, live independent gains without restarting the native clock, stopped-under-dialog file retention, and selective archive restore passed. Not signed installed app or physical device proof."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",

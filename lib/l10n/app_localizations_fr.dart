@@ -7611,4 +7611,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get localSourceTemporaryHelp =>
       'Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture.';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Pour le mouvement stéréo après « $block », ajoutez un bloc suivant ou désactivez le mouvement stéréo.';
+  }
 }

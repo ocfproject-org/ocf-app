@@ -7585,4 +7585,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get localSourceTemporaryHelp =>
       'Elegir archivo reproduce el audio temporalmente sin añadirlo a la Biblioteca. La selección del archivo se borra cuando comienza la reproducción.';
+
+  @override
+  String segUserSweepNextInvalid(String block) {
+    return 'Para el movimiento estéreo después de «$block», añade un bloque siguiente o desactiva el movimiento estéreo.';
+  }
 }

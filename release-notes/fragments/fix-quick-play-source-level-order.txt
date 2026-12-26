@@ -1,0 +1,1 @@
+Audio selection shows the chosen file immediately. Each Focus bed and background level control follows its own source picker; canceling or failing a new selection keeps the previous audio. Independent live levels still adjust without restarting playback.

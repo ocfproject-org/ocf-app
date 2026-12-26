@@ -2072,5 +2072,6 @@
   "audioSourceReplace": "Cambiar audio",
   "audioSourceRemove": "Quitar audio",
   "managedSourceImportHelp": "Elegir un archivo o un preajuste de grabación aquí conserva una copia local en la Biblioteca, aunque después canceles la edición.",
-  "localSourceTemporaryHelp": "Elegir archivo reproduce el audio temporalmente sin añadirlo a la Biblioteca. La selección del archivo se borra cuando comienza la reproducción."
+  "localSourceTemporaryHelp": "Elegir archivo reproduce el audio temporalmente sin añadirlo a la Biblioteca. La selección del archivo se borra cuando comienza la reproducción.",
+  "segUserSweepNextInvalid": "Para el movimiento estéreo después de «{block}», añade un bloque siguiente o desactiva el movimiento estéreo."
 }
