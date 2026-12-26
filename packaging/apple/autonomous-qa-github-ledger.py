@@ -59,10 +59,10 @@ def parse_tag(raw, ref):
 
 
 class GitHubLedger:
-    def __init__(self, root, train, *, creation_rule, immutable_rule, run=subprocess.run, env=None):
+    def __init__(self, root, train, *, creation_rule, immutable_rule, pinned_rules=None, run=subprocess.run, env=None):
         self.root=Path(root).resolve();self.run=run;self.env=dict(os.environ if env is None else env)
         require(re.fullmatch(r'[0-9a-f]{64}',train),'Invalid ledger train')
-        self.prefix=PREFIX+train+'/';self.creation_rule=creation_rule;self.immutable_rule=immutable_rule
+        self.prefix=PREFIX+train+'/';self.creation_rule=creation_rule;self.immutable_rule=immutable_rule;self.pinned_rules=pinned_rules
 
     def git(self,*args,data=None,check=True):
         result=self.run(['git','--no-replace-objects','-C',str(self.root),*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
@@ -79,7 +79,13 @@ class GitHubLedger:
 
     def verified_capabilities(self):
         self.verify_context()
-        guard.verify_remote_protection(self.creation_rule,self.immutable_rule,self.run)
+        if self.pinned_rules is None:
+            guard.verify_remote_protection(self.creation_rule,self.immutable_rule,self.run)
+        else:
+            require(isinstance(self.pinned_rules,dict) and set(self.pinned_rules)=={'creation','immutable','actor_edit_timestamp_proof'} and re.fullmatch(r'[0-9a-f]{64}', self.pinned_rules['actor_edit_timestamp_proof']),'No separately tested pinned rule baseline')
+            creation,immutable=self.pinned_rules['creation'],self.pinned_rules['immutable']
+            require(creation['id']==self.creation_rule and immutable['id']==self.immutable_rule,'Pinned ruleset identity changed')
+            guard.verify_remote_pinned_protection(creation,immutable,self.run)
         return True
 
     def rows(self):

@@ -6,6 +6,7 @@ readback; this module does not create refs, rules or attestations. No credential
 are read outside the caller's normal GitHub CLI authentication.
 """
 import json
+import hashlib
 import re
 import subprocess
 from pathlib import Path
@@ -69,3 +70,26 @@ def fetch_rule(rule_id, run=subprocess.run):
 
 def verify_remote_protection(creation_id, immutable_id, run=subprocess.run):
     verify_rulesets(fetch_rule(creation_id,run),fetch_rule(immutable_id,run))
+
+
+def visible_rule_receipt(rule):
+    """Stable, exact visible capability fields, including server update epoch."""
+    stamp=rule.get('updated_at','')
+    require(isinstance(stamp,str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z',stamp),'Missing actual ruleset update timestamp')
+    fields={k:rule[k] for k in ('id','target','enforcement','conditions','rules','updated_at')}
+    return hashlib.sha256(json.dumps(fields,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
+
+
+def verify_pinned_public_rules(creation,immutable,baseline_creation,baseline_immutable):
+    # Baseline full actor readback must have been independently admitted in
+    # protected policy. Actual setup must separately prove actor edits update
+    # server timestamp, otherwise this lower-privilege path is not admitted.
+    verify_rulesets(baseline_creation,baseline_immutable)
+    for actual,baseline in ((creation,baseline_creation),(immutable,baseline_immutable)):
+        require(visible_rule_receipt(actual)==visible_rule_receipt(baseline),'Ruleset changed since approved actor readback')
+        if 'bypass_actors' in actual:
+            require(actual['bypass_actors']==baseline['bypass_actors'],'Ruleset bypass actors changed')
+
+
+def verify_remote_pinned_protection(baseline_creation,baseline_immutable,run=subprocess.run):
+    verify_pinned_public_rules(fetch_rule(baseline_creation['id'],run),fetch_rule(baseline_immutable['id'],run),baseline_creation,baseline_immutable)
