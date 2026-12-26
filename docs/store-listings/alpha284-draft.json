@@ -103,5 +103,27 @@
         "release_notes_284_from_282": "Textes, scripts, phrases et notifications en français provisoire. Les enregistrements gardent leur langue d'origine. Ajout des favoris, fonctions OCF personnalisables, parcours Focus, fondus finaux, blocs réutilisables, répétition par défaut des nouveaux blocs, bruit rose à balayage stéréo et enregistrements de pluie, océan et mer crédités. Accessibilité et signalement des traductions améliorés."
       }
     }
+  },
+  "next_brand_candidate": {
+    "status": "source-only next candidate; no release/store mutation; native catalog and package acceptance pending",
+    "pull_request": 464,
+    "source": "8f95f8781da02471df84247fcff54e12c5566e0e",
+    "apple_master": {
+      "path": "assets/branding/ocf-app-icon-full-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8f05188a1752422744d10a57712e7e6314b9d47142a8c6c784d90d653cb95c94"
+    },
+    "play_icon": {
+      "width": 512,
+      "height": 512,
+      "sha256": "9858b39b362d834619a9599ea6461009313328d61dcb5ff790d51db02e2fb959"
+    },
+    "play_feature_graphic": {
+      "width": 1024,
+      "height": 500,
+      "sha256": "7708b655908abe3bb90c7ba5a7858f1a8420ca4697d438228e3152e76a6b4f48"
+    },
+    "screenshots": "Recapture with exact admitted matching app; Alpha.284 QA screenshots are not next-candidate evidence"
   }
 }
