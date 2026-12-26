@@ -1,29 +1,52 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
+
+import 'apple_legal_pages.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
 
 class PrivacyPolicyPage extends StatefulWidget {
-  const PrivacyPolicyPage({super.key});
+  const PrivacyPolicyPage({
+    super.key,
+    this.support = false,
+    this.platform,
+    this.reviewDraft = false,
+  });
+
+  final bool support;
+  final TargetPlatform? platform;
+
+  /// Only used in source review tests, never passed by the real About page.
+  @visibleForTesting
+  final bool reviewDraft;
 
   @override
   State<PrivacyPolicyPage> createState() => _PrivacyPolicyPageState();
 }
 
 class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
+  bool get _apple =>
+      usesAppleLegalPages(widget.platform ?? defaultTargetPlatform);
   String? _currentAsset;
   late Future<String> _policy;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final asset = switch (ocfStrings(context).localeName.replaceAll('_', '-')) {
-      'es' => 'assets/legal/android-privacy-es.md',
-      'pt-BR' => 'assets/legal/android-privacy-pt-BR.md',
-      'fr' => 'assets/legal/android-privacy-fr.md',
-      _ => 'assets/legal/android-privacy.md',
-    };
+    if (_apple && !appleLegalPagesApproved && !widget.reviewDraft) return;
+    final locale = ocfStrings(context).localeName;
+    final asset = _apple
+        ? appleLegalAsset(locale, support: widget.support)
+        : switch (locale.replaceAll('_', '-')) {
+            'es' => 'assets/legal/android-privacy-es.md',
+            'pt-BR' => 'assets/legal/android-privacy-pt-BR.md',
+            'fr' => 'assets/legal/android-privacy-fr.md',
+            _ => 'assets/legal/android-privacy.md',
+          };
     if (_currentAsset != asset) {
       _currentAsset = asset;
       _policy = rootBundle.loadString(asset);
@@ -33,11 +56,27 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
+    final title = _apple
+        ? widget.support
+              ? appleSupportTitle(copy.localeName)
+              : applePrivacyTitle(copy.localeName)
+        : copy.settingsCopyAndroidPrivacy;
+    if (_apple && !appleLegalPagesApproved && !widget.reviewDraft) {
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(appleLegalPending(copy.localeName)),
+          ),
+        ),
+      );
+    }
     final showEnglishLabel =
         _currentAsset == 'assets/legal/android-privacy.md' &&
         Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(title: Text(copy.settingsCopyAndroidPrivacy)),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: FutureBuilder<String>(
           future: _policy,
@@ -73,14 +112,24 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
                   padding: const EdgeInsets.all(20),
                   children: [
                     if (showEnglishLabel) Text(copy.privacyEnglishPolicy),
+                    if (_apple && !appleLegalPagesApproved)
+                      Text(appleLegalPending(copy.localeName)),
                     for (final block in policy.trim().split('\n\n'))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: _block(context, block),
                       ),
-                    Text(
-                      copy.privacyWebsite('https://ocfproject.org/privacy/'),
-                    ),
+                    if (!_apple || appleLegalPagesApproved)
+                      Text(
+                        copy.privacyWebsite(
+                          _apple
+                              ? appleLegalUrl(
+                                  copy.localeName,
+                                  support: widget.support,
+                                )
+                              : 'https://ocfproject.org/privacy/',
+                        ),
+                      ),
                   ],
                 ),
               ),
