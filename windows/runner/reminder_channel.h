@@ -7,6 +7,7 @@
 
 namespace ocf::windows_reminders {
 inline constexpr UINT kActivationMessage = WM_APP + 37;
+inline constexpr UINT kReminderResultMessage = WM_APP + 38;
 // Validate the fixed per-user Setup path, exact marker, shortcut properties
 // and registration. Never create any of them from a portable execution.
 bool InstalledIdentity() noexcept;
@@ -20,6 +21,7 @@ class ReminderChannel {
   ReminderChannel& operator=(const ReminderChannel&) = delete;
   void Attach(flutter::BinaryMessenger* messenger);
   void Activate(WPARAM action_index) noexcept;
+  void Complete() noexcept;
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

@@ -5,8 +5,10 @@
 #include <cstdio>
 #endif
 #include <optional>
+#include <map>
 #include <windows.h>
 #include <roapi.h>
+#include <sddl.h>
 #include <winrt/Windows.Data.Xml.Dom.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -33,6 +35,39 @@ constexpr int64_t kEpochTicks = 116444736000000000LL;
 struct Apartment {
   HRESULT status = RoInitialize(RO_INIT_SINGLETHREADED);
   ~Apartment() { if (SUCCEEDED(status)) RoUninitialize(); }
+};
+// Serialize all operations on the OS-owned queue across OCF processes in
+// this user's session, including installer cleanup. No registry, background
+// service, task scheduler or machine-global state is created.
+class QueueLock {
+ public:
+  QueueLock() {
+    struct Token { HANDLE h = nullptr; ~Token() { if (h) CloseHandle(h); } } token;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token.h)) return;
+    DWORD size = 0;
+    GetTokenInformation(token.h, TokenUser, nullptr, 0, &size);
+    if (!size || size > 4096) return;
+    std::vector<BYTE> data(size);
+    if (!GetTokenInformation(token.h, TokenUser, data.data(), size, &size)) return;
+    struct SidText { LPWSTR p = nullptr; ~SidText() { if (p) LocalFree(p); } } sid;
+    if (!ConvertSidToStringSidW(reinterpret_cast<const TOKEN_USER*>(data.data())->User.Sid, &sid.p)) return;
+    std::wstring name = L"Local\\OCFProject.OCF.Windows.User.Reminders.Queue.";
+    name += sid.p;
+    handle_ = CreateMutexW(nullptr, FALSE, name.c_str());
+    if (!handle_) return;
+    const DWORD result = WaitForSingleObject(handle_, 10000);
+    acquired_ = result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
+  }
+  ~QueueLock() {
+    if (acquired_) ReleaseMutex(handle_);
+    if (handle_) CloseHandle(handle_);
+  }
+  QueueLock(const QueueLock&) = delete;
+  QueueLock& operator=(const QueueLock&) = delete;
+  explicit operator bool() const noexcept { return acquired_; }
+ private:
+  HANDLE handle_ = nullptr;
+  bool acquired_ = false;
 };
 int64_t NowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -149,13 +184,15 @@ std::optional<NotificationSetting> Setting(const ToastNotifier& notifier) {
 }
 bool Exact(const Schedule& actual, const std::vector<Request>& rows) {
   if (actual.size() != rows.size()) return false;
+  // Cross the WinRT ABI once per field per toast, not once for every pair of
+  // rows (a 600-row queue otherwise performs hundreds of thousands of calls).
+  std::map<std::string, std::pair<std::string, int64_t>> records;
+  for (const auto& t : actual) {
+    if (!records.emplace(Narrow(t.Tag()), std::make_pair(Narrow(t.Group()), Epoch(t.DeliveryTime()))).second) return false;
+  }
   for (const auto& r : rows) {
-    size_t count = 0;
-    for (const auto& t : actual) {
-      if (Narrow(t.Tag()) == r.id && Narrow(t.Group()) == Group(r.action) &&
-          Epoch(t.DeliveryTime()) == r.epoch_ms) ++count;
-    }
-    if (count != 1) return false;
+    const auto it = records.find(r.id);
+    if (it == records.end() || it->second.first != Group(r.action) || it->second.second != r.epoch_ms) return false;
   }
   return true;
 }
@@ -166,6 +203,8 @@ Failure LastFailure() noexcept { return failure; }
 Status ToastQueue::Read() const noexcept {
   Witness("read-start");
   try {
+    QueueLock lock;
+    if (!lock) return {};
     Apartment apartment;
     if (FAILED(apartment.status)) return {};
     auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
@@ -177,8 +216,11 @@ Status ToastQueue::Read() const noexcept {
 Status ToastQueue::RegisterIfMissing() const noexcept {
   Witness("register-start");
   Mark("none");
-  const char* stage = "registration-apartment";
+  const char* stage = "registration-queue-lock";
   try {
+    QueueLock lock;
+    if (!lock) { Mark(stage, HRESULT_FROM_WIN32(ERROR_BUSY)); return {}; }
+    stage = "registration-apartment";
     Apartment apartment;
     if (FAILED(apartment.status)) { Mark(stage, apartment.status); return {}; }
     stage = "registration-notifier";
@@ -200,9 +242,12 @@ Status ToastQueue::RegisterIfMissing() const noexcept {
 }
 bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept {
   Witness("replace-start");
-  const char* stage = "apartment";
+  const char* stage = "queue-lock";
   Mark("none");
   try {
+    QueueLock lock;
+    if (!lock) { Mark(stage, HRESULT_FROM_WIN32(ERROR_BUSY)); return false; }
+    stage = "apartment";
     Apartment apartment;
     if (FAILED(apartment.status)) { Mark(stage, apartment.status); return false; }
     stage = "validation";
@@ -275,6 +320,8 @@ bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view loca
 }
 bool ToastQueue::Cancel(bool bedtime_only) const noexcept {
   try {
+    QueueLock lock;
+    if (!lock) return false;
     Apartment apartment;
     if (FAILED(apartment.status)) return false;
     auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);

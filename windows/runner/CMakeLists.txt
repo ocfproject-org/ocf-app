@@ -39,7 +39,7 @@ add_library(ocf_windows_reminder_toasts STATIC "${CMAKE_SOURCE_DIR}/../native/wi
 target_compile_features(ocf_windows_reminder_toasts PRIVATE cxx_std_20)
 target_compile_options(ocf_windows_reminder_toasts PRIVATE /W4 /EHsc /utf-8)
 target_compile_definitions(ocf_windows_reminder_toasts PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(ocf_windows_reminder_toasts PUBLIC windowsapp.lib runtimeobject.lib)
+target_link_libraries(ocf_windows_reminder_toasts PUBLIC windowsapp.lib runtimeobject.lib advapi32.lib)
 target_link_libraries(${BINARY_NAME} PRIVATE ocf_windows_reminder_toasts)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 

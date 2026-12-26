@@ -172,6 +172,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     reminders_->Activate(wparam);
     return 0;
   }
+  if (message == ocf::windows_reminders::kReminderResultMessage && reminders_) {
+    reminders_->Complete();
+    return 0;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

@@ -26,6 +26,7 @@ try {
     if ($p.ExitCode -ne 0) { throw 'Exact candidate Setup failed.' }
     if ((Get-ItemPropertyValue -LiteralPath $registry -Name 'CustomActivator') -cne '{A592E120-3E69-4078-B87D-2BFD773FEA41}') { throw 'Installed AUMID registration mismatch.' }
     if ((Get-ItemPropertyValue -LiteralPath $clsid -Name '(default)') -cne ('"' + $exe + '" --ocf-reminder-activated')) { throw 'Installed COM launch path mismatch.' }
+    Run-Probe 'worker'
     Run-Probe 'schedule'
     # Each probe exits. The second process must see the OS-owned pending queue.
     Run-Probe 'verify'
@@ -48,7 +49,7 @@ try {
     Run-Probe 'schedule'
     $p = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru -Wait
     if ($p.ExitCode -ne 0 -or (Test-Path $registry) -or (Test-Path $clsid) -or (Test-Path $exe)) { throw 'Setup uninstall identity cleanup failed.' }
-    Write-Host 'WINDOWS_REMINDER_STANDARD_USER_PASS OS queue persisted across process exit, delivered history, cancellation, installed COM ABI cold launch, uninstalled identity removed.'
+    Write-Host 'WINDOWS_REMINDER_STANDARD_USER_PASS asynchronous FIFO worker actual native queue, OS queue persisted across process exit, delivered history, cancellation, installed COM ABI cold launch, uninstalled identity removed.'
 } finally {
     if (Test-Path $exe) {
         Close-Own-App

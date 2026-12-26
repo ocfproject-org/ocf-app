@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "reminder_channel.h"
 #include "../../native/windows_reminders/reminder_toasts.h"
+#include "../../native/windows_reminders/reminder_executor.h"
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 #include <notificationactivationcallback.h>
@@ -197,7 +198,8 @@ std::optional<int64_t> Integer(const Map& map, const char* key) {
   }
   return {};
 }
-void Fail(const std::unique_ptr<Result>& result) {
+template <typename ResultPtr>
+void Fail(const ResultPtr& result) {
   result->Error("reminders_unavailable", "Could not update practice reminders.");
 }
 }  // namespace
@@ -232,12 +234,23 @@ int CancelBeforeUninstall() noexcept {
 }
 
 struct ReminderChannel::Impl {
+  enum class Work { status, permission, replace, cancel_all, cancel_bedtime };
+  struct Completion {
+    Work work;
+    std::shared_ptr<Result> result;
+    Status status{};
+    bool ok = false;
+    int count = 0;
+  };
   HWND window;
   DWORD cookie = 0;
   ToastQueue queue{std::wstring(kAumid)};
   std::unique_ptr<flutter::MethodChannel<Value>> channel;
   std::string pending;
   bool dart_ready = false;
+  std::mutex completion_mutex;
+  std::deque<Completion> completions;
+  std::unique_ptr<QueueExecutor> worker;
   explicit Impl(HWND owner) : window(owner) {
     if (!InstalledIdentity()) return;
     auto* factory = new (std::nothrow) Factory();
@@ -246,14 +259,85 @@ struct ReminderChannel::Impl {
     const auto hr = CoRegisterClassObject(kClsid, factory, CLSCTX_LOCAL_SERVER,
         REGCLS_MULTIPLEUSE, &cookie);
     factory->Release();
-    if (FAILED(hr)) { cookie = 0; activation_window.store(nullptr); }
+    if (FAILED(hr)) { cookie = 0; activation_window.store(nullptr); return; }
+    try { worker = std::make_unique<QueueExecutor>(); }
+    catch (...) { /* Scheduling remains unavailable; never block UI as fallback. */ }
   }
   ~Impl() {
     activation_window.store(nullptr);
     if (cookie) CoRevokeClassObject(cookie);
     if (channel) channel->SetMethodCallHandler(nullptr);
+    // Complete accepted queue operations before shutdown; worker never invokes
+    // Flutter APIs and cannot outlive the UI owner/queue/result storage.
+    worker.reset();
   }
   bool Ready() const { return cookie && InstalledIdentity(); }
+  void Deliver(Completion completion) {
+    const auto& result = completion.result;
+    switch (completion.work) {
+      case Work::status: {
+        const auto& s = completion.status;
+        result->Success(Value(Map{{Value("supported"), Value(s.available)},
+            {Value("notificationsEnabled"), Value(s.enabled)},
+            {Value("exactAlarmAllowed"), Value(false)},
+            {Value("recurrenceSupported"), Value(false)},
+            {Value("scheduled"), Value(s.scheduled)}}));
+        return;
+      }
+      case Work::permission:
+        // Only the UI thread launches the Windows notification settings page.
+        // Registration is not permission enablement and no settings are changed.
+        if (completion.status.available && !completion.status.enabled) {
+          ShellExecuteW(window, L"open", L"ms-settings:notifications", nullptr, nullptr, SW_SHOWNORMAL);
+        }
+        result->Success(Value(completion.status.enabled));
+        return;
+      case Work::cancel_all:
+      case Work::cancel_bedtime:
+        if (completion.ok) result->Success(); else Fail(result);
+        return;
+      case Work::replace:
+        if (!completion.ok) { Fail(result); return; }
+        result->Success(Value(Map{{Value("notificationsEnabled"), Value(true)},
+            {Value("scheduled"), Value(completion.count)},
+            {Value("exactScheduled"), Value(0)}, {Value("inexactFallback"), Value(0)}}));
+        return;
+    }
+  }
+  void Drain() {
+    std::deque<Completion> ready;
+    {
+      std::lock_guard lock(completion_mutex);
+      ready.swap(completions);
+    }
+    for (auto& completion : ready) Deliver(std::move(completion));
+  }
+  void Submit(Work work, std::unique_ptr<Result> result,
+      std::vector<Request> requests = {}, std::string locale = {}) {
+    auto reply = std::shared_ptr<Result>(std::move(result));
+    if (!worker || !Ready()) { Deliver(Completion{work, reply}); return; }
+    const bool queued = worker->Submit([this, work, reply, requests = std::move(requests), locale = std::move(locale)]() {
+      Completion completion{work, reply};
+      switch (work) {
+        case Work::status: completion.status = queue.Read(); break;
+        case Work::permission: completion.status = queue.RegisterIfMissing(); break;
+        case Work::cancel_all: completion.ok = queue.Cancel(false); break;
+        case Work::cancel_bedtime: completion.ok = queue.Cancel(true); break;
+        case Work::replace:
+          completion.ok = queue.Replace(requests, locale);
+          completion.count = static_cast<int>(requests.size());
+          break;
+      }
+      {
+        std::lock_guard lock(completion_mutex);
+        completions.push_back(std::move(completion));
+      }
+      // A fixed window message wakes platform-thread replies; no heap pointer
+      // or privileged payload is accepted from a Windows message sender.
+      PostMessageW(window, kReminderResultMessage, 0, 0);
+    });
+    if (!queued) Deliver(Completion{work, reply});
+  }
   void Handle(const flutter::MethodCall<Value>& call, std::unique_ptr<Result> result) {
     const auto method = call.method_name();
     if (method == "takeLaunchAction") {
@@ -262,38 +346,20 @@ struct ReminderChannel::Impl {
       else { result->Success(Value(pending)); pending.clear(); }
       return;
     }
-    if (method == "status") {
-      const auto s = Ready() ? queue.Read() : Status{};
-      result->Success(Value(Map{{Value("supported"), Value(s.available)},
-          {Value("notificationsEnabled"), Value(s.enabled)},
-          {Value("exactAlarmAllowed"), Value(false)}, // no Windows exact alarm permission
-          {Value("recurrenceSupported"), Value(false)},
-          {Value("scheduled"), Value(s.scheduled)}}));
-      return;
-    }
+    if (method == "status") { Submit(Work::status, std::move(result)); return; }
     if (method == "bedtimeSoundAvailable") { result->Success(Value(false)); return; }
-    if (method == "requestExactAlarms" || method == "clearRestoreReviewReady") {
-      result->Success(); return;
-    }
-    if (method == "requestNotifications") {
-      const auto s = Ready() ? queue.RegisterIfMissing() : Status{};
-      // Windows has a settings page, not an Android-style permission prompt.
-      // Do not modify the user's settings or infer permission from opening it.
-      if (s.available && !s.enabled) ShellExecuteW(window, L"open", L"ms-settings:notifications", nullptr, nullptr, SW_SHOWNORMAL);
-      result->Success(Value(s.enabled)); return;
-    }
+    if (method == "requestExactAlarms" || method == "clearRestoreReviewReady") { result->Success(); return; }
+    if (method == "requestNotifications") { Submit(Work::permission, std::move(result)); return; }
     if (method == "previewGentleTone") {
       // The OS controls the notification sound; do not claim a sampled OCF
       // tone or actual audible delivery. The Windows UI uses explicit copy.
       result->Success(Value("interrupted")); return;
     }
     if (method == "cancelAll" || method == "cancelBedtime") {
-      if (!Ready() || !queue.Cancel(method == "cancelBedtime")) Fail(result);
-      else result->Success();
+      Submit(method == "cancelAll" ? Work::cancel_all : Work::cancel_bedtime, std::move(result));
       return;
     }
     if (method != "replaceSchedule") { result->NotImplemented(); return; }
-    if (!Ready()) { Fail(result); return; }
     const auto* input = call.arguments() ? std::get_if<Map>(call.arguments()) : nullptr;
     const auto* raw = input ? Find(*input, "requests") : nullptr;
     const auto* rows = raw ? std::get_if<flutter::EncodableList>(raw) : nullptr;
@@ -314,10 +380,7 @@ struct ReminderChannel::Impl {
       }
       requested.push_back({*id, *action, *epoch, *tone});
     }
-    if (!queue.Replace(requested, *locale)) { Fail(result); return; }
-    result->Success(Value(Map{{Value("notificationsEnabled"), Value(true)},
-        {Value("scheduled"), Value(static_cast<int>(requested.size()))},
-        {Value("exactScheduled"), Value(0)}, {Value("inexactFallback"), Value(0)}}));
+    Submit(Work::replace, std::move(result), std::move(requested), *locale);
   }
 };
 ReminderChannel::ReminderChannel(HWND window) : impl_(std::make_unique<Impl>(window)) {}
@@ -328,6 +391,9 @@ void ReminderChannel::Attach(flutter::BinaryMessenger* messenger) {
   impl_->channel->SetMethodCallHandler([this](const auto& call, auto result) {
     impl_->Handle(call, std::move(result));
   });
+}
+void ReminderChannel::Complete() noexcept {
+  try { impl_->Drain(); } catch (...) {}
 }
 void ReminderChannel::Activate(WPARAM index) noexcept {
   if (index >= kActions.size() || !impl_->Ready()) return;

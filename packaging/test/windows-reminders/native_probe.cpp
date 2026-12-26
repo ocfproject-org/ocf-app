@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Runs only in the dedicated disposable standard-user hosted Windows rehearsal.
 #include "../../../native/windows_reminders/reminder_toasts.h"
+#include "../../../native/windows_reminders/reminder_executor.h"
+#include <atomic>
+#include <future>
 #include <chrono>
 #include <iostream>
 #include <wrl/client.h>
@@ -29,7 +32,44 @@ int wmain(int argc, wchar_t** argv) {
   if (argc != 2) return 1;
   const std::wstring_view command(argv[1]);
   ToastQueue queue{std::wstring(kAumid)};
-  if (command == L"schedule") {
+  if (command == L"worker") {
+    // Exercise the same bounded FIFO used by Flutter, including an occupied
+    // worker while the submitting thread makes progress, then actual native
+    // registration/scheduling/readback/cancellation on the worker STA.
+    std::promise<void> started, release;
+    std::promise<bool> complete;
+    auto started_signal = started.get_future();
+    auto release_signal = release.get_future().share();
+    auto result = complete.get_future();
+    std::atomic<int> phase{0};
+    QueueExecutor worker;
+    if (!worker.Submit([&] { phase = 1; started.set_value(); release_signal.wait(); phase = 2; })) return 20;
+    if (started_signal.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+      release.set_value(); return 21;
+    }
+    const bool second = worker.Submit([&] {
+      const bool ordered = phase.load() == 2;
+      const auto status = queue.RegisterIfMissing();
+      const auto epoch = NowMs() + 900000;
+      const bool scheduled = status.available && status.enabled &&
+          queue.Replace({Row("morning", epoch)}, "es") && queue.Read().scheduled == 1;
+      const bool canceled = queue.Cancel() && queue.Read().scheduled == 0;
+      // Exercise the genuine native capacity boundary, but all synthetic
+      // records are far in the future and are removed before the probe exits.
+      std::vector<Request> bulk;
+      for (size_t i = 0; i < kLimit; ++i) bulk.push_back(Row("reality", epoch + static_cast<int64_t>(i) * 60000));
+      const auto start = std::chrono::steady_clock::now();
+      const bool whole = queue.Replace(bulk, "en") && queue.Read().scheduled == static_cast<int>(kLimit);
+      const bool cleared = queue.Cancel() && queue.Read().scheduled == 0;
+      std::cerr << "WINDOWS_REMINDER_NATIVE_WORKER_BULK count=" << kLimit << " ms="
+                << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count()
+                << " exact=" << whole << " cleared=" << cleared << "\n";
+      complete.set_value(ordered && scheduled && canceled && whole && cleared);
+    });
+    const bool caller_progress = phase.load() == 1;
+    release.set_value();
+    if (!second || !caller_progress || result.wait_for(std::chrono::seconds(90)) != std::future_status::ready || !result.get()) return 22;
+  } else if (command == L"schedule") {
     std::cerr << "WINDOWS_REMINDER_NATIVE_STAGE fresh-status\n";
     const auto status_before = queue.Read();
     if (!status_before.available) { std::cerr << "OS status unavailable before explicit registration\n"; return 17; }
