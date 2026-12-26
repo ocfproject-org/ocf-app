@@ -1,0 +1,40 @@
+name: Apple exact ordinary marked Preview native acceptance (no publication)
+on:
+  push:
+    branches: [qa/apple-ocf-normal-acceptance-20261226]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: apple-ocf-normal-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  QA_VERSION: '0.1.0-alpha.9008'
+  QA_BUILD: '9008'
+jobs:
+  corrected-picker:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/apple-ocf-normal-acceptance-20261226'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Reuse the original exact native package rehearsal artifact (same source and receipt, no new staging)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-native-parity-public-text
+          path: ${{ runner.temp }}/apple-public
+          github-token: ${{ github.token }}
+          repository: ocfproject-org/ocf-app
+          run-id: 51868738284
+      - name: Rehearse original product with corrected disposable native UI harness
+        run: bash packaging/apple/ios-picker-rehearsal.sh
+      - name: Require original exact product terminal proof receipt
+        run: grep -Fx 'COMPLETE 9b1ffda3998e5d5fc9af737e0d42a61fadb9ac36 iOS native picker, managed bytes, cold playback clock, denied microphone and four-language cold persistence' "$RUNNER_TEMP/ocf-ios-picker.proof"
