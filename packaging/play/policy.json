@@ -1,18 +1,40 @@
 {
   "schema": 1,
-  "admitted": false,
+  "admitted": true,
   "package": "org.ocfproject.ocf",
-  "track": null,
-  "maximum_baseline": null,
+  "track": "alpha",
+  "maximum_baseline": 288,
   "upload_cert_sha256": "bcdc7f1e52cd316eb1978017ea2ef05939f03bbec4fb1fc465f5ae666b21dc66",
-  "exclusive_release_operator": false,
-  "owner_scope_receipt_sha256": null,
-  "provider_baseline_receipt_sha256": null,
+  "exclusive_release_operator": true,
+  "owner_scope_receipt_sha256": "f05225c73ce17368341ab27fce1b3751d81d08a96197e1e8a1d144aeac84ddbc",
+  "provider_baseline_receipt_sha256": "04d12e9273be5d848207791beb1a5be859067d2a8bfbaac068c37b07df9b795d",
   "environment_id": 32221726028,
   "branch_policy_id": 72742411,
   "immutable_rule_id": 30568725,
   "immutable_storage_receipt_sha256": "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2",
   "storage_format": "canonical-git-blob-v2",
-  "alpha_baseline_code": null,
-  "bootstrap": null
+  "alpha_baseline_code": 288,
+  "bootstrap": {
+    "schema": 1,
+    "scope": "initial-owner-requested-closed-alpha-289-only",
+    "source": "3bd4fa4437f7e01f83ca78e7309850e02a096229",
+    "tag": "v0.1.0-alpha.289",
+    "build": 289,
+    "version": "0.1.0-alpha.289",
+    "run_id": 51975847735,
+    "release_id": 498621256,
+    "artifact_id": 17923545729,
+    "artifact_sha256": "6fb9a1e546f835c0dea3e41bd5ed62f7a4f8bad3c7c57cbcd5a4684c8a2033cf",
+    "public_notes_sha256": "ceb891a307180092b0b3d75fcb83e212cc902bcc25889c235c6cc54c514271c3",
+    "bundled_notes_sha256": "7211b156f6793244e90c5eb6d06f718e235e8aa030125251c2c34c5e45936a0e",
+    "ci": {
+      "head": "b1219f50cf9559540b9c70a9efbb8bf138a1707a",
+      "checks": {
+        "Flutter analysis and Linux widget regression": 160684018385,
+        "Measured Visualizer regressions": 160684018758,
+        "Check feature documentation and screenshot links": 160683920025
+      }
+    }
+  },
+  "publishing_overview": "unobservable-owner-authorized-proceed"
 }

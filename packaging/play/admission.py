@@ -94,11 +94,13 @@ def policy(path=ROOT / "packaging/play/policy.json", *, actual=True):
     keys = {"schema", "admitted", "package", "track", "maximum_baseline", "upload_cert_sha256",
             "exclusive_release_operator", "owner_scope_receipt_sha256", "provider_baseline_receipt_sha256",
             "environment_id", "branch_policy_id", "immutable_rule_id", "immutable_storage_receipt_sha256",
-            "storage_format", "alpha_baseline_code", "bootstrap"}
+            "storage_format", "alpha_baseline_code", "bootstrap", "publishing_overview"}
     require(isinstance(cfg, dict) and set(cfg) == keys and cfg["schema"] == 1
             and cfg["admitted"] is True and cfg["package"] == PACKAGE and cfg["track"] == TRACK
             and cfg["exclusive_release_operator"] is True
             and cfg["storage_format"] == "canonical-git-blob-v2", "Play owner policy is unadmitted")
+    require(cfg["publishing_overview"] == "unobservable-owner-authorized-proceed",
+            "Missing explicit owner authorization for unobservable Publishing overview")
     require(type(cfg["maximum_baseline"]) is int and cfg["maximum_baseline"] > 0
             and type(cfg["alpha_baseline_code"]) is int
             and 0 < cfg["alpha_baseline_code"] <= cfg["maximum_baseline"],
@@ -109,10 +111,9 @@ def policy(path=ROOT / "packaging/play/policy.json", *, actual=True):
     for key in ("environment_id", "branch_policy_id", "immutable_rule_id"):
         require(type(cfg[key]) is int and cfg[key] > 0, "Missing exact live protection ID")
     require(cfg["immutable_storage_receipt_sha256"] == V2_PROOF_SHA, "Exact hosted v2 direct blob proof not admitted")
-    if cfg["bootstrap"] is not None:
-        require(cfg["bootstrap"] == bootstrap_definition()
-                and cfg["maximum_baseline"] < cfg["bootstrap"]["build"],
-                "Unapproved or already allocated initial Play bootstrap")
+    require(cfg["bootstrap"] == bootstrap_definition()
+            and cfg["maximum_baseline"] < cfg["bootstrap"]["build"],
+            "Exact owner-requested initial .289 bootstrap required; no bypass or already allocated code")
     if actual:
         protections(cfg)
     return cfg
