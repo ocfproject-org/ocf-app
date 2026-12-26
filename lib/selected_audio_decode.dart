@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'engine.dart';
+import 'audio_import_operation.dart';
+import 'normalized_audio_receipt.dart';
 import 'library_action_issue.dart';
 
 /// Compressed container ingress only. The app's managed media format remains
@@ -15,18 +18,25 @@ abstract final class SelectedAudioDecode {
     'm4a',
     if (Platform.isAndroid || Platform.isLinux) 'ogg',
   };
+  static const _storage=LibraryActionException(LibraryActionIssue.insufficientAudioStorage,
+    'Not enough storage for the decoded audio. Free space and try again.');
   static const _maximumDecoded = 0xffffffff - 65536;
   static const _invalid = LibraryActionException(
     LibraryActionIssue.unsupportedEncoding,
     'This audio is corrupt or its codec is not supported on this device.',
   );
 
-  static Future<void> toWav(
+  static Future<NormalizedAudioReceipt> toWav(
     File source,
     File destination,
     String extension, {
     required int maxInputBytes,
+    bool hashOutput = false,
+    int? availableBytesOverride,
   }) async {
+    final operation=AudioImportOperation.current;
+    operation?.check();
+    operation?.update(AudioImportStage.validating);
     final length = await source.length();
     if (!formats.contains(extension) || length <= 0 || length > maxInputBytes) {
       throw _invalid;
@@ -43,22 +53,41 @@ abstract final class SelectedAudioDecode {
     } finally {
       await input.close();
     }
+    operation?.check();
+    final marker=File('${destination.path}.cancel');
+    operation?.setCancelMarker(marker);
+    operation?.update(AudioImportStage.decoding);
+    final timer=operation==null?null:Timer.periodic(const Duration(milliseconds:500),(_)async{
+      try {if(await destination.exists()){final bytes=await destination.length();if(operation.stage==AudioImportStage.decoding)operation.update(AudioImportStage.decoding,bytes);}}
+      on FileSystemException {/* Output may not exist yet or may have been cancelled. */}
+    });
+    try {
     if (Platform.isLinux) {
       // Use the distro-provided executable, never a downloaded executable or
       // shell/PATH search. The .deb declares this system package dependency.
-      await _linux(source, destination, extension);
+      await _linux(source, destination, extension, availableBytesOverride);
     } else {
       final sourcePath = source.path;
       final outputPath = destination.path;
       final ogg = extension == 'ogg';
-      final status = await Isolate.run(
-        () =>
-            NativeEngine.decodeSelectedAudio(sourcePath, outputPath, ogg: ogg),
-      );
+      final cancelPath=marker.path;
+      final status=await _decodeInBackground(sourcePath,outputPath,ogg,cancelPath);
+      operation?.check();
+      if(status==-18)throw _storage;
       if (status != 0) throw _invalid;
     }
-    final bytes = await destination.length();
-    if (bytes <= 44 || bytes >= _maximumDecoded) throw _invalid;
+    timer?.cancel();
+    operation?.check();
+    operation?.update(AudioImportStage.verifying);
+    final outputPath=destination.path, cancelPath=marker.path;
+    final receipt=await NormalizedAudioReceipt.readInBackground(outputPath,hash:hashOutput,cancelPath:cancelPath);
+    operation?.check();
+    await receipt.verify(destination);
+    return receipt;
+    } finally {
+      timer?.cancel(); operation?.setCancelMarker(null);
+      if(await marker.exists()) await marker.delete();
+    }
   }
 
   static Future<Uint8List> _readAt(
@@ -84,6 +113,7 @@ abstract final class SelectedAudioDecode {
   ) async {
     final out = <({String type, int body, int end})>[];
     while (start < end) {
+      AudioImportOperation.current?.check();
       if (end - start < 8 || out.length >= 100000) throw _invalid;
       final header = await _readAt(input, start, 8);
       final type = _type(header, 4);
@@ -193,6 +223,7 @@ abstract final class SelectedAudioDecode {
     var next = 0;
     var ended = false;
     while (offset < length) {
+      AudioImportOperation.current?.check();
       if (ended || length - offset < 27 || next >= 1000000) throw _invalid;
       final head = await _readAt(input, offset, 27);
       if (_type(head, 0) != 'OggS' || head[4] != 0) throw _invalid;
@@ -247,23 +278,29 @@ abstract final class SelectedAudioDecode {
       }
     });
     final drainErrors = process.stderr.drain<void>();
+    final operation=AudioImportOperation.current;
+    final cancellation=operation==null?null:Timer.periodic(const Duration(milliseconds:150),(_) {
+      if(operation.cancelled)process.kill(ProcessSignal.sigkill);
+    });
     try {
       final code = await process.exitCode.timeout(timeout);
       await Future.wait([drainOutput, drainErrors]);
+      operation?.check();
       if (excess) throw _invalid;
       return (code: code, stdout: utf8.decode(output));
     } on Exception {
       process.kill(ProcessSignal.sigkill);
       await process.exitCode;
       await Future.wait([drainOutput, drainErrors]);
+      operation?.check();
       throw _invalid;
-    }
+    } finally {cancellation?.cancel();}
   }
 
   static Future<void> _linux(
     File source,
     File destination,
-    String extension,
+    String extension, int? availableBytesOverride,
   ) async {
     final input = [
       '-protocol_whitelist',
@@ -315,6 +352,8 @@ abstract final class SelectedAudioDecode {
             duration <= 0 ||
             duration * rate * channels * 4 >= _maximumDecoded))
       throw _invalid;
+    final available=availableBytesOverride??await _availableInBackground(destination.path);
+    if(duration!=null&&available>=0&&available<(duration*rate*channels*4).ceil()+65536)throw _storage;
     final result = await _run('/usr/bin/ffmpeg', [
       '-nostdin',
       '-loglevel',
@@ -345,7 +384,11 @@ abstract final class SelectedAudioDecode {
       '-y',
       destination.absolute.path,
     ], const Duration(hours: 2));
-    if (result.code != 0) throw _invalid;
+    if (result.code != 0) {
+      final left=await _availableInBackground(destination.path);
+      if(left>=0&&left<65536)throw _storage;
+      throw _invalid;
+    }
     final bytes = await destination.length();
     if (bytes >= _maximumDecoded - 65536) throw _invalid;
     // AAC and Opus can include a codec frame of padding/priming. Reject a
@@ -354,3 +397,8 @@ abstract final class SelectedAudioDecode {
       throw _invalid;
   }
 }
+
+Future<int> _decodeInBackground(String source,String output,bool ogg,String cancelPath) =>
+    Isolate.run<int>(()=>NativeEngine.decodeSelectedAudio(source,output,ogg:ogg,cancelPath:cancelPath));
+
+Future<int> _availableInBackground(String path)=>Isolate.run<int>(()=>NativeEngine.audioStorageAvailable(path));

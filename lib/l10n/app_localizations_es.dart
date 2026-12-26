@@ -7569,6 +7569,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get audioSourceLoading => 'Abriendo audio…';
 
   @override
+  String get audioImportValidating => 'Validando el archivo…';
+
+  @override
+  String get audioImportDecoding => 'Decodificando audio localmente…';
+
+  @override
+  String get audioImportVerifying => 'Verificando el audio decodificado…';
+
+  @override
+  String get audioImportSaving => 'Guardando en la Biblioteca…';
+
+  @override
+  String get audioImportStorage =>
+      'No hay espacio suficiente para el audio decodificado. Libera espacio e inténtalo de nuevo. Se conservó la selección anterior.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'Este audio ya está en la Biblioteca con otra función. Elige audio para la función solicitada; se conservó la copia existente.';
+
+  @override
+  String get audioImportCancelling => 'Cancelando la importación…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return 'Procesados $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed =>
       'No se pudo abrir el audio. Se conservó la selección anterior.';
 
@@ -7584,7 +7612,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Elegir un archivo o un preajuste de grabación aquí conserva una copia local en la Biblioteca, aunque después canceles la edición.';
+      'Elegir un archivo o un preajuste de grabación aquí conserva una copia local en la Biblioteca, aunque después canceles la edición. Los archivos comprimidos largos muestran el progreso local y permiten cancelar. Los mismos bytes y función reutilizan la copia verificada; no hace falta decodificar de nuevo.';
 
   @override
   String get localSourceTemporaryHelp =>

@@ -1,0 +1,12 @@
+{
+  "status": "unbound conditional source only; no version reserved; bind to actual verified predecessor when composing release",
+  "fragment": "fix-long-audio-import-progress-reuse.txt",
+  "fragment_sha256": "0c153a2b809384965341b6853d6ef51a8a765263440b97a600cb8e8d32a09131",
+  "translations": {
+    "en": "Long audio imports now show processing stages and decoded MiB, support cancellation, check output storage, and reuse a verified Library copy when the same original bytes and role are chosen again. Prior selections remain intact on cancellation or failure.",
+    "es": "Las importaciones de audio largas muestran las fases y los MiB decodificados, permiten cancelar, comprueban el almacenamiento y reutilizan una copia verificada si se eligen los mismos bytes y función. Se conserva la selección anterior ante un fallo.",
+    "pt-BR": "Importações longas de áudio mostram as etapas e os MiB decodificados, permitem cancelar, verificam o armazenamento e reutilizam uma cópia verificada quando os mesmos bytes e função são escolhidos. A seleção anterior é mantida em caso de falha.",
+    "fr": "Les importations audio longues affichent les étapes et les Mio décodés, permettent l’annulation, vérifient l’espace et réutilisent une copie vérifiée pour les mêmes octets et le même rôle. La sélection précédente est conservée en cas d’échec.",
+    "zh-Hans": "导入长音频时会显示处理阶段和已解码的 MiB，支持取消并检查可用存储空间。再次选择字节内容和音频角色均相同的文件时，会复用经验证的媒体库副本。取消或失败时保留此前的选择。"
+  }
+}

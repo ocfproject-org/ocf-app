@@ -57,13 +57,12 @@ Future<void> verifyFocusJourneySources(
             FileSystemEntityType.file ||
         !normalize(await file.resolveSymbolicLinks())
             .startsWith('$canonicalRoot${Platform.pathSeparator}') ||
-        (pinned != null && await file.length() != pinned.bytes) ||
-        (await sha256.bind(file.openRead()).first).toString() != audio.sha256) {
+        (pinned != null && await file.length() != pinned.bytes)) {
       throw const FormatException('An audio source has changed.');
     }
-    final measured = await Isolate.run(
-      () => NativeEngine.fileDuration(file.path),
-    );
+    final verified=await _verifyJourneyAudioInBackground(file.path);
+    if(verified.hash!=audio.sha256)throw const FormatException('An audio source has changed.');
+    final measured=verified.duration;
     if (!measured.isFinite || (measured - audio.seconds).abs() > .005) {
       throw const FormatException('An audio source duration has changed.');
     }
@@ -76,6 +75,12 @@ Future<void> verifyFocusJourneySources(
     throw const FormatException('An audio source duration has changed.');
   }
 }
+
+// A normalized hour can exceed a GiB. Keep the same digest and duration
+// admission checks, but never perform the checksum on Flutter's UI isolate.
+Future<({String hash,double duration})> _verifyJourneyAudioInBackground(String path) =>
+    Isolate.run(() async => (hash:(await sha256.bind(File(path).openRead()).first).toString(),
+      duration:NativeEngine.fileDuration(path)));
 
 class FocusJourneyLibraryPage extends StatefulWidget {
   const FocusJourneyLibraryPage({

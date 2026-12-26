@@ -1,0 +1,1 @@
+Long audio imports now show processing stages and decoded MiB, support cancellation, check output storage, and reuse a verified Library copy when the same original bytes and role are chosen again. Prior selections remain intact on cancellation or failure.

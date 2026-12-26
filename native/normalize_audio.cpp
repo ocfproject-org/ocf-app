@@ -9,18 +9,53 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <filesystem>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
 namespace {
+int64_t available_bytes(const char* destination) {
+  if(!destination||!*destination)return -1;
+  std::error_code error;
+  auto parent=std::filesystem::u8path(destination).parent_path();
+  if(parent.empty())parent=std::filesystem::path(".");
+  const auto space=std::filesystem::space(parent,error);
+  if(error || space.available>static_cast<uintmax_t>(INT64_MAX))return -1;
+  return static_cast<int64_t>(space.available);
+}
+bool can_fit(const char* destination,uint64_t bytes) {
+  const auto available=available_bytes(destination);
+  return available<0 || static_cast<uint64_t>(available)>=bytes;
+}
+class DecodeControl {
+ public:
+  explicit DecodeControl(const char* path) : path_(path && *path ? std::filesystem::u8path(path) : std::filesystem::path{}) {}
+  bool cancelled() {
+    if (path_.empty()) return false;
+    auto now = std::chrono::steady_clock::now();
+    if (now < next_) return cancelled_;
+    next_ = now + std::chrono::milliseconds(100);
+    std::error_code error;
+    cancelled_ = cancelled_ || std::filesystem::exists(path_, error) || bool(error);
+    return cancelled_;
+  }
+ private:
+  std::filesystem::path path_;
+  std::chrono::steady_clock::time_point next_{};
+  bool cancelled_ = false;
+};
 class Writer {
  public:
   ~Writer() { if (ready_) ma_encoder_uninit(&encoder_); }
   bool open(const char* path, unsigned channels, unsigned rate) {
     if (ready_ || channels < 1 || channels > 2 || rate < 8000 || rate > 384000) return false;
     auto config = ma_encoder_config_init(ma_encoding_format_wav, ma_format_f32, channels, rate);
-    ready_ = ocf::open_encoder(path, &config, &encoder_) == MA_SUCCESS;
+    path_=path;
+    const auto result=ocf::open_encoder(path, &config, &encoder_);
+    ready_ = result == MA_SUCCESS;
+    if(!ready_)error_=result==MA_NO_SPACE||!can_fit(path,65536)?MA_NO_SPACE:MA_IO_ERROR;
     channels_ = channels;
     return ready_;
   }
@@ -31,14 +66,36 @@ class Writer {
     if (!ready_ || frames > (max_data / (4 * channels_)) - frames_) return false;
     for (ma_uint64 i=0; i<frames*channels_; ++i)
       if (!std::isfinite(samples[i])) return false;
-    ma_uint64 written = 0;
-    if (ma_encoder_write_pcm_frames(&encoder_, samples, frames, &written) != MA_SUCCESS ||
-        written != frames) return false;
-    frames_ += written;
+    // Platform codecs often deliver 1024-frame AAC packets. Accumulate
+    // bounded PCM batches rather than issuing a separate encoder write per
+    // compressed packet. A successful finish explicitly flushes the tail.
+    const auto count=frames*channels_;
+    for(ma_uint64 i=0;i<count;) {
+      const auto n=std::min<ma_uint64>(count-i, pending_.size()-pending_count_);
+      std::memcpy(pending_.data()+pending_count_,samples+i,n*sizeof(float));
+      pending_count_+=n;i+=n;
+      if(pending_count_==pending_.size() && !flush())return false;
+    }
+    frames_ += frames;
     return true;
   }
   ma_uint64 frames() const { return frames_; }
+  bool finish() {return ready_&&flush();}
+  ma_result error() const {return error_;}
  private:
+  bool flush() {
+    if(!pending_count_)return true;
+    ma_uint64 written=0;
+    const auto frames=pending_count_/channels_;
+    const auto result=ma_encoder_write_pcm_frames(&encoder_,pending_.data(),frames,&written);
+    if(result!=MA_SUCCESS||written!=frames){error_=result==MA_NO_SPACE||!can_fit(path_.c_str(),65536)?MA_NO_SPACE:MA_IO_ERROR;return false;}
+    pending_count_=0;return true;
+  }
+  std::string path_;
+  ma_result error_=MA_IO_ERROR;
+  std::array<float,65536> pending_{};
+  std::size_t pending_count_=0;
+
   ma_encoder encoder_{};
   ma_uint64 frames_ = 0;
   unsigned channels_ = 0;
@@ -50,7 +107,7 @@ class Writer {
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreFoundation/CoreFoundation.h>
 namespace {
-int decode(const char* source, const char* destination, bool ogg) {
+int decode(const char* source, const char* destination, bool ogg, DecodeControl& control) {
   if (ogg) return MA_FORMAT_NOT_SUPPORTED;
   auto url = CFURLCreateFromFileSystemRepresentation(nullptr,
       reinterpret_cast<const UInt8*>(source), std::strlen(source), false);
@@ -91,20 +148,24 @@ int decode(const char* source, const char* destination, bool ogg) {
   size = sizeof expected;
   if (ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileLengthFrames, &size, &expected) ||
       expected <= 0) return MA_INVALID_FILE;
+  if(static_cast<uint64_t>(expected)>(0xffffffffULL-65536)/(4*output.mChannelsPerFrame))return MA_OUT_OF_RANGE;
+  if(!can_fit(destination,static_cast<uint64_t>(expected)*output.mChannelsPerFrame*4+65536))return MA_NO_SPACE;
   Writer writer;
   if (!writer.open(destination, output.mChannelsPerFrame, static_cast<unsigned>(output.mSampleRate)))
-    return MA_IO_ERROR;
+    return writer.error();
   std::array<float, 8192> data{};
   while (true) {
+    if (control.cancelled()) return MA_CANCELLED;
     UInt32 frames = static_cast<UInt32>(data.size()/output.mChannelsPerFrame);
     AudioBufferList buffer{1, {{output.mChannelsPerFrame,
         frames*output.mBytesPerFrame, data.data()}}};
     if (ExtAudioFileRead(file, &frames, &buffer)) return MA_INVALID_FILE;
     if (!frames) break;
     if (frames > data.size()/output.mChannelsPerFrame ||
-        !writer.append(data.data(), frames)) return MA_IO_ERROR;
+        !writer.append(data.data(), frames)) return writer.error();
   }
-  return writer.frames() == static_cast<ma_uint64>(expected) ? MA_SUCCESS : MA_INVALID_FILE;
+  if(writer.frames()!=static_cast<ma_uint64>(expected))return MA_INVALID_FILE;
+  return writer.finish()?MA_SUCCESS:writer.error();
 }
 } // namespace
 #elif defined(__ANDROID__)
@@ -115,7 +176,7 @@ int decode(const char* source, const char* destination, bool ogg) {
 #include <sys/stat.h>
 #include <unistd.h>
 namespace {
-int decode(const char* source, const char* destination, bool ogg) {
+int decode(const char* source, const char* destination, bool ogg, DecodeControl& control) {
   using Clock = std::chrono::steady_clock;
   const int fd = open(source, O_RDONLY | O_CLOEXEC);
   if (fd < 0) return MA_INVALID_FILE;
@@ -158,6 +219,7 @@ int decode(const char* source, const char* destination, bool ogg) {
   AMediaFormat_getInt64(format.get(), "durationUs", &durationUs);
   const double expectedFrames = durationUs > 0 ? static_cast<double>(durationUs)*rate/1e6 : 0;
   if (expectedFrames > (0xffffffffULL-65536)/(4*channels)) return MA_OUT_OF_RANGE;
+  if(expectedFrames>0 && !can_fit(destination,static_cast<uint64_t>(std::ceil(expectedFrames))*4*channels+65536))return MA_NO_SPACE;
   Writer writer;
   bool formatReady = false, inputDone = false, firstPacket = true;
   // AAC MP4 edit lists can expose a legitimate negative first packet time
@@ -173,6 +235,7 @@ int decode(const char* source, const char* destination, bool ogg) {
   const auto started = progress;
   while (Clock::now()-progress < std::chrono::seconds(20) &&
          Clock::now()-started < std::chrono::hours(2)) {
+    if (control.cancelled()) return MA_CANCELLED;
     if (!inputDone) {
       const auto index = AMediaCodec_dequeueInputBuffer(codec.get(), 10000);
       if (index >= 0) {
@@ -215,7 +278,7 @@ int decode(const char* source, const char* destination, bool ogg) {
         return MA_FORMAT_NOT_SUPPORTED;
       if (formatReady && encoding != outputEncoding) return MA_FORMAT_NOT_SUPPORTED;
       encoding = outputEncoding;
-      if (!formatReady && !writer.open(destination, channels, rate)) return MA_IO_ERROR;
+      if (!formatReady && !writer.open(destination, channels, rate)) return writer.error();
       formatReady = true;
       progress = Clock::now();
     } else if (index >= 0) {
@@ -260,15 +323,14 @@ int decode(const char* source, const char* destination, bool ogg) {
               buffer[j] = pcm/8388608.0f;
             }
           }
-          if (!writer.append(buffer.data(), n/channels)) return MA_IO_ERROR;
+          if (!writer.append(buffer.data(), n/channels)) return writer.error();
           samples -= n;
         }
       }
       if (AMediaCodec_releaseOutputBuffer(codec.get(), index, false) != AMEDIA_OK) return MA_INVALID_FILE;
       if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM)
-        return inputDone && writer.frames() &&
-            (!expectedFrames || writer.frames()+4096 >= expectedFrames)
-            ? MA_SUCCESS : MA_INVALID_FILE;
+        return inputDone && writer.frames() && (!expectedFrames || writer.frames()+4096 >= expectedFrames)
+            ? (writer.finish()?MA_SUCCESS:writer.error()) : MA_INVALID_FILE;
       progress = Clock::now();
     } else if (index != AMEDIACODEC_INFO_TRY_AGAIN_LATER &&
                index != AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED) return MA_INVALID_FILE;
@@ -283,7 +345,7 @@ int decode(const char* source, const char* destination, bool ogg) {
 #include <wrl/client.h>
 namespace {
 using Microsoft::WRL::ComPtr;
-int decode(const char* source, const char* destination, bool ogg) {
+int decode(const char* source, const char* destination, bool ogg, DecodeControl& control) {
   if (ogg) return MA_FORMAT_NOT_SUPPORTED;
   const auto wide = ocf::widen_path(source);
   if (wide.empty()) return MA_INVALID_ARGS;
@@ -338,9 +400,10 @@ int decode(const char* source, const char* destination, bool ogg) {
       FAILED(actual->GetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, &bits)) ||
       actualChannels != channels || actualRate != rate || bits != 32) return MA_FORMAT_NOT_SUPPORTED;
   Writer writer;
-  if (!writer.open(destination, channels, rate)) return MA_IO_ERROR;
+  if (!writer.open(destination, channels, rate)) return writer.error();
   unsigned empty = 0;
   while (empty < 1024) {
+    if (control.cancelled()) return MA_CANCELLED;
     DWORD flags = 0;
     ComPtr<IMFSample> sample;
     if (FAILED(reader->ReadSample(stream, 0, nullptr, &flags, nullptr, &sample)) ||
@@ -355,23 +418,33 @@ int decode(const char* source, const char* destination, bool ogg) {
       const bool ok = size && size % (sizeof(float)*channels) == 0 &&
           writer.append(reinterpret_cast<const float*>(data), size/(sizeof(float)*channels));
       buffer->Unlock();
-      if (!ok) return MA_INVALID_FILE;
+      if (!ok) return writer.error();
       empty = 0;
     } else ++empty;
-    if (flags & MF_SOURCE_READERF_ENDOFSTREAM) return writer.frames() ? MA_SUCCESS : MA_INVALID_FILE;
+    if (flags & MF_SOURCE_READERF_ENDOFSTREAM) return writer.frames() ? (writer.finish()?MA_SUCCESS:writer.error()) : MA_INVALID_FILE;
   }
   return MA_INVALID_FILE;
 }
 } // namespace
 #else
 namespace {
-int decode(const char*, const char*, bool) { return MA_FORMAT_NOT_SUPPORTED; }
+int decode(const char*, const char*, bool, DecodeControl&) { return MA_FORMAT_NOT_SUPPORTED; }
 }
 #endif
 
 int ocf_normalize_selected_audio(const char* source, const char* destination, int ogg) {
+  return ocf_normalize_selected_audio_v2(source,destination,ogg,nullptr);
+}
+
+int ocf_normalize_selected_audio_v2(const char* source, const char* destination, int ogg, const char* cancel_path) {
   if (!source || !*source || !destination || !*destination || std::strcmp(source,destination)==0)
     return MA_INVALID_ARGS;
-  try { return decode(source,destination,ogg != 0); }
+  try { DecodeControl control(cancel_path);
+    if (control.cancelled()) return MA_CANCELLED;
+    return decode(source,destination,ogg != 0,control); }
   catch (...) { return MA_ERROR; }
+}
+
+int64_t ocf_audio_storage_available(const char* path) {
+  try {return available_bytes(path);}catch(...){return -1;}
 }

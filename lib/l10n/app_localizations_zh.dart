@@ -6946,6 +6946,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioSourceLoading => '正在打开音频…';
 
   @override
+  String get audioImportValidating => '正在验证音频文件…';
+
+  @override
+  String get audioImportDecoding => '正在本地解码音频…';
+
+  @override
+  String get audioImportVerifying => '正在验证解码后的音频…';
+
+  @override
+  String get audioImportSaving => '正在保存到媒体库…';
+
+  @override
+  String get audioImportStorage => '存储空间不足，无法保存解码后的音频。请释放空间后重试。此前的选择已保留。';
+
+  @override
+  String get audioImportRoleMismatch => '媒体库中已存在角色不同的此音频。请选择符合所需角色的音频；现有副本已保留。';
+
+  @override
+  String get audioImportCancelling => '正在取消导入…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '已处理 $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed => '无法打开音频。此前的选择已保留。';
 
   @override
@@ -6959,7 +6985,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。';
+      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。 长压缩音频文件会显示本地处理进度，并可取消。再次选择内容和角色相同的音频会复用经验证的副本，无须重新解码。';
 
   @override
   String get localSourceTemporaryHelp => '选择文件会临时播放音频，而不将其添加到媒体库。播放开始时会清除所选文件。';

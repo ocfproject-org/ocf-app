@@ -7595,6 +7595,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get audioSourceLoading => 'Ouverture de l’audio…';
 
   @override
+  String get audioImportValidating => 'Validation du fichier…';
+
+  @override
+  String get audioImportDecoding => 'Décodage audio local…';
+
+  @override
+  String get audioImportVerifying => 'Vérification de l’audio décodé…';
+
+  @override
+  String get audioImportSaving => 'Enregistrement dans la bibliothèque…';
+
+  @override
+  String get audioImportStorage =>
+      'Espace insuffisant pour l’audio décodé. Libérez de l’espace et réessayez. La sélection précédente a été conservée.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'Cet audio existe déjà dans la bibliothèque avec un rôle différent. Choisissez un audio du rôle demandé ; la copie existante est conservée.';
+
+  @override
+  String get audioImportCancelling => 'Annulation de l’importation…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '$amount Mio traités';
+  }
+
+  @override
   String get audioSourceFailed =>
       'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
 
@@ -7610,7 +7638,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.';
+      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification. Les fichiers compressés longs affichent la progression locale et permettent l’annulation. Les mêmes octets et le même rôle réutilisent la copie vérifiée sans nouveau décodage.';
 
   @override
   String get localSourceTemporaryHelp =>

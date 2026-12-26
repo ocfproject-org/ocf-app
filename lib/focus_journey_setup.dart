@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
+import 'l10n/strings.dart';
 import 'focus_journey.dart';
 import 'media.dart';
 import 'interval_cue_settings.dart';
@@ -113,6 +114,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   late Map<String, LocalAudio> _library;
   SharedPreparationBindings? _shared;
   bool _busy = false;
+  bool _verifyingReview = false;
   int _generation = 0;
 
   String _s(String key, String fallback) =>
@@ -243,6 +245,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final generation = _generation;
     setState(() {
       _busy = true;
+      _verifyingReview = review;
       _error = null;
       _issueText = null;
       _issuePart = null;
@@ -330,7 +333,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if(mounted)setState((){_busy=false;_verifyingReview=false;});
     }
   }
 
@@ -1568,6 +1571,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   child: Text(_s('review', 'Review journey')),
                 ),
                 if (_busy) const LinearProgressIndicator(),
+                if(_verifyingReview) Semantics(liveRegion:true,child:Text(ocfStrings(context).audioImportVerifying)),
                 if (_error case final error?)
                   Semantics(liveRegion: true, child: Text(error)),
                 if (_prepReview case final ready?) ...[

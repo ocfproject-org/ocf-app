@@ -21,6 +21,8 @@ String libraryActionMessage(AppLocalizations copy, FormatException error) {
       copy.libraryRecordingMetadataMismatch,
     LibraryActionIssue.chooseFormat => copy.libraryChooseAudioFormat,
     LibraryActionIssue.unsupportedEncoding => copy.libraryUnsupportedEncoding,
+    LibraryActionIssue.insufficientAudioStorage => copy.audioImportStorage,
+    LibraryActionIssue.audioRoleMismatch => copy.audioImportRoleMismatch,
     LibraryActionIssue.localCopyChanged => copy.libraryLocalCopyChanged,
     LibraryActionIssue.androidPickerRetry => copy.libraryAndroidPickerRetry,
     LibraryActionIssue.protectedAudio => copy.libraryProtectedAudioGuard,

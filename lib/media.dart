@@ -15,6 +15,8 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart';
 
 import 'engine.dart';
+import 'audio_import_operation.dart';
+import 'normalized_audio_receipt.dart';
 import 'selected_audio_decode.dart';
 import 'import_removal_journal.dart';
 import 'audio_swap_journal.dart';
@@ -180,7 +182,9 @@ class QuickPlayFileLease {
 }
 
 class ManagedLibrary {
-  const ManagedLibrary(this.root);
+  const ManagedLibrary(this.root,{this.availableDecodedBytesForTest});
+  // Deterministic capacity seam for synthetic regression; never populated by user routes.
+  final int? availableDecodedBytesForTest;
 
   static const formats = {'wav', 'flac', 'mp3'};
   static final pickerFormats = {...formats, ...SelectedAudioDecode.formats};
@@ -410,9 +414,9 @@ class ManagedLibrary {
     final decoded = await _decodeSelected(file, extension,
       privateSource: Platform.isAndroid || Platform.isIOS);
     try {
-      return await use(decoded, name);
+      return await use(decoded.file, name);
     } finally {
-      await _discardQuickPlayFile(decoded);
+      await _discardQuickPlayFile(decoded.file);
     }
   });
 
@@ -623,7 +627,7 @@ class ManagedLibrary {
       }
       await for (final entity in intake.list(followLinks: false)) {
         if (entity is File &&
-            RegExp(r'^ocf-[^/]+\.(wav|flac|mp3|m4a|ogg)$')
+            RegExp(r'^ocf-[^/]+\.(wav|flac|mp3|m4a|ogg)(\.cancel)?$')
                 .hasMatch(entity.uri.pathSegments.last)) {
           try {
             await entity.delete();
@@ -775,8 +779,10 @@ class ManagedLibrary {
     );
   }
 
-  Future<File> _decodeSelected(File original, String extension,
-      {bool privateSource = false}) async {
+  Future<({File file,NormalizedAudioReceipt receipt})> _decodeSelected(File original, String extension,
+      {bool privateSource = false,bool hashOutput=false}) async {
+    final operation=AudioImportOperation.current;
+    operation?.check();
     final target = await _newQuickPlayFile('wav');
     File? stagedSource;
     try {
@@ -790,6 +796,7 @@ class ManagedLibrary {
         var size = 0;
         try {
           await writer.addStream(original.openRead().map((chunk) {
+            operation?.check();
             size += chunk.length;
             if (size > maxBytes) {
               throw const FileSystemException('Audio files must be at most 4 GiB.');
@@ -801,9 +808,9 @@ class ManagedLibrary {
           await writer.close();
         }
       }
-      await SelectedAudioDecode.toWav(stagedSource ?? original, target, extension,
-        maxInputBytes: maxBytes);
-      return target;
+      final receipt=await SelectedAudioDecode.toWav(stagedSource ?? original,target,extension,
+        maxInputBytes:maxBytes,hashOutput:hashOutput,availableBytesOverride:availableDecodedBytesForTest);
+      return (file:target,receipt:receipt);
     } catch (_) {
       await _discardQuickPlayFile(target);
       rethrow;
@@ -817,10 +824,14 @@ class ManagedLibrary {
       {bool privateSource = false}) async {
     final target = await _decodeSelected(original, extension, privateSource: privateSource);
     try {
-      final audio = await _quickPlayInspect(target, name, inspect, storedFormat: 'wav');
-      return QuickPlayFileLease._ownedFile(audio, target);
+      await target.receipt.verify(target.file);
+      final duration=inspect==null?target.receipt.duration:await inspect(target.file.path);
+      if(!duration.isFinite||duration<=0)throw const FormatException('Invalid normalized audio.');
+      AudioImportOperation.current?.check();
+      final audio=LocalAudio('', 'wav', name, MediaRole.completeRecording,duration);
+      return QuickPlayFileLease._ownedFile(audio,target.file);
     } catch (_) {
-      await _discardQuickPlayFile(target);
+      await _discardQuickPlayFile(target.file);
       rethrow;
     }
   }
@@ -838,7 +849,7 @@ class ManagedLibrary {
     }
     final path = file.path;
     final duration = await (inspect?.call(path) ??
-        Isolate.run(() => NativeEngine.fileDuration(path, inspect: true)));
+        _inspectAudioInBackground(path));
     if (!duration.isFinite || duration <= 0) {
       if (storedFormat != null) {
         throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding,
@@ -863,14 +874,104 @@ class ManagedLibrary {
     },
   );
 
+  // Only an explicit managed import records a compressed-source content
+  // identity. This is a disposable index, not another copy of the audio.
+  // The actual managed media and its existing portable references remain
+  // authoritative, so cache loss, deletion, or restore never loses audio.
+  static const _normalizedCacheVersion = 1;
   Future<LocalAudio> _importDecoded(File source,String name,String extension,
       MediaRole role,{MediaOrigin? origin, bool privateSource=false}) async {
-    final decoded = await _decodeSelected(source, extension, privateSource: privateSource);
+    final operation=AudioImportOperation.current;
+    File? snapshot;
     try {
-      return await _commit(decoded, name, role, origin: origin, storedFormat: 'wav');
-    } finally {
-      await _discardQuickPlayFile(decoded);
+      if(!privateSource) {
+        snapshot=await _newQuickPlayFile(extension);
+        final sink=snapshot.openWrite(); var size=0;
+        try {
+          await sink.addStream(source.openRead().map((chunk){
+            operation?.check();size+=chunk.length;
+            if(size>maxBytes)throw const FileSystemException('Audio files must be at most 4 GiB.');
+            operation?.update(AudioImportStage.opening,size);
+            return chunk;
+          }));
+        }finally{await sink.close();}
+      }
+      final selected=snapshot??source;
+      final inputBytes=await selected.length();
+      if(inputBytes<=0||inputBytes>maxBytes)throw const FormatException('Invalid selected audio size.');
+      final sourcePath=selected.path;
+      operation?.check(); operation?.update(AudioImportStage.validating);
+      final originalHash=await _withAudioCancelMarker(operation,(marker)=>_hashAudioInBackground(sourcePath,marker));
+      operation?.check();
+      final index=Directory('${root.path}/selected-audio-cache');
+      final entry=File('${index.path}/v$_normalizedCacheVersion-$extension-$originalHash.json');
+      final indexType=await FileSystemEntity.type(index.path,followLinks:false);
+      final cacheSafe=indexType==FileSystemEntityType.notFound||indexType==FileSystemEntityType.directory;
+      final reused=cacheSafe?await _reuseNormalized(entry,role,origin,operation):null;
+      if(reused!=null)return reused;
+      final decoded=await _decodeSelected(selected,extension,privateSource:true,hashOutput:true);
+      try {
+        final item=await _commit(decoded.file,name,role,origin:origin,storedFormat:'wav',receipt:decoded.receipt);
+        if(item.role!=role || item.origin!=origin) {
+          throw const LibraryActionException(LibraryActionIssue.audioRoleMismatch,'An existing Library copy has a different audio role.');
+        }
+        try {
+          // Index is not session data; never fail a completed import merely
+          // because its disposable acceleration record cannot be written.
+          if(cacheSafe)await index.create(recursive:true);
+          if(cacheSafe&&await FileSystemEntity.type(index.path,followLinks:false)==FileSystemEntityType.directory&&await index.list().take(2048).length<2048) {
+            final temp=await index.createTemp('.index-');
+            try {
+              final file=await File('${temp.path}/entry.json').writeAsString(jsonEncode({'key':item.key,'bytes':decoded.receipt.bytes,'rate':decoded.receipt.rate,'channels':decoded.receipt.channels,'frames':decoded.receipt.frames}),flush:true);
+              await file.rename(entry.path);
+            }finally{await temp.delete(recursive:true);}
+          }
+        } on FileSystemException {/* Optional cache. */}
+        return item;
+      }finally{await _discardQuickPlayFile(decoded.file);}
+    }finally{if(snapshot!=null)await _discardQuickPlayFile(snapshot);}
+  }
+
+  Future<T> _withAudioCancelMarker<T>(AudioImportOperation? operation,Future<T> Function(String?) action) async {
+    if(operation==null)return action(null);
+    operation.check();
+    final owned=await _newQuickPlayFile('wav');
+    final marker=File('${owned.path}.cancel');
+    try {
+      operation.setCancelMarker(marker);
+      return await action(marker.path);
+    }finally{
+      operation.setCancelMarker(null);
+      await _discardQuickPlayFile(marker);
+      await _discardQuickPlayFile(owned);
     }
+  }
+
+  Future<LocalAudio?> _reuseNormalized(File index,MediaRole role,MediaOrigin? origin,AudioImportOperation? operation) async {
+    if(await FileSystemEntity.type(index.path,followLinks:false)!=FileSystemEntityType.file)return null;
+    try {
+      if(await index.length()>4096)return null;
+      final record=jsonDecode(await index.readAsString());
+      if(record is! Map<String,dynamic> || record['key'] is! String ||
+          !RegExp(r'^[a-f0-9]{64}\.wav$').hasMatch(record['key'] as String)) return null;
+      final key=record['key'] as String;
+      final item=(await list()).where((item)=>item.key==key&&isStandalone(item)).firstOrNull;
+      if(item==null)return null;
+      if(item.role!=role || item.origin!=origin)throw const LibraryActionException(LibraryActionIssue.audioRoleMismatch,'An existing Library copy has a different audio role.');
+      operation?.check(); operation?.update(AudioImportStage.verifying);
+      final path=pathOf(item);
+      if(await FileSystemEntity.type(path,followLinks:false)!=FileSystemEntityType.file)return null;
+      final receipt=await _withAudioCancelMarker(operation,(marker)=>NormalizedAudioReceipt.readInBackground(path,hash:true,cancelPath:marker));
+      operation?.check();
+      if(receipt.sha!=item.sha256 || receipt.bytes!=record['bytes'] ||
+          receipt.rate!=record['rate'] || receipt.channels!=record['channels'] ||
+          receipt.frames!=record['frames'])return null;
+      await receipt.verify(File(path));
+      return item;
+    } on AudioImportCancelled {rethrow;}
+      on LibraryActionException {rethrow;}
+      on FormatException {return null;}
+      on FileSystemException {return null;}
   }
 
   Future<LocalAudio> importFile(
@@ -978,6 +1079,7 @@ class ManagedLibrary {
     bool preserveSource = false,
     MediaOrigin? origin,
     String? storedFormat,
+    NormalizedAudioReceipt? receipt,
   }) => PortableStoreAccess.write(
     root,
     () => _commitOwned(
@@ -988,6 +1090,7 @@ class ManagedLibrary {
       preserveSource: preserveSource,
       origin: origin,
       storedFormat: storedFormat,
+      receipt: receipt,
     ),
   );
 
@@ -999,19 +1102,25 @@ class ManagedLibrary {
     bool preserveSource = false,
     MediaOrigin? origin,
     String? storedFormat,
+    NormalizedAudioReceipt? receipt,
   }) async {
+    final operation=AudioImportOperation.current;
+    operation?.check();
     final extension = storedFormat ?? _extension(name);
     final bytes = await staged.length();
     if (bytes <= 0 || bytes > maxBytes)
       throw const FileSystemException('The audio is empty or exceeds 4 GiB.');
     final stagePath = staged.path;
-    final duration = await Isolate.run(
-      () => NativeEngine.fileDuration(stagePath, inspect: true),
-    );
+    await receipt?.verify(staged);
+    final duration=receipt?.duration??await _inspectAudioInBackground(stagePath);
     if (!duration.isFinite || duration <= 0) {
       throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding, 'This audio is corrupt or uses an unsupported encoding.');
     }
-    final hash = (await sha256.bind(staged.openRead()).first).toString();
+    operation?.check();
+    operation?.update(AudioImportStage.verifying);
+    final hash=receipt?.sha??await _withAudioCancelMarker<String>(operation,(marker)=>_hashAudioInBackground(stagePath,marker));
+    operation?.check();
+    operation?.update(AudioImportStage.saving);
     final title = name.length <= 256 ? name : name.substring(0, 256);
     final audio = LocalAudio(
       hash,
@@ -1028,7 +1137,7 @@ class ManagedLibrary {
     final record = File('${file.path}.json');
     if (await file.exists()) {
       if (await file.length() != bytes ||
-          (await sha256.bind(file.openRead()).first).toString() != hash) {
+          await _withAudioCancelMarker(operation,(marker)=>_hashAudioInBackground(file.path,marker)) != hash) {
         throw const LibraryActionException(LibraryActionIssue.localCopyChanged, 'The local copy has changed. It was not overwritten.');
       }
     }
@@ -1038,6 +1147,7 @@ class ManagedLibrary {
         jsonDecode(await record.readAsString()) as Map<String, Object?>,
       );
     }
+    operation?.check();
     final staging = await media.createTemp('.record-');
     try {
       final meta = await File('${staging.path}/metadata.json')
@@ -1055,3 +1165,22 @@ class ManagedLibrary {
     }
   }
 }
+
+Future<String> _hashAudioFile(String path,String? marker) async {
+  var next=DateTime.fromMillisecondsSinceEpoch(0);
+  return (await sha256.bind(File(path).openRead().map((chunk){
+    final now=DateTime.now();
+    if(marker!=null&&!now.isBefore(next)){
+      next=now.add(const Duration(milliseconds:100));
+      if(File(marker).existsSync())throw const AudioImportCancelled();
+    }
+    return chunk;
+  })).first).toString();
+}
+
+// Keep worker closures in helper scopes with only primitive sendable values;
+// otherwise Dart can capture the caller's live Widget/ChangeNotifier context.
+Future<String> _hashAudioInBackground(String path,[String? marker]) =>
+    Isolate.run<String>(()=>_hashAudioFile(path,marker));
+Future<double> _inspectAudioInBackground(String path) =>
+    Isolate.run<double>(()=>NativeEngine.fileDuration(path,inspect:true));

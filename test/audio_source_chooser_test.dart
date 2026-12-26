@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_source_chooser.dart';
+import 'package:ocf_preview/audio_import_operation.dart';
 import 'package:ocf_preview/library_action_issue.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 
@@ -121,7 +122,27 @@ void main() {
       expect(changes, isEmpty);
     },
   );
-  for (final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr')]) {
+  testWidgets('long selection exposes real stage progress and cancel keeps prior', (tester) async {
+    final gate=Completer<void>(); AudioSourceChoice<String>? result;
+    AudioImportOperation? operation;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:AudioSourceChooser<String>(
+      label:'Focus bed',selection:existing,chooseFile:()async{
+        operation=AudioImportOperation.current!;
+        operation!.update(AudioImportStage.decoding,180*1024*1024);
+        await gate.future; operation!.check(); return file;
+      },onChanged:(x)=>result=x))));
+    await tester.tap(find.text('Choose file')); await tester.pump();
+    expect(find.text('Decoding audio locally…'),findsOneWidget);
+    expect(find.text('Processed 180 MiB'),findsOneWidget);
+    expect(find.text(existing.title),findsOneWidget);
+    await tester.tap(find.text('Cancel')); await tester.pump();
+    expect(operation!.cancelled,isTrue);
+    expect(find.text('Cancelling audio import…'),findsOneWidget);
+    gate.complete(); await tester.pumpAndSettle();
+    expect(result,isNull);expect(find.text(existing.title),findsOneWidget);
+    expect(find.text('Choose file'),findsOneWidget);
+  });
+  for (final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr'),Locale('zh')]) {
     testWidgets('typed codec errors are localized without replacing the prior selection ($locale)',(tester) async {
       final copy=lookupAppLocalizations(locale);
       final changed=<AudioSourceChoice<String>?>[];

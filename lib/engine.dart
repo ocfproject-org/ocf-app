@@ -529,8 +529,25 @@ final class NativeEngine {
   static Future<double> probeExcerptInBackground(String path) =>
       Isolate.run(() => fileDuration(path));
 
-  static int decodeSelectedAudio(String source, String output, {required bool ogg}) {
+  static int audioStorageAvailable(String path) {
+    final lib=_openLibrary();
+    if(!lib.providesSymbol('ocf_audio_storage_available'))return -1;
+    final check=lib.lookupFunction<Int64 Function(Pointer<Utf8>),int Function(Pointer<Utf8>)>('ocf_audio_storage_available');
+    return using((arena)=>check(path.toNativeUtf8(allocator:arena)));
+  }
+
+  static int decodeSelectedAudio(String source, String output, {required bool ogg, String? cancelPath}) {
     final lib = _openLibrary();
+    if (cancelPath != null) {
+      if (!lib.providesSymbol('ocf_normalize_selected_audio_v2')) return -1;
+      final decode = lib.lookupFunction<
+        Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32, Pointer<Utf8>),
+        int Function(Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Utf8>)
+      >('ocf_normalize_selected_audio_v2');
+      return using((arena) => decode(source.toNativeUtf8(allocator: arena),
+        output.toNativeUtf8(allocator: arena), ogg ? 1 : 0,
+        cancelPath.toNativeUtf8(allocator: arena)));
+    }
     if (!lib.providesSymbol('ocf_normalize_selected_audio')) return -1;
     final decode = lib.lookupFunction<
         Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
