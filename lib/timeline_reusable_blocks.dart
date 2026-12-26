@@ -69,6 +69,8 @@ class ReusableBlockDefinition {
   // duration here is a private parsing sentinel, never used for playback.
   final SessionSegment _content;
   String get title => _content.title;
+  String? get bedKey=>_content.bedKey;
+  IntervalFocusCue? get intervalCue=>_content.intervalCue;
 
   factory ReusableBlockDefinition.fromJson(Map<String, Object?> row) {
     _keys(row, {'id', 'content'});
@@ -82,6 +84,7 @@ class ReusableBlockDefinition {
         'bedOriginalKey',
         'bedWindowStart',
         'focusLevel',
+        'intervalCue',
       },
     );
     return ReusableBlockDefinition.fromSegment(
@@ -105,8 +108,13 @@ class ReusableBlockDefinition {
     if (placement.definitionId != id) {
       throw const FormatException('Reusable block reference does not match.');
     }
+    final content=_content.toJson();
+    if(placement.overrideIntervalCue) {
+      content.remove('intervalCue');
+      if(placement.intervalCue!=null) content['intervalCue']=placement.intervalCue!.toJson();
+    }
     return SessionSegment.fromJson({
-      ..._content.toJson(),
+      ...content,
       'fixedFrames': placement.fixedFrames,
       'tailFrames': placement.tailFrames,
       if (sweep) 'sweepToNext': true,
@@ -125,6 +133,7 @@ class TimelinePlacement {
     int? fixedFrames,
     int tailFrames = 0,
     int? exitSignalFrames,
+    this.overrideIntervalCue=false, this.intervalCue,
   }) : id = _id(id),
        definitionId = _id(definitionId),
        fixedFrames = fixedFrames == null ? null : _frame(fixedFrames, min: 2),
@@ -132,6 +141,7 @@ class TimelinePlacement {
        exitSignalFrames = exitSignalFrames == null
            ? null
            : _frame(exitSignalFrames, min: timelineRate) {
+    if (!overrideIntervalCue && intervalCue!=null) throw const FormatException('Invalid reminder override.');
     if (this.fixedFrames != null && this.tailFrames != 0) {
       throw const FormatException(
         'A fixed timeline placement cannot also fit voice with a tail.',
@@ -143,7 +153,7 @@ class TimelinePlacement {
     _keys(
       row,
       {'id', 'definitionId', 'fixedFrames', 'tailFrames'},
-      {'exitSignalFrames'},
+      {'exitSignalFrames','intervalCueOverride'},
     );
     return TimelinePlacement(
       id: _id(row['id']),
@@ -152,6 +162,8 @@ class TimelinePlacement {
           ? null
           : _frame(row['fixedFrames'], min: 2),
       tailFrames: _frame(row['tailFrames']),
+      overrideIntervalCue: row.containsKey('intervalCueOverride'),
+      intervalCue: row['intervalCueOverride']==null ? null : IntervalFocusCue.fromJson(row['intervalCueOverride']),
       exitSignalFrames: row.containsKey('exitSignalFrames')
           ? _frame(row['exitSignalFrames'], min: timelineRate)
           : null,
@@ -162,6 +174,8 @@ class TimelinePlacement {
   final int? fixedFrames;
   final int tailFrames;
   final int? exitSignalFrames;
+  final bool overrideIntervalCue;
+  final IntervalFocusCue? intervalCue;
 
   TimelinePlacement withDefinition(String definitionId) => TimelinePlacement(
     id: id,
@@ -169,6 +183,7 @@ class TimelinePlacement {
     fixedFrames: fixedFrames,
     tailFrames: tailFrames,
     exitSignalFrames: exitSignalFrames,
+    overrideIntervalCue:overrideIntervalCue,intervalCue:intervalCue,
   );
 
   TimelinePlacement withDuration({int? fixedFrames, int tailFrames = 0}) =>
@@ -178,6 +193,7 @@ class TimelinePlacement {
         fixedFrames: fixedFrames,
         tailFrames: tailFrames,
         exitSignalFrames: exitSignalFrames,
+        overrideIntervalCue:overrideIntervalCue,intervalCue:intervalCue,
       );
 
   Map<String, Object?> toJson() => {
@@ -186,6 +202,7 @@ class TimelinePlacement {
     'fixedFrames': fixedFrames,
     'tailFrames': tailFrames,
     if (exitSignalFrames != null) 'exitSignalFrames': exitSignalFrames,
+    if(overrideIntervalCue) 'intervalCueOverride':intervalCue?.toJson(),
   };
 }
 
@@ -300,7 +317,7 @@ SessionTimeline _copyTimeline(
   personalFunctionId: settings.personalFunctionId,
   bedTransitionFrames: fade,
   endFadeFrames: settings.endFadeFrames,
-  background: settings.background,
+  background: settings.background, backgroundAudioKey: settings.backgroundAudioKey,
   transitionCue: cue,
 );
 
@@ -326,6 +343,11 @@ class ReusableTimeline {
       );
     }
     final ids = definitions.map((d) => d.id).toSet();
+    final bedlessIds = definitions.where((d) => d.bedKey == null).map((d) => d.id).toSet();
+    if (placements.any((p) => p.intervalCue != null && bedlessIds.contains(p.definitionId))) {
+      throw const FormatException('Interval reminders require an occurrence with a sound bed.');
+    }
+
     final adjacent = _adjacent(placements);
     if (placements.any((p) => !ids.contains(p.definitionId)) ||
         joins.any((j) => !adjacent.contains(j.key))) {
@@ -402,7 +424,7 @@ class ReusableTimeline {
     });
     if (row['format'] != reusableTimelineFormat ||
         row['schemaVersion'] != reusableTimelineSchemaVersion &&
-            row['schemaVersion'] != 2) {
+            row['schemaVersion'] != 2 && row['schemaVersion'] != 3) {
       throw const FormatException('Unsupported reusable timeline format.');
     }
     final settings = _object(row['settings']);
@@ -427,7 +449,8 @@ class ReusableTimeline {
         timelineMaxBlocks - 1,
       ).map((r) => TimelinePlacementJoin.fromJson(_object(r))).toList(),
     );
-    if ((row['schemaVersion'] == 2) !=
+    if ((row['schemaVersion']==3)!=result.hasIntervalSettings) throw const FormatException('Invalid linked interval reminder format.');
+    if (row['schemaVersion']!=3 && (row['schemaVersion'] == 2) !=
         result.joins.any((join) => join.userSweepDirection != null)) {
       throw const FormatException('Invalid linked user stereo sweep format.');
     }
@@ -436,7 +459,7 @@ class ReusableTimeline {
 
   Map<String, Object?> toJson() => {
     'format': reusableTimelineFormat,
-    'schemaVersion': joins.any((join) => join.userSweepDirection != null)
+    'schemaVersion': hasIntervalSettings ? 3 : joins.any((join) => join.userSweepDirection != null)
         ? 2
         : reusableTimelineSchemaVersion,
     'settings': settings.toJson(),
@@ -532,7 +555,10 @@ class ReusableTimeline {
     ],
   );
 
+  bool get hasIntervalSettings => definitions.any((d)=>d._content.intervalCue!=null) ||
+      placements.any((p)=>p.overrideIntervalCue);
   Set<String> get definitionSources => {
+    for(final p in placements) if(p.intervalCue?.audioKey case final key?) key,
     for (final definition in definitions) ...definition._content.sources,
   };
 

@@ -15,13 +15,14 @@ void main() {
   final bundled = File('assets/help/listening-help.json').readAsStringSync();
   final english = appHelpGuides(AppLocalizationsEn());
   test('English help explains saved work and personal learned credit', () {
-    String lastParagraph(String articleId, String sectionId) => english
+    List<String> paragraphs(String articleId, String sectionId) => english
         .singleWhere((article) => article.id == articleId)
         .sections.singleWhere((section) => section.id == sectionId)
-        .blocks.last.text;
-    expect(lastParagraph('app-create', 'timeline'),
+        .blocks.map((block) => block.text).toList();
+    expect(paragraphs('app-create', 'timeline').reversed.skip(1).first,
         'Leave a new timeline block unnamed to give it the next available Block number, or enter your own name. From Library, replace a background bed across the working timeline in one step. Reset only the working timeline to start again without deleting saved sessions, reusable blocks, or recordings.');
-    expect(lastParagraph('app-voices', 'voice-takes'),
+    expect(paragraphs('app-create', 'timeline').last, contains('Enable Interval reminder'));
+    expect(paragraphs('app-voices', 'voice-takes').last,
         'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.');
   });
   test('Native language help describes localized Android notifications', () {
@@ -153,7 +154,7 @@ void main() {
           registry[en.id]!.sections.keys,
           unorderedEquals(en.sections.where((section) => !const {
             'timeline-sounds', 'play-favorites', 'linked-timeline',
-            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels',
+            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels', 'audio-source-choices',
           }.contains(section.id)).map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
@@ -163,6 +164,18 @@ void main() {
             expect(section.title, variant.copy.quickPlay);
             expect(section.blocks.single.text, variant.copy.helpQuickPlayLevels);
             expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            continue;
+          }
+          if (original.id == 'audio-source-choices') {
+            expect(section.title, variant.copy.mixUiSource);
+            expect(section.blocks.map((b) => b.text), [
+              variant.copy.managedSourceImportHelp,
+              variant.copy.localSourceTemporaryHelp,
+              variant.copy.timelineBackgroundHelp,
+            ]);
+            for (var i = 0; i < 3; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+            }
             continue;
           }
           if (original.id == 'timeline-sounds') {
@@ -177,7 +190,7 @@ void main() {
           }
           if (original.id == 'play-favorites') {
             expect(section.title, variant.copy.browseFavorites);
-            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites]);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites, variant.copy.helpQuickPlayFavorites]);
             continue;
           }
           if (original.id == 'custom-function-templates') {
@@ -194,10 +207,12 @@ void main() {
               variant.copy.fjHelpTemplates,
               variant.copy.fjPreparationBedHelp,
               variant.copy.fjPreparationFileHelp,
+              variant.copy.timelineBackgroundHelp,
+              variant.copy.helpTimelineSounds,
               '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
               variant.copy.timelineEndFadeHelp,
             ]);
-            for (var i = 0; i < 3; i++) {
+            for (var i = 0; i < 5; i++) {
               expect(section.blocks[i].text, isNot(original.blocks[i].text));
               expect(section.blocks[i].text, isNot(contains('{{')));
             }
@@ -247,10 +262,10 @@ void main() {
 
     test('saved work and Personal Function help is paired in ${variant.locale}', () {
       final guides = appHelpGuides(variant.copy);
-      String lastParagraph(String articleId, String sectionId) => guides
+      List<String> paragraphs(String articleId, String sectionId) => guides
           .singleWhere((article) => article.id == articleId)
           .sections.singleWhere((section) => section.id == sectionId)
-          .blocks.last.text;
+          .blocks.map((block) => block.text).toList();
       final expected = tag == 'es'
           ? (
               timeline: 'Deja sin nombre un bloque nuevo de la línea de tiempo para asignarle el siguiente número de bloque disponible, o escribe tu propio nombre. Desde la Biblioteca, reemplaza una base de fondo en toda la línea de tiempo de trabajo de una sola vez. Restablece solo la línea de tiempo de trabajo para empezar de nuevo sin borrar sesiones guardadas, bloques reutilizables ni grabaciones.',
@@ -260,8 +275,9 @@ void main() {
               timeline: 'Deixe um novo bloco da linha do tempo sem nome para receber o próximo número de bloco disponível, ou digite um nome próprio. Na Biblioteca, substitua uma base de fundo em toda a linha do tempo de trabalho de uma só vez. Redefina apenas a linha do tempo de trabalho para recomeçar sem apagar sessões salvas, blocos reutilizáveis ou gravações.',
               voice: 'Ao concluir uma Função pessoal compatível criada a partir de um modelo de gravação, o app pode marcar como aprendida a função na qual ela se baseia. Isso também funciona com uma Função pessoal salva completa; não conta como reprodução da gravação oficial.',
             );
-      expect(lastParagraph('app-create', 'timeline'), expected.timeline);
-      expect(lastParagraph('app-voices', 'voice-takes'), expected.voice);
+      expect(paragraphs('app-create', 'timeline').reversed.skip(1).first, expected.timeline);
+      expect(paragraphs('app-create', 'timeline').last, contains(tag == 'es' ? 'Activa Recordatorio' : 'Ative Lembrete'));
+      expect(paragraphs('app-voices', 'voice-takes').last, expected.voice);
     });
 
     test('backup guide mirrors destination-first labels in ${variant.locale}', () {

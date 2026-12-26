@@ -73,6 +73,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Abre Crear → Crear una mezcla personalizada para superponer audio, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade tu propio audio desde la Biblioteca o elige una base oficial de Enfoque en un bloque editable. En una mezcla personalizada, elige ruido, lluvia u oleaje en Sonido de fondo y ajusta su nivel sin sustituir las otras tres capas.',
             'Los detalles de algunas grabaciones oficiales ofrecen Crear una copia editable. Esto abre una plantilla personalizada aparte y no modifica la grabación original. Para cambiar la guía de una sola reproducción compatible, usa los ajustes de Smart Play.',
             'Deja sin nombre un bloque nuevo de la línea de tiempo para asignarle el siguiente número de bloque disponible, o escribe tu propio nombre. Desde la Biblioteca, reemplaza una base de fondo en toda la línea de tiempo de trabajo de una sola vez. Restablece solo la línea de tiempo de trabajo para empezar de nuevo sin borrar sesiones guardadas, bloques reutilizables ni grabaciones.',
+            "Activa Recordatorio periódico en un bloque con base sonora, un bloque reutilizable o una aparición concreta, una etapa de Enfoque o Reproducción rápida. Está desactivado inicialmente. Elige Gong, Campanilla o un sonido de la Biblioteca o un archivo de hasta 8 segundos, un intervalo de 1–60 minutos y su nivel. La pausa detiene el reloj; cambiar de posición no repite recordatorios omitidos. Los recordatorios no pueden interferir con el fundido final, temporizador ni sonidos de transición o despertar. Elegir archivo añade este sonido a tu Biblioteca; las configuraciones guardadas conservan su referencia.",
           ],
         ),
       },
@@ -115,7 +116,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: 'Añade audio que ya tienes',
           paragraphs: [
-            'Usa Añadir WAV, FLAC o MP3 para copiar un archivo a la Biblioteca de la app. Abrir audio para recortar permite crear un fragmento sin guardar todo el archivo original en la Biblioteca.',
+            'Usa Añadir WAV, FLAC, MP3 o M4A para copiar un archivo a la Biblioteca de la app. Android y Linux también aceptan OGG compatibles. M4A y OGG se decodifican localmente a WAV y pueden ocupar más espacio. Abrir audio para recortar permite crear un fragmento sin guardar todo el archivo original en la Biblioteca.',
             'Usa tu audio en una mezcla o línea de tiempo en Crear. Para guardar una copia completa de tus datos de práctica locales, ve a {{settingsTab}} → Copia de seguridad y restauración de la app.',
           ],
         ),
@@ -319,6 +320,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Abra Criar → Montar uma mixagem personalizada para sobrepor áudios ou Criar → Montar uma linha do tempo de sessão para organizar os blocos. Adicione seu áudio da Biblioteca ou escolha uma base oficial de Foco em um bloco editável. Em uma mixagem personalizada, escolha ruído, chuva ou ondas do mar em Som de fundo e ajuste o nível sem substituir as outras três camadas.',
             'Os detalhes de algumas gravações oficiais oferecem Montar uma cópia editável. Isso abre um modelo personalizado separado e não muda a gravação original. Para mudar a orientação de uma única reprodução compatível, use os ajustes do Smart Play.',
             'Deixe um novo bloco da linha do tempo sem nome para receber o próximo número de bloco disponível, ou digite um nome próprio. Na Biblioteca, substitua uma base de fundo em toda a linha do tempo de trabalho de uma só vez. Redefina apenas a linha do tempo de trabalho para recomeçar sem apagar sessões salvas, blocos reutilizáveis ou gravações.',
+            "Ative Lembrete periódico em um bloco com base sonora, bloco reutilizável ou ocorrência individual, etapa de Foco ou Reprodução rápida. Vem desativado. Escolha Gongo, Sino ou um som da Biblioteca ou arquivo de até 8 segundos, intervalo de 1–60 minutos e seu nível. A pausa para o relógio; mudar de posição não repete lembretes perdidos. Os lembretes não podem sobrepor a redução final, temporizador ou sons explícitos de transição ou despertar. Escolher arquivo adiciona este som à Biblioteca; as configurações salvas mantêm sua referência.",
           ],
         ),
       },
@@ -361,7 +363,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: 'Adicione áudio que você já tem',
           paragraphs: [
-            'Use Adicionar WAV, FLAC ou MP3 para copiar um arquivo para a Biblioteca do app. Abrir áudio para recortar permite criar um trecho sem guardar o arquivo original inteiro na Biblioteca.',
+            'Use Adicionar WAV, FLAC, MP3 ou M4A para copiar um arquivo para a Biblioteca do app. Android e Linux também aceitam OGG compatíveis. M4A e OGG são decodificados localmente em WAV e podem ocupar mais espaço. Abrir áudio para recortar permite criar um trecho sem guardar o arquivo original inteiro na Biblioteca.',
             'Use seu áudio em uma mixagem ou linha do tempo em Criar. Para guardar uma cópia completa dos dados locais de prática, vá a {{settingsTab}} → Backup e restauração do app.',
           ],
         ),
@@ -565,6 +567,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             "Ouvrez Créer → Créer un mixage personnalisé pour superposer des pistes audio, ou Créer → Créer une chronologie de séance pour ordonner les blocs. Ajoutez votre propre audio depuis la Bibliothèque ou choisissez un fond Focus officiel dans un bloc modifiable. Dans un mixage personnalisé, choisissez un bruit, la pluie ou le bruit des vagues dans Son de fond et ajustez son niveau propre sans remplacer les trois autres couches.",
             "Certains détails d’enregistrements officiels proposent Créer une copie modifiable. Cette option ouvre un modèle personnalisé distinct ; l’enregistrement original reste inchangé. Pour des modifications ponctuelles du guidage d’un enregistrement compatible, utilisez les paramètres de Lecture intelligente.",
             "Laissez un nouveau bloc de chronologie sans nom pour lui attribuer le prochain numéro de bloc disponible, ou saisissez votre propre nom. Depuis la Bibliothèque, remplacez un fond sonore dans toute la chronologie en cours en une seule étape. Réinitialisez uniquement la chronologie de travail pour recommencer sans supprimer les séances enregistrées, les blocs réutilisables ni les enregistrements.",
+            "Activez Rappel périodique dans un bloc avec fond sonore, un bloc réutilisable ou une occurrence, une étape Focus ou la Lecture rapide. Il est désactivé par défaut. Choisissez Gong, Carillon ou un son de la bibliothèque ou un fichier de 8 secondes maximum, un intervalle de 1 à 60 minutes et son niveau. La pause arrête le compteur ; un déplacement ne rejoue pas les rappels manqués. Les rappels ne chevauchent pas le fondu final, la minuterie ni un son explicite de transition ou de réveil. Choisir un fichier ajoute ce son à votre bibliothèque ; les configurations enregistrées conservent sa référence.",
           ],
         ),
       },
@@ -607,7 +610,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'audio-files': (
           title: "Ajouter l’audio que vous possédez déjà",
           paragraphs: [
-            "Utilisez Ajouter WAV, FLAC ou MP3 pour copier un fichier dans la Bibliothèque de l’application. Ouvrir un audio à découper permet de créer un extrait sans conserver la totalité du fichier source dans la Bibliothèque.",
+            "Utilisez Ajouter un fichier WAV, FLAC, MP3 ou M4A pour copier un fichier dans la Bibliothèque de l’application. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en WAV et peuvent occuper plus d’espace. Ouvrir un audio à découper permet de créer un extrait sans conserver la totalité du fichier source dans la Bibliothèque.",
             "Utilisez votre audio dans un mixage ou une chronologie sous Créer. Pour une copie complète de vos données de pratique locales, utilisez {{settingsTab}} → Sauvegarde et restauration de l’application.",
           ],
         ),
@@ -662,7 +665,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           ],
         ),
         'bedtime-cues': (
-          title: "Utiliser une consigne sonore douce pendant une plage de coucher",
+          title:
+              "Utiliser une consigne sonore douce pendant une plage de coucher",
           paragraphs: [
             "Sur Android, ouvrez {{settingsTab}} → Rappels de pratique → Signaux au coucher. Activez-les uniquement si vous souhaitez recevoir des notifications pendant la plage choisie. Choisissez un intervalle, un maximum par nuit, et un carillon doux ou une cloche douce. Préécoutez d’abord le son.",
             "Vous pouvez associer le son à un test comme le Totem personnel. Le premier signal ne survient pas avant un intervalle complet après l’ouverture de la plage. Android peut le retarder ou l’ignorer ; le volume des notifications et Ne pas déranger continuent de s’appliquer. Il s’agit d’une plage horaire, non d’une détection du sommeil ou du sommeil paradoxal.",

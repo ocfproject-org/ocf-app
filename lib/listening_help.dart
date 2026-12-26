@@ -158,6 +158,8 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayBackground,
       copy.helpQuickPlayLevels,
       copy.helpQuickCustomBackground,
+      copy.helpQuickPlayFavorites,
+      copy.helpQuickIntervalReminder,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -190,6 +192,11 @@ List<HelpArticle> _allAppGuides(
         uri: article.uri,
         sections: [
           ...article.sections,
+          _nativeSection('audio-source-choices', copy.mixUiSource, [
+            copy.managedSourceImportHelp,
+            copy.localSourceTemporaryHelp,
+            copy.timelineBackgroundHelp,
+          ]),
           _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
@@ -207,6 +214,8 @@ List<HelpArticle> _allAppGuides(
             copy.fjHelpTemplates,
             copy.fjPreparationBedHelp,
             copy.fjPreparationFileHelp,
+            copy.timelineBackgroundHelp,
+            copy.helpTimelineSounds,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
           ]),
@@ -238,6 +247,7 @@ HelpArticle _startGuide(AppLocalizations copy) {
       ...article.sections,
       _nativeSection('play-favorites', copy.browseFavorites, [
         copy.helpPlayFavorites,
+        copy.helpQuickPlayFavorites,
       ]),
     ],
   );
@@ -309,6 +319,8 @@ const _quickPlayScreenshot =
     'docs/screenshots/quick-play-levels-source-setup.png';
 const _quickCustomBackgroundScreenshot =
     'docs/screenshots/quick-play-custom-background-source-setup.png';
+const _quickFavoriteScreenshot =
+    'docs/screenshots/quick-favorite-confirm-dark.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 
@@ -348,6 +360,7 @@ final _appGuides = [
       'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block. In a custom mix, choose noise, rain or ocean surf in Background sound and adjust its own level without replacing the other three layers.',
       'Some official recording details offer Build an editable copy. This opens a separate custom template; the original recording is unchanged. For one-off changes to an eligible recording’s guidance, use Smart Play settings instead.',
       'Leave a new timeline block unnamed to give it the next available Block number, or enter your own name. From Library, replace a background bed across the working timeline in one step. Reset only the working timeline to start again without deleting saved sessions, reusable blocks, or recordings.',
+      'Enable Interval reminder in a block with a sound bed, a reusable block or individual occurrence, a Focus journey hold, or Quick Play. It is off by default. Select Gong, Chime, or a Library/file sound up to 8 seconds, an interval of 1–60 minutes, and its own level. The playback clock stops on pause; seeking does not replay missed reminders. A reminder cannot overlap the ending fade, timer, or explicit transition or waking sound. Choose file explicitly adds this short sound to your Library; saved configurations retain its reference.',
     ]),
   ]),
   _nativeGuide('app-player', 'Playback and timers', [
@@ -369,7 +382,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-library', 'Manage your Library', [
     _nativeSection('audio-files', 'Add audio you already have', [
-      'Use Add WAV, FLAC, or MP3 to copy a file into your app Library. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
+      'Use Add WAV, FLAC, MP3 or M4A to copy a file into your app Library. Android and Linux also accept compatible OGG files. M4A and OGG are decoded locally into WAV, which may use more storage. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
       'Use your audio in a mix or timeline under Create. For a full copy of your local practice data, use Settings → App backup and restore.',
     ]),
   ]),
@@ -1054,6 +1067,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickCustomBackgroundScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickCustomBackgroundScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.quickPlay.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _quickFavoriteScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpQuickFavoriteScreenshot,
                 ),
               ),
             if (!sectionOnly &&

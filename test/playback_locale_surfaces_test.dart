@@ -259,9 +259,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text(copy.quickStart));
+        final start = find.text(copy.quickStart);
+        await tester.scrollUntilVisible(start, 140, scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(start);
         await tester.pumpAndSettle();
-        expect(find.text(copy.quickChooseSource), findsOneWidget);
+        await tester.tap(start.hitTestable());
+        await tester.pumpAndSettle();
+        final validation = find.text(copy.quickChooseSource);
+        if (validation.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(validation, 140, scrollable: find.byType(Scrollable).first);
+        }
+        expect(validation, findsOneWidget);
         await tester.scrollUntilVisible(
           find.text(copy.quickEndAt),
           140,
@@ -283,12 +291,25 @@ void main() {
         expect(dialogCopy.timePickerDialHelpText, isNot('Select time'));
         await tester.tap(find.text(dialogCopy.cancelButtonLabel));
         await tester.pumpAndSettle();
+        final primaryPresets = find.descendant(
+          of: find.byKey(const ValueKey('quick-primary-source')),
+          matching: find.widgetWithText(OutlinedButton, copy.audioSourcePresets),
+        );
         await tester.scrollUntilVisible(
-          find.text(copy.quickPresetPicker),
+          primaryPresets,
           -140,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.text(copy.quickPresetPicker));
+        await tester.ensureVisible(primaryPresets);
+        await tester.pumpAndSettle();
+        await tester.tap(primaryPresets.hitTestable());
+        await tester.pumpAndSettle();
+        final catalogPicker = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(copy.quickPresetPicker),
+        );
+        await tester.ensureVisible(catalogPicker);
+        await tester.tap(catalogPicker.hitTestable());
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'concentra');
         await tester.pumpAndSettle();

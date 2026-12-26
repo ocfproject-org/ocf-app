@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/custom_function_authoring_page.dart';
 import 'package:ocf_preview/custom_function_files.dart';
 import 'package:ocf_preview/custom_function_library.dart';
@@ -557,7 +558,16 @@ void main() {
       );
       expect(focusOptions.options.containsKey(PreparationOption.off), isFalse);
       Future<void> selectPrep(String key, String text) async {
-        await _tap(t, find.byKey(ValueKey(key)));
+        final control = find.byKey(ValueKey(key));
+        await _tap(
+          t,
+          key.startsWith('prep-clip-')
+              ? find.descendant(
+                  of: control,
+                  matching: find.text(en.audioSourceLibrary),
+                )
+              : control,
+        );
         await t.tap(find.text(text).last);
         await t.pumpAndSettle();
       }
@@ -566,13 +576,14 @@ void main() {
       await selectPrep('prep-option-relaxation', en.fjOptionShort);
       await selectPrep('prep-mode-relaxation', en.fjSilent);
       for (final part in ['resonant-tuning', 'energy-ball', 'focus-ten']) {
-        final menu = t.widget<SettingsDropdown<String>>(
+        final menu = t.widget<AudioSourceChooser<String>>(
           find.byKey(ValueKey('prep-clip-$part')),
         );
         // The accepted scripted marker must remain in exact shared prompts;
         // it cannot be picked as unrelated generic narration.
-        expect(menu.options.keys, isNot(contains(guide.key)));
-        expect(menu.options.keys, contains(ordinaryGuide.key));
+        final eligible = menu.libraryChoices.map((choice) => choice.value);
+        expect(eligible, isNot(contains(guide.key)));
+        expect(eligible, contains(ordinaryGuide.key));
         await selectPrep('prep-clip-$part', ordinaryGuide.title);
       }
       await _tap(t, find.text(en.cfPrepReview));
@@ -587,17 +598,23 @@ void main() {
         () => find.byType(FocusJourneySetupPage).evaluate().isEmpty,
         'reviewed preparation replaces original standard blocks',
       );
-      for (final label in [
-        CustomFunctionSetupText.focus10,
-        CustomFunctionSetupText.focus11,
-      ]) {
-        final field = find.byKey(
-          ValueKey<(CustomFunctionSetupText, String?)>((label, null)),
-        );
+      for (final level in [10, 11]) {
+        final field = find.byKey(ValueKey('custom-source-$level'));
         await t.scrollUntilVisible(field, -300, scrollable: setupScroll);
-        await _tap(t, field);
-        final choice = find.text(bed.title).last;
-        await _tap(t, choice);
+        await _tap(
+          t,
+          find.descendant(
+            of: field,
+            matching: find.text(en.audioSourceLibrary),
+          ),
+        );
+        await _tap(
+          t,
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(bed.title),
+          ),
+        );
       }
       final assemble = find.byKey(const ValueKey('custom-assemble'));
       await t.scrollUntilVisible(

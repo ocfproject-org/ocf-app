@@ -534,8 +534,28 @@ if mode in ('all', 'quick'):
                 print('Quick Play focus not exposed; using current visible accessibility node.', flush=True)
                 click('Quick Play')
             find('Play or loop audio without creating a session.')
-            click('Audio file')
-            click('Open an audio file')
+            # Shared source chooser exposes two identically named actions.
+            # Verify the real accessibility order explicitly before using the
+            # first (primary) action; never accidentally select the background.
+            def primary_source_action_visible():
+                rows = []
+                for node, names in elements():
+                    try:
+                        if names and node.getState().contains(pyatspi.STATE_SHOWING):
+                            rows.append(names)
+                    except (LookupError, AttributeError, RuntimeError, GLib.Error):
+                        continue
+                primary = next((i for i, row in enumerate(rows)
+                                if 'Audio source' in row), None)
+                background = next((i for i, row in enumerate(rows)
+                                   if 'Background sound' in row), None)
+                choices = [i for i, row in enumerate(rows)
+                           if 'Choose file' in row]
+                return (primary is not None and background is not None and
+                        len(choices) == 2 and
+                        primary < choices[0] < background < choices[1])
+            until(primary_source_action_visible)
+            click('Choose file')
             until(open_audio_dialog)
             # Select the source using the actual GTK folder sidebar and file
             # list, not a key chord whose target can be the search entry.
@@ -549,7 +569,9 @@ if mode in ('all', 'quick'):
             dialog_click('Open', pyatspi.ROLE_PUSH_BUTTON)
             until(lambda: open_audio_dialog() is None)
             focus_app_window(app)
-            print(f'GTK selected {source.name} from isolated Home folder.', flush=True)
+            find(source.name)
+            find('No background')
+            print(f'GTK selected and showed {source.name} as primary audio from isolated Home folder.', flush=True)
             find('Until stopped')
             click('Until stopped')
             find('No background')

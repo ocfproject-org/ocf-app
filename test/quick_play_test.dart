@@ -36,114 +36,191 @@ class _ObservedFile extends QuickPlayFileLease {
   Future<void> close() async => closes++;
 }
 
-void main() {
-  testWidgets('staged picker selection is released on Back, including late result', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 830));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final ready = _ObservedFile();
-    final lateResult = _ObservedFile();
-    final pending = Completer<QuickPlayFileLease?>();
-    var calls = 0;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
-            MaterialPageRoute(builder: (_) => QuickPlayPage(
-              media: [_file],
-              focusPicker: (_) => const SizedBox(),
-              pickExternalAudio: () async => switch (++calls) {
-                1 => ready,
-                2 => null,
-                _ => await pending.future,
-              },
-            )),
-          ),
-          child: const Text('Open Quick Play'),
+Finder _sourceAction(String label, {bool background = false}) =>
+    find.descendant(
+      of: find.byKey(
+        ValueKey(
+          background ? 'quick-background-source' : 'quick-primary-source',
         ),
       ),
-    ));
-    await tester.tap(find.text('Open Quick Play'));
+      matching: find.text(label),
+    );
+Future<void> _tapQuick(
+  WidgetTester tester,
+  Finder finder, {
+  bool settle = true,
+}) async {
+  if (finder.evaluate().isEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        finder,
+        180,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+    } on StateError {
+      await tester.scrollUntilVisible(
+        finder,
+        -180,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 40,
+      );
+    }
+  }
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  if (settle)
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Audio file'));
-    await tester.pumpAndSettle();
-    final open = find.text('Open an audio file');
-    await tester.tap(open);
-    await tester.pumpAndSettle();
-    await tester.tap(open); // Picker cancel must keep the previous selection.
-    await tester.pumpAndSettle();
-    expect(ready.closes, 0);
-    await tester.tap(open);
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(ready.closes, 1);
-    pending.complete(lateResult);
-    await tester.pumpAndSettle();
-    expect(lateResult.closes, 1);
-  });
+  else
+    await tester.pump();
+}
 
-  testWidgets('Quick Play file choice returns to previous screen and releases an actual Apple private lease', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 830));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final root = Directory.systemTemp.createTempSync('ocf-apple-quick-ui-');
-    addTearDown(() => root.deleteSync(recursive: true));
-    final source = File('${root.path}/external.wav')..writeAsBytesSync([1,2,3]);
-    final library = ManagedLibrary(root);
-    late QuickPlayFileLease lease;
-    await tester.runAsync(() async {
-      lease = await library.quickPlayMacOSScopedFile(source, 'Selected.wav', inspect: (_) async => 4);
-    });
-    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
-      TextButton(onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
-        MaterialPageRoute(builder: (_) => QuickPlayPage(
-          media: const [], focusPicker: (_) => const SizedBox(),
-          pickExternalAudio: () async => lease,
-        )),), child: const Text('Open Quick Play'),
-      ),
-    )));
-    await tester.tap(find.text('Open Quick Play'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Audio file'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open an audio file'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selected.wav'), findsOneWidget);
-    expect(File(lease.path).existsSync(), isTrue);
-    await tester.runAsync(() async {
+void main() {
+  testWidgets(
+    'staged picker selection is released on Back, including late result',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 830));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ready = _ObservedFile();
+      final lateResult = _ObservedFile();
+      final pending = Completer<QuickPlayFileLease?>();
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: [_file],
+                    focusPicker: (_) => const SizedBox(),
+                    pickExternalAudio: () async => switch (++calls) {
+                      1 => ready,
+                      2 => null,
+                      _ => await pending.future,
+                    },
+                  ),
+                ),
+              ),
+              child: const Text('Open Quick Play'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Quick Play'));
+      await tester.pumpAndSettle();
+      final open = _sourceAction('Choose file');
+      await _tapQuick(tester, open);
+      await _tapQuick(
+        tester,
+        open,
+      ); // Picker cancel must keep the previous selection.
+      expect(ready.closes, 0);
+      await _tapQuick(tester, open, settle: false);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      for (var i=0; i<40 && await File(lease.path).exists(); ++i) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(ready.closes, 1);
+      pending.complete(lateResult);
+      await tester.pumpAndSettle();
+      expect(lateResult.closes, 1);
+    },
+  );
+
+  testWidgets(
+    'Quick Play file choice returns to previous screen and releases an actual Apple private lease',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 830));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final root = Directory.systemTemp.createTempSync('ocf-apple-quick-ui-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final source = File('${root.path}/external.wav')
+        ..writeAsBytesSync([1, 2, 3]);
+      final library = ManagedLibrary(root);
+      late QuickPlayFileLease lease;
+      await tester.runAsync(() async {
+        lease = await library.quickPlayMacOSScopedFile(
+          source,
+          'Selected.wav',
+          inspect: (_) async => 4,
+        );
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: const [],
+                    focusPicker: (_) => const SizedBox(),
+                    pickExternalAudio: () async => lease,
+                  ),
+                ),
+              ),
+              child: const Text('Open Quick Play'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Quick Play'));
+      await tester.pumpAndSettle();
+      await _tapQuick(tester, _sourceAction('Choose file'));
+      expect(find.text('Selected.wav'), findsOneWidget);
+      expect(File(lease.path).existsSync(), isTrue);
+      await tester.runAsync(() async {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 40 && await File(lease.path).exists(); ++i) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(await File(lease.path).exists(), isFalse);
+        expect(await source.readAsBytes(), [1, 2, 3]);
+        expect(await library.list(), isEmpty);
+      });
+    },
+  );
+
+  test(
+    'Quick Play describes the selected layer without changing the source',
+    () {
+      final copy = AppLocalizationsEn();
+      const names = [
+        'No background',
+        'Pink noise',
+        'Brown noise',
+        'White noise',
+        'Rain',
+        'Ocean surf',
+        'Slow stereo-sweeping pink noise',
+        'Rain (field recording, stereo)',
+        'Ocean (field recording, stereo)',
+        'Sea (field recording, mono)',
+        'Custom background audio',
+      ];
+      for (final (background, name) in QuickBackground.values.indexed.map(
+        (entry) => (entry.$2, names[entry.$1]),
+      )) {
+        expect(background.label(copy), name);
+        expect(
+          background.appendTo(copy.quickPlay, copy),
+          background == QuickBackground.none
+              ? 'Quick Play'
+              : 'Quick Play · $name',
+        );
       }
-      expect(await File(lease.path).exists(), isFalse);
-      expect(await source.readAsBytes(), [1,2,3]);
-      expect(await library.list(), isEmpty);
-    });
-  });
-
-  test('Quick Play describes the selected layer without changing the source', () {
-    final copy = AppLocalizationsEn();
-    const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',
-      'Rain', 'Ocean surf', 'Slow stereo-sweeping pink noise',
-      'Rain (field recording, stereo)', 'Ocean (field recording, stereo)',
-      'Sea (field recording, mono)', 'Custom background audio'];
-    for (final (background, name) in QuickBackground.values.indexed.map(
-      (entry) => (entry.$2, names[entry.$1]),
-    )) {
-      expect(background.label(copy), name);
-      expect(background.appendTo(copy.quickPlay, copy),
-        background == QuickBackground.none ? 'Quick Play' : 'Quick Play · $name');
-    }
-    for (final locale in [AppLocalizationsEs(), AppLocalizationsPtBr()]) {
-      expect(QuickBackground.rain.appendTo(locale.quickPlay, locale),
-        '${locale.quickPlay} · ${locale.quickRain}');
-      expect(QuickBackground.ocean.appendTo(locale.playing, locale),
-        '${locale.playing} · ${locale.quickOcean}');
-    }
-  });
-
+      for (final locale in [AppLocalizationsEs(), AppLocalizationsPtBr()]) {
+        expect(
+          QuickBackground.rain.appendTo(locale.quickPlay, locale),
+          '${locale.quickPlay} · ${locale.quickRain}',
+        );
+        expect(
+          QuickBackground.ocean.appendTo(locale.playing, locale),
+          '${locale.playing} · ${locale.quickOcean}',
+        );
+      }
+    },
+  );
 
   for (final variant in [
     (const Locale('en'), AppLocalizationsEn()),
@@ -152,29 +229,38 @@ void main() {
     (const Locale('pt', 'BR'), AppLocalizationsPtBr()),
     (const Locale('fr'), AppLocalizationsFr()),
   ]) {
-    testWidgets('Quick Play accessible independent levels in ${variant.$1}', (tester) async {
+    testWidgets('Quick Play accessible independent levels in ${variant.$1}', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(350, 680));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final copy = variant.$2;
-      await tester.pumpWidget(MaterialApp(
-        locale: variant.$1,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-        home: QuickPlayPage(media: [_file], focusPicker: (_) => const SizedBox()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: variant.$1,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: QuickPlayPage(
+            media: [_file],
+            focusPicker: (_) => const SizedBox(),
+          ),
+        ),
+      );
       final key = find.byKey(const ValueKey('quick-primary-level'));
       expect(key, findsNothing);
-      await tester.ensureVisible(find.text(copy.quickNoBackground));
-      await tester.tap(find.text(copy.quickNoBackground));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(copy.quickPinkNoise).last);
-      await tester.pumpAndSettle();
+      await _tapQuick(
+        tester,
+        _sourceAction(copy.audioSourcePresets, background: true),
+      );
+      await _tapQuick(tester, find.text(copy.quickPinkNoise).last);
       await tester.ensureVisible(key);
       expect(tester.widget<LevelSlider>(key).label, copy.quickFocusBedVolume);
       expect(tester.widget<LevelSlider>(key).value, 1);
-      await tester.ensureVisible(find.text(copy.quickAudioFile));
-      await tester.tap(find.text(copy.quickAudioFile));
-      await tester.pumpAndSettle();
+      await _tapQuick(tester, _sourceAction(copy.audioSourceLibrary));
+      await _tapQuick(tester, find.text(_file.title).last);
       await tester.ensureVisible(key);
       expect(tester.widget<LevelSlider>(key).label, copy.quickSourceVolume);
       expect(tester.takeException(), isNull);
@@ -261,20 +347,23 @@ void main() {
       await tester.tap(find.text('Open Quick Play'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Eyes Open'), findsNothing);
-      await tester.tap(find.text('Start playback'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Choose a Focus bed or an audio file first.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Choose Focus 12'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('No background'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pink noise').last);
-      await tester.pumpAndSettle();
+      await _tapQuick(tester, find.text('Start playback'));
+      final missing = find.text('Choose a Focus bed or an audio file first.');
+      if (missing.evaluate().isEmpty)
+        await tester.scrollUntilVisible(
+          missing,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+      expect(missing, findsOneWidget);
+      await _tapQuick(tester, _sourceAction('Presets'));
+      await _tapQuick(tester, find.text('Choose Focus 12'));
+      await _tapQuick(tester, _sourceAction('Presets', background: true));
+      await _tapQuick(tester, find.text('Pink noise').last);
       final sourceLevel = find.byKey(const ValueKey('quick-primary-level'));
-      final backgroundLevel = find.byKey(const ValueKey('quick-background-level'));
+      final backgroundLevel = find.byKey(
+        const ValueKey('quick-background-level'),
+      );
       expect(tester.widget<LevelSlider>(sourceLevel).value, 1.0);
       expect(tester.widget<LevelSlider>(backgroundLevel).value, .25);
       await tester.ensureVisible(sourceLevel);
@@ -283,11 +372,10 @@ void main() {
       expect(tester.widget<LevelSlider>(sourceLevel).value, .4);
       expect(tester.widget<LevelSlider>(backgroundLevel).value, .25);
       final hours = find.widgetWithText(TextField, 'Hours');
-      await tester.ensureVisible(hours);
+      await _tapQuick(tester, hours);
       await tester.enterText(hours, '2');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start playback'));
-      await tester.pumpAndSettle();
+      await _tapQuick(tester, find.text('Start playback'));
       expect(result?.source, same(_focus));
       expect(result?.background, QuickBackground.pink);
       expect(result?.nativeGains, [.4, 0.0, 0.0, .25]);
@@ -328,25 +416,22 @@ void main() {
     );
     await tester.tap(find.text('Open Quick Play'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose Focus 12'));
-    await tester.pumpAndSettle();
+    await _tapQuick(tester, _sourceAction('Presets'));
+    await _tapQuick(tester, find.text('Choose Focus 12'));
     final untilStopped = find.text('Until stopped');
     await tester.ensureVisible(untilStopped);
     await tester.tap(untilStopped);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Hours'), findsNothing);
     expect(find.text('Choose an end time'), findsNothing);
-    await tester.tap(find.text('Loop audio'));
-    await tester.pumpAndSettle();
+    await _tapQuick(tester, find.text('Loop audio'));
     expect(untilStopped, findsNothing);
     expect(find.widgetWithText(TextField, 'Hours'), findsOneWidget);
-    await tester.tap(find.text('Loop audio'));
-    await tester.pumpAndSettle();
+    await _tapQuick(tester, find.text('Loop audio'));
     await tester.ensureVisible(untilStopped);
     await tester.tap(untilStopped);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start playback'));
-    await tester.pumpAndSettle();
+    await _tapQuick(tester, find.text('Start playback'));
     expect(result?.source, same(_focus));
     expect(result?.loop, isTrue);
     expect(result?.durationSeconds, isNull);
@@ -371,7 +456,8 @@ void main() {
                   builder: (_) => QuickPlayPage(
                     media: const [],
                     focusPicker: (_) => const SizedBox(),
-                    pickExternalAudio: () async => QuickPlayFileLease.readOnly(_file, '/unused.wav'),
+                    pickExternalAudio: () async =>
+                        QuickPlayFileLease.readOnly(_file, '/unused.wav'),
                     now: () => DateTime(2026, 12, 17, 20, 0),
                     pickTime: (_, _) async =>
                         const TimeOfDay(hour: 21, minute: 30),
@@ -386,24 +472,13 @@ void main() {
     );
     await tester.tap(find.text('Open Quick Play'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Audio file'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open an audio file'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Loop audio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('No background'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ocean surf').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('End at a time'));
-    await tester.tap(find.text('End at a time'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Choose an end time'));
-    await tester.tap(find.text('Choose an end time'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Start playback'));
-    await tester.pumpAndSettle();
+    await _tapQuick(tester, _sourceAction('Choose file'));
+    await _tapQuick(tester, find.text('Loop audio'));
+    await _tapQuick(tester, _sourceAction('Presets', background: true));
+    await _tapQuick(tester, find.text('Ocean surf').last);
+    await _tapQuick(tester, find.text('End at a time'));
+    await _tapQuick(tester, find.text('Choose an end time'));
+    await _tapQuick(tester, find.text('Start playback'));
     expect(result?.source, same(_file));
     expect(result?.externalFile?.path, '/unused.wav');
     expect(result?.loop, isFalse);

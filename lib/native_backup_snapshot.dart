@@ -11,6 +11,7 @@ import 'personal_takes.dart';
 import 'reminder_backup_payload.dart';
 import 'portable_store_access.dart';
 import 'session_pack.dart';
+import 'quick_play_favorites.dart';
 
 /// Capture portable data while the managed root is exclusively leased.
 /// File checks also reject concurrent changes made outside the app lease.
@@ -111,6 +112,13 @@ final class NativeBackupSnapshot {
       voiceMedia.addAll((await PersonalTakeIndex(source).read()).values);
     }
     if (selected?.contains(BackupCategory.sessions) == true) {
+      if (available.contains(websiteLibrary)) {
+        final data = jsonDecode(await boundedMetadata(websiteLibrary));
+        if (data is! Map<String, Object?>) _changed();
+        for (final favorite in nativeQuickPlayFavorites(data)) {
+          sessionMedia.addAll(favorite.mediaKeys);
+        }
+      }
       for (final path in available) {
         if (!path.startsWith('session-packs/') ||
             !path.endsWith('/session.json'))

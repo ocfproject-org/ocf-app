@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/appearance.dart';
+import 'package:ocf_preview/interval_cue_settings.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -379,6 +380,57 @@ void main() {
         expect(
           changed.resolveDurations({for (final b in beds) b.key: b}),
           [45, 20, 45].map((s) => s * timelineRate),
+        );
+        await tap(linked);
+        await tap(
+          within(
+            'placement-placement-1',
+            find.widgetWithText(TextButton, copy.timelineLinkedEditTiming),
+          ),
+        );
+        final override = find.widgetWithText(
+          SwitchListTile,
+          IntervalCueWords(tester.element(find.byType(Scaffold).last)).override,
+        );
+        await tap(override);
+        final reminder = find.byType(IntervalCueSettings);
+        await tap(
+          find.descendant(of: reminder, matching: find.byType(SwitchListTile)),
+        );
+        expect(
+          tester.widget<IntervalCueSettings>(reminder).value!.kind,
+          IntervalCueKind.gong,
+        );
+        await saveTiming('120');
+        final reminderSaved = await persist();
+        expect(reminderSaved.toJson()['schemaVersion'], 19);
+        expect(reminderSaved.blocks.first.intervalCue!.minutes, 5);
+        expect(
+          reminderSaved.blocks.skip(1).every((b) => b.intervalCue == null),
+          isTrue,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await mount();
+        await tap(linked);
+        await tap(
+          within(
+            'placement-placement-1',
+            find.widgetWithText(TextButton, copy.timelineLinkedEditTiming),
+          ),
+        );
+        expect(
+          tester.widget<IntervalCueSettings>(reminder).value!.kind,
+          IntervalCueKind.gong,
+        );
+        await tap(
+          find.descendant(of: reminder, matching: find.byType(SwitchListTile)),
+        );
+        await saveTiming('120');
+        final reminderOff = await persist();
+        expect(reminderOff.blocks.first.intervalCue, isNull);
+        expect(
+          reminderOff.arrangement!.placements.first.overrideIntervalCue,
+          isTrue,
         );
         expect(tester.takeException(), isNull);
       },

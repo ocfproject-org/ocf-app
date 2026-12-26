@@ -100,6 +100,7 @@ void main() {
         load: () => loadPlayFavorites(shelf),
         openOfficial: (_) async {}, openTimeline: (_) async {},
         removeOfficial: (_) async {}, removeTimeline: (_) async {},
+        openQuickPlay: (_) async {}, removeQuickPlay: (_) async {},
       ), brightness));
       await _wait(tester, () => find.byKey(ValueKey('favorite-official-OCF-FND-002')).evaluate().length == 1 &&
         find.byKey(ValueKey('favorite-timeline-${saved.id}')).evaluate().length == 1);
@@ -135,12 +136,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(copy.quickSweepingPinkNoise),findsOneWidget);
       await _capture(tester,boundary,'community-timeline-fade-widget-${brightness.name}');
-      final menu=find.widgetWithText(DropdownButtonFormField<int>,copy.timelineBackgroundLabel);
+      final menu=find.descendant(of:find.byKey(const ValueKey('timeline-background')),matching:find.widgetWithText(OutlinedButton,copy.audioSourcePresets));
       await tester.ensureVisible(menu);
       await tester.tap(menu);
       await tester.pumpAndSettle();
       for (final label in [copy.quickSweepingPinkNoise,copy.quickRainField,copy.quickOceanField,copy.quickSeaField]) {
-        expect(find.text(label),findsAtLeastNWidgets(1));
+        expect(find.descendant(of:find.byType(AlertDialog),matching:find.text(label)),findsOneWidget);
       }
       expect(tester.takeException(),isNull);
       await _capture(tester,boundary,'community-background-menu-widget-${brightness.name}');

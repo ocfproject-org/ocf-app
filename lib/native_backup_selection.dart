@@ -42,6 +42,9 @@ JsonObject selectBackupLibrary(
     if (includes(BackupCategory.sessions) &&
         source.containsKey('nativeTimelineFavorites'))
       'nativeTimelineFavorites': source['nativeTimelineFavorites'],
+    if (includes(BackupCategory.sessions) &&
+        source.containsKey('nativeQuickPlayFavorites'))
+      'nativeQuickPlayFavorites': source['nativeQuickPlayFavorites'],
     'site': settings ? source['site'] : null,
     'smart': settings ? source['smart'] : null,
     if (learned)

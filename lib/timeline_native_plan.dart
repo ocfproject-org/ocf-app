@@ -14,6 +14,7 @@ typedef NativeTimelinePlan = ({
   int fade,
   int? endFadeFrames,
   List<NativeTimelineJoin> joins,
+  List<NativeIntervalCue> intervals,
   int? bedTransitionFrames,
   int mixFlags,
   String? ambiencePath,
@@ -54,7 +55,9 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     TimelineBackground.seaFieldV1 => seaFieldV1Asset,
     _ => null,
   };
-  final ambiencePath = asset == null
+  final ambiencePath = timeline.backgroundAudioKey != null
+      ? library.pathOf(catalog[timeline.backgroundAudioKey]!)
+      : asset == null
       ? null
       : await quickPlayAmbiencePath(library.root, asset);
   final total = durations.fold<int>(0, (sum, length) => sum + length);
@@ -89,13 +92,24 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     stop: stop,
     fade: stop <= timelineRate ? stop : timelineRate,
     endFadeFrames: timeline.endFadeFrames,
+    intervals:[
+      for(final (i,block) in timeline.blocks.indexed)
+        if(block.intervalCue case final cue?)
+          (blockIndex:i,periodFrames:cue.frames,kind:cue.kind.index+1,gain:cue.gain,
+            path:cue.audioKey==null?null:path(cue.audioKey!)),
+    ],
     joins: <NativeTimelineJoin>[
-      if (resolvedJoins != null) for (final join in resolvedJoins)
-        (bedTransitionFrames: join.bedTransitionFrames ?? 0, cue: (join.cue?.index ?? -1) + 1),
+      if (resolvedJoins != null)
+        for (final join in resolvedJoins)
+          (
+            bedTransitionFrames: join.bedTransitionFrames ?? 0,
+            cue: (join.cue?.index ?? -1) + 1,
+          ),
     ],
     bedTransitionFrames: timeline.bedTransitionFrames,
     ambiencePath: ambiencePath,
-    mixFlags: (timeline.background?.nativeMixFlag ?? 0) |
+    mixFlags:
+        (timeline.background?.nativeMixFlag ?? 0) |
         (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

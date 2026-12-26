@@ -383,6 +383,8 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
       _status = copy.fjCancelled;
       return;
     }
+    final sources = await _sources();
+    if (!mounted) return;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -395,14 +397,18 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
               Text(copy.fjImportReview),
               Text(copy.fjLocalReferencesOnly),
               Text(
-                '${copy.fjBackground}: ${draft.background == null ? copy.fjNone : words.label('background.${draft.background!.name}', '')}',
+                '${copy.fjBackground}: ${draft.backgroundAudioKey != null
+                    ? sources.library[draft.backgroundAudioKey]?.title ?? copy.fjUnavailableBed
+                    : draft.background == null
+                    ? copy.fjNone
+                    : words.label('background.${draft.background!.name}', '')}',
               ),
               if (draft.endFadeFrames case final fade?)
                 Text(
                   '${copy.timelineEndFadeLabel}: ${(fade / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}',
                 ),
               const SizedBox(height: 8),
-              for (final step in draft.preparation.steps)
+              for (final step in draft.preparation.steps) ...[
                 Text(
                   '${words.label('part.${step.part.id}', '')}: ${words.label('option.${step.option.name}', '')}'
                   ' · ${step.mode == PreparationMode.guided
@@ -411,6 +417,13 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
                       ? copy.fjSilent
                       : copy.fjOptionOff}',
                 ),
+                if (draft.preparationBeds[step.part] case final bed?)
+                  Text(
+                    '${copy.fjPreparationBed}: '
+                    '${sources.library[bed.bed.audioKey]?.title ?? copy.fjUnavailableBed}'
+                    '${bed.level == null ? '' : ' · ${copy.fjFocus} ${bed.level}'}',
+                  ),
+              ],
               for (final hold in draft.holds)
                 Text(
                   '${copy.fjFocus} ${hold.level} · ${(hold.durationFrames / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}',

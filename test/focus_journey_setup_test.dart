@@ -2,9 +2,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/focus_journey.dart';
+import 'package:ocf_preview/interval_cue_settings.dart';
 import 'package:ocf_preview/focus_journey_setup.dart';
 import 'package:ocf_preview/media.dart';
-import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/focus_journey_copy.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
@@ -100,7 +101,21 @@ void main() {
   }
 
   Future<void> select(WidgetTester tester, String key, String option) async {
-    await tap(tester, find.byKey(ValueKey(key)));
+    final control = find.byKey(ValueKey(key));
+    if (key.startsWith('prep-bed-') || key.startsWith('hold-bed-')) {
+      final preset = option.contains('Farfield');
+      await tap(
+        tester,
+        find.descendant(
+          of: control,
+          matching: find.widgetWithText(OutlinedButton, preset ? 'Presets' : 'Library'),
+        ),
+      );
+      final title = option.replaceFirst('User-owned bed: ', '');
+      await tap(tester, find.text(title).last);
+      return;
+    }
+    await tap(tester, control);
     final target = find.text(option);
     if (target.evaluate().isEmpty) {
       await tester.scrollUntilVisible(
@@ -112,6 +127,46 @@ void main() {
     await tester.tap(target.last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Focus hold reminder persists through editable draft reopen', (
+    tester,
+  ) async {
+    final initial = FocusJourneyDraft(
+      title: 'Focus',
+      preparation: guided(),
+      holds: [hold(10)],
+    );
+    FocusJourneyDraft? saved;
+    await show(tester, initial, onSaveDraft: (draft) => saved = draft);
+    final editor = find.byType(IntervalCueSettings);
+    await tester.ensureVisible(editor);
+    final toggle = find.descendant(
+      of: editor,
+      matching: find.byType(SwitchListTile),
+    );
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tap(tester, toggle);
+    expect(
+      tester.widget<IntervalCueSettings>(editor).value!.kind,
+      IntervalCueKind.gong,
+    );
+    await tap(tester, find.text('Save editable draft'));
+    expect(saved?.holds.single.intervalCue?.minutes, 5);
+    final persisted = FocusJourneyDraft.decode(saved!.encode());
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, persisted, onSaveDraft: (draft) => saved = draft);
+    await tester.ensureVisible(editor);
+    expect(
+      tester.widget<IntervalCueSettings>(editor).value!.kind,
+      IntervalCueKind.gong,
+    );
+    await tap(
+      tester,
+      find.descendant(of: editor, matching: find.byType(SwitchListTile)),
+    );
+    await tap(tester, find.text('Save editable draft'));
+    expect(saved?.holds.single.intervalCue, isNull);
+  });
 
   for (final locale in const [
     Locale('en'),
@@ -241,9 +296,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        SettingsDropdown<String> choice(String key) =>
-            tester.widget<SettingsDropdown<String>>(find.byKey(ValueKey(key)));
-        final ordinary = choice('prep-clip-preparation').options;
+        AudioSourceChooser<String> choice(String key) =>
+            tester.widget<AudioSourceChooser<String>>(find.byKey(ValueKey(key)));
+        Map<String, String> options(String key) => {
+          for (final item in choice(key).libraryChoices) item.value: item.title,
+        };
+        final ordinary = options('prep-clip-preparation');
         expect(ordinary.keys, containsAll([guide.key, excerpt.key]));
         expect(
           ordinary.keys,
@@ -259,12 +317,12 @@ void main() {
             ]),
           ),
         );
-        expect(choice('prep-clip-body-comfort').value, legacyTake.key);
+        expect(choice('prep-clip-body-comfort').selection?.value, legacyTake.key);
         expect(
-          choice('prep-clip-body-comfort').options[legacyTake.key],
+          choice('prep-clip-body-comfort').selection?.title,
           contains(copy.fjLegacySelected),
         );
-        final prep = choice('prep-bed-body-comfort').options;
+        final prep = options('prep-bed-body-comfort');
         expect(prep.keys, contains('local:${ambient.key}'));
         expect(
           prep.keys,
@@ -280,10 +338,14 @@ void main() {
             ),
           ),
         );
+        final heldChooser=find.byKey(const ValueKey('hold-bed-0'));
+        final heldGain=find.byKey(const ValueKey('hold-bed-gain-0'));
+        expect(tester.getTopLeft(heldGain).dy-tester.getBottomLeft(heldChooser).dy,
+          inInclusiveRange(0,35));
         final held = choice('hold-bed-0');
-        expect(held.value, 'local:${ambient.key}');
-        expect(held.options[held.value], contains(copy.fjLegacySelected));
-        final fresh = choice('hold-bed-1').options;
+        expect(held.selection?.value, 'local:${ambient.key}');
+        expect(held.selection?.title, contains(copy.fjLegacySelected));
+        final fresh = options('hold-bed-1');
         expect(fresh.keys, contains('local:${custom.key}'));
         expect(
           fresh.keys,
@@ -301,6 +363,15 @@ void main() {
           ),
         );
         expect(find.text(copy.fjLegacySourceHelp), findsWidgets);
+        await tap(tester, find.descendant(
+          of: find.byKey(const ValueKey('prep-clip-preparation')),
+          matching: find.widgetWithText(OutlinedButton, copy.audioSourceLibrary),
+        ));
+        final dialog = find.byType(AlertDialog);
+        expect(find.descendant(of:dialog, matching:find.text(guide.title)), findsOneWidget);
+        expect(find.descendant(of:dialog, matching:find.text(ambient.title)), findsNothing);
+        expect(find.descendant(of:dialog, matching:find.text(legacyTake.title)), findsNothing);
+        await tap(tester, find.descendant(of:dialog, matching:find.text(copy.cancel)));
         await tap(tester, find.text(copy.fjSaveDraft));
         expect(saved!.toJson(), draft.toJson());
         expect(inventory[legacyTake.key]?.role, MediaRole.narration);
@@ -345,7 +416,12 @@ void main() {
         onSaveDraft: (v) => saved = v,
         onContinue: (v) => compiled = v,
       );
-      expect(find.textContaining('Matching catalog audio:'), findsWidgets);
+      expect(find.text('Matching catalog audio'), findsWidgets);
+      final prepChooser=find.byKey(const ValueKey('prep-bed-body-comfort'));
+      final prepGain=find.byKey(const ValueKey('prep-bed-gain-body-comfort'));
+      expect(tester.getTopLeft(prepGain).dy-tester.getBottomLeft(prepChooser).dy,
+          inInclusiveRange(0,35));
+
       await tap(
         tester,
         find.byKey(const ValueKey('prep-verified-body-comfort')),

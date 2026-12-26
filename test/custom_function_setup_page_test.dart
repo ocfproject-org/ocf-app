@@ -168,29 +168,25 @@ void main() {
             .evaluate()
             .isNotEmpty,
       );
-      await tester.tap(
-        find.byKey(
-          const ValueKey<(CustomFunctionSetupText, String?)>((
-            CustomFunctionSetupText.focus10,
-            null,
-          )),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Unrelated ambience'), findsNothing);
-      expect(find.text('Narration'), findsNothing);
-      await tester.tap(find.text('Bed A').last);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(
-          const ValueKey<(CustomFunctionSetupText, String?)>((
-            CustomFunctionSetupText.focus11,
-            null,
-          )),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Bed B').last);
+      for (final (level, title) in [(10, 'Bed A'), (11, 'Bed B')]) {
+        final control = find.byKey(ValueKey('custom-source-$level'));
+        final library = find.descendant(
+          of: control,
+          matching: find.text('Library'),
+        );
+        await tester.ensureVisible(library);
+        await tester.tap(library);
+        await tester.pumpAndSettle();
+        expect(find.text('Unrelated ambience'), findsNothing);
+        expect(find.text('Narration'), findsNothing);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(title),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
       await tester.pumpAndSettle();
       final assemble = find.byKey(const ValueKey('custom-assemble'));
       await tester.scrollUntilVisible(assemble, 750);

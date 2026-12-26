@@ -194,13 +194,17 @@ void main() {
         );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final picker = find.widgetWithText(InputDecorator, copy.segBed);
+        final picker = find.text(copy.audioSourceLibrary).first;
         await tester.tap(picker);
         await tester.pumpAndSettle();
         await tester.tap(find.text(bed.title).last);
         await tester.pumpAndSettle();
         final keep = find.widgetWithText(FilledButton, copy.segKeepOrder);
+        if (keep.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(keep, 220, scrollable: find.byType(Scrollable).first);
+        }
         await tester.ensureVisible(keep);
+        await tester.pumpAndSettle();
         await tester.tap(keep);
         await tester.pumpAndSettle();
         final save = find.text(copy.timelineSaveNamed);

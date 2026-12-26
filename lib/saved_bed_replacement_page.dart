@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_chooser.dart';
+import 'managed_source_picker.dart';
 import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
@@ -44,6 +46,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
   late final _uses = savedBedUses(widget.timeline, widget.oldBed.key);
   late final _media = {for (final audio in widget.media) audio.key: audio};
   String? _newKey;
+  AudioSourceKind _kind = AudioSourceKind.library;
   String? _error;
   List<SavedBedBlock> _doesNotFit = const [];
   bool _saving = false;
@@ -101,9 +104,9 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
         if (block.voices.any((voice) => voice.audioKey == widget.oldBed.key))
           (index: index, title: block.title),
     ];
-    final choices = _media.values.where(
-      (item) => item.key != widget.oldBed.key && isReplacementBed(item),
-    );
+    bool accepts(LocalAudio item) =>
+        item.key != widget.oldBed.key && isReplacementBed(item);
+    final choices = _media.values.where(accepts);
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -154,31 +157,41 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
             ],
             if (_uses.direct.isNotEmpty) ...[
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey(_newKey),
-                isExpanded: true,
-                initialValue: _newKey,
-                decoration: InputDecoration(labelText: l10n.savedBedSwapPicker),
-                onChanged: _saving || choices.isEmpty ? null : _select,
-                items: [
-                  for (final item in choices)
-                    DropdownMenuItem(
-                      value: item.key,
-                      child: Text(item.title, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-              ),
-              if (choices.isEmpty) Text(l10n.savedBedSwapNoBeds),
-              OfficialFocusBedButton(
-                quickDownloads: widget.focusDownloads,
-                library: widget.library,
-                enabled: !_saving,
-                load: widget.loadFocusBeds,
-                save: widget.saveFocusBed,
-                onSelected: (_, item) {
-                  if (item.key == widget.oldBed.key) return;
+              Text(l10n.managedSourceImportHelp),
+              AudioSourceChooser<String>(
+                label: l10n.audioReplaceChoose,
+                selection: proposed == null
+                    ? null
+                    : managedSourceChoice(proposed, _kind),
+                libraryChoices: choices.map(managedSourceChoice).toList(),
+                presetPicker: (choose) => ManagedSourcePresets(
+                  library: widget.library,
+                  focus: true,
+                  ambience: true,
+                  focusDownloads: widget.focusDownloads,
+                  loadFocusBeds: widget.loadFocusBeds,
+                  saveFocusBed: widget.saveFocusBed,
+                  accepts: accepts,
+                  onSelected: (item) {
+                    _media[item.key] = item;
+                    choose(managedSourceChoice(item, AudioSourceKind.preset));
+                  },
+                ),
+                chooseFile: () async {
+                  final item = await chooseManagedAudio(
+                    context,
+                    widget.library,
+                    {MediaRole.signalBed, MediaRole.ambience},
+                    accepts: accepts,
+                  );
+                  if (!mounted || item == null) return null;
                   _media[item.key] = item;
-                  _select(item.key);
+                  return managedSourceChoice(item, AudioSourceKind.file);
+                },
+                enabled: !_saving,
+                onChanged: (choice) {
+                  _kind = choice?.kind ?? AudioSourceKind.library;
+                  _select(choice?.value);
                 },
               ),
               if (proposed != null) Text(l10n.savedBedSwapTo(proposed.title)),

@@ -142,6 +142,8 @@ void main() {
         find.byType(TextField).first,
         'Official bed block',
       );
+      await tester.tap(find.text('Presets').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Choose an official Focus bed'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Focus 21 · Farfield'));
@@ -232,6 +234,8 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'MSS block');
+    await tester.tap(find.text('Presets').first);
+    await tester.pumpAndSettle();
     final choose = find.text('Choose an official Focus bed');
     await _waitForWidget(tester, choose);
     await tester.ensureVisible(choose);
@@ -345,7 +349,9 @@ void main() {
       }
 
       Future<void> selectMss(int level) async {
-        final choose = find.text('Choose an official Focus bed');
+        await tester.tap(find.text('Presets').first);
+    await tester.pumpAndSettle();
+    final choose = find.text('Choose an official Focus bed');
         await tester.ensureVisible(choose);
         await tester.tap(choose);
         await tester.pumpAndSettle();
@@ -735,7 +741,7 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Direct bed');
-    await tester.tap(find.text('None'));
+    await tester.tap(find.text('Library').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Local bed').last);
     await tester.pumpAndSettle();

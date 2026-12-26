@@ -6,6 +6,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace ocf {
 
@@ -113,6 +115,34 @@ inline Stereo sample_stereo_noise(Noise& left, Noise& right, NoiseKind kind,
 
 // All buffers are borrowed from preallocated producer storage for this call.
 // The UI never invokes this on the device thread or supplies per-frame logic.
+// Predecoded bounded reminder audio; render by absolute audio frame, not a
+// repeating asynchronous timer. No allocations or decoder work on device.
+struct PeriodicInterval {
+  std::uint64_t period=0, span=0;
+  std::uint32_t kind=0;
+  float gain=0;
+  std::shared_ptr<const std::vector<Stereo>> samples;
+  static constexpr float peak=.15f;
+  Stereo sample(std::uint64_t x) const noexcept {
+    if(x>=span || !kind)return {};
+    Stereo value{};
+    if(samples) {
+      value=(*samples)[x];
+      const auto edge=std::min({1.f,x/(48000*.015f),(span-1-x)/(48000*.03f)});
+      value.left*=edge;value.right*=edge;
+    } else {
+      const auto t=static_cast<float>(x)/48000;
+      const bool gong=kind==2;
+      const auto hz=gong?237.f:523.25f;
+      constexpr float tau=6.28318530718f;
+      const auto envelope=std::min(1.f,t/.016f)*(1.f-static_cast<float>(x)/span)*std::exp(-7.f*t);
+      value.left=value.right=(std::sin(tau*hz*t)+.25f*std::sin(tau*hz*(gong?2.71f:2.f)*t))*envelope/1.25f;
+    }
+    value.left*=gain*peak;value.right*=gain*peak;
+    return value;
+  }
+};
+
 class Mixer {
  public:
   static constexpr std::size_t file_lanes = 3; // ambience, bed/complete, speech
@@ -131,6 +161,7 @@ class Mixer {
   void reserve_quick_primary(bool enabled) noexcept {
     reserve_quick_primary_ = enabled;
   }
+  void interval(PeriodicInterval cue) noexcept { interval_=std::move(cue); }
   void gain(std::size_t lane, float level, std::uint32_t ramp) noexcept {
     if (lane < levels_.size()) levels_[lane].target(level, ramp);
   }
@@ -167,6 +198,22 @@ class Mixer {
                                bundled_ambience_sample_cap) * g;
         mix.right += std::clamp(safe(ambience[i].right), -bundled_ambience_sample_cap,
                                 bundled_ambience_sample_cap) * g;
+      }
+      if (interval_.kind && interval_.period && interval_.gain>0) {
+        active_gain += interval_.gain*PeriodicInterval::peak;
+        const auto at=part.first+i;
+        if(at>=interval_.period) {
+          const auto offset=at%interval_.period;
+          const auto left=transport_.remaining();
+          const auto remaining=left==SessionClock::no_deadline?left:left+part.frames-i;
+          if(offset<interval_.span &&
+              (remaining==SessionClock::no_deadline ||
+                (interval_.span-offset<=remaining &&
+                 transport_.timer_gain(at+interval_.span-offset-1)>=1.f))) {
+            const auto cue=interval_.sample(offset);
+            mix.left+=cue.left;mix.right+=cue.right;
+          }
+        }
       }
       // No signal-dependent gain: preserve the configured relative lane
       // levels and use headroom only when their combined bound exceeds unity.
@@ -207,6 +254,7 @@ class Mixer {
     return std::isfinite(x) ? std::clamp(x, -1.0f, 1.0f) : 0.0f;
   }
   SessionClock transport_;
+  PeriodicInterval interval_;
   Noise noise_left_{0xd8372309}, noise_right_{0x74a2bf19};
   std::array<Gain, 4> levels_{};
   Gain master_{};

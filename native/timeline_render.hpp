@@ -14,6 +14,18 @@ inline std::optional<TimelineStream::OptionalMix> decode_timeline_mix(std::uint3
 }
 
 
+inline bool decode_interval_specs(TimelineStream::OptionalMix& mix,
+    const ocf_interval_cue* input,std::size_t count,std::size_t blocks) {
+  if((input==nullptr)!=(count==0) || count>blocks ||
+      count>TimelineStream::block_limit) return false;
+  for(std::size_t i=0;i<count;++i) {
+    const auto& c=input[i];
+    if((c.kind==3)!=(c.path!=nullptr) || (c.path && !*c.path)) return false;
+    mix.intervals.push_back({c.block_index,c.period_frames,c.kind,c.gain,c.path?c.path:""});
+  }
+  return true;
+}
+
 inline std::unique_ptr<TimelineStream> open_timeline_mix(
     const ocf_timeline_block* blocks, std::size_t count, ma_result& result,
     const ocf_timeline_sweep* sweeps, std::size_t sweep_count,
@@ -48,6 +60,7 @@ ma_result render_timeline_pcm(
       return MA_INVALID_ARGS;
     if (cancelled()) return MA_CANCELLED;
     ma_result result = MA_ERROR;
+    if(stop && fade) mix.interval_end=stop-fade;
     auto stream = open_timeline_mix(blocks, count, result, sweeps, sweep_count,
                                     stop, waking, true, window, window_count,
                                      bed_transition_frames, mix, final_fade, joins, join_count);

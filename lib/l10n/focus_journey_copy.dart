@@ -68,6 +68,7 @@ class FocusJourneyCopy {
       'limit' => copy.fjLimit,
       'fade' => copy.fjFade,
       'background' => copy.fjBackground,
+      'globalBackgroundHelp' => copy.timelineBackgroundHelp,
       'none' => copy.fjNone,
       'transitionCue' => copy.fjTransitionCue,
       'ending' => copy.fjEnding,

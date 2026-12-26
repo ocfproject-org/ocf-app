@@ -2,6 +2,23 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.287": {
+      "source_sha256": "0cab335469967c8625a6851d01754a599672f3e360ac5b050df2e935cd533ed3",
+      "title": "0.1.0-alpha.287 — préversion publique",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Commandes Bibliothèque, Préréglages et Choisir un fichier cohérentes, selon les options disponibles, dans les éditeurs de chronologies et de parcours, les mixages, les pistes d’affirmations, le remplacement audio et la lecture locale. Les choix durables conservent des copies dans la Bibliothèque ; la lecture locale directe reste temporaire.",
+        "• Les chronologies et les parcours Focus acceptent un fond personnalisé continu de la Bibliothèque ou d’un fichier choisi, en conservant l’audio exact dans les sessions enregistrées et les ZIP portables. Il se répète pendant les blocs minutés sans source ; les fonds intégrés restent disponibles.",
+        "• Les rappels périodiques facultatifs jouent un gong doux, un carillon ou un son court (8 secondes maximum) de la Bibliothèque ou d’un fichier toutes les 1 à 60 minutes de lecture effective dans les blocs avec fond, les étapes Focus et la Lecture rapide. Ils sont désactivés par défaut ; la pause et le déplacement respectent le temps de lecture.",
+        "• Enregistrez des favoris de Lecture rapide nommés depuis la configuration ou En cours de lecture, avec l’audio, les niveaux indépendants, la répétition et le minuteur. Vérifiez-les avant la lecture. Les fichiers ouverts directement ne sont copiés dans la Bibliothèque que lors d’un enregistrement explicite ; les sauvegardes de sessions incluent l’audio disponible des favoris.",
+        "Corrections",
+        "• Les sélecteurs de fichiers audio acceptent les M4A compatibles, ainsi que les OGG sur Android et Linux. Les fichiers sont décodés localement ; la lecture temporaire reste distincte de l’audio enregistré dans la Bibliothèque.",
+        "• Les références audio des parcours Focus modifiables sont protégées contre la suppression et le remplacement global silencieux. L’ancien préréglage expérimental de préparation au Focus 11 exige une confirmation explicite et n’est jamais présenté comme un niveau Focus vérifié.",
+        "• La sélection audio affiche immédiatement le fichier choisi. Chaque réglage du niveau du support Focus ou du fond suit son propre sélecteur ; l’annulation ou l’échec d’un nouveau choix conserve l’audio précédent. Les niveaux indépendants restent réglables en direct sans relancer la lecture.",
+        "• La Lecture rapide et la configuration des fonctions personnelles et personnalisées utilisent les mêmes actions Bibliothèque, Préréglages et Choisir un fichier, selon les options disponibles. Les fichiers ouverts directement restent temporaires ; les sources durables des fonctions conservent leurs références audio exactes."
+      ]
+    },
     "0.1.0-alpha.286": {
       "source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
       "title": "0.1.0-alpha.286 — préversion publique",

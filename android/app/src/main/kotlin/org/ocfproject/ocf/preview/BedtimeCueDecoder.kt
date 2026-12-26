@@ -17,7 +17,9 @@ import java.nio.ByteOrder
 
 /** Decode a short document locally. Cues are always stored as normalized, bounded WAV. */
 internal object BedtimeCueDecoder {
-    private val compressedTypes = setOf(MediaFormat.MIMETYPE_AUDIO_MPEG, MediaFormat.MIMETYPE_AUDIO_FLAC)
+    private val compressedTypes = setOf(MediaFormat.MIMETYPE_AUDIO_MPEG, MediaFormat.MIMETYPE_AUDIO_FLAC,
+        MediaFormat.MIMETYPE_AUDIO_AAC, MediaFormat.MIMETYPE_AUDIO_VORBIS,
+        MediaFormat.MIMETYPE_AUDIO_OPUS, "audio/alac")
 
     fun prepare(input: InputStream, cache: File, checkActive: () -> Unit): ByteArray {
         val bytes = BedtimeCueAudio.readBounded(input, checkActive)
@@ -42,7 +44,7 @@ internal object BedtimeCueDecoder {
             val mime = format.getString(MediaFormat.KEY_MIME)
             val extractedFlac = nativeFlac && mime == MediaFormat.MIMETYPE_AUDIO_RAW
             require(mime != null && (extractedFlac || mime in compressedTypes)) {
-                "Choose a WAV, MP3, or FLAC clip."
+                "Choose a WAV, MP3, FLAC, M4A or OGG clip."
             }
             if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 require(format.getLong(MediaFormat.KEY_DURATION) <= 8_000_000L) {

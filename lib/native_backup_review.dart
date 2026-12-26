@@ -9,6 +9,7 @@ import 'mix.dart';
 import 'native_backup_inventory.dart';
 import 'native_backup_takes.dart';
 import 'personal_takes.dart';
+import 'quick_play_favorites.dart';
 import 'reminder_backup_payload.dart';
 import 'session_artwork.dart';
 import 'session_pack.dart';
@@ -67,7 +68,8 @@ reviewNativeBackup({
   // These readers use the same schema and limits as the running app.
   final mix = await MixDraft.load(stage);
   final timeline = await TimelineStore(stage).read();
-  WebBackup.fromNativeLibrary(await WebBackupStore(stage).load());
+  final websiteState = await WebBackupStore(stage).load();
+  WebBackup.fromNativeLibrary(websiteState);
 
   final atom = RegExp(r'^[A-Za-z0-9_.:-]{1,128}$');
   for (final key in files.keys.where(
@@ -120,6 +122,8 @@ reviewNativeBackup({
   final references = <String>{
     ...?mix?.files.whereType<String>(),
     ...timeline.timeline.sources,
+    for (final favorite in nativeQuickPlayFavorites(websiteState))
+      ...favorite.mediaKeys,
     for (final block in timeline.presets) ...block.sources,
   };
   if (audio.keys.toSet().containsAll(timeline.timeline.sources)) {

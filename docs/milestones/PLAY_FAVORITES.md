@@ -3,7 +3,7 @@
 The Play home **Favorites** destination reuses the local catalog and the
 existing subject-wide official Browse Favorite flag; website-imported favorites
 remain visible, and no second official flag store is introduced. It presents
-both official recording shortcuts and favorite saved timelines. Tap a recording
+official recording shortcuts, favorite saved timelines, and named Quick Play configurations. Tap a recording
 to open its existing details route; tap a timeline to review its saved blocks,
 then explicitly choose Play or (for a local editable session) Edit. Neither
 opening Favorites nor opening a row auto-plays, downloads, or replaces a working
@@ -26,3 +26,5 @@ not official flags, affirmation favorites, My Morning pins, or working drafts.
 
 New controls reuse existing localized button, title, and error keys, keeping
 English copy and other current locale resources unchanged. The aggregate source adds an offline Help section, README and honest light/dark source-widget captures. The ordinary packaged and physical-device journeys remain separate acceptance requirements; no protected merge or release is implied by this draft.
+
+Quick Play remains transient unless the listener explicitly chooses **Save to Favorites** in setup or the heart in Now playing (which captures the currently adjusted layer levels). This retains content-addressed source/background references, independent levels, loop choices and a duration or next wall-clock minute. Temporary provider files are copied only after explicit save confirmation. Opening the favorite restores its setup for review rather than starting playback; missing audio remains visible and removable. Whole or saved-session selective backups include the configuration and available referenced Library audio. No system metadata includes the favorite name or private background title.

@@ -47,10 +47,28 @@ class TimelineStream {
   static constexpr std::uint64_t waking_tail = 30ull * rate;
 
   enum class TransitionCue { none, chime, gong };
+  struct IntervalSpec {
+    std::uint32_t block_index;
+    std::uint64_t period;
+    std::uint32_t kind;
+    float gain;
+    std::string path;
+  };
+  struct IntervalCue : PeriodicInterval {
+    std::uint64_t through=0;
+  };
+  static constexpr std::uint64_t min_period = 60ull*rate, max_period = 60*60ull*rate;
+  static constexpr std::uint64_t max_interval_span = 8ull*rate;
+  static constexpr float interval_peak = .15f;
   struct OptionalMix {
     std::optional<NoiseKind> noise;
     TransitionCue cue;
     std::string ambience;
+    std::vector<IntervalSpec> intervals;
+    std::optional<std::uint64_t> interval_end; // early audio timer fade starts here
+    OptionalMix(std::optional<NoiseKind> noise=std::nullopt,TransitionCue cue=TransitionCue::none,std::string ambience={},
+        std::vector<IntervalSpec> intervals={}) : noise(noise), cue(cue),
+        ambience(std::move(ambience)),intervals(std::move(intervals)) {}
   };
 
   struct Plan;
@@ -172,6 +190,60 @@ class TimelineStream {
       // Explicit waking signals and Focus sweeps must remain audible.
       for (const auto& window : plan->waking) if (window.end_frame > start) return {};
       for (const auto& sweep : plan->sweeps) if (sweep.start + sweep_frames > start) return {};
+    }
+    // Prepare each short user cue once per distinct source, outside audio
+    // device callbacks. At most 32 MiB of decoded stereo cue PCM per plan.
+    plan->intervals.resize(count);
+    std::unordered_map<std::string,std::shared_ptr<const std::vector<Stereo>>> loaded;
+    std::size_t cue_bytes=0;
+    result=MA_INVALID_ARGS;
+    if (mix.intervals.size()>count) return {};
+    for (const auto& spec : mix.intervals) {
+      if (spec.block_index>=count || spec.period<min_period || spec.period>max_period ||
+          spec.kind<1 || spec.kind>3 || !valid_gain(spec.gain) ||
+          (spec.kind==3)!=!spec.path.empty() ||
+          plan->blocks[spec.block_index].bed.empty() ||
+          plan->intervals[spec.block_index].kind) return {};
+      auto& cue=plan->intervals[spec.block_index];
+      cue.period=spec.period; cue.kind=spec.kind; cue.gain=spec.gain;
+      std::uint64_t base=0;
+      for(std::size_t k=0;k<spec.block_index;++k) base+=plan->blocks[k].frames;
+      auto end=std::min(base+plan->blocks[spec.block_index].frames,limit);
+      if(plan->final_fade) end=std::min(end,limit-plan->final_fade);
+      if(mix.interval_end) end=std::min(end,*mix.interval_end);
+      cue.through=end>base ? end-base : 0;
+      if(spec.kind==3) {
+        const auto found=loaded.find(spec.path);
+        if(found!=loaded.end()) cue.samples=found->second;
+        else {
+          ma_decoder decoder{};
+          const auto cfg=ma_decoder_config_init(ma_format_f32,2,rate);
+          result=open_decoder(spec.path.c_str(),&cfg,&decoder);
+          if(result!=MA_SUCCESS) return {};
+          struct Guard {ma_decoder& value;~Guard(){ma_decoder_uninit(&value);}} guard{decoder};
+          ma_uint64 span=0;
+          result=ma_decoder_get_length_in_pcm_frames(&decoder,&span);
+          if(result!=MA_SUCCESS || !span || span>max_interval_span ||
+              span*sizeof(Stereo)>32*1024*1024-cue_bytes) {result=MA_INVALID_FILE;return {};}
+          auto samples=std::make_shared<std::vector<Stereo>>(span);
+          ma_uint64 got=0;
+          result=ma_decoder_read_pcm_frames(&decoder,samples->data(),span,&got);
+          if((result!=MA_SUCCESS && result!=MA_AT_END) || got!=span) {result=MA_INVALID_FILE;return {};}
+          float peak=1.f;
+          for(const auto& p:*samples) {
+            if(!std::isfinite(p.left)||!std::isfinite(p.right)) {result=MA_INVALID_FILE;return {};}
+            peak=std::max({peak,std::abs(p.left),std::abs(p.right)});
+          }
+          if(peak>1.f) for(auto& p:*samples) {p.left/=peak;p.right/=peak;}
+          cue_bytes+=span*sizeof(Stereo);
+          cue.samples=samples;
+          loaded.emplace(spec.path,samples);
+        }
+        cue.span=cue.samples->size();
+      } else cue.span=cue_span(spec.kind==2?TransitionCue::gong:TransitionCue::chime);
+      result=MA_INVALID_ARGS;
+      if(cue.period+cue.span<=cue.through && cue.gain>0)
+        plan->interval_reserve=std::max(plan->interval_reserve,interval_peak*cue.gain);
     }
     // Validate each source initially. Each seek still reopens and checks
     // the target and next block, without rereading all the earlier audio.
@@ -349,6 +421,8 @@ class TimelineStream {
     std::vector<std::uint64_t> transition_starts;
     std::vector<TransitionCue> transition_cues;
     bool has_transition_sounds = false;
+    std::vector<IntervalCue> intervals;
+    float interval_reserve=0;
   };
 
  private:
@@ -755,6 +829,7 @@ class TimelineStream {
     // known peak bound without attenuating these authored additions.
     double reserve = !plan_->sweeps.empty() ? .10 :
                      !plan_->waking.empty() ? .05 : 0.;
+    reserve += plan_->interval_reserve;
     if (plan_->mix.noise) reserve += .055;
     if (!plan_->mix.ambience.empty()) reserve += ambience_gain * ambience_sample_cap;
     if (plan_->has_transition_sounds) {
@@ -812,6 +887,36 @@ class TimelineStream {
   void finish(ma_result code) noexcept {
     error_.store(code, std::memory_order_release);
     done_.store(true, std::memory_order_release);
+  }
+
+  void mix_interval(std::uint32_t count) noexcept {
+    const auto& cue=plan_->intervals[index_];
+    if(!cue.kind || !cue.gain || cue.through<cue.period+cue.span) return;
+    auto onset=frame_/cue.period*cue.period;
+    if(!onset) onset=cue.period;
+    const auto base=global_frame_-frame_;
+    const auto until=frame_+count;
+    for(;onset<until && onset+cue.span<=cue.through;onset+=cue.period) {
+      if(base+onset<opened_at_ || onset+cue.span<=frame_) continue;
+      const auto start=base+onset, end=start+cue.span;
+      // Purpose reminder is independent of official waking/sweep signals.
+      bool overlap=false;
+      for(const auto& w:plan_->waking)
+        overlap |= start<w.end_frame && w.start_frame<end;
+      for(const auto& sweep:plan_->sweeps)
+        overlap |= start<sweep.start+sweep_frames && sweep.start<end;
+      for(std::size_t i=0;i<plan_->transition_starts.size();++i) {
+        const auto span=cue_span(plan_->transition_cues[i]);
+        const auto at=plan_->transition_starts[i];
+        overlap |= span && start<at+span && at<end;
+      }
+      if(overlap) continue;
+      for(auto f=std::max(frame_,onset);f<std::min(until,onset+cue.span);++f) {
+        const auto value=cue.sample(f-onset);
+        buffer_[f-frame_].left+=value.left;
+        buffer_[f-frame_].right+=value.right;
+      }
+    }
   }
 
   ma_result mix_optional(std::uint32_t count) noexcept {
@@ -970,6 +1075,7 @@ class TimelineStream {
     mix_waking(count);
     const auto optional_result = mix_optional(count);
     if (optional_result != MA_SUCCESS) return finish(optional_result);
+    mix_interval(count);
     if (plan_->live_mix) {
       // The static budget handles normal playback. Guard only numerical
       // overshoot or a malformed extreme sum; never normalize quiet samples.

@@ -215,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @addAudio.
   ///
   /// In en, this message translates to:
-  /// **'Add WAV, FLAC, or MP3'**
+  /// **'Add WAV, FLAC, MP3 or M4A'**
   String get addAudio;
 
   /// No description provided for @trimAudio.
@@ -2841,7 +2841,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderCustomFailed.
   ///
   /// In en, this message translates to:
-  /// **'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.'**
+  /// **'Choose a compatible WAV, MP3, FLAC, M4A or OGG clip up to 8 seconds. Your previous tone was not changed.'**
   String get reminderCustomFailed;
 
   /// No description provided for @reminderCustomRemovePending.
@@ -4179,13 +4179,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryChooseAudioFormat.
   ///
   /// In en, this message translates to:
-  /// **'Choose a WAV, FLAC, or MP3 file.'**
+  /// **'Choose a WAV, FLAC, MP3 or M4A file (OGG on Android and Linux).'**
   String get libraryChooseAudioFormat;
 
   /// No description provided for @libraryUnsupportedEncoding.
   ///
   /// In en, this message translates to:
-  /// **'This audio is corrupt or uses an unsupported encoding.'**
+  /// **'This audio is corrupt or uses a codec not supported on this device. Try WAV, FLAC or MP3.'**
   String get libraryUnsupportedEncoding;
 
   /// No description provided for @libraryLocalCopyChanged.
@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Use Presets for an exact Focus bed or Farfield preset, Library for a saved track, or Choose file on Android, Linux, Windows, macOS and iOS to play WAV, FLAC, MP3 or M4A without adding it to the Library. Quick Play does not create a saved session. Compatible OGG files are also accepted on Android and Linux. M4A and OGG are decoded locally to temporary WAV files; they may need more storage.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7947,7 +7947,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayBackground.
   ///
   /// In en, this message translates to:
-  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
+  /// **'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose Remove audio to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
   String get helpQuickPlayBackground;
 
   /// No description provided for @helpQuickPlayTimerTitle.
@@ -7985,6 +7985,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quick Play'**
   String get quickPlay;
+
+  /// No description provided for @quickSaveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Favorites'**
+  String get quickSaveFavorite;
+
+  /// No description provided for @quickFavoriteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite name'**
+  String get quickFavoriteName;
+
+  /// No description provided for @quickFavoriteTemporaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file is temporary. Saving a favorite copies the selected files into Library only after confirmation.'**
+  String get quickFavoriteTemporaryHelp;
+
+  /// No description provided for @quickFavoriteCopyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving this favorite copies the selected external audio into your Library. The original files are not changed.'**
+  String get quickFavoriteCopyFiles;
+
+  /// No description provided for @quickFavoriteSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving favorite…'**
+  String get quickFavoriteSaving;
+
+  /// No description provided for @quickFavoriteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Play favorite saved.'**
+  String get quickFavoriteSaved;
+
+  /// No description provided for @quickFavoriteMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable. Restore or download the original audio to use this favorite.'**
+  String get quickFavoriteMissing;
+
+  /// No description provided for @helpQuickFavoriteScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Play favorite naming dialog, with explicit confirmation that external files are copied into the Library.'**
+  String get helpQuickFavoriteScreenshot;
+
+  /// No description provided for @helpQuickPlayFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Save to Favorites in Quick Play, or the heart in Now playing, to keep the source, background, levels, loop choices and timer. Directly opened files are copied into the Library only when you explicitly save them. Open Play → Favorites to review and start a saved setup. A clock-time stop uses the next occurrence of that time. Saved setups and their available audio travel with saved-session backups; regular Quick Play remains temporary.'**
+  String get helpQuickPlayFavorites;
+
+  /// No description provided for @helpQuickIntervalReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Interval reminder in a block with a sound bed, a reusable block or individual occurrence, a Focus journey hold, or Quick Play. It is off by default. Select Gong, Chime, or a Library/file sound up to 8 seconds, an interval of 1–60 minutes, and its own level. The playback clock stops on pause; seeking does not replay missed reminders. A reminder cannot overlap the ending fade, timer, or explicit transition or waking sound. Choose file explicitly adds this short sound to your Library; saved configurations retain its reference.'**
+  String get helpQuickIntervalReminder;
 
   /// No description provided for @quickPlayHelp.
   ///
@@ -8157,7 +8217,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.'**
+  /// **'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC, MP3 or M4A from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily unless explicitly saved as a favorite. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label. Compatible OGG files are also accepted on Android and Linux. M4A and OGG are decoded locally to temporary WAV files; they may need more storage.'**
   String get helpQuickCustomBackground;
 
   /// No description provided for @quickFocusBedVolume.
@@ -8175,7 +8235,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayLevels.
   ///
   /// In en, this message translates to:
-  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.'**
+  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Ordinary Quick Play does not save a session or include these temporary levels in backups unless you explicitly save a favorite. Remove the background to play your source at its usual full level.'**
   String get helpQuickPlayLevels;
 
   /// No description provided for @quickDuration.
@@ -9165,7 +9225,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTimelineSounds.
   ///
   /// In en, this message translates to:
-  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.'**
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses. Choose Library, Presets or Choose file for the continuous background; custom files are copied into the Library for the saved timeline. Voice clips accept narration or affirmations, and building-block beds offer official Focus presets.'**
   String get helpTimelineSounds;
 
   /// No description provided for @helpTimelineClock.
@@ -11049,7 +11109,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourLibraryBody.
   ///
   /// In en, this message translates to:
-  /// **'Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.'**
+  /// **'Add WAV, FLAC, MP3 or M4A files from your device. Android and Linux also accept compatible OGG files. M4A and OGG are decoded locally into WAV and can use more storage. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.'**
   String get tourLibraryBody;
 
   /// No description provided for @tourCreateBody.
@@ -11175,7 +11235,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpPlayFavorites.
   ///
   /// In en, this message translates to:
-  /// **'On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.'**
+  /// **'On Play, open Favorites to see official recordings, saved custom timelines and Quick Play favorites together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.'**
   String get helpPlayFavorites;
 
   /// No description provided for @helpTimelineEndFade.
@@ -12371,6 +12431,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove selected bed'**
   String get fjClearBed;
+
+  /// No description provided for @audioSourceLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get audioSourceLibrary;
+
+  /// No description provided for @audioSourcePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get audioSourcePresets;
+
+  /// No description provided for @audioSourceFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get audioSourceFile;
+
+  /// No description provided for @audioSourceChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get audioSourceChooseFile;
+
+  /// No description provided for @audioSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (no audio)'**
+  String get audioSourceNone;
+
+  /// No description provided for @audioSourceNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio selected'**
+  String get audioSourceNotSelected;
+
+  /// No description provided for @audioSourceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening audio…'**
+  String get audioSourceLoading;
+
+  /// No description provided for @audioSourceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the audio. The previous selection was kept.'**
+  String get audioSourceFailed;
+
+  /// No description provided for @audioSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible audio source is available.'**
+  String get audioSourceUnavailable;
+
+  /// No description provided for @audioSourceReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace audio'**
+  String get audioSourceReplace;
+
+  /// No description provided for @audioSourceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove audio'**
+  String get audioSourceRemove;
+
+  /// No description provided for @managedSourceImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.'**
+  String get managedSourceImportHelp;
+
+  /// No description provided for @localSourceTemporaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.'**
+  String get localSourceTemporaryHelp;
 
   /// No description provided for @segUserSweepNextInvalid.
   ///

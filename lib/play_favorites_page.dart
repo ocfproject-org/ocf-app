@@ -7,12 +7,14 @@ import 'local_official_catalog.dart';
 import 'listening_help.dart';
 import 'morning_sessions.dart';
 import 'official.dart';
+import 'quick_play_favorites.dart';
 import 'web_backup_store.dart';
 
 typedef OfficialFavorite = ({String subject, OfficialAudio? offer});
 typedef PlayFavoritesSnapshot = ({
   List<OfficialFavorite> official,
   List<MorningSession> timelines,
+  List<({QuickPlayFavorite favorite, bool available})> quickPlay,
 });
 
 /// Official favorites keep their existing subject-wide website identity;
@@ -44,13 +46,20 @@ Future<PlayFavoritesSnapshot> loadPlayFavorites(
   final root = shelf.library.root;
   final state = await WebBackupStore(root).load();
   final catalog = await loadLocalOfficialCatalog(root);
+  final quick = nativeQuickPlayFavorites(state);
+  final mediaKeys = quick.isEmpty ? <String>{} :
+      (await shelf.library.list()).map((item) => item.key).toSet();
   return (
     official: resolveOfficialFavorites(state, catalog),
     timelines: await shelf.favorites(),
+    quickPlay: [
+      for (final favorite in quick)
+        (favorite: favorite, available: mediaKeys.containsAll(favorite.mediaKeys)),
+    ],
   );
 }
 
-/// One home destination, two independently owned collections. Opening a row
+/// One home destination, three independently owned collections. Opening a row
 /// reviews the existing recording/session; it never automatically plays it.
 class PlayFavoritesPage extends StatefulWidget {
   const PlayFavoritesPage({
@@ -60,12 +69,18 @@ class PlayFavoritesPage extends StatefulWidget {
     required this.openTimeline,
     required this.removeOfficial,
     required this.removeTimeline,
+    required this.openQuickPlay,
+    required this.removeQuickPlay,
+    this.changes,
   });
   final Future<PlayFavoritesSnapshot> Function() load;
   final Future<void> Function(String subject) openOfficial;
   final Future<void> Function(String id) openTimeline;
   final Future<void> Function(String subject) removeOfficial;
   final Future<void> Function(String id) removeTimeline;
+  final Future<void> Function(QuickPlayFavorite favorite) openQuickPlay;
+  final Future<void> Function(String id) removeQuickPlay;
+  final Listenable? changes;
 
   @override
   State<PlayFavoritesPage> createState() => _PlayFavoritesPageState();
@@ -76,7 +91,34 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
   bool _busy = false;
   String? _error;
 
-  Future<void> _act(Future<void> Function() action) async {
+  @override
+  void initState() {
+    super.initState();
+    widget.changes?.addListener(_refresh);
+  }
+
+  @override
+  void didUpdateWidget(PlayFavoritesPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.changes, widget.changes)) {
+      oldWidget.changes?.removeListener(_refresh);
+      widget.changes?.addListener(_refresh);
+    }
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    final snapshot = widget.load();
+    setState(() { _snapshot = snapshot; });
+  }
+
+  @override
+  void dispose() {
+    widget.changes?.removeListener(_refresh);
+    super.dispose();
+  }
+
+  Future<void> _act(Future<void> Function() action, {String? errorText}) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -84,10 +126,19 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
     });
     try {
       await action();
-      if (mounted) setState(() => _snapshot = widget.load());
+      _refresh();
+    } on FormatException catch (error) {
+      if (mounted) {
+        final copy = ocfStrings(context);
+        setState(() => _error = error.message == copy.detailPlaybackActive
+            ? copy.detailPlaybackActive
+            : error.message == copy.quickInvalidEnd
+            ? copy.quickInvalidEnd
+            : errorText ?? copy.prFavoriteFailed);
+      }
     } catch (_) {
       if (mounted)
-        setState(() => _error = ocfStrings(context).prFavoriteFailed);
+        setState(() => _error = errorText ?? ocfStrings(context).prFavoriteFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -110,7 +161,7 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
           if (snapshot.hasError || !snapshot.hasData) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => _snapshot = widget.load()),
+                onPressed: _refresh,
                 child: Text(copy.savedSessionsRetry),
               ),
             );
@@ -121,7 +172,7 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
             children: [
               if (_error case final text?)
                 Semantics(liveRegion: true, child: Text(text)),
-              if (data.official.isEmpty && data.timelines.isEmpty)
+              if (data.official.isEmpty && data.timelines.isEmpty && data.quickPlay.isEmpty)
                 Text(copy.prNoFavorites),
               if (data.official.isNotEmpty) ...[
                 Text(
@@ -148,6 +199,25 @@ class _PlayFavoritesPageState extends State<PlayFavoritesPage> {
                           ? null
                           : () =>
                                 _act(() => widget.removeOfficial(row.subject)),
+                    ),
+                  ),
+              ],
+              if (data.quickPlay.isNotEmpty) ...[
+                Text(copy.quickPlay, style: Theme.of(context).textTheme.titleMedium),
+                for (final row in data.quickPlay)
+                  ListTile(
+                    key: ValueKey('favorite-quick-${row.favorite.id}'),
+                    title: Text(row.favorite.name),
+                    subtitle: Text(row.available ? copy.quickPlay : copy.quickFavoriteMissing),
+                    leading: const Icon(Icons.play_circle_outline),
+                    onTap: !_busy && row.available
+                        ? () => _act(() => widget.openQuickPlay(row.favorite), errorText: copy.quickFavoriteMissing)
+                        : null,
+                    trailing: IconButton(
+                      tooltip: copy.prUnfavorite,
+                      icon: const Icon(Icons.favorite),
+                      onPressed: _busy ? null : () =>
+                          _act(() => widget.removeQuickPlay(row.favorite.id)),
                     ),
                   ),
               ],

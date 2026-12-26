@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/appearance.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -545,14 +546,24 @@ void main() {
         await t.enterText(name, title);
         await settle();
         for (final (level, bed) in [(10, focus10), (11, focus11)]) {
-          final menu = find.byWidgetPredicate(
-            (w) =>
-                w is DropdownButtonFormField<String> &&
-                w.decoration.labelText == copy.pfFocusBed(level),
+          final menu = find.byKey(ValueKey('personal-source-$level'));
+          await reveal(menu);
+          await tap(
+            find.descendant(
+              of: menu,
+              matching: find.text(copy.audioSourceLibrary),
+            ),
           );
-          await tap(menu);
-          await tap(find.text(bed.title).hitTestable().last);
-          expect(t.state<FormFieldState<String>>(menu).value, bed.key);
+          await tap(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.text(bed.title),
+            ),
+          );
+          expect(
+            t.widget<AudioSourceChooser<String>>(menu).selection!.value,
+            bed.key,
+          );
         }
         // Open the actual localized source-word editor and guided recorder,
         // then cancel without touching a microphone or the accepted fixture.

@@ -86,7 +86,8 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
     if (!mounted) return;
     final initial = existing?.materialize(
       uses.isNotEmpty
-          ? uses.first
+          ? TimelinePlacement(id:uses.first.id,definitionId:existing.id,
+              fixedFrames:uses.first.fixedFrames,tailFrames:uses.first.tailFrames)
           : TimelinePlacement(
               id: 'content-preview',
               definitionId: existing.id,
@@ -117,6 +118,10 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
       existing?.id ?? _id('definition'),
       result.block,
     );
+    if (edited.bedKey == null && uses.any((p) => p.overrideIntervalCue && p.intervalCue != null)) {
+      setState(() => _error = IntervalCueWords(context).removeBedConflict);
+      return;
+    }
     _set(
       existing == null
           ? _graph.addDefinition(edited)
@@ -170,6 +175,7 @@ class _LinkedEditorPageState extends State<_LinkedEditorPage> {
           initial: draft,
           definition: definition,
           media: widget.media,
+          library:widget.library,
         ),
       ),
     );
@@ -467,7 +473,9 @@ class _PlacementTimingPage extends StatefulWidget {
     required this.initial,
     required this.definition,
     required this.media,
+    required this.library,
   });
+  final ManagedLibrary library;
   final TimelinePlacement initial;
   final ReusableBlockDefinition definition;
   final Map<String, LocalAudio> media;
@@ -478,6 +486,16 @@ class _PlacementTimingPage extends StatefulWidget {
 class _PlacementTimingPageState extends State<_PlacementTimingPage> {
   late bool _fit = widget.initial.fixedFrames == null;
   late bool _exit = widget.initial.exitSignalFrames != null;
+  late bool _override=widget.initial.overrideIntervalCue;
+  bool _cueImporting=false;
+  Set<String>? _acceptedCueKeys;
+  @override void initState(){
+    super.initState();
+    PersonalTakeIndex(widget.library.root).read().then((index){
+      if(mounted)setState(()=>_acceptedCueKeys=index.values.toSet());
+    }).catchError((Object _){ });
+  }
+  late IntervalFocusCue? _cue=widget.initial.overrideIntervalCue?widget.initial.intervalCue:widget.definition.intervalCue;
   late final _duration = TextEditingController(
     text: _seconds(widget.initial.fixedFrames ?? 60 * timelineRate),
   );
@@ -505,6 +523,7 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
         fixedFrames: _fit ? null : _parseTime(_duration.text),
         tailFrames: _fit ? _parseTime(_tail.text) : 0,
         exitSignalFrames: _exit ? _parseTime(_exitDuration.text) : null,
+        overrideIntervalCue:_override,intervalCue:_override?_cue:null,
       );
       final block = widget.definition.materialize(placement);
       if (widget.media.keys.toSet().containsAll(block.sources))
@@ -527,6 +546,21 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(widget.definition.title),
+          if(widget.definition.bedKey!=null)...[
+            SwitchListTile(title:Text(IntervalCueWords(context).override),
+              value:_override,onChanged:(v)=>setState((){_override=v;if(!v)_cue=widget.definition.intervalCue;})),
+            if(_override) IntervalCueSettings(value:_cue,media:_acceptedCueKeys==null?const []:widget.media.values,
+              acceptedTakeKeys:_acceptedCueKeys??const {},
+              onChanged:(v)=>setState(()=>_cue=v),
+              onImport:_acceptedCueKeys==null?null:()async{
+                setState(()=>_cueImporting=true);
+                try {
+                  final item=await widget.library.pickAndImport(MediaRole.ambience);
+                  if(item!=null&&mounted)setState(()=>widget.media[item.key]=item);
+                  return item;
+                }finally{if(mounted)setState(()=>_cueImporting=false);}
+              }),
+          ],
           SwitchListTile(
             title: Text(copy.segFit),
             subtitle: Text(copy.segFitHelp),
@@ -559,7 +593,7 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
             ),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
           FilledButton(
-            onPressed: _save,
+            onPressed: _cueImporting?null:_save,
             child: Text(copy.timelineLinkedKeepTiming),
           ),
         ],

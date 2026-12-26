@@ -1,0 +1,1 @@
+Optional interval reminders play a gentle gong, chime, or short (up to 8 seconds) Library/file sound every 1–60 minutes of actual playback on bed-backed blocks, Focus holds and Quick Play. They are off by default; pause and seek respect the playback clock.

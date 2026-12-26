@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/affirmation_track.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/morning_routine_editor.dart';
@@ -490,15 +491,21 @@ void main() {
           },
         ),
       ));
-      final selector = find.widgetWithText(InputDecorator, english.atVoiceClip);
-      final ready = find.byWidgetPredicate((widget) =>
-          widget is DropdownButton<String> &&
-          widget.onChanged != null &&
-          (widget.items?.any((item) => item.value == fixture.voice.key) ?? false));
-      await _wait(tester, () => ready.evaluate().length == 1, 'voice selector');
+      final voiceChooser = find.byWidgetPredicate((widget) =>
+          widget is AudioSourceChooser<String> &&
+          widget.label == english.atVoiceClip);
+      final selector = find.descendant(
+        of: voiceChooser,
+        matching: find.widgetWithText(OutlinedButton, english.audioSourceLibrary),
+      );
+      await _wait(tester, () => selector.evaluate().isNotEmpty &&
+          tester.widget<OutlinedButton>(selector).onPressed != null, 'voice selector');
       await _press(tester, selector);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_voiceTitle).last);
+      await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(_voiceTitle),
+      ).hitTestable());
       await tester.pumpAndSettle();
       await _pressIo(tester, english.atSave, () => reused);
       await tester.runAsync(() async {
