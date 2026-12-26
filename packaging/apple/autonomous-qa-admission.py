@@ -37,7 +37,10 @@ def candidate_receipt(env, baseline):
     raw=env.get('OCF_AUTONOMOUS_CANDIDATE_RECEIPT','')
     require(isinstance(raw,str) and 1<=len(raw)<=4096,'Missing bounded nonsecret candidate receipt')
     candidate=json.loads(raw)
-    require(isinstance(candidate,dict) and set(candidate)=={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label','ci_head','ci_check_ids','runner_job_id'},'Missing actual dynamic candidate evidence')
+    fields={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label','ci_head','ci_check_ids','runner_job_id'}
+    require(isinstance(candidate,dict) and set(candidate) in (fields,fields|{'runner_attested_receipt'}),'Missing actual dynamic candidate evidence')
+    if 'runner_attested_receipt' in candidate:
+        require(isinstance(candidate['runner_attested_receipt'],dict),'Malformed actual attested runner receipt')
     require(raw==json.dumps(candidate,sort_keys=True,separators=(',',':'),ensure_ascii=True),'Noncanonical candidate receipt')
     require(SHA.fullmatch(candidate['source']) and type(candidate['build']) is int and candidate['build']>baseline['maximum_allocated'] and candidate['tag']==f"v0.1.0-alpha.{candidate['build']}" and candidate['runner_label'] in ('macos-26','macos-26-intel') and all(HEX.fullmatch(candidate[k]) for k in ('release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256')),'Invalid exact candidate/source/runner receipts')
     require(SHA.fullmatch(candidate['ci_head']) and isinstance(candidate['ci_check_ids'],list) and len(candidate['ci_check_ids'])>=3 and all(type(n) is int and n>0 for n in candidate['ci_check_ids']) and len(set(candidate['ci_check_ids']))==len(candidate['ci_check_ids']) and type(candidate['runner_job_id']) is int and candidate['runner_job_id']>0,'Missing actual independent check and native rehearsal IDs')

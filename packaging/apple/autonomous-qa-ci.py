@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Actual read-only GitHub check/run evidence admission for held future candidate."""
 import hashlib
+import ast
+import tempfile
 import importlib.util
 import json
 from pathlib import Path
@@ -78,6 +80,38 @@ def verify_legacy_289_log_unavailable(c,job,run,workflow_blob):
     print('EXACT_289_PINNED_RAW_LOG_AND_LIVE_ORDERED_JOB_RECEIPT_VERIFIED')
 
 
+NATIVE_TERMINAL_CHECKS=['pinned_host_xcode_sdk_export','exact_published_notes','unsigned_production_identity','packaged_privacy_source','exact_locale_payload','native_localized_permissions','arm64_physical_ios_binaries','ordinary_ffi_exports_no_labs']
+NATIVE_HASH_KEYS={'notes','locale_receipt','info','privacy','runner_binary','app_framework','flutter_framework','native_permission_sources'}
+
+
+def exact_product_contract(source):
+    def read(path):return subprocess.check_output(['git','--no-replace-objects','-C',str(ad.ROOT),'show',source+':'+path],text=True)
+    tree=ast.parse(read('packaging/regular-locale-payload.py'));hits=[node.value for node in tree.body if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='LOCALES' for t in node.targets)]
+    require(len(hits)==1,'Missing actual product locale pins');locales=ast.literal_eval(hits[0]);require(isinstance(locales,tuple) and 'en' not in locales and len(set(locales))==len(locales),'Malformed product locale pins')
+    symbols=set(re.findall(r"'((?:ocf_)[a-zA-Z0-9_]+)'",read('lib/engine.dart')))
+    excluded={'ocf_android_shared_engine','ocf_labs_visual_enable','ocf_labs_visual_read','ocf_labs_analysis_enable','ocf_labs_analysis_latest','ocf_labs_analysis_spectrum'}
+    require(not ({n for n in symbols if n.startswith('ocf_labs_')}-excluded),'Unknown ordinary ABI contract')
+    return ['en']+list(locales),len(symbols-excluded)
+
+
+def verify_attested_runner(c,job,run,contract=exact_product_contract,attest_run=subprocess.run):
+    proof=c['runner_attested_receipt'];fields={'schema','kind','source','tag','build','workflow_sha','run_id','job','runner_label','host_arch','xcode_build','sdk','bundle','device_arch','ordinary_abi_count','locales','checks','hashes','unsigned'}
+    require(isinstance(proof,dict) and set(proof)==fields,'Malformed native terminal attestation receipt')
+    expected={'schema':1,'kind':'unsigned_ios_device_terminal','source':c['source'],'tag':c['tag'],'build':c['build'],'workflow_sha':run['head_sha'],'run_id':run['id'],'job':'device-package','runner_label':c['runner_label'],'host_arch':'x86_64' if c['runner_label']=='macos-26-intel' else 'arm64','xcode_build':'17F42','bundle':'org.ocfproject.ocf','device_arch':'arm64','checks':NATIVE_TERMINAL_CHECKS,'unsigned':True}
+    require(all(proof.get(k)==v for k,v in expected.items()) and re.fullmatch(r'26\.[0-9]+(?:\.[0-9]+)?',proof.get('sdk','')),'Native terminal receipt scope/source/runner changed')
+    locales,count=contract(c['source']);require(proof['locales']==locales and proof['ordinary_abi_count']==count,'Actual admitted locale/ordinary ABI contract differs')
+    hashes=proof['hashes'];require(isinstance(hashes,dict) and set(hashes)==NATIVE_HASH_KEYS and all(isinstance(v,str) and re.fullmatch(r'[0-9a-f]{64}',v) for v in hashes.values()) and hashes['notes']==c['release_receipt_sha256'],'Actual package hash inventory/notes differs')
+    raw=json.dumps(proof,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode();require(hashlib.sha256(raw).hexdigest()==c['runner_receipt_sha256'],'Actual terminal receipt canonical SHA changed')
+    ordered=ordered_job_receipt(job);names=[s['name'] for s in ordered['steps']];required=['Verify selected host, exact Xcode and public internal export options','Build exact production identity unsigned device package and verify native resources','Run actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6','Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02']
+    require(all(n in names for n in required) and [names.index(n) for n in required]==sorted(names.index(n) for n in required),'Missing or reordered actual native/attestation steps')
+    with tempfile.TemporaryDirectory() as directory:
+        path=Path(directory)/'native-terminal.json';path.write_bytes(raw)
+        args=['gh','attestation','verify',str(path),'--repo',REPO,'--signer-workflow',REPO+'/'+RUNNER_WORKFLOW,'--source-ref','refs/heads/main','--source-digest',run['head_sha'],'--signer-digest',run['head_sha'],'--deny-self-hosted-runners','--predicate-type','https://slsa.dev/provenance/v1','--format','json']
+        result=attest_run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False);require(result.returncode==0,'Exact protected native terminal attestation unavailable or invalid')
+        verified=json.loads(result.stdout);require(isinstance(verified,list) and bool(verified),'No verified native workload attestation')
+    print('EXACT_ATTESTED_NATIVE_TERMINAL_RECEIPT_VERIFIED')
+
+
 def verify_runner(cfg,read=receive,verify_workflow=None):
     c=cfg['candidate'];job=read(f"actions/jobs/{c['runner_job_id']}")
     require(job.get('id')==c['runner_job_id'] and job.get('name')=='device-package' and job.get('status')=='completed' and job.get('conclusion')=='success' and job.get('labels')==[c['runner_label']] and job.get('runner_name'),'Actual exact chosen runner rehearsal unsuccessful')
@@ -90,6 +124,7 @@ def verify_runner(cfg,read=receive,verify_workflow=None):
             read_blob=lambda rev:subprocess.check_output(['git','--no-replace-objects','-C',str(ad.ROOT),'rev-parse',rev+':'+RUNNER_WORKFLOW],text=True).strip()
             blob=read_blob(source);require(blob==read_blob('HEAD'),'Actual runner rehearsal workflow changed');return blob
     workflow_blob=verify_workflow(run['head_sha'])
+    if 'runner_attested_receipt' in c:verify_attested_runner(c,job,run);return
     try:raw=read(f"actions/jobs/{job['id']}/logs",raw=True)
     except ValueError:
         verify_legacy_289_log_unavailable(c,job,run,workflow_blob);return
