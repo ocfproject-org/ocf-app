@@ -842,6 +842,9 @@ static int play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks
                        uint32_t join_count = 0) {
   if (!e || !valid_timer(seconds, fade)) return MA_INVALID_ARGS;
   ma_result status = MA_ERROR;
+  if(seconds>0 && fade>0)
+    mix.interval_end=static_cast<std::uint64_t>(std::llround(seconds*rate))-
+      static_cast<std::uint64_t>(std::llround(fade*rate));
   std::unique_ptr<ocf::TimelineStream> staged;
   try { staged = ocf::open_timeline_mix(
       blocks, count, status, sweeps, sweep_count,

@@ -328,6 +328,27 @@ void main() {
     expect(middle.$1, closeTo(.0375, .00001));
     expect(middle.$2, closeTo(-.01875, .00001));
     expect(await extract(60.15), (0.0, 0.0));
+    final pack = File('${root.path}/reminder.zip');
+    final recipe = PackRecipe(
+      timeline.title,
+      MixDraft(),
+      [b, c],
+      {b.key, c.key},
+      {},
+      timeline,
+    );
+    await SessionPack.export(pack, recipe, lib, zip: true);
+    final recipient = ManagedLibrary(Directory('${root.path}/recipient'));
+    final preview = await SessionPack.preview(pack, recipient, zip: true);
+    expect(preview.recipe.timeline!.blocks.single.intervalCue!.audioKey, c.key);
+    await preview.install(recipient);
+    final installed = await recipient.list();
+    expect(installed.map((e) => e.key), containsAll([b.key, c.key]));
+    final installedCue = installed.singleWhere((e) => e.key == c.key);
+    expect(
+      await File(recipient.pathOf(installedCue)).readAsBytes(),
+      await File(lib.pathOf(c)).readAsBytes(),
+    );
     await TimelineStore(root).write(timeline, []);
     final work = await Directory.systemTemp.createTemp('ocf-interval-backup-');
     addTearDown(() => work.delete(recursive: true));

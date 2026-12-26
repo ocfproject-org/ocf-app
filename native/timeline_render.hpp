@@ -60,6 +60,7 @@ ma_result render_timeline_pcm(
       return MA_INVALID_ARGS;
     if (cancelled()) return MA_CANCELLED;
     ma_result result = MA_ERROR;
+    if(stop && fade) mix.interval_end=stop-fade;
     auto stream = open_timeline_mix(blocks, count, result, sweeps, sweep_count,
                                     stop, waking, true, window, window_count,
                                      bed_transition_frames, mix, final_fade, joins, join_count);
