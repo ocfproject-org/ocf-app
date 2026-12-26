@@ -296,6 +296,6 @@
     "screenshots": [
       "docs/screenshots/interval-reminder-source-block.png"
     ],
-    "capture": "Actual isolated Pop!_OS Flutter source editor based on b45fb55, 490×950, synthetic non-musical audio metadata, bundled Roboto fonts. Native sample timing and stereo FLAC tests use original synthetic fixtures. Not installed or physical-device evidence."
+    "capture": "Actual isolated Pop!_OS Flutter source editor based on b45fb55, 490×950, OCF dark theme, synthetic non-musical audio metadata, bundled Roboto fonts. Native sample timing and stereo FLAC tests use original synthetic fixtures. Not installed or physical-device evidence."
   }
 }
