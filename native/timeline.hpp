@@ -65,7 +65,8 @@ class TimelineStream {
     TransitionCue cue;
     std::string ambience;
     std::vector<IntervalSpec> intervals;
-    OptionalMix(std::optional<NoiseKind> noise,TransitionCue cue,std::string ambience,
+    std::optional<std::uint64_t> interval_end; // early audio timer fade starts here
+    OptionalMix(std::optional<NoiseKind> noise=std::nullopt,TransitionCue cue=TransitionCue::none,std::string ambience={},
         std::vector<IntervalSpec> intervals={}) : noise(noise), cue(cue),
         ambience(std::move(ambience)),intervals(std::move(intervals)) {}
   };
@@ -209,6 +210,7 @@ class TimelineStream {
       for(std::size_t k=0;k<spec.block_index;++k) base+=plan->blocks[k].frames;
       auto end=std::min(base+plan->blocks[spec.block_index].frames,limit);
       if(plan->final_fade) end=std::min(end,limit-plan->final_fade);
+      if(mix.interval_end) end=std::min(end,*mix.interval_end);
       cue.through=end>base ? end-base : 0;
       if(spec.kind==3) {
         const auto found=loaded.find(spec.path);
@@ -903,6 +905,11 @@ class TimelineStream {
         overlap |= start<w.end_frame && w.start_frame<end;
       for(const auto& sweep:plan_->sweeps)
         overlap |= start<sweep.start+sweep_frames && sweep.start<end;
+      for(std::size_t i=0;i<plan_->transition_starts.size();++i) {
+        const auto span=cue_span(plan_->transition_cues[i]);
+        const auto at=plan_->transition_starts[i];
+        overlap |= span && start<at+span && at<end;
+      }
       if(overlap) continue;
       for(auto f=std::max(frame_,onset);f<std::min(until,onset+cue.span);++f) {
         const auto value=cue.sample(f-onset);

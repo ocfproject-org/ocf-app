@@ -57,10 +57,31 @@ int main(int argc,char** argv) {
   // Early stop has no clipped/burst reminder; final fade suppresses any
   // interval cue that would overlap it.
   assert(ocf::render_timeline_pcm(blocks,2,nullptr,0,period+span/2,100,nullptr,1.f,quiet,[]{return false;},nullptr,0,std::nullopt,mix)==MA_SUCCESS);
+  // A complete reminder that fits the timer but would enter its fade is suppressed.
+  assert(ocf::render_timeline_pcm(blocks,1,nullptr,0,period+span+10,span,nullptr,1.f,quiet,[]{return false;},
+    nullptr,0,std::nullopt,ocf::TimelineStream::OptionalMix{std::nullopt,ocf::TimelineStream::TransitionCue::none,{},{{0,period,3,.5f,cue}}})==MA_SUCCESS);
   assert(ocf::render_timeline_pcm(blocks,1,nullptr,0,0,0,nullptr,1.f,quiet,[]{return false;},nullptr,0,std::nullopt,
     ocf::TimelineStream::OptionalMix{std::nullopt,ocf::TimelineStream::TransitionCue::none,{},{{0,period,3,.5f,cue}}},
     fixture_rate)==MA_SUCCESS);
+  // A hard bed ending brings the next transition cue forward. An otherwise
+  // eligible stereo reminder overlapping that authored mono cue must be suppressed.
+  const auto hard=std::string(argv[1])+"/interval-hard-end.wav";
+  const auto hard_len=period+fixture_rate/4;
+  wav(hard,hard_len,{0,0});
+  const ocf_timeline_block hard_blocks[]={{hard.c_str(),hard_len,nullptr,0,0,1,0,0,0},
+    {bed.c_str(),block_len,nullptr,0,1,1,0,0,0}};
+  auto transition_mix=ocf::TimelineStream::OptionalMix{std::nullopt,ocf::TimelineStream::TransitionCue::gong,{},{{0,period,3,.5f,cue}}};
   ma_result status;
+  auto transition=ocf::open_timeline_mix(hard_blocks,2,status,nullptr,0,0,nullptr,false,nullptr,0,std::nullopt,transition_mix);
+  assert(transition&&transition->transition_starts().size()==1);
+  assert(transition->transition_starts()[0]<period+span&&transition->transition_starts()[0]+7*fixture_rate/10>period);
+  bool heard_mono=false;
+  auto mono=[&](const ocf::Stereo* samples,uint32_t n,uint64_t start,uint64_t){
+    for(uint32_t i=0;i<n;++i)if(start+i>=period && start+i<period+span){
+      assert(samples[i].left==samples[i].right);heard_mono|=!silent(samples[i]);}
+    return MA_SUCCESS;};
+  assert(ocf::render_timeline_pcm(hard_blocks,2,nullptr,0,0,0,nullptr,1.f,mono,[]{return false;},nullptr,0,std::nullopt,transition_mix)==MA_SUCCESS);
+  assert(heard_mono);
   auto live=ocf::open_timeline_mix(blocks,2,status,nullptr,0,0,nullptr,false,nullptr,0,std::nullopt,mix);
   assert(live&&status==MA_SUCCESS);
   // Seeking into the middle of a prior reminder never replays its remaining tail.
@@ -90,6 +111,10 @@ int main(int argc,char** argv) {
   for(size_t i=0;i<5;++i)assert(silent(samples[i]));
   assert(!silent(samples[300]));
   quick.transport().start(period+10);
+  quick.transport().reposition(period-5);
+  quick.render(samples.data(),samples.size(),none);
+  for(auto sample:samples)assert(silent(sample));
+  quick.transport().start(period+q.span+10,q.span);
   quick.transport().reposition(period-5);
   quick.render(samples.data(),samples.size(),none);
   for(auto sample:samples)assert(silent(sample));

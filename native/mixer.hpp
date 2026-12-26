@@ -207,7 +207,9 @@ class Mixer {
           const auto left=transport_.remaining();
           const auto remaining=left==SessionClock::no_deadline?left:left+part.frames-i;
           if(offset<interval_.span &&
-              (remaining==SessionClock::no_deadline || interval_.span-offset<=remaining)) {
+              (remaining==SessionClock::no_deadline ||
+                (interval_.span-offset<=remaining &&
+                 transport_.timer_gain(at+interval_.span-offset-1)>=1.f))) {
             const auto cue=interval_.sample(offset);
             mix.left+=cue.left;mix.right+=cue.right;
           }
