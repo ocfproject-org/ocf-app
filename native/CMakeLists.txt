@@ -67,6 +67,6 @@ if(OCF_TEST_SELECTED_AUDIO)
   target_link_libraries(ocf_selected_audio_smoke PRIVATE ocf_engine)
   if(APPLE)
     target_link_libraries(ocf_selected_audio_smoke PRIVATE
-      "-framework CoreAudio" "-framework AVFoundation")
+      "-framework CoreAudio" "-framework AVFoundation" "-framework Foundation")
   endif()
 endif()
