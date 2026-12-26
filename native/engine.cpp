@@ -421,6 +421,7 @@ void close_device(ocf_engine& e) noexcept {
   e.rerouted.store(false, std::memory_order_release);
   for (auto& file : e.files) file.reset();
   e.ambience.reset();
+  e.mixer.interval({});
   if (e.track_path || e.timeline) ++e.track_revision;
   e.timeline.reset();
   e.timeline_prefix = 0;
@@ -660,7 +661,8 @@ void ocf_engine_free(ocf_engine* e) {
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
                     bool direct_recording = false, std::int64_t wall_deadline_ms = 0,
-                    const char* ambience = nullptr, bool reserve_quick_primary = false) {
+                    const char* ambience = nullptr, bool reserve_quick_primary = false,
+                    ocf::PeriodicInterval interval = {}) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 3 ||
       mix->loop_mask > 7 ||
       (ambience && (!*ambience || mix->noise_color >= 0 || track_single || direct_recording)) ||
@@ -732,6 +734,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   if (code) return code;
   reset_clock(*e, mix->stop_after, mix->fade);
   e->mixer.reserve_quick_primary(reserve_quick_primary);
+  e->mixer.interval(std::move(interval));
   if (wall_deadline_ms) {
     e->wall_fade_frames = static_cast<std::uint64_t>(std::llround(mix->fade * rate));
     e->wall_playback_limit = e->mixer.transport().remaining();
@@ -769,6 +772,42 @@ int ocf_play_quick_mix(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_m
   if (!mix || !mix->files[0] || mix->files[2] || epoch_ms < 0 ||
       (mix->files[1] != nullptr) == (mix->noise_color >= 0)) return MA_INVALID_ARGS;
   return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true);
+}
+
+int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_ms,
+                          uint32_t reserve_primary,const ocf_interval_cue* input) {
+  if(!mix || !mix->files[0] || mix->files[2] || epoch_ms<0 || reserve_primary>1 ||
+      mix->files[1] && mix->noise_color>=0 || !input || input->block_index ||
+      input->period_frames<ocf::TimelineStream::min_period ||
+      input->period_frames>ocf::TimelineStream::max_period ||
+      input->kind<1 || input->kind>3 || !std::isfinite(input->gain) ||
+      input->gain<0 || input->gain>1 || (input->kind==3)!=(input->path!=nullptr) ||
+      (input->path && !*input->path)) return MA_INVALID_ARGS;
+  try {
+    ocf::PeriodicInterval cue;
+    cue.period=input->period_frames;cue.kind=input->kind;cue.gain=input->gain;
+    if(cue.kind==3) {
+      ma_decoder decoder{};
+      const auto cfg=ma_decoder_config_init(ma_format_f32,2,rate);
+      auto status=ocf::open_decoder(input->path,&cfg,&decoder);
+      if(status!=MA_SUCCESS)return status;
+      struct Guard{ma_decoder& d;~Guard(){ma_decoder_uninit(&d);}} guard{decoder};
+      ma_uint64 span=0,got=0;
+      if(ma_decoder_get_length_in_pcm_frames(&decoder,&span)!=MA_SUCCESS || !span ||
+          span>ocf::TimelineStream::max_interval_span) return MA_INVALID_FILE;
+      auto samples=std::make_shared<std::vector<ocf::Stereo>>(span);
+      status=ma_decoder_read_pcm_frames(&decoder,samples->data(),span,&got);
+      if((status!=MA_SUCCESS && status!=MA_AT_END)||got!=span)return MA_INVALID_FILE;
+      float peak=1.f;
+      for(const auto& p:*samples){
+        if(!std::isfinite(p.left)||!std::isfinite(p.right))return MA_INVALID_FILE;
+        peak=std::max({peak,std::abs(p.left),std::abs(p.right)});
+      }
+      if(peak>1.f)for(auto& p:*samples){p.left/=peak;p.right/=peak;}
+      cue.span=span;cue.samples=samples;
+    } else cue.span=cue.kind==2?7ull*rate/10:38ull*rate/100;
+    return play_mix(e,mix,false,0,0,false,epoch_ms,nullptr,reserve_primary!=0,std::move(cue));
+  } catch (...) {return MA_OUT_OF_MEMORY;}
 }
 
 int ocf_play_mix_ambience(ocf_engine* e, const ocf_mix_config* mix, const char* ambience) {
@@ -917,6 +956,26 @@ int ocf_play_timeline_effects_v8(ocf_engine* e, const ocf_timeline_block* blocks
   if (!mix || (ambience && (!*ambience || mix->noise)) ||
       (windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
   try {
+    if (ambience) mix->ambience = ambience;
+    return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
+        nullptr, windows, window_count,
+        bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt,
+        *mix, final_fade, joins, join_count);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
+}
+
+int ocf_play_timeline_effects_v9(ocf_engine* e, const ocf_timeline_block* blocks,
+                                 uint32_t count, double seconds, double fade,
+                                 const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                 const ocf_timeline_c1_window* windows, uint32_t window_count,
+                                 uint64_t bed_transition_frames, uint32_t mix_flags,
+                                 const char* ambience, uint64_t final_fade,
+                                 const ocf_timeline_join* joins, uint32_t join_count, const ocf_interval_cue* intervals, uint32_t interval_count) {
+  auto mix = ocf::decode_timeline_mix(mix_flags);
+  if (!mix || (ambience && (!*ambience || mix->noise)) ||
+      (windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
+  try {
+    if (!ocf::decode_interval_specs(*mix,intervals,interval_count,count)) return MA_INVALID_ARGS;
     if (ambience) mix->ambience = ambience;
     return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
         nullptr, windows, window_count,

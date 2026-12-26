@@ -410,6 +410,7 @@ class _SessionPageState extends State<SessionPage> {
         ambiencePath: plan.ambiencePath,
         endFadeFrames: plan.endFadeFrames,
         joins: plan.joins,
+        intervals: plan.intervals,
         stop: plan.stop,
         fade: plan.fade,
         path: staged.path,

@@ -4901,6 +4901,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Usa Guardar en Favoritas en Reproducción rápida o el corazón en En reproducción para conservar el audio principal, el fondo, los niveles, las opciones de repetición y el temporizador. Los archivos abiertos directamente se copian a la Biblioteca solo al guardarlos explícitamente. Abre Escuchar → Favoritas para revisar e iniciar una configuración guardada. La hora de fin corresponde a la próxima vez que llegue esa hora. Las configuraciones guardadas y sus audios disponibles se incluyen en las copias de sesiones guardadas; la reproducción rápida normal sigue siendo temporal.';
 
   @override
+  String get helpQuickIntervalReminder =>
+      'Activa Recordatorio periódico en un bloque con base sonora, un bloque reutilizable o una aparición concreta, una etapa de Enfoque o Reproducción rápida. Está desactivado inicialmente. Elige Gong, Campanilla o un sonido de la Biblioteca o un archivo de hasta 8 segundos, un intervalo de 1–60 minutos y su nivel. La pausa detiene el reloj; cambiar de posición no repite recordatorios omitidos. Los recordatorios no pueden interferir con el fundido final, temporizador ni sonidos de transición o despertar. Elegir archivo añade este sonido a tu Biblioteca; las configuraciones guardadas conservan su referencia.';
+
+  @override
   String get quickPlayHelp => 'Reproduce o repite audio sin crear una sesión.';
 
   @override

@@ -159,6 +159,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayLevels,
       copy.helpQuickCustomBackground,
       copy.helpQuickPlayFavorites,
+      copy.helpQuickIntervalReminder,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -359,6 +360,7 @@ final _appGuides = [
       'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block. In a custom mix, choose noise, rain or ocean surf in Background sound and adjust its own level without replacing the other three layers.',
       'Some official recording details offer Build an editable copy. This opens a separate custom template; the original recording is unchanged. For one-off changes to an eligible recording’s guidance, use Smart Play settings instead.',
       'Leave a new timeline block unnamed to give it the next available Block number, or enter your own name. From Library, replace a background bed across the working timeline in one step. Reset only the working timeline to start again without deleting saved sessions, reusable blocks, or recordings.',
+      'Enable Interval reminder in a block with a sound bed, a reusable block or individual occurrence, a Focus journey hold, or Quick Play. It is off by default. Select Gong, Chime, or a Library/file sound up to 8 seconds, an interval of 1–60 minutes, and its own level. The playback clock stops on pause; seeking does not replay missed reminders. A reminder cannot overlap the ending fade, timer, or explicit transition or waking sound. Choose file explicitly adds this short sound to your Library; saved configurations retain its reference.',
     ]),
   ]),
   _nativeGuide('app-player', 'Playback and timers', [

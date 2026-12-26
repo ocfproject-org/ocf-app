@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'timeline.dart';
 
 /// A named, local-only Quick Play configuration. Audio references are
 /// content-addressed Library keys, never provider URLs or external paths.
@@ -19,6 +20,7 @@ class QuickPlayFavorite {
     this.backgroundKey,
     this.durationSeconds,
     this.wallMinute,
+    this.intervalCue,
   }) {
     if (name.trim() != name ||
         name.isEmpty ||
@@ -61,10 +63,12 @@ class QuickPlayFavorite {
   final bool focusSource, loop, loopBackground;
   final double primaryGain, backgroundGain;
   final int? durationSeconds, wallMinute;
+  final IntervalFocusCue? intervalCue;
 
   Set<String> get mediaKeys => {
     sourceKey,
     if (backgroundKey != null) backgroundKey!,
+    if(intervalCue?.audioKey case final key?) key,
   };
 
   Map<String, Object?> toJson() => {
@@ -79,13 +83,14 @@ class QuickPlayFavorite {
     'backgroundKey': backgroundKey,
     'durationSeconds': durationSeconds,
     'wallMinute': wallMinute,
+    if(intervalCue!=null) 'intervalCue':intervalCue!.toJson(),
   };
 
   String get id => sha256.convert(utf8.encode(jsonEncode(toJson()))).toString();
 
   factory QuickPlayFavorite.fromJson(Object? raw) {
     if (raw is! Map<String, Object?> ||
-        raw.length != 11 ||
+        raw.length != (raw.containsKey('intervalCue')?12:11) ||
         raw['name'] is! String ||
         raw['sourceKey'] is! String ||
         raw['focusSource'] is! bool ||
@@ -114,6 +119,7 @@ class QuickPlayFavorite {
       backgroundKey: raw['backgroundKey'] as String?,
       durationSeconds: raw['durationSeconds'] as int?,
       wallMinute: raw['wallMinute'] as int?,
+      intervalCue:raw.containsKey('intervalCue')?IntervalFocusCue.fromJson(raw['intervalCue']):null,
     );
   }
 }

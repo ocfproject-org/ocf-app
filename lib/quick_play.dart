@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_chooser.dart';
 import 'engine.dart';
+import 'interval_cue_settings.dart';
+import 'timeline.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
@@ -138,6 +140,7 @@ class QuickPlayRequest {
     this.backgroundFile,
     this.backgroundExternalFile,
     this.loopBackground = true,
+    this.intervalCue,
   });
 
   final LocalAudio source;
@@ -153,6 +156,7 @@ class QuickPlayRequest {
   final bool isFocusSource;
   final int? durationSeconds;
   final DateTime? endAt;
+  final IntervalFocusCue? intervalCue;
 
   QuickPlayRequest withLevels(double primary, double backgroundLevel) =>
       QuickPlayRequest(
@@ -161,7 +165,7 @@ class QuickPlayRequest {
         backgroundExternalFile: backgroundExternalFile,
         loopBackground: loopBackground, backgroundGain: backgroundLevel,
         primaryGain: primary, isFocusSource: isFocusSource,
-        durationSeconds: durationSeconds, endAt: endAt,
+        durationSeconds: durationSeconds, endAt: endAt, intervalCue:intervalCue,
       );
 
   bool get hasBackground => background != QuickBackground.none;
@@ -249,6 +253,7 @@ class QuickPlayPage extends StatefulWidget {
     required this.media,
     required this.focusPicker,
     this.pickExternalAudio,
+    this.importReminderAudio,
     this.now = DateTime.now,
     this.pickTime,
     this.downloadStatus,
@@ -263,6 +268,7 @@ class QuickPlayPage extends StatefulWidget {
   )
   focusPicker;
   final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
+  final Future<LocalAudio?> Function()? importReminderAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
   final Widget? downloadStatus;
@@ -295,6 +301,9 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   bool? _pickingBackground;
   final Set<QuickPlayFileLease> _retiredLeases = Set.identity();
   var _savingFavorite = false;
+  bool _importingReminder=false;
+  IntervalFocusCue? _intervalCue;
+  final Map<String,LocalAudio> _importedCues={};
   LocalAudio? _focus;
   OfficialFocusBed? _focusBed;
   LocalAudio? _file;
@@ -317,6 +326,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       _file = initial.source;
     }
     _loop = initial.loop;
+    _intervalCue=initial.intervalCue;
     _background = initial.background;
     _backgroundFile = initial.backgroundFile;
     _backgroundGain = initial.backgroundGain;
@@ -511,6 +521,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       isFocusSource: _sourceKind == _QuickSource.focus,
       durationSeconds: duration,
       endAt: endAt,
+      intervalCue:_intervalCue,
     );
   }
 
@@ -717,6 +728,18 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   ? null
                   : (v) => setState(() => _loopBackground = v),
             ),
+          IntervalCueSettings(value:_intervalCue,
+            media:[..._media,..._importedCues.values],
+            enabled:(!_importing||_importingReminder)&&!_savingFavorite,
+            onChanged:(cue)=>setState(()=>_intervalCue=cue),
+            onImport:widget.importReminderAudio==null?null:()async{
+              setState((){_importing=true;_importingReminder=true;});
+              try{
+                final item=await widget.importReminderAudio!();
+                if(item!=null&&mounted)setState(()=>_importedCues[item.key]=item);
+                return item;
+              }finally{if(mounted)setState((){_importing=false;_importingReminder=false;});}
+            }),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,

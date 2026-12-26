@@ -219,10 +219,24 @@ void main() {
       final backgroundLevel = find.byKey(
         const ValueKey('quick-background-level'),
       );
+      if (primaryLevel.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          primaryLevel,
+          -180,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       await tester.ensureVisible(primaryLevel);
       expect(tester.widget<LevelSlider>(primaryLevel).value, 1);
       tester.widget<LevelSlider>(primaryLevel).onChanged!(.25);
       await tester.pumpAndSettle();
+      if (backgroundLevel.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          backgroundLevel,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       await tester.ensureVisible(backgroundLevel);
       tester.widget<LevelSlider>(backgroundLevel).onChanged!(1);
       await tester.pumpAndSettle();

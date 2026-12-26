@@ -12,6 +12,25 @@ typedef NativeTimelineSweep = ({String path, int start});
 typedef NativeTimelineC1 = ({int start, int end});
 typedef NativeTimelineJoin = ({int bedTransitionFrames, int cue});
 
+typedef NativeIntervalCue = ({int blockIndex,int periodFrames,int kind,double gain,String? path});
+
+final class _IntervalCue extends Struct {
+  @Uint32() external int blockIndex;
+  @Uint64() external int periodFrames;
+  @Uint32() external int kind;
+  @Float() external double gain;
+  external Pointer<Utf8> path;
+}
+Pointer<_IntervalCue> _allocateIntervals(Arena arena,List<NativeIntervalCue> cues) {
+  if(cues.isEmpty) return nullptr;
+  final out=arena<_IntervalCue>(cues.length);
+  for(final (i,cue) in cues.indexed) {
+    out[i]..blockIndex=cue.blockIndex..periodFrames=cue.periodFrames
+      ..kind=cue.kind..gain=cue.gain..path=cue.path?.toNativeUtf8(allocator:arena)??nullptr;
+  }
+  return out;
+}
+
 Pointer<_TimelineJoin> _allocateJoins(Arena arena, List<NativeTimelineJoin> joins,
     List<NativeTimelineBlock> blocks) {
   if (joins.isEmpty) return nullptr;
@@ -545,6 +564,7 @@ final class NativeEngine {
     DateTime? endAt,
     String? ambiencePath,
     bool reserveQuickPrimaryHeadroom = false,
+    NativeIntervalCue? intervalCue,
   }) {
     if ((noise?.isNatural == true) != (ambiencePath != null) ||
         (ambiencePath != null && endAt != null)) {
@@ -578,7 +598,17 @@ final class NativeEngine {
       config.speechLength = speechLength;
       config.speechGap = speechGap;
       config.ambienceCrossfade = ambienceCrossfade;
-      if (reserveQuickPrimaryHeadroom) {
+      if(intervalCue!=null) {
+        if(ambiencePath!=null||!_lib.providesSymbol('ocf_play_quick_mix_v2')) {
+          throw const FormatException('This playback engine does not support interval reminders.');
+        }
+        final playInterval=_lib.lookupFunction<
+          Int32 Function(Pointer<_Engine>,Pointer<_Mix>,Int64,Uint32,Pointer<_IntervalCue>),
+          int Function(Pointer<_Engine>,Pointer<_Mix>,int,int,Pointer<_IntervalCue>)
+        >('ocf_play_quick_mix_v2');
+        _check(playInterval(_ptr,ptr,endAt?.millisecondsSinceEpoch??0,
+          reserveQuickPrimaryHeadroom?1:0,_allocateIntervals(arena,[intervalCue])));
+      } else if (reserveQuickPrimaryHeadroom) {
         if (ambiencePath != null ||
             !_lib.providesSymbol('ocf_play_quick_mix')) {
           throw const TimelineMixUnsupported();
@@ -620,6 +650,7 @@ final class NativeEngine {
     String? ambiencePath,
     int? endFadeFrames,
     List<NativeTimelineJoin> joins = const [],
+    List<NativeIntervalCue> intervals=const [],
   }) {
     final needsV8 = joins.isNotEmpty;
     if (needsV8 && !_lib.providesSymbol('ocf_play_timeline_effects_v8')) {
@@ -747,6 +778,21 @@ final class NativeEngine {
                 Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>, int)
           >('ocf_play_timeline_effects_v7')
         : null;
+    if(intervals.isNotEmpty && !_lib.providesSymbol('ocf_play_timeline_effects_v9')) {
+      throw const FormatException('This playback engine does not support interval reminders.');
+    }
+    final playWithIntervals = intervals.isNotEmpty
+        ? _lib.lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
+                Double, Double, Pointer<_TimelineSweep>, Uint32,
+                Pointer<_TimelineC1>, Uint32, Uint64, Uint32, Pointer<Utf8>, Uint64,
+                Pointer<_TimelineJoin>, Uint32, Pointer<_IntervalCue>, Uint32),
+            int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, int,
+                double, double, Pointer<_TimelineSweep>, int,
+                Pointer<_TimelineC1>, int, int, int, Pointer<Utf8>, int,
+                Pointer<_TimelineJoin>, int, Pointer<_IntervalCue>, int)
+          >('ocf_play_timeline_effects_v9')
+        : null;
     final playWithJoins = needsV8
         ? _lib.lookupFunction<
             Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Uint32,
@@ -761,7 +807,13 @@ final class NativeEngine {
         : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = needsV8
+      final code = playWithIntervals != null
+          ? playWithIntervals(_ptr,config,blocks.length,limit,fade,effects,sweeps.length,
+              waking,windows.length,bedTransitionFrames??0,mixFlags,
+              ambiencePath?.toNativeUtf8(allocator:arena)??nullptr,endFadeFrames??0,
+              _allocateJoins(arena,joins,blocks),joins.length,
+              _allocateIntervals(arena,intervals),intervals.length)
+          : needsV8
           ? playWithJoins!(
               _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
               waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
@@ -1166,6 +1218,19 @@ typedef _RenderFlacJoinsDart = int Function(
   int, int, Pointer<Utf8>, int, Pointer<_TimelineJoin>, int,
 );
 
+typedef _RenderFlacIntervalsNative = Int32 Function(
+  Pointer<_TimelineBlock>, Uint32, Pointer<_TimelineSweep>, Uint32,
+  Uint64, Uint64, Pointer<_TimelineC1>, Uint32, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, Uint32, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  Uint64, Uint32, Pointer<Utf8>, Uint64, Pointer<_TimelineJoin>, Uint32, Pointer<_IntervalCue>, Uint32,
+);
+typedef _RenderFlacIntervalsDart = int Function(
+  Pointer<_TimelineBlock>, int, Pointer<_TimelineSweep>, int,
+  int, int, Pointer<_TimelineC1>, int, Pointer<Utf8>, Pointer<Utf8>,
+  Pointer<Uint8>, int, Pointer<NativeFunction<_ExportProgress>>, Pointer<Void>,
+  int, int, Pointer<Utf8>, int, Pointer<_TimelineJoin>, int, Pointer<_IntervalCue>, int,
+);
+
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
     _token = _lib
@@ -1234,6 +1299,7 @@ final class NativeFlacExport {
     String? ambiencePath,
     int? endFadeFrames,
     List<NativeTimelineJoin> joins = const [],
+    List<NativeIntervalCue> intervals=const [],
     required String path,
     required String title,
     required Uint8List cover,
@@ -1244,6 +1310,9 @@ final class NativeFlacExport {
     final port = ReceivePort();
     try {
       final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+      if(intervals.isNotEmpty && !_lib.providesSymbol('ocf_render_timeline_flac_v9')) {
+        throw const FormatException('This audio exporter does not support interval reminders.');
+      }
       if (joins.isNotEmpty && !_lib.providesSymbol('ocf_render_timeline_flac_v8')) {
         throw const FormatException('This audio exporter does not support independent timeline joins.');
       }
@@ -1276,6 +1345,7 @@ final class NativeFlacExport {
           ambiencePath: ambiencePath,
           endFadeFrames: endFadeFrames,
           joins: joins,
+          intervals: intervals,
           needsV5: needsV5,
           path: path,
           title: title,
@@ -1325,6 +1395,7 @@ typedef _FlacWork = ({
   String? ambiencePath,
   int? endFadeFrames,
   List<NativeTimelineJoin> joins,
+  List<NativeIntervalCue> intervals,
   bool needsV5,
   String path,
   String title,
@@ -1366,6 +1437,8 @@ void _renderFlac(_FlacWork job) {
           'ocf_render_timeline_flac_v7',
         )
       : null;
+  final renderWithIntervals=job.intervals.isNotEmpty
+      ? lib.lookupFunction<_RenderFlacIntervalsNative,_RenderFlacIntervalsDart>('ocf_render_timeline_flac_v9'):null;
   final renderWithJoins = job.joins.isNotEmpty
       ? lib.lookupFunction<_RenderFlacJoinsNative, _RenderFlacJoinsDart>(
           'ocf_render_timeline_flac_v8',
@@ -1396,7 +1469,14 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return renderWithJoins != null
+      return renderWithIntervals != null
+          ? renderWithIntervals(config,job.blocks.length,effects,job.sweeps.length,job.stop,
+              job.fade,waking,job.waking.length,job.path.toNativeUtf8(allocator:arena),
+              job.title.toNativeUtf8(allocator:arena),art,cover.length,progress.nativeFunction,token,
+              bedTransitionFrames??0,job.mixFlags,job.ambiencePath?.toNativeUtf8(allocator:arena)??nullptr,
+              job.endFadeFrames??0,_allocateJoins(arena,job.joins,job.blocks),job.joins.length,
+              _allocateIntervals(arena,job.intervals),job.intervals.length)
+          : renderWithJoins != null
           ? renderWithJoins(
               config, job.blocks.length, effects, job.sweeps.length, job.stop,
               job.fade, waking, job.waking.length,

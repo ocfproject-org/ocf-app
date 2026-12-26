@@ -7,6 +7,7 @@ import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
 import 'focus_journey.dart';
 import 'media.dart';
+import 'interval_cue_settings.dart';
 import 'settings_dropdown.dart';
 import 'template_preparation.dart';
 import 'timeline.dart';
@@ -928,6 +929,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     bed: original.bed,
     bedGain: gain ?? original.bedGain,
     sweepToNext: sweep ?? original.sweepToNext,
+    intervalCue:original.intervalCue,
   );
 
   Widget _holdCard(int index, _HoldRow row) {
@@ -1058,6 +1060,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     bed: widget.catalog.preferred(level),
                     bedGain: hold.bedGain,
                     sweepToNext: hold.sweepToNext,
+                    intervalCue:widget.catalog.preferred(level)==null?null:hold.intervalCue,
                   ),
                 );
               },
@@ -1110,6 +1113,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       ),
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
+                      intervalCue:hold.intervalCue,
                     ),
                   );
                 },
@@ -1123,6 +1127,13 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 divisions: 100,
                 label: '${(hold.bedGain * 100).round()}%',
               ),
+              if(hold.bed!=null) IntervalCueSettings(key:ValueKey('hold-reminder-$id'),
+                value:hold.intervalCue,media:_library.values,acceptedTakeKeys:_scriptedKeys,
+                enabled:!_busy||_activeAudioPicker=='hold-reminder-$id',
+                onImport:widget.onPickAudio==null?null:()=>_pickManaged(MediaRole.ambience,'hold-reminder-$id'),
+                onChanged:(cue)=>_change(()=>row.hold=FocusJourneyHold(level:hold.level,
+                  durationFrames:hold.durationFrames,bed:hold.bed,bedGain:hold.bedGain,
+                  sweepToNext:hold.sweepToNext,intervalCue:cue))),
               if (legacyBed) Text(_legacyHelp),
               if (hold.bed != null)
                 TextButton(
@@ -1154,6 +1165,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             ),
                             bedGain: hold.bedGain,
                             sweepToNext: hold.sweepToNext,
+                            intervalCue:hold.intervalCue,
                           ),
                         ),
                   child: Text(
@@ -1183,6 +1195,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       ),
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
+                      intervalCue:hold.intervalCue,
                     ),
                   ),
                 ),

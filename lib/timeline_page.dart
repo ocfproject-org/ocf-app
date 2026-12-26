@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_roles.dart';
 import 'media.dart';
+import 'interval_cue_settings.dart';
 import 'audio_source_chooser.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/library_copy.dart';
@@ -1306,6 +1307,8 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     text: _seconds(widget.initial?.exitSignalFrames ?? 30 * timelineRate),
   );
   late bool _exit = widget.initial?.exitSignalFrames != null;
+  late IntervalFocusCue? _intervalCue=widget.initial?.intervalCue;
+  bool _cueImporting=false;
   late final _voices = [
     for (final voice in widget.initial?.voices ?? <SegmentVoice>[])
       _VoiceDraft(voice),
@@ -1426,6 +1429,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
             ? _parseTime(_exitDuration.text)
             : null,
         bedKey: _bed,
+        intervalCue:_bed==null?null:_intervalCue,
         loopBed: _bed != null && _repeat,
         bedGain: _bedGain,
         bedOffsetFrames: _bed == null ? 0 : _parseTime(_bedOffset.text),
@@ -1570,6 +1574,18 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 _bedGain,
                 (g) => setState(() => _bedGain = g),
               ),
+              IntervalCueSettings(value:_intervalCue,media:_acceptedTakeKeys!=null&&!_acceptedTakeIndexUnavailable?widget.media.values:const [],
+                acceptedTakeKeys:_acceptedTakeKeys??const {},
+                onChanged:(cue)=>setState(()=>_intervalCue=cue),
+                onImport:_acceptedTakeKeys==null||_acceptedTakeIndexUnavailable?null:() async {
+                  setState(()=>_cueImporting=true);
+                  try {
+                    final item=await widget.library.pickAndImport(MediaRole.ambience);
+                    if(item!=null && mounted) setState(()=>widget.media[item.key]=item);
+                    return item;
+                  }finally{if(mounted)setState(()=>_cueImporting=false);}
+                }),
+
               TextField(
                 controller: _bedOffset,
                 onChanged: (_) => setState(() {}),
@@ -1739,12 +1755,12 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               Semantics(liveRegion: true, child: Text(_error!(copy))),
             if (widget.canAddToOrder) ...[
               FilledButton(
-                onPressed: () => _finish(addToOrder: true),
+                onPressed: _cueImporting?null:() => _finish(addToOrder: true),
                 child: Text(copy.segKeepOrder),
               ),
-              OutlinedButton(onPressed: _finish, child: Text(copy.segKeepOnly)),
+              OutlinedButton(onPressed: _cueImporting?null:_finish, child: Text(copy.segKeepOnly)),
             ] else
-              FilledButton(onPressed: _finish, child: Text(copy.segSave)),
+              FilledButton(onPressed: _cueImporting?null:_finish, child: Text(copy.segSave)),
           ],
         ),
       ),

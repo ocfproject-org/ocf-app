@@ -8040,6 +8040,12 @@ abstract class AppLocalizations {
   /// **'Use Save to Favorites in Quick Play, or the heart in Now playing, to keep the source, background, levels, loop choices and timer. Directly opened files are copied into the Library only when you explicitly save them. Open Play → Favorites to review and start a saved setup. A clock-time stop uses the next occurrence of that time. Saved setups and their available audio travel with saved-session backups; regular Quick Play remains temporary.'**
   String get helpQuickPlayFavorites;
 
+  /// No description provided for @helpQuickIntervalReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Interval reminder in a block with a sound bed, a reusable block or individual occurrence, a Focus journey hold, or Quick Play. It is off by default. Select Gong, Chime, or a Library/file sound up to 8 seconds, an interval of 1–60 minutes, and its own level. The playback clock stops on pause; seeking does not replay missed reminders. A reminder cannot overlap the ending fade, timer, or explicit transition or waking sound. Choose file explicitly adds this short sound to your Library; saved configurations retain its reference.'**
+  String get helpQuickIntervalReminder;
+
   /// No description provided for @quickPlayHelp.
   ///
   /// In en, this message translates to:

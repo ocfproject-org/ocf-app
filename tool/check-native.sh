@@ -46,6 +46,8 @@ timeout 45 "$out/timeline_join_duration_test" assets/focus/focus-{up,down}.flac
 "$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_ambience_test.cpp -ldl -lm -o "$out/timeline_ambience_test"
 timeout 120 "$out/timeline_ambience_test" assets/ambience/rain.flac assets/ambience/ocean-surf.flac assets/ambience/rain-field-v1.flac assets/ambience/ocean-field-v1.flac assets/ambience/sea-field-v1.flac
 
+"$cxx" -std=c++17 -O2 -pthread native/tests/timeline_interval_cue_test.cpp -ldl -lm -o "$out/timeline_interval_cue_test"
+"$out/timeline_interval_cue_test" "$out"
 "$cxx" -std=c++17 -O2 -pthread native/tests/timeline_end_fade_test.cpp -ldl -lm -o "$out/timeline_end_fade_test"
 timeout 30 "$out/timeline_end_fade_test" "$out"
 

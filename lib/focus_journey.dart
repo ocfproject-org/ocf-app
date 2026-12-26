@@ -245,9 +245,11 @@ class FocusJourneyHold {
     this.bed,
     double bedGain = .65,
     this.sweepToNext = false,
+    this.intervalCue,
   }) : level = _level(level),
        durationFrames = _frames(durationFrames, min: 2),
        bedGain = _gain(bedGain) {
+    if(intervalCue!=null && bed==null) _invalid('Select a bed before adding an interval reminder.');
     if (level == 20 && bed != null) {
       _invalid('Focus 20 is an explicit sleep hold without a Focus bed.');
     }
@@ -260,6 +262,7 @@ class FocusJourneyHold {
       'bed',
       'bedGain',
       'sweepToNext',
+      if(value is Map && value.containsKey('intervalCue')) 'intervalCue',
     });
     return FocusJourneyHold(
       level: _level(data['level']),
@@ -269,6 +272,7 @@ class FocusJourneyHold {
           : JourneyBedReference.fromJson(data['bed']),
       bedGain: _gain(data['bedGain']),
       sweepToNext: _bool(data['sweepToNext']),
+      intervalCue:data.containsKey('intervalCue')?IntervalFocusCue.fromJson(data['intervalCue']):null,
     );
   }
 
@@ -279,6 +283,7 @@ class FocusJourneyHold {
   final JourneyBedReference? bed;
   final double bedGain;
   final bool sweepToNext;
+  final IntervalFocusCue? intervalCue;
 
   Map<String, Object?> toJson() => {
     'level': level,
@@ -286,6 +291,7 @@ class FocusJourneyHold {
     'bed': bed?.toJson(),
     'bedGain': bedGain,
     'sweepToNext': sweepToNext,
+    if(intervalCue!=null) 'intervalCue':intervalCue!.toJson(),
   };
 }
 
@@ -571,10 +577,12 @@ class FocusJourneyDraft {
     for (final bed in preparationBeds.values) bed.bed.audioKey,
     for (final hold in holds)
       if (hold.bed case final bed?) bed.audioKey,
+    for(final hold in holds) if(hold.intervalCue?.audioKey case final key?) key,
     if (backgroundAudioKey case final key?) key,
   };
 
   List<String> get requiredCapabilities => [
+    if(holds.any((h)=>h.intervalCue!=null)) 'ocf.timeline.interval-cue.v1',
     if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
     if (preparationBeds.isNotEmpty) 'ocf.focus-journey.preparation-beds.v1',
     if (background == TimelineBackground.sweepingPink)
@@ -742,6 +750,7 @@ class FocusJourneyDraft {
             focusLevel: eligible ? hold.level : null,
             sweepToNext: legacy,
             userSweepDirection: user,
+            intervalCue:hold.intervalCue,
           ),
         );
       } on FormatException catch (error) {

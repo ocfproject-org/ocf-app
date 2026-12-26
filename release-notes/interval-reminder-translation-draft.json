@@ -1,0 +1,11 @@
+{
+  "status": "unbound conditional source only; no version reserved or publication; bind to actual verified predecessor when composing aggregate release",
+  "fragment": "feature-interval-focus-reminders.txt",
+  "fragment_sha256": "daa3d4a436f6a5a3722e154b3626c5c9fe8f6aba9fe89a508483180df29e43e2",
+  "translations": {
+    "en": "Optional interval reminders play a gentle gong, chime, or short (up to 8 seconds) Library/file sound every 1–60 minutes of actual playback on bed-backed blocks, Focus holds and Quick Play. They are off by default; pause and seek respect the playback clock.",
+    "es": "Los recordatorios periódicos opcionales reproducen un gong, una campanilla o un sonido breve (hasta 8 segundos) de la Biblioteca o de un archivo cada 1–60 minutos de reproducción en bloques con base, etapas de Enfoque y Reproducción rápida.",
+    "pt-BR": "Os lembretes periódicos opcionais tocam um gongo, sino ou som curto (até 8 segundos) da Biblioteca ou de um arquivo a cada 1–60 minutos de reprodução em blocos com base, etapas de Foco e Reprodução rápida.",
+    "fr": "Les rappels périodiques facultatifs jouent un gong, un carillon ou un son court (8 secondes maximum) de la bibliothèque ou d’un fichier toutes les 1 à 60 minutes de lecture dans les blocs avec fond, les étapes Focus et la Lecture rapide."
+  }
+}

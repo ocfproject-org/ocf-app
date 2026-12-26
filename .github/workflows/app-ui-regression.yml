@@ -76,6 +76,8 @@ jobs:
           timeout 120 "$out/ambience-test" assets/ambience/rain.flac assets/ambience/ocean-surf.flac assets/ambience/rain-field-v1.flac assets/ambience/ocean-field-v1.flac assets/ambience/sea-field-v1.flac
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread native/tests/mixer_test.cpp -o "$out/mixer-test"
           "$out/mixer-test"
+          g++ -std=c++17 -O2 -pthread native/tests/timeline_interval_cue_test.cpp -ldl -lm -o "$out/interval-cue-test"
+          timeout 90 "$out/interval-cue-test" "$out"
           g++ -std=c++17 -O2 -pthread native/tests/timeline_end_fade_test.cpp -ldl -lm -o "$out/end-fade-test"
           timeout 30 "$out/end-fade-test" "$out"
           g++ -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_placement_join_test.cpp -ldl -lm -o "$out/placement-test"
