@@ -43,6 +43,7 @@ jobs:
           tar -xf $archive -C $work
           "OCF_CANDIDATE_WORK=$work" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Compile real ProjectM ABI and WGL pbuffer source
+        id: native_build
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -68,6 +69,7 @@ jobs:
           $engine=(Get-Content (Join-Path $build 'test-engine-Release.txt') -Raw).Trim()
           python native/visualizer_candidate/engine_probe.py $engine (Join-Path $work 'synthetic-measurement.wav')
       - name: Native pbuffer proof or verified fail-closed context absence
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

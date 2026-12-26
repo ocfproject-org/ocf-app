@@ -7,13 +7,18 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <thread>
 
 using ocf::LabsAnalysisFeed;
 using ocf::Stereo;
 
 int main() {
-  LabsAnalysisFeed feed;
+  // Production owns this approximately 512 KiB queue on the heap. Two
+  // simultaneous fixture queues must also avoid the native Windows 1 MiB
+  // default executable stack; leave the real queue size/behavior unchanged.
+  auto feed_storage = std::make_unique<LabsAnalysisFeed>();
+  auto& feed = *feed_storage;
   LabsAnalysisFeed::Block block;
   std::array<Stereo, 480> signal{};
   for (std::size_t i = 0; i < signal.size(); ++i) {
@@ -88,7 +93,8 @@ int main() {
 
   // Stress concurrent publication/consumption. Gaps under deliberately
   // unpaced producer are tolerated and never corrupt either channel.
-  LabsAnalysisFeed threaded;
+  auto threaded_storage = std::make_unique<LabsAnalysisFeed>();
+  auto& threaded = *threaded_storage;
   threaded.set_enabled(true);
   assert(threaded.publish(signal.data(), 480, 48000, 0, 7));
   assert(threaded.pop(block));

@@ -123,7 +123,16 @@ PCM/continuous-analysis flags and explicit test paced-null backend: actual
 synthetic stereo PCM and measured 201/205 Hz carrier test passed, including
 source invalidation on pause/seek, fresh result after resume, and continued
 playback when visual consumers are disabled. No physical audio or GPU work.
-Hosted Windows/macOS build/runtime candidate results remain separate gates.
+Hosted Windows first attempt compiled the actual pinned ProjectM/GLEW,
+portable ABI check and WGL worker/probe. A pre-existing analysis transport
+fixture then used two approximately 512 KiB queue objects simultaneously on
+the Windows default 1 MiB executable stack (`0xC00000FD`); the test now uses
+the same heap ownership pattern as production, retaining every queue size and
+assertion without expanding the executable/worker stack or changing engine
+behavior. The local transport regression passed after that test-only change.
+Native WGL runtime and macOS build/runtime candidate results remain separate
+gates; a failed measured regression does not conceal an independent native
+context result.
 
 ## Remaining real admission gates
 
