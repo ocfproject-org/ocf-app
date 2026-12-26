@@ -31,3 +31,26 @@ No real secrets belong in Git or this preparation. Only the owner/explicitly app
 4. A private ephemeral keychain contains exactly the two valid scoped identities. Verify exact signed archived app (profile byte equality, certificate DER equals profile leaf, production identity/build/SDK, both architectures and native exports, four-language asset tree, frozen notes, packaged privacy manifest, source-reviewed sandbox grants, no debug/broad filesystem rights). Verify separate trusted Mac Installer Distribution signature and exact leaf fingerprint with `pkgutil`; expand package and ensure one component payload containing only the verified `OCF.app`, install location /Applications, no scripts, exact regular file hashes/modes and symlinks; verify bundled signature again.
 5. `--validate-app --type macos` must pass for the exact package before optional upload; both flags and explicit owner approval required. No upload until actual capability/credentials and approved source verified; no review submission, release, tester invitations or store publication in script. Apple processing, beta testing and installation are distinct subsequent evidence. A successful command is not a Store review.
 6. Only public-safe no-secret digests/status in logs. No signed artifacts, downloaded certificates or raw Apple errors in Actions artifacts; cleanup owner-only private keychain/profile/package/source/logs. Do not silently retry an uncertain upload using the same build number. Direct Developer ID/notarization route stays separate.
+
+## Held public-stage and package guard hardening (source-only)
+
+The exact public text projector uses the same seven pinned dependencies as
+ordinary release CI. The standard iOS, Mac Store and optional Developer ID
+public-staging jobs now prepare isolated dependency environments before the
+projector; no credential is involved. The explicit production and Store holds
+remain unconditional. Package inspection requires exact semantic equality of
+the bundled app-owned privacy manifest, not merely that the plist parses;
+this does **not** replace transitive SDK/privacy/network and owner data-practice
+review. Standard package routes reject a true or ambiguous signed TestFlight
+Internal Only marker. Mac Store additionally requires a separately reviewed
+category UTI in the exact source and checks it against the installed signed
+package Info.plist; no category was selected here. Actual existing source lacks
+that property, so the future owner category decision and source review are
+still needed. Maintain current production identity and all package signature,
+entitlement, content and installer guards.
+
+Credential-free tests exercise two genuine self-signed synthetic DER certificates
+solely for exact leaf-byte/fingerprint binding and mocked platform signature-log
+parsers, with no Apple trust, private production material, signing workflow or
+actual Store package claimed. No native Mac runner duplicated; actual Apple
+validation and processing remain held.

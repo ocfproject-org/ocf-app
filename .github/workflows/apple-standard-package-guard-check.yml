@@ -1,0 +1,30 @@
+name: Held Apple standard package guards (no signing)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-standard-package-guard-check.yml'
+      - '.github/workflows/apple-testflight.yml'
+      - '.github/workflows/apple-notarization.yml'
+      - '.github/workflows/apple-mac-app-store.yml'
+      - 'packaging/apple/signing.sh'
+      - 'packaging/apple/macos-signing.sh'
+      - 'packaging/apple/mac-app-store-signing.sh'
+      - 'packaging/apple/verify-standard-apple-package.py'
+      - 'packaging/apple/tests/test_standard_apple_package.py'
+permissions:
+  contents: read
+jobs:
+  standard-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Synthetic standard package guards and held gates only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in signing.sh macos-signing.sh mac-app-store-signing.sh; do bash -n "packaging/apple/$n"; done
+          python3 -m unittest discover -s packaging/apple/tests -p test_standard_apple_package.py -v
+          echo 'STANDARD_APPLE_SYNTHETIC_GUARDS_PASS_NO_SIGNING_OR_UPLOAD'

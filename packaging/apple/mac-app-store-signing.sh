@@ -111,8 +111,10 @@ case "${1:-}" in
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets" ||
       die 'Production locale payload failed.'
     cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md"
-    [[ -f "$app/Contents/Resources/PrivacyInfo.xcprivacy" ]] || die 'Privacy manifest not packaged.'
+    python3 packaging/apple/verify-standard-apple-package.py privacy "$work/macos/Runner/PrivacyInfo.xcprivacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy"
     plutil -lint "$app/Contents/Resources/PrivacyInfo.xcprivacy" > "$root/privacy.log" 2>&1
+    python3 packaging/apple/verify-standard-apple-package.py standard-info "$app/Contents/Info.plist"
+    python3 packaging/apple/verify-standard-apple-package.py category "$work/macos/Runner/Info.plist" "$app/Contents/Info.plist"
     cp "$app/Contents/Info.plist" "$root/info.plist"
     {
       codesign --verify --deep --strict "$app" &&
