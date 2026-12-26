@@ -7646,7 +7646,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reminderLibraryToneHelp =>
-      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
+      'Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. Gravações de narração aceitas, bases Focus e áudio de pacotes não são fontes válidas da Biblioteca. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.';
 
   @override
   String get reminderLibraryToneEmpty =>

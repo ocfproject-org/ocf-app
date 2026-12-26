@@ -7710,7 +7710,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderLibraryToneHelp =>
-      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
+      'Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. Les prises de narration acceptées, les fonds Focus et les fichiers audio de paquets ne sont pas des sources admissibles de la Bibliothèque. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.';
 
   @override
   String get reminderLibraryToneEmpty =>
