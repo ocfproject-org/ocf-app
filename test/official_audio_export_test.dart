@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:ocf_preview/export_filename.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_audio_export.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory sandbox;
   late Directory root;
   late Directory destination;
@@ -53,6 +55,45 @@ void main() {
     await file.parent.create(recursive: true);
     return file.writeAsBytes(bytes);
   }
+
+  test('Apple native batch only receives exact approved offline entries and rejects an unverified receipt', () async {
+    final first=asset('a',firstBytes);
+    final second=asset('b',secondBytes);
+    final pinned=await write(first,firstBytes);
+    final managed=await write(second,secondBytes,edition:true);
+    const bridge=MethodChannel('org.ocfproject.ocf.preview/files');
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var mode=0,calls=0;
+    messenger.setMockMethodCallHandler(bridge,(call) async {
+      calls++;
+      expect(call.method,'exportOfflineOfficialAudio');
+      final items=(call.arguments as Map)['items'] as List;
+      expect(items.length,2);
+      expect(items[0]['relative'],'official-offline/${first.assetId}.mp3');
+      expect(items[1]['relative'],'official-editions/${second.tag}/audio/${second.assetId}.mp3');
+      expect(items[0]['sha256'],first.sha);
+      expect(items[1]['bytes'],second.bytes);
+      if(mode==0)return null;
+      if(mode==1)return {'filenames':['verified.mp3'],'issue':'Copy stopped'};
+      if(mode==2)return {'filenames':['verified.mp3']}; // cannot mark partial as full
+      if(mode==3)return {'filenames':['../escape.mp3','verified.mp3']};
+      return {'filenames':['verified.mp3','verified (2).mp3']};
+    });
+    addTearDown(()=>messenger.setMockMethodCallHandler(bridge,null));
+    Future<OfficialAudioExportResult?> run()=>exportOfflineOfficialRecordings(root,[first,second],
+      nativeExportChannel:bridge,
+      resolveSource:(_,item,{required format}) async=>item==first?pinned:managed);
+    expect(await run(),isNull);
+    mode=1;expect((await run())!.filenames,['verified.mp3']);
+    mode=2;await expectLater(run(),throwsFormatException);
+    mode=3;await expectLater(run(),throwsFormatException);
+    mode=4;expect((await run())!.filenames,['verified.mp3','verified (2).mp3']);
+    expect(calls,5);
+    await pinned.writeAsBytes(secondBytes);
+    await expectLater(run(),throwsA(isA<OfficialAudioExportSourceException>()));
+    expect(calls,5);
+    expect(await managed.readAsBytes(),secondBytes);
+  });
 
   test('writes original bytes with readable non-clobbering filenames for a mixed-source batch', () async {
     final first = asset('a', firstBytes);

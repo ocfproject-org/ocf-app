@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/apple_portable_files.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/export_location.dart';
@@ -89,6 +90,70 @@ Future<void> _tap(
 }
 
 void main() {
+  testWidgets('actual Session editor Apple portable JSON/ZIP transfer and cancel-review ownership', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(460,1300));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final root=Directory.systemTemp.createTempSync('ocf-session-apple-');
+    addTearDown(() => root.deleteSync(recursive:true));
+    final channel=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final _exports=<File>[];
+    var cancel=false;
+    File? staged;
+    File? original;
+    channel.setMockMethodCallHandler(ApplePortableFiles.channel,(call) async {
+      if (call.method=='saveSession') {
+        if (cancel) return false;
+        final source=File((call.arguments as Map)['path'] as String);
+        expect(source.path,contains('/pack-exports/session-'));
+        final result=await source.copy('${root.path}/external-${_exports.length}.${source.path.split('.').last}');
+        _exports.add(result);
+        return true;
+      }
+      expect(call.method,'pickSession');
+      if (cancel) return null;
+      final intake=await Directory('${root.path}/apple-transfer-intake').create(recursive:true);
+      original=_exports[0];
+      staged=await original!.copy('${intake.path}/ocf-12345678-1234-1234-1234-123456789abc.json');
+      return {'path':staged!.path,'name':'Selected.json'};
+    });
+    addTearDown(() => channel.setMockMethodCallHandler(ApplePortableFiles.channel,null));
+    final library=ManagedLibrary(root);
+    final copy=await AppLocalizations.delegate.load(const Locale('en'));
+    const title='Apple portable session';
+    await tester.pumpWidget(_host(const Locale('en'),SessionPage(
+      library:library,media:const [],mix:MixDraft()..noise=NoiseColor.pink,
+      initialTitle:title,extensions:const {},appleFiles:ApplePortableFiles(root),
+    )));
+    for(final label in [copy.sessionUiExportJson,copy.sessionUiExportZip]){
+      await _tap(tester,find.text(label),settle:false);
+      await _await(tester,find.text(copy.sessionUiExported));
+    }
+    expect(_exports.length,2);
+    final recipe=PackRecipe.decode(jsonDecode(_exports[0].readAsStringSync()) as Map<String,Object?>);
+    expect(recipe.title,title);
+    final zip=await tester.runAsync(() => SessionPack.preview(_exports[1],library,zip:true));
+    expect(zip!.recipe.title,title);
+    await tester.runAsync(zip.cancel);
+    await _tap(tester,find.text(copy.sessionUiOpenPack),settle:false);
+    await _await(tester,find.text(copy.sessionUiNoAutoPlay));
+    expect(find.text(copy.sessionUiVerifiedFiles(0)),findsOneWidget);
+    await _tap(tester,find.descendant(of:find.byType(AlertDialog),matching:find.text(copy.cancel)),settle:false);
+    await _await(tester,find.text(copy.sessionUiImportCancelled));
+    await tester.runAsync(() async {
+      for(var i=0;i<40 && await staged!.exists();++i) {
+        await Future<void>.delayed(const Duration(milliseconds:10));
+      }
+      expect(await staged!.exists(),isFalse);
+      expect(await original!.exists(),isTrue);
+      expect(await library.list(),isEmpty);
+    });
+    cancel=true;
+    await _await(tester, find.ancestor(of:find.text(copy.sessionUiExportJson), matching:find.byWidgetPredicate((w) => w is OutlinedButton && w.onPressed != null)));
+    await _tap(tester,find.text(copy.sessionUiExportJson),settle:false);
+    await _await(tester,find.text(copy.sessionUiExportCancelled));
+    expect(_exports.length,2);
+  });
+
   for (final locale in _locales) {
     testWidgets('real JSON/ZIP export, import review and failure UI: $locale', (
       tester,

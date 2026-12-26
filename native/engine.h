@@ -50,6 +50,10 @@ typedef struct ocf_mix_config {
   double ambience_crossfade;
 } ocf_mix_config;
 OCF_API int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix);
+// Quick Play: lane 0 source, exactly one lane 1 file or generated noise.
+// Reserve full primary headroom while changing its independent gain;
+// epoch_ms == 0 keeps the ordinary pause-aware audio timer.
+OCF_API int ocf_play_quick_mix(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms);
 // Replaces only the generated-noise lane; keeps all three original file lanes.
 OCF_API int ocf_play_mix_ambience(ocf_engine* e, const ocf_mix_config* mix, const char* ambience);
 // Absolute UTC milliseconds since Unix epoch. Requires an end within the

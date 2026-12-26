@@ -8,6 +8,7 @@ import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
+import 'level_slider.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
 import 'quick_play_ambience.dart';
@@ -22,7 +23,8 @@ enum QuickBackground {
   sweepingPink,
   rainFieldV1,
   oceanFieldV1,
-  seaFieldV1;
+  seaFieldV1,
+  customFile;
 
   String label(AppLocalizations copy) => switch (this) {
     QuickBackground.none => copy.quickNoBackground,
@@ -35,10 +37,21 @@ enum QuickBackground {
     QuickBackground.rainFieldV1 => copy.quickRainField,
     QuickBackground.oceanFieldV1 => copy.quickOceanField,
     QuickBackground.seaFieldV1 => copy.quickSeaField,
+    QuickBackground.customFile => copy.quickCustomBackground,
   };
 
-  String appendTo(String title, AppLocalizations copy) =>
+  /// System media-session and lock-screen metadata must never expose a
+  /// custom background's user-selected title or filename. Only the
+  /// localized generic background label crosses the platform boundary.
+  String systemSubtitle(String title, AppLocalizations copy) =>
       this == QuickBackground.none ? title : '$title · ${label(copy)}';
+
+  /// The focused and mini-player are app-local, where the selected title
+  /// is useful and intentionally shown to the listener.
+  String appendTo(String title, AppLocalizations copy, {String? customTitle}) =>
+      this == QuickBackground.customFile && customTitle != null
+          ? '$title · $customTitle'
+          : systemSubtitle(title, copy);
 
   NoiseColor? get noise => switch (this) {
     QuickBackground.pink => NoiseColor.pink,
@@ -114,20 +127,47 @@ class QuickPlayRequest {
     required this.loop,
     required this.background,
     required this.backgroundGain,
+    this.primaryGain = 1,
+    this.isFocusSource = false,
     required this.durationSeconds,
     required this.endAt,
     this.externalFile,
     this.focusBed,
+    this.backgroundFile,
+    this.backgroundExternalFile,
+    this.loopBackground = true,
   });
 
   final LocalAudio source;
   final QuickPlayFileLease? externalFile;
+  final LocalAudio? backgroundFile;
+  final QuickPlayFileLease? backgroundExternalFile;
+  final bool loopBackground;
   final OfficialFocusBed? focusBed;
   final bool loop;
   final QuickBackground background;
   final double backgroundGain;
+  final double primaryGain;
+  final bool isFocusSource;
   final int? durationSeconds;
   final DateTime? endAt;
+
+  bool get hasBackground => background != QuickBackground.none;
+  LocalAudio? get customBackground => background == QuickBackground.customFile
+      ? backgroundExternalFile?.audio ?? backgroundFile
+      : null;
+  bool get hasFileBackground => background.asset != null || customBackground != null;
+  bool get repeatFileBackground => hasFileBackground &&
+      (background != QuickBackground.customFile || loopBackground);
+
+  // Quick Play source uses the existing lane 0; natural file uses lane 1
+  // and generated noise lane 3. No-background playback stays at unity.
+  List<double> get nativeGains => [
+    hasBackground ? primaryGain : 1,
+    hasFileBackground ? backgroundGain : 0,
+    0,
+    background.noise == null ? 0 : backgroundGain,
+  ];
 
   double get audioTimeLimit {
     final limit = durationSeconds?.toDouble();
@@ -178,12 +218,16 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   var _end = _QuickEnd.duration;
   var _background = QuickBackground.none;
   var _backgroundGain = .25;
+  var _primaryGain = 1.0;
   var _loop = true;
+  var _loopBackground = true;
   var _importing = false;
   LocalAudio? _focus;
   OfficialFocusBed? _focusBed;
   LocalAudio? _file;
   QuickPlayFileLease? _externalFile;
+  LocalAudio? _backgroundFile;
+  QuickPlayFileLease? _backgroundExternalFile;
   DateTime? _endAt;
   String? _error;
 
@@ -191,21 +235,33 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       ? _focus
       : _externalFile?.audio ?? _file;
 
-  void _clearExternal() {
+  LocalAudio? get _customBackground => _backgroundExternalFile?.audio ?? _backgroundFile;
+
+  void _clearExternal({QuickPlayFileLease? replacing}) {
     final file = _externalFile;
     _externalFile = null;
-    if (file != null) unawaited(file.close());
+    if (file != null && !identical(file, _backgroundExternalFile) &&
+        !identical(file, replacing)) unawaited(file.close());
+  }
+
+  void _clearBackground({QuickPlayFileLease? replacing}) {
+    final file = _backgroundExternalFile;
+    _backgroundExternalFile = null;
+    _backgroundFile = null;
+    if (file != null && !identical(file, _externalFile) &&
+        !identical(file, replacing)) unawaited(file.close());
   }
 
   @override
   void dispose() {
     _clearExternal();
+    _clearBackground();
     _hours.dispose();
     _minutes.dispose();
     super.dispose();
   }
 
-  Future<void> _selectFile() async {
+  Future<void> _selectFile({bool background = false}) async {
     final copy = ocfStrings(context);
     setState(() {
       _importing = true;
@@ -219,12 +275,18 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         return;
       }
       setState(() {
-        _clearExternal();
-        _externalFile = item;
-        _file = null;
+        if (background) {
+          _clearBackground(replacing: item);
+          _backgroundExternalFile = item;
+        } else {
+          _clearExternal(replacing: item);
+          _externalFile = item;
+          _file = null;
+        }
       });
     } catch (_) {
-      if (mounted) setState(() => _error = copy.quickImportFailed);
+      if (mounted) setState(() => _error = background
+          ? copy.quickBackgroundOpenFailed : copy.quickImportFailed);
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -258,6 +320,10 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       setState(() => _error = copy.quickChooseSource);
       return;
     }
+    if (_background == QuickBackground.customFile && _customBackground == null) {
+      setState(() => _error = copy.quickChooseBackground);
+      return;
+    }
     if (_end == _QuickEnd.duration && duration == null) {
       setState(() => _error = copy.quickInvalidDuration);
       return;
@@ -268,8 +334,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       return;
     }
     final external = _sourceKind == _QuickSource.file ? _externalFile : null;
-    // Ownership transfers to the parent route, which starts (or rejects) playback.
+    final custom = _background == QuickBackground.customFile;
+    final externalBackground = custom ? _backgroundExternalFile : null;
+    // Both independent transient leases transfer to the parent route, which
+    // starts playback or closes them if the request cannot start.
     _externalFile = null;
+    _backgroundExternalFile = null;
     Navigator.of(context).pop(
       QuickPlayRequest(
         source: source,
@@ -277,7 +347,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         focusBed: _sourceKind == _QuickSource.focus ? _focusBed : null,
         loop: _loop,
         background: _background,
+        backgroundFile: custom ? _backgroundFile : null,
+        backgroundExternalFile: externalBackground,
+        loopBackground: _loopBackground,
         backgroundGain: _backgroundGain,
+        primaryGain: _background == QuickBackground.none ? 1 : _primaryGain,
+        isFocusSource: _sourceKind == _QuickSource.focus,
         durationSeconds: duration,
         endAt: endAt,
       ),
@@ -408,20 +483,76 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             decoration: InputDecoration(labelText: copy.quickBackground),
             items: [
               for (final value in QuickBackground.values)
-                DropdownMenuItem(value: value, child: Text(value.label(copy))),
+                if (value != QuickBackground.customFile ||
+                    _media.isNotEmpty || widget.pickExternalAudio != null)
+                  DropdownMenuItem(value: value, child: Text(value.label(copy))),
             ],
-            onChanged: (value) {
-              if (value != null) setState(() => _background = value);
+            onChanged: _importing ? null : (value) {
+              if (value != null) setState(() {
+                if (value != QuickBackground.customFile) _clearBackground();
+                _background = value;
+                _error = null;
+              });
             },
           ),
+          if (_background == QuickBackground.customFile) ...[
+            const SizedBox(height: 8),
+            if (_media.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: ValueKey(_backgroundFile?.key == null
+                    ? 'quick-background-library'
+                    : 'quick-background-library-${_backgroundFile!.key}'),
+                isExpanded: true,
+                initialValue: _backgroundFile?.key,
+                decoration: InputDecoration(labelText: copy.quickBackgroundLibrary),
+                items: [
+                  for (final item in _media)
+                    DropdownMenuItem(value: item.key,
+                      child: Text(item.title, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: _importing ? null : (id) => setState(() {
+                  _clearBackground();
+                  _backgroundFile = _media.where((item) => item.key == id).firstOrNull;
+                  _error = null;
+                }),
+              ),
+            if (widget.pickExternalAudio != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _importing ? null : () => _selectFile(background: true),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: Text(copy.quickOpenBackground),
+                ),
+              ),
+            if (_customBackground case final audio?)
+              Row(children: [
+                Expanded(child: Text(audio.title, overflow: TextOverflow.ellipsis)),
+                IconButton(
+                  tooltip: copy.quickClearBackground,
+                  onPressed: _importing ? null : () => setState(() {
+                    _clearBackground();
+                    _error = null;
+                  }),
+                  icon: const Icon(Icons.close),
+                ),
+              ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(copy.quickLoopBackground),
+              subtitle: Text(copy.quickLoopBackgroundHelp),
+              value: _loopBackground,
+              onChanged: _importing ? null : (v) => setState(() => _loopBackground = v),
+            ),
+          ],
           if (_background != QuickBackground.none) ...[
             const SizedBox(height: 8),
-            Text(copy.quickBackgroundVolume),
-            Slider(
-              value: _backgroundGain,
-              semanticFormatterCallback: (v) =>
-                  '${copy.quickBackgroundVolume}: ${(v * 100).round()}%',
-              onChanged: (value) => setState(() => _backgroundGain = value),
+            QuickPlayLevelControls(
+              isFocusSource: _sourceKind == _QuickSource.focus,
+              primaryGain: _primaryGain,
+              backgroundGain: _backgroundGain,
+              onPrimary: (value) => setState(() => _primaryGain = value),
+              onBackground: (value) => setState(() => _backgroundGain = value),
             ),
           ],
           const SizedBox(height: 12),
@@ -489,6 +620,70 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shared accessible source/background controls used by setup and the
+/// focused Now Playing route, independent of the global master volume.
+class QuickPlayLevelControls extends StatelessWidget {
+  const QuickPlayLevelControls({
+    super.key,
+    required this.isFocusSource,
+    required this.primaryGain,
+    required this.backgroundGain,
+    required this.onPrimary,
+    required this.onBackground,
+  });
+
+  final bool isFocusSource;
+  final double primaryGain, backgroundGain;
+  final ValueChanged<double>? onPrimary, onBackground;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    Widget level(
+      String label,
+      double value,
+      ValueChanged<double>? changed,
+      Key key,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              Expanded(child: Text(label)),
+              Text(levelDisplay(value)),
+            ],
+          ),
+        ),
+        LevelSlider(
+          key: key,
+          label: label,
+          value: value,
+          semanticPercent: copy.playerPercentSpoken,
+          onChanged: changed,
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        level(
+          isFocusSource ? copy.quickFocusBedVolume : copy.quickSourceVolume,
+          primaryGain,
+          onPrimary,
+          const ValueKey('quick-primary-level'),
+        ),
+        level(
+          copy.quickBackgroundVolume,
+          backgroundGain,
+          onBackground,
+          const ValueKey('quick-background-level'),
+        ),
+      ],
     );
   }
 }

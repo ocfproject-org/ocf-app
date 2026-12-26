@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         LicenseEntryWithLineBreaks,
         LicenseRegistry,
+        TargetPlatform,
         defaultTargetPlatform,
         kIsWeb,
         kReleaseMode;
@@ -148,6 +149,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   LicenseRegistry.addLicense(fieldRecordingCredits);
+  final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
       : Platform.isLinux
@@ -155,13 +158,13 @@ Future<void> main() async {
       : Platform.isWindows
       ? 'github-windows-preview'
       : Platform.isMacOS
-      ? 'apple-macos-preview'
+      ? (appleProduction ? 'apple-macos-production' : 'apple-macos-preview')
       : Platform.isIOS
-      ? 'apple-ios-preview'
+      ? (appleProduction ? 'apple-ios-production' : 'apple-ios-preview')
       : null;
   // Apple unsigned macOS previews and iOS Simulator are intentionally debug
   // builds. They still require a separately marked native package receipt.
-  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+  final applePreview = !appleProduction && (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
   if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
@@ -364,6 +367,15 @@ class _OcfPreviewState extends State<OcfPreview> {
   );
 }
 
+// These routes are implemented on every ordinary native app target.
+// Picker access and restore/save verification remain platform-specific.
+bool portableBackupRoutesAvailable(TargetPlatform platform) => !kIsWeb &&
+    switch (platform) {
+      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.macOS ||
+      TargetPlatform.linux || TargetPlatform.windows => true,
+      _ => false,
+    };
+
 class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
@@ -439,6 +451,7 @@ class _ListeningPageState extends State<ListeningPage>
     bool paused,
     bool preparing,
     QuickBackground background,
+    String? backgroundTitle,
     OfficialFocusBed? focusBed,
   })?>(null);
   MaterialPageRoute<void>? _playerRoute, _officialRoute;
@@ -456,6 +469,7 @@ class _ListeningPageState extends State<ListeningPage>
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
             background: _playingBackground,
+            backgroundTitle: _playingBackgroundTitle,
             focusBed: _playingQuickFocusBed,
           )
         : null;
@@ -479,7 +493,7 @@ class _ListeningPageState extends State<ListeningPage>
       return MiniPlayer(
         title: playback.focusBed?.displaySelectionTitle(l10n, playback.title) ??
             playback.title,
-        status: playback.background.appendTo(status, l10n),
+        status: playback.background.appendTo(status, l10n, customTitle: playback.backgroundTitle),
         paused: playback.paused,
         open: _openNowPlaying,
         toggle: playback.preparing ? null : _toggleActive,
@@ -555,6 +569,8 @@ class _ListeningPageState extends State<ListeningPage>
   bool _playingOfficialLocalizedTitle = false;
   DateTime? _quickPlaybackEnd;
   QuickBackground _playingBackground = QuickBackground.none;
+  String? _playingBackgroundTitle;
+  ({bool focus, double primary, double background})? _quickMixLevels;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -568,6 +584,8 @@ class _ListeningPageState extends State<ListeningPage>
     _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
     _playingBackground = QuickBackground.none;
+    _playingBackgroundTitle = null;
+    _quickMixLevels = null;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1597,6 +1615,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   QuickPlayFileLease? _quickPlaybackFile;
+  QuickPlayFileLease? _quickPlaybackBackground;
 
   Future<void> _openQuickPlay() async {
     final library = _library;
@@ -1634,11 +1653,16 @@ class _ListeningPageState extends State<ListeningPage>
     );
     if (selection == null) return;
     final external = selection.externalFile;
-    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+    final backgroundExternal = selection.backgroundExternalFile;
+    Future<void> closeSelectedFiles() async {
       await external?.close();
+      if (!identical(external, backgroundExternal)) await backgroundExternal?.close();
+    }
+    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+      await closeSelectedFiles();
       return;
     }
-    var playingExternal = false;
+    var playingSelection = false;
     setState(() {
       _preparing = true;
       _error = null;
@@ -1651,8 +1675,16 @@ class _ListeningPageState extends State<ListeningPage>
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
       final ambienceAsset = selection.background.asset;
-      final ambience = ambienceAsset == null
-          ? null
+      LocalAudio? selectedBackground;
+      if (selection.background == QuickBackground.customFile) {
+        selectedBackground = backgroundExternal?.audio ?? media
+            .where((item) => item.key == selection.backgroundFile?.key)
+            .firstOrNull;
+        if (selectedBackground == null) throw FormatException(l10n.quickBackgroundUnavailable);
+      }
+      final ambience = selectedBackground != null
+          ? backgroundExternal?.path ?? library.pathOf(selectedBackground)
+          : ambienceAsset == null ? null
           : await quickPlayAmbiencePath(library.root, ambienceAsset);
       if (!mounted) return;
       final mode = l10n.quickPlay;
@@ -1668,7 +1700,7 @@ class _ListeningPageState extends State<ListeningPage>
       final token = await preparePlayback(
         title: selection.focusBed?.displaySelectionTitle(l10n, selected.title) ??
             selected.title,
-        subtitle: selection.background.appendTo(mode, l10n),
+        subtitle: selection.background.systemSubtitle(mode, l10n),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
@@ -1681,14 +1713,10 @@ class _ListeningPageState extends State<ListeningPage>
       final limit = selection.audioTimeLimit;
       engine.playMix(
         files: [external?.path ?? library.pathOf(selected), ambience, null],
-        gains: [
-          1,
-          ambience == null ? 0 : selection.backgroundGain,
-          0,
-          selection.background.noise == null ? 0 : selection.backgroundGain,
-        ],
+        gains: selection.nativeGains,
+        reserveQuickPrimaryHeadroom: selection.hasBackground,
         noise: selection.background.noise,
-        loopMask: (selection.loop ? 1 : 0) | (ambience == null ? 0 : 2),
+        loopMask: (selection.loop ? 1 : 0) | (selection.repeatFileBackground ? 2 : 0),
         stopAfter: limit,
         endAt: endAt,
         fade: selection.audioFadeSeconds,
@@ -1698,14 +1726,27 @@ class _ListeningPageState extends State<ListeningPage>
         ambienceCrossfade: 0,
       );
       final previousExternal = _quickPlaybackFile;
+      final previousBackground = _quickPlaybackBackground;
       _quickPlaybackFile = external;
-      playingExternal = external != null;
+      _quickPlaybackBackground = backgroundExternal;
+      playingSelection = true;
       if (previousExternal != null) unawaited(previousExternal.close());
+      if (previousBackground != null && !identical(previousBackground, previousExternal)) {
+        unawaited(previousBackground.close());
+      }
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
       _playingMode = 'Quick Play';
       _playingBackground = selection.background;
+      _playingBackgroundTitle = selectedBackground?.title;
+      _quickMixLevels = selection.hasBackground
+          ? (
+              focus: selection.isFocusSource,
+              primary: selection.primaryGain,
+              background: selection.backgroundGain,
+            )
+          : null;
       _playingQuickFocusBed = selection.focusBed;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
@@ -1717,7 +1758,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) setState(() => _error = l10n.quickStartFailed);
     } finally {
-      if (!playingExternal) await external?.close();
+      if (!playingSelection) await closeSelectedFiles();
       if (mounted) {
         setState(() => _preparing = false);
         _signalPlayer();
@@ -3212,12 +3253,12 @@ class _ListeningPageState extends State<ListeningPage>
               store: WebBackupStore(library.root),
               changes: _practiceChanges,
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton(
               onPressed: ready ? _openWebsiteBackup : null,
               child: Text(l10n.importWebsiteBackup),
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton.icon(
               onPressed: _library != null && !_importing && !_preparing
                   ? _openNativeBackup
@@ -3417,8 +3458,13 @@ class _ListeningPageState extends State<ListeningPage>
     if (state != PlaybackState.playing && state != PlaybackState.paused) {
       _clearArtwork();
       final quickFile = _quickPlaybackFile;
+      final quickBackground = _quickPlaybackBackground;
       _quickPlaybackFile = null;
+      _quickPlaybackBackground = null;
       if (quickFile != null) unawaited(quickFile.close());
+      if (quickBackground != null && !identical(quickFile, quickBackground)) {
+        unawaited(quickBackground.close());
+      }
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
       if (temporary != null) {
@@ -3482,7 +3528,26 @@ class _ListeningPageState extends State<ListeningPage>
     _clearArtwork();
     _engine?.dispose();
     unawaited(_quickPlaybackFile?.close());
+    if (!identical(_quickPlaybackFile, _quickPlaybackBackground)) {
+      unawaited(_quickPlaybackBackground?.close());
+    }
     super.dispose();
+  }
+
+  void _changeQuickLevel(double value, {required bool primary}) {
+    final levels = _quickMixLevels;
+    if (levels == null || _preparing || !_hasPlayback(_engine?.state)) return;
+    _control((engine) {
+      engine.setGain(
+        primary ? 0 : (_playingBackground.noise != null ? 3 : 1),
+        value,
+      );
+      _quickMixLevels = (
+        focus: levels.focus,
+        primary: primary ? value : levels.primary,
+        background: primary ? levels.background : value,
+      );
+    });
   }
 
   Widget _buildNowPlaying() {
@@ -3493,6 +3558,7 @@ class _ListeningPageState extends State<ListeningPage>
         : mode;
     final custom = _playingCustom;
     final quickEnd = _quickPlaybackEnd;
+    final quickLevels = _quickMixLevels;
     final local = MaterialLocalizations.of(context);
     final wallTimer = quickEnd == null
         ? null
@@ -3520,10 +3586,23 @@ class _ListeningPageState extends State<ListeningPage>
         title: _playingQuickFocusBed
                 ?.displaySelectionTitle(l10n, _playingTitle) ??
             _playingTitle,
-        mode: _playingBackground.appendTo(modeWithRecordingLanguage, l10n),
+        mode: _playingBackground.appendTo(modeWithRecordingLanguage, l10n, customTitle: _playingBackgroundTitle),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: custom?.layersFor(l10n) ?? const [],
+        mixControls: quickLevels != null
+            ? QuickPlayLevelControls(
+                isFocusSource: quickLevels.focus,
+                primaryGain: quickLevels.primary,
+                backgroundGain: quickLevels.background,
+                onPrimary: _preparing
+                    ? null
+                    : (v) => _changeQuickLevel(v, primary: true),
+                onBackground: _preparing
+                    ? null
+                    : (v) => _changeQuickLevel(v, primary: false),
+              )
+            : null,
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,

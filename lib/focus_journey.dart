@@ -253,6 +253,69 @@ class FocusJourneyHold {
   };
 }
 
+/// Explicit optional bed for guided preparation; local beds carry no
+/// verified Focus level. Preparation does not introduce stereo sweeps.
+class JourneyPreparationBed {
+  JourneyPreparationBed({required this.bed, this.level, double gain = .65})
+    : gain = _gain(gain) {
+    if ((bed.origin == JourneyBedOrigin.catalog) != (level != null) ||
+        level == 20)
+      _invalid('Invalid preparation bed selection.');
+    if (level != null) _level(level);
+  }
+
+  factory JourneyPreparationBed.fromJson(Object? value) {
+    final data = _object(value, {'bed', 'level', 'gain'});
+    return JourneyPreparationBed(
+      bed: JourneyBedReference.fromJson(data['bed']),
+      level: data['level'] == null ? null : _level(data['level']),
+      gain: _gain(data['gain']),
+    );
+  }
+
+  final JourneyBedReference bed;
+  final int? level;
+  final double gain;
+
+  Map<String, Object?> toJson() => {
+    'bed': bed.toJson(),
+    'level': level,
+    'gain': gain,
+  };
+
+  SessionSegment apply(
+    SessionSegment block,
+    FocusJourneyBedCatalog catalog,
+    Map<String, LocalAudio> library,
+  ) {
+    final pinned = level == null
+        ? null
+        : catalog.requireCatalogBed(level!, bed);
+    final media = library[bed.audioKey];
+    if (media == null ||
+        media.key != bed.audioKey ||
+        !const {MediaRole.signalBed, MediaRole.ambience}.contains(media.role) ||
+        timelineFramesForSeconds(media.seconds) < 2 ||
+        pinned != null && (media.seconds - pinned.seconds).abs() > .005) {
+      _invalid('Restore the selected preparation bed.');
+    }
+    return SessionSegment(
+      title: block.title,
+      voices: block.voices,
+      fixedFrames: block.fixedFrames,
+      bedKey: media.key,
+      bedGain: gain,
+      loopBed: true,
+      focusLevel:
+          pinned != null &&
+              !FocusJourneyBedCatalog.isExperimental(pinned) &&
+              selectableFocusLevels.contains(level)
+          ? level
+          : null,
+    );
+  }
+}
+
 /// Independent original editable recipe. It is intentionally not a session
 /// package: the current portable timeline can store the compiled playback
 /// while this envelope retains exact preparation and progression choices.
@@ -261,6 +324,7 @@ class FocusJourneyDraft {
     required String title,
     required this.preparation,
     required List<FocusJourneyHold> holds,
+    Map<PreparationPart, JourneyPreparationBed> preparationBeds = const {},
     int limitFrames = 0,
     this.ending = TimelineEnding.unchanged,
     this.wakingTailFrames,
@@ -270,7 +334,15 @@ class FocusJourneyDraft {
     this.transitionCue,
   }) : title = _title(title),
        holds = List.unmodifiable(holds),
+       preparationBeds = Map.unmodifiable(preparationBeds),
        limitFrames = _frames(limitFrames) {
+    if (preparationBeds.keys.any(
+      (part) =>
+          preparation.steps.firstWhere((step) => step.part == part).mode !=
+          PreparationMode.guided,
+    )) {
+      _invalid('Only guided preparation can have a preparation bed.');
+    }
     if (holds.isEmpty || holds.length > timelineMaxBlocks) {
       _invalid('Choose between one and 64 Focus holds.');
     }
@@ -334,6 +406,8 @@ class FocusJourneyDraft {
       'transitionCue',
       if (version == 2) 'requiredCapabilities',
       if (version == 2 && value.containsKey('endFadeFrames')) 'endFadeFrames',
+      if (version == 2 && value.containsKey('preparationBeds'))
+        'preparationBeds',
     });
     final holds = data['holds'];
     if (data['format'] != 'org.ocfproject.focus-journey' ||
@@ -342,9 +416,24 @@ class FocusJourneyDraft {
         holds.length > timelineMaxBlocks) {
       _invalid('Unsupported Focus journey recipe.');
     }
+    final prepBeds = <PreparationPart, JourneyPreparationBed>{};
+    if (data.containsKey('preparationBeds')) {
+      final rows = data['preparationBeds'];
+      if (rows is! Map<String, Object?> || rows.isEmpty) {
+        _invalid('Invalid preparation beds.');
+      }
+      for (final row in rows.entries) {
+        final part = PreparationPart.values
+            .where((p) => p.id == row.key)
+            .firstOrNull;
+        if (part == null) _invalid('Unknown preparation component.');
+        prepBeds[part] = JourneyPreparationBed.fromJson(row.value);
+      }
+    }
     final result = FocusJourneyDraft(
       title: _title(data['title']),
       preparation: PreparationPlan.fromJson(data['preparation']),
+      preparationBeds: prepBeds,
       holds: holds.map(FocusJourneyHold.fromJson).toList(),
       limitFrames: _frames(data['limitFrames']),
       ending: _enum(TimelineEnding.values, data['ending']),
@@ -391,6 +480,7 @@ class FocusJourneyDraft {
 
   final String title;
   final PreparationPlan preparation;
+  final Map<PreparationPart, JourneyPreparationBed> preparationBeds;
   final List<FocusJourneyHold> holds;
   final int limitFrames;
   final TimelineEnding ending;
@@ -400,6 +490,7 @@ class FocusJourneyDraft {
 
   List<String> get requiredCapabilities => [
     if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
+    if (preparationBeds.isNotEmpty) 'ocf.focus-journey.preparation-beds.v1',
     if (background == TimelineBackground.sweepingPink)
       'ocf.background.stereo-sweeping-pink.v1',
     if (background?.isFieldRecording == true)
@@ -413,6 +504,12 @@ class FocusJourneyDraft {
       'requiredCapabilities': requiredCapabilities,
     'title': title,
     'preparation': preparation.toJson(),
+    if (preparationBeds.isNotEmpty)
+      'preparationBeds': {
+        for (final part in PreparationPart.values)
+          if (preparationBeds[part] case final selected?)
+            part.id: selected.toJson(),
+      },
     'holds': holds.map((hold) => hold.toJson()).toList(),
     'limitFrames': limitFrames,
     'ending': ending.name,
@@ -437,11 +534,15 @@ class FocusJourneyDraft {
     String Function(int)? focusLabel,
     String Function(int, OfficialFocusBed?, JourneyBedOrigin)? bedLabel,
   }) {
-    final prep = preparation.compile(
-      library,
-      shared: shared,
-      label: preparationLabel,
-    );
+    final prep = [
+      for (final step in preparation.steps)
+        for (final block in step.compileBlocks(
+          library,
+          shared: shared,
+          title: preparationLabel?.call(step.part),
+        ))
+          preparationBeds[step.part]?.apply(block, catalog, library) ?? block,
+    ];
     final blocks = <SessionSegment>[...prep];
     final sweepEligible = <bool>[];
     for (final hold in holds) {

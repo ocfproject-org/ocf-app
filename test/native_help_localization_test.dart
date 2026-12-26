@@ -153,12 +153,18 @@ void main() {
           registry[en.id]!.sections.keys,
           unorderedEquals(en.sections.where((section) => !const {
             'timeline-sounds', 'play-favorites', 'linked-timeline',
-            'custom-function-templates', 'focus-journey-templates',
+            'custom-function-templates', 'focus-journey-templates', 'quick-play-levels',
           }.contains(section.id)).map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
           final original = en.sections[i];
           final section = localized.sections[i];
+          if (original.id == 'quick-play-levels') {
+            expect(section.title, variant.copy.quickPlay);
+            expect(section.blocks.single.text, variant.copy.helpQuickPlayLevels);
+            expect(section.blocks.single.text, isNot(original.blocks.single.text));
+            continue;
+          }
           if (original.id == 'timeline-sounds') {
             expect(section.title, variant.copy.timelineOptionalSounds);
             expect(section.blocks.map((block) => block.text), [variant.copy.helpTimelineSounds, variant.copy.helpTimelineClock, variant.copy.helpTimelineEndFade]);
@@ -186,10 +192,15 @@ void main() {
             expect(section.title, variant.copy.fjJourneysTitle);
             expect(section.blocks.map((b) => b.text), [
               variant.copy.fjHelpTemplates,
+              variant.copy.fjPreparationBedHelp,
+              variant.copy.fjPreparationFileHelp,
               '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
               variant.copy.timelineEndFadeHelp,
             ]);
-            expect(section.blocks.first.text, isNot(original.blocks.first.text));
+            for (var i = 0; i < 3; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+              expect(section.blocks[i].text, isNot(contains('{{')));
+            }
             continue;
           }
           expect(section.id, original.id, reason: en.id);

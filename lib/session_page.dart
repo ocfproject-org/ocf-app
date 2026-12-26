@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'desktop_file_selector.dart';
+import 'apple_portable_files.dart';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -36,6 +37,7 @@ class SessionPage extends StatefulWidget {
     this.initialArtwork,
     this.timeline,
     this.fileSelector = desktopFileSelector,
+    this.appleFiles,
   });
   final ManagedLibrary library;
   final List<LocalAudio> media;
@@ -45,12 +47,16 @@ class SessionPage extends StatefulWidget {
   final Uint8List? initialArtwork;
   final SessionTimeline? timeline;
   final FileSelectorPlatform Function() fileSelector;
+  final ApplePortableFiles? appleFiles;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
 }
 
 class _SessionPageState extends State<SessionPage> {
+  ApplePortableFiles? get _appleFiles => widget.appleFiles ??
+      (ApplePortableFiles.available ? ApplePortableFiles(widget.library.root) : null);
+
   late final _title = TextEditingController(text: widget.initialTitle);
   late final _selected = <String>{...?widget.timeline?.sources};
   late Uint8List? _artwork = widget.initialArtwork;
@@ -138,7 +144,11 @@ class _SessionPageState extends State<SessionPage> {
     File? staged;
     try {
       final File source;
-      if (Platform.isAndroid) {
+      if (_appleFiles != null) {
+        final picked = await _appleFiles!.pick(ApplePortableKind.artwork);
+        if (picked == null) return;
+        source = staged = picked.file;
+      } else if (Platform.isAndroid) {
         final picked = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickArtwork');
         if (picked == null) return;
@@ -250,7 +260,7 @@ class _SessionPageState extends State<SessionPage> {
       final extension = zip ? 'zip' : 'json';
       final preferCompact = zip && _canCompact && _preferCompact;
       final filename = sessionExportFilename(recipe.title, zip: zip);
-      if (Platform.isAndroid) {
+      if (Platform.isAndroid || _appleFiles != null) {
         final parent = await Directory(
           '${widget.library.root.path}/pack-exports',
         ).create(recursive: true);
@@ -265,10 +275,9 @@ class _SessionPageState extends State<SessionPage> {
           preferCompact: preferCompact,
         );
         if (!mounted) return;
-        final saved = await ManagedLibrary.channel.invokeMethod<bool>(
-          'saveSession',
-          {'path': output.path},
-        );
+        final saved = _appleFiles != null
+            ? await _appleFiles!.save(output)
+            : await ManagedLibrary.channel.invokeMethod<bool>('saveSession', {'path': output.path});
         if (mounted)
           setState(
             () => _status = saved == true
@@ -352,7 +361,7 @@ class _SessionPageState extends State<SessionPage> {
       if (!mounted) return;
       final filename = timelineFlacFilename(timeline.title);
       String? destination;
-      if (!Platform.isAndroid) {
+      if (!Platform.isAndroid && _appleFiles == null) {
         final initial = await ExportLocation(widget.library.root)
             .desktopInitial(createDefault: true);
         if (!mounted) return;
@@ -425,11 +434,10 @@ class _SessionPageState extends State<SessionPage> {
         setState(() => _status = (copy) => copy.sessionUiAudioCancelled);
         return;
       }
-      if (Platform.isAndroid) {
-        final saved = await ManagedLibrary.channel.invokeMethod<bool>(
-          'saveSession',
-          {'path': staged.path},
-        );
+      if (Platform.isAndroid || _appleFiles != null) {
+        final saved = _appleFiles != null
+            ? await _appleFiles!.save(staged)
+            : await ManagedLibrary.channel.invokeMethod<bool>('saveSession', {'path': staged.path});
         if (mounted) {
           setState(
             () => _status = saved == true
@@ -490,7 +498,16 @@ class _SessionPageState extends State<SessionPage> {
     try {
       String path;
       String name;
-      if (Platform.isAndroid) {
+      if (_appleFiles != null) {
+        final selected = await _appleFiles!.pick(ApplePortableKind.session);
+        if (selected == null) {
+          if (mounted) setState(() => _status = (copy) => copy.sessionUiImportCancelled);
+          return;
+        }
+        staged = selected.file;
+        path = selected.file.path;
+        name = selected.name;
+      } else if (Platform.isAndroid) {
         final selected = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickSession');
         if (selected == null) {

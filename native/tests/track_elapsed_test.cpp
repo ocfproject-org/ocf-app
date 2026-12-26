@@ -151,6 +151,22 @@ int main(int argc, char** argv) {
   assert(ocf_pause_for_audio_focus(engine) == 0);
   assert(wait_until([&] { return ocf_state(engine) == OCF_EXPIRED; }));
   assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_EXPIRED);
+  // Mixed Quick Play's new fixed-primary entry point preserves the
+  // absolute wall-clock cutoff while paused, including gain edits.
+  wall_mix.files[0] = argv[1];
+  wall_mix.loop_mask = 1;
+  wall_mix.gains[0] = .4f;
+  const auto quick_end = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch() + 500ms).count();
+  assert(ocf_play_quick_mix(engine, &wall_mix, quick_end) == 0);
+  assert(ocf_pause(engine) == 0);
+  ocf_gain(engine, 0, .1f);
+  assert(wait_until([&] { return ocf_state(engine) == OCF_EXPIRED; }));
+  assert(ocf_resume(engine) == 0 && ocf_state(engine) == OCF_EXPIRED);
+  // An invalid Quick Play mix cannot replace a current session.
+  wall_mix.files[0] = nullptr;
+  assert(ocf_play_quick_mix(engine, &wall_mix, 0) != 0);
+  assert(ocf_state(engine) == OCF_EXPIRED);
   for (int repetition = 0; repetition < 2; ++repetition) {
     assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
     assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));

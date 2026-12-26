@@ -34,7 +34,7 @@ class AppleLocalePrepareTest(unittest.TestCase):
         for path in apple.SOURCES.values():
             dest = self.app / path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(apple.SENTINEL + "\n", encoding="utf-8")
+            dest.write_text(apple.SENTINEL + "\n" + apple.PRODUCTION_SENTINEL + "\n", encoding="utf-8")
 
     def stage(self, channel):
         expected = gate.receipt(self.pins, channel, "a"*40, "0.1.0-alpha.248", 248)
@@ -46,13 +46,48 @@ class AppleLocalePrepareTest(unittest.TestCase):
         apple.prepare(self.app, self.payload, self.pins)
         ios = (self.app / apple.SOURCES["apple-ios-preview"]).read_text()
         mac = (self.app / apple.SOURCES["apple-macos-preview"]).read_text()
-        self.assertNotIn(" = nil", ios)
+        self.assertNotIn(apple.SENTINEL, ios)
+        self.assertIn(apple.PRODUCTION_SENTINEL, ios)
         self.assertIn(gate.sha(gate.encode(expected)), ios)
         self.assertIn('build: "248"', ios)
         self.assertIn(apple.SENTINEL, mac)
         gate.verify_apple_tree(self.app, expected)
         with self.assertRaises(ValueError):
             gate.verify_apple_tree(self.app, gate.receipt(self.pins, "apple-macos-preview", "a"*40, "0.1.0-alpha.248", 248))
+
+    def test_production_cannot_stamp_preview_or_admit_by_default(self):
+        expected = self.stage("apple-ios-production")
+        with self.assertRaises(ValueError):
+            apple.prepare(self.app, self.payload, self.pins)
+        with self.assertRaises(ValueError):
+            apple.prepare(self.app, self.payload, self.pins, production_channel="apple-macos-production")
+        self.assertFalse((self.app / gate.RECEIPT).exists())
+        apple.prepare(self.app, self.payload, self.pins, production_channel="apple-ios-production")
+        ios = (self.app / apple.SOURCES["apple-ios-production"]).read_text()
+        self.assertIn(apple.SENTINEL, ios)
+        self.assertNotIn(apple.PRODUCTION_SENTINEL, ios)
+        self.assertIn(gate.sha(gate.encode(expected)), ios)
+        self.assertEqual(expected["package"], "org.ocfproject.ocf")
+        with self.assertRaises(ValueError):
+            gate.verify_apple_tree(self.app, gate.receipt(self.pins, "apple-ios-preview", "a"*40, "0.1.0-alpha.248", 248))
+
+    def test_macos_production_marker_is_independent_of_ios(self):
+        expected = self.stage("apple-macos-production")
+        apple.prepare(self.app, self.payload, self.pins, production_channel="apple-macos-production")
+        mac = (self.app / apple.SOURCES["apple-macos-production"]).read_text()
+        ios = (self.app / apple.SOURCES["apple-ios-production"]).read_text()
+        self.assertIn(apple.SENTINEL, mac)
+        self.assertNotIn(apple.PRODUCTION_SENTINEL, mac)
+        self.assertIn(gate.sha(gate.encode(expected)), mac)
+        self.assertIn(apple.SENTINEL, ios)
+        self.assertIn(apple.PRODUCTION_SENTINEL, ios)
+
+    def test_native_app_data_uses_actual_bundle_id_not_preview_path(self):
+        for source in set(apple.SOURCES.values()):
+            text = (HERE.parent / source).read_text()
+            self.assertIn("guard let bundleID = Bundle.main.bundleIdentifier", text)
+            self.assertIn("support.appendingPathComponent(bundleID, isDirectory: true)", text)
+            self.assertNotIn('support.appendingPathComponent("org.ocfproject.ocfPreview"', text)
 
     def test_altered_payload_or_source_anchor_never_stamps_marker(self):
         self.stage("apple-macos-preview")
@@ -63,11 +98,11 @@ class AppleLocalePrepareTest(unittest.TestCase):
             apple.prepare(self.app, self.payload, self.pins)
         self.assertEqual((self.app / "pubspec.yaml").read_bytes(), old)
         self.assertFalse((self.app / gate.RECEIPT).exists())
-        path.write_text(apple.SENTINEL)
+        path.write_text(apple.SENTINEL + "\n" + apple.PRODUCTION_SENTINEL)
         (self.payload / sorted(gate.LOCALIZED_PATHS)[0]).write_bytes(b"corrupt")
         with self.assertRaises(ValueError):
             apple.prepare(self.app, self.payload, self.pins)
-        self.assertEqual(path.read_text(), apple.SENTINEL)
+        self.assertEqual(path.read_text(), apple.SENTINEL + "\n" + apple.PRODUCTION_SENTINEL)
 
     def test_reject_non_apple_or_mismatched_apple_build(self):
         self.stage("github-windows-preview")

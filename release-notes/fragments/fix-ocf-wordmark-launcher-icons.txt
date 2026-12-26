@@ -1,0 +1,1 @@
+Launcher icons on Android, iOS, macOS, Linux and Windows use the consistent Cosmic Path artwork with a prominent, readable OCF wordmark. The original emblem and palette are preserved.

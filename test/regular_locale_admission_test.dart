@@ -110,6 +110,7 @@ class _Fixture {
       'github-linux-deb' => 'ocf-preview',
       'github-windows-preview' => 'ocf_preview.exe',
       'apple-ios-preview' || 'apple-macos-preview' => 'org.ocfproject.ocfPreview',
+      'apple-ios-production' || 'apple-macos-production' => 'org.ocfproject.ocf',
       _ => 'org.ocfproject.ocf.preview',
     };
     final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
@@ -244,6 +245,8 @@ void main() {
     for (final (platform, channel) in [
       (TargetPlatform.macOS, 'apple-macos-preview'),
       (TargetPlatform.iOS, 'apple-ios-preview'),
+      (TargetPlatform.iOS, 'apple-ios-production'),
+      (TargetPlatform.macOS, 'apple-macos-production'),
     ]) {
       final fixture = _Fixture(channel: channel);
       expect(await fixture.verify(platform: platform), isNotNull);
@@ -256,7 +259,9 @@ void main() {
       expect(await fixture.verify(platform: platform, enabled: false), isNull);
       fixture.native['package'] = 'org.ocfproject.ocfPreview.other';
       expect(await fixture.verify(platform: platform), isNull);
-      fixture.native['package'] = 'org.ocfproject.ocfPreview';
+      fixture.native['package'] = channel.endsWith('-production') ? 'org.ocfproject.ocfPreview' : 'org.ocfproject.ocf';
+      expect(await fixture.verify(platform: platform), isNull);
+      fixture.native['package'] = channel.endsWith('-production') ? 'org.ocfproject.ocf' : 'org.ocfproject.ocfPreview';
       fixture.native['versionCode'] = '249';
       expect(await fixture.verify(platform: platform), isNull);
     }
@@ -485,7 +490,7 @@ void main() {
   }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
-  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all six channels', () async {
+  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all eight channels', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys) path: File('$directory/$path').readAsStringSync(),
@@ -498,6 +503,8 @@ void main() {
       (TargetPlatform.windows, 'github-windows-preview', 'ocf_preview.exe'),
       (TargetPlatform.macOS, 'apple-macos-preview', 'org.ocfproject.ocfPreview'),
       (TargetPlatform.iOS, 'apple-ios-preview', 'org.ocfproject.ocfPreview'),
+      (TargetPlatform.iOS, 'apple-ios-production', 'org.ocfproject.ocf'),
+      (TargetPlatform.macOS, 'apple-macos-production', 'org.ocfproject.ocf'),
     ]) {
       final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
       final version = channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
@@ -543,7 +550,7 @@ void main() {
     }
   }, skip: directory == null ? 'Supply the exact admitted staged payload.' : false);
 
-  // Unlike the synthetic model and six-channel compatibility fixtures above,
+  // Unlike the synthetic model and eight-channel compatibility fixtures above,
   // this reader consumes the actual ordinary staging receipt and exact assets.
   // Native identity is injected only for the source fixture; no installed
   // package or physical audio is asserted by this widget test.
@@ -568,8 +575,8 @@ void main() {
         'github-preview' || 'play' => TargetPlatform.android,
         'github-linux-deb' => TargetPlatform.linux,
         'github-windows-preview' => TargetPlatform.windows,
-        'apple-ios-preview' => TargetPlatform.iOS,
-        'apple-macos-preview' => TargetPlatform.macOS,
+        'apple-ios-preview' || 'apple-ios-production' => TargetPlatform.iOS,
+        'apple-macos-preview' || 'apple-macos-production' => TargetPlatform.macOS,
         _ => throw FormatException('Unexpected staged channel: $channel'),
       };
       final content = await t.runAsync(() => resolveInstalledRegularLocales(

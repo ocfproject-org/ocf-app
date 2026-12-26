@@ -15,6 +15,12 @@ typedef JourneyPreparationUpdate = ({
   Map<String, LocalAudio> library,
   SharedPreparationBindings? shared,
 });
+typedef JourneyAudioUpdate = ({
+  LocalAudio audio,
+  Map<String, LocalAudio> library,
+  SharedPreparationBindings? shared,
+});
+typedef PickJourneyAudio = Future<JourneyAudioUpdate?> Function(MediaRole role);
 typedef ResolveJourneyPreparation = Future<JourneyPreparationUpdate?> Function(
   PreparationStep step,
 );
@@ -37,6 +43,7 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.supportsShared,
     this.onResolveShared,
     this.onRecordLocal,
+    this.onPickAudio,
     this.preparationOnly = false,
     this.requiredGuided = const {},
     this.verifyPreparation,
@@ -54,6 +61,7 @@ class FocusJourneySetupPage extends StatefulWidget {
   final bool Function(PreparationSelection)? supportsShared;
   final ResolveJourneyPreparation? onResolveShared;
   final ResolveJourneyPreparation? onRecordLocal;
+  final PickJourneyAudio? onPickAudio;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
   // The same editor can review only preparation for an independent custom
   // function. Its dummy journey seed is never used to compile any hold.
@@ -77,6 +85,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   final _form = GlobalKey<FormState>();
   late String _title;
   late PreparationPlan _prep;
+  late Map<PreparationPart, JourneyPreparationBed> _prepBeds;
   late List<_HoldRow> _holds;
   int _nextId = 0;
   int? _customLevel;
@@ -104,6 +113,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final draft = widget.initial;
     _title = draft.title;
     _prep = draft.preparation;
+    _prepBeds = Map.of(draft.preparationBeds);
     _holds = [for (final hold in draft.holds) _HoldRow(_nextId++, hold)];
     _target = _holds.last.hold.level;
     _limit = draft.limitFrames;
@@ -128,6 +138,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   FocusJourneyDraft _draft() => FocusJourneyDraft(
     title: _title,
     preparation: _prep,
+    preparationBeds: _prepBeds,
     holds: _holds.map((row) => row.hold).toList(),
     limitFrames: _limit,
     ending: _ending,
@@ -324,8 +335,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       });
 
   Widget _preparation(PreparationStep step) {
-    void update(PreparationStep replacement) =>
-        _change(() => _prep = _prep.withStep(replacement));
+    void update(PreparationStep replacement) => _change(() {
+      _prep = _prep.withStep(replacement);
+      if (replacement.mode != PreparationMode.guided) {
+        _prepBeds.remove(replacement.part);
+      }
+    });
     final id = step.part.id;
     final localChoices = <String, String>{
       for (final audio in _library.values)
@@ -439,8 +454,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 _select(
                   id: 'prep-clip-$id',
                   label: _s(
-                    'localNarration',
-                    'Select or replace local narration',
+                    'narrationLibrary',
+                    'Choose narration from Library',
                   ),
                   choices: localChoices,
                   value: step.clips.length == 1
@@ -459,6 +474,18 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     );
                   },
                 ),
+                if (widget.onPickAudio != null)
+                  OutlinedButton(
+                    key: ValueKey('prep-file-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () =>
+                              _pickPreparationAudio(step, MediaRole.narration),
+                    child: Text(
+                      _s('pickNarrationFile', 'Choose narration audio file'),
+                    ),
+                  ),
+                if (!widget.preparationOnly) _preparationBed(step),
               ],
               _duration(
                 field:
@@ -490,6 +517,155 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     );
   }
 
+  Future<void> _pickPreparationAudio(
+    PreparationStep step,
+    MediaRole role,
+  ) async {
+    if (_busy) return;
+    final generation = _generation;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onPickAudio!.call(role);
+      if (!mounted || generation != _generation || result == null) return;
+      final audio = result.audio;
+      if (audio.role != role || result.library[audio.key]?.role != role) {
+        throw const FormatException('Invalid preparation source.');
+      }
+      _change(() {
+        _library = result.library;
+        _shared = result.shared;
+        if (role == MediaRole.narration) {
+          _prep = _prep.withStep(
+            PreparationStep(
+              part: step.part,
+              option: step.option,
+              mode: step.mode,
+              durationFrames: step.durationFrames,
+              clips: [PreparationClip(audioKey: audio.key)],
+            ),
+          );
+        } else {
+          _prepBeds[step.part] = JourneyPreparationBed(
+            gain: _prepBeds[step.part]?.gain ?? .65,
+            bed: JourneyBedReference(
+              audioKey: audio.key,
+              origin: JourneyBedOrigin.local,
+            ),
+          );
+        }
+      });
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error = _s(
+            'sourceVerificationFailed',
+            'Could not verify the selected audio source.',
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _preparationBed(PreparationStep step) {
+    final id = step.part.id;
+    final selected = _prepBeds[step.part];
+    final labels = <String, String>{'none': _s('none', 'None')};
+    final options = <String, JourneyPreparationBed>{};
+    for (final audio in _library.values) {
+      if (!const {MediaRole.signalBed, MediaRole.ambience}.contains(audio.role))
+        continue;
+      final key = 'local:${audio.key}';
+      labels[key] = '${_s('localBed', 'User-owned bed')}: ${audio.title}';
+      options[key] = JourneyPreparationBed(
+        bed: JourneyBedReference(
+          audioKey: audio.key,
+          origin: JourneyBedOrigin.local,
+        ),
+      );
+    }
+    for (final level in widget.catalog.availableLevels.toList()..sort()) {
+      for (final bed in widget.catalog.choicesFor(level)) {
+        // Experimental variants remain available in the full hold editor,
+        // where explicit acknowledgement is required. Don't silently bind them.
+        if (FocusJourneyBedCatalog.isExperimental(bed)) continue;
+        final key = 'catalog:${bed.key}';
+        labels[key] =
+            (bed.preset == null
+                ? _focus(level)
+                : _s('preset.${bed.preset!.id}', bed.preset!.title)) +
+            ' · Farfield' +
+            (_library.containsKey(bed.key)
+                ? ''
+                : ' · ${_s('notSaved', 'not saved locally')}');
+        options[key] = JourneyPreparationBed(
+          level: level,
+          bed: JourneyBedReference(
+            audioKey: bed.key,
+            origin: JourneyBedOrigin.catalog,
+          ),
+        );
+      }
+    }
+    final key = selected == null
+        ? 'none'
+        : '${selected.bed.origin.name}:${selected.bed.audioKey}';
+    labels.putIfAbsent(
+      key,
+      () => _s('unavailableBed', 'Selected bed is unavailable'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_s('preparationBed', 'Preparation sound bed')),
+        _select(
+          id: 'prep-bed-$id',
+          label: _s('bedSources', 'Library / Focus presets'),
+          choices: labels,
+          value: key,
+          selected: (value) {
+            if (value == null || value == key) return;
+            _change(() {
+              if (value == 'none') {
+                _prepBeds.remove(step.part);
+              } else if (options[value] case final bed?) {
+                _prepBeds[step.part] = JourneyPreparationBed(
+                  bed: bed.bed,
+                  level: bed.level,
+                  gain: _prepBeds[step.part]?.gain ?? bed.gain,
+                );
+              }
+            });
+          },
+        ),
+        if (widget.onPickAudio != null)
+          OutlinedButton(
+            key: ValueKey('prep-bed-file-$id'),
+            onPressed: _busy
+                ? null
+                : () => _pickPreparationAudio(step, MediaRole.signalBed),
+            child: Text(_s('pickBedFile', 'Choose sound bed audio file')),
+          ),
+        if (selected != null) ...[
+          Text(_s('bedGain', 'Bed volume')),
+          Slider(
+            key: ValueKey('prep-bed-gain-$id'),
+            value: selected.gain,
+            divisions: 100,
+            label: '${(selected.gain * 100).round()}%',
+            onChanged: (gain) => _change(
+              () => _prepBeds[step.part] = JourneyPreparationBed(
+                bed: selected.bed,
+                level: selected.level,
+                gain: gain,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   FocusJourneyHold _hold(
     FocusJourneyHold original, {
     int? duration,
@@ -503,10 +679,54 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     sweepToNext: sweep ?? original.sweepToNext,
   );
 
+  Future<void> _pickHoldBed(_HoldRow row) async {
+    if (_busy || widget.onPickAudio == null) return;
+    final generation = _generation;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onPickAudio!(MediaRole.signalBed);
+      if (!mounted || generation != _generation || result == null) return;
+      if (result.audio.role != MediaRole.signalBed ||
+          result.library[result.audio.key]?.role != MediaRole.signalBed) {
+        throw const FormatException('Invalid selected bed.');
+      }
+      _change(() {
+        _library = result.library;
+        _shared = result.shared;
+        row.hold = FocusJourneyHold(
+          level: row.hold.level,
+          durationFrames: row.hold.durationFrames,
+          bed: JourneyBedReference(
+            audioKey: result.audio.key,
+            origin: JourneyBedOrigin.local,
+          ),
+          bedGain: row.hold.bedGain,
+        );
+      });
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error = _s(
+            'sourceVerificationFailed',
+            'Could not verify the selected audio source.',
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget _holdCard(int index, _HoldRow row) {
     final hold = row.hold;
     final id = row.id;
     final bedKeys = <String, String>{
+      for (final audio in _library.values)
+        if (const {
+          MediaRole.signalBed,
+          MediaRole.ambience,
+        }.contains(audio.role))
+          'local:${audio.key}':
+              '${_s('localBed', 'User-owned bed')}: ${audio.title}',
       for (final bed in widget.catalog.choicesFor(hold.level))
         'catalog:${bed.key}':
             (bed.preset == null
@@ -515,13 +735,6 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             (_library.containsKey(bed.key)
                 ? ''
                 : ' · ${_s('notSaved', 'not saved locally')}'),
-      for (final audio in _library.values)
-        if (const {
-          MediaRole.signalBed,
-          MediaRole.ambience,
-        }.contains(audio.role))
-          'local:${audio.key}':
-              '${_s('localBed', 'User-owned bed')}: ${audio.title}',
     };
     final selected = hold.bed == null
         ? null
@@ -614,7 +827,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 ),
               _select(
                 id: 'hold-bed-$id',
-                label: _s('bed', 'Exact bed or variant'),
+                label: _s('bedSources', 'Library / Focus presets'),
                 choices: bedKeys,
                 value: selected,
                 selected: (value) {
@@ -635,6 +848,13 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   );
                 },
               ),
+              if (widget.onPickAudio != null) ...[
+                OutlinedButton(
+                  key: ValueKey('hold-bed-file-$id'),
+                  onPressed: _busy ? null : () => _pickHoldBed(row),
+                  child: Text(_s('pickBedFile', 'Choose sound bed audio file')),
+                ),
+              ],
               if (experimental)
                 CheckboxListTile(
                   title: Text(
@@ -832,6 +1052,20 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     'Full guided preparation is the starting choice. Select actual narration or explicitly customize each component.',
                   ),
                 ),
+                if (!widget.preparationOnly)
+                  Text(
+                    _s(
+                      'preparationBedHelp',
+                      'Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.',
+                    ),
+                  ),
+                if (widget.onPickAudio != null)
+                  Text(
+                    _s(
+                      'preparationFileHelp',
+                      'Selected audio files are copied into the Library so saved sessions can reopen and export.',
+                    ),
+                  ),
                 for (final step in _prep.steps) _preparation(step),
                 if (!widget.preparationOnly) ...[
                   Text(
@@ -959,10 +1193,18 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       _s('reviewReady', 'Reviewed timeline is ready.'),
                     ),
                   ),
-                  for (final row in review.intervals)
+                  for (final (index, row) in review.intervals.indexed) ...[
                     Text(
                       '${row.title}: ${_seconds(row.startFrame)} – ${_seconds(row.endFrame)} ${_s('secondsUnit', 's')}',
                     ),
+                    if (row.preparation &&
+                        review.timeline.blocks[index].bedKey != null)
+                      Text(
+                        '${_s('preparationBed', 'Preparation sound bed')}: '
+                        '${_library[review.timeline.blocks[index].bedKey]?.title ?? _s('unavailableBed', 'Selected bed is unavailable')}'
+                        '${review.timeline.blocks[index].focusLevel == null ? '' : ' · ${_focus(review.timeline.blocks[index].focusLevel!)}'}',
+                      ),
+                  ],
                   Text(
                     '${_s('total', 'Playable duration')}: ${_seconds(review.stopFrame)} ${_s('secondsUnit', 's')}',
                   ),

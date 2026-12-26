@@ -43,19 +43,30 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not in the exact English source"):
                 verifier.validate(source, translations, locale, ["0.1.0-alpha.999"])
 
-    def test_prepared_french_release_entry_binds_to_exact_feature_fragments(self):
-        # Conditional only: the aggregate would follow Alpha.283 if it were
-        # selected as one release. If French ships separately, regenerate and
-        # repin the actual release history; this test reserves no version.
+    def test_prepared_next_release_entry_binds_to_exact_feature_fragments(self):
+        # The next entry remains conditional on the exact selected aggregate
+        # and published predecessor. Every new fragment must have translations.
         manifest = json.loads((ROOT / "release-notes/conditional-aggregate-locale-draft.json").read_text(encoding="utf-8"))
+        self._assert_exact_fragment_receipt(manifest, next_draft=True)
+
+    def test_published_alpha284_fragment_receipt_and_archive_remain_exact(self):
+        # Frozen published French/aggregate note is not widened to include
+        # later features. The new draft must preserve this historical entry.
+        manifest = json.loads((ROOT / "release-notes/aggregate-alpha.284-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["conditional_candidate_version"], "0.1.0-alpha.284")
+        self._assert_exact_fragment_receipt(manifest, next_draft=False)
+
+    def _assert_exact_fragment_receipt(self, manifest, *, next_draft):
         version = manifest["conditional_candidate_version"]
         base = set(manifest["previous_fragments"])
         fragments_root = ROOT / "release-notes/fragments"
         current = {p.name for p in fragments_root.glob("*.txt")}
         records = manifest["fragments"]
         self.assertTrue(base.issubset(current))
-        self.assertEqual(current - base, set(records), "Every new fragment needs an exact translated draft")
-        self.assertEqual(manifest["ordered_fragments"], sorted(records))
+        if next_draft:
+            self.assertEqual(current - base, set(records), "Every new fragment needs an exact translated draft")
+        else:
+            self.assertTrue(set(records).issubset(current - base), "Published fragments are immutable")
         groups = {"feature": "New features", "fix": "Fixes",
                   "locale": "Language updates", "install": "Installation and updates"}
         title = f"{version} — public prerelease"
@@ -73,11 +84,13 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), record["source_sha256"])
                 self.assertEqual(raw.decode("utf-8").strip(), record["english"])
                 blocks.append("• " + record["english"])
-        self.assertEqual([n for _, names in block_names for n in names], manifest["ordered_fragments"])
+        ordered = [n for _, names in block_names for n in names]
+        self.assertEqual(set(ordered), set(records), "Every fragment has a supported release-note category")
+        self.assertEqual(ordered, manifest["ordered_fragments"])
         self.assertEqual(verifier.fingerprint(title, blocks), manifest["english_source_sha256"])
         source = {version: {"title": title, "blocks": blocks}}
         # This is the actual renderer's grouped/filename-sorted note content,
-        # and the 182 preceding published entries are preserved byte-for-byte.
+        # and every preceding published entry is preserved byte-for-byte.
         marker = f'    "{manifest["previous_version"]}": {{'.encode()
         for locale in verifier.SUPPORTED:
             with self.subTest(locale=locale):
@@ -91,7 +104,10 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                     expected.append(heads[heading])
                     expected.extend("• " + records[n]["translations"][locale] for n in names)
                 self.assertEqual(entry["blocks"], expected)
-                self.assertEqual(len(data["notes"]) - 1, manifest["prior_entry_count"])
+                if next_draft:
+                    self.assertEqual(list(data["notes"])[0], version)
+                offset = list(data["notes"]).index(version)
+                self.assertEqual(len(data["notes"]) - offset - 1, manifest["prior_entry_count"])
                 raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
                 self.assertEqual(hashlib.sha256(raw_pack[raw_pack.index(marker):]).hexdigest(),
                                  manifest["prior_archive_suffix_sha256"][locale])

@@ -46,17 +46,19 @@ and device language in a real emulator. No production signature was used.
 Actual Windows and Apple-channel native acceptance, official Android signer,
 final release-version parity and publishing gates remain separate.
 
-The French user-facing release fragments and screenshot are based on that
-actual private package, not an announcement that an older public release
+The French user-facing release fragments and screenshots were based on the
+actual private package, not an announcement that an earlier public release
 supports French. Localized release-history entries bind exact English source
-paragraphs and fingerprints. In the separate aggregate development draft, the
-prepared next entry includes the exact ordered French, community template,
-accessibility and Windows transport fragments. It is **conditional only** on
-Alpha.283 remaining the preceding public App release and that whole aggregate
-being selected as one release (Alpha.284 candidate). The
-[conditional fragment translation evidence](../../release-notes/conditional-aggregate-locale-draft.json)
-binds each exact English fragment to all three translations and the raw
-182-entry historical suffix checksums. If French ships separately, the
-aggregate conditional entry is not the actual French release note; re-render
-and repin the actual selected source and assigned version before publishing.
-No version is reserved, tagged, signed or published by this preparation.
+paragraphs and fingerprints. The aggregate French App release was published as
+Alpha.284, source `a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7`.
+The [frozen aggregate fragment evidence](../../release-notes/aggregate-alpha.284-evidence.json)
+preserves the original nine-feature/fix draft and the 182-entry predecessor
+archive checksums. Later conditional entries must preserve Alpha.284 and all
+earlier entries unchanged.
+
+The [next conditional translation evidence](../../release-notes/conditional-aggregate-locale-draft.json)
+binds only the exact fragments selected by its current workstream, with all
+183 published entries as an immutable suffix. Before a combined release,
+regenerate the entry for the exact final fragment set and assigned version;
+a candidate translation draft never reserves a version, tags, signs or
+publishes a release.

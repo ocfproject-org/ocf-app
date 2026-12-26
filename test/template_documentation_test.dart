@@ -204,6 +204,13 @@ void main() {
               ),
           ]),
           holds: initial.holds,
+          preparationBeds: {
+            PreparationPart.comfort: JourneyPreparationBed(
+              bed: catalog.preferred(10)!,
+              level: 10,
+              gain: .35,
+            ),
+          },
           background: TimelineBackground.rainFieldV1,
           endFadeFrames: 5 * timelineRate,
         );
@@ -232,6 +239,7 @@ void main() {
               validationCopy: journeyWords.validation,
               onSaveDraft: (_) async {},
               onContinue: (_) {},
+              onPickAudio: (_) async => null,
             ),
             theme,
           ),
@@ -239,6 +247,9 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text(en.fjPreparation), findsOneWidget);
         expect(find.text(en.fjGuided), findsAtLeastNWidgets(1));
+        expect(find.text(en.fjPreparationBed), findsNWidgets(6));
+        expect(find.text(en.fjPickNarrationFile), findsNWidgets(6));
+        expect(find.text(en.fjPickBedFile), findsNWidgets(10));
         expect(t.takeException(), isNull);
         await _capture(
           t,

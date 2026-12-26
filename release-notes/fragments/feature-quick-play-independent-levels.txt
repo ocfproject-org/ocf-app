@@ -1,0 +1,1 @@
+Quick Play with a background now has separate Focus bed or source audio and background levels, in setup and Now playing; the source starts at 100%, and lowering it preserves stereo balance without boosting the background.

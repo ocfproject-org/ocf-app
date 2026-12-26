@@ -343,6 +343,16 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           supportsShared: (selection) => _neutral?.supports(selection) ?? false,
           onResolveShared: (step) => _prepareShared(pageContext, step),
           onRecordLocal: (step) => _recordLocal(pageContext, step),
+          onPickAudio: (role) async {
+            final audio = await widget.library.pickAndImport(role);
+            if (audio == null || !mounted || !pageContext.mounted) return null;
+            final current = await _sources();
+            return (
+              audio: audio,
+              library: current.library,
+              shared: current.shared,
+            );
+          },
           verifyReview:
               widget.verifyReview ??
               (compiled) => verifyFocusJourneySources(widget.library, compiled),

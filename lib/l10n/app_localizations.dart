@@ -3108,6 +3108,12 @@ abstract class AppLocalizations {
   /// **'The document picker could not finish.'**
   String get backupPickerFailed;
 
+  /// No description provided for @backupSaveUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved backup could not be verified. Do not use it to migrate.'**
+  String get backupSaveUnverified;
+
   /// No description provided for @backupOperationFailed.
   ///
   /// In en, this message translates to:
@@ -3749,6 +3755,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.'**
   String get storageExportHelp;
+
+  /// No description provided for @storageAppleExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.'**
+  String get storageAppleExportHelp;
 
   /// No description provided for @storageChooseExport.
   ///
@@ -7923,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7959,8 +7971,14 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayScreenshot.
   ///
   /// In en, this message translates to:
-  /// **'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.'**
+  /// **'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.'**
   String get helpQuickPlayScreenshot;
+
+  /// No description provided for @helpQuickCustomBackgroundScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Play with an external custom background file, background looping enabled, and independent audio levels.'**
+  String get helpQuickCustomBackgroundScreenshot;
 
   /// No description provided for @quickPlay.
   ///
@@ -8081,6 +8099,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Background volume'**
   String get quickBackgroundVolume;
+
+  /// No description provided for @quickCustomBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom background audio'**
+  String get quickCustomBackground;
+
+  /// No description provided for @quickBackgroundLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a background from Library'**
+  String get quickBackgroundLibrary;
+
+  /// No description provided for @quickOpenBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a background audio file'**
+  String get quickOpenBackground;
+
+  /// No description provided for @quickClearBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear background selection'**
+  String get quickClearBackground;
+
+  /// No description provided for @quickLoopBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop background audio'**
+  String get quickLoopBackground;
+
+  /// No description provided for @quickLoopBackgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, the background plays once and the main audio continues on its own.'**
+  String get quickLoopBackgroundHelp;
+
+  /// No description provided for @quickChooseBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a custom background audio file first.'**
+  String get quickChooseBackground;
+
+  /// No description provided for @quickBackgroundOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open that background audio file.'**
+  String get quickBackgroundOpenFailed;
+
+  /// No description provided for @quickBackgroundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected background audio is unavailable. Choose it again.'**
+  String get quickBackgroundUnavailable;
+
+  /// No description provided for @helpQuickCustomBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.'**
+  String get helpQuickCustomBackground;
+
+  /// No description provided for @quickFocusBedVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus bed level'**
+  String get quickFocusBedVolume;
+
+  /// No description provided for @quickSourceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Source audio level'**
+  String get quickSourceVolume;
+
+  /// No description provided for @helpQuickPlayLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.'**
+  String get helpQuickPlayLevels;
 
   /// No description provided for @quickDuration.
   ///
@@ -10947,7 +11043,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourPlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.'**
+  /// **'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently. Choose a custom background file or one of the built-in sounds.'**
   String get tourPlayBody;
 
   /// No description provided for @tourLibraryBody.
@@ -12119,6 +12215,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
   String get fjHelpTemplates;
+
+  /// No description provided for @fjPreparationBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation sound bed'**
+  String get fjPreparationBed;
+
+  /// No description provided for @fjPreparationBedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.'**
+  String get fjPreparationBedHelp;
+
+  /// No description provided for @fjPickNarrationFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose narration audio file'**
+  String get fjPickNarrationFile;
+
+  /// No description provided for @fjPickBedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose sound bed audio file'**
+  String get fjPickBedFile;
+
+  /// No description provided for @fjPreparationFileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected audio files are copied into the Library so saved sessions can reopen and export.'**
+  String get fjPreparationFileHelp;
+
+  /// No description provided for @fjBedSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Library / Focus presets'**
+  String get fjBedSources;
+
+  /// No description provided for @fjNarrationLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose narration from Library'**
+  String get fjNarrationLibrary;
 }
 
 class _AppLocalizationsDelegate

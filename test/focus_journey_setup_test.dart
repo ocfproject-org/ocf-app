@@ -95,9 +95,60 @@ void main() {
 
   Future<void> select(WidgetTester tester, String key, String option) async {
     await tap(tester, find.byKey(ValueKey(key)));
-    await tester.tap(find.text(option).last);
+    final target = find.text(option);
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        target,
+        220,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tester.tap(target.last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'explicit preparation bed selections are retained and cleared by silence',
+    (tester) async {
+      FocusJourneyDraft? saved;
+      FocusJourneyCompilation? reviewed;
+      await show(
+        tester,
+        FocusJourneyDraft(
+          title: 'Editable preparation',
+          preparation: guided(),
+          holds: [hold(10)],
+        ),
+        onSaveDraft: (draft) => saved = draft,
+        onContinue: (value) => reviewed = value,
+      );
+      await select(tester, 'prep-bed-body-comfort', 'Focus 10 · Farfield');
+      await select(
+        tester,
+        'prep-bed-preparation',
+        'User-owned bed: Synthetic custom bed',
+      );
+      await tap(tester, find.text('Save editable draft'));
+      expect(saved!.preparationBeds[PreparationPart.comfort]!.level, 10);
+      expect(
+        saved!.preparationBeds[PreparationPart.box]!.bed.audioKey,
+        custom.key,
+      );
+      await tap(tester, find.text('Review journey'));
+      await tap(tester, find.text('Continue with reviewed timeline'));
+      expect(reviewed!.timeline.blocks.first.focusLevel, 10);
+      await select(tester, 'prep-mode-body-comfort', 'Silent interval');
+      await tap(tester, find.text('Save editable draft'));
+      expect(
+        saved!.preparationBeds.containsKey(PreparationPart.comfort),
+        isFalse,
+      );
+      expect(
+        saved!.preparationBeds[PreparationPart.box]!.bed.audioKey,
+        custom.key,
+      );
+    },
+  );
 
   testWidgets('default full guided is editable but not silently compiled', (
     tester,

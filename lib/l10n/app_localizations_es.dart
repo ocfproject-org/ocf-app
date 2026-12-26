@@ -1928,6 +1928,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El selector de documentos no pudo completar la operación.';
 
   @override
+  String get backupSaveUnverified =>
+      'No se pudo verificar la copia de seguridad guardada. No la uses para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 
@@ -2354,6 +2358,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'Carpeta sugerida para exportar sesiones como ZIP y JSON. Puedes elegir otra carpeta al guardar. Los archivos existentes y los datos de la aplicación no se moverán.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'En los dispositivos Apple, elige el destino de cada exportación en el selector del sistema Archivos o Guardar. Los archivos existentes y los datos privados de la aplicación no se moverán.';
 
   @override
   String get storageChooseExport => 'Elegir carpeta de exportación';
@@ -4826,7 +4834,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux y Windows, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
+      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux, Windows, macOS e iOS, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4850,7 +4858,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Reproducción rápida en Android con Oleaje, Repetir audio y Hasta que lo detengas seleccionados.';
+      'Configuración de Reproducción rápida con nivel de base de Focus al 25 %, volumen del fondo al 80 %, Oleaje y Hasta que lo detengas.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Reproducción rápida con un archivo de fondo personalizado externo, repetición del fondo activada y niveles de audio independientes.';
 
   @override
   String get quickPlay => 'Reproducción rápida';
@@ -4911,6 +4923,51 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volumen del fondo';
+
+  @override
+  String get quickCustomBackground => 'Audio de fondo personalizado';
+
+  @override
+  String get quickBackgroundLibrary => 'Elige un fondo de la Biblioteca';
+
+  @override
+  String get quickOpenBackground => 'Abrir un archivo de audio de fondo';
+
+  @override
+  String get quickClearBackground => 'Borrar la selección del fondo';
+
+  @override
+  String get quickLoopBackground => 'Repetir audio de fondo';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'Si está desactivado, el fondo se reproduce una vez y el audio principal continúa solo.';
+
+  @override
+  String get quickChooseBackground =>
+      'Elige primero un archivo de audio de fondo personalizado.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'No se pudo abrir ese archivo de audio de fondo.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'El audio de fondo seleccionado no está disponible. Elígelo de nuevo.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Selecciona Audio de fondo personalizado y después una pista guardada en la Biblioteca o abre un WAV, FLAC o MP3 con el selector del sistema. Es una capa de audio estéreo independiente, no un reemplazo de la base de Focus. Repetir audio de fondo está activado de forma predeterminada; desactívalo para que el fondo termine mientras continúa el audio principal. Borra la selección o elige otro archivo antes de empezar. Los archivos abiertos directamente se usan de forma temporal, sin importarlos a la Biblioteca ni a las copias de seguridad. Los niveles del audio principal y del fondo se ajustan por separado. El nombre del fondo personalizado solo se muestra en el reproductor de la aplicación; los controles y las notificaciones de reproducción del sistema muestran la etiqueta genérica del fondo.';
+
+  @override
+  String get quickFocusBedVolume => 'Nivel de la base de Focus';
+
+  @override
+  String get quickSourceVolume => 'Nivel del audio principal';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Ajusta el nivel de la base de Focus (o del audio principal) independientemente del fondo, de 0 % a 100 %. Con un fondo seleccionado, ambos niveles siguen disponibles en En reproducción. El audio principal empieza al 100 % en cada configuración nueva de Reproducción rápida. Volumen controla toda la mezcla; bajar el audio principal conserva su balance estéreo y no aumenta el fondo. Reproducción rápida no guarda una sesión ni incluye estos niveles temporales en las copias de seguridad. Elige Sin fondo para reproducir el audio principal a su nivel habitual completo.';
 
   @override
   String get quickDuration => 'Reproducir durante un tiempo';
@@ -6706,7 +6763,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
+      'Explora grabaciones oficiales, abre Favoritas para acceder a grabaciones y secuencias guardadas o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia. Ajusta los niveles del audio principal y del fondo por separado. Elige un archivo de fondo personalizado o uno de los sonidos incluidos.';
 
   @override
   String get tourLibraryBody =>
@@ -7363,4 +7420,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
+
+  @override
+  String get fjPreparationBed => 'Fondo sonoro de preparación';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: un fondo Focus del catálogo establece su nivel verificado. Un fondo propio no tiene un nivel Focus verificado. El fondo se repite bajo la narración.';
+
+  @override
+  String get fjPickNarrationFile => 'Elegir archivo de narración';
+
+  @override
+  String get fjPickBedFile => 'Elegir archivo de fondo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Los archivos elegidos se copian a la biblioteca para poder reabrir y exportar las sesiones guardadas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / preajustes Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
 }

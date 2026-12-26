@@ -1,0 +1,41 @@
+name: Apple Mac App Store credential-free package checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-mac-app-store**.yml'
+      - 'packaging/apple/mac-app-store**'
+      - 'packaging/apple/tests/test_mac_app_store_release.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          bash -n packaging/apple/mac-app-store-signing.sh
+          python3 -m unittest discover -s packaging/apple/tests -p 'test_mac_app_store_release.py'
+
+  macos-package:
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check native unsigned synthetic universal package geometry
+        run: bash packaging/apple/mac-app-store-package-rehearsal.sh
+      - name: Require exact terminal proof witness
+        run: |
+          set -euo pipefail
+          grep -Fxq 'UNSIGNED_SYNTHETIC_MAC_PACKAGE_PASS' "$RUNNER_TEMP/ocf-mac-store-rehearsal-witness"

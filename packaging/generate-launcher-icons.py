@@ -30,12 +30,19 @@ def layer(*parts):
 # entire emblem centered at 70% scale, within the central adaptive safe zone.
 background = layer(defs, *(x for x in source if x.tag in (tag("rect"), tag("circle"))))
 background.find(tag("rect")).attrib.pop("rx")
+for part in background:
+    if part.attrib.get("clip-path") == "url(#ocf-legacy-tile)":
+        part.attrib.pop("clip-path")
 foreground = layer(defs)
 ET.SubElement(foreground, tag("g"), transform="translate(153.6 153.6) scale(.70)").append(deepcopy(emblem))
 mono = layer()
 group = ET.SubElement(mono, tag("g"), transform="translate(153.6 153.6) scale(.70)")
-emblem_group = ET.SubElement(group, tag("g"), transform=emblem.attrib["transform"])
-for x in emblem.find(tag("g")):
+figure = next(x for x in emblem if x.attrib.get("id") == "cosmic-path-figure")
+original = figure.find(tag("g"))
+assert original is not None
+figure_group = ET.SubElement(group, tag("g"), transform=figure.attrib["transform"])
+emblem_group = ET.SubElement(figure_group, tag("g"), transform=original.attrib["transform"])
+for x in original.find(tag("g")):
     attrs = dict(x.attrib)
     if x.tag == tag("circle") and attrs.get("fill") == "none":
         attrs.update(stroke="#fff", **{"stroke-width": "7"})
@@ -47,6 +54,9 @@ for x in emblem.find(tag("g")):
         continue
     attrs.pop("opacity", None)
     ET.SubElement(emblem_group, x.tag, attrs)
+wordmark = deepcopy(next(x for x in emblem if x.attrib.get("id") == "ocf-wordmark"))
+wordmark.set("stroke", "#fff")
+group.append(wordmark)
 
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)

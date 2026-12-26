@@ -17,6 +17,7 @@ helper=packaging/apple/release.py
 
 case "${1:-}" in
   provision)
+    python3 packaging/apple/production-readiness.py ios
     python3 "$helper" config
     [[ -n "${OCF_APPLE_P12_BASE64:-}" && -n "${OCF_APPLE_P12_PASSWORD:-}" &&
         -n "${OCF_APPLE_PROFILE_BASE64:-}" ]] ||
@@ -47,12 +48,18 @@ case "${1:-}" in
   build)
     [[ -f "$root/installed-profile-uuid" ]] || die 'No provisioned signing identity.'
     [[ "$(git rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]] || die 'Checkout SHA changed.'
+    work="${RUNNER_TEMP:?}/ocf-apple-production-source"
+    [[ -d "$work" && ! -L "$work" && ! -e "$work/.git" ]] || die 'Missing staged production archive.'
+    cd "$work"
     python3 "$helper" prepare "$root"
     plutil -lint ios/Runner.xcodeproj/project.pbxproj > "$root/project.log" 2>&1 ||
       die 'Xcode Release configuration did not validate.'
     [[ ! -e build/ios/ipa ]] || die 'An old IPA output directory already exists.'
     flutter build ipa --release --no-pub --build-name "$OCF_APPLE_VERSION" \
-      --build-number "$OCF_APPLE_BUILD_NUMBER" --export-options-plist "$root/ExportOptions.plist" \
+      --build-number "$OCF_APPLE_BUILD_NUMBER" \
+      --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
+      --dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
+      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" --export-options-plist "$root/ExportOptions.plist" \
       > "$root/flutter.log" 2>&1 ||
       die 'Flutter build/export failed. Private signing logs were withheld; inspect the signing setup and toolchain.'
     shopt -s nullglob
@@ -66,6 +73,11 @@ case "${1:-}" in
     apps=("$root"/unpacked/Payload/*.app)
     [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || die 'Expected exactly one device app in the IPA.'
     app="${apps[0]}"
+    assets="$app/Frameworks/App.framework/flutter_assets"
+    python3 packaging/regular-locale-payload.py --channel apple-ios-production \
+      --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
+      --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets"
+    cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md"
     cp "$app/Info.plist" "$root/info.plist"
     exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$root/info.plist")
     [[ "$exe" =~ ^[a-zA-Z0-9_.-]+$ && "$exe" != . && "$exe" != .. && -f "$app/$exe" ]] ||
@@ -86,7 +98,10 @@ case "${1:-}" in
     done
     xcrun nm -gU "$app/$exe" > "$root/native-symbols.log" 2>&1 ||
       die 'Could not inspect native audio exports.'
-    for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt; do
+    for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt \
+      play_timeline_effects_v6 play_timeline_effects_v7 play_timeline_effects_v8 \
+      render_timeline_flac_v6 render_timeline_flac_v7 render_timeline_flac_v8 \
+      take_whole_timeline_receipt record_start record_finish labs_visual_enable labs_visual_read; do
       grep -Eq " _ocf_${symbol}$" "$root/native-symbols.log" ||
         die 'Required native audio symbol is missing from the device executable.'
     done
@@ -139,7 +154,7 @@ case "${1:-}" in
     fi
     # The hosted runner is ephemeral; also delete signing material, IPA,
     # scratch, and raw tool logs even on failure.
-    rm -rf -- "$root" build/ios/archive build/ios/ipa
+    rm -rf -- "$root" "$RUNNER_TEMP/ocf-apple-production-source"
     ;;
   *) die 'Expected provision, build, upload or cleanup.' ;;
 esac

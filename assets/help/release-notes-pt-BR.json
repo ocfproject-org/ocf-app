@@ -2,6 +2,19 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.285": {
+      "source_sha256": "773b10dbe71055a72f431fadf583a7a4ab6f7c3a468f31486b433845f2dbc3a0",
+      "title": "0.1.0-alpha.285 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• A Reprodução rápida aceita seu próprio áudio de fundo da Biblioteca ou do seletor de arquivos do sistema, com níveis independentes do áudio principal e do fundo e repetição opcional do fundo. O áudio aberto diretamente é temporário, e os sons de fundo incluídos continuam disponíveis.",
+        "• A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo.",
+        "Correções",
+        "• A preparação guiada das jornadas Focus aceita fundos opcionais com níveis verificados do catálogo, preservando vozes e tempos ao salvar a sessão. Escolha narração e fundos da Biblioteca ou de um arquivo; os arquivos são copiados para a Biblioteca para reprodução duradoura.",
+        "• Os ícones de inicialização no Android, iOS, macOS, Linux e Windows usam a arte Cosmic Path de forma consistente, com a marca OCF em destaque e legível. O emblema e a paleta originais são preservados."
+      ]
+    },
     "0.1.0-alpha.284": {
       "source_sha256": "c5652636a4c0063ddd222d6a1b38945f8892c0d1c4966dc722c62d1249d4bd54",
       "title": "0.1.0-alpha.284 — pré-lançamento público",

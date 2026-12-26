@@ -1,0 +1,80 @@
+name: Apple native parity rehearsal (credential-free, no publishing)
+
+on:
+  push:
+    branches: [feat/apple-native-managed-import-20261225]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-native-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  QA_VERSION: '0.1.0-alpha.9008'
+  QA_BUILD: '9008'
+
+jobs:
+  public-data:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/feat/apple-native-managed-import-20261225'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reproduce exact public text, never sign or reserve a release
+        run: |
+          set -euo pipefail
+          bash packaging/stage-regular-locale-payload.sh "$GITHUB_SHA" github-linux-deb "$QA_VERSION" "$QA_BUILD" "$RUNNER_TEMP/source-locale"
+          mkdir "$RUNNER_TEMP/apple-public"
+          for channel in apple-ios-preview apple-ios-production apple-macos-preview apple-macos-production; do
+            python3 packaging/regular-locale-payload.py --channel "$channel" --app-revision "$GITHUB_SHA" --version-name "$QA_VERSION" --version-code "$QA_BUILD" stage --app-root "$PWD" --source-root "$RUNNER_TEMP/source-locale" --output "$RUNNER_TEMP/apple-public/$channel"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-native-parity-public-text
+          path: ${{ runner.temp }}/apple-public
+          if-no-files-found: error
+          retention-days: 1
+
+  native:
+    needs: public-data
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/feat/apple-native-managed-import-20261225'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-native-parity-public-text
+          path: ${{ runner.temp }}/apple-public
+      - name: Verify exact toolchain and credential-free guard fixtures
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          python3 -m unittest discover -s packaging/apple/tests
+          python3 -m unittest discover -s packaging/tests -p test_apple_regular_locale.py
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Rehearse exact native package identity, privacy resources and startup
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: bash packaging/apple/native-parity-rehearsal.sh

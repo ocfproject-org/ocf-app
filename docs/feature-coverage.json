@@ -6,8 +6,31 @@
       "docs/screenshots/quick-play-android.png",
       "docs/screenshots/quick-play-presets-android.png"
     ],
-    "in_app_screenshot": "docs/screenshots/quick-play-android.png",
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Synthetic external WAV selected without importing; optional Ocean surf and Until stopped are selected. The preset picker groups Focus 10 MSS and Focus 11 variants."
+  },
+  "feature-quick-play-independent-levels.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-play-levels-source-setup.png",
+      "docs/screenshots/quick-play-levels-source-player.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-play-levels-source-setup.png",
+    "capture": "Actual isolated Pop!_OS Linux Flutter source-candidate application route from exact Alpha.284 base a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7 plus this feature. 490×950 dark source widget screenshot; synthetic checksum-verified Focus 12 and synthetic Ocean surf test vectors, native paced-null output; exact render PCM checked. Not installed Android/device proof."
+  },
+  "feature-quick-play-custom-background.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-play-custom-background-source-setup.png",
+      "docs/screenshots/quick-play-custom-background-source-player.png",
+      "docs/screenshots/quick-play-custom-background-source-desktop.png",
+      "docs/screenshots/quick-play-custom-background-android-qa-setup.png",
+      "docs/screenshots/quick-play-custom-background-android-qa-player.png",
+      "docs/screenshots/quick-play-custom-background-android-qa-library.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-play-custom-background-source-setup.png",
+    "capture": "Actual isolated Pop!_OS Linux source candidate application Quick Play route, based on exact level feature 24102d4 and scoped Apple parity 75bf09b plus this change. Phone-sized 490x950 and desktop 1060x800 captures, synthetic Focus and custom external/Library FLAC markers, actual native paced-null looping and nonlooping stereo PCM. Android installed disposable debug QA build 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
@@ -235,6 +258,6 @@
       "docs/screenshots/focus-journey-progression-widget-dark.png",
       "docs/screenshots/focus-journey-sounds-widget-dark.png"
     ],
-    "capture": "Actual source-widget capture from dfe75b3ddd194db9bf51898e037ac39d5f1ad9ad on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Actual v1/v2 choice, native playback and decoded FLAC tests separately exercised EN/ES/PT-BR/FR; not installed-device evidence."
+    "capture": "Actual source-widget capture from f7f24851ce6a80ec9bd709fca27d9ce212d18569 on Pop!_OS, Flutter 3.50.1, 520×1450, isolated English synthetic metadata, light/dark themes and local Roboto/MaterialIcons with fallback. Preparation shows the verified catalog level, optional None, independent gain, Library/preset and direct-file choices; progression and unresolved Focus 18 are shown. Actual managed narration and bed selection, saved timeline roundtrip, paced-null playback and decoded stereo FLAC separately exercised; not installed-device evidence."
   }
 }

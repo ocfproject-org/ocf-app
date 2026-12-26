@@ -1901,6 +1901,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPickerFailed => 'The document picker could not finish.';
 
   @override
+  String get backupSaveUnverified =>
+      'The saved backup could not be verified. Do not use it to migrate.';
+
+  @override
   String get backupOperationFailed =>
       'Could not complete the backup operation. Check available storage and try again.';
 
@@ -2308,6 +2312,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.';
 
   @override
   String get storageChooseExport => 'Choose export folder';
@@ -4732,7 +4740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
+      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4755,7 +4763,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.';
+      'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Quick Play with an external custom background file, background looping enabled, and independent audio levels.';
 
   @override
   String get quickPlay => 'Quick Play';
@@ -4816,6 +4828,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Background volume';
+
+  @override
+  String get quickCustomBackground => 'Custom background audio';
+
+  @override
+  String get quickBackgroundLibrary => 'Choose a background from Library';
+
+  @override
+  String get quickOpenBackground => 'Open a background audio file';
+
+  @override
+  String get quickClearBackground => 'Clear background selection';
+
+  @override
+  String get quickLoopBackground => 'Loop background audio';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'When off, the background plays once and the main audio continues on its own.';
+
+  @override
+  String get quickChooseBackground =>
+      'Choose a custom background audio file first.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'Couldn’t open that background audio file.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'The selected background audio is unavailable. Choose it again.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
+
+  @override
+  String get quickFocusBedVolume => 'Focus bed level';
+
+  @override
+  String get quickSourceVolume => 'Source audio level';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.';
 
   @override
   String get quickDuration => 'Play for a duration';
@@ -6556,7 +6613,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.';
+      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently. Choose a custom background file or one of the built-in sounds.';
 
   @override
   String get tourLibraryBody =>
@@ -7206,4 +7263,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
+
+  @override
+  String get fjPreparationBed => 'Preparation sound bed';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.';
+
+  @override
+  String get fjPickNarrationFile => 'Choose narration audio file';
+
+  @override
+  String get fjPickBedFile => 'Choose sound bed audio file';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Selected audio files are copied into the Library so saved sessions can reopen and export.';
+
+  @override
+  String get fjBedSources => 'Library / Focus presets';
+
+  @override
+  String get fjNarrationLibrary => 'Choose narration from Library';
 }

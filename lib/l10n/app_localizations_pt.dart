@@ -1919,6 +1919,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O seletor de documentos não conseguiu concluir a operação.';
 
   @override
+  String get backupSaveUnverified =>
+      'Não foi possível verificar o backup salvo. Não o use para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
 
@@ -2334,6 +2338,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'Pasta sugerida para exportar sessões como ZIP e JSON. Você ainda pode escolher outra pasta ao salvar. Os arquivos existentes e os dados do aplicativo não serão movidos.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'Nos dispositivos Apple, escolha o destino de cada exportação na janela Arquivos ou Salvar do sistema. Seus arquivos existentes e os dados privados do aplicativo não serão movidos.';
 
   @override
   String get storageChooseExport => 'Escolher pasta de exportação';
@@ -4798,7 +4806,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux e Windows, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
+      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux, Windows, macOS e iOS, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4821,7 +4829,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Reprodução rápida no Android com Ondas do mar, Repetir áudio e Até você parar selecionados.';
+      'Configuração da Reprodução rápida com nível da base de Focus em 25%, volume do fundo em 80%, Ondas do mar e Até você parar.';
+
+  @override
+  String get helpQuickCustomBackgroundScreenshot =>
+      'Reprodução rápida com um arquivo de fundo personalizado externo, repetição do fundo ativada e níveis de áudio independentes.';
 
   @override
   String get quickPlay => 'Reprodução rápida';
@@ -4883,6 +4895,51 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickBackgroundVolume => 'Volume do som de fundo';
+
+  @override
+  String get quickCustomBackground => 'Áudio de fundo personalizado';
+
+  @override
+  String get quickBackgroundLibrary => 'Escolha um fundo da Biblioteca';
+
+  @override
+  String get quickOpenBackground => 'Abrir um arquivo de áudio de fundo';
+
+  @override
+  String get quickClearBackground => 'Limpar a seleção de fundo';
+
+  @override
+  String get quickLoopBackground => 'Repetir áudio de fundo';
+
+  @override
+  String get quickLoopBackgroundHelp =>
+      'Quando desativado, o fundo toca uma vez e o áudio principal continua sozinho.';
+
+  @override
+  String get quickChooseBackground =>
+      'Escolha primeiro um arquivo de áudio de fundo personalizado.';
+
+  @override
+  String get quickBackgroundOpenFailed =>
+      'Não foi possível abrir esse arquivo de áudio de fundo.';
+
+  @override
+  String get quickBackgroundUnavailable =>
+      'O áudio de fundo selecionado não está disponível. Escolha-o novamente.';
+
+  @override
+  String get helpQuickCustomBackground =>
+      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
+
+  @override
+  String get quickFocusBedVolume => 'Nível da base de Focus';
+
+  @override
+  String get quickSourceVolume => 'Nível do áudio principal';
+
+  @override
+  String get helpQuickPlayLevels =>
+      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A Reprodução rápida não salva uma sessão nem inclui estes níveis temporários nos backups. Escolha Sem som de fundo para reproduzir seu áudio principal no nível integral habitual.';
 
   @override
   String get quickDuration => 'Reproduzir por um período';
@@ -6670,7 +6727,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia.';
+      'Explore gravações oficiais, abra Favoritas para acessar gravações e sequências salvas ou use Reprodução rápida com bases de Focus e seus próprios áudios, com repetição e sons de fundo opcionais. Quando disponível, abra o Visualizador em Em reprodução. Salve para ouvir offline se quiser manter uma cópia. Ajuste os níveis do áudio principal e do som de fundo separadamente. Escolha um arquivo de fundo personalizado ou um dos sons incluídos.';
 
   @override
   String get tourLibraryBody =>
@@ -7326,6 +7383,29 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get fjPreparationBed => 'Fundo sonoro da preparação';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: um fundo Focus do catálogo define o seu nível verificado. Um fundo próprio não tem um nível Focus verificado. O fundo repete-se sob a narração.';
+
+  @override
+  String get fjPickNarrationFile => 'Escolher ficheiro de narração';
+
+  @override
+  String get fjPickBedFile => 'Escolher ficheiro de fundo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Os ficheiros selecionados são copiados para a biblioteca para reabrir e exportar sessões guardadas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / predefinições Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Escolher narração da biblioteca';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8149,4 +8229,27 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get fjPreparationBed => 'Fundo sonoro da preparação';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: um fundo Focus do catálogo define seu nível verificado. Um fundo próprio não tem um nível Focus verificado. O fundo se repete sob a narração.';
+
+  @override
+  String get fjPickNarrationFile => 'Escolher arquivo de narração';
+
+  @override
+  String get fjPickBedFile => 'Escolher arquivo de fundo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Os arquivos selecionados são copiados para a biblioteca para reabrir e exportar sessões salvas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / predefinições Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Escolher narração da biblioteca';
 }
