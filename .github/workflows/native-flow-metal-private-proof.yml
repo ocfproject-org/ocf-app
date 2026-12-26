@@ -1,0 +1,35 @@
+name: Private Native Flow Metal proof
+# Manual only. No pull_request/push/release triggers, credentials or packages.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: private-native-flow-metal-proof
+  cancel-in-progress: false
+jobs:
+  apple-sdk-offscreen-proof:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, then attempt native offscreen pixels
+        shell: bash
+        run: |
+          set +e
+          native/visualizer_metal_candidate/run-apple-proof.sh | tee "$RUNNER_TEMP/native-flow-proof.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          [[ "${statuses[1]}" == 0 ]]
+          status=${statuses[0]}
+          if [[ "$status" == 77 ]]; then
+            echo '::warning::Native Metal unavailable; SDK compilation only. No renderer admission.'
+            echo 'Metal unavailable; runtime_verified=false. No installed app or ProjectM claim.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$status" == 0 ]]; then
+            grep -Fx 'NATIVE_FLOW_METAL_PIXELS_PASS offscreen native material only; not ProjectM' "$RUNNER_TEMP/native-flow-proof.log"
+            echo 'Actual offscreen Native Flow pixels passed on this runner only. Not ProjectM, iOS runtime, or app admission.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            exit "$status"
+          fi
