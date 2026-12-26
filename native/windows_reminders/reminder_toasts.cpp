@@ -46,16 +46,33 @@ int64_t Epoch(DateTime date) {
 }
 std::string Narrow(const winrt::hstring& value) { return winrt::to_string(value); }
 std::wstring Wide(std::string_view value) { return {value.begin(), value.end()}; }
+std::wstring EscapeXml(std::wstring_view value) {
+  std::wstring escaped;
+  for (wchar_t c : value) {
+    switch (c) {
+      case L'&': escaped += L"&amp;"; break;
+      case L'<': escaped += L"&lt;"; break;
+      case L'>': escaped += L"&gt;"; break;
+      case L'"': escaped += L"&quot;"; break;
+      case L'\'': escaped += L"&apos;"; break;
+      default: escaped += c;
+    }
+  }
+  return escaped;
+}
 XmlDocument Xml(std::string_view locale, std::string_view action) {
+  Witness("make-xml");
   const auto copy = LocalizedCopy(locale, action);
   XmlDocument doc;
-  // The XML skeleton is constant. Only fixed, native labels are inserted as
-  // text nodes, never user text or raw XML. No images, script or custom audio.
+  // Escape fixed localized labels and use one complete XML document instead
+  // of dereferencing projected XML node interfaces that may be null. No
+  // user text, arbitrary action, images, script or custom audio are accepted.
   const auto launch = L"ocf.practice.open." + Wide(action);
-  doc.LoadXml(winrt::hstring(L"<toast launch=\"" + launch + L"\"><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>"));
-  auto text = doc.GetElementsByTagName(L"text");
-  text.Item(0).InnerText(winrt::hstring(copy.title));
-  text.Item(1).InnerText(winrt::hstring(copy.body));
+  const auto xml = L"<toast launch=\"" + launch + L"\"><visual><binding template=\"ToastGeneric\"><text>" +
+      EscapeXml(copy.title) + L"</text><text>" + EscapeXml(copy.body) + L"</text></binding></visual></toast>";
+  Witness("make-load-xml");
+  doc.LoadXml(winrt::hstring(xml));
+  Witness("make-xml-complete");
   return doc;
 }
 bool Owned(const ScheduledToastNotification& t, bool bedtime_only = false) {
@@ -103,9 +120,14 @@ void Prime(const ToastNotifier& notifier, const std::wstring& aumid) {
   Witness("prime-complete");
 }
 ScheduledToastNotification Make(const Request& r, std::string_view locale) {
-  ScheduledToastNotification t(Xml(locale, r.action), At(r.epoch_ms));
+  const auto doc = Xml(locale, r.action);
+  Witness("make-scheduled-toast");
+  ScheduledToastNotification t(doc, At(r.epoch_ms));
+  Witness("make-tag");
   t.Tag(winrt::hstring(Wide(r.id)));
+  Witness("make-group");
   t.Group(winrt::hstring(Wide(Group(r.action))));
+  Witness("make-complete");
   return t;
 }
 std::optional<NotificationSetting> Setting(const ToastNotifier& notifier) {
@@ -195,24 +217,31 @@ bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view loca
     if (!setting) { Mark(stage, HRESULT_FROM_WIN32(ERROR_NOT_FOUND)); return false; }
     if (*setting != NotificationSetting::Enabled) { Mark(stage, static_cast<int32_t>(*setting)); return false; }
     stage = "pending";
+    Witness(stage);
     const auto old = Pending(notifier);
     // Build all immutable requests before any mutation; guard OS quota (4096).
     stage = "quota";
+    Witness(stage);
     if (notifier.GetScheduledToastNotifications().Size() - old.size() + rows.size() > 4096) { Mark(stage); return false; }
     stage = "build";
+    Witness(stage);
     Schedule next;
     for (const auto& r : rows) next.push_back(Make(r, locale));
     stage = "prime";
     if (!primed && old.empty() && !next.empty()) Prime(notifier, aumid_);
     try {
       stage = "remove-old";
+      Witness(stage);
       for (const auto& t : old) notifier.RemoveFromSchedule(t);
       stage = "add-to-schedule";
+      Witness(stage);
       for (const auto& t : next) notifier.AddToSchedule(t);
       stage = "readback";
+      Witness(stage);
       if (!Exact(Pending(notifier), rows)) throw std::runtime_error("Schedule receipt mismatch");
       // Clear only delivered reminders whose action is no longer enabled.
       stage = "history";
+      Witness(stage);
       auto history = ToastNotificationManager::History();
       for (const auto& t : history.GetHistory(aumid_)) {
         const auto group = Narrow(t.Group());
