@@ -30,7 +30,7 @@ int main(){
   const TextureExtent extent{160,96};
   WglProjectM host;
   const auto status=host.Open(extent,"square");
-  if(status==WglOpenResult::native_context_unavailable){std::cout<<"NATIVE_WGL_CONTEXT_UNAVAILABLE runtime_verified=false\n";return 77;}
+  if(status==WglOpenResult::native_context_unavailable){std::cout<<"NATIVE_WGL_CONTEXT_UNAVAILABLE runtime_verified=false reason="<<WglFailureName(host.LastOpenFailure())<<'\n';return 77;}
   if(status!=WglOpenResult::ready){std::cerr<<"WGL context created but actual ProjectM failed\n";return 1;}
   std::vector<uint8_t> frame;std::vector<float> pcm(1024);
   // Isolated synthetic stereo exercise only, no real media/audio output.

@@ -42,7 +42,10 @@ must use the existing bounded stereo tap, correct texture ID and type checks.
 Hosted candidate test compiles this exact bridge against the official Flutter
 headers, uses a **mock registrar solely for protocol/ownership checking** and
 never substitutes the renderer. If real native context is unavailable verify
-zero registered textures and fail closed. If a supported native context
+zero registered textures and fail closed. The native probe reports a bounded
+context failure-stage identifier (bootstrap/pixel format/GLEW/extension/
+pbuffer/core/default framebuffer) rather than a generic unverified result;
+no private driver identity or audio data is collected. If a supported native context
 exists exercise real ProjectM first frame, stable texture/actual preset result,
 close/unregister fence and still-valid native frame lease. Neither result is
 actual installed Flutter engine/package/runtime acceptance. No new App flags
