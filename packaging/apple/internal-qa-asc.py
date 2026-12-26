@@ -46,12 +46,12 @@ def der_to_jose(data):
     return b"".join(values)
 
 
-def token(key):
+def token(key, path):
     kid, issuer = (os.environ[n] for n in ("OCF_APPLE_API_KEY_ID", "OCF_APPLE_API_ISSUER"))
     require(re.fullmatch(r"[A-Z0-9]{10}", kid) and re.fullmatch(r"[0-9A-Fa-f-]{36}", issuer), "Key metadata invalid")
     encode = lambda obj: b64(json.dumps(obj, separators=(",", ":")).encode())
     now = int(time.time())
-    body = encode({"alg": "ES256", "kid": kid, "typ": "JWT"}) + b"." + encode({"iss": issuer, "iat": now, "exp": now+300, "aud": "appstoreconnect-v1"})
+    body = encode({"alg": "ES256", "kid": kid, "typ": "JWT"}) + b"." + encode({"iss": issuer, "iat": now, "exp": now+300, "aud": "appstoreconnect-v1", "scope": ["GET " + path]})
     signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(key)], input=body,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout
     return (body + b"." + b64(der_to_jose(signature))).decode()
@@ -64,7 +64,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def get(key, path, params=None):
     url = HOST + path + ("?" + urllib.parse.urlencode(params) if params else "")
-    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token(key), "Accept": "application/json"}, method="GET")
+    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token(key, path), "Accept": "application/json"}, method="GET")
     with urllib.request.build_opener(NoRedirect).open(request, timeout=25) as response:
         data = json.load(response)
     require(isinstance(data.get("data"), list) and not data.get("links", {}).get("next"), "Incomplete API data; review required")
@@ -93,6 +93,18 @@ def check_unused(builds):
         require(int(version) < int(BUILD), "Build number is not unused and higher than current iOS build")
 
 
+def check_pending_uploads(uploads):
+    for item in uploads:
+        attrs = item.get("attributes", {})
+        require(attrs.get("platform") == "IOS", "Unexpected upload platform")
+        version = attrs.get("cfBundleShortVersionString")
+        number = attrs.get("cfBundleVersion")
+        require(isinstance(version, str) and isinstance(number, str), "Incomplete upload history")
+        if version == VERSION:
+            require(re.fullmatch(r"[1-9][0-9]*", number) and int(number) < int(BUILD),
+                    "Existing or pending upload uses an equal or higher build number")
+
+
 def query_builds(key, app, exact=False):
     params = {"filter[app]": app, "filter[preReleaseVersion.version]": VERSION,
               "filter[preReleaseVersion.platform]": "IOS", "fields[builds]": "version,processingState,buildAudienceType,expired", "limit": "200"}
@@ -107,6 +119,9 @@ def main():
     if operation == "preflight":
         check_groups(get(key, f"/v1/apps/{app}/betaGroups", {"fields[betaGroups]": "hasAccessToAllBuilds,publicLinkEnabled,isInternalGroup", "limit": "200"}))
         check_unused(query_builds(key, app))
+        # Include reserved or processing uploads not yet present in /v1/builds.
+        check_pending_uploads(get(key, f"/v1/apps/{app}/buildUploads", {
+            "filter[platform]": "IOS", "fields[buildUploads]": "cfBundleShortVersionString,cfBundleVersion,platform", "limit": "100"}))
         print("Exact iOS version, build history and no automatic/public assignment verified (read-only).")
     elif operation == "audience":
         # After upload, only confirm the exact Apple-issued audience. No writes.

@@ -60,6 +60,9 @@ class InternalQaTest(unittest.TestCase):
         for number in ('285','286','bad'):
             with self.assertRaises(ValueError):
                 asc.check_unused([{'attributes':{'version':number}}])
+        asc.check_pending_uploads([{'attributes':{'platform':'IOS','cfBundleShortVersionString':'0.1.0','cfBundleVersion':'284'}}])
+        with self.assertRaises(ValueError):
+            asc.check_pending_uploads([{'attributes':{'platform':'IOS','cfBundleShortVersionString':'0.1.0','cfBundleVersion':'285'}}])
         asc.check_groups([{'attributes':{'hasAccessToAllBuilds':False,'publicLinkEnabled':False}}])
         for attrs in ({}, {'hasAccessToAllBuilds':True}, {'hasAccessToAllBuilds':False,'publicLinkEnabled':True}):
             with self.assertRaises(ValueError):
