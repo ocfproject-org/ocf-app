@@ -166,6 +166,39 @@ class SegmentVoice {
 /// Immutable recipe, with no file paths and no copied audio data. Null
 /// duration fits the latest voice end plus the specified tail; each offset
 /// carries its own lead-in. The library's measured length is never stretched.
+enum IntervalCueKind { chime, gong, audioFile }
+
+/// Optional reminder on the elapsed playback clock within one bed block.
+final class IntervalFocusCue {
+  IntervalFocusCue({required this.minutes, required this.kind, this.audioKey,
+    double gain = .35}) : gain = _gain(gain) {
+    if(minutes<1 || minutes>60 || (kind==IntervalCueKind.audioFile)!=(audioKey!=null)) {
+      throw const FormatException('Choose a reminder sound and interval from 1 to 60 minutes.');
+    }
+    if(audioKey != null) _source(audioKey);
+  }
+  final int minutes;
+  final IntervalCueKind kind;
+  final String? audioKey;
+  final double gain;
+  static const maxSeconds=8;
+  int get frames => minutes*60*timelineRate;
+  Map<String,Object?> toJson()=>{'minutes':minutes,'kind':kind.name,'gain':gain,
+    if(audioKey!=null) 'audio':audioKey};
+  factory IntervalFocusCue.fromJson(Object? value) {
+    final data=_object(value);
+    if(data.keys.any((k)=>!{'minutes','kind','gain','audio'}.contains(k)) ||
+        data['minutes'] is! int || data['kind'] is! String) {
+      throw const FormatException('Invalid interval reminder.');
+    }
+    final kind=IntervalCueKind.values.where((k)=>k.name==data['kind']).firstOrNull;
+    if(kind==null) throw const FormatException('Unknown reminder sound.');
+    if((kind==IntervalCueKind.audioFile)!=data.containsKey('audio')) throw const FormatException('Invalid reminder source.');
+    return IntervalFocusCue(minutes:data['minutes'] as int,kind:kind,
+      gain:_gain(data['gain']),audioKey:data['audio']==null?null:_source(data['audio']));
+  }
+}
+
 class SessionSegment {
   SessionSegment({
     required String title,
@@ -182,6 +215,7 @@ class SessionSegment {
     this.focusLevel,
     this.sweepToNext = false,
     this.userSweepDirection,
+    this.intervalCue,
     int? exitSignalFrames,
   }) : title = _title(title),
        bedKey = bedKey == null ? null : _source(bedKey),
@@ -199,7 +233,7 @@ class SessionSegment {
        exitSignalFrames = exitSignalFrames == null
            ? null
            : _frames(exitSignalFrames, min: timelineRate) {
-    if (bedKey == null && loopBed ||
+    if (bedKey == null && (loopBed || intervalCue!=null) ||
         fixedFrames == null && voices.isEmpty ||
         fixedFrames != null && tailFrames != 0 ||
         bedKey == null && hasBedRange ||
@@ -233,6 +267,7 @@ class SessionSegment {
   final int? focusLevel;
   final bool sweepToNext;
   final UserStereoSweep? userSweepDirection;
+  final IntervalFocusCue? intervalCue;
   final int? exitSignalFrames;
   bool get hasFocusSettings => focusLevel != null || sweepToNext;
   final String? bedKey;
@@ -278,11 +313,13 @@ class SessionSegment {
         focusLevel: focusLevel,
         sweepToNext: sweepToNext,
         userSweepDirection: userSweepDirection,
+        intervalCue: intervalCue,
         exitSignalFrames: exitSignalFrames,
       );
 
   Iterable<String> get sources sync* {
     if (bedKey != null) yield bedKey!;
+    if (intervalCue?.audioKey case final key?) yield key;
     for (final voice in voices) {
       yield voice.audioKey;
     }
@@ -300,6 +337,12 @@ class SessionSegment {
         throw FormatException(
           'The bed start or range is unavailable in “$title”.',
         );
+      }
+    }
+    if(intervalCue?.audioKey case final key?) {
+      final source=library[key];
+      if(source==null || source.seconds>IntervalFocusCue.maxSeconds) {
+        throw FormatException('Restore a reminder sound of at most eight seconds for “$title”.');
       }
     }
     var lastSpeech = 0;
@@ -365,6 +408,7 @@ class SessionSegment {
       userSweepDirection: data.containsKey('userSweepDirection')
           ? decodeUserStereoSweep(data['userSweepDirection'])
           : null,
+      intervalCue: data.containsKey('intervalCue') ? IntervalFocusCue.fromJson(data['intervalCue']) : null,
       exitSignalFrames: data.containsKey('exitSignalFrames')
           ? _frames(data['exitSignalFrames'], min: timelineRate)
           : null,
@@ -387,6 +431,7 @@ class SessionSegment {
     if (sweepToNext) 'sweepToNext': true,
     if (userSweepDirection != null)
       'userSweepDirection': userSweepDirection!.name,
+    if (intervalCue != null) 'intervalCue': intervalCue!.toJson(),
     if (exitSignalFrames != null) 'exitSignalFrames': exitSignalFrames,
   };
 }
@@ -500,6 +545,8 @@ class SessionTimeline {
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasUserSweeps => blocks.any((b) => b.userSweepDirection != null);
+  bool get hasIntervalCues => arrangement?.hasIntervalSettings ??
+      blocks.any((b)=>b.intervalCue!=null);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
   bool get hasSourceFreeBlocks => blocks.any((b) => b.isSourceFree);
@@ -757,13 +804,15 @@ class SessionTimeline {
 
   factory SessionTimeline.fromJson(Map<String, Object?> data) {
     final version = data['schemaVersion'];
-    if (version == 14) {
+    if (version == 14 || version == 19) {
       if (data.length != 2 || !data.containsKey('arrangement')) {
         throw const FormatException('Invalid linked timeline envelope.');
       }
-      return SessionTimeline.fromArrangement(
+      final timeline=SessionTimeline.fromArrangement(
         ReusableTimeline.fromJson(_object(data['arrangement'])),
       );
+      if((version==19)!=timeline.hasIntervalCues) throw const FormatException('Invalid linked reminder format.');
+      return timeline;
     }
     if (data.containsKey('arrangement')) {
       throw const FormatException(
@@ -785,7 +834,7 @@ class SessionTimeline {
         version != 13 &&
         version != 15 &&
         version != 16 &&
-        version != 17) {
+        version != 17 && version != 18) {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasEndFade = data.containsKey('endFadeFrames');
@@ -795,7 +844,7 @@ class SessionTimeline {
             version != 13 &&
             version != 15 &&
             version != 16 &&
-            version != 17 &&
+            version != 17 && version != 18 &&
             hasEndFade)) {
       throw const FormatException('Invalid timeline end fade format.');
     }
@@ -807,13 +856,13 @@ class SessionTimeline {
         version != 13 &&
         version != 15 &&
         version != 16 &&
-        version != 17 &&
+        version != 17 && version != 18 &&
         (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
     final hasBackground = data.containsKey('background');
     final hasCustomBackground = data.containsKey('backgroundAudioKey');
-    if ((version == 15 || version == 17) != hasCustomBackground ||
+    if (version != 18 && (version == 15 || version == 17) != hasCustomBackground ||
         (hasCustomBackground && hasBackground)) {
       throw const FormatException('Invalid custom timeline background format.');
     }
@@ -857,7 +906,7 @@ class SessionTimeline {
             version != 13 &&
             version != 15 &&
             version != 16 &&
-            version != 17 &&
+            version != 17 && version != 18 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
@@ -872,7 +921,7 @@ class SessionTimeline {
             version != 13 &&
             version != 15 &&
             version != 16 &&
-            version != 17) ||
+            version != 17 && version != 18) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -885,7 +934,7 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 &&
+    if (version != 10 && version != 8 &&
         version != 9 &&
         version != 10 &&
         version != 11 &&
@@ -893,7 +942,7 @@ class SessionTimeline {
         version != 13 &&
         version != 15 &&
         version != 16 &&
-        version != 17 &&
+        version != 17 && version != 18 &&
         (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
@@ -929,10 +978,10 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
-    if ((version == 16 || version == 17) != timeline.hasUserSweeps) {
+    if (version != 18 && (version == 16 || version == 17) != timeline.hasUserSweeps) {
       throw const FormatException('Invalid user stereo sweep format.');
     }
-    if (version != 15 && version != 16 && version != 17 &&
+    if (version != 15 && version != 16 && version != 17 && version != 18 &&
         ((version == 13) != timeline._usesV13 ||
             (version == 12) != timeline._usesV12 ||
             (version != 11 &&
@@ -959,17 +1008,18 @@ class SessionTimeline {
         version != 13 &&
         version != 15 &&
         version != 16 &&
-        version != 17 &&
+        version != 17 && version != 18 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
+    if((version==18)!=timeline.hasIntervalCues) throw const FormatException('Invalid interval reminder format.');
     return timeline;
   }
 
   Map<String, Object?> toJson() => arrangement != null
-      ? {'schemaVersion': 14, 'arrangement': arrangement!.toJson()}
+      ? {'schemaVersion': hasIntervalCues ? 19 : 14, 'arrangement': arrangement!.toJson()}
       : {
-          'schemaVersion': hasUserSweeps && backgroundAudioKey != null
+          'schemaVersion': hasIntervalCues ? 18 : hasUserSweeps && backgroundAudioKey != null
               ? 17
               : hasUserSweeps
               ? 16
@@ -1099,7 +1149,7 @@ class TimelineStore {
         data['schemaVersion'] != 6 &&
         data['schemaVersion'] != 7 &&
         data['schemaVersion'] != 8 &&
-        data['schemaVersion'] != 9) {
+        data['schemaVersion'] != 9 && data['schemaVersion'] != 10) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -1125,9 +1175,11 @@ class TimelineStore {
     final usesUserSweeps =
         timeline.hasUserSweeps ||
         presets.any((p) => p.userSweepDirection != null);
-    if ((version == 9) != usesUserSweeps)
+    final intervals=timeline.hasIntervalCues || presets.any((p)=>p.intervalCue!=null);
+    if((version==10)!=intervals) throw const FormatException('Invalid saved reminder format.');
+    if (version != 10 && (version == 9) != usesUserSweeps)
       throw const FormatException('Invalid saved user sweep format.');
-    if (version != 9 && (version == 8) != presets.any((p) => p.isSourceFree)) {
+    if (version != 10 && version != 9 && (version == 8) != presets.any((p) => p.isSourceFree)) {
       throw const FormatException('Invalid saved empty block preset format.');
     }
     if (version != 8 &&
@@ -1155,6 +1207,7 @@ class TimelineStore {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
       'schemaVersion':
+          timeline.hasIntervalCues || presets.any((p)=>p.intervalCue!=null) ? 10 :
           timeline.hasUserSweeps ||
               presets.any((p) => p.userSweepDirection != null)
           ? 9

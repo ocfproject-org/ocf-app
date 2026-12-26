@@ -1,0 +1,13 @@
+# Optional interval reminders
+
+In a sound-bed timeline block, Focus journey hold, or Quick Play, turn on **Interval reminder**. Reusable blocks can keep a default reminder, and a placed occurrence can inherit, disable or override it. It is off by default and never modifies an official recording.
+
+Choose an original built-in gong or chime, or a short audio sound of up to eight seconds from Library or Choose file. File selection explicitly imports the sound for reusable settings; your original file is unchanged. Scripted narration takes are not offered as ordinary reminder choices. Nothing is uploaded. Pick 1–60 minutes and a separate reminder level. The initial interval is five minutes and the initial level is 35%. Keep listening volume comfortable; these sounds are optional prompts, not a treatment.
+
+The first reminder is after the complete interval of actual playback. Pausing stops the clock; a bed loop does not reset it. A new timeline block begins its own interval. Seeking does not replay missed reminders or resume the tail of a skipped cue; seeking back before a future onset allows that onset again. The scheduler skips reminders that cannot fit within the current block or playback timer and does not overlap a final fade, waking signal or explicit sweep/transition cue. A short local cue is prepared outside the device callback and mixed in stereo with bounded gain and headroom. Quick Play settings are fixed for the playback instance; master volume still affects the complete mix.
+
+Saved definitions, timeline occurrences, journeys and Quick Play favorites preserve the selected interval and gain. Portable recipes declare the interval capability; compatible app builds retain the custom cue media reference, including in saved-session backups. Older versions without this feature cannot interpret the new capability. Timeline FLAC export uses the same sample-indexed reminder mixer as live timeline playback.
+
+## Evidence and remaining gates
+
+The isolated candidate uses original synthesized non-musical markers, not user recordings or external music. Native tests exercise stereo, elapsed frames, per-block scheduling, seek, pause/resume, boundaries, fade/timer suppression and disabled output. Flutter tests exercise actual source editor save/reopen and Quick Play in English, Spanish, Brazilian Portuguese and French, strict portable and linked schemas, and actual native FLAC output. The README screenshot was captured from the candidate Flutter source route rather than an installed release. Platform packaging, installed-device playback and release admission remain separate gates.

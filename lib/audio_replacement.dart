@@ -336,10 +336,11 @@ class ReplaceAudioReferences {
   ) {
     final voices = block.voices.any((clip) => clip.audioKey == old.key);
     final bed = block.bedKey == old.key;
+    final cue=block.intervalCue?.audioKey==old.key;
     final linked =
         block.bedOriginalKey == old.key || bed && block.bedOriginalKey != null;
     if (!bed && !voices)
-      return (block: block, changed: false, remaining: linked);
+      return (block: block, changed: false, remaining: linked || cue);
     try {
       final duration = block.resolveFrames(inventory);
       var bedOkay = bed && !linked && isReplacementBed(next);
@@ -371,7 +372,7 @@ class ReplaceAudioReferences {
       return (
         block: updated,
         changed: true,
-        remaining: linked || bed && !bedOkay,
+        remaining: linked || cue || bed && !bedOkay,
       );
     } on FormatException {
       return (block: block, changed: false, remaining: true);

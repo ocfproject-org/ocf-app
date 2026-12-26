@@ -354,6 +354,30 @@ int ocf_render_timeline_flac_v8(
   } catch (...) { return MA_OUT_OF_MEMORY; }
 }
 
+int ocf_render_timeline_flac_v9(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context, uint64_t bed_transition_frames,
+    uint32_t mix_flags, const char* ambience, uint64_t final_fade,
+    const ocf_timeline_join* joins, uint32_t join_count, const ocf_interval_cue* intervals, uint32_t interval_count) {
+  auto mix = ocf::decode_timeline_mix(mix_flags);
+  if (!mix || (ambience && (!*ambience || mix->noise)) ||
+      (windows == nullptr) != (window_count == 0) ||
+      (bed_transition_frames && (bed_transition_frames < ocf::TimelineStream::minimum_requested_blend ||
+      bed_transition_frames > ocf::TimelineStream::maximum_requested_blend))) return MA_INVALID_ARGS;
+  try {
+    if (!ocf::decode_interval_specs(*mix,intervals,interval_count,count)) return MA_INVALID_ARGS;
+    if (ambience) mix->ambience = ambience;
+    return render_timeline_flac(blocks, count, sweeps, sweep_count, stop, fade,
+        nullptr, destination, title, png, png_size, progress, context,
+        windows, window_count,
+        bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt,
+        *mix, final_fade, joins, join_count);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
+}
+
 struct ocf_export_cancel {
   std::atomic<bool> requested{false};
 };

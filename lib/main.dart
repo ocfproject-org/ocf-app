@@ -1738,7 +1738,10 @@ class _ListeningPageState extends State<ListeningPage>
         item.key == key && !_isTemplateTake(item)).firstOrNull;
     final source = find(favorite.sourceKey);
     final background = find(favorite.backgroundKey);
-    if (source == null || (favorite.backgroundKey != null && background == null)) {
+    final cue=favorite.intervalCue;
+    final cueAudio=find(cue?.audioKey);
+    if (source == null || (favorite.backgroundKey != null && background == null) ||
+        (cue?.audioKey!=null && (cueAudio==null||cueAudio.seconds>IntervalFocusCue.maxSeconds))) {
       throw FormatException(copy.quickFavoriteMissing);
     }
     OfficialFocusBed? bed;
@@ -1761,7 +1764,7 @@ class _ListeningPageState extends State<ListeningPage>
       backgroundFile: background, backgroundGain: favorite.backgroundGain,
       primaryGain: favorite.primaryGain, loopBackground: favorite.loopBackground,
       isFocusSource: favorite.focusSource, durationSeconds: favorite.durationSeconds,
-      endAt: endAt,
+      endAt: endAt,intervalCue:cue,
     );
   }
 
@@ -1777,7 +1780,10 @@ class _ListeningPageState extends State<ListeningPage>
     final media = await library.list();
     bool exists(LocalAudio item) => media.any((row) =>
         row.key == item.key && !_isTemplateTake(row));
-    if (!exists(source) || (background != null && !exists(background))) {
+    final cue=request.intervalCue;
+    if (!exists(source) || (background != null && !exists(background)) ||
+        (cue?.audioKey!=null&&!media.any((item)=>item.key==cue!.audioKey &&
+          !_isTemplateTake(item)&&item.seconds<=IntervalFocusCue.maxSeconds))) {
       throw const FormatException('Saved Quick Play audio is unavailable.');
     }
     await WebBackupStore(library.root).saveQuickPlayFavorite(QuickPlayFavorite(
@@ -1785,7 +1791,7 @@ class _ListeningPageState extends State<ListeningPage>
       loop: request.loop, background: request.background.name,
       primaryGain: request.primaryGain, backgroundGain: request.backgroundGain,
       loopBackground: request.loopBackground, backgroundKey: background?.key,
-      durationSeconds: request.durationSeconds,
+      durationSeconds: request.durationSeconds,intervalCue:cue,
       wallMinute: request.endAt == null ? null :
           request.endAt!.hour * 60 + request.endAt!.minute,
     ));
@@ -1830,6 +1836,7 @@ class _ListeningPageState extends State<ListeningPage>
             searchable: true,
             onSelected: (bed, item) => choose(item, bed: bed),
           ),
+          importReminderAudio:()=>library.pickAndImport(MediaRole.ambience),
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
               : null,
@@ -1896,10 +1903,20 @@ class _ListeningPageState extends State<ListeningPage>
       _pendingPractice = null;
       _pendingPersonalFunction = null;
       final limit = selection.audioTimeLimit;
+      NativeIntervalCue? interval;
+      if(selection.intervalCue case final cue?) {
+        final source=media.where((item)=>item.key==cue.audioKey&&!_isTemplateTake(item)).firstOrNull;
+        if(cue.audioKey!=null&&(source==null||source.seconds>IntervalFocusCue.maxSeconds)) {
+          throw FormatException(l10n.quickFavoriteMissing);
+        }
+        interval=(blockIndex:0,periodFrames:cue.frames,kind:cue.kind.index+1,gain:cue.gain,
+          path:source==null?null:library.pathOf(source));
+      }
       engine.playMix(
         files: [external?.path ?? library.pathOf(selected), ambience, null],
         gains: selection.nativeGains,
         reserveQuickPrimaryHeadroom: selection.hasBackground,
+        intervalCue:interval,
         noise: selection.background.noise,
         loopMask: (selection.loop ? 1 : 0) | (selection.repeatFileBackground ? 2 : 0),
         stopAfter: limit,
@@ -2047,6 +2064,7 @@ class _ListeningPageState extends State<ListeningPage>
         ambiencePath: plan.ambiencePath,
         endFadeFrames: plan.endFadeFrames,
         joins: plan.joins,
+        intervals: plan.intervals,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,

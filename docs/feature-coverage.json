@@ -289,5 +289,13 @@
       "docs/screenshots/journey-custom-background-widget-dark.png"
     ],
     "capture": "Actual integrated journey source widget from 6abc07905a76795c0407c09015e589a47ecb6bd7, Flutter 3.50.1 on Pop!_OS, 520×1450 dark theme with synthetic local ambience selected through real Library chooser. Native timeline and journey continuous stereo PCM, source-free blocks, portable ZIP and managed-source restore tested separately. Not installed-device evidence."
+  },
+  "feature-interval-focus-reminders.txt": {
+    "name": "Interval reminders",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/interval-reminder-source-block.png"
+    ],
+    "capture": "Actual isolated Pop!_OS Flutter source editor based on b45fb55, 490×950, synthetic non-musical audio metadata, bundled Roboto fonts. Native sample timing and stereo FLAC tests use original synthetic fixtures. Not installed or physical-device evidence."
   }
 }
