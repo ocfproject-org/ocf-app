@@ -15,10 +15,10 @@ enum OcfAppleReminderPlan {
     }
   }
 
-  enum PlanError: Error { case invalid }
+  enum PlanError: Error { case invalidCount, invalidShape, invalidWall, invalidEpoch, noTrigger, missingSound }
   static func makeRequests(_ rows: [[String: Any]], locale: String,
                            soundAvailable: (String) -> Bool = { Bundle.main.url(forResource: $0, withExtension: "wav") != nil }) throws -> [UNNotificationRequest] {
-    guard rows.count <= 60 else { throw PlanError.invalid }
+    guard rows.count <= 60 else { throw PlanError.invalidCount }
     var seen = Set<String>()
     let now = Date().timeIntervalSince1970 * 1000
     return try rows.map { row in
@@ -26,25 +26,25 @@ enum OcfAppleReminderPlan {
             let action = row["action"] as? String, actions.contains(action),
             let tone = row["tone"] as? String,
             ["device", "soft-chime", "soft-bell"].contains(tone),
-            seen.insert(id).inserted else { throw PlanError.invalid }
+            seen.insert(id).inserted else { throw PlanError.invalidShape }
       let trigger: UNCalendarNotificationTrigger
       if let minute = row["minute"] as? Int {
         guard (0..<1440).contains(minute), action != "dream",
-              id == "\(prefix)wall.\(action).\(minute)" else { throw PlanError.invalid }
+              id == "\(prefix)wall.\(action).\(minute)" else { throw PlanError.invalidWall }
         trigger = UNCalendarNotificationTrigger(
-          dateMatching: DateComponents(hour: minute / 60, minute: minute), repeats: true)
+          dateMatching: DateComponents(hour: minute / 60, minute: minute % 60), repeats: true)
       } else if let epoch = row["epochMs"] as? Int64 {
         guard ["dream", "reality"].contains(action), Double(epoch) > now,
               Double(epoch) <= now + 31 * 86400 * 1000,
-              id == "\(prefix)once.\(action).\(epoch)" else { throw PlanError.invalid }
+              id == "\(prefix)once.\(action).\(epoch)" else { throw PlanError.invalidEpoch }
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(secondsFromGMT: 0)!
         var components = utc.dateComponents([.year, .month, .day, .hour, .minute, .second],
           from: Date(timeIntervalSince1970: Double(epoch) / 1000))
         components.timeZone = utc.timeZone
         trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-      } else { throw PlanError.invalid }
-      guard trigger.nextTriggerDate() != nil else { throw PlanError.invalid }
+      } else { throw PlanError.invalidShape }
+      guard trigger.nextTriggerDate() != nil else { throw PlanError.noTrigger }
       let content = UNMutableNotificationContent()
       content.title = copy(locale, action: action)
       content.body = copy(locale, action: "open")
@@ -52,7 +52,7 @@ enum OcfAppleReminderPlan {
       // selected custom check text, media names, paths or backup data.
       content.userInfo = ["ocfPracticeAction": action]
       if let name = soundName(tone) {
-        guard soundAvailable(name) else { throw PlanError.invalid }
+        guard soundAvailable(name) else { throw PlanError.missingSound }
         content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: name + ".wav"))
       } else {
         content.sound = .default
