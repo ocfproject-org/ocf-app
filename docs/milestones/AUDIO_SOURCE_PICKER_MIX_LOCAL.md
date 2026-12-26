@@ -43,3 +43,12 @@ a physical iOS/Android permission test). The direct-source fixture uses an
 injected system-picker boundary; production uses the existing native picker.
 No new audio, protected external transfers, main merge, signing or release.
 
+
+Exact isolated verification: full Flutter analysis clean; 26 existing focused
+widget/model tests passed, all four native local layout locale tests passed,
+eight new role/source/PCM/portable and actual picker tests passed, and separate
+three opt-in actual Library replacement routes passed (global review/apply/delete,
+saved bed, working bed). Linux paced-null native engine built directly from
+the same App source with `OCF_TEST_PACED_NULL_AUDIO`; no hardware audio output,
+signing or device deployment. Hosted integrated CI and actual platform file
+permission/chooser acceptance remain separate gates.
