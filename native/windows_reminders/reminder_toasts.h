@@ -5,6 +5,9 @@
 #include <utility>
 
 namespace ocf::windows_reminders {
+struct Failure { const char* stage = "none"; int32_t code = 0; };
+// Diagnostic witness is thread-local and contains only fixed operation and HRESULT.
+Failure LastFailure() noexcept;
 struct Status { bool available = false; bool enabled = false; int scheduled = 0; };
 // The caller must establish the per-user Setup identity independently. This
 // class binds to precisely one AUMID and never touches registry or permissions.

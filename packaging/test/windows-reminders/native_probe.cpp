@@ -24,7 +24,9 @@ int wmain(int argc, wchar_t** argv) {
   if (command == L"schedule") {
     const auto now = NowMs();
     if (!queue.Replace({Row("morning", now + 900000), Row("bedtime", now + 900000)}, "fr")) {
-      std::cerr << "OS rejected native scheduling (not admitted)\n"; return 2;
+      const auto failure = LastFailure();
+      std::cerr << "OS rejected native scheduling (not admitted) stage=" << failure.stage
+                << " code=0x" << std::hex << static_cast<uint32_t>(failure.code) << "\n"; return 2;
     }
     const auto status = queue.Read();
     if (!(status.available && status.enabled && status.scheduled == 2)) return 3;

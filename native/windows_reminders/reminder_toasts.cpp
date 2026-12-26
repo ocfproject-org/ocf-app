@@ -13,6 +13,8 @@ namespace {
 using namespace winrt::Windows::UI::Notifications;
 using winrt::Windows::Data::Xml::Dom::XmlDocument;
 using winrt::Windows::Foundation::DateTime;
+thread_local Failure failure{};
+void Mark(const char* stage, int32_t code = 0) noexcept { failure = {stage, code}; }
 constexpr int64_t kEpochTicks = 116444736000000000LL;
 struct Apartment {
   HRESULT status = RoInitialize(RO_INIT_SINGLETHREADED);
@@ -97,6 +99,8 @@ bool Exact(const Schedule& actual, const std::vector<Request>& rows) {
 }
 }  // namespace
 
+Failure LastFailure() noexcept { return failure; }
+
 Status ToastQueue::Read() const noexcept {
   try {
     Apartment apartment;
@@ -108,22 +112,37 @@ Status ToastQueue::Read() const noexcept {
   } catch (...) { return {}; }
 }
 bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view locale) const noexcept {
+  const char* stage = "apartment";
+  Mark("none");
   try {
     Apartment apartment;
-    if (FAILED(apartment.status) || !Valid(rows, NowMs())) return false;
+    if (FAILED(apartment.status)) { Mark(stage, apartment.status); return false; }
+    stage = "validation";
+    if (!Valid(rows, NowMs())) { Mark(stage, E_INVALIDARG); return false; }
+    stage = "notifier";
     auto notifier = ToastNotificationManager::CreateToastNotifier(aumid_);
-    if (notifier.Setting() != NotificationSetting::Enabled) return false;
+    stage = "setting";
+    const auto setting = notifier.Setting();
+    if (setting != NotificationSetting::Enabled) { Mark(stage, static_cast<int32_t>(setting)); return false; }
+    stage = "pending";
     const auto old = Pending(notifier);
     // Build all immutable requests before any mutation; guard OS quota (4096).
-    if (notifier.GetScheduledToastNotifications().Size() - old.size() + rows.size() > 4096) return false;
+    stage = "quota";
+    if (notifier.GetScheduledToastNotifications().Size() - old.size() + rows.size() > 4096) { Mark(stage); return false; }
+    stage = "build";
     Schedule next;
     for (const auto& r : rows) next.push_back(Make(r, locale));
+    stage = "prime";
     if (old.empty() && !next.empty()) Prime(notifier, aumid_);
     try {
+      stage = "remove-old";
       for (const auto& t : old) notifier.RemoveFromSchedule(t);
+      stage = "add-to-schedule";
       for (const auto& t : next) notifier.AddToSchedule(t);
+      stage = "readback";
       if (!Exact(Pending(notifier), rows)) throw std::runtime_error("Schedule receipt mismatch");
       // Clear only delivered reminders whose action is no longer enabled.
+      stage = "history";
       auto history = ToastNotificationManager::History();
       for (const auto& t : history.GetHistory(aumid_)) {
         const auto group = Narrow(t.Group());
@@ -136,13 +155,17 @@ bool ToastQueue::Replace(const std::vector<Request>& rows, std::string_view loca
     } catch (...) {
       // Best effort rollback of only owned future records; never announce
       // success if OS rejects a request or readback doesn't match.
+      int32_t code = E_FAIL;
+      try { throw; } catch (const winrt::hresult_error& e) { code = e.code().value; } catch (...) {}
+      Mark(stage, code);
       try {
         for (const auto& t : Pending(notifier)) notifier.RemoveFromSchedule(t);
         for (const auto& t : old) if (Epoch(t.DeliveryTime()) > NowMs()) notifier.AddToSchedule(t);
       } catch (...) {}
       return false;
     }
-  } catch (...) { return false; }
+  } catch (const winrt::hresult_error& e) { Mark(stage, e.code().value); return false; }
+  catch (...) { Mark(stage, E_FAIL); return false; }
 }
 bool ToastQueue::Cancel(bool bedtime_only) const noexcept {
   try {
