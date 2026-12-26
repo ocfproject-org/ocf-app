@@ -4839,6 +4839,34 @@ class AppLocalizationsPt extends AppLocalizations {
   String get quickPlay => 'Reprodução rápida';
 
   @override
+  String get quickSaveFavorite => 'Salvar em Favoritas';
+
+  @override
+  String get quickFavoriteName => 'Nome da favorita';
+
+  @override
+  String get quickFavoriteCopyFiles =>
+      'Ao salvar esta favorita, os áudios externos selecionados são copiados para sua Biblioteca. Os arquivos originais não são alterados.';
+
+  @override
+  String get quickFavoriteSaving => 'Salvando favorita…';
+
+  @override
+  String get quickFavoriteSaved => 'Favorita de Reprodução rápida salva.';
+
+  @override
+  String get quickFavoriteMissing =>
+      'Áudio indisponível. Restaure ou baixe o áudio original para usar esta favorita.';
+
+  @override
+  String get helpQuickFavoriteScreenshot =>
+      'Caixa de diálogo para nomear a favorita de Reprodução rápida, com confirmação explícita de que os arquivos externos são copiados para a Biblioteca.';
+
+  @override
+  String get helpQuickPlayFavorites =>
+      'Use Salvar em Favoritas na Reprodução rápida ou o coração em Em reprodução para manter o áudio principal, o fundo, os níveis, as opções de repetição e o temporizador. Os arquivos abertos diretamente são copiados para a Biblioteca somente ao salvá-los explicitamente. Abra Ouvir → Favoritas para revisar e iniciar uma configuração salva. O horário de término usa a próxima ocorrência desse horário. Configurações salvas e seus áudios disponíveis acompanham os backups de sessões salvas; a reprodução rápida comum continua temporária.';
+
+  @override
   String get quickPlayHelp => 'Reproduza ou repita áudio sem criar uma sessão.';
 
   @override
@@ -4929,7 +4957,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, sem importar para a Biblioteca ou os backups. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
+      'Selecione Áudio de fundo personalizado e depois escolha uma faixa salva na Biblioteca ou abra um WAV, FLAC ou MP3 pelo seletor do sistema. É uma camada de áudio estéreo separada, não uma substituição da base de Focus. Repetir áudio de fundo fica ativado por padrão; desative para que o fundo termine enquanto o áudio principal continua. Limpe a seleção ou escolha outro arquivo antes de começar. Os arquivos abertos diretamente são usados temporariamente, a menos que você salve uma favorita explicitamente. Os níveis do áudio principal e do fundo continuam ajustáveis separadamente. O nome do fundo personalizado aparece apenas no reprodutor do app; os controles e as notificações de reprodução do sistema mostram o rótulo genérico do fundo.';
 
   @override
   String get quickFocusBedVolume => 'Nível da base de Focus';
@@ -4939,7 +4967,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A Reprodução rápida não salva uma sessão nem inclui estes níveis temporários nos backups. Escolha Sem som de fundo para reproduzir seu áudio principal no nível integral habitual.';
+      'Ajuste o nível da base de Focus (ou do áudio principal) independentemente do som de fundo, de 0% a 100%. Com um som de fundo selecionado, os dois níveis continuam disponíveis em Em reprodução. O áudio principal começa em 100% a cada nova configuração de Reprodução rápida. Volume controla toda a mixagem; reduzir o áudio principal mantém seu equilíbrio estéreo e não aumenta o fundo. A reprodução rápida comum não salva uma sessão nem inclui estes níveis temporários nos backups, a menos que você salve uma favorita explicitamente. Escolha Sem som de fundo para reproduzir seu áudio principal no nível integral habitual.';
 
   @override
   String get quickDuration => 'Reproduzir por um período';
@@ -6814,7 +6842,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpPlayFavorites =>
-      'Em Ouvir, abra Favoritas para ver juntas as gravações oficiais e as sequências personalizadas salvas. Use o coração na gravação oficial ou em Criar → Sessões salvas para adicionar ou remover uma favorita. Ao abrir uma favorita, você confere os detalhes; a reprodução não começa e a sequência em edição não muda. As favoritas ficam no dispositivo e seguem as categorias de backup correspondentes.';
+      'Em Ouvir, abra Favoritas para ver juntas as gravações oficiais, as sequências personalizadas salvas e as favoritas de Reprodução rápida. Use o coração na gravação oficial ou em Criar → Sessões salvas para adicionar ou remover uma favorita. Ao abrir uma favorita, você confere os detalhes; a reprodução não começa e a sequência em edição não muda. As favoritas ficam no dispositivo e seguem as categorias de backup correspondentes.';
 
   @override
   String get helpTimelineEndFade =>

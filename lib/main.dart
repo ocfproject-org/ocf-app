@@ -79,6 +79,7 @@ import 'official_focus_beds.dart';
 import 'focus_journey_library.dart';
 import 'custom_function_library.dart';
 import 'quick_play.dart';
+import 'quick_play_favorites.dart';
 import 'labs_measured_stereo.dart';
 import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
@@ -579,9 +580,14 @@ class _ListeningPageState extends State<ListeningPage>
   Future<Uint8List?>? _generatedCover;
 
   OfficialFocusBed? _playingQuickFocusBed;
+  QuickPlayRequest? _playingQuickFavoriteRequest;
+  bool _savingPlayingQuickFavorite = false;
+  final _favoriteHeldFiles = <QuickPlayFileLease>{};
+  final _quickFavoriteChanges = ValueNotifier<int>(0);
 
   void _clearArtwork() {
     _playingQuickFocusBed = null;
+    _playingQuickFavoriteRequest = null;
     _quickPlaybackEnd = null;
     _playingBackground = QuickBackground.none;
     _playingBackgroundTitle = null;
@@ -1617,7 +1623,128 @@ class _ListeningPageState extends State<ListeningPage>
   QuickPlayFileLease? _quickPlaybackFile;
   QuickPlayFileLease? _quickPlaybackBackground;
 
-  Future<void> _openQuickPlay() async {
+  void _retireQuickFile(QuickPlayFileLease? lease) {
+    if (lease != null && !_favoriteHeldFiles.contains(lease)) {
+      unawaited(lease.close());
+    }
+  }
+
+  Future<void> _savePlayingQuickFavorite() async {
+    final library = _library;
+    final active = _playingQuickFavoriteRequest;
+    if (library == null || active == null ||
+        _savingPlayingQuickFavorite || !_hasPlayback(_state)) return;
+    final copy = ocfStrings(context);
+    final levels = _quickMixLevels;
+    final snapshot = levels == null ? active :
+        active.withLevels(levels.primary, levels.background);
+    final held = <QuickPlayFileLease>{
+      if (snapshot.externalFile case final file?) file,
+      if (snapshot.backgroundExternalFile case final file?) file,
+    };
+    // Retain app-private picker files until the dialog and any explicitly
+    // requested copy complete, even if playback ends while the dialog is up.
+    _favoriteHeldFiles.addAll(held);
+    _savingPlayingQuickFavorite = true;
+    _signalPlayer();
+    try {
+      final name = await askQuickPlayFavoriteName(context, snapshot);
+      if (name == null || !mounted) return;
+      await _saveQuickFavorite(library, name, snapshot);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.quickFavoriteSaved)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.prFavoriteFailed)),
+        );
+      }
+    } finally {
+      _favoriteHeldFiles.removeAll(held);
+      for (final file in held) {
+        if (!mounted ||
+            (!identical(file, _quickPlaybackFile) &&
+             !identical(file, _quickPlaybackBackground))) {
+          await file.close();
+        }
+      }
+      _savingPlayingQuickFavorite = false;
+      if (mounted) _signalPlayer();
+    }
+  }
+
+  Future<QuickPlayRequest> _resolveQuickFavorite(
+    ManagedLibrary library, QuickPlayFavorite favorite,
+  ) async {
+    final copy = ocfStrings(context);
+    final media = await library.list();
+    LocalAudio? find(String? key) => media.where((item) =>
+        item.key == key && !_isTemplateTake(item)).firstOrNull;
+    final source = find(favorite.sourceKey);
+    final background = find(favorite.backgroundKey);
+    if (source == null || (favorite.backgroundKey != null && background == null)) {
+      throw FormatException(copy.quickFavoriteMissing);
+    }
+    OfficialFocusBed? bed;
+    if (favorite.focusSource) {
+      final beds = await loadQuickPlayFocusBeds();
+      bed = beds.where((item) => item.key == source.key).firstOrNull;
+      if (bed == null || await findInstalledOfficialFocusBed(library, bed) == null) {
+        throw FormatException(copy.quickFavoriteMissing);
+      }
+    }
+    final wall = favorite.wallMinute;
+    final endAt = wall == null ? null :
+        nextQuickPlayEnd(DateTime.now(), wall ~/ 60, wall % 60);
+    if (wall != null && endAt == null) {
+      throw FormatException(copy.quickInvalidEnd);
+    }
+    return QuickPlayRequest(
+      source: source, focusBed: bed, loop: favorite.loop,
+      background: QuickBackground.values.byName(favorite.background),
+      backgroundFile: background, backgroundGain: favorite.backgroundGain,
+      primaryGain: favorite.primaryGain, loopBackground: favorite.loopBackground,
+      isFocusSource: favorite.focusSource, durationSeconds: favorite.durationSeconds,
+      endAt: endAt,
+    );
+  }
+
+  Future<void> _saveQuickFavorite(
+    ManagedLibrary library, String name, QuickPlayRequest request,
+  ) async {
+    // This callback is invoked only after the listener explicitly saves and
+    // confirms that any temporary files will be imported into their Library.
+    final source = request.externalFile == null ? request.source :
+        await library.importFile(File(request.externalFile!.path),
+          request.source.title, MediaRole.completeRecording);
+    final background = request.backgroundExternalFile == null ? request.backgroundFile :
+        await library.importFile(File(request.backgroundExternalFile!.path),
+          request.customBackground!.title, MediaRole.ambience);
+    final media = await library.list();
+    bool exists(LocalAudio item) => media.any((row) =>
+        row.key == item.key && !_isTemplateTake(row));
+    if (!exists(source) || (background != null && !exists(background))) {
+      throw const FormatException('Saved Quick Play audio is unavailable.');
+    }
+    await WebBackupStore(library.root).saveQuickPlayFavorite(QuickPlayFavorite(
+      name: name, sourceKey: source.key, focusSource: request.isFocusSource,
+      loop: request.loop, background: request.background.name,
+      primaryGain: request.primaryGain, backgroundGain: request.backgroundGain,
+      loopBackground: request.loopBackground, backgroundKey: background?.key,
+      durationSeconds: request.durationSeconds,
+      wallMinute: request.endAt == null ? null :
+          request.endAt!.hour * 60 + request.endAt!.minute,
+    ));
+    if (mounted) {
+      setState(() => _media = media);
+      _quickFavoriteChanges.value++;
+    }
+  }
+
+  Future<void> _openQuickPlay({QuickPlayFavorite? favorite}) async {
     final library = _library;
     final engine = _engine;
     if (library == null ||
@@ -1628,11 +1755,18 @@ class _ListeningPageState extends State<ListeningPage>
       return;
     }
     final l10n = ocfStrings(context);
+    final initialSelection = favorite == null ? null :
+        await _resolveQuickFavorite(library, favorite);
+    final setupMedia = favorite == null ? _media : await library.list();
+    if (!mounted) return;
     final selection = await Navigator.of(context).push<QuickPlayRequest>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'play/quick'),
         builder: (_) => QuickPlayPage(
-          media: _media.where((item) => !_isTemplateTake(item)).toList(),
+          media: setupMedia.where((item) => !_isTemplateTake(item)).toList(),
+          initialSelection: initialSelection,
+          initialFavoriteName: favorite?.name,
+          saveFavorite: (name, request) => _saveQuickFavorite(library, name, request),
           downloadStatus: QuickPresetDownloadStatus(
             downloads: _quickPresetDownloads,
             showResult: true,
@@ -1730,9 +1864,9 @@ class _ListeningPageState extends State<ListeningPage>
       _quickPlaybackFile = external;
       _quickPlaybackBackground = backgroundExternal;
       playingSelection = true;
-      if (previousExternal != null) unawaited(previousExternal.close());
+      _retireQuickFile(previousExternal);
       if (previousBackground != null && !identical(previousBackground, previousExternal)) {
-        unawaited(previousBackground.close());
+        _retireQuickFile(previousBackground);
       }
       _clearArtwork();
       _playingOfficial = false;
@@ -1748,6 +1882,7 @@ class _ListeningPageState extends State<ListeningPage>
             )
           : null;
       _playingQuickFocusBed = selection.focusBed;
+      _playingQuickFavoriteRequest = selection;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
@@ -2376,6 +2511,14 @@ class _ListeningPageState extends State<ListeningPage>
           removeOfficial: (subject) =>
               settings.setBrowseFlag(subject, 'favorite', false),
           removeTimeline: (id) => shelf.favorite(id, false),
+          openQuickPlay: (favorite) async {
+            if (_hasPlayback(_state) || _preparing || _importing) {
+              throw FormatException(copy.detailPlaybackActive);
+            }
+            await _openQuickPlay(favorite: favorite);
+          },
+          removeQuickPlay: settings.removeQuickPlayFavorite,
+          changes: _quickFavoriteChanges,
         ),
       ),
     );
@@ -3461,9 +3604,9 @@ class _ListeningPageState extends State<ListeningPage>
       final quickBackground = _quickPlaybackBackground;
       _quickPlaybackFile = null;
       _quickPlaybackBackground = null;
-      if (quickFile != null) unawaited(quickFile.close());
+      _retireQuickFile(quickFile);
       if (quickBackground != null && !identical(quickFile, quickBackground)) {
-        unawaited(quickBackground.close());
+        _retireQuickFile(quickBackground);
       }
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
@@ -3521,15 +3664,16 @@ class _ListeningPageState extends State<ListeningPage>
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
+    _quickFavoriteChanges.dispose();
     _practiceChanges.dispose();
     unawaited(_backupPreparation?.close().catchError((Object _) {}));
     _activePlayback.dispose();
     _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
-    unawaited(_quickPlaybackFile?.close());
+    _retireQuickFile(_quickPlaybackFile);
     if (!identical(_quickPlaybackFile, _quickPlaybackBackground)) {
-      unawaited(_quickPlaybackBackground?.close());
+      _retireQuickFile(_quickPlaybackBackground);
     }
     super.dispose();
   }
@@ -3572,7 +3716,19 @@ class _ListeningPageState extends State<ListeningPage>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.nowPlaying),
-        actions: const [AppHelpButton(AppHelpTopic.player)],
+        actions: [
+          if (_playingQuickFavoriteRequest != null)
+            IconButton(
+              key: const ValueKey('quick-player-save-favorite'),
+              tooltip: _savingPlayingQuickFavorite
+                  ? l10n.quickFavoriteSaving : l10n.quickSaveFavorite,
+              onPressed: _savingPlayingQuickFavorite ? null : _savePlayingQuickFavorite,
+              icon: _savingPlayingQuickFavorite
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.favorite_border),
+            ),
+          const AppHelpButton(AppHelpTopic.player),
+        ],
         leading: IconButton(
           tooltip: l10n.backToBrowsing,
           onPressed: _closeNowPlaying,

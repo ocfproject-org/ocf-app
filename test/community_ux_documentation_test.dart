@@ -100,6 +100,7 @@ void main() {
         load: () => loadPlayFavorites(shelf),
         openOfficial: (_) async {}, openTimeline: (_) async {},
         removeOfficial: (_) async {}, removeTimeline: (_) async {},
+        openQuickPlay: (_) async {}, removeQuickPlay: (_) async {},
       ), brightness));
       await _wait(tester, () => find.byKey(ValueKey('favorite-official-OCF-FND-002')).evaluate().length == 1 &&
         find.byKey(ValueKey('favorite-timeline-${saved.id}')).evaluate().length == 1);

@@ -32,6 +32,19 @@
     "in_app_screenshot": "docs/screenshots/quick-play-custom-background-source-setup.png",
     "capture": "Actual isolated Pop!_OS Linux source candidate application Quick Play route, based on exact level feature 24102d4 and scoped Apple parity 75bf09b plus this change. Phone-sized 490x950 and desktop 1060x800 captures, synthetic Focus and custom external/Library FLAC markers, actual native paced-null looping and nonlooping stereo PCM. Android installed disposable debug QA build 0.1.0-alpha.9009, exact source d3a45a06cf052f2b691a9f3133e2f511529eeb12 and APK SHA-256 9e1612a8106143e95223f7e410ef5b1280996a3b74d94d5a222c6d4cef7672a2, clean API36 x86_64 emulator 1080×2400, real DocumentsUI selections, independent source level at background100%, separate Library selection/nonloop and stopped file lease verification. Not a signed release or physical audio device proof."
   },
+  "feature-quick-play-favorites.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-favorite-setup-dark.png",
+      "docs/screenshots/quick-favorite-setup-light.png",
+      "docs/screenshots/quick-favorite-confirm-dark.png",
+      "docs/screenshots/quick-favorite-list-light.png",
+      "docs/screenshots/quick-favorite-player-dark.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/quick-favorite-confirm-dark.png",
+    "capture": "Actual isolated Pop!_OS Linux source-candidate OcfPreview route, exact Alpha.285 base 7a03636a35942230899973713f9f9b57202d04ad plus this feature, 480×1050 dark and light, synthetic non-musical marker sources, native paced-null output. Explicit save/cancel, no autoplay, cold reopen, native playback/stop, adjusted live-level save and immediate list refresh, stopped-under-dialog external file retention and selective archive restore verified; official Focus path separately audited with checksum-pinned synthetic FLAC. Not signed installed app or physical hardware proof."
+  },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
     "help_id": "app-quick-play",

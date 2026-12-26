@@ -4773,6 +4773,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickPlay => 'Quick Play';
 
   @override
+  String get quickSaveFavorite => 'Save to Favorites';
+
+  @override
+  String get quickFavoriteName => 'Favorite name';
+
+  @override
+  String get quickFavoriteCopyFiles =>
+      'Saving this favorite copies the selected external audio into your Library. The original files are not changed.';
+
+  @override
+  String get quickFavoriteSaving => 'Saving favorite…';
+
+  @override
+  String get quickFavoriteSaved => 'Quick Play favorite saved.';
+
+  @override
+  String get quickFavoriteMissing =>
+      'Audio unavailable. Restore or download the original audio to use this favorite.';
+
+  @override
+  String get helpQuickFavoriteScreenshot =>
+      'Quick Play favorite naming dialog, with explicit confirmation that external files are copied into the Library.';
+
+  @override
+  String get helpQuickPlayFavorites =>
+      'Use Save to Favorites in Quick Play, or the heart in Now playing, to keep the source, background, levels, loop choices and timer. Directly opened files are copied into the Library only when you explicitly save them. Open Play → Favorites to review and start a saved setup. A clock-time stop uses the next occurrence of that time. Saved setups and their available audio travel with saved-session backups; regular Quick Play remains temporary.';
+
+  @override
   String get quickPlayHelp => 'Play or loop audio without creating a session.';
 
   @override
@@ -4862,7 +4890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
+      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily unless explicitly saved as a favorite. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
 
   @override
   String get quickFocusBedVolume => 'Focus bed level';
@@ -4872,7 +4900,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.';
+      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Ordinary Quick Play does not save a session or include these temporary levels in backups unless you explicitly save a favorite. Choose No background to play your source at its usual full level.';
 
   @override
   String get quickDuration => 'Play for a duration';
@@ -6697,7 +6725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPlayFavorites =>
-      'On Play, open Favorites to see official recordings and saved custom timelines together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.';
+      'On Play, open Favorites to see official recordings, saved custom timelines and Quick Play favorites together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.';
 
   @override
   String get helpTimelineEndFade =>
