@@ -47,6 +47,8 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.supportsShared,
     this.onResolveShared,
     this.onRecordLocal,
+    this.onRecordCount,
+    this.countPromptText,
     this.onPickAudio,
     this.preparationOnly = false,
     this.requiredGuided = const {},
@@ -66,6 +68,8 @@ class FocusJourneySetupPage extends StatefulWidget {
   final bool Function(PreparationSelection)? supportsShared;
   final ResolveJourneyPreparation? onResolveShared;
   final ResolveJourneyPreparation? onRecordLocal;
+  final Future<JourneyAudioUpdate?> Function(JourneyCountPrompt)? onRecordCount;
+  final String Function(int, int)? countPromptText;
   final PickJourneyAudio? onPickAudio;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
   // The same editor can review only preparation for an independent custom
@@ -271,6 +275,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         catalog: widget.catalog,
         library: _library,
         shared: _shared,
+        acceptedTakeKeys: _scriptedKeys,
         preparationLabel: _part,
         focusLabel: _focus,
         bedLabel: (level, pinned, origin) => origin == JourneyBedOrigin.local
@@ -955,6 +960,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     int? duration,
     bool? sweep,
     double? gain,
+    JourneyCountPrompt? count,
+    bool clearCount = false,
   }) => FocusJourneyHold(
     level: original.level,
     durationFrames: duration ?? original.durationFrames,
@@ -962,6 +969,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     bedGain: gain ?? original.bedGain,
     sweepToNext: sweep ?? original.sweepToNext,
     intervalCue:original.intervalCue,
+    countPrompt: clearCount ? null : count ?? original.countPrompt,
   );
 
   Widget _holdCard(int index, _HoldRow row) {
@@ -1093,6 +1101,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     bedGain: hold.bedGain,
                     sweepToNext: hold.sweepToNext,
                     intervalCue:widget.catalog.preferred(level)==null?null:hold.intervalCue,
+                    countPrompt: hold.countPrompt,
                   ),
                 );
               },
@@ -1146,6 +1155,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
                       intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                     ),
                   );
                 },
@@ -1165,7 +1175,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 onImport:widget.onPickAudio==null?null:()=>_pickManaged(MediaRole.ambience,'hold-reminder-$id'),
                 onChanged:(cue)=>_change(()=>row.hold=FocusJourneyHold(level:hold.level,
                   durationFrames:hold.durationFrames,bed:hold.bed,bedGain:hold.bedGain,
-                  sweepToNext:hold.sweepToNext,intervalCue:cue))),
+                  sweepToNext:hold.sweepToNext,intervalCue:cue,countPrompt:hold.countPrompt))),
               if (legacyBed) Text(_legacyHelp),
               if (hold.bed != null)
                 TextButton(
@@ -1178,6 +1188,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             durationFrames: hold.durationFrames,
                             bedGain: hold.bedGain,
                             sweepToNext: hold.sweepToNext,
+                            countPrompt: hold.countPrompt,
                           ),
                         ),
                   child: Text(_s('clearBed', 'Remove selected bed')),
@@ -1198,6 +1209,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             bedGain: hold.bedGain,
                             sweepToNext: hold.sweepToNext,
                             intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                           ),
                         ),
                   child: Text(
@@ -1228,6 +1240,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       bedGain: hold.bedGain,
                       sweepToNext: hold.sweepToNext,
                       intervalCue:hold.intervalCue,
+                      countPrompt: hold.countPrompt,
                     ),
                   ),
                 ),
@@ -1267,6 +1280,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   _s('useRegularTransition', 'Use regular transition'),
                 ),
               ),
+            _countCue(index, row),
             _duration(
               field: 'hold-duration-$id',
               label: _s('holdSeconds', 'Hold duration in seconds'),
@@ -1277,6 +1291,126 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _recordCount(_HoldRow row, JourneyCountPrompt cue) async {
+    if (_busy || widget.onRecordCount == null) return;
+    final generation = _generation;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onRecordCount!(cue);
+      if (!mounted || generation != _generation || result == null) return;
+      if (!isOrdinaryNarration(result.audio, acceptedTakeKeys: {
+        ..._scriptedKeys, ...?result.shared?.accepted.values,
+      }) || result.library[result.audio.key]?.role != MediaRole.narration) {
+        throw const FormatException('Invalid count narration.');
+      }
+      _change(() {
+        _library = result.library;
+        _shared = result.shared;
+        row.hold = _hold(row.hold, count: cue.edit(audioKey: result.audio.key));
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = _s('preparationFailed',
+          'Could not prepare this component. Select or record local narration.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _countCue(int index, _HoldRow row) {
+    final hold = row.hold;
+    final cue = hold.countPrompt;
+    final next = index + 1 < _holds.length ? _holds[index + 1].hold.level : null;
+    final eligible = hold.level != 20 && next != null && next > hold.level;
+    if (!eligible && cue == null) return const SizedBox.shrink();
+    final matches = cue?.matches(hold.level, next) ?? false;
+    final selected = cue == null ? null : _library[cue.audioKey];
+    final source = 'hold-count-audio-${row.id}';
+    final available = selected != null && _ordinaryNarration(selected);
+    final speech = available ? timelineFramesForSeconds(selected.seconds) : null;
+    void edit(JourneyCountPrompt changed) => _change(() =>
+        row.hold = _hold(row.hold, count: changed));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CheckboxListTile(
+          key: ValueKey('hold-count-${row.id}'),
+          title: Text(_s('countTitle', 'Count-up narration before the transition')),
+          subtitle: Text(_s('countHelp', 'Optional personal narration and quiet counting time add to this hold. The bed continues; the transition follows the counting time.')),
+          value: cue != null,
+          onChanged: _busy && _activeAudioPicker != source ? null : (enabled) {
+            if (enabled != true) {
+              _change(() => row.hold = _hold(row.hold, clearCount: true));
+            } else if (eligible) {
+              edit(JourneyCountPrompt(
+                from: hold.level, to: next,
+                wording: widget.countPromptText?.call(hold.level, next) ??
+                    'Please count slowly from ${hold.level} to $next.',
+                // A short editable wait is a deliberate starter, not part of speech.
+                waitFrames: 15 * timelineRate,
+              ));
+            }
+          },
+        ),
+        if (cue != null) ...[
+          if (!matches)
+            Text(_s('countPairChanged', 'This count prompt no longer matches the transition. Turn it off and set it up again.')),
+          if (hold.intervalCue != null)
+            Text(_s('countIntervalConflict', 'Turn off the interval reminder or the count prompt for this hold.')),
+          TextFormField(
+            key: ValueKey('hold-count-wording-${row.id}'),
+            initialValue: cue.wording,
+            maxLength: 120,
+            enabled: !_busy,
+            decoration: InputDecoration(labelText: _s('countWording', 'Reading prompt (editable; no generated audio)')),
+            validator: (value) {
+              try { cue.edit(wording: value ?? ''); return null; }
+              on FormatException { return _s('nameRequired', 'Enter a name.'); }
+            },
+            onChanged: (value) {
+              try { edit(cue.edit(wording: value)); }
+              on FormatException { _change(() {}); }
+            },
+          ),
+          if (widget.onRecordCount != null)
+            OutlinedButton(
+              key: ValueKey('hold-count-record-${row.id}'),
+              onPressed: _busy || !matches ? null : () => _recordCount(row, cue),
+              child: Text(_s('recordLocal', 'Record local narration')),
+            ),
+          AudioSourceChooser<String>(
+            key: ValueKey(source),
+            label: _s('localNarration', 'Select or replace local narration'),
+            selection: cue.audioKey == null ? null : AudioSourceChoice(
+              cue.audioKey!, available ? selected.title :
+                  _legacyLabel(selected?.title ?? _s('missingNarration', 'Selected narration is missing')),
+              AudioSourceKind.library,
+            ),
+            libraryChoices: [
+              for (final audio in _library.values)
+                if (_ordinaryNarration(audio)) AudioSourceChoice(audio.key, audio.title, AudioSourceKind.library),
+            ],
+            chooseFile: widget.onPickAudio == null ? null : () async {
+              final audio = await _pickManaged(MediaRole.narration, source);
+              return audio == null ? null : AudioSourceChoice(audio.key, audio.title, AudioSourceKind.file);
+            },
+            enabled: matches && (!_busy || _activeAudioPicker == source),
+            allowNone: true,
+            onChanged: (choice) => edit(cue.edit(audioKey: choice?.value, clearAudio: choice == null)),
+          ),
+          _duration(
+            field: 'hold-count-wait-${row.id}',
+            label: _s('countWait', 'Quiet counting time (seconds)'),
+            frames: cue.waitFrames,
+            min: 0,
+            changed: (frames) => row.hold = _hold(row.hold, count: cue.edit(waitFrames: frames!)),
+          ),
+          if (speech != null)
+            Text('${_s('countAdded', 'Added time')}: ${_seconds(speech + cue.waitFrames)} ${_s('secondsUnit', 's')}'),
+        ],
+      ],
     );
   }
 
@@ -1635,6 +1769,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                         '${review.timeline.blocks[index].focusLevel == null ? '' : ' · ${_focus(review.timeline.blocks[index].focusLevel!)}'}',
                       ),
                   ],
+                  for (final count in review.countIntervals)
+                    Text(
+                      '${_s('countTitle', 'Count-up narration before the transition')} ${count.from} → ${count.to}: '
+                      '${count.wording} · ${_seconds(count.startFrame)} – ${_seconds(count.speechEndFrame)} ${_s('secondsUnit', 's')}. '
+                      '${_s('countWait', 'Quiet counting time (seconds)')}: ${_seconds(count.speechEndFrame)} – ${_seconds(count.waitEndFrame)} ${_s('secondsUnit', 's')}',
+                    ),
                   if (_backgroundAudioKey != null)
                     Text(
                       '${_s('background', 'Background ambience')}: '

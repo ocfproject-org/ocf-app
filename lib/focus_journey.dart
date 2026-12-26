@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'audio_source_roles.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'official_focus_beds.dart';
@@ -238,6 +239,55 @@ List<int> suggestedFocusProgression(int target) {
   };
 }
 
+/// An optional user-owned spoken instruction and an explicit quiet counting
+/// wait, bound to the exact ascending pair in the editable recipe. The
+/// wording is an editable reading aid, not an official script or TTS source.
+class JourneyCountPrompt {
+  JourneyCountPrompt({
+    required int from,
+    required int to,
+    required String wording,
+    required int waitFrames,
+    String? audioKey,
+  }) : from = _level(from),
+       to = _level(to),
+       wording = _title(wording),
+       waitFrames = _frames(waitFrames),
+       audioKey = audioKey == null ? null : _key(audioKey) {
+    if (from >= to || from == 20) _invalid('Count prompts need an ascending awake transition.');
+  }
+
+  factory JourneyCountPrompt.fromJson(Object? value) {
+    final data = _object(value, {'from', 'to', 'wording', 'waitFrames', 'audioKey'});
+    return JourneyCountPrompt(
+      from: _level(data['from']),
+      to: _level(data['to']),
+      wording: _title(data['wording']),
+      waitFrames: _frames(data['waitFrames']),
+      audioKey: data['audioKey'] == null ? null : _key(data['audioKey']),
+    );
+  }
+
+  final int from, to, waitFrames;
+  final String wording;
+  final String? audioKey;
+
+  Map<String, Object?> toJson() => {
+    'from': from, 'to': to, 'wording': wording,
+    'waitFrames': waitFrames, 'audioKey': audioKey,
+  };
+
+  bool matches(int current, int? next) => from == current && to == next;
+
+  JourneyCountPrompt edit({String? wording, int? waitFrames, String? audioKey, bool clearAudio = false}) =>
+      JourneyCountPrompt(from: from, to: to, wording: wording ?? this.wording,
+        waitFrames: waitFrames ?? this.waitFrames,
+        audioKey: clearAudio ? null : audioKey ?? this.audioKey);
+}
+
+typedef JourneyCountInterval = ({int from, int to, String wording, String audioKey, int startFrame,
+    int speechEndFrame, int waitEndFrame});
+
 class FocusJourneyHold {
   FocusJourneyHold({
     required int level,
@@ -246,6 +296,7 @@ class FocusJourneyHold {
     double bedGain = .65,
     this.sweepToNext = false,
     this.intervalCue,
+    this.countPrompt,
   }) : level = _level(level),
        durationFrames = _frames(durationFrames, min: 2),
        bedGain = _gain(bedGain) {
@@ -263,6 +314,7 @@ class FocusJourneyHold {
       'bedGain',
       'sweepToNext',
       if(value is Map && value.containsKey('intervalCue')) 'intervalCue',
+      if(value is Map && value.containsKey('countPrompt')) 'countPrompt',
     });
     return FocusJourneyHold(
       level: _level(data['level']),
@@ -273,6 +325,7 @@ class FocusJourneyHold {
       bedGain: _gain(data['bedGain']),
       sweepToNext: _bool(data['sweepToNext']),
       intervalCue:data.containsKey('intervalCue')?IntervalFocusCue.fromJson(data['intervalCue']):null,
+      countPrompt: data.containsKey('countPrompt') ? JourneyCountPrompt.fromJson(data['countPrompt']) : null,
     );
   }
 
@@ -284,6 +337,7 @@ class FocusJourneyHold {
   final double bedGain;
   final bool sweepToNext;
   final IntervalFocusCue? intervalCue;
+  final JourneyCountPrompt? countPrompt;
 
   Map<String, Object?> toJson() => {
     'level': level,
@@ -292,6 +346,7 @@ class FocusJourneyHold {
     'bedGain': bedGain,
     'sweepToNext': sweepToNext,
     if(intervalCue!=null) 'intervalCue':intervalCue!.toJson(),
+    if (countPrompt != null) 'countPrompt': countPrompt!.toJson(),
   };
 }
 
@@ -578,11 +633,13 @@ class FocusJourneyDraft {
     for (final hold in holds)
       if (hold.bed case final bed?) bed.audioKey,
     for(final hold in holds) if(hold.intervalCue?.audioKey case final key?) key,
+    for (final hold in holds) if (hold.countPrompt?.audioKey case final key?) key,
     if (backgroundAudioKey case final key?) key,
   };
 
   List<String> get requiredCapabilities => [
     if(holds.any((h)=>h.intervalCue!=null)) 'ocf.timeline.interval-cue.v1',
+    if (holds.any((h) => h.countPrompt != null)) 'ocf.focus-journey.count-prompt.v1',
     if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
     if (preparationBeds.isNotEmpty) 'ocf.focus-journey.preparation-beds.v1',
     if (background == TimelineBackground.sweepingPink)
@@ -626,6 +683,7 @@ class FocusJourneyDraft {
     required FocusJourneyBedCatalog catalog,
     required Map<String, LocalAudio> library,
     SharedPreparationBindings? shared,
+    Set<String> acceptedTakeKeys = const {},
     String Function(PreparationPart)? preparationLabel,
     String Function(int)? focusLabel,
     String Function(int, OfficialFocusBed?, JourneyBedOrigin)? bedLabel,
@@ -656,6 +714,8 @@ class FocusJourneyDraft {
       }
     }
     final blocks = <SessionSegment>[...prep];
+    final countIntervals = <JourneyCountInterval>[];
+    var cursor = prep.fold<int>(0, (sum, block) => sum + block.resolveFrames(library));
     bool verified(FocusJourneyHold hold) =>
         hold.bed?.origin == JourneyBedOrigin.catalog &&
         catalog.matchingInstalledSweepBed(hold.level, hold.bed, library) !=
@@ -675,6 +735,51 @@ class FocusJourneyDraft {
           });
         }
         final next = index + 1 < holds.length ? holds[index + 1] : null;
+        var duration = hold.durationFrames;
+        final voices = <SegmentVoice>[];
+        if (hold.countPrompt case final count?) {
+          if (!count.matches(hold.level, next?.level) || hold.level == 20) {
+            _invalid('The count prompt no longer matches this transition.');
+          }
+          if (hold.intervalCue != null) {
+            _invalid('Turn off the interval reminder or the count prompt for this hold.');
+          }
+          final audio = library[count.audioKey];
+          if (audio == null || audio.key != count.audioKey ||
+              !isOrdinaryNarration(audio, acceptedTakeKeys: {
+                ...acceptedTakeKeys, ...?shared?.accepted.values,
+              })) {
+            _invalid('Choose or record ordinary local narration for this count prompt.');
+          }
+          final speech = timelineFramesForSeconds(audio.seconds);
+          if (speech < 2) _invalid('Choose or record ordinary local narration for this count prompt.');
+          duration = _frames(hold.durationFrames + speech + count.waitFrames, min: 2);
+          // The native bed join can start early by at most the requested fade
+          // (Auto: 1.5 s) or a quarter of this extended block. Reserve that
+          // existing tail even without a sweep; do not invent another join.
+          final tail = hold.sweepToNext ? focusSweepBefore :
+              next?.bed == null ? 0 : math.min(
+                bedTransitionFrames ?? 3 * timelineRate ~/ 2, duration ~/ 4);
+          final start = hold.durationFrames - tail;
+          // Any incoming bed blend can continue after its boundary; reserve
+          // its existing ceiling conservatively, and the exact sweep tail.
+          final incoming = index == 0 ? 0 : math.max(
+            math.max(holds[index - 1].sweepToNext ? focusSweepAfter : 0,
+                transitionCue == null ? 0 : timelineRate),
+            holds[index - 1].bed != null && hold.bed != null
+              ? math.min(bedTransitionFrames ?? 3 * timelineRate ~/ 2, duration ~/ 4)
+              : 0,
+          );
+          if (start < incoming) {
+            _invalid('Extend this hold so the count prompt fits between transitions.');
+          }
+          voices.add(SegmentVoice(audio.key, start, 1));
+          countIntervals.add((
+            from: count.from, to: count.to, wording: count.wording, audioKey: audio.key,
+            startFrame: cursor + start, speechEndFrame: cursor + start + speech,
+            waitEndFrame: cursor + start + speech + count.waitFrames,
+          ));
+        }
         final legacy =
             hold.sweepToNext &&
             next != null &&
@@ -691,11 +796,12 @@ class FocusJourneyDraft {
             SessionSegment(
               title: label,
               voices: const [],
-              fixedFrames: hold.durationFrames,
+              fixedFrames: duration,
               focusLevel: 20,
               userSweepDirection: user,
             ),
           );
+          cursor += duration;
           continue;
         }
         final ref = hold.bed;
@@ -745,14 +851,15 @@ class FocusJourneyDraft {
             bedKey: media.key,
             loopBed: true,
             bedGain: hold.bedGain,
-            voices: const [],
-            fixedFrames: hold.durationFrames,
+            voices: voices,
+            fixedFrames: duration,
             focusLevel: eligible ? hold.level : null,
             sweepToNext: legacy,
             userSweepDirection: user,
             intervalCue:hold.intervalCue,
           ),
         );
+        cursor += duration;
       } on FormatException catch (error) {
         throw JourneyReviewFailure(error.message, holdIndex: index);
       }
@@ -778,7 +885,7 @@ class FocusJourneyDraft {
         'The time limit ends before the final selected Focus hold. Increase the limit or edit the progression.',
       );
     }
-    var cursor = 0;
+    cursor = 0;
     return FocusJourneyCompilation(
       timeline: timeline,
       durations: durations,
@@ -792,6 +899,7 @@ class FocusJourneyDraft {
           ),
       ],
       stopFrame: stop,
+      countIntervals: countIntervals,
       sweeps: sweeps,
       catalogBeds: catalogBeds,
       media: [
@@ -824,6 +932,7 @@ class FocusJourneyCompilation {
     required List<int> durations,
     required List<FocusJourneyInterval> intervals,
     required this.stopFrame,
+    List<JourneyCountInterval> countIntervals = const [],
     required List<TimelineSweep> sweeps,
     required List<LocalAudio> media,
     required Map<String, OfficialFocusBed> catalogBeds,
@@ -831,12 +940,14 @@ class FocusJourneyCompilation {
        _media = List.unmodifiable(media),
        durations = List.unmodifiable(durations),
        intervals = List.unmodifiable(intervals),
+       countIntervals = List.unmodifiable(countIntervals),
        sweeps = List.unmodifiable(sweeps);
 
   final SessionTimeline timeline;
   final Map<String, OfficialFocusBed> catalogBeds;
   final List<int> durations;
   final List<FocusJourneyInterval> intervals;
+  final List<JourneyCountInterval> countIntervals;
   final int stopFrame;
   final List<TimelineSweep> sweeps;
   final List<LocalAudio> _media;

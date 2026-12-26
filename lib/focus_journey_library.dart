@@ -64,7 +64,9 @@ Future<void> verifyFocusJourneySources(
     final measured = await Isolate.run(
       () => NativeEngine.fileDuration(file.path),
     );
-    if (!measured.isFinite || (measured - audio.seconds).abs() > .005) {
+    if (!measured.isFinite || (measured - audio.seconds).abs() > .005 ||
+        reviewed.countIntervals.any((count) => count.audioKey == key &&
+            timelineFramesForSeconds(measured) != count.speechEndFrame - count.startFrame)) {
       throw const FormatException('An audio source duration has changed.');
     }
   }
@@ -348,6 +350,23 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           supportsShared: (selection) => _neutral?.supports(selection) ?? false,
           onResolveShared: (step) => _prepareShared(pageContext, step),
           onRecordLocal: (step) => _recordLocal(pageContext, step),
+          countPromptText: words.countPrompt,
+          onRecordCount: (cue) async {
+            final item = await Navigator.of(pageContext).push<LocalAudio>(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'create/focus-journey/count-record'),
+                builder: (_) => RecordingPage(
+                  library: widget.library, engine: widget.engine,
+                  readingPrompt: cue.wording,
+                  guidedDisplayName: copy.fjCountTitle,
+                ),
+              ),
+            );
+            if (item == null || !mounted || !pageContext.mounted) return null;
+            final current = await _sources();
+            return (audio: item, library: current.library, shared: current.shared);
+          },
+
           onPickAudio: (role) async {
             final audio = await widget.library.pickAndImport(role);
             if (audio == null || !mounted || !pageContext.mounted) return null;
@@ -424,10 +443,15 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
                     '${bed.level == null ? '' : ' · ${copy.fjFocus} ${bed.level}'}',
                   ),
               ],
-              for (final hold in draft.holds)
+              for (final hold in draft.holds) ...[
                 Text(
                   '${copy.fjFocus} ${hold.level} · ${(hold.durationFrames / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}',
                 ),
+                if (hold.countPrompt case final cue?)
+                  Text('${copy.fjCountTitle} ${cue.from} → ${cue.to}: ${cue.wording} · '
+                      '${sources.library[cue.audioKey]?.title ?? copy.fjMissingNarration} · '
+                      '${copy.fjCountWait}: ${(cue.waitFrames / timelineRate).toStringAsFixed(1)} ${copy.fjSecondsUnit}'),
+              ],
             ],
           ),
         ),

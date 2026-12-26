@@ -2100,5 +2100,15 @@
   "reminderLibraryToneHelp": "Elige un sonido ambiental o una grabación completa independiente de la biblioteca (0,05–8 segundos, hasta 2 MiB), un tono incluido o un archivo WAV, MP3, FLAC, M4A u OGG compatible. Las tomas de narración aceptadas, las bases Focus y el audio incluido en paquetes no son fuentes válidas de la Biblioteca. OCF prepara una copia local suave para la señal; el audio de la biblioteca no cambia. La vista previa no activa los recordatorios; guarda para aplicar.",
   "reminderLibraryToneEmpty": "No hay clips cortos compatibles en la biblioteca. Puedes usar un ajuste preestablecido o elegir un archivo.",
   "reminderBedtimePresetOnly": "Esta plataforma solo admite los tonos nocturnos incluidos. Aquí no se pueden programar sonidos personalizados de la biblioteca ni archivos.",
-  "reminderLinuxSessionUnavailable": "El bus de notificaciones de la sesión de usuario estándar no está disponible. No se pueden guardar nuevos horarios. Si el gestor de usuario está en ejecución, desactiva todos los recordatorios y guarda para eliminar los temporizadores existentes de OCF."
+  "reminderLinuxSessionUnavailable": "El bus de notificaciones de la sesión de usuario estándar no está disponible. No se pueden guardar nuevos horarios. Si el gestor de usuario está en ejecución, desactiva todos los recordatorios y guarda para eliminar los temporizadores existentes de OCF.",
+  "fjCountTitle": "Narración de conteo ascendente antes de la transición",
+  "fjCountHelp": "La narración personal opcional y el tiempo de conteo en silencio se añaden a esta etapa. La base sonora continúa; la transición llega después del conteo.",
+  "fjCountWording": "Texto para leer (editable; sin audio generado)",
+  "fjCountWait": "Tiempo de conteo en silencio (segundos)",
+  "fjCountPairChanged": "Esta indicación de conteo ya no coincide con la transición. Desactívala y configúrala de nuevo.",
+  "fjCountIntervalConflict": "Desactiva el recordatorio de intervalo o la indicación de conteo de esta etapa.",
+  "fjCountMissing": "Selecciona o graba una narración local propia para esta indicación de conteo.",
+  "fjCountTooShort": "Alarga esta etapa para que la indicación de conteo quepa entre las transiciones.",
+  "fjCountAdded": "Tiempo añadido",
+  "fjCountPrompt": "Por favor, cuenta lentamente del {from} al {to}."
 }

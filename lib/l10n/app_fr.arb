@@ -4073,5 +4073,15 @@
   "reminderLibraryToneHelp": "Choisissez un son d’ambiance ou un enregistrement complet autonome de la Bibliothèque (0,05–8 secondes, jusqu’à 2 Mio), une tonalité incluse ou un fichier WAV, MP3, FLAC, M4A ou OGG compatible. Les prises de narration acceptées, les fonds Focus et les fichiers audio de paquets ne sont pas des sources admissibles de la Bibliothèque. OCF prépare une copie locale douce pour le signal ; l’audio de la Bibliothèque reste inchangé. L’aperçu n’active pas les rappels ; enregistrez pour appliquer.",
   "reminderLibraryToneEmpty": "Aucun extrait court compatible dans la Bibliothèque. Vous pouvez utiliser un préréglage ou choisir un fichier.",
   "reminderBedtimePresetOnly": "Cette plateforme prend uniquement en charge les tonalités du coucher incluses. Les sons personnalisés de la Bibliothèque et les fichiers ne peuvent pas être programmés ici.",
-  "reminderLinuxSessionUnavailable": "Le bus de notifications standard de la session utilisateur est indisponible. Les nouveaux horaires ne peuvent pas être enregistrés. Si le gestionnaire utilisateur fonctionne, désactivez tous les rappels et enregistrez pour supprimer les minuteurs OCF existants."
+  "reminderLinuxSessionUnavailable": "Le bus de notifications standard de la session utilisateur est indisponible. Les nouveaux horaires ne peuvent pas être enregistrés. Si le gestionnaire utilisateur fonctionne, désactivez tous les rappels et enregistrez pour supprimer les minuteurs OCF existants.",
+  "fjCountTitle": "Narration de comptage ascendant avant la transition",
+  "fjCountHelp": "La narration personnelle facultative et le temps de comptage en silence s’ajoutent à ce palier. Le fond sonore continue ; la transition suit le comptage.",
+  "fjCountWording": "Texte à lire (modifiable ; sans audio généré)",
+  "fjCountWait": "Temps de comptage en silence (secondes)",
+  "fjCountPairChanged": "Cette consigne de comptage ne correspond plus à la transition. Désactivez-la et configurez-la à nouveau.",
+  "fjCountIntervalConflict": "Désactivez le rappel périodique ou la consigne de comptage de ce palier.",
+  "fjCountMissing": "Sélectionnez ou enregistrez votre propre narration locale pour cette consigne de comptage.",
+  "fjCountTooShort": "Prolongez ce palier afin que la consigne de comptage tienne entre les transitions.",
+  "fjCountAdded": "Temps ajouté",
+  "fjCountPrompt": "Veuillez compter lentement de {from} à {to}."
 }
