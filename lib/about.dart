@@ -8,6 +8,10 @@ import 'l10n/strings.dart';
 import 'linux_update_settings.dart';
 import 'app_changelog_page.dart';
 import 'app_identity.dart';
+import 'apple_legal_pages.dart';
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
 import 'direct_update_settings.dart';
@@ -111,8 +115,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   icon: const Icon(Icons.history),
                   label: Text(copy.settingsCopyChangelog),
                 ),
-                if (widget.directUpdates case final updates?)
-                  updates,
+                if (widget.directUpdates case final updates?) updates,
                 if (info.version case final version?)
                   WindowsSetupUpdateAction(version: version),
                 Text(
@@ -127,26 +130,31 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                 ),
                 TextButton.icon(
                   onPressed: () async {
-                    final localized = switch (copy.localeName.replaceAll('_', '-')) {
+                    final localized = switch (copy.localeName.replaceAll(
+                      '_',
+                      '-',
+                    )) {
                       'es' || 'pt-BR' || 'fr' => true,
                       _ => false,
                     };
-                    await Clipboard.setData(ClipboardData(
-                      text: localized
-                          ? [
-                              ocfAppName,
-                              copy.settingsCopyBuildVersion(
-                                info.version ?? copy.settingsCopyBuildMissing,
-                              ),
-                              copy.settingsCopyBuildNumber(
-                                info.number ?? copy.settingsCopyBuildMissing,
-                              ),
-                              copy.settingsCopyBuildDate(
-                                info.dateUtc ?? copy.settingsCopyBuildMissing,
-                              ),
-                            ].join('\n')
-                          : info.copyText,
-                    ));
+                    await Clipboard.setData(
+                      ClipboardData(
+                        text: localized
+                            ? [
+                                ocfAppName,
+                                copy.settingsCopyBuildVersion(
+                                  info.version ?? copy.settingsCopyBuildMissing,
+                                ),
+                                copy.settingsCopyBuildNumber(
+                                  info.number ?? copy.settingsCopyBuildMissing,
+                                ),
+                                copy.settingsCopyBuildDate(
+                                  info.dateUtc ?? copy.settingsCopyBuildMissing,
+                                ),
+                              ].join('\n')
+                            : info.copyText,
+                      ),
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(copy.settingsCopyBuildCopied)),
@@ -178,8 +186,22 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.privacy_tip_outlined),
-                label: Text(copy.settingsCopyAndroidPrivacy),
+                label: Text(
+                  usesAppleLegalPages(defaultTargetPlatform)
+                      ? applePrivacyTitle(copy.localeName)
+                      : copy.settingsCopyAndroidPrivacy,
+                ),
               ),
+              if (usesAppleLegalPages(defaultTargetPlatform))
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PrivacyPolicyPage(support: true),
+                    ),
+                  ),
+                  icon: const Icon(Icons.help_outline),
+                  label: Text(appleSupportTitle(copy.localeName)),
+                ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
