@@ -82,27 +82,33 @@ std::wstring RegistryString(const std::wstring& key, const wchar_t* name) {
   if (text[count - 1] != L'\0' || wcsnlen(text, count) != count - 1) return {};
   return std::wstring(text, count - 1);
 }
-bool ShortcutMatches(const std::wstring& path, const std::wstring& expected) {
+int ShortcutStatus(const std::wstring& path, const std::wstring& expected) {
   ComPtr<IShellLinkW> link;
   if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
-      IID_PPV_ARGS(&link)))) return false;
+      IID_PPV_ARGS(&link)))) return 31;
   ComPtr<IPersistFile> persist;
-  if (FAILED(link.As(&persist)) || FAILED(persist->Load(path.c_str(), STGM_READ))) return false;
+  if (FAILED(link.As(&persist)) || FAILED(persist->Load(path.c_str(), STGM_READ))) return 32;
   wchar_t target[32768]{};
-  if (FAILED(link->GetPath(target, ARRAYSIZE(target), nullptr, SLGP_RAWPATH)) ||
-      !Same(target, expected)) return false;
+  // Microsoft's SLGP_RAWPATH may contain unexpanded environment variables.
+  // Use the ordinary pathname (no Resolve/search call); it must still equal
+  // the specific installed path and point to the exact regular physical file.
+  if (link->GetPath(target, ARRAYSIZE(target), nullptr, 0) != S_OK ||
+      !Same(target, expected) || !ExactRegularFile(target)) return 33;
+  wchar_t arguments[32768]{};
+  if (FAILED(link->GetArguments(arguments, ARRAYSIZE(arguments))) || arguments[0] != L'\0') return 34;
   ComPtr<IPropertyStore> properties;
-  if (FAILED(link.As(&properties))) return false;
+  if (FAILED(link.As(&properties))) return 35;
   PROPVARIANT value;
   PropVariantInit(&value);
   bool ok = SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ID, &value)) &&
       value.vt == VT_LPWSTR && value.pwszVal && Same(value.pwszVal, kAumid);
   PropVariantClear(&value);
+  if (!ok) return 36;
   PropVariantInit(&value);
-  ok = ok && SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ToastActivatorCLSID, &value)) &&
+  ok = SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ToastActivatorCLSID, &value)) &&
       value.vt == VT_CLSID && value.puuid && IsEqualGUID(*value.puuid, kClsid);
   PropVariantClear(&value);
-  return ok;
+  return ok ? 0 : 37;
 }
 
 class Activator final : public INotificationActivationCallback {
@@ -197,7 +203,7 @@ int InstalledIdentityStatus() noexcept {
     if (!ExactRegularFile(exe)) return 22;
     if (!ExactRegularFile(root + L"\\ocf-install-channel.json", true)) return 23;
     if (!ExactRegularFile(shortcut)) return 24;
-    if (!ShortcutMatches(shortcut, exe)) return 25;
+    if (const int shortcut_status = ShortcutStatus(shortcut, exe)) return shortcut_status;
     if (!Same(RegistryString(com, nullptr), L"\"" + exe + L"\" " + std::wstring(kActivated))) return 26;
     if (!Same(RegistryString(app, L"CustomActivator"), kActivator)) return 27;
     return 0;
