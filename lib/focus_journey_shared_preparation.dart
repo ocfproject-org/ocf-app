@@ -125,7 +125,8 @@ class FocusJourneySharedPreparation {
       part: selection.part,
       option: selection.option,
       mode: PreparationMode.guided,
-      durationFrames: placed.duration,
+      // Keep automatic fit distinct from a user-entered fixed duration.
+      // The checked shared binding still preserves authored pauses.
       clips: placed.clips,
     );
   }
