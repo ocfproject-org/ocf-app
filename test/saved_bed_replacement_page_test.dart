@@ -105,8 +105,8 @@ void main() {
         findsOneWidget,
       );
       final picker = find.widgetWithText(
-        InputDecorator,
-        'Choose a replacement bed from Library',
+        OutlinedButton,
+        'Library',
       );
       await reveal(picker);
       await tester.tap(picker);

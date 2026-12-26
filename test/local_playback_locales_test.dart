@@ -15,7 +15,7 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/stereo_prompt.dart';
 import 'package:ocf_preview/welcome.dart';
 
-const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR'), Locale('fr')];
 
 void main() {
   test('English local action and all timer choices stay exact', () {
@@ -143,28 +143,14 @@ void main() {
         expect(find.widgetWithText(AppBar, copy.localPlayback), findsOneWidget);
         await reveal(find.text(words.localSource));
         expect(find.text(title), findsWidgets);
-        final source = find.byType(DropdownButtonFormField<String>);
-        await reveal(source);
-        await tester.tap(source.hitTestable());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(words.localGenerated).last);
-        await tester.pumpAndSettle();
-        await reveal(find.text(words.localNoiseColor));
-        final noise = find.byWidgetPredicate(
-          (widget) =>
-              widget is DropdownButtonFormField &&
-              widget.decoration.labelText == words.localNoiseColor,
-        );
-        await reveal(noise);
-        await tester.tap(noise.hitTestable());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(copy.quickBrownNoise).last);
-        await tester.pumpAndSettle();
-        for (final label in [copy.quickRain, copy.quickOcean]) {
-          await reveal(noise);
-          await tester.tap(noise.hitTestable());
+        final presets = find.widgetWithText(OutlinedButton, copy.audioSourcePresets);
+        for (final label in [copy.quickBrownNoise, copy.quickRain, copy.quickOcean]) {
+          await reveal(presets);
+          await tester.tap(presets.hitTestable());
           await tester.pumpAndSettle();
-          await tester.tap(find.text(label).last);
+          final option = find.descendant(of: find.byType(AlertDialog), matching: find.text(label));
+          await tester.ensureVisible(option);
+          await tester.tap(option);
           await tester.pumpAndSettle();
           expect(find.text(label), findsWidgets);
         }

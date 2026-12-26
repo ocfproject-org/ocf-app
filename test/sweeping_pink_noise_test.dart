@@ -377,8 +377,8 @@ void main() {
             ),
           );
           final noise = find.widgetWithText(
-            DropdownButtonFormField<int>,
-            copy.mixUiGenerated,
+            OutlinedButton,
+            copy.audioSourcePresets,
           );
           await _tap(tester, noise);
           await _tap(

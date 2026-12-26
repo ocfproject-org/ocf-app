@@ -2011,5 +2011,7 @@
   "audioSourceFailed": "Não foi possível abrir o áudio. A seleção anterior foi mantida.",
   "audioSourceUnavailable": "Nenhuma fonte de áudio compatível está disponível.",
   "audioSourceReplace": "Substituir áudio",
-  "audioSourceRemove": "Remover áudio"
+  "audioSourceRemove": "Remover áudio",
+  "managedSourceImportHelp": "Escolher um arquivo ou uma predefinição de gravação aqui mantém uma cópia local na Biblioteca, mesmo se você cancelar a edição depois.",
+  "localSourceTemporaryHelp": "Escolher arquivo reproduz o áudio temporariamente sem adicioná-lo à Biblioteca. A seleção do arquivo é limpa quando a reprodução começa."
 }

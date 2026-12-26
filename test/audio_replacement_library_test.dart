@@ -127,11 +127,10 @@ void main() {
       expect(find.text('the saved mix'), findsOneWidget);
       expect(find.text('the open mix'), findsOneWidget);
       await reveal(all);
-      final choose = find.text('Choose replacement audio');
-      await trigger(all, choose);
-      await reveal(choose);
-      await tester.tap(choose);
-      await tester.pumpAndSettle();
+      final route = find.widgetWithText(AppBar, 'Replace in all uses');
+      await trigger(all, route);
+      final libraryChoice = find.widgetWithText(OutlinedButton, 'Library');
+      await reveal(libraryChoice);
       final freshLabel = find.descendant(
         of: find.byType(AlertDialog),
         matching: find.text('Replacement Focus Bed'),
@@ -140,7 +139,27 @@ void main() {
         FilledButton,
         'Replace and delete original',
       );
-      await trigger(freshLabel, find.text('Working timeline blocks: 2'));
+      await tester.runAsync(() async {
+        await tester.tap(libraryChoice);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(freshLabel);
+        for (var i = 0; i < 160; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          if (i > 5 &&
+              find.byType(AlertDialog).evaluate().isEmpty &&
+              find.byType(LinearProgressIndicator).evaluate().isEmpty)
+            break;
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The replacement could not be completed. Choose the recording again to review the current uses.',
+        ),
+        findsNothing,
+      );
+      await reveal(find.text('Working timeline blocks: 2'));
       await reveal(find.text('Reusable blocks: 1'));
       await reveal(replace);
       await trigger(

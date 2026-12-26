@@ -7478,4 +7478,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get audioSourceRemove => 'Quitar audio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Elegir un archivo o un preajuste de grabación aquí conserva una copia local en la Biblioteca, aunque después canceles la edición.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Elegir archivo reproduce el audio temporalmente sin añadirlo a la Biblioteca. La selección del archivo se borra cuando comienza la reproducción.';
 }
