@@ -14,6 +14,10 @@ on:
         description: Exact immutable higher unused build bound by protected source admission
         required: true
         type: string
+      candidate_receipt:
+        description: Canonical nonsecret exact source/CI/runner/frozen notes receipt; verified independently
+        required: true
+        type: string
       reconcile_processing_run:
         description: Optional original accepted-processing run for read-only Apple observation; never uploads
         required: false
@@ -33,6 +37,7 @@ env:
   OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_workflow_sha }}
   OCF_REVIEWED_SHA: ${{ inputs.reviewed_product_sha }}
   OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+  OCF_AUTONOMOUS_CANDIDATE_RECEIPT: ${{ inputs.candidate_receipt }}
   OCF_AUTONOMOUS_QA_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_ENABLED }}
   OCF_AUTONOMOUS_QA_UPLOAD_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED }}
   OCF_INTERNAL_QA_SCOPE: owner-only-ios-autonomous
@@ -67,8 +72,8 @@ jobs:
           set -euo pipefail
           python3 packaging/apple/autonomous-qa-admission.py
           python3 packaging/apple/autonomous-qa-ci.py
-          expected_notes=$(python3 -c 'import json; print(json.load(open("packaging/apple/autonomous-qa-policy.json"))["candidate"]["release_receipt_sha256"])')
-          runner=$(python3 -c 'import json; print(json.load(open("packaging/apple/autonomous-qa-policy.json"))["candidate"]["runner_label"])')
+          expected_notes=$(python3 -c 'import json,os; print(json.loads(os.environ["OCF_AUTONOMOUS_CANDIDATE_RECEIPT"])["release_receipt_sha256"])')
+          runner=$(python3 -c 'import json,os; print(json.loads(os.environ["OCF_AUTONOMOUS_CANDIDATE_RECEIPT"])["runner_label"])')
           [[ "$runner" == macos-26 || "$runner" == macos-26-intel ]]
           echo "runner=$runner" >> "$GITHUB_OUTPUT"
           python3 -m venv "$RUNNER_TEMP/ocf-regular-python"

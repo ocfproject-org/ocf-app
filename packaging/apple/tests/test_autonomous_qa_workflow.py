@@ -26,6 +26,8 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.assertNotIn('upload-artifact',jobs['candidate']);self.assertIn('intent-check',jobs['candidate'])
         self.assertIn('autonomous-qa-ci.py',jobs['public-payload'])
         self.assertIn('expected_notes',jobs['public-payload'])
+        self.assertIn('inputs.candidate_receipt',text)
+        self.assertNotIn('json.load(open("packaging/apple/autonomous-qa-policy.json"))["candidate"]',text)
     def test_rehearsal_no_signing_or_apple_credentials(self):
         text=(ROOT/'.github/workflows/apple-autonomous-unsigned-rehearsal.yml').read_text()
         self.assertNotIn('secrets.APPLE_',text);self.assertNotIn('environment: apple-',text)

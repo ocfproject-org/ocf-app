@@ -14,14 +14,26 @@ class AdmissionTests(unittest.TestCase):
     def read(self,cfg):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'policy.json';p.write_text(json.dumps(cfg));return a.read_policy(p)
+    def dynamic(self,change=None,env_change=None):
+        candidate=self.cfg['candidate']|(change or {});env=self.env|{'OCF_AUTONOMOUS_CANDIDATE_RECEIPT':json.dumps(candidate,sort_keys=True,separators=(',',':'))}|(env_change or {})
+        policy=self.read(self.cfg|{'candidate':None});policy['candidate']=a.candidate_receipt(env,policy['baseline']);return policy,env
     def test_actual_default_hold(self):
         with self.assertRaises(ValueError):a.read_policy()
     def test_exact_standing_candidate_context(self):
-        self.assertEqual(a.check_context(self.read(self.cfg),self.env),S)
+        cfg,env=self.dynamic();self.assertEqual(a.check_context(cfg,env),S)
         for patch in ({'GITHUB_RUN_ATTEMPT':'2'},{'GITHUB_REF':'refs/heads/other'},{'OCF_AUTONOMOUS_QA_UPLOAD_ENABLED':'false'},{'OCF_APPLE_BUILD_NUMBER':'285'},{'OCF_APPLE_BUNDLE_ID':'org.ocfproject.ocfPreview'}):
-            with self.assertRaises(ValueError):a.check_context(self.cfg,self.env|patch)
-    def test_missing_evidence_wrong_audience_or_candidate_rejected(self):
-        for change in ({'admitted':False},{'baseline':None},{'ledger':None},{'standing_policy':self.cfg['standing_policy']|{'audience':'APP_STORE_ELIGIBLE'}},{'candidate':self.cfg['candidate']|{'build':285}},{'candidate':self.cfg['candidate']|{'runner_label':'macos-15'}}):
-            with self.assertRaises(ValueError):self.read(self.cfg|change)
+            with self.assertRaises(ValueError):a.check_context(cfg,env|patch)
+    def test_missing_evidence_wrong_audience_or_static_candidate_rejected(self):
+        base=self.cfg|{'candidate':None}
+        for change in ({'admitted':False},{'baseline':None},{'ledger':None},{'standing_policy':self.cfg['standing_policy']|{'audience':'APP_STORE_ELIGIBLE'}},{'candidate':self.cfg['candidate']}):
+            with self.assertRaises(ValueError):self.read(base|change)
+        for change in ({'build':285},{'runner_label':'macos-15'},{'ci_check_ids':[1]},{'source':'b'*40}):
+            with self.assertRaises(ValueError):self.dynamic(change)
+        with self.assertRaises(ValueError):self.dynamic(env_change={'OCF_AUTONOMOUS_CANDIDATE_RECEIPT':'{}'})
+    def test_next_release_reuses_same_standing_policy_without_main_edit(self):
+        cfg,env=self.dynamic({'source':'b'*40,'build':287,'tag':'v0.1.0-alpha.287'}, {'OCF_REVIEWED_SHA':'b'*40,'OCF_APPLE_BUILD_NUMBER':'287'})
+        self.assertEqual(a.check_context(cfg,env),S)
+        self.assertEqual(cfg['standing_policy'],self.cfg['standing_policy'])
+        self.assertEqual(self.read(self.cfg|{'candidate':None})['candidate'],None)
 
 if __name__=='__main__':unittest.main()

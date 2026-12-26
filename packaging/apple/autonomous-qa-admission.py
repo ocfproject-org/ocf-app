@@ -27,10 +27,20 @@ def read_policy(path=POLICY):
     require(type(baseline['maximum_allocated']) is int and baseline['maximum_allocated']>=285 and HEX.fullmatch(baseline['evidence_sha256']) and isinstance(baseline['completed'],dict) and isinstance(baseline['uploads'],list),'Actual historical baseline unavailable')
     ids=cfg['ledger'];require(isinstance(ids,dict) and set(ids)=={'immutable_rule','pinned_rules','capability_receipt_sha256'},'Actual protected ledger setup missing')
     require(type(ids['immutable_rule']) is int and ids['immutable_rule']>0 and HEX.fullmatch(ids['capability_receipt_sha256']),'Missing actual rule and storage proof')
-    candidate=cfg['candidate'];require(isinstance(candidate,dict) and set(candidate)=={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label','ci_head','ci_check_ids','runner_job_id'},'No exact reviewed future candidate')
+    require(cfg['candidate'] is None,'Static per-build candidate is forbidden; use verified dispatch receipt')
+    return cfg
+
+
+def candidate_receipt(env, baseline):
+    raw=env.get('OCF_AUTONOMOUS_CANDIDATE_RECEIPT','')
+    require(isinstance(raw,str) and 1<=len(raw)<=4096,'Missing bounded nonsecret candidate receipt')
+    candidate=json.loads(raw)
+    require(isinstance(candidate,dict) and set(candidate)=={'source','tag','build','release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256','runner_label','ci_head','ci_check_ids','runner_job_id'},'Missing actual dynamic candidate evidence')
+    require(raw==json.dumps(candidate,sort_keys=True,separators=(',',':'),ensure_ascii=True),'Noncanonical candidate receipt')
     require(SHA.fullmatch(candidate['source']) and type(candidate['build']) is int and candidate['build']>baseline['maximum_allocated'] and candidate['tag']==f"v0.1.0-alpha.{candidate['build']}" and candidate['runner_label'] in ('macos-26','macos-26-intel') and all(HEX.fullmatch(candidate[k]) for k in ('release_receipt_sha256','ci_receipt_sha256','runner_receipt_sha256')),'Invalid exact candidate/source/runner receipts')
     require(SHA.fullmatch(candidate['ci_head']) and isinstance(candidate['ci_check_ids'],list) and len(candidate['ci_check_ids'])>=3 and all(type(n) is int and n>0 for n in candidate['ci_check_ids']) and len(set(candidate['ci_check_ids']))==len(candidate['ci_check_ids']) and type(candidate['runner_job_id']) is int and candidate['runner_job_id']>0,'Missing actual independent check and native rehearsal IDs')
-    return cfg
+    require(candidate['source']==env.get('OCF_REVIEWED_SHA') and str(candidate['build'])==env.get('OCF_APPLE_BUILD_NUMBER'),'Dispatch candidate/source/build changed')
+    return candidate
 
 
 def check_context(cfg,env):
@@ -52,7 +62,7 @@ def check_git(cfg,control):
 
 
 def admission(path=POLICY,env=None,check=True):
-    cfg=read_policy(path);control=check_context(cfg,dict(os.environ if env is None else env))
+    cfg=read_policy(path);actual=dict(os.environ if env is None else env);cfg['candidate']=candidate_receipt(actual,cfg['baseline']);control=check_context(cfg,actual)
     if check:check_git(cfg,control)
     return cfg
 
