@@ -102,8 +102,18 @@ and close the owned notification. Selective cancellation, user-manager
 restart retention and final cancellation require actual native readback; an
 unrelated synthetic unit file must remain unchanged. All test-owned user state
 is removed; no existing user account, display, notification daemon, app data,
-network or audio is used. This is a new exact hosted gate, not yet an observed
-receipt, and is not a human desktop notification click or physical
+network or audio is used. The first exact run proved the real schedule but
+could not observe delivered notification/action; the manually started
+synthetic manager lacked the ordinary desktop session bus environment. The
+corrected fixture imports only its account-local D-Bus address and runtime
+directory (not an app-side or system-wide setting). Exact source
+`0627dcc69c2bab6f0fc68a68ab67d59a393e2b24`,
+[marked installed-DEB job 160503577865](https://github.com/ocfproject-org/ocf-app/actions/runs/51913376792/job/160503577865),
+passed actual schedule, timer firing after the scheduling process exited,
+locale/sound-hint, synthetic action and close receipts, selective
+cancellation, actual user-manager restart retention and final cancellation.
+An ordinary configured desktop user session and notification service remain
+required. This is not a human desktop notification click or physical
 logout/suspend/reboot acceptance. Those, Apple signed-device authorization
 and closed-app delivery, and Windows human click remain separate release gates.
 
