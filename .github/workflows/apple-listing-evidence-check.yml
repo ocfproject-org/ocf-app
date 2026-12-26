@@ -1,0 +1,25 @@
+name: Apple listing evidence review (no store access)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-listing-evidence-check.yml'
+      - 'docs/store-listings/apple-public-alpha286-review.json'
+      - 'docs/store-listings/APPLE_PUBLIC_ALPHA286_REVIEW.md'
+      - 'packaging/apple/store-listing-screenshot.py'
+      - 'packaging/apple/tests/test_store_listing_screenshot.py'
+permissions:
+  contents: read
+jobs:
+  listing-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate exact review-only listing and synthetic screenshot fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s packaging/apple/tests -p test_store_listing_screenshot.py -v
+          echo 'APPLE_LISTING_REVIEW_FIXTURES_PASS_NO_CAPTURE_OR_STORE_ACTION'
