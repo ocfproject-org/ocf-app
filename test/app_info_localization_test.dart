@@ -51,6 +51,15 @@ void main() {
       release: '$_version — préversion publique',
       note: 'Version de maintenance. Aucun changement visible dans l’application.',
     ),
+    (
+      locale: Locale.fromSubtags(languageCode:'zh', scriptCode:'Hans'),
+      privacy: 'assets/legal/android-privacy-zh-Hans.md',
+      section: '设备上使用的信息',
+      source: '项目应用源代码',
+      discord: '认识其他收听者、提问并分享想法。',
+      release: '$_version — 公开预发行版',
+      note: '维护版本。没有面向用户的应用更改。',
+    ),
   ]) {
     testWidgets('About opens all offline information routes in ${variant.locale}', (
       tester,

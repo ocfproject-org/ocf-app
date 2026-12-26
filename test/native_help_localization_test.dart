@@ -9,6 +9,7 @@ import 'package:ocf_preview/l10n/app_localizations_en.dart';
 import 'package:ocf_preview/l10n/app_localizations_es.dart';
 import 'package:ocf_preview/l10n/app_localizations_fr.dart';
 import 'package:ocf_preview/l10n/app_localizations_pt.dart';
+import 'package:ocf_preview/l10n/app_localizations_zh.dart';
 import 'package:ocf_preview/l10n/native_help_copy.dart';
 import 'package:ocf_preview/listening_help.dart';
 
@@ -26,7 +27,7 @@ void main() {
     expect(paragraphs('app-voices', 'voice-takes').last,
         'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.');
   });
-  test('Bedtime and duration guidance matches the current controls in four languages', () {
+  test('Bedtime and duration guidance matches the current controls in five languages', () {
     for (final (copy, exclusion, duration, units, keyboard) in [
       (
         AppLocalizationsEn(),
@@ -55,6 +56,13 @@ void main() {
         '0,05–8',
         '2 Mio',
         'focus clavier et le curseur',
+      ),
+      (
+        AppLocalizationsZhHans(),
+        '已接受的旁白录音、Focus 声底和打包媒体',
+        '0.05–8',
+        '2 MiB',
+        '键盘焦点和光标',
       ),
     ]) {
       final guides = appHelpGuides(copy);
