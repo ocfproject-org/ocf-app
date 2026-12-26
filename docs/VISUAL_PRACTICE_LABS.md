@@ -1,0 +1,176 @@
+# Visual practice Labs — independent Android rehearsal
+
+This branch starts at current App main and carries forward the existing
+`org.ocfproject.ocf.labs` application identity and ProjectM native renderer.
+It does not modify an installed Preview/Play app or its app-private data. It
+is not a new production release. The initial **Visual practice (Labs)** button
+on Play opens a silent, interactive, schematic two-dimensional Energy Ball
+study. It illustrates a small sun at the heart and its expansion into a
+surrounding sphere; gently turning, keeping it, or withdrawing it through the
+heart are separate choices. No synchronized narration, breath, therapeutic
+claim, physiological detector, actual render-provider admission, or live
+playback integration is implemented. The four-second expansion is a preview
+transition only, not a lesson duration. No visual image is required.
+
+Appearance choices persist locally in `visual-practice-labs-v1.json`. Their
+bounded `selection` subset follows the visual engine's `AppearanceSelection`
+contract at `4d1d450f0e8bfed573e75c07e40bca71a099646c`; stable logical object
+identity is independent from the actions. `size`, `motion` and no-image are
+local practice choices; this file is not a cross-app import format. The
+source mapping for the actual practice lives separately in the visual engine
+and the owner-reviewed OCF Core Energy Ball material. Guided two-round lesson
+timing, box materials, REBAL circulation/direction, chakra sequences, scenic
+waterfall-to-cave and procedural render assets remain separate future modules.
+
+The screen respects the device Reduce Motion setting, allows turning off
+motion in the app, does not begin motion automatically, and stops on background.
+All new copy includes EN, ES, PT-BR and provisional FR. Existing locale
+admission remains unchanged: actual ordinary-language payload authorization
+must not be fabricated for a Labs package. This first unmarked Labs rehearsal
+uses the existing English default; source translations are not an assertion
+of installed multilingual parity. Rebase and stage an admitted Labs-specific
+locale package when the independently reviewed locale release is complete.
+
+## Build and verification
+
+Use the pinned Flutter/Gradle/NDK environment and stage both measured renderer
+ABIs from the already verified projectM checkout using
+`packaging/stage-android-projectm.sh NEW_DIR arm64-x64 PINNED_CHECKOUT --measured-regular`.
+Set `ANDROID_HOME`, `FLUTTER_SDK`, `GRADLE_BIN`, `SOURCE_DATE_EPOCH`, `PUB_CACHE`
+and `GRADLE_USER_HOME` to the prepared development environment. In an isolated
+worktree run `bash packaging/build-android-visual-labs-rehearsal.sh NEW_DIR`.
+It checks the pinned renderer receipts, ABI libraries, manifest package,
+label, installer capability, notices, ZIP and unsigned status. Its output is
+an **unsigned** rehearsal APK only; use an isolated emulator/test key for a
+side-by-side runtime check. Do not overwrite an existing signed Labs build or
+reuse production signing credentials without authorization. Do not attach a
+private key or sign/publish Preview or Play with Labs inputs.
+
+`flutter test test/visual_practice_labs_test.dart test/widget_test.dart`
+checks strict local preferences, isolation, symlink refusal, reduced motion,
+explicit retention/withdrawal, no-image, localized label, save/reload and
+ordinary shell default. This is separate from actual Android install/launch
+and physical device performance evidence. Future integrations must keep
+the public package entry guard and ordinary release gates intact.
+
+## Versioned physical-device candidate: signing hold
+
+The latest delivered private Labs APK is `0.1.0-labs.9` (5009, package
+`org.ocfproject.ocf.labs`, ARM64, SHA-256
+`356e08435c8c96a87cd62a7c6bf2e6697a813da7c98a8632d1c712f661310864`).
+Its APK v2/v3 signer is the same public certificate as the prior Labs .8 and
+public Preview Alpha.283 (`768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c`).
+This is **not a distinct dedicated Labs certificate**. A new independent
+certificate cannot update that installed Labs package in place. Confirm
+scoped historical signer reuse with the owner before any signing. Never sign
+or publish Preview, Google Play or any unrelated package as part of this
+work. Do not remove or weaken either identity guard.
+
+To produce only an unsigned ARM64 candidate `0.1.0-labs.10` (5010), use the
+same build recipe with `--previous-labs VERIFIED_LABS_9_APK`. Its exact base
+APK SHA, package, version, historical signer, monotonic new version, unsigned
+status, native ABI, notices and installer restriction are checked. No signing
+material is read by this recipe. The new version is private to Labs and is
+not a Preview release version. The historical .9 is the latest delivered
+base; a physical phone's currently installed version is not inferred.
+
+After separately authorized signer use, verify the *separate* signed copy
+against both the verified previous APK and original unsigned output using:
+
+```
+python3 packaging/check_android_visual_labs_lineage.py \
+  --historical VERIFIED_LABS_9_APK --unsigned EXACT_UNSIGNED_CANDIDATE \
+  --signed EXACT_SIGNED_COPY
+```
+
+This read-only verifier rejects a mismatched certificate, wrong package,
+version, ABI, direct installer capability, and any changed ZIP payload member.
+Successful signature compatibility is not a physical migration test; actual
+upgrade with existing saved data still needs device acceptance. Keep the
+previous Labs APK available for recovery planning; Android disallows a normal
+version downgrade, so do not promise reinstall rollback without backup.
+
+## Locale admission after the French integration
+
+Do not copy a `github-preview` or `play` locale receipt into Labs. The
+current ordinary verifier explicitly rejects `BuildConfig.OCF_PRIVATE_LABS`;
+its accepted Android identities and `0.1.0-alpha.*` version patterns are
+separate from Labs. The next locale work should start from the exact merged,
+reviewed French main and reuse the approved locale *content pins*, not the
+ordinary channel receipts.
+
+The admission work is a separate source change:
+
+- Introduce a narrowly named `private-labs` receipt channel in the revised
+  `packaging/regular-locale-payload.py`, with exact package ID, a Labs-specific
+  `0.1.0-labs.N` / `5000 + N` version rule, and approved full-locale pin set.
+  Keep all other channel/version rules byte-for-byte equivalent. Register and
+  stage verified assets and native notification copies via the existing
+  register/stage helper boundaries, allowing Labs only for its exact package.
+- In `android/app/build.gradle.kts` require that channel only for the explicit
+  unsigned private-native Labs build with direct installer disabled; reject
+  it for Play or Preview. In `AndroidRegularLocaleAdmission.kt`, require the
+  actual installed release package, native Labs flag, receipt and source pin,
+  expected public signer, and package version. Do not remove the existing
+  ordinary private-Labs rejection for ordinary channels or admit a debug or
+  test-signed package as production language evidence.
+- In `lib/regular_locale_admission.dart`, bind the new channel to precisely
+  `org.ocfproject.ocf.labs`, validate its version and the full updated receipt.
+  In `main.dart`, resolve the independently verified installed Labs feature
+  before locale admission and pass it into the admitted `OcfPreview` shell as
+  well as its no-payload fallback; otherwise translated mode would omit the
+  visual practice button. Normal unmarked/failing packages stay English-only.
+- Rehearse rejection of crossed Labs/Preview/Play receipts, wrong signer,
+  missing/corrupt asset, mismatched source/version, direct-installer marker,
+  debug and unmarked builds. Run ordinary release gate regressions unchanged.
+  Verify actual installed language selector, native notification language,
+  guide/cue/session/affirmation assets, and new Visual Practice copy in every
+  admitted locale including French; cold restart and English unchanged checks
+  remain required. The exact signed Labs candidate must pass these checks
+  before claiming multilingual parity. Existing signed private Labs help,
+  release notes, and screenshots should accurately reflect the actual feature
+  set rather than imply guided visual or localized audio support.
+
+## Control refinement after actual Labs .10 feedback (draft)
+
+The delivered .10 remains unchanged. The next source checkpoint uses a compact
+responsive canvas and viewport-independent safe-area Play/Pause/Reset bar with
+current stage, motion status and automatic appearance-save feedback; a visible
+Save icon and scrollable backup Save control provide manual retry. Automatic
+example expands from the heart and keeps the sphere established, turning only
+when movement is allowed. Pause freezes current interpolation/rotation, and
+backgrounding or system reduced motion holds the current visual. No automatic
+withdrawal or forced breathing/timing. Manual steps are explicitly selectable;
+withdrawal is always intentional. Appearance snapshots serialize locally, the
+latest wins, and the existing v1 preference data remains compatible. The
+heart marker is below the shoulder junction and the texture is a soft glow.
+This is silent illustrative playback, not the authored guided lesson clock.
+
+## Modular Box and REBAL studies (next draft)
+
+The private Play entry now opens a selector for Energy Ball, Energy
+Conversion Box and REBAL circulation. Box and REBAL are low-cost, offline
+procedural schematic canvases with accessible text and optional abstract or
+no-image representation. Their independent bounded appearance snapshots use
+stable `conversion-box-labs` and `rebal-labs` identities and the source
+contract from Visual Engine [#7](https://github.com/ocfproject-org/open-consciousness-functions-video/pull/7)
+`fe7bc644f4be14191e5dac2cb146719d6cb139d7`. They do not import arbitrary assets,
+paths, executable code or external resources. The existing Energy Ball v1
+preference file is untouched.
+
+Select Wood/Stone/Metal/Neutral, classic chest/simple box/stone coffer,
+texture (smooth, wood grain, stone grain, brushed or matte), and color for
+one box. The same selected logical instance is held across user-triggered
+open, symbolic placement, secure closure and turn away; reset makes a new
+example using the same preferences. No actual concern content is recorded.
+The texture and material finish are independently illustrated. REBAL uses a
+distinct crown-out, outside-down spiral, feet return and inner-return path,
+with purpose-guided suggested white/purple or manual color, direction from
+an external front viewpoint, optional extent, static/abstract/no image, and
+explicit start/stop. It is not the OCF heart-centered Energy Ball lesson.
+Both study controls and save retry remain reachable in a bottom SafeArea
+and top save icon; system reduce motion and background lifecycle stop motion.
+No narration, medical claim, required color meaning or physical field is
+implied. The 12-second REBAL cycle is a symbolic demonstration clock, not
+an authored or measured lesson duration. Seven symbolic centers and guided
+source/audio admission remain separate subsequent modules.

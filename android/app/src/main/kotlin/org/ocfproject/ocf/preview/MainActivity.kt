@@ -318,6 +318,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "appData" -> result.success(filesDir.absolutePath)
+                    "visualPracticeLabsAvailable" -> result.success(
+                        BuildConfig.OCF_PRIVATE_LABS && packageName == "org.ocfproject.ocf.labs",
+                    )
                     "shareReviewedDiagnostics" -> shareReviewedDiagnostics(
                         call.argument<String>("report"),
                         call.argument<ByteArray>("screenshotPng"),
