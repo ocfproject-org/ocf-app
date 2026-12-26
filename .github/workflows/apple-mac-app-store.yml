@@ -1,0 +1,151 @@
+name: Prepare native Mac App Store candidate (held)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact approved main commit (40-character SHA)
+        required: true
+        type: string
+      build_number:
+        description: Next unused Mac build number, equal to the published Preview alpha number
+        required: true
+        type: string
+      upload_to_app_store_connect:
+        description: Explicitly authorize upload of a verified package; not review, release or tester assignment
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-mac-app-store-delivery
+  cancel-in-progress: false
+
+jobs:
+  production-payload:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_MAC_APP_STORE_SIGNING_ENABLED == 'true' &&
+      inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage exact reviewed production content without signing credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.reviewed_sha }}
+          BUILD: ${{ inputs.build_number }}
+          REQUEST_UPLOAD: ${{ inputs.upload_to_app_store_connect }}
+          ENABLE_UPLOAD: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUEST_UPLOAD" != true || "$ENABLE_UPLOAD" == true ]]
+          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
+      - name: Hold before access to Mac App Store credentials
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/production-readiness.py macos
+          python3 packaging/apple/mac-app-store-readiness.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-mac-store-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+
+  candidate:
+    needs: production-payload
+    # Reuse the existing protected Apple distribution environment; its owner
+    # reviewer is required. No secrets on the upstream public staging job.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_MAC_APP_STORE_SIGNING_ENABLED == 'true' &&
+      inputs.reviewed_sha == github.sha
+    runs-on: macos-26
+    environment: apple-testflight
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+      OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      OCF_APPLE_VERSION: '0.1.0'
+      OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+      OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+      OCF_MAC_STORE_SIGNING_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_SIGNING_ENABLED }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck exact production hold, identity and pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OCF_REVIEWED_SHA"
+          python3 packaging/apple/production-readiness.py macos
+          python3 packaging/apple/mac-app-store-readiness.py
+          python3 packaging/apple/release.py config
+          xcode=$(xcodebuild -version)
+          grep -Fxq 'Xcode 26.5' <<< "$xcode"
+          grep -Fxq 'Build version 17F42' <<< "$xcode"
+          sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+          test "${sdk_version%%.*}" -ge 26
+          sdk="$RUNNER_TEMP/ocf-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-mac-store-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Import Apple Distribution, Mac profile and Mac Installer Distribution identities
+        env:
+          OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          OCF_MAC_PROFILE_BASE64: ${{ secrets.APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
+          OCF_MAC_INSTALLER_P12_BASE64: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_BASE64 }}
+          OCF_MAC_INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_PASSWORD }}
+        run: bash packaging/apple/mac-app-store-signing.sh provision
+      - name: Build and verify native signed universal Mac App Store package
+        run: bash packaging/apple/mac-app-store-signing.sh build
+      - name: Validate and upload only the exact verified package
+        if: inputs.upload_to_app_store_connect && vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED == 'true'
+        env:
+          OCF_MAC_STORE_UPLOAD_REQUESTED: ${{ inputs.upload_to_app_store_connect }}
+          OCF_MAC_STORE_UPLOAD_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        run: bash packaging/apple/mac-app-store-signing.sh upload
+      - name: Verify terminal witness without uploading private artifacts
+        if: success()
+        env:
+          REQUEST_UPLOAD: ${{ inputs.upload_to_app_store_connect }}
+          ENABLE_UPLOAD: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ocf-mac-app-store"
+          test -s "$root/verified.pkg"
+          test "$(shasum -a 256 "$root/verified.pkg" | cut -d ' ' -f1)" = "$(cat "$root/verified.sha256")"
+          [[ "$REQUEST_UPLOAD" != true || "$ENABLE_UPLOAD" == true ]]
+      - name: Remove private keychain, profiles, candidate and raw logs
+        if: always()
+        run: bash packaging/apple/mac-app-store-signing.sh cleanup
