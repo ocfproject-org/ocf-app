@@ -189,7 +189,7 @@ void main() {
           }
           if (original.id == 'play-favorites') {
             expect(section.title, variant.copy.browseFavorites);
-            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites]);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpPlayFavorites, variant.copy.helpQuickPlayFavorites]);
             continue;
           }
           if (original.id == 'custom-function-templates') {

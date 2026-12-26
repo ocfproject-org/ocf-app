@@ -75,8 +75,13 @@ background loops beneath the complete resolved timeline, including timed silent
 blocks, using the same resolved source for playback and FLAC export. Existing
 preset and no-background formats remain unchanged. A direct timeline carrying a
 custom managed source uses schema 15; a linked arrangement retains its outer
-schema 14 and embeds schema 15 settings. Portable recipes explicitly require
-`ocf.timeline.custom-background.v1` and include the source in their exact media
-set. Compact exports retain the entire background source. Saved references and
+schema 14 and embeds schema 15 settings. Standalone user-directed stereo motion
+without a custom background uses schema 16; a standalone recipe with both
+capabilities uses schema 17. Neither previous schema is reinterpreted. Linked
+arrangements retain outer schema 14, schema 15 settings and schema 2
+per-placement user-motion joins. Portable recipes require each applicable
+capability independently: `ocf.timeline.custom-background.v1` and
+`ocf.timeline.user-stereo-sweep.v1`. The exact custom source remains in the
+portable media set. Compact exports retain the entire background source. Saved references and
 the working timeline prevent deletion until the reference is removed or replaced
 through the reviewed replacement workflow.

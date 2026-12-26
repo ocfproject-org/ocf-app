@@ -122,6 +122,7 @@ int? quickPlayDurationSeconds(String hours, String minutes) {
 }
 
 /// An ephemeral playback request, never written to the mix or session store.
+/// Explicit favorite saves persist only a portable configuration, not leases.
 class QuickPlayRequest {
   const QuickPlayRequest({
     required this.source,
@@ -152,6 +153,16 @@ class QuickPlayRequest {
   final bool isFocusSource;
   final int? durationSeconds;
   final DateTime? endAt;
+
+  QuickPlayRequest withLevels(double primary, double backgroundLevel) =>
+      QuickPlayRequest(
+        source: source, externalFile: externalFile, focusBed: focusBed,
+        loop: loop, background: background, backgroundFile: backgroundFile,
+        backgroundExternalFile: backgroundExternalFile,
+        loopBackground: loopBackground, backgroundGain: backgroundLevel,
+        primaryGain: primary, isFocusSource: isFocusSource,
+        durationSeconds: durationSeconds, endAt: endAt,
+      );
 
   bool get hasBackground => background != QuickBackground.none;
   LocalAudio? get customBackground => background == QuickBackground.customFile
@@ -185,6 +196,53 @@ class QuickPlayRequest {
   }
 }
 
+/// Ask for the favorite name and explicitly disclose copying any temporary
+/// picker files. Neither accepting nor dismissing this dialog plays audio.
+Future<String?> askQuickPlayFavoriteName(
+  BuildContext context,
+  QuickPlayRequest selection, {
+  String? initialName,
+}) async {
+  final copy = ocfStrings(context);
+  final title = selection.focusBed?.displaySelectionTitle(copy, selection.source.title) ??
+      selection.source.title;
+  var name = initialName ??
+      (title.length > 120 ? title.substring(0, 120) : title);
+  final needsCopy = selection.externalFile != null ||
+      selection.backgroundExternalFile != null;
+  return showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(copy.quickSaveFavorite),
+      content: SingleChildScrollView(child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            initialValue: name,
+            onChanged: (value) => name = value,
+            maxLength: 120,
+            decoration: InputDecoration(labelText: copy.quickFavoriteName),
+          ),
+          if (needsCopy) Text(copy.quickFavoriteCopyFiles),
+        ],
+      )),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final text = name.trim();
+            if (text.isNotEmpty) Navigator.of(dialogContext).pop(text);
+          },
+          child: Text(copy.quickSaveFavorite),
+        ),
+      ],
+    ),
+  );
+}
+
 class QuickPlayPage extends StatefulWidget {
   const QuickPlayPage({
     super.key,
@@ -194,6 +252,9 @@ class QuickPlayPage extends StatefulWidget {
     this.now = DateTime.now,
     this.pickTime,
     this.downloadStatus,
+    this.initialSelection,
+    this.initialFavoriteName,
+    this.saveFavorite,
   });
 
   final List<LocalAudio> media;
@@ -205,6 +266,9 @@ class QuickPlayPage extends StatefulWidget {
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
   final Widget? downloadStatus;
+  final QuickPlayRequest? initialSelection;
+  final String? initialFavoriteName;
+  final Future<void> Function(String name, QuickPlayRequest request)? saveFavorite;
 
   @override
   State<QuickPlayPage> createState() => _QuickPlayPageState();
@@ -230,6 +294,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   var _importing = false;
   bool? _pickingBackground;
   final Set<QuickPlayFileLease> _retiredLeases = Set.identity();
+  var _savingFavorite = false;
   LocalAudio? _focus;
   OfficialFocusBed? _focusBed;
   LocalAudio? _file;
@@ -238,6 +303,35 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   QuickPlayFileLease? _backgroundExternalFile;
   DateTime? _endAt;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialSelection;
+    if (initial == null) return;
+    _sourceKind = initial.isFocusSource ? _QuickSource.focus : _QuickSource.file;
+    if (initial.isFocusSource) {
+      _focus = initial.source;
+      _focusBed = initial.focusBed;
+    } else {
+      _file = initial.source;
+    }
+    _loop = initial.loop;
+    _background = initial.background;
+    _backgroundFile = initial.backgroundFile;
+    _backgroundGain = initial.backgroundGain;
+    _primaryGain = initial.primaryGain;
+    _loopBackground = initial.loopBackground;
+    _endAt = initial.endAt;
+    if (_endAt != null) {
+      _end = _QuickEnd.wall;
+    } else if (initial.durationSeconds case final seconds?) {
+      _hours.text = (seconds ~/ 3600).toString();
+      _minutes.text = (seconds % 3600 ~/ 60).toString();
+    } else {
+      _end = _QuickEnd.manual;
+    }
+  }
 
   LocalAudio? get _source => _sourceKind == _QuickSource.focus
       ? _focus
@@ -374,7 +468,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
     });
   }
 
-  void _submit() {
+  QuickPlayRequest? _validatedSelection() {
     final copy = ocfStrings(context);
     final source = _source;
     final duration = _end == _QuickEnd.duration
@@ -384,46 +478,80 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
     final now = widget.now();
     if (source == null) {
       setState(() => _error = copy.quickChooseSource);
-      return;
+      return null;
     }
     if (_background == QuickBackground.customFile &&
         _customBackground == null) {
       setState(() => _error = copy.quickChooseBackground);
-      return;
+      return null;
     }
     if (_end == _QuickEnd.duration && duration == null) {
       setState(() => _error = copy.quickInvalidDuration);
-      return;
+      return null;
     }
     if (_end == _QuickEnd.wall &&
         (endAt == null || !validQuickPlayEnd(now, endAt))) {
       setState(() => _error = copy.quickInvalidEnd);
-      return;
+      return null;
     }
     final external = _sourceKind == _QuickSource.file ? _externalFile : null;
     final custom = _background == QuickBackground.customFile;
     final externalBackground = custom ? _backgroundExternalFile : null;
+    return QuickPlayRequest(
+      source: source,
+      externalFile: external,
+      focusBed: _sourceKind == _QuickSource.focus ? _focusBed : null,
+      loop: _loop,
+      background: _background,
+      backgroundFile: custom ? _backgroundFile : null,
+      backgroundExternalFile: externalBackground,
+      loopBackground: _loopBackground,
+      backgroundGain: _backgroundGain,
+      primaryGain: _background == QuickBackground.none ? 1 : _primaryGain,
+      isFocusSource: _sourceKind == _QuickSource.focus,
+      durationSeconds: duration,
+      endAt: endAt,
+    );
+  }
+
+  void _submit() {
+    final selection = _validatedSelection();
+    if (selection == null) return;
     // Both independent transient leases transfer to the parent route, which
     // starts playback or closes them if the request cannot start.
     _externalFile = null;
     _backgroundExternalFile = null;
-    Navigator.of(context).pop(
-      QuickPlayRequest(
-        source: source,
-        externalFile: external,
-        focusBed: _sourceKind == _QuickSource.focus ? _focusBed : null,
-        loop: _loop,
-        background: _background,
-        backgroundFile: custom ? _backgroundFile : null,
-        backgroundExternalFile: externalBackground,
-        loopBackground: _loopBackground,
-        backgroundGain: _backgroundGain,
-        primaryGain: _background == QuickBackground.none ? 1 : _primaryGain,
-        isFocusSource: _sourceKind == _QuickSource.focus,
-        durationSeconds: duration,
-        endAt: endAt,
-      ),
+    Navigator.of(context).pop(selection);
+  }
+
+  Future<void> _saveFavorite() async {
+    final selection = _validatedSelection();
+    if (selection == null || widget.saveFavorite == null) return;
+    final copy = ocfStrings(context);
+    final chosen = await askQuickPlayFavoriteName(
+      context, selection, initialName: widget.initialFavoriteName,
     );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _importing = true;
+      _savingFavorite = true;
+      _error = null;
+    });
+    try {
+      await widget.saveFavorite!(chosen, selection);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.quickFavoriteSaved)),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = copy.prFavoriteFailed);
+    } finally {
+      if (mounted) setState(() {
+        _importing = false;
+        _savingFavorite = false;
+      });
+    }
   }
 
   @override
@@ -448,7 +576,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             ],
           ),
         );
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
         title: Text(copy.quickPlay),
         actions: const [AppHelpButton(AppHelpTopic.quickPlay)],
@@ -457,7 +585,9 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
-          Text(copy.localSourceTemporaryHelp),
+          Text(widget.saveFavorite == null
+              ? copy.localSourceTemporaryHelp
+              : copy.quickFavoriteTemporaryHelp),
           if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           AudioSourceChooser<Object>(
@@ -639,13 +769,34 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: FilledButton.icon(
-            onPressed: _importing ? null : _submit,
-            icon: const Icon(Icons.play_arrow),
-            label: Text(copy.quickStart),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_savingFavorite) ...[
+                const LinearProgressIndicator(),
+                Semantics(liveRegion: true, child: Text(copy.quickFavoriteSaving)),
+              ],
+              if (widget.saveFavorite != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('quick-save-favorite'),
+                  onPressed: _importing ? null : _saveFavorite,
+                  icon: const Icon(Icons.favorite_border),
+                  label: Text(copy.quickSaveFavorite),
+                ),
+              FilledButton.icon(
+                onPressed: _importing ? null : _submit,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(copy.quickStart),
+              ),
+            ],
           ),
         ),
       ),
+    );
+    return PopScope(
+      canPop: !_savingFavorite,
+      child: AbsorbPointer(absorbing: _savingFavorite, child: page),
     );
   }
 }

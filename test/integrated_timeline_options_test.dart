@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
@@ -83,6 +85,30 @@ void main() {
     expect(linked.backgroundAudioKey, background.key);
     expect(SessionTimeline.fromJson(linked.toJson()).toJson(), linked.toJson());
   });
+  test('working timeline and replacement preserve combined and linked independent settings', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'ocf-combined-timeline-',
+    );
+    addTearDown(() => root.delete(recursive: true));
+    final store = TimelineStore(root);
+    for (final candidate in [
+      both,
+      SessionTimeline.fromArrangement(ReusableTimeline.fromLegacy(both)),
+    ]) {
+      await store.write(candidate, []);
+      final reopened = (await store.read()).timeline;
+      expect(reopened.toJson(), candidate.toJson());
+      final replacement = reopened.replaceBackgroundAudio(bed.key);
+      expect(replacement.backgroundAudioKey, bed.key);
+      expect(replacement.blocks.first.userSweepDirection, UserStereoSweep.up);
+      expect(replacement.arrangement != null, candidate.arrangement != null);
+      expect(
+        SessionTimeline.fromJson(replacement.toJson()).toJson(),
+        replacement.toJson(),
+      );
+    }
+  });
+
   test('portable pack requires both capabilities; neither may be stripped from direct or linked recipe', () {
     for (final candidate in [
       both,

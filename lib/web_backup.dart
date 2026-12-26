@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'quick_play_favorites.dart';
+
 typedef JsonObject = Map<String, Object?>;
 
 enum WebBackupScope { siteSettings, smartPlay, privateLibrary, unified }
@@ -54,6 +56,7 @@ class WebBackup {
       ..remove('nativePracticeEvents')
       ..remove('nativeMorningPins')
       ..remove('nativeTimelineFavorites')
+      ..remove('nativeQuickPlayFavorites')
       ..remove('nativeMorningAffirmations');
     _obj(
       withoutNative,
@@ -65,6 +68,7 @@ class WebBackup {
     nativePracticeEvents(root);
     nativeMorningPins(root);
     nativeTimelineFavorites(root);
+    nativeQuickPlayFavorites(root);
     nativeMorningAffirmations(root);
     if (root['schema'] != 1) _invalid();
     const nativeLimit = 4 * 1024 * 1024;

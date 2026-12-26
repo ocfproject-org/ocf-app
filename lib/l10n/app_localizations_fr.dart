@@ -4893,6 +4893,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get quickPlay => 'Lecture rapide';
 
   @override
+  String get quickSaveFavorite => 'Enregistrer dans les favoris';
+
+  @override
+  String get quickFavoriteName => 'Nom du favori';
+
+  @override
+  String get quickFavoriteTemporaryHelp =>
+      'Choisir un fichier est temporaire. Enregistrer un favori copie les fichiers sélectionnés dans la bibliothèque uniquement après confirmation.';
+
+  @override
+  String get quickFavoriteCopyFiles =>
+      'Enregistrer ce favori copie les fichiers audio externes sélectionnés dans votre bibliothèque. Les fichiers originaux ne sont pas modifiés.';
+
+  @override
+  String get quickFavoriteSaving => 'Enregistrement du favori…';
+
+  @override
+  String get quickFavoriteSaved => 'Favori de Lecture rapide enregistré.';
+
+  @override
+  String get quickFavoriteMissing =>
+      'Audio indisponible. Restaurez ou téléchargez l’audio original pour utiliser ce favori.';
+
+  @override
+  String get helpQuickFavoriteScreenshot =>
+      'Boîte de dialogue pour nommer le favori de Lecture rapide, avec confirmation explicite de la copie des fichiers externes dans la bibliothèque.';
+
+  @override
+  String get helpQuickPlayFavorites =>
+      'Utilisez Enregistrer dans les favoris dans Lecture rapide ou le cœur dans Lecture en cours pour conserver la source, le fond sonore, les niveaux, les options de répétition et la minuterie. Les fichiers ouverts directement sont copiés dans la bibliothèque uniquement lorsque vous les enregistrez explicitement. Ouvrez Écouter → Favoris pour vérifier et lancer une configuration enregistrée. Une heure de fin utilise la prochaine occurrence de cette heure. Les configurations enregistrées et leurs fichiers audio disponibles sont inclus dans les sauvegardes de sessions enregistrées ; la Lecture rapide ordinaire reste temporaire.';
+
+  @override
   String get quickPlayHelp =>
       'Lire ou répéter de l’audio sans créer de session.';
 
@@ -4984,7 +5016,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Dans Fond sonore, utilisez Préréglages pour les sons intégrés, Bibliothèque pour une piste enregistrée, ou Choisir un fichier pour ouvrir un WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
+      'Dans Fond sonore, utilisez Préréglages pour les sons intégrés, Bibliothèque pour une piste enregistrée, ou Choisir un fichier pour ouvrir un WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sauf si vous enregistrez explicitement un favori. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
@@ -4994,7 +5026,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes. Retirez le fond sonore pour lire l’audio principal à son niveau habituel maximal.';
+      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide ordinaire n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes, sauf si vous enregistrez explicitement un favori. Retirez le fond sonore pour lire l’audio principal à son niveau habituel maximal.';
 
   @override
   String get quickDuration => 'Lire pendant une durée';
@@ -6872,7 +6904,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpPlayFavorites =>
-      'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels et vos chronologies personnalisées enregistrées. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
+      'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels, vos chronologies personnalisées enregistrées et vos favoris de Lecture rapide. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
 
   @override
   String get helpTimelineEndFade =>

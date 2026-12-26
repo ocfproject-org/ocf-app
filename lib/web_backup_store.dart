@@ -8,6 +8,7 @@ import 'native_backup_record_patch.dart';
 import 'imported_learning.dart';
 import 'official.dart';
 import 'portable_store_access.dart';
+import 'quick_play_favorites.dart';
 import 'web_backup.dart';
 
 typedef ImportCounts = ({int added, int duplicates, int conflicts});
@@ -98,6 +99,7 @@ class WebBackupStore {
     }
     nativeMorningAffirmations(value);
     nativeTimelineFavorites(value);
+    nativeQuickPlayFavorites(value);
     nativePersonalLearnedIds(value);
     return (bytes: bytes, state: value);
   }
@@ -540,6 +542,29 @@ class WebBackupStore {
     });
   }
 
+  Future<List<QuickPlayFavorite>> quickPlayFavorites() async =>
+      nativeQuickPlayFavorites(await load());
+
+  Future<void> saveQuickPlayFavorite(QuickPlayFavorite favorite) =>
+      _apply(null, (current) {
+        final favorites = {for (final item in nativeQuickPlayFavorites(current)) item.id: item};
+        favorites[favorite.id] = favorite;
+        final next = {...current, 'nativeQuickPlayFavorites': favorites.values.map((item) => item.toJson()).toList()};
+        WebBackup.fromNativeLibrary(next);
+        return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+      }).then((_) {});
+
+  Future<void> removeQuickPlayFavorite(String id) =>
+      _apply(null, (current) {
+        final favorites = nativeQuickPlayFavorites(current).where((item) => item.id != id).toList();
+        final next = {...current}..remove('nativeQuickPlayFavorites');
+        if (favorites.isNotEmpty) {
+          next['nativeQuickPlayFavorites'] = favorites.map((item) => item.toJson()).toList();
+        }
+        WebBackup.fromNativeLibrary(next);
+        return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+      }).then((_) {});
+
   /// Replacement first commits the new content-addressed recipe, then moves
   /// both kinds of shortcut in one serialized transaction before retiring old.
   Future<void> replaceSavedSessionReferences(String oldId, String newId) async {
@@ -840,6 +865,21 @@ _mergeImport(JsonObject current, WebBackup backup, {required bool replace}) {
   }
   if (timelineFavorites.isNotEmpty) {
     state = {...state, 'nativeTimelineFavorites': timelineFavorites.toList()};
+  }
+
+  final quickFavorites = {for (final item in nativeQuickPlayFavorites(state)) item.id: item};
+  for (final item in nativeQuickPlayFavorites(incoming)) {
+    if (quickFavorites.containsKey(item.id)) {
+      duplicates++;
+    } else if (quickFavorites.length >= maxQuickPlayFavorites) {
+      conflicts++;
+    } else {
+      quickFavorites[item.id] = item;
+      added++;
+    }
+  }
+  if (quickFavorites.isNotEmpty) {
+    state = {...state, 'nativeQuickPlayFavorites': quickFavorites.values.map((item) => item.toJson()).toList()};
   }
 
   final practices = _mergePracticeEvents(state, incoming);

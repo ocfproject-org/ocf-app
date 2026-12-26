@@ -1,0 +1,1 @@
+Save named Quick Play favorites in setup or Now playing, retaining audio, independent levels, looping and timer. Review before playback. Directly opened files copy into Library only on explicit save; saved-session backups include available favorite audio.

@@ -158,6 +158,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlayBackground,
       copy.helpQuickPlayLevels,
       copy.helpQuickCustomBackground,
+      copy.helpQuickPlayFavorites,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
       copy.helpQuickPlayTimer,
@@ -245,6 +246,7 @@ HelpArticle _startGuide(AppLocalizations copy) {
       ...article.sections,
       _nativeSection('play-favorites', copy.browseFavorites, [
         copy.helpPlayFavorites,
+        copy.helpQuickPlayFavorites,
       ]),
     ],
   );
@@ -316,6 +318,8 @@ const _quickPlayScreenshot =
     'docs/screenshots/quick-play-levels-source-setup.png';
 const _quickCustomBackgroundScreenshot =
     'docs/screenshots/quick-play-custom-background-source-setup.png';
+const _quickFavoriteScreenshot =
+    'docs/screenshots/quick-favorite-confirm-dark.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 
@@ -1061,6 +1065,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickCustomBackgroundScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickCustomBackgroundScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.quickPlay.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _quickFavoriteScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpQuickFavoriteScreenshot,
                 ),
               ),
             if (!sectionOnly &&

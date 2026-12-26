@@ -387,6 +387,7 @@ void main() {
       HttpOverrides.global = guard;
       addTearDown(() => HttpOverrides.global = null);
       late FocusJourneyDraft prior;
+      late LocalAudio continuousBackground;
       late NativeEngine engine;
       await t.runAsync(() async {
         await welcome.dismiss();
@@ -400,6 +401,11 @@ void main() {
           await _wav(root, 'bed', 231, rightSample: -91),
           'Synthetic custom bed.wav',
           MediaRole.signalBed,
+        );
+        continuousBackground = await library.importFile(
+          await _wav(root, 'integrated-bg', 79, rightSample: 112),
+          'Synthetic continuous ambience.wav',
+          MediaRole.ambience,
         );
         final durations = [38.88, 105.064, 316.488, 167.0, 0.0, 121.184];
         final steps = [
@@ -489,11 +495,19 @@ void main() {
         () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
         'legacy editor',
       );
+      // The old checked draft is intact. Select a new continuous background
+      // through the real common chooser without changing the saved draft.
+      await _tap(t, find.descendant(
+        of:find.byKey(const ValueKey('journey-background')),
+        matching:find.widgetWithText(OutlinedButton,en.audioSourceLibrary),
+      ));
+      await _tap(t,find.descendant(of:find.byType(AlertDialog),
+        matching:find.text(continuousBackground.title)));
       await _tap(t, find.text(en.fjReview));
       await _until(
         t,
         () => find.text(en.fjReviewReady).evaluate().length == 1,
-        'checked custom joins reviewed',
+        'checked custom joins and continuous background reviewed',
       );
       await _tap(t, find.text(en.fjContinue));
       await _until(
@@ -514,6 +528,8 @@ void main() {
         timeline.blocks.skip(5).map((b) => b.fixedFrames),
         [300, 300, 3600].map((s) => s * timelineRate),
       );
+      expect(timeline.backgroundAudioKey,continuousBackground.key);
+      expect(timeline.toJson()['schemaVersion'],17);
       expect(timeline.blocks.skip(5).map((b) => b.userSweepDirection), [
         UserStereoSweep.up,
         UserStereoSweep.up,
