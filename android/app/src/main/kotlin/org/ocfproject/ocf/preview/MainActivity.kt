@@ -171,7 +171,7 @@ class MainActivity : FlutterActivity() {
     private var officialExportItems: List<OfflineOfficialExport.Item>? = null
     private var microphone: MethodChannel.Result? = null
     private val maxBytes = 4L * 1024 * 1024 * 1024
-    private val allowed = setOf("wav", "flac", "mp3")
+    private val allowed = setOf("wav", "flac", "mp3", "m4a", "ogg")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -247,7 +247,8 @@ class MainActivity : FlutterActivity() {
                             putExtra(
                                 Intent.EXTRA_MIME_TYPES,
                                 arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave",
-                                    "audio/mpeg", "audio/mp3", "audio/x-mp3", "audio/flac", "audio/x-flac"),
+                                    "audio/mpeg", "audio/mp3", "audio/x-mp3", "audio/flac", "audio/x-flac",
+                                    "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/ogg", "application/ogg"),
                             )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -435,7 +436,8 @@ class MainActivity : FlutterActivity() {
                         val artwork = call.method == "pickArtwork"
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = if (session) "*/*" else if (artwork) "image/*" else "audio/*"
+                            type = if (artwork) "image/*" else "*/*"
+                            if (!session && !artwork) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg"))
                             if (artwork) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg"))
                             if (session) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/json"))
                         }
@@ -782,7 +784,7 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread {
                         if (!destroyed.get()) {
                             selection = null
-                            result.error("bedtime_sound", "Choose a non-silent WAV, MP3, or FLAC clip up to 8 seconds with mono or stereo audio and a compatible encoding.", null)
+                            result.error("bedtime_sound", "Choose a non-silent WAV, MP3, FLAC, M4A or OGG clip up to 8 seconds with mono or stereo audio and a compatible encoding.", null)
                         }
                     }
                 }
@@ -994,7 +996,7 @@ class MainActivity : FlutterActivity() {
                 val extension = name.substringAfterLast('.', "").lowercase()
                 if (importingSession && extension !in setOf("zip", "json")) throw IOException("Choose a session JSON or ZIP.")
                 if (importingArtwork && extension !in setOf("png", "jpg", "jpeg")) throw IOException("Choose a PNG or JPEG image.")
-                if (!importingSession && !importingArtwork && extension !in allowed) throw IOException("Choose a WAV, FLAC, or MP3 file.")
+                if (!importingSession && !importingArtwork && extension !in allowed) throw IOException("Choose a WAV, FLAC, MP3, M4A or OGG file.")
                 val limit = if (importingArtwork) 8L * 1024 * 1024 else if (extension == "json") 131072L else if (importingSession) 2L * 1024 * 1024 * 1024 else maxBytes
                 val base = File(filesDir, "intake")
                 if (!base.isDirectory && !base.mkdirs()) throw IOException("Could not prepare audio storage.")
@@ -1323,7 +1325,9 @@ class MainActivity : FlutterActivity() {
             "audio/wav", "audio/x-wav", "audio/wave" -> "wav"
             "audio/flac", "audio/x-flac" -> "flac"
             "audio/mpeg", "audio/mp3" -> "mp3"
-            else -> throw IOException("Could not identify this file. Choose WAV, FLAC, or MP3.")
+            "audio/mp4", "audio/m4a", "audio/x-m4a" -> "m4a"
+            "audio/ogg", "application/ogg" -> "ogg"
+            else -> throw IOException("Could not identify this file. Choose WAV, FLAC, MP3, M4A or OGG.")
         }
         return "Imported audio.$extension"
     }

@@ -136,7 +136,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0$visualizer_dependencies
+Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview

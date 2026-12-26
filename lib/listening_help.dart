@@ -380,7 +380,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-library', 'Manage your Library', [
     _nativeSection('audio-files', 'Add audio you already have', [
-      'Use Add WAV, FLAC, or MP3 to copy a file into your app Library. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
+      'Use Add WAV, FLAC, MP3 or M4A to copy a file into your app Library. Android and Linux also accept compatible OGG files. M4A and OGG are decoded locally into WAV, which may use more storage. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
       'Use your audio in a mix or timeline under Create. For a full copy of your local practice data, use Settings → App backup and restore.',
     ]),
   ]),

@@ -279,6 +279,12 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                 _voiceKind = choice?.kind ?? AudioSourceKind.library;
               }),
             ),
+            if (_voice != null)
+              _level(
+                ocfStrings(context).atVoiceLevel,
+                _voiceGain,
+                (v) => _voiceGain = v,
+              ),
             DropdownButtonFormField<_ScriptSource>(
               initialValue: _scriptSource,
               isExpanded: true,
@@ -350,12 +356,6 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
               icon: const Icon(Icons.mic_none),
               label: Text(ocfStrings(context).atRecordVoice),
             ),
-            if (_voice != null)
-              _level(
-                ocfStrings(context).atVoiceLevel,
-                _voiceGain,
-                (v) => _voiceGain = v,
-              ),
             AudioSourceChooser<String>(
               label: copy.atBackground,
               selection: _selection(_bed, _bedKind),

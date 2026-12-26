@@ -215,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @addAudio.
   ///
   /// In en, this message translates to:
-  /// **'Add WAV, FLAC, or MP3'**
+  /// **'Add WAV, FLAC, MP3 or M4A'**
   String get addAudio;
 
   /// No description provided for @trimAudio.
@@ -2841,7 +2841,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderCustomFailed.
   ///
   /// In en, this message translates to:
-  /// **'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.'**
+  /// **'Choose a compatible WAV, MP3, FLAC, M4A or OGG clip up to 8 seconds. Your previous tone was not changed.'**
   String get reminderCustomFailed;
 
   /// No description provided for @reminderCustomRemovePending.
@@ -4179,13 +4179,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryChooseAudioFormat.
   ///
   /// In en, this message translates to:
-  /// **'Choose a WAV, FLAC, or MP3 file.'**
+  /// **'Choose a WAV, FLAC, MP3 or M4A file (OGG on Android and Linux).'**
   String get libraryChooseAudioFormat;
 
   /// No description provided for @libraryUnsupportedEncoding.
   ///
   /// In en, this message translates to:
-  /// **'This audio is corrupt or uses an unsupported encoding.'**
+  /// **'This audio is corrupt or uses a codec not supported on this device. Try WAV, FLAC or MP3.'**
   String get libraryUnsupportedEncoding;
 
   /// No description provided for @libraryLocalCopyChanged.
@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Use Presets for an exact Focus bed or Farfield preset, Library for a saved track, or Choose file on Android, Linux, Windows, macOS and iOS to play WAV, FLAC or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Use Presets for an exact Focus bed or Farfield preset, Library for a saved track, or Choose file on Android, Linux, Windows, macOS and iOS to play WAV, FLAC, MP3 or M4A without adding it to the Library. Quick Play does not create a saved session. Compatible OGG files are also accepted on Android and Linux. M4A and OGG are decoded locally to temporary WAV files; they may need more storage.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -8211,7 +8211,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily unless explicitly saved as a favorite. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.'**
+  /// **'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC, MP3 or M4A from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily unless explicitly saved as a favorite. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label. Compatible OGG files are also accepted on Android and Linux. M4A and OGG are decoded locally to temporary WAV files; they may need more storage.'**
   String get helpQuickCustomBackground;
 
   /// No description provided for @quickFocusBedVolume.
@@ -11103,7 +11103,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourLibraryBody.
   ///
   /// In en, this message translates to:
-  /// **'Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.'**
+  /// **'Add WAV, FLAC, MP3 or M4A files from your device. Android and Linux also accept compatible OGG files. M4A and OGG are decoded locally into WAV and can use more storage. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.'**
   String get tourLibraryBody;
 
   /// No description provided for @tourCreateBody.

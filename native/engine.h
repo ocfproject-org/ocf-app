@@ -254,6 +254,8 @@ OCF_API int ocf_extract_clip(const char* source, const char* destination,
 // A compact timeline window must match actual 48 kHz source geometry.
 OCF_API int ocf_extract_timeline_window(const char* source, const char* destination,
                                        uint64_t from, uint64_t to, uint64_t length);
+// Bounded offline decode of a selected M4A (or supported Ogg) to fresh PCM WAV.
+OCF_API int ocf_normalize_selected_audio(const char* source, const char* destination, int ogg);
 OCF_API double ocf_file_duration(const char* path);
 OCF_API double ocf_inspect_file(const char* path);
 OCF_API int ocf_pause(ocf_engine* e);

@@ -1,0 +1,151 @@
+name: Native selected audio codecs (no signing or publication)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'native/normalize_audio.cpp'
+      - 'native/tests/selected_audio_smoke.cpp'
+      - 'native/tests/make_selected_audio_fixtures.py'
+      - 'native/CMakeLists.txt'
+      - 'lib/selected_audio_decode.dart'
+      - '.github/workflows/selected-audio-codec-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: selected-codec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate synthetic codec fixtures
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 native/tests/make_selected_audio_fixtures.py "$RUNNER_TEMP/codec-fixtures"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: selected-audio-fixtures
+          path: ${{ runner.temp }}/codec-fixtures
+          retention-days: 1
+  macos:
+    runs-on: macos-26
+    needs: fixtures
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: selected-audio-fixtures
+          path: ${{ runner.temp }}/codec-fixtures
+      - name: Actual AudioToolbox AAC and ALAC, native-rate stereo seek
+        run: |
+          set -euo pipefail
+          cmake -S native -B "$RUNNER_TEMP/native" -DCMAKE_BUILD_TYPE=Release -DOCF_TEST_SELECTED_AUDIO=ON
+          cmake --build "$RUNNER_TEMP/native" --target ocf_selected_audio_smoke --parallel 2
+          for codec in aac alac; do
+            "$RUNNER_TEMP/native/ocf_selected_audio_smoke" "$RUNNER_TEMP/codec-fixtures/$codec.m4a" \
+              "$RUNNER_TEMP/$codec.wav" "$RUNNER_TEMP/$codec-excerpt.wav" required
+          done
+  windows:
+    runs-on: windows-2025
+    needs: fixtures
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: selected-audio-fixtures
+          path: ${{ runner.temp }}/codec-fixtures
+      - name: Actual optional Media Foundation backend
+        shell: pwsh
+        run: |
+          cmake -S native -B "$env:RUNNER_TEMP/native" -A x64 -DOCF_TEST_SELECTED_AUDIO=ON
+          if ($LASTEXITCODE) { throw 'Native CMake configure failed' }
+          cmake --build "$env:RUNNER_TEMP/native" --target ocf_selected_audio_smoke --config Release --parallel 2
+          if ($LASTEXITCODE) { throw 'Native build failed' }
+          $exe = "$env:RUNNER_TEMP/native/Release/ocf_selected_audio_smoke.exe"
+          & $exe "$env:RUNNER_TEMP/codec-fixtures/aac.m4a" "$env:RUNNER_TEMP/aac.wav" "$env:RUNNER_TEMP/aac-excerpt.wav" required
+          if ($LASTEXITCODE) { throw 'Windows AAC decode failed' }
+          & $exe "$env:RUNNER_TEMP/codec-fixtures/alac.m4a" "$env:RUNNER_TEMP/alac.wav" "$env:RUNNER_TEMP/alac-excerpt.wav" optional
+          if ($LASTEXITCODE) { throw 'Windows ALAC stereo decode failed' }
+  android:
+    runs-on: ubuntu-24.04
+    needs: fixtures
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: selected-audio-fixtures
+          path: ${{ runner.temp }}/codec-fixtures
+      - name: Build NDK decoder and run through a clean API 35 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install \
+            'ndk;27.1.12297006' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          toolchain="$sdk/ndk/27.1.12297006/build/cmake/android.toolchain.cmake"
+          for abi in arm64-v8a x86_64; do
+            out="$RUNNER_TEMP/native-$abi"
+            cmake -S native -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=24 \
+              -DANDROID_STL=c++_static -DOCF_TEST_SELECTED_AUDIO=ON
+            cmake --build "$out" --target ocf_selected_audio_smoke --parallel 2
+          done
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/codec-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          adb="$sdk/platform-tools/adb"
+          "$adb" start-server
+          "$sdk/emulator/emulator" -version
+          "$sdk/emulator/emulator" -accel-check
+          printf 'no\n' | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            -n ocf-codec-smoke -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          "$sdk/emulator/emulator" -list-avds | grep -Fx ocf-codec-smoke
+          log="$RUNNER_TEMP/codec-emulator.log"
+          "$sdk/emulator/emulator" -avd ocf-codec-smoke -port 5554 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader -feature -Vulkan -accel on -memory 2048 -cores 2 > "$log" 2>&1 &
+          emu=$!
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [[ $rc != 0 ]]; then tail -160 "$log" || true; fi
+            "$adb" -s emulator-5554 emu kill || true
+            kill "$emu" 2>/dev/null || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$emu" || { echo 'Emulator process exited before boot'; exit 1; }
+            if "$adb" devices | grep -q '^emulator-5554[[:space:]]device$'; then
+              if [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            fi
+            sleep 2
+          done
+          test "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          target=/data/local/tmp/ocf-codec-smoke
+          "$adb" -s emulator-5554 shell mkdir -p "$target"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/native-x86_64/libocf_engine.so" "$target/"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/native-x86_64/ocf_selected_audio_smoke" "$target/"
+          "$adb" -s emulator-5554 push "$RUNNER_TEMP/codec-fixtures/." "$target/"
+          "$adb" -s emulator-5554 shell chmod 755 "$target/ocf_selected_audio_smoke"
+          for file in aac.m4a vorbis.ogg opus.ogg alac.m4a; do
+            required=required
+            if [[ "$file" == alac.m4a ]]; then required=optional; fi
+            "$adb" -s emulator-5554 shell "LD_LIBRARY_PATH=$target $target/ocf_selected_audio_smoke $target/$file $target/$file.wav $target/$file-excerpt.wav $required"
+          done

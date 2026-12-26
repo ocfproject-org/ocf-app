@@ -633,6 +633,14 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             enabled: !_importing || _pickingBackground == false,
             onChanged: _choosePrimary,
           ),
+          if (_background != QuickBackground.none)
+            _quickLevel(
+              context,
+              _sourceKind == _QuickSource.focus ? copy.quickFocusBedVolume : copy.quickSourceVolume,
+              _primaryGain,
+              (value) => setState(() => _primaryGain = value),
+              const ValueKey('quick-primary-level'),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(copy.quickLoop),
@@ -691,6 +699,14 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             enabled: !_importing || _pickingBackground == true,
             onChanged: _chooseBackground,
           ),
+          if (_background != QuickBackground.none)
+            _quickLevel(
+              context,
+              copy.quickBackgroundVolume,
+              _backgroundGain,
+              (value) => setState(() => _backgroundGain = value),
+              const ValueKey('quick-background-level'),
+            ),
           if (_background == QuickBackground.customFile)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -701,16 +717,6 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   ? null
                   : (v) => setState(() => _loopBackground = v),
             ),
-          if (_background != QuickBackground.none) ...[
-            const SizedBox(height: 8),
-            QuickPlayLevelControls(
-              isFocusSource: _sourceKind == _QuickSource.focus,
-              primaryGain: _primaryGain,
-              backgroundGain: _backgroundGain,
-              onPrimary: (value) => setState(() => _primaryGain = value),
-              onBackground: (value) => setState(() => _backgroundGain = value),
-            ),
-          ],
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -820,41 +826,18 @@ class QuickPlayLevelControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
-    Widget level(
-      String label,
-      double value,
-      ValueChanged<double>? changed,
-      Key key,
-    ) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              Expanded(child: Text(label)),
-              Text(levelDisplay(value)),
-            ],
-          ),
-        ),
-        LevelSlider(
-          key: key,
-          label: label,
-          value: value,
-          semanticPercent: copy.playerPercentSpoken,
-          onChanged: changed,
-        ),
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        level(
+        _quickLevel(
+          context,
           isFocusSource ? copy.quickFocusBedVolume : copy.quickSourceVolume,
           primaryGain,
           onPrimary,
           const ValueKey('quick-primary-level'),
         ),
-        level(
+        _quickLevel(
+          context,
           copy.quickBackgroundVolume,
           backgroundGain,
           onBackground,
@@ -864,3 +847,30 @@ class QuickPlayLevelControls extends StatelessWidget {
     );
   }
 }
+
+Widget _quickLevel(
+    BuildContext context,
+    String label,
+    double value,
+    ValueChanged<double>? changed,
+    Key key,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ExcludeSemantics(
+        child: Row(
+          children: [
+            Expanded(child: Text(label)),
+            Text(levelDisplay(value)),
+          ],
+        ),
+      ),
+      LevelSlider(
+        key: key,
+        label: label,
+        value: value,
+        semanticPercent: ocfStrings(context).playerPercentSpoken,
+        onChanged: changed,
+      ),
+    ],
+  );

@@ -13,9 +13,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/morning_sessions.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_import.dart';
@@ -107,10 +109,19 @@ void main() {
 
       final fixture = Directory(env['OCF_QUICK_FAVORITE_FIXTURE']!);
       final useOfficial = env['OCF_QUICK_FAVORITE_OFFICIAL'] == '1';
+      final useM4a = env['OCF_QUICK_FAVORITE_M4A'] == '1';
       final primary = File(
-        '${fixture.path}/primary.${useOfficial ? 'flac' : 'wav'}',
+        '${fixture.path}/primary.${useOfficial
+            ? 'flac'
+            : useM4a
+            ? 'm4a'
+            : 'wav'}',
       );
-      final background = File('${fixture.path}/background.wav');
+      final background = File(
+        '${fixture.path}/background.${useM4a ? 'm4a' : 'wav'}',
+      );
+      final primaryTitle = primary.uri.pathSegments.last;
+      final backgroundTitle = background.uri.pathSegments.last;
       final originals = [
         primary.readAsBytesSync(),
         background.readAsBytesSync(),
@@ -162,20 +173,49 @@ void main() {
       const picker =
           'dev.flutter.pigeon.file_selector_linux.FileSelectorApi.showFileChooser';
       var picks = 0;
+      final invalidCompressed = File('${fixture.path}/invalid-compressed.m4a')
+        ..writeAsBytesSync([1, 2, 3, 4, 5, 6, 7, 8]);
+      final pickerResults = <List<String>>[
+        if (!useOfficial) [primary.path],
+        [background.path],
+        [],
+        [invalidCompressed.path],
+        [background.path],
+      ];
       messenger.setMockMessageHandler(
         picker,
         (_) async => const StandardMessageCodec().encodeMessage([
-          [((!useOfficial && picks++ == 0) ? primary : background).path],
+          pickerResults[picks++],
         ]),
       );
       addTearDown(() => messenger.setMockMessageHandler(picker, null));
       late ManagedLibrary library;
       late NativeEngine engine;
+      final expectedNormalized = <String>{};
       await tester.runAsync(() async {
         library = await ManagedLibrary.open();
         expect(library.root.path, startsWith(env['XDG_DATA_HOME']!));
         await LocalStereoPromptStore(root: library.root).dismiss();
         expect(await library.list(), isEmpty);
+        if (useM4a) {
+          for (final input in [primary, background]) {
+            final lease = await library.quickPlayDesktopFile(
+              input,
+              input.uri.pathSegments.last,
+            );
+            try {
+              expect(lease.audio.extension, 'wav');
+              expect(lease.audio.title, input.uri.pathSegments.last);
+              final digest = sha256
+                  .convert(await File(lease.path).readAsBytes())
+                  .toString();
+              expectedNormalized.add('$digest.wav');
+            } finally {
+              await lease.close();
+            }
+          }
+          expect(await library.list(), isEmpty);
+        }
         if (useOfficial)
           await library.importFile(
             primary,
@@ -232,10 +272,15 @@ void main() {
         );
       }
 
-      Finder sourceButton(String label, {bool background = false}) => find.descendant(
-        of:find.byKey(ValueKey(background?'quick-background-source':'quick-primary-source')),
-        matching:find.widgetWithText(OutlinedButton,label),
-      );
+      Finder sourceButton(String label, {bool background = false}) =>
+          find.descendant(
+            of: find.byKey(
+              ValueKey(
+                background ? 'quick-background-source' : 'quick-primary-source',
+              ),
+            ),
+            matching: find.widgetWithText(OutlinedButton, label),
+          );
       await mount();
       await tap(find.widgetWithText(OutlinedButton, 'Quick Play'));
       if (useOfficial) {
@@ -249,15 +294,46 @@ void main() {
       } else {
         await tap(sourceButton('Choose file'));
         await waitFor(
-          () => find.text('primary.wav').evaluate().length == 1,
+          () => find.text(primaryTitle).evaluate().length == 1,
           'Selected transient primary',
         );
       }
-      await tap(sourceButton('Choose file',background:true));
+      await tap(sourceButton('Choose file', background: true));
       await waitFor(
-        () => find.text('background.wav').evaluate().length == 1,
+        () => find.text(backgroundTitle).evaluate().length == 1,
         'Selected transient background',
       );
+      final primaryChooser = find.byKey(const ValueKey('quick-primary-source'));
+      final backgroundChooser = find.byKey(
+        const ValueKey('quick-background-source'),
+      );
+      final primarySelected = tester
+          .widget<AudioSourceChooser<Object>>(primaryChooser)
+          .selection!;
+      final backgroundSelected = tester
+          .widget<AudioSourceChooser<Object>>(backgroundChooser)
+          .selection!;
+      if (!useOfficial) {
+        expect(primarySelected.title, primaryTitle);
+        expect(primarySelected.kind, AudioSourceKind.file);
+        expect(
+          find.descendant(
+            of: primaryChooser,
+            matching: find.text(primaryTitle),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(backgroundSelected.title, backgroundTitle);
+      expect(backgroundSelected.kind, AudioSourceKind.file);
+      expect(
+        find.descendant(
+          of: backgroundChooser,
+          matching: find.text(backgroundTitle),
+        ),
+        findsOneWidget,
+      );
+
       await tester.runAsync(() async {
         expect((await library.list()).length, useOfficial ? 1 : 0);
         expect(
@@ -277,10 +353,86 @@ void main() {
             )
             .first,
       );
+      expect(
+        tester.getTopLeft(level).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(primaryChooser).dy),
+      );
+      expect(
+        tester.getTopLeft(backgroundChooser).dy,
+        greaterThan(tester.getTopLeft(level).dy),
+      );
+      expect(
+        tester.getTopLeft(bgLevel).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(backgroundChooser).dy),
+      );
       tester.widget<LevelSlider>(level).onChanged!(.4);
       await tester.pump();
       tester.widget<LevelSlider>(bgLevel).onChanged!(.7);
       await tester.pump();
+      final originalBackgroundChoice = tester
+          .widget<AudioSourceChooser<Object>>(backgroundChooser)
+          .selection!;
+      final backgroundButton = sourceButton('Choose file', background: true);
+      await tap(backgroundButton);
+      await waitFor(
+        () => picks == (useOfficial ? 2 : 3),
+        'Native picker cancel',
+      );
+      expect(
+        tester
+            .widget<AudioSourceChooser<Object>>(backgroundChooser)
+            .selection!
+            .value,
+        same(originalBackgroundChoice.value),
+      );
+      await tap(backgroundButton);
+      final copy = lookupAppLocalizations(const Locale('en'));
+      await waitFor(
+        () =>
+            find
+                .descendant(
+                  of: backgroundChooser,
+                  matching: find.text(copy.libraryUnsupportedEncoding),
+                )
+                .evaluate()
+                .length ==
+            1,
+        'Localized decode rejection',
+      );
+      expect(
+        tester
+            .widget<AudioSourceChooser<Object>>(backgroundChooser)
+            .selection!
+            .value,
+        same(originalBackgroundChoice.value),
+      );
+      expect(tester.widget<LevelSlider>(level).value, .4);
+      expect(tester.widget<LevelSlider>(bgLevel).value, .7);
+      await tap(backgroundButton);
+      await waitFor(
+        () =>
+            picks == pickerResults.length &&
+            tester
+                    .widget<AudioSourceChooser<Object>>(backgroundChooser)
+                    .selection!
+                    .value !=
+                originalBackgroundChoice.value &&
+            find
+                .descendant(
+                  of: backgroundChooser,
+                  matching: find.text(copy.libraryUnsupportedEncoding),
+                )
+                .evaluate()
+                .isEmpty,
+        'Explicit replacement after failure',
+      );
+      expect(
+        tester
+            .widget<AudioSourceChooser<Object>>(backgroundChooser)
+            .selection!
+            .title,
+        backgroundTitle,
+      );
       await tap(find.widgetWithText(SwitchListTile, 'Loop background audio'));
       final save = find.byKey(const ValueKey('quick-save-favorite'));
       await captureScreen('quick-favorite-setup');
@@ -345,6 +497,28 @@ void main() {
         expect(saved.backgroundGain, .7);
         expect(saved.loopBackground, isFalse);
         expect(saved.durationSeconds, 3600);
+        if (useM4a) {
+          expect(saved.mediaKeys, expectedNormalized);
+          final records = await library.list();
+          expect(records.map((row) => row.extension), everyElement('wav'));
+          expect(
+            records.map((row) => row.title),
+            unorderedEquals([primaryTitle, backgroundTitle]),
+          );
+          final intake = Directory('${library.root.path}/quick-play-intake');
+          // Playback stopped under the naming dialog, so owned normalized
+          // WAV leases must remain through save and retire immediately after.
+          if (liveExternal) {
+            for (
+              var i = 0;
+              i < 40 && (await intake.list().toList()).isNotEmpty;
+              i++
+            ) {
+              await Future<void>.delayed(const Duration(milliseconds: 10));
+            }
+            expect(await intake.list().toList(), isEmpty);
+          }
+        }
         expect(
           (await library.list()).map((row) => row.key).toSet(),
           saved.mediaKeys,
@@ -399,7 +573,7 @@ void main() {
             find.text('Now playing').evaluate().length == 1,
         'Native favorite playback',
       );
-      expect(find.text('Quick Play · background.wav'), findsOneWidget);
+      expect(find.text('Quick Play · $backgroundTitle'), findsOneWidget);
       // Save a separate favorite after changing the actual live engine gains.
       await tester.ensureVisible(level);
       tester.widget<LevelSlider>(level).onChanged!(.55);

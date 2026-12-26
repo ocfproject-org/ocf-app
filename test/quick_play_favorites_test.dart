@@ -220,6 +220,16 @@ void main() {
         );
         await tester.ensureVisible(primary);
         expect(tester.widget<LevelSlider>(primary).value, .35);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('quick-background-level')),
+          160,
+          scrollable: find
+              .descendant(
+                of: find.byType(QuickPlayPage),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(
           tester
               .widget<LevelSlider>(

@@ -1,0 +1,1 @@
+Audio file pickers accept compatible M4A, plus OGG on Android and Linux. Files decode locally; temporary playback stays separate from saved Library audio.

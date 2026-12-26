@@ -1559,6 +1559,11 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               bed: true,
             ),
             if (_bed != null) ...[
+              _level(
+                copy.segBedVolume,
+                _bedGain,
+                (g) => setState(() => _bedGain = g),
+              ),
               TextField(
                 controller: _bedOffset,
                 onChanged: (_) => setState(() {}),
@@ -1579,11 +1584,6 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 onChanged: (value) => setState(() => _repeat = value),
               ),
               ..._bedLengthGuidance(copy),
-              _level(
-                copy.segBedVolume,
-                _bedGain,
-                (g) => setState(() => _bedGain = g),
-              ),
             ],
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
@@ -1669,17 +1669,17 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                         voice.key,
                         (key) => setState(() => voice.key = key),
                       ),
+                      _level(
+                        copy.segVoiceVolume(i + 1),
+                        voice.gain,
+                        (g) => setState(() => voice.gain = g),
+                      ),
                       TextField(
                         controller: voice.start,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           labelText: copy.segVoiceStart,
                         ),
-                      ),
-                      _level(
-                        copy.segVoiceVolume(i + 1),
-                        voice.gain,
-                        (g) => setState(() => voice.gain = g),
                       ),
                       TextButton(
                         onPressed: () {

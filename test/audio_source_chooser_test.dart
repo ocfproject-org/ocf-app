@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_source_chooser.dart';
+import 'package:ocf_preview/library_action_issue.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 
 const existing = AudioSourceChoice(
   'old',
@@ -119,4 +121,27 @@ void main() {
       expect(changes, isEmpty);
     },
   );
+  for (final locale in const [Locale('en'),Locale('es'),Locale('pt','BR'),Locale('fr')]) {
+    testWidgets('typed codec errors are localized without replacing the prior selection ($locale)',(tester) async {
+      final copy=lookupAppLocalizations(locale);
+      final changed=<AudioSourceChoice<String>?>[];
+      await tester.pumpWidget(MaterialApp(
+        locale:locale,supportedLocales:AppLocalizations.supportedLocales,
+        localizationsDelegates:const [AppLocalizations.delegate,...GlobalMaterialLocalizations.delegates],
+        home:Scaffold(body:AudioSourceChooser<String>(
+          label:'Fixture',selection:selected,
+          chooseFile:() async=>throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding,'raw diagnostic'),
+          onChanged:changed.add,
+        )),
+      ));
+      await tester.tap(find.widgetWithText(OutlinedButton,copy.audioSourceChooseFile));
+      await tester.pumpAndSettle();
+      expect(find.text(copy.libraryUnsupportedEncoding),findsOneWidget);
+      expect(find.text('raw diagnostic'),findsNothing);
+      expect(find.text(selected.title),findsOneWidget);
+      expect(changed,isEmpty);
+      expect(tester.takeException(),isNull);
+    });
+  }
+
 }

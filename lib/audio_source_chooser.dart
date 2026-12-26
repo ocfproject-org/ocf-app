@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'library_action_issue.dart';
+import 'l10n/library_copy.dart';
 
 /// Selection presentation, not a portable source reference or media role.
 enum AudioSourceKind { library, preset, file }
@@ -56,6 +58,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   bool _busy = false;
   bool _fileBusy = false;
   bool _error = false;
+  LibraryActionException? _sourceError;
   bool get _editable => widget.enabled && !_busy;
 
   String _sourceLabel(AudioSourceKind kind) {
@@ -76,6 +79,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     setState(() {
       _busy = true;
       _error = false;
+      _sourceError = null;
     });
     try {
       final result = await showDialog<AudioSourceChoice<T>>(
@@ -126,6 +130,8 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           await discard?.call(result);
         }
       }
+    } on LibraryActionException catch (error) {
+      if (mounted) setState(() { _error = true; _sourceError = error; });
     } catch (_) {
       if (mounted) setState(() => _error = true);
     } finally {
@@ -140,6 +146,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
       _busy = true;
       _fileBusy = true;
       _error = false;
+      _sourceError = null;
     });
     try {
       final result = await widget.chooseFile!();
@@ -150,6 +157,8 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           await discard?.call(result);
         }
       }
+    } on LibraryActionException catch (error) {
+      if (mounted) setState(() { _error = true; _sourceError = error; });
     } catch (_) {
       if (mounted) setState(() => _error = true);
     } finally {
@@ -189,7 +198,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           Semantics(liveRegion: true, child: Text(copy.audioSourceLoading)),
         ],
         if (_error)
-          Semantics(liveRegion: true, child: Text(copy.audioSourceFailed)),
+          Semantics(liveRegion: true, child: Text(_sourceError == null ? copy.audioSourceFailed : libraryActionMessage(copy, _sourceError!))),
         if (!widget.enabled && widget.disabledReason != null)
           Text(widget.disabledReason!),
         if (!hasLibrary && !hasPresets && widget.chooseFile == null)

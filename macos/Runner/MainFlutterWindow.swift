@@ -92,7 +92,7 @@ class MainFlutterWindow: NSWindow {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.resolvesAliases = false
-        panel.allowedContentTypes = ["wav", "flac", "mp3"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = ["wav", "flac", "mp3", "m4a"].compactMap { UTType(filenameExtension: $0) }
         self.audioPickerOpen = true
         panel.beginSheetModal(for: self) { response in
           self.audioPickerOpen = false

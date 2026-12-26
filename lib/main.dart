@@ -1696,15 +1696,12 @@ class _ListeningPageState extends State<ListeningPage>
     _favoriteHeldFiles.addAll(held);
     _savingPlayingQuickFavorite = true;
     _signalPlayer();
+    var saved = false;
     try {
       final name = await askQuickPlayFavoriteName(context, snapshot);
       if (name == null || !mounted) return;
       await _saveQuickFavorite(library, name, snapshot);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(copy.quickFavoriteSaved)),
-        );
-      }
+      saved = true;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1721,7 +1718,14 @@ class _ListeningPageState extends State<ListeningPage>
         }
       }
       _savingPlayingQuickFavorite = false;
-      if (mounted) _signalPlayer();
+      if (mounted) {
+        _signalPlayer();
+        // If the player stopped while the dialog was open, report success
+        // only after its now-unneeded temporary leases are retired.
+        if (saved) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.quickFavoriteSaved)),
+        );
+      }
     }
   }
 
@@ -1767,11 +1771,9 @@ class _ListeningPageState extends State<ListeningPage>
     // This callback is invoked only after the listener explicitly saves and
     // confirms that any temporary files will be imported into their Library.
     final source = request.externalFile == null ? request.source :
-        await library.importFile(File(request.externalFile!.path),
-          request.source.title, MediaRole.completeRecording);
+        await library.importQuickPlayLease(request.externalFile!, MediaRole.completeRecording);
     final background = request.backgroundExternalFile == null ? request.backgroundFile :
-        await library.importFile(File(request.backgroundExternalFile!.path),
-          request.customBackground!.title, MediaRole.ambience);
+        await library.importQuickPlayLease(request.backgroundExternalFile!, MediaRole.ambience);
     final media = await library.list();
     bool exists(LocalAudio item) => media.any((row) =>
         row.key == item.key && !_isTemplateTake(row));

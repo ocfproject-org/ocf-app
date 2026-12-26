@@ -866,6 +866,22 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             );
           }),
         ),
+        if (selected != null) ...[
+          Text(_s('bedGain', 'Bed volume')),
+          Slider(
+            key: ValueKey('prep-bed-gain-${step.part.id}'),
+            value: selected.gain,
+            divisions: 100,
+            label: '${(selected.gain * 100).round()}%',
+            onChanged: (gain) => _change(
+              () => _prepBeds[step.part] = JourneyPreparationBed(
+                bed: selected.bed,
+                level: selected.level,
+                gain: gain,
+              ),
+            ),
+          ),
+        ],
         if (legacyBed) Text(_legacyHelp),
         if (matching != null && !FocusJourneyBedCatalog.isExperimental(matching))
           OutlinedButton(
@@ -897,22 +913,6 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               ),
             ),
           ),
-        if (selected != null) ...[
-          Text(_s('bedGain', 'Bed volume')),
-          Slider(
-            key: ValueKey('prep-bed-gain-${step.part.id}'),
-            value: selected.gain,
-            divisions: 100,
-            label: '${(selected.gain * 100).round()}%',
-            onChanged: (gain) => _change(
-              () => _prepBeds[step.part] = JourneyPreparationBed(
-                bed: selected.bed,
-                level: selected.level,
-                gain: gain,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -1114,6 +1114,15 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                   );
                 },
               ),
+              Text(_s('bedGain', 'Bed volume')),
+              Slider(
+                key: ValueKey('hold-bed-gain-$id'),
+                value: hold.bedGain,
+                onChanged: (value) =>
+                    _change(() => row.hold = _hold(hold, gain: value)),
+                divisions: 100,
+                label: '${(hold.bedGain * 100).round()}%',
+              ),
               if (legacyBed) Text(_legacyHelp),
               if (hold.bed != null)
                 TextButton(
@@ -1177,14 +1186,6 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     ),
                   ),
                 ),
-              Text(_s('bedGain', 'Bed volume')),
-              Slider(
-                value: hold.bedGain,
-                onChanged: (value) =>
-                    _change(() => row.hold = _hold(hold, gain: value)),
-                divisions: 100,
-                label: '${(hold.bedGain * 100).round()}%',
-              ),
             ],
             CheckboxListTile(
               title: Text(_s('sweep', 'Explicit stereo sweep to next hold')),
