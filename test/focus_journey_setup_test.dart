@@ -12,7 +12,7 @@ import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
 
 Matcher containsAny(Iterable<Object?> keys) =>
-    predicate<Iterable>((values) => keys.any(values.contains));
+    predicate<Iterable<Object?>>((values) => keys.any(values.contains));
 
 int f(num seconds) => timelineFramesForSeconds(seconds.toDouble());
 
