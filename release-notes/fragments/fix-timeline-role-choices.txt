@@ -1,0 +1,1 @@
+Timeline block editors show signal beds and ambience for sound beds, and narration or affirmations for voice clips. Exact accepted scripted takes and mixed recordings are not offered as unrelated choices; existing references remain visible.

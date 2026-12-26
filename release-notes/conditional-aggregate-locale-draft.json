@@ -1,10 +1,10 @@
 {
-  "status": "conditional hotfix plus source-menu-role draft, no version assigned or release publication",
+  "status": "conditional combined journey review, official identity, user stereo motion and role choices hotfix; no version assigned or release publication",
   "previous_version": "0.1.0-alpha.285",
   "previous_source": "7a03636a35942230899973713f9f9b57202d04ad",
   "conditional_candidate_version": "0.1.0-alpha.286",
   "fragment_source": "unpublished-hotfix-source",
-  "english_source_sha256": "e1bb2fe163af663dbdf1ef56e143aa0ff0ad414570ab686d1052dbf297a1f4ed",
+  "english_source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
   "prior_entry_count": 184,
   "prior_archive_suffix_sha256": {
     "es": "cb6065a745aa62199098e56e1b84154e2694437390e54885db636046d59852ae",
@@ -201,6 +201,7 @@
   },
   "ordered_fragments": [
     "fix-journey-personal-role-choices.txt",
+    "fix-timeline-role-choices.txt",
     "fix-user-stereo-sweep-review.txt"
   ],
   "fragments": {
@@ -220,6 +221,15 @@
         "es": "Los menús de recorridos Focus y funciones personales y personalizadas muestran narración y fondos de señal adecuados en lugar de grabaciones y ambientes ajenos. Las selecciones anteriores siguen visibles, con opciones para sustituirlas o quitarlas.",
         "pt-BR": "Os menus de jornadas Focus e funções pessoais e personalizadas mostram narrações e fundos de sinal adequados, em vez de gravações e ambientes não relacionados. As escolhas anteriores continuam visíveis, com opções de substituição e remoção.",
         "fr": "Les menus des parcours Focus et fonctions personnelles et personnalisées proposent les narrations et fonds de signal adaptés plutôt que les enregistrements et ambiances sans rapport. Les choix précédents restent visibles, avec des options pour les remplacer ou les supprimer."
+      }
+    },
+    "fix-timeline-role-choices.txt": {
+      "english": "Timeline block editors show signal beds and ambience for sound beds, and narration or affirmations for voice clips. Exact accepted scripted takes and mixed recordings are not offered as unrelated choices; existing references remain visible.",
+      "source_sha256": "4742e1acc954ff174471f76c1635ca36955526f0da0600840483373f936d33c9",
+      "translations": {
+        "es": "Los editores de bloques ofrecen fondos de señal y ambiente como fondos, y narración o afirmaciones como voz. Las tomas de guion aceptadas y las grabaciones mezcladas no aparecen como opciones ajenas; las referencias anteriores siguen visibles.",
+        "pt-BR": "Os editores de blocos oferecem fundos de sinal e ambiente como fundos, e narrações ou afirmações como voz. Gravações guiadas aceitas e gravações mixadas não aparecem como opções não relacionadas; referências anteriores continuam visíveis.",
+        "fr": "Les éditeurs de blocs proposent les fonds de signal et ambiances pour le fond sonore, et la narration ou les affirmations pour la voix. Les prises de texte acceptées et enregistrements mixtes ne figurent pas parmi les choix sans rapport ; les références existantes restent visibles."
       }
     }
   }

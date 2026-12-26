@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_source_roles.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/library_copy.dart';
@@ -1355,23 +1356,18 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     bool bed = false,
   }) {
     final copy = ocfStrings(context);
+    final acceptedKeys = _acceptedTakeKeys ?? const <String>{};
     bool promptBound(LocalAudio item) =>
-        item.origin == MediaOrigin.templateTake ||
-        (item.origin != MediaOrigin.excerpt &&
-            (_acceptedTakeKeys?.contains(item.key) ?? false));
-    bool eligible(LocalAudio item) =>
-        !promptBound(item) &&
-        (bed
-            ? const {
-                MediaRole.signalBed,
-                MediaRole.ambience,
-              }.contains(item.role)
-            : !_acceptedTakeIndexUnavailable &&
-                  _acceptedTakeKeys != null &&
-                  const {
-                    MediaRole.narration,
-                    MediaRole.affirmation,
-                  }.contains(item.role));
+        isScriptedTake(item, acceptedTakeKeys: acceptedKeys);
+    bool eligible(LocalAudio item) => bed
+        ? isGenericBed(item, acceptedTakeKeys: acceptedKeys)
+        : !_acceptedTakeIndexUnavailable &&
+              _acceptedTakeKeys != null &&
+              !promptBound(item) &&
+              const {
+                MediaRole.narration,
+                MediaRole.affirmation,
+              }.contains(item.role);
     final existing = widget.media[current];
     return DropdownButtonFormField<String>(
       key: bed ? ValueKey(current) : null,

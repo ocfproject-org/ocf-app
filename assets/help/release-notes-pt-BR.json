@@ -3,12 +3,13 @@
   "locale": "pt-BR",
   "notes": {
     "0.1.0-alpha.286": {
-      "source_sha256": "e1bb2fe163af663dbdf1ef56e143aa0ff0ad414570ab686d1052dbf297a1f4ed",
+      "source_sha256": "aecae7cdce515d69c4c6124f34b03086d307cedef143abeda8f7e34bca01eb44",
       "title": "0.1.0-alpha.286 — pré-lançamento público",
       "blocks": [
         "Versão de teste.",
         "Correções",
         "• Os menus de jornadas Focus e funções pessoais e personalizadas mostram narrações e fundos de sinal adequados, em vez de gravações e ambientes não relacionados. As escolhas anteriores continuam visíveis, com opções de substituição e remoção.",
+        "• Os editores de blocos oferecem fundos de sinal e ambiente como fundos, e narrações ou afirmações como voz. Gravações guiadas aceitas e gravações mixadas não aparecem como opções não relacionadas; referências anteriores continuam visíveis.",
         "• Jornadas Focus e cronologias personalizadas permitem movimento estéreo com qualquer fundo selecionado. A revisão reconhece o áudio baixado do catálogo pelo conteúdo, preserva as escolhas e indica tempo de transição insuficiente."
       ]
     },
