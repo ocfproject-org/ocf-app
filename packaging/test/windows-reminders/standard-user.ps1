@@ -32,6 +32,12 @@ try {
     Run-Probe 'schedule-delivery'
     Start-Sleep -Seconds 35
     Run-Probe 'verify-delivery'
+    # The installed executable itself must pass the exact identity gate and
+    # cleanup-only native path before COM cold activation can be attempted.
+    # This runs after the previous probe already canceled all test records.
+    $identityProbe = Start-Process -FilePath $exe -ArgumentList '--ocf-reminders-uninstall' -PassThru -Wait
+    Write-Host "WINDOWS_REMINDER_INSTALLED_IDENTITY_CLEANUP_EXIT $($identityProbe.ExitCode)"
+    if ($identityProbe.ExitCode -ne 0) { throw 'Actual installed identity or cleanup rejected; native action is not admitted.' }
     Run-Probe 'activate'
     $until = [DateTime]::UtcNow.AddSeconds(30)
     do { Start-Sleep -Milliseconds 500; $app = Get-Process -Name ocf_preview -ErrorAction SilentlyContinue | Where-Object { $_.Path -ceq $exe } | Select-Object -First 1 } until (($app -and $app.MainWindowHandle -ne 0) -or [DateTime]::UtcNow -ge $until)

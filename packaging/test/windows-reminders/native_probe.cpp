@@ -77,10 +77,12 @@ int wmain(int argc, wchar_t** argv) {
     if (FAILED(CLSIDFromString(kActivator.data(), &id))) { CoUninitialize(); return 13; }
     Microsoft::WRL::ComPtr<INotificationActivationCallback> callback;
     auto hr = CoCreateInstance(id, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&callback));
+    std::cerr << "WINDOWS_REMINDER_NATIVE_ACTIVATION create=0x" << std::hex << static_cast<uint32_t>(hr) << "\n";
     if (SUCCEEDED(hr)) {
       // Direct activation ABI check of the actual installed server; NOT a
       // claim that a human tapped Action Center or that Dart opened the route.
       hr = callback->Activate(kAumid.data(), L"ocf.practice.open.morning", nullptr, 0);
+      std::cerr << "WINDOWS_REMINDER_NATIVE_ACTIVATION callback=0x" << std::hex << static_cast<uint32_t>(hr) << "\n";
       if (SUCCEEDED(hr) && SUCCEEDED(callback->Activate(kAumid.data(), L"ocf.practice.open.morning/x", nullptr, 0))) hr = E_FAIL;
     }
     callback.Reset();

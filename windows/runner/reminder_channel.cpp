@@ -181,26 +181,33 @@ void Fail(const std::unique_ptr<Result>& result) {
 }
 }  // namespace
 
-bool InstalledIdentity() noexcept {
+// Stable, fixed reason codes for the installer cleanup-only exit status.
+// Do not emit machine paths, registry contents, profile names or user data.
+int InstalledIdentityStatus() noexcept {
   try {
     const auto local = Folder(FOLDERID_LocalAppData);
     const auto programs = Folder(FOLDERID_Programs);
-    if (local.empty() || programs.empty()) return false;
+    if (local.empty() || programs.empty()) return 20;
     const auto root = local + L"\\Programs\\OCF";
     const auto exe = root + L"\\ocf_preview.exe";
     const auto shortcut = programs + L"\\OCF Preview.lnk";
     const auto com = L"Software\\Classes\\CLSID\\" + std::wstring(kActivator) + L"\\LocalServer32";
     const auto app = L"Software\\Classes\\AppUserModelId\\" + std::wstring(kAumid);
-    return Same(ExePath(), exe) && ExactRegularFile(exe) &&
-        ExactRegularFile(root + L"\\ocf-install-channel.json", true) &&
-        ExactRegularFile(shortcut) && ShortcutMatches(shortcut, exe) &&
-        Same(RegistryString(com, nullptr), L"\"" + exe + L"\" " + std::wstring(kActivated)) &&
-        Same(RegistryString(app, L"CustomActivator"), kActivator);
-  } catch (...) { return false; }
+    if (!Same(ExePath(), exe)) return 21;
+    if (!ExactRegularFile(exe)) return 22;
+    if (!ExactRegularFile(root + L"\\ocf-install-channel.json", true)) return 23;
+    if (!ExactRegularFile(shortcut)) return 24;
+    if (!ShortcutMatches(shortcut, exe)) return 25;
+    if (!Same(RegistryString(com, nullptr), L"\"" + exe + L"\" " + std::wstring(kActivated))) return 26;
+    if (!Same(RegistryString(app, L"CustomActivator"), kActivator)) return 27;
+    return 0;
+  } catch (...) { return 28; }
 }
+bool InstalledIdentity() noexcept { return InstalledIdentityStatus() == 0; }
 int CancelBeforeUninstall() noexcept {
-  if (!InstalledIdentity()) return 1;
-  return ToastQueue(std::wstring(kAumid)).Cancel() ? 0 : 1;
+  const int status = InstalledIdentityStatus();
+  if (status) return status;
+  return ToastQueue(std::wstring(kAumid)).Cancel() ? 0 : 29;
 }
 
 struct ReminderChannel::Impl {
