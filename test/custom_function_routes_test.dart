@@ -352,13 +352,18 @@ void main() {
       final guard = _DeniedNetwork();
       HttpOverrides.global = guard;
       addTearDown(() => HttpOverrides.global = null);
-      late LocalAudio guide, bed;
+      late LocalAudio guide, ordinaryGuide, bed;
       await t.runAsync(() async {
         await welcome.dismiss();
         await stereo.dismiss();
         guide = await library.importFile(
           await _wav(root, 'voice', 127),
           'Synthetic voice.wav',
+          MediaRole.narration,
+        );
+        ordinaryGuide = await library.importFile(
+          await _wav(root, 'ordinary-guide', 151),
+          'Synthetic ordinary narration.wav',
           MediaRole.narration,
         );
         bed = await library.importFile(
@@ -560,9 +565,16 @@ void main() {
       await selectPrep('prep-option-body-comfort', en.fjOptionOff);
       await selectPrep('prep-option-relaxation', en.fjOptionShort);
       await selectPrep('prep-mode-relaxation', en.fjSilent);
-      await selectPrep('prep-clip-resonant-tuning', guide.title);
-      await selectPrep('prep-clip-energy-ball', guide.title);
-      await selectPrep('prep-clip-focus-ten', guide.title);
+      for (final part in ['resonant-tuning', 'energy-ball', 'focus-ten']) {
+        final menu = t.widget<SettingsDropdown<String>>(
+          find.byKey(ValueKey('prep-clip-$part')),
+        );
+        // The accepted scripted marker must remain in exact shared prompts;
+        // it cannot be picked as unrelated generic narration.
+        expect(menu.options.keys, isNot(contains(guide.key)));
+        expect(menu.options.keys, contains(ordinaryGuide.key));
+        await selectPrep('prep-clip-$part', ordinaryGuide.title);
+      }
       await _tap(t, find.text(en.cfPrepReview));
       await _until(
         t,
@@ -628,6 +640,22 @@ void main() {
         ]),
       );
       expect(beforeOpen.every((b) => b.bedKey == null), isTrue);
+      expect(
+        beforeOpen
+            .where((b) => b.title == en.fjPartResonantTuning)
+            .single
+            .voices
+            .single
+            .audioKey,
+        ordinaryGuide.key,
+      );
+      expect(
+        beforeOpen
+            .where((b) => b.title == en.fjPartPreparation)
+            .expand((b) => b.voices)
+            .every((voice) => voice.audioKey == guide.key),
+        true,
+      );
       expect(beforeOpen.any((b) => b.title == en.pfBlockSettleIn), isFalse);
       expect(
         beforeOpen
