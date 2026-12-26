@@ -319,6 +319,47 @@ void main() {
   );
 
   testWidgets(
+    'identical transient lease shared by both sources is retired exactly once',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final lease = _Lease(source);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: const [],
+                    focusPicker: (_) => const SizedBox(),
+                    pickExternalAudio: () async => lease,
+                  ),
+                ),
+              ),
+              child: const Text('Open test route'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Open test route'));
+      await tap(_sourceAction('Choose file'));
+      await tap(_sourceAction('Choose file', background: true));
+      await tap(_sourceAction('Remove audio', background: true));
+      expect(lease.closes, 0);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(lease.closes, 1);
+    },
+  );
+
+  testWidgets(
     'Late custom chooser result after route cancellation is released',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));

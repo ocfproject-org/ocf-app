@@ -136,6 +136,7 @@ void main() {
         [backgroundFile.path],
         [],
         ['${fixture.path}/invalid.wav'],
+        [],
       ];
       var picks = 0;
       messenger.setMockMessageHandler(pickerChannel, (message) async {
@@ -288,6 +289,15 @@ void main() {
         'invalid file safely rejected',
       );
       expect(find.text('background.flac'), findsOneWidget);
+      // Dismissing a new provider chooser also clears the previously
+      // displayed failure without changing the still valid selected lease.
+      await tap(bgPicker);
+      await waitFor(() => picks == 4, 'cancel after invalid selection');
+      expect(find.text('background.flac'), findsOneWidget);
+      expect(
+        find.text('Could not open the audio. The previous selection was kept.'),
+        findsNothing,
+      );
       expect(level(primaryLevel), 1);
       expect(level(backgroundLevel), .25);
       await setLevel(primaryLevel, .25);
