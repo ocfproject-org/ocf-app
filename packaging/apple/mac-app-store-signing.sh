@@ -87,24 +87,8 @@ case "${1:-}" in
     [[ -d "$app" && ! -L "$app" ]] || die 'Expected one production app in archive.'
     exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
     [[ "$exe" == OCF ]] || die 'Unexpected production executable.'
-    for binary in "$app/Contents/MacOS/$exe" "$app/Contents/Frameworks/App.framework/App" "$app/Contents/Frameworks/FlutterMacOS.framework/FlutterMacOS"; do
-      [[ -f "$binary" ]] || die 'Missing native binary.'
-      archs=$(xcrun lipo -archs "$binary")
-      [[ "$archs" == 'x86_64 arm64' || "$archs" == 'arm64 x86_64' ]] || die 'Universal ARM64/x86_64 binary required.'
-      for arch in arm64 x86_64; do
-        xcrun vtool -arch "$arch" -show-build "$binary" > "$root/platform.log"
-        grep -Eq '^[[:space:]]*platform MACOS[[:space:]]*$' "$root/platform.log" || die 'Unexpected binary platform.'
-      done
-    done
-    for arch in arm64 x86_64; do
-      xcrun nm -arch "$arch" -gU "$app/Contents/MacOS/$exe" > "$root/symbols-$arch.log"
-      for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt \
-        play_timeline_effects_v6 play_timeline_effects_v7 play_timeline_effects_v8 \
-        render_timeline_flac_v6 render_timeline_flac_v7 render_timeline_flac_v8 \
-        take_whole_timeline_receipt record_start record_finish labs_visual_enable labs_visual_read; do
-        grep -Eq " _ocf_${symbol}$" "$root/symbols-$arch.log" || die 'Missing native audio export.'
-      done
-    done
+    bash packaging/apple/mac-app-store-runtime-check.sh "$work" "$app" ||
+      die 'Universal Mac runtime ABI, native localized permissions or exact privacy resources failed.'
     assets="$app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets"
     python3 packaging/regular-locale-payload.py --channel apple-macos-production \
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \

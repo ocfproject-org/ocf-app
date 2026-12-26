@@ -36,6 +36,12 @@ class RuntimeExportTests(unittest.TestCase):
             binary=Path(d)/"Runner"
             for data,expected in ((h(16)+direct+b"\x01abc",(48,4)),(h(48)+compat+b"\x01abc",(80,4))):
                 binary.write_bytes(data);self.assertEqual(runtime.export_trie(binary),expected)
+            binary.write_bytes(h(16,cpu=0x01000007)+direct+b"\x01abc")
+            self.assertEqual(runtime.export_trie(binary,"x86_64"),(48,4))
+            with self.assertRaises(ValueError):runtime.export_trie(binary,"arm64")
+            with self.assertRaises(ValueError):runtime.export_trie(binary,"arm64e")
+            binary.write_bytes(h(16)+direct+b"\x01abc")
+            with self.assertRaises(ValueError):runtime.export_trie(binary,"x86_64")
             for data in (h(16)+direct+b"\0"*4, h(16)+direct, h(16,cpu=7)+direct+b"\x01abc",
                          h(16,typ=6)+direct+b"\x01abc", h(16)+pack(0x80000033,16,10000,4)+b"\x01abc",
                          h(16)+pack(0x80000033,16,48,0)+b"\x01abc"):

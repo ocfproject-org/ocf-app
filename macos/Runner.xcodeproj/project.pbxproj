@@ -722,6 +722,7 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
+				STRIP_STYLE = "non-global";
 				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
