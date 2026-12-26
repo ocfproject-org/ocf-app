@@ -4740,7 +4740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, Windows, macOS and iOS, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
+      'Open Play → Quick Play. Use Presets for an exact Focus bed or Farfield preset, Library for a saved track, or Choose file on Android, Linux, Windows, macOS and iOS to play WAV, FLAC or MP3 without adding it to the Library. Quick Play does not create a saved session.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4748,7 +4748,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose No background to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.';
+      'Choose pink, brown, or white noise, slow stereo-sweeping pink noise, rain, or ocean surf. Only the sweeping pink noise pans gently from left to right and back in 20 seconds; your main audio keeps its stereo balance. Adjust the background volume, or choose Remove audio to hear only your audio. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Choose when playback stops';
@@ -4862,7 +4862,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
+      'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
 
   @override
   String get quickFocusBedVolume => 'Focus bed level';
@@ -4872,7 +4872,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Choose No background to play your source at its usual full level.';
+      'Adjust the Focus bed (or source audio) level independently of the background, from 0% to 100%. With a background selected, both levels remain available in Now playing. The source starts at 100% for each new Quick Play setup. Volume controls the whole mix; lowering the source keeps its stereo balance and does not boost the background. Quick Play does not save a session or include these temporary levels in backups. Remove the background to play your source at its usual full level.';
 
   @override
   String get quickDuration => 'Play for a duration';
@@ -5470,7 +5470,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses.';
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise, slow stereo-sweeping pink noise, rain, or ocean surf and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on a continuous background sound, it keeps playing during that block. Rain and ocean use the same bundled sounds as Quick Play and work offline. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged. Field recordings (stereo rain and ocean; mono sea) are separate from synthetic rain and ocean. Find creator and CC0 credits in Settings → Open-source licenses. Choose Library, Presets or Choose file for the continuous background; custom files are copied into the Library for the saved timeline. Voice clips accept narration or affirmations, and building-block beds offer official Focus presets.';
 
   @override
   String get helpTimelineClock =>
@@ -7351,4 +7351,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Remove selected bed';
+
+  @override
+  String get audioSourceLibrary => 'Library';
+
+  @override
+  String get audioSourcePresets => 'Presets';
+
+  @override
+  String get audioSourceFile => 'File';
+
+  @override
+  String get audioSourceChooseFile => 'Choose file';
+
+  @override
+  String get audioSourceNone => 'None (no audio)';
+
+  @override
+  String get audioSourceNotSelected => 'No audio selected';
+
+  @override
+  String get audioSourceLoading => 'Opening audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Could not open the audio. The previous selection was kept.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'No compatible audio source is available.';
+
+  @override
+  String get audioSourceReplace => 'Replace audio';
+
+  @override
+  String get audioSourceRemove => 'Remove audio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Choose file plays audio temporarily without adding it to Library. The file selection is cleared when playback starts.';
 }

@@ -65,3 +65,18 @@ These are source and simulated tests, not physical-device or installed-package
 acceptance. The combined French release candidate must additionally verify
 French controls/help, current packaged Android/desktop routes, actual README
 screenshots in both themes, and hardware playback where available.
+
+
+### Continuous custom background
+The timeline-level source chooser accepts role-appropriate Library audio, shipped
+noise/ambience presets, or an explicit audio file imported into the managed
+Library. Optional background and transition cues remain independent. A custom
+background loops beneath the complete resolved timeline, including timed silent
+blocks, using the same resolved source for playback and FLAC export. Existing
+preset and no-background formats remain unchanged. A direct timeline carrying a
+custom managed source uses schema 15; a linked arrangement retains its outer
+schema 14 and embeds schema 15 settings. Portable recipes explicitly require
+`ocf.timeline.custom-background.v1` and include the source in their exact media
+set. Compact exports retain the entire background source. Saved references and
+the working timeline prevent deletion until the reference is removed or replaced
+through the reviewed replacement workflow.

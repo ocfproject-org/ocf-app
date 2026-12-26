@@ -89,7 +89,7 @@ SessionTimeline replaceSavedBeds(
     wakingTailFrames: timeline.wakingTailFrames,
     bedTransitionFrames: timeline.bedTransitionFrames,
     endFadeFrames: timeline.endFadeFrames,
-    background: timeline.background,
+    background: timeline.background, backgroundAudioKey: timeline.backgroundAudioKey,
     transitionCue: timeline.transitionCue,
     templateOrigin: timeline.templateOrigin,
     personalFunctionId: timeline.personalFunctionId,

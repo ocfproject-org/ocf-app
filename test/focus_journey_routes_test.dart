@@ -23,6 +23,7 @@ import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/recording.dart';
+import 'package:ocf_preview/recording_removal.dart';
 import 'package:ocf_preview/regular_locale_pins.dart';
 import 'package:ocf_preview/shared_voice_setup.dart';
 import 'package:ocf_preview/stereo_prompt.dart';
@@ -574,8 +575,8 @@ void main() {
       HttpOverrides.global = guard;
       addTearDown(() => HttpOverrides.global = null);
       late FocusJourneyDraft ready;
-      late File directVoice, directBed;
-      late String directVoiceSha, directBedSha;
+      late File directVoice, directBed, directBg;
+      late String directVoiceSha, directBedSha, directBgSha;
       await t.runAsync(() async {
         await welcome.dismiss();
         await stereo.dismiss();
@@ -615,10 +616,12 @@ void main() {
         await store.save(ready);
         directVoice = await _wav(root, 'direct-voice', 301, rightSample: -173);
         directBed = await _wav(root, 'direct-bed', 401, rightSample: 227);
+        directBg = await _wav(root, 'direct-bg', 91, rightSample: 107);
         directVoiceSha = sha256
             .convert(await directVoice.readAsBytes())
             .toString();
         directBedSha = sha256.convert(await directBed.readAsBytes()).toString();
+        directBgSha = sha256.convert(await directBg.readAsBytes()).toString();
       });
       const pickerChannel =
           'dev.flutter.pigeon.file_selector_linux.FileSelectorApi.showFileChooser';
@@ -630,6 +633,8 @@ void main() {
         [directBed.path],
         <String>[],
         [directBed.path],
+        [directBg.path],
+        <String>[],
       ];
       messenger.setMockMessageHandler(pickerChannel, (message) async {
         expect(message, isNotNull);
@@ -712,27 +717,73 @@ void main() {
             .toJson(),
         ready.toJson(),
       );
-      await _tap(t, find.byKey(const ValueKey('prep-file-body-comfort')));
+      await _tap(
+        t,
+        find.descendant(
+          of: find.byKey(const ValueKey('prep-clip-body-comfort')),
+          matching: find.text(en.audioSourceChooseFile),
+        ),
+      );
       await _until(
         t,
         () => find.text('direct-voice.wav').evaluate().isNotEmpty,
         'direct narration imported',
       );
-      await _tap(t, find.byKey(const ValueKey('prep-bed-file-body-comfort')));
+      await _tap(
+        t,
+        find.descendant(
+          of: find.byKey(const ValueKey('prep-bed-body-comfort')),
+          matching: find.text(en.audioSourceChooseFile),
+        ),
+      );
       await _until(
         t,
-        () => find.text('User-owned bed: direct-bed.wav').evaluate().isNotEmpty,
+        () => find.text('direct-bed.wav').evaluate().isNotEmpty,
         'direct bed imported',
       );
-      await _tap(t, find.byKey(const ValueKey('prep-bed-file-body-comfort')));
+      await _tap(
+        t,
+        find.descendant(
+          of: find.byKey(const ValueKey('prep-bed-body-comfort')),
+          matching: find.text(en.audioSourceChooseFile),
+        ),
+      );
       await _until(t, () => picks == 3, 'picker cancellation');
-      await _tap(t, find.byKey(const ValueKey('hold-bed-file-0')));
+      await _tap(t, find.byKey(const ValueKey('prep-mode-preparation')));
+      await _tap(t, find.text(en.fjSilent).last);
+      final silentDuration = find.byKey(
+        const ValueKey('prep-duration-preparation-full-silent'),
+      );
+      await t.ensureVisible(silentDuration);
+      await t.enterText(silentDuration, '2');
+      await t.pump();
+      await _tap(
+        t,
+        find.descendant(
+          of: find.byKey(const ValueKey('hold-bed-0')),
+          matching: find.text(en.audioSourceChooseFile),
+        ),
+      );
       await _until(
         t,
-        () =>
-            picks == 4 &&
-            find.text('User-owned bed: direct-bed.wav').evaluate().length >= 2,
+        () => picks == 4 && find.text('direct-bed.wav').evaluate().length >= 2,
         'direct hold bed selected',
+      );
+      final bgFile = find.descendant(
+        of: find.byKey(const ValueKey('journey-background')),
+        matching: find.text(en.audioSourceChooseFile),
+      );
+      await _tap(t, bgFile);
+      await _until(
+        t,
+        () => find.text('direct-bg.wav').evaluate().isNotEmpty,
+        'direct custom global background',
+      );
+      await _tap(t, bgFile);
+      await _until(
+        t,
+        () => picks == 6,
+        'custom background replacement cancelled',
       );
       await _tap(t, find.text(en.fjSaveDraft));
       await _until(
@@ -752,6 +803,35 @@ void main() {
       );
       expect(edited.draft.holds.single.level, 18);
       expect(edited.draft.holds.single.bed!.audioKey, '$directBedSha.wav');
+      expect(edited.draft.background, isNull);
+      expect(edited.draft.backgroundAudioKey, '$directBgSha.wav');
+      expect(edited.draft.preparation.steps[1].mode, PreparationMode.silent);
+      expect(
+        edited.draft.preparationBeds.containsKey(PreparationPart.box),
+        isFalse,
+      );
+      await t.runAsync(() async {
+        final refs = await findAudioReferences(root, {
+          '$directBgSha.wav',
+        }, openMix: {});
+        expect(refs!.kinds, contains(AudioReferenceKind.savedFocusJourney));
+        final media = await library.list();
+        final bg = media.singleWhere((a) => a.key == '$directBgSha.wav');
+        expect(bg.role, MediaRole.ambience);
+        await expectLater(
+          RecordingRemoval(library).remove(bg),
+          throwsA(isA<AudioInUse>()),
+        );
+        for (final (file, hash) in [
+          (directVoice, directVoiceSha),
+          (directBed, directBedSha),
+          (directBg, directBgSha),
+        ]) {
+          expect(sha256.convert(await file.readAsBytes()).toString(), hash);
+          await file.rename('${file.path}.provider-removed');
+          expect(await file.exists(), isFalse);
+        }
+      });
       await _tap(t, find.text(ready.title));
       await _until(
         t,
@@ -787,6 +867,11 @@ void main() {
         '$directVoiceSha.wav',
       );
       expect(timeline.blocks.first.focusLevel, isNull);
+      expect(timeline.blocks[1].isSourceFree, isTrue);
+      expect(timeline.blocks[1].fixedFrames, 2 * timelineRate);
+      expect(timeline.backgroundAudioKey, '$directBgSha.wav');
+      expect(timeline.background, isNull);
+
       await _tap(t, find.text(en.timelineSaveNamed));
       await _until(
         t,
@@ -802,25 +887,78 @@ void main() {
         PackRecipe.decode(reopened.recipe!.encode()).timeline!.toJson(),
         timeline.toJson(),
       );
-      expect(
-        sha256.convert(directVoice.readAsBytesSync()).toString(),
-        directVoiceSha,
-      );
-      expect(
-        sha256.convert(directBed.readAsBytesSync()).toString(),
-        directBedSha,
-      );
+      final fresh = ManagedLibrary(Directory('${root.path}/fresh'));
+      await t.runAsync(() async {
+        final editableFile = File('${root.path}/editable-journey.json');
+        await writeFocusJourneyRecipe(editableFile, edited.draft);
+        final editable = await readFocusJourneyRecipe(editableFile);
+        expect(editable.encode(), edited.draft.encode());
+        final archive = File('${root.path}/journey-portable.zip');
+        final recipe = reopened.recipe!;
+        await SessionPack.export(
+          archive,
+          PackRecipe(
+            recipe.title,
+            recipe.mix,
+            recipe.media,
+            timeline.sources,
+            recipe.extensions,
+            timeline,
+          ),
+          library,
+          zip: true,
+        );
+        final preview = await SessionPack.preview(archive, fresh, zip: true);
+        try {
+          await preview.install(fresh);
+          expect(preview.recipe.timeline!.toJson(), timeline.toJson());
+          final restored = await fresh.list();
+          final exact = editable.compile(
+            catalog: FocusJourneyBedCatalog(
+              OfficialFocusBed.decode(
+                File('assets/focus/official-beds.json').readAsStringSync(),
+              ),
+            ),
+            library: {for (final audio in restored) audio.key: audio},
+            preparationLabel: (part) =>
+                FocusJourneyCopy(en).label('part.${part.id}', part.label),
+            focusLabel: (level) => '${en.fjFocus} $level',
+            bedLabel: (level, pinned, origin) =>
+                '${en.fjFocus} $level · ${en.fjLocalBed}',
+          );
+          // Recompile through the same localized presentation contract.
+          expect(exact.timeline.toJson(), timeline.toJson());
+          expect(restored.map((a) => a.key).toSet(), timeline.sources);
+          for (final item in restored) {
+            expect(
+              sha256
+                  .convert(await File(fresh.pathOf(item)).readAsBytes())
+                  .toString(),
+              item.sha256,
+            );
+          }
+          expect(
+            restored.singleWhere((a) => a.key == '$directBgSha.wav').role,
+            MediaRole.ambience,
+          );
+        } finally {
+          await preview.cancel();
+        }
+      });
       expect(timeline.practicedFunctionId, isNull);
       expect(
-        timeline.blocks.take(6).every((block) => block.voices.length == 1),
-        true,
+        timeline.blocks
+            .take(6)
+            .where((block) => block.voices.length == 1)
+            .length,
+        5,
       );
       if (Platform.environment['OCF_FJ_DECODE_FLAC'] == '1') {
         final plan = (await t.runAsync(
           () async => buildNativeTimelinePlan(
             reopened.recipe!.timeline!,
-            library,
-            await library.list(),
+            fresh,
+            await fresh.list(),
           ),
         ))!;
         final output = File('${root.path}/prepared-saved-session.flac');
@@ -876,6 +1014,14 @@ void main() {
 
           final togetherL = rms(12000, 0), togetherR = rms(12000, 1);
           final bedL = rms(60000, 0), bedR = rms(60000, 1);
+          final backgroundOnlyL = rms(120000, 0),
+              backgroundOnlyR = rms(120000, 1);
+          expect(backgroundOnlyL, greaterThan(0));
+          expect(backgroundOnlyR, greaterThan(0));
+          expect(rms(168000, 0), closeTo(backgroundOnlyL, 1e-9));
+          expect(rms(168000, 1), closeTo(backgroundOnlyR, 1e-9));
+          expect(bedL, greaterThan(backgroundOnlyL));
+          expect(bedR, greaterThan(backgroundOnlyR));
           expect(bedL, greaterThan(0));
           expect(bedR, greaterThan(0));
           expect(togetherL, greaterThan(bedL));
@@ -1132,7 +1278,13 @@ void main() {
           _ => throw StateError('fixture'),
         };
         expect(name, exactLabel);
-        await _tap(t, find.byKey(const ValueKey('journey-background')));
+        await _tap(
+          t,
+          find.descendant(
+            of: find.byKey(const ValueKey('journey-background')),
+            matching: find.text(copy.audioSourcePresets),
+          ),
+        );
         await t.tap(find.text(exactLabel).last);
         await t.pumpAndSettle();
         final fade = find.byKey(const ValueKey('journey-end-fade'));

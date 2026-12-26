@@ -98,8 +98,7 @@ void main() {
     await tester.ensureVisible(create);
     await tester.tap(create);
     await tester.pumpAndSettle();
-    final picker = find.byWidgetPredicate((w) => w is DropdownButtonFormField<String> &&
-      w.decoration.labelText == copy.segBed);
+    final picker = find.text(copy.audioSourceLibrary).first;
     await tester.tap(picker);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Synthetic bed').hitTestable().last);

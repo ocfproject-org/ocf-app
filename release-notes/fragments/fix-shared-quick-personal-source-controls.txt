@@ -1,0 +1,1 @@
+Quick Play and Personal/Custom Function setup use the same Library, Presets and Choose file actions where eligible. Direct Quick Play files remain temporary; durable function sources retain exact managed audio references.

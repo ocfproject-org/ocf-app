@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
+
+const existing = AudioSourceChoice(
+  'old',
+  'Legacy retained',
+  AudioSourceKind.library,
+);
+const selected = AudioSourceChoice(
+  'bed',
+  'Approved bed',
+  AudioSourceKind.library,
+);
+const preset = AudioSourceChoice(
+  'preset',
+  'Pinned bed',
+  AudioSourceKind.preset,
+);
+const file = AudioSourceChoice('new', 'New local file', AudioSourceKind.file);
+
+void main() {
+  testWidgets(
+    'choose, cancel, replace and remove without empty menus at large text',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(330, 650));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+      );
+      AudioSourceChoice<String>? choice = existing;
+      Widget host() => MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: AudioSourceChooser<String>(
+                label: 'Background audio',
+                selection: choice,
+                libraryChoices: const [selected],
+                presetPicker: (choose) => TextButton(
+                  onPressed: () => choose(preset),
+                  child: const Text('Verified catalog'),
+                ),
+                chooseFile: () async => null,
+                onChanged: (value) => setState(() => choice = value),
+                allowNone: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(host());
+      expect(find.text('Legacy retained'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Library'));
+      await tester.pumpAndSettle();
+      expect(find.text('Approved bed'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(choice, same(existing));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Presets'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verified catalog'));
+      await tester.pumpAndSettle();
+      expect(choice, same(preset));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Choose file'));
+      await tester.pumpAndSettle();
+      expect(choice, same(preset));
+      await tester.tap(find.text('Remove audio'));
+      await tester.pumpAndSettle();
+      expect(choice, isNull);
+      expect(find.text('None (no audio)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'late transient file is discarded on leaving; errors preserve selection',
+    (tester) async {
+      final pending = Completer<AudioSourceChoice<String>?>();
+      final discarded = <AudioSourceChoice<String>>[];
+      final changes = <AudioSourceChoice<String>?>[];
+      Widget host(Future<AudioSourceChoice<String>?> Function() choose) =>
+          MaterialApp(
+            home: Scaffold(
+              body: AudioSourceChooser<String>(
+                label: 'Voice',
+                selection: selected,
+                chooseFile: choose,
+                discardChoice: (choice) async => discarded.add(choice),
+                onChanged: changes.add,
+              ),
+            ),
+          );
+      await tester.pumpWidget(
+        host(() async => throw const FormatException('role mismatch')),
+      );
+      expect(find.widgetWithText(OutlinedButton, 'Library'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Presets'), findsNothing);
+      await tester.tap(find.text('Choose file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Approved bed'), findsOneWidget);
+      expect(
+        find.textContaining('previous selection was kept'),
+        findsOneWidget,
+      );
+      expect(changes, isEmpty);
+      await tester.pumpWidget(host(() => pending.future));
+      await tester.tap(find.text('Choose file'));
+      await tester.pump();
+      expect(find.text('Opening audio…'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      pending.complete(file);
+      await tester.pumpAndSettle();
+      expect(discarded, [file]);
+      expect(changes, isEmpty);
+    },
+  );
+}

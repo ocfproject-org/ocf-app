@@ -21,6 +21,7 @@ const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
 const _endFadeCapability = 'ocf.timeline.end-fade.v1';
 const _reusablePlacementsCapability = 'ocf.timeline.reusable-placements.v1';
 const _ambienceCapability = 'ocf.timeline.bundled-ambience.v1';
+const _customBackgroundCapability = 'ocf.timeline.custom-background.v1';
 const _mixAmbienceCapability = 'ocf.mix.bundled-ambience.v1';
 const _fieldRecordingCapability = 'ocf.background.field-recordings.v1';
 const _sweepingPinkCapability = 'ocf.background.stereo-sweeping-pink.v1';
@@ -40,6 +41,7 @@ const _capabilities = {
   _endFadeCapability,
   _reusablePlacementsCapability,
   _ambienceCapability,
+  _customBackgroundCapability,
   _mixAmbienceCapability,
   _sweepingPinkCapability,
   _fieldRecordingCapability,
@@ -83,8 +85,8 @@ class PackRecipe {
       if (timeline?.endFadeFrames != null) _endFadeCapability,
       if (timeline?.arrangement != null) _reusablePlacementsCapability,
       if (timeline?.background?.isNatural == true) _ambienceCapability,
-      if (timeline == null && mix.noise?.isNatural == true)
-        _mixAmbienceCapability,
+      if (timeline?.backgroundAudioKey != null) _customBackgroundCapability,
+      if (timeline == null && mix.noise?.isNatural == true) _mixAmbienceCapability,
       if (timeline?.background == TimelineBackground.sweepingPink ||
           (timeline == null && mix.noise == NoiseColor.sweepingPink))
         _sweepingPinkCapability,
@@ -173,6 +175,9 @@ class PackRecipe {
     if ((timeline?.endFadeFrames != null) !=
         required.contains(_endFadeCapability)) {
       throw const FormatException('Invalid timeline end fade capability.');
+    }
+    if ((timeline?.backgroundAudioKey != null) != required.contains(_customBackgroundCapability)) {
+      throw const FormatException('Invalid custom timeline background capability.');
     }
     if ((timeline?.background?.isNatural == true) !=
         required.contains(_ambienceCapability)) {
@@ -451,6 +456,8 @@ class SessionPack {
     final allSizes = {...sizes};
     var serial = 0;
     for (final entry in coverage.entries) {
+      // A continuous background needs the whole source, even when also used as a block bed.
+      if (entry.key == timeline.backgroundAudioKey) continue;
       final source = media[entry.key]!;
       // Only lossless, native-rate sources with confirmed geometry are
       // eligible. A codec preroll or resampling boundary must not change audio.
@@ -573,7 +580,7 @@ class SessionPack {
       wakingTailFrames: timeline.wakingTailFrames,
       bedTransitionFrames: timeline.bedTransitionFrames,
       endFadeFrames: timeline.endFadeFrames,
-      background: timeline.background,
+      background: timeline.background, backgroundAudioKey: timeline.backgroundAudioKey,
       transitionCue: timeline.transitionCue,
       blocks: blocks,
     );

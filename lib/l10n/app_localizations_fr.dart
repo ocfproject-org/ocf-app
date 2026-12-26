@@ -4860,7 +4860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Ouvrez Écouter → Lecture rapide. Choisissez un fond sonore Focus, un préréglage Farfield ou une piste enregistrée dans la bibliothèque. Sur Android, Linux, Windows, macOS et iOS, Ouvrir un fichier audio permet de lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
+      'Ouvrez Écouter → Lecture rapide. Utilisez Préréglages pour un fond sonore Focus ou un préréglage Farfield exact, Bibliothèque pour une piste enregistrée, ou Choisir un fichier sur Android, Linux, Windows, macOS et iOS pour lire des fichiers WAV, FLAC ou MP3 sans les ajouter à la bibliothèque. La Lecture rapide ne crée pas de session enregistrée.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4868,7 +4868,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayBackground =>
-      'Choisissez un bruit rose, brun ou blanc, un bruit rose à balayage stéréo lent, la pluie ou le ressac de l’océan. Seul le bruit rose à balayage se déplace doucement de gauche à droite et revient en 20 secondes ; votre audio principal conserve son équilibre stéréo. Ajustez le volume du fond sonore, ou choisissez Sans fond sonore pour entendre uniquement votre audio. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
+      'Choisissez un bruit rose, brun ou blanc, un bruit rose à balayage stéréo lent, la pluie ou le ressac de l’océan. Seul le bruit rose à balayage se déplace doucement de gauche à droite et revient en 20 secondes ; votre audio principal conserve son équilibre stéréo. Ajustez le volume du fond sonore, ou choisissez Retirer l’audio pour entendre uniquement votre audio. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
 
   @override
   String get helpQuickPlayTimerTitle => 'Choisir quand la lecture s’arrête';
@@ -4984,7 +4984,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Sélectionnez Audio de fond personnalisé, puis une piste enregistrée dans la bibliothèque ou ouvrez un fichier WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
+      'Dans Fond sonore, utilisez Préréglages pour les sons intégrés, Bibliothèque pour une piste enregistrée, ou Choisir un fichier pour ouvrir un WAV, FLAC ou MP3 avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sans être importés dans la bibliothèque ou les sauvegardes. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
@@ -4994,7 +4994,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayLevels =>
-      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes. Choisissez Sans fond sonore pour lire l’audio principal à son niveau habituel maximal.';
+      'Réglez le niveau du fond sonore Focus (ou de l’audio principal) indépendamment du fond sonore, de 0 % à 100 %. Lorsqu’un fond sonore est sélectionné, les deux réglages restent disponibles dans Lecture en cours. L’audio principal démarre à 100 % à chaque nouvelle configuration de Lecture rapide. Volume règle l’ensemble du mixage ; baisser l’audio principal conserve son équilibre stéréo et n’augmente pas le fond sonore. La Lecture rapide n’enregistre pas de session et n’inclut pas ces niveaux temporaires dans les sauvegardes. Retirez le fond sonore pour lire l’audio principal à son niveau habituel maximal.';
 
   @override
   String get quickDuration => 'Lire pendant une durée';
@@ -5607,7 +5607,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source.';
+      'Dans Créer → Chronologie → Sons facultatifs de la chronologie, ajoutez un bruit blanc, rose ou brun continu, un bruit rose à balayage stéréo lent, de la pluie ou le ressac de l’océan, et choisissez un carillon ou un gong pour les transitions. Les deux sont facultatifs et désactivés par défaut. Pour créer un bloc silencieux à durée définie, fixez une durée et laissez le fond sonore et la voix vides. Si vous activez un fond sonore continu, il continue de jouer pendant ce bloc. La pluie et l’océan utilisent les mêmes sons inclus que la Lecture rapide et fonctionnent hors ligne. Le fondu de transition mélange les fonds sonores voisins ; Auto conserve le fondu précédent et des blocs courts ou un audio limité peuvent raccourcir les fondus plus longs. Le fondu entre fonds sonores ne change pas les voix, les balayages Focus ni la fin. Les enregistrements de terrain (pluie et océan en stéréo, mer en mono) sont distincts des sons synthétiques de pluie et de vagues. Consultez les crédits CC0 et les auteurs dans Paramètres → Licences open source. Choisissez Bibliothèque, Préréglages ou Choisir un fichier pour le fond continu ; les fichiers personnalisés sont copiés dans la bibliothèque pour la chronologie enregistrée. Les clips vocaux acceptent la narration ou les affirmations et les fonds des blocs proposent les préréglages Focus officiels.';
 
   @override
   String get helpTimelineClock =>
@@ -7536,4 +7536,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjClearBed => 'Supprimer le fond sélectionné';
+
+  @override
+  String get audioSourceLibrary => 'Bibliothèque';
+
+  @override
+  String get audioSourcePresets => 'Préréglages';
+
+  @override
+  String get audioSourceFile => 'Fichier';
+
+  @override
+  String get audioSourceChooseFile => 'Choisir un fichier';
+
+  @override
+  String get audioSourceNone => 'Aucun (sans audio)';
+
+  @override
+  String get audioSourceNotSelected => 'Aucun audio sélectionné';
+
+  @override
+  String get audioSourceLoading => 'Ouverture de l’audio…';
+
+  @override
+  String get audioSourceFailed =>
+      'Impossible d’ouvrir l’audio. La sélection précédente a été conservée.';
+
+  @override
+  String get audioSourceUnavailable =>
+      'Aucune source audio compatible n’est disponible.';
+
+  @override
+  String get audioSourceReplace => 'Remplacer l’audio';
+
+  @override
+  String get audioSourceRemove => 'Retirer l’audio';
+
+  @override
+  String get managedSourceImportHelp =>
+      'Choisir ici un fichier ou un préréglage enregistré conserve une copie locale dans la Bibliothèque, même si vous annulez ensuite la modification.';
+
+  @override
+  String get localSourceTemporaryHelp =>
+      'Choisir un fichier lit l’audio temporairement sans l’ajouter à la Bibliothèque. La sélection du fichier est effacée au début de la lecture.';
 }

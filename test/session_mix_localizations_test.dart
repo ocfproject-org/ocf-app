@@ -375,7 +375,7 @@ void main() {
         );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final noise = find.widgetWithText(InputDecorator, copy.mixUiGenerated);
+        final noise = find.widgetWithText(OutlinedButton, copy.audioSourcePresets);
         await _tap(tester, noise);
         await _tap(tester, find.text(copy.quickRain).last);
         await _tap(tester, find.text(copy.savedMixSave));
@@ -546,7 +546,7 @@ void main() {
         );
         await _tap(
           tester,
-          find.widgetWithText(InputDecorator, copy.savedBedSwapPicker),
+          find.widgetWithText(OutlinedButton, copy.audioSourceLibrary),
         );
         await _tap(tester, find.text(replacement.title).last);
         await _tap(

@@ -490,12 +490,9 @@ void main() {
           },
         ),
       ));
-      final selector = find.widgetWithText(InputDecorator, english.atVoiceClip);
-      final ready = find.byWidgetPredicate((widget) =>
-          widget is DropdownButton<String> &&
-          widget.onChanged != null &&
-          (widget.items?.any((item) => item.value == fixture.voice.key) ?? false));
-      await _wait(tester, () => ready.evaluate().length == 1, 'voice selector');
+      final selector = find.widgetWithText(OutlinedButton, english.audioSourceLibrary).first;
+      await _wait(tester, () => selector.evaluate().isNotEmpty &&
+          tester.widget<OutlinedButton>(selector).onPressed != null, 'voice selector');
       await _press(tester, selector);
       await tester.pumpAndSettle();
       await tester.tap(find.text(_voiceTitle).last);

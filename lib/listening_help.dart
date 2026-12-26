@@ -190,6 +190,11 @@ List<HelpArticle> _allAppGuides(
         uri: article.uri,
         sections: [
           ...article.sections,
+          _nativeSection('audio-source-choices', copy.mixUiSource, [
+            copy.managedSourceImportHelp,
+            copy.localSourceTemporaryHelp,
+            copy.timelineBackgroundHelp,
+          ]),
           _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
             copy.helpTimelineSounds,
             copy.helpTimelineClock,
@@ -207,6 +212,8 @@ List<HelpArticle> _allAppGuides(
             copy.fjHelpTemplates,
             copy.fjPreparationBedHelp,
             copy.fjPreparationFileHelp,
+            copy.timelineBackgroundHelp,
+            copy.helpTimelineSounds,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
           ]),
