@@ -7263,4 +7263,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.';
+
+  @override
+  String get fjPreparationBed => 'Preparation sound bed';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.';
+
+  @override
+  String get fjPickNarrationFile => 'Choose narration audio file';
+
+  @override
+  String get fjPickBedFile => 'Choose sound bed audio file';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Selected audio files are copied into the Library so saved sessions can reopen and export.';
+
+  @override
+  String get fjBedSources => 'Library / Focus presets';
+
+  @override
+  String get fjNarrationLibrary => 'Choose narration from Library';
 }

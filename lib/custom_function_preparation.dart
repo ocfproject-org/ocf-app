@@ -218,6 +218,16 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
         supportsShared: neutral.supports,
         onResolveShared: (wanted) => shared(pageContext, wanted),
         onRecordLocal: (wanted) => record(pageContext, wanted),
+        onPickAudio: (role) async {
+          final audio = await library.pickAndImport(role);
+          if (audio == null || !pageContext.mounted) return null;
+          final current = await sources();
+          return (
+            audio: audio,
+            library: current.media,
+            shared: neutral.bindings(current.accepted, current.media),
+          );
+        },
         verifyPreparation: (selected) async {
           final verified = await practice
               .withPreparation(selected, neutral)

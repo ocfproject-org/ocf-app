@@ -7447,4 +7447,27 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire.';
+
+  @override
+  String get fjPreparationBed => 'Fond sonore de préparation';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Facultatif : un fond Focus du catalogue définit son niveau vérifié. Un fond personnel n’a pas de niveau Focus vérifié. Le fond se répète sous la narration.';
+
+  @override
+  String get fjPickNarrationFile => 'Choisir un fichier de narration';
+
+  @override
+  String get fjPickBedFile => 'Choisir un fichier de fond sonore';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Les fichiers choisis sont copiés dans la bibliothèque pour rouvrir et exporter les sessions enregistrées.';
+
+  @override
+  String get fjBedSources => 'Bibliothèque / préréglages Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Choisir une narration de la bibliothèque';
 }

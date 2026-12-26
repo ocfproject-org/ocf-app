@@ -17,6 +17,7 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/focus_journey_copy.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/morning_sessions.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_plan.dart';
@@ -133,7 +134,12 @@ Widget _app(Widget child, Locale locale) => MaterialApp(
 );
 
 /// Tiny non-musical synthetic test PCM; never use user media.
-Future<File> _wav(Directory root, String name, int sample) async {
+Future<File> _wav(
+  Directory root,
+  String name,
+  int sample, {
+  int? rightSample,
+}) async {
   const frames = 48000;
   final bytes = ByteData(44 + frames * 4);
   void text(int offset, String s) {
@@ -155,7 +161,11 @@ Future<File> _wav(Directory root, String name, int sample) async {
   bytes.setUint32(40, frames * 4, Endian.little);
   for (var i = 0; i < frames; i++) {
     bytes.setInt16(44 + i * 4, i.isEven ? sample : -sample, Endian.little);
-    bytes.setInt16(46 + i * 4, i.isEven ? sample : -sample, Endian.little);
+    bytes.setInt16(
+      46 + i * 4,
+      i.isEven ? (rightSample ?? sample) : -(rightSample ?? sample),
+      Endian.little,
+    );
   }
   return File('${root.path}/$name.wav')
       .writeAsBytes(bytes.buffer.asUint8List());
@@ -181,6 +191,23 @@ void main() {
       final copy = lookupAppLocalizations(locale);
       final adapter = FocusJourneyCopy(copy);
       expect(adapter.label('title', 'UNTRANSLATED'), copy.fjTitle);
+      expect(
+        adapter.label('preparationBed', 'UNTRANSLATED'),
+        copy.fjPreparationBed,
+      );
+      expect(
+        adapter.label('preparationBedHelp', 'UNTRANSLATED'),
+        copy.fjPreparationBedHelp,
+      );
+      expect(
+        adapter.label('pickNarrationFile', 'UNTRANSLATED'),
+        copy.fjPickNarrationFile,
+      );
+      expect(adapter.label('pickBedFile', 'UNTRANSLATED'), copy.fjPickBedFile);
+      expect(
+        adapter.label('preparationFileHelp', 'UNTRANSLATED'),
+        copy.fjPreparationFileHelp,
+      );
       expect(
         adapter.label('part.energy-ball', 'UNTRANSLATED'),
         copy.fjPartEnergyBall,
@@ -214,6 +241,8 @@ void main() {
       HttpOverrides.global = guard;
       addTearDown(() => HttpOverrides.global = null);
       late FocusJourneyDraft ready;
+      late File directVoice, directBed;
+      late String directVoiceSha, directBedSha;
       await t.runAsync(() async {
         await welcome.dismiss();
         await stereo.dismiss();
@@ -251,7 +280,31 @@ void main() {
           ],
         );
         await store.save(ready);
+        directVoice = await _wav(root, 'direct-voice', 301, rightSample: -173);
+        directBed = await _wav(root, 'direct-bed', 401, rightSample: 227);
+        directVoiceSha = sha256
+            .convert(await directVoice.readAsBytes())
+            .toString();
+        directBedSha = sha256.convert(await directBed.readAsBytes()).toString();
       });
+      const pickerChannel =
+          'dev.flutter.pigeon.file_selector_linux.FileSelectorApi.showFileChooser';
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var picks = 0;
+      final pickerResults = [
+        [directVoice.path],
+        [directBed.path],
+        <String>[],
+        [directBed.path],
+      ];
+      messenger.setMockMessageHandler(pickerChannel, (message) async {
+        expect(message, isNotNull);
+        return const StandardMessageCodec().encodeMessage([
+          pickerResults[picks++],
+        ]);
+      });
+      addTearDown(() => messenger.setMockMessageHandler(pickerChannel, null));
       late NativeEngine engine;
       await t.binding.setSurfaceSize(const Size(480, 1050));
       addTearDown(() => t.binding.setSurfaceSize(null));
@@ -326,6 +379,59 @@ void main() {
             .toJson(),
         ready.toJson(),
       );
+      await _tap(t, find.byKey(const ValueKey('prep-file-body-comfort')));
+      await _until(
+        t,
+        () => find.text('direct-voice.wav').evaluate().isNotEmpty,
+        'direct narration imported',
+      );
+      await _tap(t, find.byKey(const ValueKey('prep-bed-file-body-comfort')));
+      await _until(
+        t,
+        () => find.text('User-owned bed: direct-bed.wav').evaluate().isNotEmpty,
+        'direct bed imported',
+      );
+      await _tap(t, find.byKey(const ValueKey('prep-bed-file-body-comfort')));
+      await _until(t, () => picks == 3, 'picker cancellation');
+      await _tap(t, find.byKey(const ValueKey('hold-bed-file-0')));
+      await _until(
+        t,
+        () =>
+            picks == 4 &&
+            find.text('User-owned bed: direct-bed.wav').evaluate().length >= 2,
+        'direct hold bed selected',
+      );
+      await _tap(t, find.text(en.fjSaveDraft));
+      await _until(
+        t,
+        () => find.byType(FocusJourneySetupPage).evaluate().isEmpty,
+        'edited draft saved',
+      );
+      final edited = (await t.runAsync(store.list))!
+          .singleWhere((row) => row.draft.title == ready.title);
+      expect(
+        edited.draft.preparation.steps.first.clips.single.audioKey,
+        '$directVoiceSha.wav',
+      );
+      expect(
+        edited.draft.preparationBeds[PreparationPart.comfort]!.bed.audioKey,
+        '$directBedSha.wav',
+      );
+      expect(edited.draft.holds.single.level, 18);
+      expect(edited.draft.holds.single.bed!.audioKey, '$directBedSha.wav');
+      await _tap(t, find.text(ready.title));
+      await _until(
+        t,
+        () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
+        'edited draft reopened',
+      );
+      expect(
+        t
+            .widget<FocusJourneySetupPage>(find.byType(FocusJourneySetupPage))
+            .initial
+            .toJson(),
+        edited.draft.toJson(),
+      );
       await _tap(t, find.text(en.fjReview));
       await _until(
         t,
@@ -342,11 +448,110 @@ void main() {
           .widget<TimelinePage>(find.byType(TimelinePage))
           .starter!;
       expect(timeline.blocks, hasLength(7));
+      expect(timeline.blocks.first.bedKey, '$directBedSha.wav');
+      expect(
+        timeline.blocks.first.voices.single.audioKey,
+        '$directVoiceSha.wav',
+      );
+      expect(timeline.blocks.first.focusLevel, isNull);
+      await _tap(t, find.text(en.timelineSaveNamed));
+      await _until(
+        t,
+        () => find.text(en.savedSessionsConfirmation).evaluate().isNotEmpty,
+        'named session saved',
+      );
+      final shelf = MorningSessionStore(library);
+      final named = (await t.runAsync(shelf.list))!
+          .singleWhere((row) => row.title == ready.title);
+      final reopened = (await t.runAsync(() => shelf.load(named.id)))!;
+      expect(reopened.recipe!.timeline!.toJson(), timeline.toJson());
+      expect(
+        PackRecipe.decode(reopened.recipe!.encode()).timeline!.toJson(),
+        timeline.toJson(),
+      );
+      expect(
+        sha256.convert(directVoice.readAsBytesSync()).toString(),
+        directVoiceSha,
+      );
+      expect(
+        sha256.convert(directBed.readAsBytesSync()).toString(),
+        directBedSha,
+      );
       expect(timeline.practicedFunctionId, isNull);
       expect(
         timeline.blocks.take(6).every((block) => block.voices.length == 1),
         true,
       );
+      if (Platform.environment['OCF_FJ_DECODE_FLAC'] == '1') {
+        final plan = (await t.runAsync(
+          () async => buildNativeTimelinePlan(
+            reopened.recipe!.timeline!,
+            library,
+            await library.list(),
+          ),
+        ))!;
+        final output = File('${root.path}/prepared-saved-session.flac');
+        final total = plan.durations.fold<int>(0, (a, b) => a + b);
+        final cover = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
+        );
+        await t.runAsync(() async {
+          expect(
+            await NativeFlacExport().render(
+              blocks: plan.blocks,
+              sweeps: plan.sweeps,
+              waking: null,
+              stop: plan.stop,
+              fade: plan.fade,
+              mixFlags: plan.mixFlags,
+              ambiencePath: plan.ambiencePath,
+              endFadeFrames: plan.endFadeFrames,
+              path: output.path,
+              title: ready.title,
+              cover: cover,
+              onProgress: (_, _) {},
+            ),
+            isTrue,
+          );
+          final decoded = await Process.run('ffmpeg', [
+            '-nostdin',
+            '-v',
+            'error',
+            '-i',
+            output.path,
+            '-f',
+            's32le',
+            '-acodec',
+            'pcm_s32le',
+            '-',
+          ], stdoutEncoding: null);
+          expect(decoded.exitCode, 0);
+          final pcm = ByteData.sublistView(
+            Uint8List.fromList(decoded.stdout as List<int>),
+          );
+          expect(pcm.lengthInBytes, total * 8);
+          double rms(int start, int channel) {
+            var power = 0.0;
+            for (var i = start; i < start + 4800; i++) {
+              final v =
+                  pcm.getInt32(i * 8 + channel * 4, Endian.little) /
+                  2147483648.0;
+              power += v * v;
+            }
+            return power / 4800;
+          }
+
+          final togetherL = rms(12000, 0), togetherR = rms(12000, 1);
+          final bedL = rms(60000, 0), bedR = rms(60000, 1);
+          expect(bedL, greaterThan(0));
+          expect(bedR, greaterThan(0));
+          expect(togetherL, greaterThan(bedL));
+          expect(togetherR, lessThan(bedR));
+          stdout.writeln(
+            'saved preparation decoded PCM power: voice+bed L=$togetherL R=$togetherR; bed-only L=$bedL R=$bedR; frames=$total',
+          );
+        });
+      }
       expect(timeline.blocks.last.voices, isEmpty);
       expect(timeline.blocks.last.focusLevel, isNull);
       expect(timeline.blocks.last.title, contains(en.fjLocalBed));

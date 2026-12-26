@@ -53,9 +53,11 @@ acceptance remain separate release work.
   cap, fading, background, transition onset cue and ending choices. It
   neither includes media bytes, private paths/notes nor triggers playback.
   Version 1 retains the original exact envelope and defaults. New
-  slow stereo-sweeping pink or field recordings and optional end fade use
-  version 2 only when present, with exact ordered required capabilities
-  `ocf.timeline.end-fade.v1`, `ocf.background.stereo-sweeping-pink.v1` or
+  slow stereo-sweeping pink or field recordings, optional end fade, and
+  explicitly selected guided preparation beds use version 2 only when present,
+  with exact ordered required capabilities `ocf.timeline.end-fade.v1`,
+  `ocf.focus-journey.preparation-beds.v1`,
+  `ocf.background.stereo-sweeping-pink.v1` or
   `ocf.background.field-recordings.v1` as applicable. Unknown, duplicate or
   omitted capability declarations fail closed, including a new selection
   under the old v1 envelope. Compiled session recipes use the existing
@@ -199,7 +201,14 @@ Dynamic key families:
 1. Open **Create → Build a Focus journey** and choose **New journey**. The
    default is the complete guided preparation; adjust each component, select
    shared exact accepted recordings when available, or record/select your own
-   narration. An unsupported shared variant is not converted to an English
+   narration. Choose audio directly from the system file picker as well as
+   from the Library. Selected files are copied into the managed Library to
+   keep their exact identities available for saving and export. For each
+   guided journey component, optionally choose a pinned Focus bed (verified
+   level), or a user-owned bed (no verified level), and its independent gain.
+   The bed loops under the narration; an explicit silent or omitted component
+   does not acquire a bed. No old draft or saved session is changed implicitly.
+   An unsupported shared variant is not converted to an English
    recording or a guessed excerpt of Smart Play.
 2. Choose a target progression, then review each duration, exact locally saved
    bed, variant and transition. Choose a continuous background, including the

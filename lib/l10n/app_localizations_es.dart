@@ -7420,4 +7420,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo.';
+
+  @override
+  String get fjPreparationBed => 'Fondo sonoro de preparación';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: un fondo Focus del catálogo establece su nivel verificado. Un fondo propio no tiene un nivel Focus verificado. El fondo se repite bajo la narración.';
+
+  @override
+  String get fjPickNarrationFile => 'Elegir archivo de narración';
+
+  @override
+  String get fjPickBedFile => 'Elegir archivo de fondo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Los archivos elegidos se copian a la biblioteca para poder reabrir y exportar las sesiones guardadas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / preajustes Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Elegir narración de la biblioteca';
 }

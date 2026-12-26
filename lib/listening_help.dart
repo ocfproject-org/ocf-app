@@ -181,7 +181,8 @@ List<HelpArticle> _allAppGuides(
         copy.winUpdateHelpConsent,
       ]),
     ]),
-  for (final article in _appGuides.skip(1).map((guide) => _localNativeGuide(copy, guide)))
+  for (final article
+      in _appGuides.skip(1).map((guide) => _localNativeGuide(copy, guide)))
     if (article.id == AppHelpTopic.create.id)
       (
         id: article.id,
@@ -204,6 +205,8 @@ List<HelpArticle> _allAppGuides(
           ]),
           _nativeSection('focus-journey-templates', copy.fjJourneysTitle, [
             copy.fjHelpTemplates,
+            copy.fjPreparationBedHelp,
+            copy.fjPreparationFileHelp,
             '${copy.fjBackground}: ${copy.quickSweepingPinkNoise}, ${copy.quickRainField}, ${copy.quickOceanField}, ${copy.quickSeaField}.',
             copy.timelineEndFadeHelp,
           ]),
@@ -302,8 +305,10 @@ HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
   ]);
 }
 
-const _quickPlayScreenshot = 'docs/screenshots/quick-play-levels-source-setup.png';
-const _quickCustomBackgroundScreenshot = 'docs/screenshots/quick-play-custom-background-source-setup.png';
+const _quickPlayScreenshot =
+    'docs/screenshots/quick-play-levels-source-setup.png';
+const _quickCustomBackgroundScreenshot =
+    'docs/screenshots/quick-play-custom-background-source-setup.png';
 const _previewUpdateScreenshot =
     'docs/screenshots/android-preview-app-update-available.png';
 
@@ -643,7 +648,9 @@ final class ListeningHelp {
   }) {
     String normalize(String input) {
       final inputLower = input.toLowerCase();
-      final lower = locale == "fr" ? inputLower.replaceAll("œ", "oe").replaceAll("æ", "ae") : inputLower;
+      final lower = locale == "fr"
+          ? inputLower.replaceAll("œ", "oe").replaceAll("æ", "ae")
+          : inputLower;
       if (locale == null) return lower;
       return lower
           .replaceAllMapped(
@@ -841,7 +848,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                 result.hasError) {
               return Center(child: Text(l10n.helpLoadFailed));
             }
-            if (help == null || result.connectionState != ConnectionState.done) {
+            if (help == null ||
+                result.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
             final references = help.articles.where(
@@ -994,7 +1002,8 @@ class _ArticlePage extends StatelessWidget {
               TranslationReportEntry(
                 scope: TranslationReviewScope.forView(
                   locale: Localizations.localeOf(context).toLanguageTag(),
-                  resolvedLocale: Localizations.localeOf(context).toLanguageTag(),
+                  resolvedLocale: Localizations.localeOf(context)
+                      .toLanguageTag(),
                   provisional: true,
                   contextId: 'app-language',
                   surface: TranslationSurface.help,

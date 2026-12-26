@@ -7383,6 +7383,29 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get fjPreparationBed => 'Fundo sonoro da preparação';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: um fundo Focus do catálogo define o seu nível verificado. Um fundo próprio não tem um nível Focus verificado. O fundo repete-se sob a narração.';
+
+  @override
+  String get fjPickNarrationFile => 'Escolher ficheiro de narração';
+
+  @override
+  String get fjPickBedFile => 'Escolher ficheiro de fundo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Os ficheiros selecionados são copiados para a biblioteca para reabrir e exportar sessões guardadas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / predefinições Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Escolher narração da biblioteca';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8206,4 +8229,27 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get fjHelpTemplates =>
       'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo.';
+
+  @override
+  String get fjPreparationBed => 'Fundo sonoro da preparação';
+
+  @override
+  String get fjPreparationBedHelp =>
+      'Opcional: um fundo Focus do catálogo define seu nível verificado. Um fundo próprio não tem um nível Focus verificado. O fundo se repete sob a narração.';
+
+  @override
+  String get fjPickNarrationFile => 'Escolher arquivo de narração';
+
+  @override
+  String get fjPickBedFile => 'Escolher arquivo de fundo sonoro';
+
+  @override
+  String get fjPreparationFileHelp =>
+      'Os arquivos selecionados são copiados para a biblioteca para reabrir e exportar sessões salvas.';
+
+  @override
+  String get fjBedSources => 'Biblioteca / predefinições Focus';
+
+  @override
+  String get fjNarrationLibrary => 'Escolher narração da biblioteca';
 }

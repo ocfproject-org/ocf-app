@@ -1,10 +1,10 @@
 {
-  "status": "conditional aggregate draft only; both Quick Play features and all-OS launcher wordmark after Alpha.284 if selected; held Apple acceptance remains separate; no version assigned or release publication",
+  "status": "conditional aggregate draft only; both Quick Play features, all-OS launcher wordmark and explicit Focus journey preparation beds after Alpha.284 if selected; held Apple acceptance remains separate; no version assigned or release publication",
   "previous_version": "0.1.0-alpha.284",
   "previous_source": "a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7",
   "conditional_candidate_version": "0.1.0-alpha.285",
   "fragment_source": "c12a3502f15bd5bfc5524ac0a35ca36bff646e61",
-  "english_source_sha256": "498da8f5a663987a365b91db850616a221bf8e8139303ce8cf1158687216e243",
+  "english_source_sha256": "8dc8e11b891fc2613aa9ebd6f18816be6d6d87fc1131c708cc5b8a02292b12d2",
   "prior_entry_count": 183,
   "prior_archive_suffix_sha256": {
     "es": "75a593a72be525014dc4e7b47a238022ae5c9c6ea216382bf174c7c498bb42c7",
@@ -198,6 +198,7 @@
   "ordered_fragments": [
     "feature-quick-play-custom-background.txt",
     "feature-quick-play-independent-levels.txt",
+    "fix-focus-journey-preparation-beds.txt",
     "fix-ocf-wordmark-launcher-icons.txt"
   ],
   "fragments": {
@@ -217,6 +218,15 @@
         "es": "La Reproducción rápida con un fondo ahora tiene niveles independientes para la base de Focus o el audio principal y el fondo, tanto en la configuración como en En reproducción; el audio principal empieza al 100 %, y reducirlo conserva el balance estéreo sin aumentar el fondo.",
         "pt-BR": "A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo.",
         "fr": "La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
+      }
+    },
+    "fix-focus-journey-preparation-beds.txt": {
+      "english": "Guided Focus journey preparation can include an explicit sound bed with its verified catalog Focus level, preserving voices and timing when saved as a session. Choose narration or a preparation bed from the Library or directly from a file; selected files are copied into the Library for durable playback.",
+      "source_sha256": "76456fd540e61d6f7a9ce136cd7c15b24311c1b1ca1ebfea7708fcc02024583b",
+      "translations": {
+        "es": "La preparación guiada de los recorridos Focus puede incluir un fondo sonoro explícito con su nivel Focus verificado del catálogo, conservando las voces y la duración al guardar una sesión. Elige la narración o el fondo de preparación desde la Biblioteca o directamente desde un archivo; los archivos elegidos se copian a la Biblioteca para una reproducción duradera.",
+        "pt-BR": "A preparação guiada das jornadas Focus pode incluir um fundo sonoro explícito com seu nível Focus verificado do catálogo, preservando as vozes e os tempos ao salvar a sessão. Escolha uma narração ou fundo de preparação da Biblioteca ou diretamente de um arquivo; os arquivos escolhidos são copiados para a Biblioteca para reprodução duradoura.",
+        "fr": "La préparation guidée des parcours Focus peut inclure un fond sonore explicite avec son niveau Focus vérifié du catalogue, en préservant les voix et les durées lors de l’enregistrement de la session. Choisissez une narration ou un fond de préparation dans la bibliothèque ou directement dans un fichier ; les fichiers choisis sont copiés dans la bibliothèque pour une lecture durable."
       }
     },
     "fix-ocf-wordmark-launcher-icons.txt": {

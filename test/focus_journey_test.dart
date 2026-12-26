@@ -85,6 +85,101 @@ void main() {
         sweepToNext: sweep,
       );
 
+  test('guided preparation beds preserve level, narration, timing and portable session', () {
+    final legacy = FocusJourneyDraft(
+      title: 'Legacy voice only',
+      preparation: guided(),
+      holds: [hold(10)],
+    );
+    expect(
+      legacy
+          .compile(catalog: catalog, library: media)
+          .timeline
+          .blocks
+          .first
+          .bedKey,
+      isNull,
+    );
+    final draft = FocusJourneyDraft(
+      title: 'Explicit preparation beds',
+      preparation: guided(),
+      holds: [hold(10)],
+      preparationBeds: {
+        PreparationPart.comfort: JourneyPreparationBed(
+          bed: catalog.preferred(10)!,
+          level: 10,
+          gain: .25,
+        ),
+        PreparationPart.focusTen: JourneyPreparationBed(
+          bed: catalog.preferred(10)!,
+          level: 10,
+        ),
+        PreparationPart.box: JourneyPreparationBed(
+          bed: JourneyBedReference(
+            audioKey: custom.key,
+            origin: JourneyBedOrigin.local,
+          ),
+        ),
+      },
+    );
+    final restored = FocusJourneyDraft.decode(draft.encode());
+    expect(restored.encode(), draft.encode());
+    expect(restored.requiredCapabilities, [
+      'ocf.focus-journey.preparation-beds.v1',
+    ]);
+    final compiled = restored.compile(catalog: catalog, library: media);
+    final legacyBlocks = legacy
+        .compile(catalog: catalog, library: media)
+        .timeline
+        .blocks;
+    final blocks = compiled.timeline.blocks;
+    expect(blocks[0].bedKey, catalog.preferred(10)!.audioKey);
+    expect(blocks[0].focusLevel, 10);
+    expect(blocks[0].bedGain, .25);
+    expect(blocks[1].bedKey, custom.key);
+    expect(blocks[1].focusLevel, isNull);
+    expect(blocks[2].bedKey, isNull);
+    expect(blocks[5].focusLevel, 10);
+    for (var i = 0; i < blocks.length; i++) {
+      expect(
+        blocks[i].voices.map((v) => v.toJson()),
+        legacyBlocks[i].voices.map((v) => v.toJson()),
+      );
+      expect(blocks[i].fixedFrames, legacyBlocks[i].fixedFrames);
+      expect(blocks[i].sweepToNext, isFalse);
+    }
+    expect(
+      PackRecipe.decode(compiled.playbackRecipe().encode()).timeline!.toJson(),
+      compiled.timeline.toJson(),
+    );
+    expect(
+      () => FocusJourneyDraft(
+        title: 'Silent',
+        preparation: omitted(),
+        holds: [hold(10)],
+        preparationBeds: draft.preparationBeds,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => restored.compile(
+        catalog: catalog,
+        library: Map.of(media)..remove(custom.key),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => JourneyPreparationBed(
+        bed: JourneyBedReference(
+          audioKey: custom.key,
+          origin: JourneyBedOrigin.local,
+        ),
+        level: 10,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test(
     'uses exact bundled numbered and derivative catalog, not assumed levels',
     () {

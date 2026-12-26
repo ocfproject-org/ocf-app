@@ -12215,6 +12215,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor.'**
   String get fjHelpTemplates;
+
+  /// No description provided for @fjPreparationBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation sound bed'**
+  String get fjPreparationBed;
+
+  /// No description provided for @fjPreparationBedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.'**
+  String get fjPreparationBedHelp;
+
+  /// No description provided for @fjPickNarrationFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose narration audio file'**
+  String get fjPickNarrationFile;
+
+  /// No description provided for @fjPickBedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose sound bed audio file'**
+  String get fjPickBedFile;
+
+  /// No description provided for @fjPreparationFileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected audio files are copied into the Library so saved sessions can reopen and export.'**
+  String get fjPreparationFileHelp;
+
+  /// No description provided for @fjBedSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Library / Focus presets'**
+  String get fjBedSources;
+
+  /// No description provided for @fjNarrationLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose narration from Library'**
+  String get fjNarrationLibrary;
 }
 
 class _AppLocalizationsDelegate
