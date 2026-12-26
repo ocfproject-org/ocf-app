@@ -194,10 +194,12 @@ void main() {
               variant.copy.fjHelpTemplates,
               variant.copy.fjPreparationBedHelp,
               variant.copy.fjPreparationFileHelp,
+              variant.copy.timelineBackgroundHelp,
+              variant.copy.helpTimelineSounds,
               '${variant.copy.fjBackground}: ${variant.copy.quickSweepingPinkNoise}, ${variant.copy.quickRainField}, ${variant.copy.quickOceanField}, ${variant.copy.quickSeaField}.',
               variant.copy.timelineEndFadeHelp,
             ]);
-            for (var i = 0; i < 3; i++) {
+            for (var i = 0; i < 5; i++) {
               expect(section.blocks[i].text, isNot(original.blocks[i].text));
               expect(section.blocks[i].text, isNot(contains('{{')));
             }
