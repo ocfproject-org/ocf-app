@@ -15,11 +15,9 @@ class GuardTest(unittest.TestCase):
         self.creation=common|{'id':1,'rules':[{'type':'creation'}],'bypass_actors':[{'actor_id':15368,'actor_type':'Integration','bypass_mode':'always'}]}
         self.immutable=copy.deepcopy(common)|{'id':2,'rules':[{'type':'update','parameters':{'update_allows_fetch_and_merge':False}},{'type':'deletion'}],'bypass_actors':[]}
     def test_exact_rules_and_weakened_variants(self):
-        guard.verify_rulesets(self.creation,self.immutable)
-        for patch in ({'id':1},{'enforcement':'disabled'},{'target':'branch'},{'bypass_actors':[{'actor_id':15368}]},{'rules':[{'type':'deletion'}]},{'conditions':{'ref_name':{'include':['~ALL'],'exclude':[]}}}):
-            with self.assertRaises(ValueError):guard.verify_rulesets(self.creation,self.immutable|patch)
-        for patch in ({'bypass_actors':[]},{'bypass_actors':self.creation['bypass_actors']+[{'actor_id':1}]},{'rules':[{'type':'creation'},{'type':'update'}]}):
-            with self.assertRaises(ValueError):guard.verify_rulesets(self.creation|patch,self.immutable)
+        guard.verify_immutable_rule(self.immutable)
+        for patch in ({'enforcement':'disabled'},{'target':'branch'},{'bypass_actors':[{'actor_id':15368}]},{'rules':[{'type':'deletion'}]},{'conditions':{'ref_name':{'include':['~ALL'],'exclude':[]}}}):
+            with self.assertRaises(ValueError):guard.verify_immutable_rule(self.immutable|patch)
     def test_attestation_exact_scope_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'row.json';p.write_text(json.dumps({'writer_workflow':S},sort_keys=True,separators=(',',':')))
@@ -35,13 +33,14 @@ class GuardTest(unittest.TestCase):
             p.write_text('{"writer_workflow": "'+S+'"}')
             with self.assertRaises(ValueError):guard.verify_attestation(p,S,run)
     def test_read_only_public_rule_receipt_omits_actors_but_detects_changes(self):
-        c=self.creation|{'updated_at':'2026-12-26T12:00:00Z'}; i=self.immutable|{'updated_at':'2026-12-26T12:01:00Z'}
-        public=lambda r:{key:value for key,value in r.items() if key!='bypass_actors'}
-        guard.verify_pinned_public_rules(public(c),public(i),c,i)
-        for changed in (public(c)|{'updated_at':'2026-12-26T12:10:00Z'},public(c)|{'enforcement':'disabled'},c|{'bypass_actors':[]}):
-            with self.assertRaises(ValueError):guard.verify_pinned_public_rules(changed,public(i),c,i)
-        with self.assertRaises(ValueError):guard.verify_pinned_public_rules(public(c),public(i),c,i|{'bypass_actors':[{'actor_type':'Integration','actor_id':1}]})
-    def test_no_rule_read_is_no_admission(self):
-        with self.assertRaises(ValueError):guard.verify_remote_protection(1,2,lambda *_a,**_k:SimpleNamespace(returncode=1,stdout=b''))
-
-if __name__=='__main__':unittest.main()
+        baseline=self.immutable|{'updated_at':'2026-12-26T09:01:00.123-05:00'}
+        public={key:value for key,value in baseline.items() if key!='bypass_actors'};public['updated_at']='2026-12-26T14:01:00.123Z'
+        public['rules']=[{'type':'update'},{'type':'deletion'}]
+        guard.verify_pinned_public_rule(public,baseline)
+        for changed in (public|{'updated_at':'2026-12-26T14:10:00Z'},public|{'enforcement':'disabled'},public|{'bypass_actors':[{'actor_id':1}]}):
+            with self.assertRaises(ValueError):guard.verify_pinned_public_rule(changed,baseline)
+        with self.assertRaises(ValueError):guard.verify_pinned_public_rule(public,baseline|{'bypass_actors':[{'actor_type':'Integration','actor_id':1}]})
+    def test_no_rule_read_is_no_admission_and_nonce_used(self):
+        def run(args,**kw):
+            self.assertIn('Cache-Control: no-cache, no-store',args);self.assertIn('?ocf_probe=',args[-1]);return SimpleNamespace(returncode=1,stdout=b'')
+        with self.assertRaises(ValueError):guard.verify_remote_pinned_protection(self.immutable,run)

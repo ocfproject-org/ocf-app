@@ -26,7 +26,7 @@ def context():
     train=core.Train(b['app_record'],b['bundle'],b['team'],b['platform'],b['version'])
     # The store itself must verify actual protected context and rule capability;
     # only then can its result establish storage admission in the pure policy.
-    store=storemod.GitHubLedger(ad.ROOT,train.key(),creation_rule=l['creation_rule'],immutable_rule=l['immutable_rule'],pinned_rules=l['pinned_rules'])
+    store=storemod.GitHubLedger(ad.ROOT,train.key(),immutable_rule=l['immutable_rule'],pinned_rules=l['pinned_rules'])
     verified=store.verified_capabilities()
     completed=tuple(sorted(int(n) for n in b['completed']))
     policy=core.Policy(train,s['epoch'],b['maximum_allocated'],b['evidence_sha256'],completed,s['exclusive_uploader'],s['active'],verified)

@@ -20,10 +20,10 @@ class AdapterTest(unittest.TestCase):
     def test_context_denies_non_main_rerun_wrong_remote_and_workflow(self):
         env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':adapter.guard.REPO,'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_WORKFLOW_REF':adapter.guard.WORKFLOW+'@refs/heads/main','GITHUB_SHA':S,'GITHUB_RUN_ID':'1'}
         def run(args,**kwargs):return SimpleNamespace(returncode=0,stdout=(S if 'HEAD' in args else adapter.URL).encode()+b'\n')
-        adapter.GitHubLedger('.',T,creation_rule=1,immutable_rule=2,run=run,env=env).verify_context()
+        adapter.GitHubLedger('.',T,immutable_rule=2,pinned_rules=None,run=run,env=env).verify_context()
         for patch in ({'GITHUB_REF':'refs/heads/other'},{'GITHUB_REF_PROTECTED':'false'},{'GITHUB_RUN_ATTEMPT':'2'},{'GITHUB_WORKFLOW_REF':'other'},{'GITHUB_SHA':'b'*40}):
-            with self.assertRaises(ValueError):adapter.GitHubLedger('.',T,creation_rule=1,immutable_rule=2,run=run,env=env|patch).verify_context()
+            with self.assertRaises(ValueError):adapter.GitHubLedger('.',T,immutable_rule=2,pinned_rules=None,run=run,env=env|patch).verify_context()
         def bad(args,**kwargs):return SimpleNamespace(returncode=0,stdout=(S if 'HEAD' in args else 'https://example.org/else').encode()+b'\n')
-        with self.assertRaises(ValueError):adapter.GitHubLedger('.',T,creation_rule=1,immutable_rule=2,run=bad,env=env).verify_context()
+        with self.assertRaises(ValueError):adapter.GitHubLedger('.',T,immutable_rule=2,pinned_rules=None,run=bad,env=env).verify_context()
 
 if __name__=='__main__':unittest.main()
