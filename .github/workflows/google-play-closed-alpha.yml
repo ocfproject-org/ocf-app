@@ -181,7 +181,6 @@ jobs:
     env:
       OCF_PLAY_CANDIDATE: ${{ needs.admit.outputs.candidate }}
       OCF_PLAY_PREFLIGHT: ${{ needs.preflight.outputs.provider }}
-      OCF_PLAY_STAGE: ${{ runner.temp }}/ocf-play-deliver
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -195,6 +194,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          OCF_PLAY_STAGE="$RUNNER_TEMP/ocf-play-deliver"
+          export OCF_PLAY_STAGE
+          printf 'OCF_PLAY_STAGE=%s\n' "$OCF_PLAY_STAGE" >> "$GITHUB_ENV"
           python3 packaging/play/ledger.py check
           mkdir -m 700 -- "$OCF_PLAY_STAGE"
           run=$(jq -er '.run_id' <<< "$OCF_PLAY_CANDIDATE")
@@ -269,8 +271,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$OCF_PLAY_STAGE" == "$RUNNER_TEMP/ocf-play-deliver" ]]
-          if [[ -d "$OCF_PLAY_STAGE" && ! -L "$OCF_PLAY_STAGE" ]]; then rm -rf -- "$OCF_PLAY_STAGE"; fi
+          stage="${OCF_PLAY_STAGE:-$RUNNER_TEMP/ocf-play-deliver}"
+          [[ "$stage" == "$RUNNER_TEMP/ocf-play-deliver" ]]
+          if [[ -d "$stage" && ! -L "$stage" ]]; then rm -rf -- "$stage"; fi
 
   finalize:
     needs: [admit, preflight, delivery]
