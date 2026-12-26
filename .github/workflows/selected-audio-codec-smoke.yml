@@ -55,6 +55,41 @@ jobs:
             "$RUNNER_TEMP/native/ocf_selected_audio_smoke" "$RUNNER_TEMP/codec-fixtures/$codec.m4a" \
               "$RUNNER_TEMP/$codec.wav" "$RUNNER_TEMP/$codec-excerpt.wav" required
           done
+  ios-simulator:
+    runs-on: macos-26
+    needs: fixtures
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: selected-audio-fixtures
+          path: ${{ runner.temp }}/codec-fixtures
+      - name: Native iOS simulator AudioToolbox AAC and ALAC
+        run: |
+          set -euo pipefail
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          cmake -S native -B "$RUNNER_TEMP/ios-native" -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_TEST_SELECTED_AUDIO=ON
+          cmake --build "$RUNNER_TEMP/ios-native" --target ocf_selected_audio_smoke --parallel 2
+          xcrun simctl boot "$udid"
+          trap 'xcrun simctl shutdown "$udid" || true' EXIT
+          xcrun simctl bootstatus "$udid" -b
+          # Ad-hoc local simulator executable, not a distribution-signed build.
+          directory="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/tmp/ocf-codec-smoke"
+          mkdir -p "$directory"
+          cp "$RUNNER_TEMP/ios-native/ocf_selected_audio_smoke" "$directory/"
+          codesign --force --sign - "$directory/ocf_selected_audio_smoke"
+          cp "$RUNNER_TEMP/codec-fixtures/"*.m4a "$directory/"
+          for codec in aac alac; do
+            xcrun simctl spawn "$udid" "$directory/ocf_selected_audio_smoke" "$directory/$codec.m4a" \
+              "$directory/$codec.wav" "$directory/$codec-excerpt.wav" required
+          done
   windows:
     runs-on: windows-2025
     needs: fixtures
@@ -118,13 +153,15 @@ jobs:
             -n ocf-codec-smoke -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
           "$sdk/emulator/emulator" -list-avds | grep -Fx ocf-codec-smoke
           log="$RUNNER_TEMP/codec-emulator.log"
+          gpu=swiftshader_indirect
+          if "$sdk/emulator/emulator" -help-gpu 2>&1 | grep -Eq '^[[:space:]]+swiftshader[[:space:]]'; then gpu=swiftshader; fi
           "$sdk/emulator/emulator" -avd ocf-codec-smoke -port 5554 -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader -feature -Vulkan -accel on -memory 2048 -cores 2 > "$log" 2>&1 &
+            -no-snapshot -no-metrics -gpu "$gpu" -feature -Vulkan -accel on -memory 2048 -cores 2 > "$log" 2>&1 &
           emu=$!
           cleanup() {
             rc=$?
             trap - EXIT
-            if [[ $rc != 0 ]]; then tail -160 "$log" || true; fi
+            if [[ $rc != 0 ]]; then grep -E "ERROR|FATAL|PANIC|WARNING|Boot completed" "$log" | tail -80 || true; fi
             "$adb" -s emulator-5554 emu kill || true
             kill "$emu" 2>/dev/null || true
             exit "$rc"

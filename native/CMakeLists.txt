@@ -65,4 +65,8 @@ if(OCF_TEST_SELECTED_AUDIO)
   add_executable(ocf_selected_audio_smoke tests/selected_audio_smoke.cpp)
   target_compile_features(ocf_selected_audio_smoke PRIVATE cxx_std_17)
   target_link_libraries(ocf_selected_audio_smoke PRIVATE ocf_engine)
+  if(APPLE)
+    target_link_libraries(ocf_selected_audio_smoke PRIVATE
+      "-framework CoreAudio" "-framework AVFoundation")
+  endif()
 endif()
