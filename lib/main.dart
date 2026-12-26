@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_identity.dart';
 import 'visual_practice_labs.dart';
+import 'visual_practice_modules.dart';
 import 'app_shell_issue.dart';
 
 import 'about.dart';
@@ -2803,9 +2804,7 @@ class _ListeningPageState extends State<ListeningPage>
                 if (library == null) return;
                 unawaited(Navigator.of(context).push<void>(MaterialPageRoute<void>(
                   settings: const RouteSettings(name: 'play/visual-practice-labs'),
-                  builder: (_) => VisualPracticeLabsPage(
-                    store: LocalVisualPracticePreferences(library.root),
-                  ),
+                  builder: (_) => VisualPracticeModulesHome(root: library.root),
                 )));
               } : null,
               icon: const Icon(Icons.auto_awesome_outlined),

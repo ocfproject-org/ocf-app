@@ -145,3 +145,32 @@ withdrawal is always intentional. Appearance snapshots serialize locally, the
 latest wins, and the existing v1 preference data remains compatible. The
 heart marker is below the shoulder junction and the texture is a soft glow.
 This is silent illustrative playback, not the authored guided lesson clock.
+
+## Modular Box and REBAL studies (next draft)
+
+The private Play entry now opens a selector for Energy Ball, Energy
+Conversion Box and REBAL circulation. Box and REBAL are low-cost, offline
+procedural schematic canvases with accessible text and optional abstract or
+no-image representation. Their independent bounded appearance snapshots use
+stable `conversion-box-labs` and `rebal-labs` identities and the source
+contract from Visual Engine [#7](https://github.com/ocfproject-org/open-consciousness-functions-video/pull/7)
+`fe7bc644f4be14191e5dac2cb146719d6cb139d7`. They do not import arbitrary assets,
+paths, executable code or external resources. The existing Energy Ball v1
+preference file is untouched.
+
+Select Wood/Stone/Metal/Neutral, classic chest/simple box/stone coffer,
+texture (smooth, wood grain, stone grain, brushed or matte), and color for
+one box. The same selected logical instance is held across user-triggered
+open, symbolic placement, secure closure and turn away; reset makes a new
+example using the same preferences. No actual concern content is recorded.
+The texture and material finish are independently illustrated. REBAL uses a
+distinct crown-out, outside-down spiral, feet return and inner-return path,
+with purpose-guided suggested white/purple or manual color, direction from
+an external front viewpoint, optional extent, static/abstract/no image, and
+explicit start/stop. It is not the OCF heart-centered Energy Ball lesson.
+Both study controls and save retry remain reachable in a bottom SafeArea
+and top save icon; system reduce motion and background lifecycle stop motion.
+No narration, medical claim, required color meaning or physical field is
+implied. The 12-second REBAL cycle is a symbolic demonstration clock, not
+an authored or measured lesson duration. Seven symbolic centers and guided
+source/audio admission remain separate subsequent modules.
