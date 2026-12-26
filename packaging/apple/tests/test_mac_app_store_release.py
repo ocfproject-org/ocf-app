@@ -199,6 +199,31 @@ class MacStoreTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"held", result.stderr)
 
+    def test_runtime_guard_and_native_rehearsal_are_credential_free_and_strict(self):
+        project = (REPO / "macos/Runner.xcodeproj/project.pbxproj").read_text()
+        self.assertEqual(project.count('STRIP_STYLE = "non-global";'), 1)
+        signing = (APPLE / "mac-app-store-signing.sh").read_text()
+        self.assertIn('mac-app-store-runtime-check.sh "$work" "$app"', signing)
+        self.assertNotIn("labs_visual_enable labs_visual_read", signing)
+        guard = (APPLE / "mac-app-store-runtime-check.sh").read_text()
+        for field in ("for arch in arm64 x86_64", "lipo", "dyld_info -exports",
+                      "verify-runtime-native-exports.py", "verify-native-localized-permissions.py",
+                      "PrivacyInfo.xcprivacy", "platform MACOS"):
+            self.assertIn(field, guard)
+        startup = (APPLE / "mac-app-store-native-rehearsal.sh").read_text()
+        for field in ("CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO",
+                      "mac-app-store-runtime-check.sh", "package-tree",
+                      "MAC_STORE_NATIVE_UNSIGNED_PACKAGE_PASS"):
+            self.assertIn(field, startup)
+        workflow = (REPO / ".github/workflows/apple-mac-app-store-native-rehearsal.yml").read_text()
+        for field in ("workflow_dispatch:", "github.ref_protected", "inputs.source == github.sha",
+                      "github.run_attempt == 1", "mac-app-store-native-rehearsal.sh"):
+            self.assertIn(field, workflow)
+        for forbidden in ("secrets.", "environment:", "APPLE_MAC_APP_STORE_SIGNING_ENABLED", "pull_request:"):
+            self.assertNotIn(forbidden, workflow)
+        for forbidden in ("altool", "notarytool", "security import", "codesign --sign"):
+            self.assertNotIn(forbidden, startup)
+
     def test_workflow_hard_gate_separate_from_existing_channels(self):
         workflow = (REPO / ".github/workflows/apple-mac-app-store.yml").read_text()
         self.assertIn("environment: apple-testflight", workflow)
