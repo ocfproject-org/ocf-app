@@ -1,0 +1,159 @@
+name: Exact autonomous iOS candidate unsigned device capability
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact published immutable ordinary candidate SHA
+        required: true
+        type: string
+      build:
+        description: Exact published candidate alpha build number
+        required: true
+        type: string
+      runner:
+        description: Exact qualified hosted runner label
+        required: true
+        type: choice
+        options: [macos-26-intel, macos-26]
+permissions:
+  contents: read
+concurrency:
+  group: apple-autonomous-unsigned-rehearsal
+  cancel-in-progress: false
+env:
+  SOURCE: ${{ inputs.source }}
+  BUILD: ${{ inputs.build }}
+  RUNNER_LABEL: ${{ inputs.runner }}
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  public-stage:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact published candidate production public text staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$BUILD" =~ ^[1-9][0-9]{0,3}$ && ( "$RUNNER_LABEL" == macos-26-intel || "$RUNNER_LABEL" == macos-26 ) ]]
+          git merge-base --is-ancestor "$SOURCE" "$GITHUB_SHA"
+          python3 -m venv "$RUNNER_TEMP/ocf-public-python"
+          "$RUNNER_TEMP/ocf-public-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-public-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-public-python/bin/python"
+          git worktree add --detach "$RUNNER_TEMP/ocf-product" "$SOURCE"
+          cd "$RUNNER_TEMP/ocf-product"
+          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: autonomous-unsigned-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+  device-package:
+    needs: public-stage
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: autonomous-unsigned-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Verify selected host, exact Xcode and public internal export options
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_LABEL" == macos-26-intel ]]; then test "$(uname -m)" = x86_64; else test "$(uname -m)" = arm64; fi
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version"
+          grep -Fxq 'Xcode 26.5' "$RUNNER_TEMP/xcode-version"
+          grep -Fxq 'Build version 17F42' "$RUNNER_TEMP/xcode-version"
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${sdk%%.*}" -ge 26
+          printf 'HOST=%s SDK=%s\n' "$(uname -m)" "$sdk"
+          command -v cmake >/dev/null
+          command -v pod >/dev/null
+          xcodebuild -help > "$RUNNER_TEMP/xcode-help" 2>&1
+          set +e
+          xcrun altool --help > "$RUNNER_TEMP/altool-help" 2>&1
+          result=$?
+          set -e
+          python3 packaging/apple/internal-qa-capability.py "$RUNNER_TEMP/xcode-help" "$RUNNER_TEMP/altool-help" "$result"
+          flutter="$RUNNER_TEMP/ocf-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter"
+          test "$(git -C "$flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$flutter/bin" >> "$GITHUB_PATH"
+      - name: Build exact production identity unsigned device package and verify native resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ocf-product"
+          mkdir "$work"
+          git archive "$SOURCE" | tar -xf - -C "$work"
+          cd "$work"
+          python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD"
+          # Change only the Runner Release bundle in disposable unsigned source.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('ios/Runner.xcodeproj/project.pbxproj'); s=p.read_text()
+          pattern=re.compile(r'(?ms)(^\t\t[A-F0-9]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;\n.*?)(^\t\t\t\};\n\t\t\tname = Release;\n\t\t\};)')
+          hits=[m for m in pattern.finditer(s) if '\t\t\t\tINFOPLIST_FILE = Runner/Info.plist;' in m[1]]
+          assert len(hits)==1
+          m=hits[0]; old='PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;'; assert m[1].count(old)==1
+          p.write_text(s[:m.start()]+m[1].replace(old,'PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocf;')+m[2]+s[m.end():])
+          PY
+          plutil -lint ios/Runner.xcodeproj/project.pbxproj
+          before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$before" = "$(shasum -a 256 pubspec.lock)"
+          flutter build ios --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
+          app="$work/build/ios/iphoneos/Runner.app"
+          test -d "$app" && test ! -e "$app/embedded.mobileprovision"
+          python3 - "$app" <<'PY'
+          from pathlib import Path
+          import os, plistlib, sys
+          app=Path(sys.argv[1]); info=plistlib.loads((app/'Info.plist').read_bytes())
+          assert tuple(info[k] for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','DTXcodeBuild'))==('org.ocfproject.ocf','0.1.0',os.environ['BUILD'],'17F42')
+          assert info['CFBundleSupportedPlatforms']==['iPhoneOS'] and info['DTSDKName'].startswith('iphoneos26.')
+          assert info['CFBundleDisplayName']=='OCF' and info['CFBundleName']=='OCF'
+          assert plistlib.loads((app/'PrivacyInfo.xcprivacy').read_bytes())==plistlib.loads(Path('ios/Runner/PrivacyInfo.xcprivacy').read_bytes())
+          PY
+          assets="$app/Frameworks/App.framework/flutter_assets"
+          python3 packaging/regular-locale-payload.py --channel apple-ios-production --app-revision "$SOURCE" --version-name "0.1.0-alpha.$BUILD" --version-code "$BUILD" verify-apple-tree "$assets"
+          cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" || { echo "Bundled notes byte comparison failed"; exit 1; }
+          echo AUTONOMOUS_UNSIGNED_NOTES_MATCH
+          for lang in en es pt-BR fr; do
+            test -f "$app/$lang.lproj/InfoPlist.strings" || { echo "Missing localization $lang"; exit 1; }
+            /usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$app/$lang.lproj/InfoPlist.strings" >/dev/null || { echo "Missing microphone purpose $lang"; exit 1; }
+            echo "Verified purpose $lang"
+          done
+          exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          for binary in "$app/$exe" "$app/Frameworks/App.framework/App" "$app/Frameworks/Flutter.framework/Flutter"; do
+            arch=$(xcrun lipo -archs "$binary"); printf "Device binary %s arch=%s\n" "$(basename "$binary")" "$arch"
+            test "$arch" = arm64
+            xcrun vtool -show-build "$binary" > "$RUNNER_TEMP/vtool-build"
+            grep -E '^[[:space:]]*platform IOS[[:space:]]*$' "$RUNNER_TEMP/vtool-build" || { echo "Wrong physical iOS platform $(basename "$binary")"; cat "$RUNNER_TEMP/vtool-build"; exit 1; }
+          done
+          xcrun nm -gU "$app/$exe" > "$RUNNER_TEMP/native-symbols"
+          for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt play_timeline_effects_v6 play_timeline_effects_v7 play_timeline_effects_v8 render_timeline_flac_v6 render_timeline_flac_v7 render_timeline_flac_v8 take_whole_timeline_receipt record_start record_finish labs_visual_enable labs_visual_read; do
+            grep -Eq " _ocf_${symbol}$" "$RUNNER_TEMP/native-symbols" || { echo "Missing native export $symbol"; exit 1; }
+          done
+          echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
+      - name: Remove disposable unsigned device package
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ocf-product"
