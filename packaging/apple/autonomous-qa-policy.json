@@ -1,0 +1,56 @@
+{
+  "admitted": true,
+  "baseline": {
+    "app_record": "6852250373",
+    "bundle": "org.ocfproject.ocf",
+    "completed": {},
+    "evidence_sha256": "ea939aecf71d93b242ccc31aedf4317ec7e1d7afcbed8839edf40750516a6b5e",
+    "maximum_allocated": 285,
+    "platform": "IOS",
+    "team": "B4N594FPL6",
+    "uploads": [],
+    "version": "0.1.0"
+  },
+  "candidate": null,
+  "ledger": {
+    "capability_receipt_sha256": "522adf2f21af94d5ea100882574e8b03f2b3e6c890be936dec1d9c3da9a730d1",
+    "immutable_rule": 30564774,
+    "pinned_rules": {
+      "actor_edit_timestamp_proof": "078927576c2257325fc723f88426d6e8400e8250f2f61b1b4ff8f53670057d29",
+      "immutable": {
+        "bypass_actors": [],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/tags/ocf-apple-ledger/v1/**"
+            ]
+          }
+        },
+        "enforcement": "active",
+        "id": 30564774,
+        "rules": [
+          {
+            "type": "update"
+          },
+          {
+            "type": "deletion"
+          }
+        ],
+        "target": "tag",
+        "updated_at": "2026-12-26T10:09:09.855-05:00"
+      },
+      "synthetic_attestation_proof": "9f139079422400b36e1ed42c4070b05f20ba8b406e4a397368adee76b39de4e8"
+    }
+  },
+  "schema": 1,
+  "standing_policy": {
+    "active": true,
+    "audience": "INTERNAL_ONLY",
+    "branch_policy_id": 72734280,
+    "environment_id": 32217001899,
+    "epoch": "fb57f42c0686103f38e454b7ada11ebebb60acc78d758b31ebe10d18f9ce32c4",
+    "exclusive_uploader": true,
+    "owner_receipt_sha256": "7e7922ecf1fd975765b967d4723b5fc7efcedf79049561b058329dc30bee9f21"
+  }
+}
