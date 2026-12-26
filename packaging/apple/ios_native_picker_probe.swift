@@ -7,7 +7,8 @@ import ImageIO
 // provider is the sole external source. No coordinate guesses, no OS trust
 // changes, no user-owned audio, and no production app modifications.
 final class AppleNativePickerProbe: XCTestCase {
-    private let title = "ocf-native-picker-acceptance.wav"
+    private let title = "OCFQA24s.wav"
+    private let fixtureStem = "OCFQA24s"
     private let id = "org.ocfproject.ocfPreview"
 
     private func accessible(_ app: XCUIApplication, _ label: String) -> XCUIElement? {
@@ -43,8 +44,12 @@ final class AppleNativePickerProbe: XCTestCase {
     }
 
     private func renderedBoxes(_ label: String, in lines: [VNRecognizedText]) -> [CGRect] {
-        let expression = try! NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])" +
-                                                  NSRegularExpression.escapedPattern(for: label) +
+        // Vision can transcribe the same visible apostrophe using either
+        // U+2019 or ASCII. Keep all other letters, accents and boundaries exact.
+        let apostrophe = label.replacingOccurrences(of: "’", with: "'")
+        let escaped = NSRegularExpression.escapedPattern(for: apostrophe)
+            .replacingOccurrences(of: "'", with: "['’]")
+        let expression = try! NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])" + escaped +
                                                   "(?![\\p{L}\\p{N}])")
         return lines.flatMap { line -> [CGRect] in
             let full = NSRange(line.string.startIndex..<line.string.endIndex, in: line.string)
@@ -90,6 +95,80 @@ final class AppleNativePickerProbe: XCTestCase {
         print("OCF_IOS_RENDER_KNOWN",known.filter { !renderedBoxes($0,in:observed).isEmpty })
         XCTFail("No unique accessible or rendered exact control for \(label)")
         throw NSError(domain: "OCFAppleUI",code:2)
+    }
+
+    private func tapVisibleAfterScrolling(_ app: XCUIApplication, _ label: String, exactLine:Bool=false) throws {
+        for _ in 0..<10 {
+            if let element = accessible(app,label) {element.tap();return}
+            let lines=try recognized(app)
+            let boxes = renderedBoxes(label,in:exactLine ? lines.filter{$0.string==label} : lines)
+            if boxes.count == 1,let box=boxes.first {
+                app.coordinate(withNormalizedOffset:CGVector(dx:box.midX,dy:1-box.midY)).tap()
+                print("OCF_IOS_SCROLL_RENDERED_TOUCH",label)
+                return
+            }
+            app.swipeUp()
+            RunLoop.current.run(until:Date().addingTimeInterval(0.3))
+        }
+        XCTFail("No unique exact visible control after bounded scroll: \(label)")
+        throw NSError(domain:"OCFAppleUI",code:6)
+    }
+
+    private func tapSoleFixture(_ app: XCUIApplication) throws {
+        // Files hides extensions in some presentation modes. The containing
+        // provider has exactly one known synthetic file (checked by shell).
+        // Match only its exact full name or exact short basename with native
+        // metadata suffix; actual managed SHA, full title and role checked
+        // independently. Never select a first/guessed cell.
+        try witness(app,"OCF QA Fixture")
+        let deadline=Date().addingTimeInterval(45)
+        repeat {
+            let cells=app.cells.matching(NSPredicate(format:
+                "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@ OR identifier == %@ OR identifier == %@",
+                title,fixtureStem,title+", ",fixtureStem+", ",title,fixtureStem))
+                .allElementsBoundByIndex.filter{$0.exists && $0.isHittable}
+            if cells.count==1 {cells[0].tap();print("OCF_IOS_EXACT_PROVIDER_CELL_TOUCH");return}
+            if cells.isEmpty {
+                if let element=accessible(app,title) ?? accessible(app,fixtureStem) {
+                    element.tap();print("OCF_IOS_EXACT_PROVIDER_ACCESSIBLE_TOUCH");return
+                }
+                let matches=renderedBoxes(fixtureStem,in:try recognized(app))
+                if matches.count==1,let box=matches.first {
+                    app.coordinate(withNormalizedOffset:CGVector(dx:box.midX,dy:1-box.midY)).tap()
+                    print("OCF_IOS_EXACT_PROVIDER_RENDERED_TOUCH");return
+                }
+            }
+            RunLoop.current.run(until:Date().addingTimeInterval(0.3))
+        }while Date()<deadline
+        let lines=try recognized(app)
+        print("OCF_IOS_PROVIDER_KNOWN_COUNTS",["OCF QA Fixture",fixtureStem,title,"No Items","Cancel"].map{renderedBoxes($0,in:lines).count})
+        XCTFail("No unique exact fixture in witnessed provider folder")
+        throw NSError(domain:"OCFAppleUI",code:7)
+    }
+
+    private func tapPlaybackAction(_ app: XCUIApplication) throws {
+        // Setup still includes navigation Play. Verify the real Play action
+        // beside its Stop control in the scrolling setup content.
+        for _ in 0..<10 {
+            let lines=try recognized(app)
+            var hits:[CGRect]=[]
+            for play in renderedBoxes("Play",in:lines) {
+                for stop in renderedBoxes("Stop",in:lines) where play.midX<stop.midX {
+                    if abs(play.midY-stop.midY)<=max(play.height,stop.height)*1.5 &&
+                        !hits.contains(where:{abs($0.midX-play.midX)<0.002 && abs($0.midY-play.midY)<0.002}) {
+                        hits.append(play)
+                    }
+                }
+            }
+            if hits.count==1,let box=hits.first {
+                app.coordinate(withNormalizedOffset:CGVector(dx:box.midX,dy:1-box.midY)).tap()
+                print("OCF_IOS_SETUP_PLAY_TOUCH");return
+            }
+            app.swipeUp()
+            RunLoop.current.run(until:Date().addingTimeInterval(0.3))
+        }
+        XCTFail("No unique actual setup Play/Stop control row")
+        throw NSError(domain:"OCFAppleUI",code:8)
     }
 
     private func tapNavigation(_ app: XCUIApplication, labels: [String], targetIndex: Int) throws {
@@ -156,7 +235,19 @@ final class AppleNativePickerProbe: XCTestCase {
         // Reveal the actual Settings language heading and locate its selected
         // value adjacent below it. A word elsewhere in the explanatory text
         // (such as English fallback) is not a selected-control witness.
-        for _ in 0..<12 {
+        let exactValue:[String:String]=["Español":"Español (provisional)","Português":"Português (Brasil, provisório)","Français":"Français (provisoire)"]
+        let fullValue=exactValue[current] ?? current
+        for attempt in 0..<16 {
+            // Native selected semantics are independently sufficient only when
+            // BOTH exact localized heading and exact selected value are bound
+            // to the same unique control (not just a matching help string).
+            let native=app.descendants(matching:.any).matching(NSPredicate(format:
+                "(label == %@ AND value == %@) OR (identifier == %@ AND value == %@)",
+                heading,fullValue,heading,fullValue)).allElementsBoundByIndex.filter{$0.exists && $0.isHittable}
+            if native.count==1 {
+                if touch {native[0].tap()}
+                return
+            }
             let lines=try recognized(app)
             let headings=renderedBoxes(heading,in:lines)
             if !headings.isEmpty {
@@ -182,9 +273,14 @@ final class AppleNativePickerProbe: XCTestCase {
                     return
                 }
             }
-            app.swipeUp()
+            // A translated layout can reflow the prior scroll offset. First
+            // scan up from the current view, then return toward the top and
+            // re-scan. Exact adjacency is still mandatory.
+            if (4..<9).contains(attempt) {app.swipeDown()} else {app.swipeUp()}
             RunLoop.current.run(until:Date().addingTimeInterval(0.3))
         }
+        let lines=try recognized(app)
+        print("OCF_IOS_LANGUAGE_KNOWN_COUNTS",[renderedBoxes(heading,in:lines).count,renderedBoxes(current,in:lines).count])
         XCTFail("Did not witness an exact selected language control next to the Settings label")
         throw NSError(domain:"OCFAppleUI",code:4)
     }
@@ -290,7 +386,7 @@ final class AppleNativePickerProbe: XCTestCase {
         if accessible(app,"On My iPhone") == nil, browse.isHittable { browse.tap() }
         try tap(app, "On My iPhone")
         try tap(app, "OCF QA Fixture")
-        try tap(app, title)
+        try tapSoleFixture(app)
         try witness(app, title, timeout: 35)
         try witness(app, "Signal bed")
         print("OCF_IOS_FILES_IMPORT_PASS")
@@ -309,7 +405,9 @@ final class AppleNativePickerProbe: XCTestCase {
         try tap(app, title)
         try witness(app, "Local playback")
         // Use a distinct semantic Play action, not the main navigation tab.
-        try tap(app,"Play")
+        try tapPlaybackAction(app)
+        try witness(app,"Now playing")
+        try witness(app,title)
         try witness(app, "Playing")
         let clock = try NSRegularExpression(pattern: "(?<![0-9])0:([0-5][0-9])(?![0-9])")
         var seen: [Int] = []
@@ -338,9 +436,11 @@ final class AppleNativePickerProbe: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
-        try presentLibrary(app)
-        try tap(app, "Record a spoken clip")
-        try tap(app, "Record")
+        try tapNavigation(app,labels:["Play","Library","Create","Settings"],targetIndex:2)
+        try witness(app,"Build a session timeline")
+        try tapVisibleAfterScrolling(app,"Record a spoken clip")
+        try witness(app,"Record a spoken clip")
+        try tapVisibleAfterScrolling(app,"Record",exactLine:true)
         // The shell may pre-deny the simulated permission. If an actual
         // prompt occurs, decline, never grant or capture the host microphone.
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
