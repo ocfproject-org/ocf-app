@@ -1,0 +1,12 @@
+{
+  "status": "unbound conditional source only; no version reserved; bind to actual verified predecessor when composing release",
+  "fragment": "fix-current-help-and-screenshots.txt",
+  "fragment_sha256": "03d6b5b515a44ebf5fff6ab0d3c736ec142b2d0793c90659af97a50a17d8c428",
+  "translations": {
+    "en": "Updated offline Listening help, Quick Tour, and Play/Create descriptions to explain Focus journey timing and count-up prompts, Quick Play favorites, and Preview update permission checks. Added current installed-app examples to the English illustrated guide.",
+    "es": "Se actualizaron la ayuda sin conexión, la visita rápida y las descripciones de Reproducir y Crear para explicar los tiempos y el conteo de los recorridos Focus, las favoritas de Reproducción rápida y la comprobación de permisos de actualización de Preview. La guía ilustrada en inglés incluye ejemplos de la app instalada.",
+    "pt-BR": "Atualizamos a ajuda offline, o tour rápido e as descrições de Reproduzir e Criar para explicar a duração e a contagem das jornadas Focus, as favoritas de Reprodução rápida e a verificação de permissões de atualização do Preview. O guia ilustrado em inglês inclui exemplos do app instalado.",
+    "fr": "L’aide hors ligne, la visite rapide et les descriptions de Lecture et Créer expliquent désormais le minutage et le comptage des parcours Focus, les favoris de Lecture rapide et la vérification des autorisations de mise à jour Preview. Le guide illustré en anglais inclut des exemples de l’app installée.",
+    "zh-Hans": "更新了离线收听帮助、快速导览以及播放和创建页面说明，介绍 Focus 旅程的计时与计数提示、快速播放收藏及预览版更新的权限检查。英语图文指南加入了当前已安装应用的示例。"
+  }
+}

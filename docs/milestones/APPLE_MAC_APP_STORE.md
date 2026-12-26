@@ -31,3 +31,65 @@ No real secrets belong in Git or this preparation. Only the owner/explicitly app
 4. A private ephemeral keychain contains exactly the two valid scoped identities. Verify exact signed archived app (profile byte equality, certificate DER equals profile leaf, production identity/build/SDK, both architectures and native exports, four-language asset tree, frozen notes, packaged privacy manifest, source-reviewed sandbox grants, no debug/broad filesystem rights). Verify separate trusted Mac Installer Distribution signature and exact leaf fingerprint with `pkgutil`; expand package and ensure one component payload containing only the verified `OCF.app`, install location /Applications, no scripts, exact regular file hashes/modes and symlinks; verify bundled signature again.
 5. `--validate-app --type macos` must pass for the exact package before optional upload; both flags and explicit owner approval required. No upload until actual capability/credentials and approved source verified; no review submission, release, tester invitations or store publication in script. Apple processing, beta testing and installation are distinct subsequent evidence. A successful command is not a Store review.
 6. Only public-safe no-secret digests/status in logs. No signed artifacts, downloaded certificates or raw Apple errors in Actions artifacts; cleanup owner-only private keychain/profile/package/source/logs. Do not silently retry an uncertain upload using the same build number. Direct Developer ID/notarization route stays separate.
+
+## Native distribution runtime and exact production rehearsal (source preparation)
+
+The ordinary reviewed Apple engine contract is derived from the exact product's
+Dart/native build source, not a hardcoded old symbol subset. Current source
+requires 59 ordinary audio FFI exports and excludes the non-admitted Labs visual
+and Android shared-engine exports. The Apple-hosted iOS archive diagnostic
+proved Xcode's default strip-all behavior can remove **every required runtime
+export**, although an ordinary unsigned build appears healthy. Apple's
+[build settings reference](https://developer.apple.com/documentation/Xcode/build-settings-reference)
+describes non-global stripping as retaining external symbols. A target-local
+Mac Runner Release non-global strip setting and genuine runtime checks are now
+prepared; the Mac setting itself is **not yet confirmed by a Mac archive**.
+The Mac Store signed archive and future exact uncredentialed archive require:
+
+- Exactly ARM64 and x86_64 slices in the app, Dart and Flutter frameworks; actual
+  MACOS build-platform metadata in both architectures.
+- Independently extracted thin app executables, correct CPU type, actual bounded
+  Mach-O export trie, genuine Apple dyld export listings and all exact ordinary
+  exports in each architecture. Debug symbol table names alone, reexports,
+  missing or non-local ordinary functions and unadmitted visual/Android exports
+  cannot satisfy the gate.
+- Exact source-derived native localized microphone permission dictionaries,
+  exact privacy manifest, reviewed locale bytes and frozen changelog. Source
+  sandbox entitlements must be narrow and reviewed; actual signed entitlements,
+  production profile/certificate match, package fingerprint and signature
+  remain separate credentialed guards.
+
+The manual-only `apple-mac-app-store-native-rehearsal.yml` is a separate
+credential-free real-product workflow. Once this source is reviewed and has a
+published exact immutable release, it stages production identity and bundled
+text, builds the pinned Xcode/Flutter universal archive with signing explicitly
+disabled, inspects both architecture runtime exports, builds/expands an unsigned
+`productbuild` installer, requires the exact payload and refuses the unsigned
+installer at the production signature guard. No Store environment, secret,
+signed package upload, notarization or App Store mutation is in this workflow.
+Actual hosted terminal evidence must be obtained before considering Store
+admission; the existing synthetic package fixture remains only a fixture. The
+existing two hard holds and protected owner-reviewed credential environment are
+unchanged. Before a real Mac upload, independently reconcile its **MAC_OS**
+version/train, completed and pending builds, no competing uploader, and unique
+number; the iOS-only ledger does not admit Mac uploads by implication. Obtain
+actual Apple validation, processing status, tester availability and real install
+evidence separately, without retrying an uncertain upload.
+
+### Mac Store screenshots and public listing
+
+Apple's current [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
+require Mac screenshots at one of 1280×800, 1440×900, 2560×1600 or 2880×1800
+(16:10), with 1–10 screenshots. Prepare an exact production-native 1440×900
+or 2560×1600 capture session after actual archive runtime proof, using synthetic
+local recordings and a new disposable user/container only. Capture the actual
+current app home/Play, library/favorites, timeline editor, Journey/custom
+function, and language/settings/help as applicable. Keep platform claims
+accurate: do not substitute Android ProjectM/Labs or unsigned-preview identity
+screenshots, display personal files, or add invented controls. Record the exact
+source, version, locale, dimensions, image hashes and functional witness with
+each capture. Native locale text and permission behavior must be checked in
+the actual build; screenshots are not permission or installation proof. Match
+approved listing copy, privacy/support links and existing production app record.
+Public listing metadata, App Review and public release remain separately
+reviewed account operations, never part of this preparation.

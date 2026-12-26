@@ -32,7 +32,7 @@ legacy single-file and generated native playback behavior is retained.
 
 All existing user-authored names, role constraints, MixDraft versions and
 portable capabilities are preserved. Two added help strings describe the
-durable copy and temporary selection behavior in EN/ES/PT-BR/FR; shared
+durable copy and temporary selection behavior in EN/ES/PT-BR/FR/ZH-Hans; shared
 chooser strings come from the shared dependency.
 
 Tests cover role-specific compact selection in all four locales, legacy
@@ -41,7 +41,7 @@ exact portable ZIP/backup roundtrip, role conflicts, and actual Create
 transient cancellation/native playback paths (paced-null Linux fixture, not
 a physical iOS/Android permission test). The direct-source fixture uses an
 injected system-picker boundary; production uses the existing native picker.
-No new audio, protected external transfers, main merge, signing or release.
+These are historical source fixture checks, not claims of physical-device testing. Actual Alpha.294 Android Preview packaging and in-place upgrades passed; its Quick Play role-filtered background picker and synthetic M4A file playback were exercised in the installed disposable emulator.
 
 
 Exact isolated verification: full Flutter analysis clean; 26 existing focused

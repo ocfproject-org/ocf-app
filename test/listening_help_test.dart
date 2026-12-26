@@ -141,7 +141,7 @@ void main() {
       findsOneWidget,
     );
     final screenshot = find.byWidgetPredicate((w) =>
-        w is Image && (w.semanticLabel?.contains('Until stopped') ?? false));
+        w is Image && (w.semanticLabel?.contains('source audio level 100%') ?? false));
     await tester.scrollUntilVisible(screenshot, 180);
     expect(screenshot, findsOneWidget);
     expect(find.textContaining('clock time stays fixed'), findsOneWidget);

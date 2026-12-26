@@ -9,6 +9,7 @@ reader format. Third-party reference material is linked, not copied.
 
 Regenerate from a reviewed published commit with
 `python3 packaging/export-listening-help.py --repo PATH --commit FULL_SHA --output assets/help/listening-help.json`.
+The four canonical source blobs were independently compared against current public Audio/website main on 2026-12-26; they are byte-identical to the pinned website commit. The reference snapshot therefore remains unchanged.
 The generator intentionally accepts only these four sources and this
 reviewed format. It is not a general Markdown renderer. Smart Play is
 explicitly scoped to the website and links to its section within the

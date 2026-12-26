@@ -1,22 +1,59 @@
 # OCF Apple signing and TestFlight preparation
 
-**State: prepared, disabled, and not exercised with an Apple account.** This is
-not an iPhone release. The existing hosted preview checks remain the unsigned
-lane; use their exact approved-source compile, simulator and playback evidence
-to decide when a candidate deserves signing. A no-secret fixture pass, a skipped
-job and an unsigned app are not signed-build evidence.
+**State at the first verified delivery (December 26, 2026):** the exact
+production iPhone Alpha.294 (marketing version `0.1.0`, build `294`, bundle
+`org.ocfproject.ocf`) passed signed archive, profile, signature, receipt and
+native runtime checks. [The exact autonomous upload](https://github.com/ocfproject-org/ocf-app/actions/runs/52006261908)
+completed with App Store Connect processing `VALID` and audience `INTERNAL_ONLY`.
+Internal TestFlight eligibility still requires the outstanding France
+export-compliance documentation (`MISSING_EXPORT_COMPLIANCE` observed after
+processing; France distribution is confirmed, with ANSSI documentation and
+Apple determination outstanding); an accepted upload is not a tester invitation or installation.
+No public iPhone App Store listing, external distribution, physical device
+acceptance, or signed macOS Store package is claimed. The credential-free
+[exact production archive proof](https://github.com/ocfproject-org/ocf-app/actions/runs/52004679981)
+passed all 59 real native audio exports and five-language native checks.
+The ordinary unsigned preview/Simulator lane and private signed delivery remain
+separate. A fixture pass, skipped job or unsigned app is not signed-build evidence.
 
-## Owner-approved setup, when ready
+## Current autonomous internal-only delivery
+
+The dedicated `apple-autonomous-qa.yml` route is the actual authorized internal
+delivery path. Its separate environment `apple-internal-qa-autonomous` is
+restricted to protected canonical `main`, with no admin bypass and no recurring
+human deployment reviewer under the separately approved standing internal-only,
+exclusive-uploader policy. This does not alter the shared `apple-testflight`,
+public/external iOS, Mac Store or notarization holds. Credential capabilities
+remain environment-only; never expose values, move them to repository-wide
+secrets, or permit pull request jobs to access them.
+
+Both `APPLE_AUTONOMOUS_QA_ENABLED` and `APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED`
+default to disabled and are enabled only for an exact admitted delivery or
+reconciliation; retire the flags at the terminal boundary. The manual protected
+workflow requires the exact reviewed workflow SHA, independently reviewed and
+published product SHA, next unused build number and canonical nonsecret receipt.
+It verifies current same-tree required checks, immutable public tag and frozen
+notes, actual exact no-secret native device archive/provenance, scoped Apple
+provider history and standing policy. It atomically appends attested immutable
+reservation and upload-intent records before credentialed signing; only a
+separate read-only or proven no-send reconciliation is allowed for an ambiguous
+attempt. Never replay an allocated build number or retry an uncertain upload.
+Only the verified internal-marked export can be uploaded in the credentialed
+ephemeral job; there is no public IPA artifact. Read back exact Apple processing
+and audience before reporting success. Keep public/external submission and
+Tester eligibility/compliance separate. See the [standing policy's historical
+design and actual admission evidence](APPLE_UPLOAD_AUTONOMY_REVIEW.md).
+
+## Historical/legacy owner-approved setup reference (not the autonomous route)
 
 1. Establish the membership and app identity. Check for an existing membership,
    team and app record first. Standard Apple Developer Program distribution
    normally costs USD 99 annually. An individual enrollment uses the account
    holder's legal seller name; it is not a way to choose an alias. Confirm the
    intended public bundle ID before creating the explicit App ID and the matching
-   App Store Connect record. The current unsigned iOS app uses
+   App Store Connect record. The historical unsigned preview iOS app uses
    `org.ocfproject.ocfPreview`; the workflow does not assume this is the public
-   identifier. No enrollment, agreement acceptance, account change, credential
-   creation or public submission is part of this implementation.
+   identifier. The current production app record uses `org.ocfproject.ocf`. Do not create a second App ID or substitute the preview identity. Account agreements and new public submission actions remain separately governed.
 2. Have the Account Holder or Admin issue or reuse an Apple Distribution signing
    identity and create an **App Store Connect** iOS profile for that explicit
    app, team and certificate. Do not use a development, enterprise or registered
@@ -27,7 +64,7 @@ job and an unsigned app are not signed-build evidence.
    certificate and private key as a password-protected PKCS#12. Protect the
    password separately; back up the key, certificate and profile out of band.
    Track expiration and rotate/revoke only through an authorized handoff.
-3. Configure a canonical-repo GitHub environment named `apple-testflight`
+3. For the separate held legacy path, configure a canonical-repo GitHub environment named `apple-testflight`
    **before adding any secrets**. Allow the `main` branch only, require a
    trusted human deployment reviewer, prevent self-review when a second
    authorized reviewer is available, prevent administrator bypass, and protect
@@ -42,7 +79,7 @@ job and an unsigned app are not signed-build evidence.
    binary files without pasting either representation into chat, issue comments,
    commit history or logs. Leave repos/forks and unsigned build jobs without
    signing access.
-5. Set the repository variable `APPLE_SIGNING_ENABLED=true` only after those
+5. The held legacy route requires the repository variable `APPLE_SIGNING_ENABLED=true` only after those
    safeguards and the exact source acceptance evidence have been independently
    checked. Dispatch from protected `main` with the approved full SHA, a
    three-field marketing version (for example `0.1.0`, not a prerelease slug)
@@ -61,7 +98,10 @@ Flutter revision and dependency lock before any account-enabled run.
 Use a standard public-repo runner; there is no larger runner or separate cloud
 purchase or enrollment in this work.
 
-## Separate upload authorization
+## Separate legacy upload authorization
+
+The following notes describe `apple-testflight.yml`, not permission to enable a second uploader or alter the dedicated autonomous controls above.
+
 
 Leave repository variable `APPLE_UPLOAD_ENABLED` unset by default. Only enable
 it when an explicit TestFlight delivery is authorized. Requesting upload and
@@ -101,8 +141,9 @@ Record these states separately:
 
 - **Signed**: exact validated IPA version, build, SHA-256, toolchain and run.
 - **Upload accepted**: Apple upload command confirmed; not yet processed.
-- **Processed**: App Store Connect displays the matching build and any compliance
-  questions are cleared. No tester invitations, group additions, beta review
+- **Processed**: App Store Connect displays the matching build with its real
+  processing validity and audience. Test availability separately requires
+  compliance and group eligibility; a processed build can remain blocked. No tester invitations, group additions, beta review
   submissions or public store release are performed by the workflow. Before
   upload-only use, independently confirm any internal TestFlight group
   auto-distribution cannot notify existing testers unexpectedly.
@@ -172,10 +213,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging/apple/tests 
 bash -n packaging/apple/signing.sh
 ```
 
-The macOS code-signing and upload steps are prepared but not yet validated on an
-enrolled account. After approval, the first signed run must prove successful
-archive export, inspection, and private cleanup before enabling upload. Physical
-audio, background behavior and interruptions require real device tests.
+The actual iPhone .294 signed package and internal upload are verified as above. Native Mac Store signing and notarization remain held pending distinct actual archive/installer and review gates. Physical audio, background behavior and interruptions require real device tests.
 
 ## Primary references
 

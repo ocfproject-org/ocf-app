@@ -55,6 +55,14 @@ MAINTENANCE_TRANSLATION_SHAS = {
     "fr": "89eb0adaa7fef35c369764dad374ee4b5fc1de186ef44c67dd0a7f954bef0d9b",
     "zh-Hans": "2cc0913539dd7bee30b4c27ac0386fb47241ea3180fa251944229f8f2484eb8b",
 }
+PLAY_CHANNEL_MAINTENANCE = {
+    "en-US": "• Maintenance release. No user-facing changes to the Google Play app.",
+    "es": "• Versión de mantenimiento. No hay cambios visibles para los usuarios de la aplicación de Google Play.",
+    "pt-BR": "• Versão de manutenção. Não há mudanças visíveis para os usuários do aplicativo no Google Play.",
+    "fr": "• Version de maintenance. Aucun changement visible pour les utilisateurs de l’application Google Play.",
+    "zh-Hans": "• 维护版本。Google Play 应用没有面向用户的更改。",
+}
+PLAY_CHANNEL_EXCLUSION_REASONS = {"apple-only", "github-preview-only"}
 MAX_ZIP = 300 * 1024 ** 2
 V2_PROOF_SHA = "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2"
 
@@ -380,10 +388,20 @@ def download(c, stage):
             require(raw == (product / asset).read_bytes(), "Packaged localized notes differ from exact product source")
             packs[lang] = decode(raw)
     projected, projection = maintenance_projection(changelog, packs, c["version"])
-    notes, selected, omitted = play_notes(changelog, projected, c["version"])
+    # Read channel scopes from the exact product tree, never a newer control
+    # checkout. A later change cannot silently rewrite a historical release.
+    channel_scope = play_channel_scope(changelog, c["version"], product)
+    notes, selected, omitted = play_notes(changelog, projected, c["version"], channel_scope=channel_scope)
     c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
              note_indices=selected, omitted_note_indices=omitted,
              play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
+    if channel_scope is not None:
+        require(projection is None, "A channel-scoped chapter requires exact embedded translations")
+        excluded = {row["index"] for row in channel_scope["excluded"]}
+        c.update(play_notes_kind=("source-bound-play-channel-maintenance" if not selected
+                 else "source-bound-play-channel-excerpt" if set(omitted) - excluded
+                 else "source-bound-play-channel-complete"),
+                 play_channel_projection=channel_scope)
     if projection is not None:
         require(selected == [2] and not omitted, "Maintenance projection must use its exact full bullet")
         c.update(play_notes_kind="source-bound-maintenance-template", play_maintenance_projection=projection)
@@ -438,7 +456,48 @@ def maintenance_projection(changelog, packs, version):
                        "projected_translation_sha256": target_shas}
 
 
-def play_notes(changelog, packs, version):
+def play_channel_scope(changelog, version, product=ROOT):
+    """Optional version-bound classification of approved non-Play bullets.
+
+    It is consumed only from the exact product source. No inference from
+    words such as "Apple" or "Preview" and no rewriting embedded translations.
+    """
+    require(TAG.fullmatch("v" + version) is not None, "Invalid scoped Play version")
+    folder = product / "release-notes" / "play-channel-scope"
+    require(not folder.is_symlink() and (not folder.exists() or folder.is_dir()), "Unsafe Play channel scope directory")
+    path = folder / f"{version}.json"
+    if not path.exists():
+        require(not path.is_symlink(), "Unsafe Play channel scope")
+        return None
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 16384,
+            "Unsafe Play channel scope")
+    raw = path.read_bytes()
+    scope = decode(raw)
+    source = localized.parse_release_notes(changelog.decode("utf-8"))
+    require(version in source, "Missing exact scoped release notes")
+    original = source[version]
+    fingerprint = localized.fingerprint(original["title"], original["blocks"])
+    require(isinstance(scope, dict) and set(scope) == {"schema", "source_sha256", "excluded"}
+            and type(scope["schema"]) is int and scope["schema"] == 1 and scope["source_sha256"] == fingerprint
+            and isinstance(scope["excluded"], list) and 1 <= len(scope["excluded"]) <= 80,
+            "Play channel scope is not source-bound")
+    indices = set()
+    for row in scope["excluded"]:
+        require(isinstance(row, dict) and set(row) == {"index", "reason", "bullet_sha256"}
+                and type(row["index"]) is int and 0 <= row["index"] < len(original["blocks"])
+                and row["index"] not in indices and isinstance(row["reason"], str)
+                and row["reason"] in PLAY_CHANNEL_EXCLUSION_REASONS,
+                "Invalid or duplicate Play channel exclusion")
+        bullet = original["blocks"][row["index"]]
+        require(bullet.startswith("• ") and row["bullet_sha256"] == sha(bullet.encode("utf-8")),
+                "Play channel exclusion does not bind an exact bullet")
+        indices.add(row["index"])
+    return {"schema": 1, "scope": "play-channel-notes-only-not-embedded",
+            "source_sha256": fingerprint, "manifest_sha256": sha(raw),
+            "excluded": sorted(scope["excluded"], key=lambda row: row["index"])}
+
+
+def play_notes(changelog, packs, version, *, channel_scope=None):
     source = localized.parse_release_notes(changelog.decode("utf-8"))
     require(version in source and set(packs) == set(LOCALES) - {"en-US"},
             "Missing exact complete locale release-note set")
@@ -455,6 +514,20 @@ def play_notes(changelog, packs, version):
                 "Localized bullet alignment changed")
         require(all(0 < len(blocks[lang][i]) <= 500 and not re.search(r"[<>]|https?://|[\x00-\x08\x0b\x0c\x0e-\x1f]", blocks[lang][i])
                     for i in indices), "Release note bullet is invalid for Play")
+    # Even excluded bullets must have validated exact aligned translations;
+    # channel scope is not permission to omit locale or integrity checks.
+    all_indices = list(indices)
+    excluded = {row["index"] for row in channel_scope["excluded"]} if channel_scope else set()
+    require(excluded <= set(all_indices), "Play channel exclusion is not an approved bullet")
+    if channel_scope is not None:
+        require(channel_scope["source_sha256"] == localized.fingerprint(original["title"], original["blocks"]),
+                "Play channel scope differs from frozen chapter")
+        indices = [i for i in all_indices if i not in excluded]
+        if not indices:
+            result = PLAY_CHANNEL_MAINTENANCE
+            require(set(result) == set(LOCALES) and all(0 < len(t) <= 500 for t in result.values()),
+                    "Invalid Play channel maintenance notes")
+            return [{"language": LOCALES[l], "text": result[l]} for l in LOCALES], [], all_indices
     def format_notes(chosen, complete):
         return {lang: "\n".join([blocks[lang][i] for i in sorted(chosen)] +
                                 ([] if complete else [FOOTER[lang]])) for lang in LOCALES}
@@ -467,6 +540,7 @@ def play_notes(changelog, packs, version):
         # aligned set of whole approved bullets, seeking each heading's coverage first.
         short_path = ROOT / "release-notes" / "play-compact" / f"{version}.json"
         if short_path.is_file():
+            require(channel_scope is None, "Compact note pack may not override explicit channel scope")
             short = decode(short_path.read_bytes())
             require(set(short) == {"schema", "source_sha256", "notes"} and short["schema"] == 1
                     and short["source_sha256"] == localized.fingerprint(original["title"], original["blocks"])
@@ -494,7 +568,7 @@ def play_notes(changelog, packs, version):
                 chosen.append(i)
         require(chosen, "No complete translated note bullet fits Play limits")
         result = format_notes(chosen, False)
-    return [{"language": LOCALES[l], "text": result[l]} for l in LOCALES], sorted(chosen), sorted(set(indices) - set(chosen))
+    return [{"language": LOCALES[l], "text": result[l]} for l in LOCALES], sorted(chosen), sorted(set(all_indices) - set(chosen))
 
 
 def prepare(run_id, stage):

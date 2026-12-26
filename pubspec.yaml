@@ -47,9 +47,9 @@ flutter:
     - assets/help/listening-help-pt-BR.json
     - assets/help/listening-help-fr.json
     - assets/help/listening-help-zh-Hans.json
-    - docs/screenshots/quick-play-levels-source-setup.png
+    - docs/screenshots/alpha294-quick-play-levels.png
     - docs/screenshots/quick-play-custom-background-source-setup.png
-    - docs/screenshots/quick-favorite-confirm-dark.png
+    - docs/screenshots/alpha294-quick-play-favorite.png
     - docs/screenshots/android-preview-app-update-available.png
     - assets/catalog/catalog.json
     - assets/catalog/documentation-index.json

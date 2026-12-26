@@ -28,7 +28,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listenDescription =>
-      'Choisissez un enregistrement officiel OCF et commencez à écouter.';
+      'Parcourez les enregistrements officiels, ouvrez les Favoris ou lancez la Lecture rapide avec votre propre audio.';
 
   @override
   String get checkStereo => 'Vérifier les canaux audio gauche et droit';
@@ -90,7 +90,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get createDescription =>
-      'Associez un fond sonore à vos propres fichiers audio, créez une chronologie ou ouvrez une session enregistrée.';
+      'Construisez un mixage, une chronologie, un parcours Focus modifiable ou une fonction OCF personnalisée. Ouvrez des séances enregistrées ou enregistrez votre propre audio.';
 
   @override
   String get customMix => 'Mixage personnalisé';
@@ -4883,7 +4883,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Configuration de Lecture rapide avec niveau du fond sonore Focus à 25 %, volume du fond sonore à 80 %, Ressac de l’océan et Jusqu’à l’arrêt.';
+      'Configuration installée de Lecture rapide avec le fichier audio sélectionné, le niveau de l’audio principal à 100 %, le ressac et le volume du fond sonore à 25 %.';
 
   @override
   String get helpQuickCustomBackgroundScreenshot =>
@@ -5339,7 +5339,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'La boîte de dialogue de mise à jour affiche les notes de la version exacte lorsqu’elles sont disponibles. Choisissez Télécharger la mise à jour vérifiée pour vérifier l’APK compatible et demander son installation. Si Android n’a pas autorisé OCF Preview comme source d’installation, ouvrez les paramètres d’installation Android, revenez à OCF, puis touchez à nouveau Télécharger la mise à jour vérifiée. Sur Android 10 ou ultérieur, Enregistrer l’APK vérifié dans Téléchargements permet de vérifier et d’enregistrer plutôt l’APK ; Ouvrir Téléchargements ouvre l’application Fichiers pour que vous puissiez le toucher vous-même. Android exige toujours votre autorisation et votre confirmation. Historique des versions et Ouvrir la version GitHub restent disponibles.';
+      'La boîte de dialogue de mise à jour affiche les notes de la version exacte lorsqu’elles sont disponibles. Si Android n’a pas autorisé OCF Preview comme source d’installation, l’offre affiche Ouvrir les paramètres d’installation Android avant le téléchargement. Accordez ou refusez l’autorisation. Revenez dans OCF ; l’app vérifie à nouveau l’autorisation, et vous pouvez la vérifier manuellement si nécessaire. Rien ne démarre automatiquement. Avec l’autorisation accordée, choisissez Télécharger la mise à jour vérifiée pour vérifier l’APK compatible et demander son installation. Sur Android 10 ou ultérieur, Enregistrer l’APK vérifié dans Téléchargements permet de vérifier et d’enregistrer plutôt l’APK ; Ouvrir Téléchargements ouvre l’application Fichiers pour que vous puissiez le toucher vous-même. Android exige toujours votre autorisation et votre confirmation. Historique des versions et Ouvrir la version GitHub restent disponibles.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
@@ -6833,7 +6833,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements et chronologies enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard. Réglez séparément les niveaux de l’audio principal et du fond sonore. Choisissez un fichier audio de fond personnalisé ou l’un des sons intégrés.';
+      'Parcourez les enregistrements officiels, ouvrez Favoris pour retrouver des enregistrements, chronologies et configurations de Lecture rapide enregistrés ou utilisez la Lecture rapide pour les fonds sonores Focus et vos propres fichiers audio, avec répétition et fonds sonores facultatifs. Lorsqu’il est disponible, ouvrez le Visualiseur depuis Lecture en cours. Garder hors ligne enregistre une copie pour plus tard. Réglez séparément les niveaux de l’audio principal et du fond sonore. Choisissez un fichier audio de fond personnalisé ou l’un des sons intégrés.';
 
   @override
   String get tourLibraryBody =>
@@ -6841,7 +6841,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Construisez une chronologie avec des blocs réutilisables, des fonds sonores facultatifs, des sons de transition, des fondus entre fonds sonores, un fondu final facultatif et des blocs silencieux à durée définie. Les fonds sonores des nouveaux blocs sont répétés par défaut. Ou essayez un modèle de fonction personnelle et enregistrez une fois les parties communes pour les réutiliser.';
+      'Construisez une chronologie avec des blocs réutilisables, des fonds sonores facultatifs, des sons de transition, des fondus entre fonds sonores, un fondu final facultatif et des blocs silencieux à durée définie. Les fonds sonores des nouveaux blocs sont répétés par défaut. Construisez un parcours Focus modifiable avec préparation guidée, ou créez et partagez votre propre fonction OCF personnalisée. Un modèle de fonction personnelle vous permet d’enregistrer une fois les parties communes pour les réutiliser.';
 
   @override
   String get tourSettingsBody =>
@@ -7494,7 +7494,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire. Le mouvement stéréo personnalisé fonctionne avec tout fond choisi ; ce n’est pas une transition de fréquence vérifiée. Les fonds téléchargés correspondant au catalogue peuvent être sélectionnés comme préréglages après vérification de leur identité exacte.';
+      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire. Le mouvement stéréo personnalisé fonctionne avec tout fond choisi ; ce n’est pas une transition de fréquence vérifiée. Les fonds téléchargés correspondant au catalogue peuvent être sélectionnés comme préréglages après vérification de leur identité exacte. La préparation guidée suit par défaut la durée de la narration sélectionnée ; choisissez volontairement une durée fixe ou ajustez la durée à la voix pour retrouver le calcul automatique. Un palier ascendant peut inclure une narration facultative de comptage et un temps de comptage silencieux avant sa transition ou son mouvement stéréo. Enregistrez ou sélectionnez la narration ; le texte modifiable ne génère pas d’audio. Un palier ne peut pas utiliser simultanément cette indication et un rappel périodique.';
 
   @override
   String get fjPreparationBed => 'Fond sonore de préparation';

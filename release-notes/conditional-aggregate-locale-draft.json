@@ -1,24 +1,23 @@
 {
-  "status": "conditional alternate ordinary rehearsal with the independently verified Apple About correction; not reserved or authorized for release; re-pin actual selected source and previous published release",
-  "previous_version": "0.1.0-alpha.293",
-  "previous_source": "6823e55a0c975996a37c18daf1965b39999df972",
-  "previous_release_id": 498733451,
-  "previous_frozen_body_sha256": "0dc6760bfbad8ffb4f5e14014837c0ea3bb19a19d60c00e5b2530384b5af18f3",
-  "previous_bundled_sha256": "2f4ec875b50fb969691f5777620c7d1dda81c862ba3b152206158f4718261fed",
-  "conditional_candidate_version": "0.1.0-alpha.294",
-  "reviewed_feature_source": "edf43f9cef4a66046e74281144808fb277819112",
-  "reviewed_held_maintenance_source": "94cfd46da8288950ad4fc223b78ff80c601b6e5e",
-  "english_source_sha256": "bcbf1e6794bfb209bd96996fbbb810ebe305efd93fc9c406ae55d19ecdb25469",
-  "prior_entry_count": 192,
+  "status": "conditional current Help refresh; normal merge plan on actual published predecessor only; no version reservation or publication; revalidate exact merged product source and live plan before release",
+  "previous_version": "0.1.0-alpha.294",
+  "previous_source": "fd978bed52fbdbac6a346a3dc77d45a62331663f",
+  "previous_release_id": 498824217,
+  "previous_frozen_body_sha256": "6e95082336ba83c3be325c36103f2e85409df3baca1447fe3bb1344538f8df91",
+  "previous_bundled_sha256": "063b0eb7daa6d5d31eecc194be2d81a2d98a819a0cb8bebfee66cba2fcf7d35d",
+  "conditional_candidate_version": "0.1.0-alpha.295",
+  "reviewed_feature_source": "25e988792fbfe321f4e1c4a9aa2cd3cc32e85c16",
+  "english_source_sha256": "735a00b037dfd825498674708410525f99cafad182f454f4dd5b33b41e266b15",
+  "prior_entry_count": 193,
   "prior_archive_suffix_sha256": {
-    "es": "201e6c7100dcaaa0ed94ba007dca188a8dc477f82f0dc2dcea0804e9160235b2",
-    "pt-BR": "24acf3ddb852f521be45d505d123ea6a5d26afe060630b3063d020259862f7e7",
-    "fr": "f441f5c216489c3221e55f3f644ae864c12f5784abf4f0904dc9dcbdf2d1ac19",
-    "zh-Hans": "b7765e34ed8df6d088ee887064fbcae377fb97e63a3e90dac0820f8cc0a93c75"
+    "es": "5c13bbd92c85e69cdac3eea8a0202d093a49961b890e48e884f1bbf4a72fa8df",
+    "pt-BR": "869b2a2f981d88a9f2af42953c13a4720693bd12282c0a6ce769278160704796",
+    "fr": "88b95a2aafc37024f92c6abab7dd01463191f7ec391e63433272091423e2c69a",
+    "zh-Hans": "212c998e8a316c0cbe9719bf30d1a82c83f7d6934e0e7bb7492edf07a8d94375"
   },
   "locale_headings": {
     "es": {
-      "title": "0.1.0-alpha.294 — prelanzamiento público",
+      "title": "0.1.0-alpha.295 — prelanzamiento público",
       "Test release.": "Versión de prueba.",
       "New features": "Novedades",
       "Fixes": "Correcciones",
@@ -26,7 +25,7 @@
       "Installation and updates": "Instalación y actualizaciones"
     },
     "pt-BR": {
-      "title": "0.1.0-alpha.294 — pré-lançamento público",
+      "title": "0.1.0-alpha.295 — pré-lançamento público",
       "Test release.": "Versão de teste.",
       "New features": "Novidades",
       "Fixes": "Correções",
@@ -34,7 +33,7 @@
       "Installation and updates": "Instalação e atualizações"
     },
     "fr": {
-      "title": "0.1.0-alpha.294 — préversion publique",
+      "title": "0.1.0-alpha.295 — préversion publique",
       "Test release.": "Version de test.",
       "New features": "Nouveautés",
       "Fixes": "Corrections",
@@ -42,7 +41,7 @@
       "Installation and updates": "Installation et mises à jour"
     },
     "zh-Hans": {
-      "title": "0.1.0-alpha.294 — 公开预发行版",
+      "title": "0.1.0-alpha.295 — 公开预发行版",
       "Test release.": "测试版本。",
       "New features": "新增功能",
       "Fixes": "修复",
@@ -51,28 +50,17 @@
     }
   },
   "ordered_fragments": [
-    "fix-apple-about-privacy-support.txt",
-    "install-preview-preflight-permission.txt"
+    "fix-current-help-and-screenshots.txt"
   ],
   "fragments": {
-    "fix-apple-about-privacy-support.txt": {
-      "english": "On iPhone, iPad and Mac, About now opens the adopted Apple privacy policy and support information, with matching web links. Simplified Chinese shows the approved English documents until Chinese legal translations are adopted.",
-      "source_sha256": "a94934a1775a3d125cecb701b708024629b89f7285d006ed7c11d3a5b3ada8f1",
+    "fix-current-help-and-screenshots.txt": {
+      "english": "Updated offline Listening help, Quick Tour, and Play/Create descriptions to explain Focus journey timing and count-up prompts, Quick Play favorites, and Preview update permission checks. Added current installed-app examples to the English illustrated guide.",
+      "source_sha256": "03d6b5b515a44ebf5fff6ab0d3c736ec142b2d0793c90659af97a50a17d8c428",
       "translations": {
-        "es": "En iPhone, iPad y Mac, Acerca de abre la política de privacidad y la ayuda de Apple adoptadas y sus enlaces. El chino simplificado muestra los documentos aprobados en inglés hasta adoptar traducciones legales al chino.",
-        "pt-BR": "No iPhone, iPad e Mac, Sobre abre a política de privacidade e o suporte da Apple adotados, com links. O chinês simplificado mostra os documentos aprovados em inglês até a adoção de traduções jurídicas em chinês.",
-        "fr": "Sur iPhone, iPad et Mac, À propos ouvre la politique de confidentialité et l’aide Apple adoptées, avec liens. Le chinois simplifié affiche les textes anglais approuvés jusqu’à adoption des traductions juridiques.",
-        "zh-Hans": "在 iPhone、iPad 和 Mac 上，“关于”现在可打开已采用的 Apple 应用隐私政策和支持信息，并提供相应网页链接。在简体中文法律译文获准采用前，简体中文界面会显示经批准的英语文档。"
-      }
-    },
-    "install-preview-preflight-permission.txt": {
-      "english": "Direct GitHub Android Preview checks install-source permission before downloading an update. If missing, open Android install settings or save the verified APK to Downloads for manual installation. Android still requires confirmation; Google Play updates are unchanged.",
-      "source_sha256": "a1ac9bb1c25f6e1831540155ecab760d5d3d370c47a87b529c7cf3319a3868f5",
-      "translations": {
-        "es": "Preview de Android desde GitHub comprueba antes de descargar si puede instalar desde esta fuente. Si falta permiso, abre los ajustes de instalación de Android o guarda el APK verificado en Descargas para instalarlo manualmente. Android pide confirmación; Google Play no cambia.",
-        "pt-BR": "O Preview para Android via GitHub verifica a permissão de instalação desta fonte antes do download. Se faltar, abra as configurações de instalação do Android ou salve o APK verificado em Downloads para instalar manualmente. O Android exige confirmação; o Google Play não muda.",
-        "fr": "Avant téléchargement, la préversion Android via GitHub vérifie si cette source est autorisée à installer. Sinon, ouvrez les réglages d’installation Android ou enregistrez l’APK vérifié dans Téléchargements pour l’installer. Android exige confirmation ; Google Play ne change pas.",
-        "zh-Hans": "从 GitHub 直接分发的 Android 预览版会在下载更新前检查此安装来源的权限。如果尚未授权，可打开 Android 安装设置，或将经验证的 APK 保存到下载目录以手动安装。Android 仍要求您确认；Google Play 更新方式不变。"
+        "es": "Se actualizaron la ayuda sin conexión, la visita rápida y las descripciones de Reproducir y Crear para explicar los tiempos y el conteo de los recorridos Focus, las favoritas de Reproducción rápida y la comprobación de permisos de actualización de Preview. La guía ilustrada en inglés incluye ejemplos de la app instalada.",
+        "pt-BR": "Atualizamos a ajuda offline, o tour rápido e as descrições de Reproduzir e Criar para explicar a duração e a contagem das jornadas Focus, as favoritas de Reprodução rápida e a verificação de permissões de atualização do Preview. O guia ilustrado em inglês inclui exemplos do app instalado.",
+        "fr": "L’aide hors ligne, la visite rapide et les descriptions de Lecture et Créer expliquent désormais le minutage et le comptage des parcours Focus, les favoris de Lecture rapide et la vérification des autorisations de mise à jour Preview. Le guide illustré en anglais inclut des exemples de l’app installée.",
+        "zh-Hans": "更新了离线收听帮助、快速导览以及播放和创建页面说明，介绍 Focus 旅程的计时与计数提示、快速播放收藏及预览版更新的权限检查。英语图文指南加入了当前已安装应用的示例。"
       }
     }
   },
@@ -133,6 +121,7 @@
     "fix-android-resume-after-audio-interruption.txt",
     "fix-android-resume-output-change.txt",
     "fix-android-shared-download-progress.txt",
+    "fix-apple-about-privacy-support.txt",
     "fix-audio-amplitude-headroom.txt",
     "fix-audio-picker-compressed-formats.txt",
     "fix-audio-swap-recovery-cleanup.txt",
@@ -226,6 +215,7 @@
     "install-android-preview-source-settings.txt",
     "install-automatic-desktop-downloads.txt",
     "install-ordinary-package-capabilities.txt",
+    "install-preview-preflight-permission.txt",
     "install-start-low-on-first-play.txt",
     "locale-android-notification-copy.txt",
     "locale-app-startup-and-save-feedback.txt",
@@ -260,89 +250,10 @@
     "locale-timeline-form-feedback.txt",
     "locale-timeline-segment.txt"
   ],
-  "maintenance_backfill": {
-    "source_bundle_sha256": "2f4ec875b50fb969691f5777620c7d1dda81c862ba3b152206158f4718261fed",
-    "template_version": "0.1.0-alpha.280",
-    "records": {
-      "es": {
-        "0.1.0-alpha.293": {
-          "source_sha256": "7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109",
-          "translation_sha256": "8745255d812c4776ea7602749c51a518ec76f9bdd3dc05d3c594ddd265d800a8"
-        },
-        "0.1.0-alpha.292": {
-          "source_sha256": "08ce4a1d5227a4c099a6ad02ca91a5c4aae7edbac60469978a30921b302e4d33",
-          "translation_sha256": "6d96f774b61c1fdf63cc133ab7725fbaa09c721822f0a4da5698eb2166effbee"
-        },
-        "0.1.0-alpha.291": {
-          "source_sha256": "8d260db3215770bbcc7a952ac8a001f5dbd3edf721c92295812d48082ecf995a",
-          "translation_sha256": "720eaf98fbedaaf813f90df34cf444a68dc524953c87390a4a2a2774a9ca1caa"
-        },
-        "0.1.0-alpha.290": {
-          "source_sha256": "4e2b5ccb582bcc7d09975af69d4d3c7c079622561884b54b307fd963a1ce8d51",
-          "translation_sha256": "52d943fccdcda4e9f4b8f5b608c0eedae8c7a19401cb05a24fe083dc9265f1cb"
-        }
-      },
-      "pt-BR": {
-        "0.1.0-alpha.293": {
-          "source_sha256": "7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109",
-          "translation_sha256": "66c91d15e94821ccd6beffbbdd746111594bbb3fce11a9eaa2e2d0daf55570ee"
-        },
-        "0.1.0-alpha.292": {
-          "source_sha256": "08ce4a1d5227a4c099a6ad02ca91a5c4aae7edbac60469978a30921b302e4d33",
-          "translation_sha256": "5f038ec9597f93b7fa909045f2fe77c9f19d2739f5c4455ae4c485d318166377"
-        },
-        "0.1.0-alpha.291": {
-          "source_sha256": "8d260db3215770bbcc7a952ac8a001f5dbd3edf721c92295812d48082ecf995a",
-          "translation_sha256": "dd62e02868a730b8631c161ed5933652e6dd8d113af7aef3ef67594297e8d10d"
-        },
-        "0.1.0-alpha.290": {
-          "source_sha256": "4e2b5ccb582bcc7d09975af69d4d3c7c079622561884b54b307fd963a1ce8d51",
-          "translation_sha256": "cd02be23acd079f8e30dcefbe3d173dc33c620a448e379964db735e760bd3cd2"
-        }
-      },
-      "fr": {
-        "0.1.0-alpha.293": {
-          "source_sha256": "7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109",
-          "translation_sha256": "b692a5c27140629d2eca778f89637af99279b5d630b6e56cddab9b9a864c671d"
-        },
-        "0.1.0-alpha.292": {
-          "source_sha256": "08ce4a1d5227a4c099a6ad02ca91a5c4aae7edbac60469978a30921b302e4d33",
-          "translation_sha256": "3c85b0a06859ea65ebf2368afe84e4cc10323b07c346098f68e0d3a90bc77ba7"
-        },
-        "0.1.0-alpha.291": {
-          "source_sha256": "8d260db3215770bbcc7a952ac8a001f5dbd3edf721c92295812d48082ecf995a",
-          "translation_sha256": "191fc907196a8e8e6b8ebdc82d45ea20d3b7237fb917430f61517eb7b14a0e8f"
-        },
-        "0.1.0-alpha.290": {
-          "source_sha256": "4e2b5ccb582bcc7d09975af69d4d3c7c079622561884b54b307fd963a1ce8d51",
-          "translation_sha256": "20369c37a9d757f982fc9bf08d942df8920cf5250f1962a1bae5b9b018e49fb4"
-        }
-      },
-      "zh-Hans": {
-        "0.1.0-alpha.293": {
-          "source_sha256": "7169bcfc82b79be5d84d491cc156d87e7abb11e37d2ce08e1cea44c8a86ae109",
-          "translation_sha256": "035f794c158b7b492fa888a01b681db95d52714d273186a34c6351b08dc21042"
-        },
-        "0.1.0-alpha.292": {
-          "source_sha256": "08ce4a1d5227a4c099a6ad02ca91a5c4aae7edbac60469978a30921b302e4d33",
-          "translation_sha256": "0ca2f8ff1b8f5b1b0271d124404bdc36fee0eb31aaf9d7ccad6b11e54c4027af"
-        },
-        "0.1.0-alpha.291": {
-          "source_sha256": "8d260db3215770bbcc7a952ac8a001f5dbd3edf721c92295812d48082ecf995a",
-          "translation_sha256": "56d17c8134bed03e2b2383d1133b07011327e24c2e1154c9f23e9ae2bfb45d29"
-        },
-        "0.1.0-alpha.290": {
-          "source_sha256": "4e2b5ccb582bcc7d09975af69d4d3c7c079622561884b54b307fd963a1ce8d51",
-          "translation_sha256": "fce512673e274f7d99ae9f3622721b463b0326535f4be42e5ea2ffdaab6a0e47"
-        }
-      }
-    }
-  },
   "pack_sha256": {
-    "es": "e9a90c2c0e1ff18648a1c502dfc7107c1a73248ca388f1e32529aaeca387c504",
-    "pt-BR": "88345abd2d9ede6f6893c706ba359a3a6e72f56631671255ed64d5f31dc15265",
-    "fr": "9b2356ca7d7d6518cd9ea3c27a2a04472e417717018322d94576abfcbf4ef69f",
-    "zh-Hans": "4a397ee59187629b4be6a63e3c69785ee2bdedaa6fb2e30c1f9340cca54599f5"
-  },
-  "reviewed_apple_about_source": "f10fd23872ca3175f0010f5f2e93035ba1580fbb"
+    "es": "ce2559bfc3cc74e966158b4dc3abb4ad459cb74421e4bafda7d67777c7a0ce28",
+    "pt-BR": "29a44c016458368918256162d25fb799a7a5a29462e42a514e99ae5b18ff74bc",
+    "fr": "43ad3400474585e32fe44bc2dc841b2131c56fc961660b0ecb81fcbdbceecf18",
+    "zh-Hans": "ee62565d193a2d77f33a2c6611a6beb18fb0e29c46e537a35c73d53ae31a8127"
+  }
 }

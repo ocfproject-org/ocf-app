@@ -18,7 +18,7 @@ activation therefore retain their frozen historical packaging.
 
 For a new ordinary build, the same committed source must supply its data
 and renderer. `packaging/stage-regular-locale-payload.sh` reproduces the
-17 reviewed Spanish and Brazilian Portuguese resources and verifies five
+33 reviewed localized resources for Spanish, Brazilian Portuguese, French and Simplified Chinese and verifies five
 unchanged English assets from pinned public source revisions. The receipt
 is bound to the target channel, exact app source, version name and version
 code. The build helper validates that identity again before adding assets
@@ -61,7 +61,7 @@ renderer-free historical diagnostic remains renderer-free. Native exports
 are checked in the packaged DEB. The normal desktop publication and checksum
 gates remain unchanged.
 
-Current ordinary Linux and Windows Preview packages also attach their own verified Spanish and Brazilian Portuguese locale payloads. The public Alpha.277 and Alpha.278 desktop releases passed marked packaging checks. Apple retains its separate explicitly opt-in locale rehearsal; public Apple signing and distribution are not established by this policy. Use the explicit native channel/identity described in [desktop packaging](DESKTOP_LOCALE_PAYLOAD.md) and [Apple packaging](APPLE_LOCALE_PAYLOAD.md), not a fictitious Android receipt. Mac signing and notarization remain separate.
+Current ordinary Linux and Windows Preview packages attach the verified four-locale projection plus unchanged English data. Public Alpha.294 desktop and signed GitHub Android Preview packages passed package checksum/admission, with actual installed Android upgrade and isolated Linux packaged UI evidence. Google Play Closed Alpha.289 is published under its separate delivery channel; the Alpha.294 AAB's Maven Central rate limit did not affect the independently verified desktop and Preview APKs. Apple uses its own explicit native identity and receipt. The exact signed production Alpha.294 iPhone archive and internal-only TestFlight processing passed; internal eligibility/compliance, external and public App Store distribution, physical devices, Mac Store and notarization remain separate. Use [desktop packaging](DESKTOP_LOCALE_PAYLOAD.md) and [Apple packaging](APPLE_LOCALE_PAYLOAD.md), not a fictitious Android receipt.
 
 ## Apple release-history receipts
 

@@ -27,7 +27,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenHeading => '收听';
 
   @override
-  String get listenDescription => '选择一段 OCF 官方录音并开始收听。';
+  String get listenDescription => '浏览官方录音、打开收藏，或使用自己的音频开始快速播放。';
 
   @override
   String get checkStereo => '检查左右声道';
@@ -84,7 +84,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryEmpty => '导入或录制的音频会显示在这里。';
 
   @override
-  String get createDescription => '将声底与自己的音频混合、制作时间线，或打开已保存的会话。';
+  String get createDescription =>
+      '创建混音、时间线、可编辑的 Focus 旅程或自定义 OCF 功能。打开已保存的会话或录制自己的音频。';
 
   @override
   String get customMix => '自定义混音';
@@ -4482,7 +4483,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      '快速播放设置显示 Focus 声底音量 25%、背景音量 80%，并已选择海浪声和直至停止。';
+      '已安装版本的快速播放设置，显示所选音频文件、音频源音量 100%、海浪声和背景音量 25%。';
 
   @override
   String get helpQuickCustomBackgroundScreenshot =>
@@ -4907,7 +4908,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      '更新对话框会在可用时显示确切版本的说明。选择下载经验证的更新，以验证兼容 APK 并请求安装。如果 Android 尚未允许 OCF 预览版作为应用安装来源，请打开 Android 安装设置，返回 OCF 并再次点击下载经验证的更新。在 Android 10 或更高版本中，保存经验证的 APK 到下载目录可替代安装请求；打开下载目录会打开文件应用，您可以自行点击 APK。Android 仍要求您授予权限并确认。发布历史和打开 GitHub 版本仍可使用。';
+      '更新对话框会在可用时显示确切版本的说明。如果 Android 尚未允许 OCF 预览版作为应用安装来源，更新提示会在下载之前显示打开 Android 安装设置的选项。您可以在设置中授予或拒绝权限。返回 OCF 时应用会重新检查权限，如有需要也可手动检查。不会自动开始下载或安装。获准后，选择下载经验证的更新，以验证兼容 APK 并请求安装。在 Android 10 或更高版本中，保存经验证的 APK 到下载目录可替代安装请求；打开下载目录会打开文件应用，您可以自行点击 APK。Android 仍要求您授予权限并确认。发布历史和打开 GitHub 版本仍可使用。';
 
   @override
   String get helpPreviewUpdatesKeepData =>
@@ -6236,7 +6237,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      '浏览官方录音，打开收藏以查看已保存的录音和时间线快捷方式，或使用快速播放来播放 Focus 声底和自己的音频，并可选择循环和背景声音。在支持的平台上，可从正在播放打开可视化器。保存离线副本以便稍后收听。独立调整音频源和背景音量。选择自定义背景文件或内置声音。';
+      '浏览官方录音，打开收藏以查看已保存的录音、时间线和快速播放配置快捷方式，或使用快速播放来播放 Focus 声底和自己的音频，并可选择循环和背景声音。在支持的平台上，可从正在播放打开可视化器。保存离线副本以便稍后收听。独立调整音频源和背景音量。选择自定义背景文件或内置声音。';
 
   @override
   String get tourLibraryBody =>
@@ -6244,7 +6245,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      '使用可重复使用的区块制作时间线，并可选择背景声音、过渡音、声底淡化、结束淡化和定时静默区块。新的带声底区块默认循环播放。或使用个人功能模板，录制共享部分一次并反复使用。';
+      '使用可重复使用的区块制作时间线，并可选择背景声音、过渡音、声底淡化、结束淡化和定时静默区块。新的带声底区块默认循环播放。制作带引导准备的可编辑 Focus 旅程，或创建并分享您自己的自定义 OCF 功能。使用个人功能模板可录制共享部分一次并反复使用。';
 
   @override
   String get tourSettingsBody =>
@@ -6852,7 +6853,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。';
+      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。';
 
   @override
   String get fjPreparationBed => '准备阶段声底';
@@ -7158,7 +7159,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get listenHeading => '收听';
 
   @override
-  String get listenDescription => '选择一段 OCF 官方录音并开始收听。';
+  String get listenDescription => '浏览官方录音、打开收藏，或使用自己的音频开始快速播放。';
 
   @override
   String get checkStereo => '检查左右声道';
@@ -7215,7 +7216,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get libraryEmpty => '导入或录制的音频会显示在这里。';
 
   @override
-  String get createDescription => '将声底与自己的音频混合、制作时间线，或打开已保存的会话。';
+  String get createDescription =>
+      '创建混音、时间线、可编辑的 Focus 旅程或自定义 OCF 功能。打开已保存的会话或录制自己的音频。';
 
   @override
   String get customMix => '自定义混音';
@@ -11613,7 +11615,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get helpQuickPlayScreenshot =>
-      '快速播放设置显示 Focus 声底音量 25%、背景音量 80%，并已选择海浪声和直至停止。';
+      '已安装版本的快速播放设置，显示所选音频文件、音频源音量 100%、海浪声和背景音量 25%。';
 
   @override
   String get helpQuickCustomBackgroundScreenshot =>
@@ -12038,7 +12040,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      '更新对话框会在可用时显示确切版本的说明。选择下载经验证的更新，以验证兼容 APK 并请求安装。如果 Android 尚未允许 OCF 预览版作为应用安装来源，请打开 Android 安装设置，返回 OCF 并再次点击下载经验证的更新。在 Android 10 或更高版本中，保存经验证的 APK 到下载目录可替代安装请求；打开下载目录会打开文件应用，您可以自行点击 APK。Android 仍要求您授予权限并确认。发布历史和打开 GitHub 版本仍可使用。';
+      '更新对话框会在可用时显示确切版本的说明。如果 Android 尚未允许 OCF 预览版作为应用安装来源，更新提示会在下载之前显示打开 Android 安装设置的选项。您可以在设置中授予或拒绝权限。返回 OCF 时应用会重新检查权限，如有需要也可手动检查。不会自动开始下载或安装。获准后，选择下载经验证的更新，以验证兼容 APK 并请求安装。在 Android 10 或更高版本中，保存经验证的 APK 到下载目录可替代安装请求；打开下载目录会打开文件应用，您可以自行点击 APK。Android 仍要求您授予权限并确认。发布历史和打开 GitHub 版本仍可使用。';
 
   @override
   String get helpPreviewUpdatesKeepData =>
@@ -13367,7 +13369,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tourPlayBody =>
-      '浏览官方录音，打开收藏以查看已保存的录音和时间线快捷方式，或使用快速播放来播放 Focus 声底和自己的音频，并可选择循环和背景声音。在支持的平台上，可从正在播放打开可视化器。保存离线副本以便稍后收听。独立调整音频源和背景音量。选择自定义背景文件或内置声音。';
+      '浏览官方录音，打开收藏以查看已保存的录音、时间线和快速播放配置快捷方式，或使用快速播放来播放 Focus 声底和自己的音频，并可选择循环和背景声音。在支持的平台上，可从正在播放打开可视化器。保存离线副本以便稍后收听。独立调整音频源和背景音量。选择自定义背景文件或内置声音。';
 
   @override
   String get tourLibraryBody =>
@@ -13375,7 +13377,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tourCreateBody =>
-      '使用可重复使用的区块制作时间线，并可选择背景声音、过渡音、声底淡化、结束淡化和定时静默区块。新的带声底区块默认循环播放。或使用个人功能模板，录制共享部分一次并反复使用。';
+      '使用可重复使用的区块制作时间线，并可选择背景声音、过渡音、声底淡化、结束淡化和定时静默区块。新的带声底区块默认循环播放。制作带引导准备的可编辑 Focus 旅程，或创建并分享您自己的自定义 OCF 功能。使用个人功能模板可录制共享部分一次并反复使用。';
 
   @override
   String get tourSettingsBody =>
@@ -13983,7 +13985,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get fjHelpTemplates =>
-      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。';
+      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。';
 
   @override
   String get fjPreparationBed => '准备阶段声底';

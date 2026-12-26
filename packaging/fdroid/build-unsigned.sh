@@ -43,10 +43,17 @@ test "$(sha256sum pubspec.lock)" = "$lock_before"
 printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' \
   "$FLUTTER_SDK" "$ANDROID_HOME" "$name" "$code" >android/local.properties
 cd android
-"$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
-  -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
-  -Ptarget-platform=android-arm64,android-x64 \
-  -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:assembleRelease
+gradle=("$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
+  -Pocf-store-unsigned=true -Pdisable-abi-filtering=true
+  -Ptarget-platform=android-arm64,android-x64
+  -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:assembleRelease)
+if [[ ${4-} == --online ]]; then
+  # Only the ordinary hosted online APK shares the exact 429 retry policy.
+  # Offline F-Droid reproduction never waits on or accesses a repository.
+  bash "$root/packaging/retry-gradle-maven-429.sh" "${gradle[@]}"
+else
+  "${gradle[@]}"
+fi
 cd "$root"
 apk=build/app/outputs/flutter-apk/app-release.apk
 test -f "$apk"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify actual ARM64 iOS executable's dynamic dyld exports, not debug nlist."""
+"""Verify actual thin Apple executable dynamic dyld exports, not debug nlist."""
 import argparse
 import importlib.util
 from pathlib import Path
@@ -18,16 +18,18 @@ def require(value, message):
         raise ValueError(message)
 
 
-def export_trie(binary):
+def export_trie(binary, arch="arm64"):
     # dyld_info -exports falls back to nlist if there is no exports trie.
     # Require a bounded, nonempty modern Mach-O export trie before accepting
-    # its output. Restrict to the already expected thin arm64 executable.
+    # its output. Restrict to the already expected thin target architecture.
+    cpu_types = {"arm64": 0x0100000C, "x86_64": 0x01000007}
+    require(arch in cpu_types, "Unexpected Apple architecture")
     with binary.open("rb") as stream:
         header = stream.read(32)
         require(len(header) == 32, "Truncated physical executable")
         magic, cpu, _, filetype, count, size, _, _ = struct.unpack("<8I", header)
-        require((magic, cpu, filetype) == (0xFEEDFACF, 0x0100000C, 2),
-                "Expected thin ARM64 Mach-O executable")
+        require((magic, cpu, filetype) == (0xFEEDFACF, cpu_types[arch], 2),
+                "Expected thin Mach-O executable for exact architecture")
         length = binary.stat().st_size
         require(0 < count <= 4096 and 8 * count <= size <= min(length - 32, 16 * 1024 * 1024),
                 "Malformed physical executable load commands")
@@ -79,8 +81,8 @@ def verify_output(expected, text):
     return len(expected)
 
 
-def verify(root, binary, listing):
-    export_trie(binary)
+def verify(root, binary, listing, arch="arm64"):
+    export_trie(binary, arch)
     return verify_output(ordinary.ordinary_contract(root), listing)
 
 
@@ -89,8 +91,9 @@ def main():
     p.add_argument("source", type=Path)
     p.add_argument("executable", type=Path)
     p.add_argument("dyld_exports", type=Path)
+    p.add_argument("--arch", choices=("arm64", "x86_64"), default="arm64")
     a = p.parse_args()
-    count = verify(a.source, a.executable, a.dyld_exports.read_text())
+    count = verify(a.source, a.executable, a.dyld_exports.read_text(), a.arch)
     print(f"ORDINARY_APPLE_RUNTIME_EXPORTS_PASS {count} real dyld exports; Labs/Android absent")
 
 

@@ -13,11 +13,11 @@ MAVEN = ("Could not GET 'https://repo.maven.apache.org/maven2/org/test/a.pom'. "
 
 @unittest.skipUnless(os.name == "posix", "Bash runner fixture")
 class GradleMavenRetryTest(unittest.TestCase):
-    def run_fixture(self, message, success):
+    def run_fixture(self, message, success, format="aab"):
         with TemporaryDirectory() as name:
             root = Path(name)
             sleep = root / "sleep"
-            sleep.write_text("#!/bin/sh\nexit 0\n")
+            sleep.write_text("#!/bin/sh\nprintf '%s\\n' \"$1\" >> \"$DELAYS\"\nexit 0\n")
             sleep.chmod(0o700)
             gradle = root / "gradle"
             gradle.write_text(
@@ -29,15 +29,21 @@ class GradleMavenRetryTest(unittest.TestCase):
             receipt = root / "attempts"
             env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
                        RUNNER_TEMP=name, RECEIPT=str(receipt),
-                       SUCCESS=str(success), MESSAGE=message)
+                       SUCCESS=str(success), MESSAGE=message, DELAYS=str(root / "delays"),
+                       FORMAT=format)
             result = subprocess.run(["bash", str(SCRIPT), str(gradle)],
                                     env=env, capture_output=True, text=True)
             self.assertEqual(list(root.glob("ocf-gradle-429.*")), [])
+            delays = root / "delays"
+            observed = [int(v) for v in delays.read_text().splitlines()] if delays.exists() else []
+            self.assertEqual(observed, ([75,165,255] if format in ("aab","preview-x64") else [60,150,240])[:len(receipt.read_text().splitlines())-1])
             return result.returncode, len(receipt.read_text().splitlines())
 
     def test_observed_throttle_and_exhaustion(self):
         self.assertEqual(self.run_fixture(MAVEN, 2), (0, 2))
-        self.assertEqual(self.run_fixture(MAVEN, 4), (23, 3))
+        self.assertEqual(self.run_fixture(MAVEN, 5), (23, 4))
+        self.assertEqual(self.run_fixture(MAVEN, 4, "apk"), (0, 4))
+        self.assertEqual(self.run_fixture(MAVEN, 5, "preview-x64"), (23, 4))
 
     def test_preview_plugin_portal_redirect_to_maven_central(self):
         preview = (

@@ -58,6 +58,8 @@ and receipt, pinned by filename, SHA-256, size, version, signer and ABI. It
 re-verifies the original manifest contract; it cannot create a receipt or
 relax a current candidate. No predecessor APKs are committed to source.
 
+The exact Alpha.294 signed APK was installed in an isolated emulator and the package-scoped system Settings page was opened and exercised (deny, grant, return, revoke). This directly verifies the OS route, not the new offer button.
+
 Before declaring the new permission UX device-verified, a fixed signed
 Preview build needs a *later* compatible signed offer (an upgrade **into**
 the fix exercises only the earlier installer). On an owned disposable guest:

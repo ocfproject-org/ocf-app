@@ -28,7 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listenDescription =>
-      'Choose an official OCF recording and start listening.';
+      'Browse official recordings, open Favorites, or start Quick Play with your own audio.';
 
   @override
   String get checkStereo => 'Check left and right audio';
@@ -88,7 +88,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createDescription =>
-      'Mix a sound bed with your own audio, build a timeline, or open a saved session.';
+      'Build a mix, timeline, editable Focus journey or custom OCF function. Open saved sessions or record your own audio.';
 
   @override
   String get customMix => 'Custom mix';
@@ -4764,7 +4764,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayScreenshot =>
-      'Quick Play setup showing Focus bed level 25% and background volume 80%, with Ocean surf and Until stopped selected.';
+      'Installed Quick Play setup showing the selected audio file, source audio level 100%, Ocean surf and background volume 25%.';
 
   @override
   String get helpQuickCustomBackgroundScreenshot =>
@@ -5210,7 +5210,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'The update dialog shows notes for the exact version when available. Choose Download verified update to verify the compatible APK and request installation. If Android has not allowed OCF Preview as an install source, open Android install settings, return to OCF, and tap Download verified update again. On Android 10 or later, Save verified APK to Downloads lets you verify and save the APK instead; Open Downloads opens Files so you can tap it yourself. Android still requires your permission and confirmation. Release history and Open GitHub release remain available.';
+      'The update dialog shows notes for the exact version when available. If Android has not allowed OCF Preview as an install source, the offer shows Open Android install settings before downloading. Grant or decline permission there. Return to OCF; it rechecks permission, and Check permission again is available if needed. Nothing starts automatically. Choose Download verified update when allowed to verify the compatible APK and request installation. On Android 10 or later, Save verified APK to Downloads lets you verify and save the APK instead; Open Downloads opens Files so you can tap it yourself. Android still requires your permission and confirmation. Release history and Open GitHub release remain available.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
@@ -6661,7 +6661,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Browse official recordings, open Favorites for saved recording and timeline shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently. Choose a custom background file or one of the built-in sounds.';
+      'Browse official recordings, open Favorites for saved recording, timeline and Quick Play shortcuts, or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later. Adjust the source and background levels independently. Choose a custom background file or one of the built-in sounds.';
 
   @override
   String get tourLibraryBody =>
@@ -6669,7 +6669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourCreateBody =>
-      'Build a timeline with reusable blocks, optional background sounds, transition sounds, bed fades, an optional end fade, and timed silent blocks. New bed-backed blocks loop by default. Or try a Personal Function template and record shared parts once to reuse them.';
+      'Build a timeline with reusable blocks, optional background sounds, transition sounds, bed fades, an optional end fade, and timed silent blocks. New bed-backed blocks loop by default. Build an editable Focus journey with guided preparation, or create and share your own custom OCF function. A Personal Function template lets you record shared parts once to reuse them.';
 
   @override
   String get tourSettingsBody =>
@@ -7309,7 +7309,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review.';
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review. Guided preparation follows the selected narration length by default; choose a fixed duration deliberately or use Fit duration to voice to return to automatic timing. An ascending hold can include optional count-up narration and quiet counting time before its transition or stereo sweep. Record or select the narration; the editable prompt does not generate audio. A hold cannot use both the count-up prompt and an interval reminder.';
 
   @override
   String get fjPreparationBed => 'Preparation sound bed';
