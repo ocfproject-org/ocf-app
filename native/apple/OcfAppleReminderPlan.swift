@@ -32,7 +32,7 @@ enum OcfAppleReminderPlan {
         guard (0..<1440).contains(minute), action != "dream",
               id == "\(prefix)wall.\(action).\(minute)" else { throw PlanError.invalidWall }
         trigger = UNCalendarNotificationTrigger(
-          dateMatching: DateComponents(hour: minute / 60, minute: minute), repeats: true)
+          dateMatching: DateComponents(hour: minute / 60, minute: minute % 60), repeats: true)
       } else if let epoch = row["epochMs"] as? Int64 {
         guard ["dream", "reality"].contains(action), Double(epoch) > now,
               Double(epoch) <= now + 31 * 86400 * 1000,

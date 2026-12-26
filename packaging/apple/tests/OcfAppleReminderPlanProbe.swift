@@ -36,6 +36,14 @@ struct Probe {
     let repeatTrigger = fr[0].trigger as! UNCalendarNotificationTrigger
     precondition(repeatTrigger.repeats && repeatTrigger.dateComponents.hour == 7
       && repeatTrigger.dateComponents.minute == 30 && repeatTrigger.dateComponents.timeZone == nil)
+    // Boundary hours (the input is total minutes since local midnight).
+    for (total, hour, minute) in [(0, 0, 0), (59, 0, 59), (60, 1, 0), (1439, 23, 59)] {
+      let row: [String: Any] = ["id": "ocf.practice.wall.morning.\(total)",
+        "action": "morning", "minute": total, "tone": "device"]
+      let request = try OcfAppleReminderPlan.makeRequests([row], locale: "en")[0]
+      let trigger = request.trigger as! UNCalendarNotificationTrigger
+      precondition(trigger.dateComponents.hour == hour && trigger.dateComponents.minute == minute)
+    }
     let instant = fr[1].trigger as! UNCalendarNotificationTrigger
     precondition(!instant.repeats && instant.dateComponents.timeZone?.secondsFromGMT() == 0)
     precondition(abs(instant.nextTriggerDate()!.timeIntervalSince1970 - Double(epoch) / 1000) < 1)
