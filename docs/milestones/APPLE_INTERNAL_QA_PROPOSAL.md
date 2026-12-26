@@ -1,6 +1,6 @@
-# Proposed Apple internal QA admission (not authorized; no readiness change)
+# Apple internal QA admission (owner-approved narrow QA purpose; no public readiness change)
 
-**Status:** This is a proposal and a credential-free toolchain help probe. No
+**Status:** The initial proposal and credential-free toolchain probe are recorded below; the later owner-approved candidate implementation appears at the end. No
 production hold, signing helper, repository flag, secret, protected environment,
 release, or App Store Connect record is changed. A passing probe does not sign,
 validate, upload, distribute or install an actual OCF application. The existing
@@ -146,3 +146,58 @@ Official Apple references:
 - [Add internal testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
 - [Add testers to builds (required role)](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-testers-to-builds/)
 - [Upload builds (Developer allowed)](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
+
+## Authorized internal QA candidate implementation — 26 Dec 2026
+
+Account holder explicitly approved both owner-only internal QA and separately
+reviewed public testing/distribution. This satisfies the narrow purpose decision,
+not a waiver of gates. Actual OCF scoped provider diagnostic
+[run 51889759759 / job 160428182445](https://github.com/ocfproject-org/ocf-app/actions/runs/51889759759/job/160428182445)
+(log SHA-256 `52f160a4718939a56875221c1011bc9cea042279044c6f465024444d5768bb2d`)
+proved native Cancel, real provider selection and callback/staging, exact 24s
+managed audio SHA/title/role, source removal and subsequent **normal untraced**
+cold relaunch with playback clock 5→8, microphone denial/no draft and all four
+locale cold persistence. Diagnostic import was traced, not ordinary untraced
+integration acceptance. The run ended on FR→EN reset witness failure; no evidence
+of destructive data mutation, privacy breach or product crash in this synthetic
+path. Real positive microphone capture, broad backup/provider tests, physical
+installation/acceptance, normal repeat and public readiness remain separate.
+
+`.github/workflows/apple-internal-qa-ios.yml` is a separate initially disabled,
+manual workflow with owner-only scope and fixed product commit `7a03636...`,
+build `285`, version `0.1.0`. It also requires the exact approved canonical main
+**workflow commit** (not the product tag), product ancestry, identical original
+profile/signature validator blob and final published tag/release replay. A later
+workflow merge cannot silently substitute product files or retag the released
+commit. Source is archived from the approved product SHA in a disposable path;
+public frozen notes/pinned locale staging is performed in its own exact source
+worktree without credentials. Existing common and Mac Store hold files and
+workflows remain unchanged. The only new signer flags are
+`APPLE_IOS_INTERNAL_QA_SIGNING_ENABLED` and `APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED`,
+which must remain absent/off until approved exact workflow and actual credential
+use are separately authorized. The protected `apple-testflight` environment
+retains the actual required owner reviewer and main restriction.
+
+Credential-free pinned Xcode check at [run 51893404872](https://github.com/ocfproject-org/ocf-app/actions/runs/51893404872/job/160439864193)
+verified the real `testFlightInternalTestingOnly : Bool` export option on Xcode
+26.5 build17F42; no internal-only switch appeared in `altool --help`. Use the
+actual Xcode option, then fail closed unless the **signed exported app** has
+boolean `TFInternalTestingOnly == true` (never write that marker ourselves).
+The existing original signature/profile/architecture/locale/frozen notes checks
+are retained and the packaged privacy manifest must equal the audited source
+plist. Exact signed IPA digest is rechecked before Apple validation/upload. The
+read-only Developer API preflight checks exact app, build history (must be higher
+and unused), no automatic group assignment and no active public link; ambiguous
+or unavailable API data fails closed. After upload the read-only exact iOS build
+query requires Apple's `buildAudienceType=INTERNAL_ONLY` and `processingState=VALID`;
+unknown or incomplete processing is not permission to retry or assign testers.
+No automatic group assignment, public links, App Review, or public release.
+Private runner state and signed IPA are deleted even on failure.
+
+The developer upload key cannot submit App Review or add the build to groups.
+After processed internal-only confirmation, Account Holder/App Manager assigns
+only Michael's authorized existing team tester to a manually managed internal
+group; no need to expose Apple account credentials. The actual app's installation
+and physical tests are distinct from upload success. Native Mac TestFlight remains
+a separate future internal-only export/package verification; do not upload a
+standard custom Mac Store package as if it were internal-only.

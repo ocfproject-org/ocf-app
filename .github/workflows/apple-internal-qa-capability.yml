@@ -6,6 +6,10 @@ on:
       - 'packaging/apple/internal-qa-capability.py'
       - 'packaging/apple/tests/test_internal_qa_capability.py'
       - 'docs/milestones/APPLE_INTERNAL_QA_PROPOSAL.md'
+      - '.github/workflows/apple-internal-qa-ios.yml'
+      - 'packaging/apple/internal-qa-*.py'
+      - 'packaging/apple/internal-qa-signing.sh'
+      - 'packaging/apple/tests/test_internal_qa_release.py'
 permissions:
   contents: read
 jobs:
@@ -27,7 +31,8 @@ jobs:
           grep -Fxq 'Build version 17F42' <<< "$xcode"
           test "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" -ge 26
           test "$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)" -ge 26
-          python3 -m unittest discover -s packaging/apple/tests -p test_internal_qa_capability.py -v
+          python3 -m unittest discover -s packaging/apple/tests -p "test_internal_qa*.py" -v
+          bash -n packaging/apple/internal-qa-signing.sh
           xcodebuild -help > "$RUNNER_TEMP/ocf-xcode-public-help" 2>&1
           # Some altool builds return usage status on --help. Record the result,
           # never infer an internal-only upload flag from an unrelated option.
