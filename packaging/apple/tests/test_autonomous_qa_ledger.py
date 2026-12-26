@@ -56,7 +56,7 @@ class LedgerTests(unittest.TestCase):
             def worker(run):
                 store=module.LocalGitFixture(directory,self.policy.train.key())
                 barrier.wait()
-                try:ledger.compare_and_append(store,None,dict(row,run=run));results.append('won')
+                try:ledger.compare_and_append(store,None,dict(row,run=run,writer_run=run));results.append('won')
                 except ValueError:results.append('lost')
             threads=[threading.Thread(target=worker,args=(i,)) for i in (1,2)]
             for thread in threads:thread.start()

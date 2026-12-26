@@ -22,7 +22,7 @@ class GuardTest(unittest.TestCase):
             with self.assertRaises(ValueError):guard.verify_rulesets(self.creation|patch,self.immutable)
     def test_attestation_exact_scope_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'row.json';p.write_text(json.dumps({'workflow':S},sort_keys=True,separators=(',',':')))
+            p=Path(d)/'row.json';p.write_text(json.dumps({'writer_workflow':S},sort_keys=True,separators=(',',':')))
             def run(args,**kw):
                 self.assertIn('--deny-self-hosted-runners',args)
                 for flag,value in (('--source-ref','refs/heads/main'),('--signer-workflow',guard.WORKFLOW),('--source-digest',S),('--signer-digest',S),('--repo',guard.REPO)):
@@ -32,7 +32,7 @@ class GuardTest(unittest.TestCase):
             for code,data in ((1,b'[]'),(0,b'[]')):
                 with self.assertRaises(ValueError):guard.verify_attestation(p,S,lambda *_a,**_k:SimpleNamespace(returncode=code,stdout=data))
             with self.assertRaises(ValueError):guard.verify_attestation(p,'b'*40,run)
-            p.write_text('{"workflow": "'+S+'"}')
+            p.write_text('{"writer_workflow": "'+S+'"}')
             with self.assertRaises(ValueError):guard.verify_attestation(p,S,run)
     def test_read_only_public_rule_receipt_omits_actors_but_detects_changes(self):
         c=self.creation|{'updated_at':'2026-12-26T12:00:00Z'}; i=self.immutable|{'updated_at':'2026-12-26T12:01:00Z'}

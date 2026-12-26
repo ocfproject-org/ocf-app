@@ -54,7 +54,7 @@ def parse_tag(raw, ref):
     lines=header.decode().splitlines()
     require(len(lines)==4 and lines[0].startswith('object ') and lines[1]=='type commit' and lines[2]=='tag '+ref.removeprefix('refs/tags/') and lines[3].startswith('tagger OCF Release Ledger <ledger@ocfproject.org> '),'Unexpected ledger tag metadata')
     row=json.loads(body[:-1]); require(isinstance(row,dict) and canonical(row)==body[:-1],'Noncanonical ledger tag message')
-    require(re.fullmatch(r'[0-9a-f]{40}',row.get('workflow','')) and lines[0]=='object '+row['workflow'],'Ledger tag does not bind exact workflow commit')
+    require(re.fullmatch(r'[0-9a-f]{40}',row.get('writer_workflow','')) and lines[0]=='object '+row['writer_workflow'],'Ledger tag does not bind exact workflow commit')
     return row
 
 
@@ -98,7 +98,7 @@ class GitHubLedger:
             row=parse_tag(raw,ref)
             with tempfile.TemporaryDirectory() as directory:
                 record=Path(directory)/'ledger.json';record.write_bytes(canonical(row))
-                guard.verify_attestation(record,row['workflow'],self.run)
+                guard.verify_attestation(record,row['writer_workflow'],self.run)
             rows.append(row)
         return rows
 
@@ -110,17 +110,17 @@ class GitHubLedger:
         # The canonical record must already have a genuine exact main-workflow
         # attestation before remote creation. No signer/Apple secrets here.
         self.verified_capabilities()
-        require(row.get('workflow')==self.env['GITHUB_SHA'] and row.get('run')==int(self.env['GITHUB_RUN_ID']) and row.get('attempt')==1,'Record not bound to writer run')
+        require(row.get('writer_workflow')==self.env['GITHUB_SHA'] and row.get('writer_run')==int(self.env['GITHUB_RUN_ID']) and row.get('attempt')==1,'Record not bound to writer run')
         rows=self.rows()
         if (digest(rows[-1]) if rows else None)!=expected:return False
         require(row.get('prior')==expected,'Record prior hash changed')
         with tempfile.TemporaryDirectory() as directory:
             record=Path(directory)/'ledger.json';record.write_bytes(canonical(row))
-            guard.verify_attestation(record,row['workflow'],self.run)
+            guard.verify_attestation(record,row['writer_workflow'],self.run)
         ref=f'{self.prefix}{len(rows)+1:012d}'
         # Never force or update. A successful push must explicitly report a new
         # ref; an up-to-date response (including same object) is not a CAS win.
-        payload=(f"object {row['workflow']}\ntype commit\ntag {ref.removeprefix('refs/tags/')}\ntagger OCF Release Ledger <ledger@ocfproject.org> {int(time.time())} +0000\n\n").encode()+canonical(row)+b'\n'
+        payload=(f"object {row['writer_workflow']}\ntype commit\ntag {ref.removeprefix('refs/tags/')}\ntagger OCF Release Ledger <ledger@ocfproject.org> {int(time.time())} +0000\n\n").encode()+canonical(row)+b'\n'
         obj=self.git('mktag',data=payload).stdout.decode().strip()
         require(re.fullmatch(r'[0-9a-f]{40}',obj),'Invalid annotated tag object')
         result=self.git('push','--porcelain','origin',obj+':'+ref,check=False)

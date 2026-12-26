@@ -13,7 +13,7 @@ class AdapterTest(unittest.TestCase):
         for raw in (f'{S}\t{P}000000000002\n',f'{S}\t{R}^{{}}\n',f'{S}\t{R}\n{S}\t{R}\n',f'{S}\trefs/tags/else\n'):
             with self.assertRaises(ValueError):adapter.parse_refs(raw.encode(),P)
     def test_tag_exact_workflow_object_and_bytes(self):
-        row={'workflow':S}; raw=f'object {S}\ntype commit\ntag {R.removeprefix("refs/tags/")}\ntagger OCF Release Ledger <ledger@ocfproject.org> 1 +0000\n\n'.encode()+adapter.canonical(row)+b'\n'
+        row={'writer_workflow':S}; raw=f'object {S}\ntype commit\ntag {R.removeprefix("refs/tags/")}\ntagger OCF Release Ledger <ledger@ocfproject.org> 1 +0000\n\n'.encode()+adapter.canonical(row)+b'\n'
         self.assertEqual(adapter.parse_tag(raw,R),row)
         for bad in (raw.replace(b'type commit',b'type blob'),raw.replace(S.encode(),b'b'*40,1),raw.replace(b'ledger@ocfproject.org',b'fake@example.org'),raw.replace(b':',b': ')):
             with self.assertRaises(ValueError):adapter.parse_tag(bad,R)

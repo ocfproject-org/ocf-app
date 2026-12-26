@@ -41,7 +41,7 @@ def canonical_record(path, expected_workflow):
     require(path.is_file() and not path.is_symlink(), 'Invalid ledger record')
     content=path.read_bytes()
     row=json.loads(content)
-    require(isinstance(row,dict) and row.get('workflow')==expected_workflow, 'Record/workflow mismatch')
+    require(isinstance(row,dict) and row.get('writer_workflow')==expected_workflow, 'Record/workflow mismatch')
     require(content==json.dumps(row,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode(), 'Noncanonical ledger bytes')
     return row
 

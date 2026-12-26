@@ -65,11 +65,11 @@ class Policy:
 
 def check_record(row, policy):
     require(isinstance(row, dict), 'Malformed ledger row')
-    required = {'train', 'epoch', 'build', 'event', 'source', 'workflow', 'run', 'attempt', 'audience', 'release_receipt', 'ci_receipt', 'prior', 'package', 'witness'}
+    required = {'train', 'epoch', 'build', 'event', 'source', 'workflow', 'run', 'attempt', 'audience', 'release_receipt', 'ci_receipt', 'prior', 'package', 'witness', 'writer_workflow', 'writer_run'}
     require(set(row) == required, 'Unexpected ledger fields')
     require(row['train'] == policy.train.key() and row['epoch'] == policy.epoch, 'Ledger scope or epoch changed')
     require(type(row['build']) is int and row['build'] > policy.baseline_max, 'Invalid monotone build')
-    require(SHA.fullmatch(row['source']) and SHA.fullmatch(row['workflow']), 'Invalid source/workflow')
+    require(SHA.fullmatch(row['source']) and SHA.fullmatch(row['workflow']) and SHA.fullmatch(row['writer_workflow']) and type(row['writer_run']) is int and row['writer_run']>0, 'Invalid source/workflow/writer')
     require(type(row['run']) is int and row['run'] > 0 and type(row['attempt']) is int and row['attempt'] == 1, 'No rerun uploader')
     require(row['audience'] in AUDIENCES and DIGEST.fullmatch(row['release_receipt']) and DIGEST.fullmatch(row['ci_receipt']), 'Missing candidate evidence')
     require(row['event'] in {'RESERVED', 'UPLOAD_INTENT', 'PROCESSED', 'BURNED_NOT_SENT', 'UNKNOWN'}, 'Unknown ledger event')
@@ -91,6 +91,7 @@ def validate_history(policy, rows):
         if event == 'RESERVED':
             require(last is None or last['event'] in TERMINAL, 'Another allocation or unknown result blocks this train')
             require(number > previous_max and row['package'] is None and row['witness'] is None, 'Non-monotone or malformed allocation')
+            require(row['writer_workflow']==row['workflow'] and row['writer_run']==row['run'],'Reservation writer must be original run')
             previous_max = number
         else:
             require(last is not None and number == last['build'], 'Missing allocation')
@@ -99,6 +100,7 @@ def validate_history(policy, rows):
             allowed = {'RESERVED': {'UPLOAD_INTENT','BURNED_NOT_SENT','UNKNOWN'}, 'UPLOAD_INTENT': {'PROCESSED','UNKNOWN','BURNED_NOT_SENT'}, 'UNKNOWN': {'PROCESSED','BURNED_NOT_SENT'}}
             require(event in allowed.get(last['event'], set()), 'Invalid or duplicate transition')
             if event == 'UPLOAD_INTENT':
+                require(row['writer_workflow']==row['workflow'] and row['writer_run']==row['run'],'Intent writer must be original run')
                 # Intent may be conservatively committed before signer starts.
                 require(row['package'] is None and row['witness'] is None, 'Unexpected intent payload')
             else:
@@ -120,15 +122,15 @@ def prepare_reservation(policy, rows, *, source, workflow, run, build, audience,
     require(pending_state in {'AUTHORITATIVE_RECONCILED', 'BOTH_EXACT_SCOPE_MISMATCHES'}, 'Pending API unknown or unreconciled')
     require(type(build) is int and build > max([maximum] + known_server_builds), 'Build already allocated or not monotone')
     require(policy.train.platform == 'IOS' and audience == 'INTERNAL_ONLY', 'This standing authority admits only iOS internal QA')
-    row = {'train': policy.train.key(), 'epoch': policy.epoch, 'build': build, 'event': 'RESERVED', 'source': source, 'workflow': workflow, 'run': run, 'attempt': 1, 'audience': audience, 'release_receipt': release_receipt, 'ci_receipt': ci_receipt, 'prior': digest(last) if last is not None else None, 'package': None, 'witness': None}
+    row = {'train': policy.train.key(), 'epoch': policy.epoch, 'build': build, 'event': 'RESERVED', 'source': source, 'workflow': workflow, 'run': run, 'attempt': 1, 'audience': audience, 'release_receipt': release_receipt, 'ci_receipt': ci_receipt, 'prior': digest(last) if last is not None else None, 'package': None, 'witness': None, 'writer_workflow':workflow, 'writer_run':run}
     validate_history(policy, rows + [row])
     return row
 
 
-def transition(policy, rows, event, *, package=None, witness=None):
+def transition(policy, rows, event, *, package=None, witness=None, writer_workflow=None, writer_run=None):
     _, last, _ = validate_history(policy, rows)
     require(last is not None and event != 'RESERVED', 'Missing reservation')
-    row = dict(last, event=event, prior=digest(last), package=package, witness=witness)
+    row = dict(last, event=event, prior=digest(last), package=package, witness=witness, writer_workflow=writer_workflow or last['writer_workflow'], writer_run=writer_run or last['writer_run'])
     validate_history(policy, rows + [row])
     return row
 
