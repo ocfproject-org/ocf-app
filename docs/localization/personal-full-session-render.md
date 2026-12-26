@@ -6,7 +6,7 @@ historical Spanish-only `OCF_TEST_FULL_SPANISH_PERSONAL_PACK` fixture and exact
 legacy receipt remain supported; this is not the current regular locale
 admission gate.
 
-For the current Spanish, Brazilian Portuguese and French complete Personal Function
+For the current Spanish, Brazilian Portuguese, French and Simplified Chinese complete Personal Function
 tests, prepare the genuine paired ordinary Linux payload at the exact clean
 checkout using the existing staging helper. This test uses a disposable source
 fixture, not an activation or release. It passes the receipt through the
@@ -47,11 +47,11 @@ A skipped source fixture, or even an executed native synthetic fixture, is
 not an installed-device or signed release acceptance result.
 
 
-## Ordinary four-language full assembly route
+## Ordinary five-language full assembly route
 
 `test/ordinary_personal_native_assembly_route_test.dart` additionally verifies
-the ordinary app entry point for English, Spanish, Brazilian Portuguese and
-French, rather than assembling from a historical private registry or
+the ordinary app entry point for English, Spanish, Brazilian Portuguese, French and
+Simplified Chinese, rather than assembling from a historical private registry or
 translated strings alone. It stages the exact ordinary locale receipt and
 verifies all English and localized asset hashes against the source-owned
 pins. Each locale has the same 40 canonical accepted prompt identities and
