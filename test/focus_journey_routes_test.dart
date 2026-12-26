@@ -372,6 +372,10 @@ void main() {
   testWidgets(
     'prior checked journey reopens through actual Create review and named playback',
     (t) async {
+      // AssetBundle caches Futures created by the current widget-test zone.
+      // This complete native route must not leave its completed asset futures
+      // owned by a different FakeAsync zone for subsequent route fixtures.
+      addTearDown(rootBundle.clear);
       final root = Directory('$fixture/recovered-route')
         ..createSync(recursive: true);
       final library = ManagedLibrary(root);
