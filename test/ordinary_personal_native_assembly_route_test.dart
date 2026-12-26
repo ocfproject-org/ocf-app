@@ -222,7 +222,7 @@ void main() {
   final env = Platform.environment;
   final requested = env['OCF_ORDINARY_PERSONAL_ASSEMBLY'] == '1';
   testWidgets(
-    'ordinary EN/ES/PT-BR/FR real Personal assembly, saved timeline, stereo FLAC and replay',
+    'ordinary EN/ES/PT-BR/FR/zh-Hans real Personal assembly, saved timeline, stereo FLAC and replay',
     (t) async {
       expect(Platform.isLinux, isTrue);
       expect(
@@ -314,6 +314,7 @@ void main() {
           'Português (Brasil, provisório)',
         ),
         ('fr', OcfLanguage.french, const Locale('fr'), 'Français (provisoire)'),
+        ('zh-Hans', OcfLanguage.simplifiedChinese, const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'), '简体中文（暂定）'),
       ];
       await t.runAsync(() async {
         focus10 = await _marker(
@@ -378,8 +379,8 @@ void main() {
         );
         workingBytes = await working.readAsBytes();
         final rows = await PersonalTakeIndex(appRoot).read();
-        expect(rows, hasLength(160));
-        expect(rows.values.toSet(), hasLength(160));
+        expect(rows, hasLength(200));
+        expect(rows.values.toSet(), hasLength(200));
         for (final audio in await library.list()) {
           expect(
             sha256
@@ -761,12 +762,12 @@ void main() {
       await settle();
       await t.pumpWidget(app());
       await until(
-        'fresh French app remembers actual language choice',
+        'fresh Chinese app remembers actual language choice',
         () => destination(copy.tabSettings).evaluate().isNotEmpty,
       );
       expect(
         t.widget<MaterialApp>(find.byType(MaterialApp)).locale,
-        const Locale('fr'),
+        const Locale.fromSubtags(languageCode:'zh',scriptCode:'Hans'),
       );
       await select(copy.tabCreate);
       await tap(find.widgetWithText(OutlinedButton, copy.savedSessionsTitle));
