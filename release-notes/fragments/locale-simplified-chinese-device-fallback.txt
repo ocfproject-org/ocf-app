@@ -1,0 +1,1 @@
+Device language can match explicit Simplified Chinese (zh-Hans) or scriptless Chinese from China or Singapore. Traditional or ambiguous Chinese continues through the existing supported-language fallback. Manual language choices remain available.
