@@ -46,6 +46,29 @@ class LedgerTests(unittest.TestCase):
         a=self.reserve();b=ledger.transition(self.policy,[a],'BURNED_NOT_SENT',witness=D)
         for rows in ([dict(a,attempt=2)],[dict(a,train='b'*64)],[b],[a,dict(b,source='b'*40)],[dict(a,run=2),b]):
             with self.assertRaises(ValueError):ledger.validate_history(self.policy,rows)
+    def test_actual_local_git_cas_and_no_rewrite(self):
+        import importlib.util, subprocess, tempfile
+        spec=importlib.util.spec_from_file_location('gitfixture',Path(__file__).resolve().parents[1]/'autonomous-qa-git-fixture.py')
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(['git','init','--bare',directory],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
+            row=self.reserve();barrier=threading.Barrier(2);results=[]
+            def worker(run):
+                store=module.LocalGitFixture(directory,self.policy.train.key())
+                barrier.wait()
+                try:ledger.compare_and_append(store,None,dict(row,run=run));results.append('won')
+                except ValueError:results.append('lost')
+            threads=[threading.Thread(target=worker,args=(i,)) for i in (1,2)]
+            for thread in threads:thread.start()
+            for thread in threads:thread.join()
+            self.assertCountEqual(results,['won','lost'])
+            store=module.LocalGitFixture(directory,self.policy.train.key());records=store.rows();self.assertEqual(len(records),1)
+            self.assertFalse(store.create_if_absent(None,dict(row,run=3)))
+            nextrow=ledger.transition(self.policy,records,'BURNED_NOT_SENT',witness=D)
+            ledger.compare_and_append(store,store.head_digest(),nextrow)
+            self.assertEqual(len(store.rows()),2)
+            ledger.validate_history(self.policy,store.rows())
+
     def test_atomic_single_winner(self):
         store=Store();row=self.reserve();results=[];barrier=threading.Barrier(2)
         def worker():
