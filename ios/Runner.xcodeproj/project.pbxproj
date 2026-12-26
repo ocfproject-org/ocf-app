@@ -669,6 +669,7 @@
 				);
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
+				STRIP_STYLE = "non-global";
 				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";

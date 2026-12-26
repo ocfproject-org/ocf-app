@@ -80,8 +80,8 @@ def verify_legacy_289_log_unavailable(c,job,run,workflow_blob):
     print('EXACT_289_PINNED_RAW_LOG_AND_LIVE_ORDERED_JOB_RECEIPT_VERIFIED')
 
 
-NATIVE_TERMINAL_CHECKS=['pinned_host_xcode_sdk_export','exact_published_notes','unsigned_production_identity','packaged_privacy_source','exact_locale_payload','native_localized_permissions','arm64_physical_ios_binaries','ordinary_ffi_exports_no_labs']
-NATIVE_HASH_KEYS={'notes','locale_receipt','info','privacy','runner_binary','app_framework','flutter_framework','native_permission_sources'}
+NATIVE_TERMINAL_CHECKS=['pinned_host_xcode_sdk_export','exact_published_notes','unsigned_production_identity','packaged_privacy_source','exact_locale_payload','native_localized_permissions','arm64_physical_ios_binaries','ordinary_runtime_ffi_exports_no_labs']
+NATIVE_HASH_KEYS={'notes','locale_receipt','info','privacy','runner_binary','app_framework','flutter_framework','native_permission_sources','runtime_exports'}
 
 
 def exact_product_contract(source):
@@ -97,7 +97,7 @@ def exact_product_contract(source):
 def verify_attested_runner(c,job,run,contract=exact_product_contract,attest_run=subprocess.run):
     proof=c['runner_attested_receipt'];fields={'schema','kind','source','tag','build','workflow_sha','run_id','job','runner_label','host_arch','xcode_build','sdk','bundle','device_arch','ordinary_abi_count','locales','checks','hashes','unsigned'}
     require(isinstance(proof,dict) and set(proof)==fields,'Malformed native terminal attestation receipt')
-    expected={'schema':1,'kind':'unsigned_ios_device_terminal','source':c['source'],'tag':c['tag'],'build':c['build'],'workflow_sha':run['head_sha'],'run_id':run['id'],'job':'device-package','runner_label':c['runner_label'],'host_arch':'x86_64' if c['runner_label']=='macos-26-intel' else 'arm64','xcode_build':'17F42','bundle':'org.ocfproject.ocf','device_arch':'arm64','checks':NATIVE_TERMINAL_CHECKS,'unsigned':True}
+    expected={'schema':2,'kind':'unsigned_ios_device_terminal','source':c['source'],'tag':c['tag'],'build':c['build'],'workflow_sha':run['head_sha'],'run_id':run['id'],'job':'device-package','runner_label':c['runner_label'],'host_arch':'x86_64' if c['runner_label']=='macos-26-intel' else 'arm64','xcode_build':'17F42','bundle':'org.ocfproject.ocf','device_arch':'arm64','checks':NATIVE_TERMINAL_CHECKS,'unsigned':True}
     require(all(proof.get(k)==v for k,v in expected.items()) and re.fullmatch(r'26\.[0-9]+(?:\.[0-9]+)?',proof.get('sdk','')),'Native terminal receipt scope/source/runner changed')
     locales,count=contract(c['source']);require(proof['locales']==locales and proof['ordinary_abi_count']==count,'Actual admitted locale/ordinary ABI contract differs')
     hashes=proof['hashes'];require(isinstance(hashes,dict) and set(hashes)==NATIVE_HASH_KEYS and all(isinstance(v,str) and re.fullmatch(r'[0-9a-f]{64}',v) for v in hashes.values()) and hashes['notes']==c['release_receipt_sha256'],'Actual package hash inventory/notes differs')
