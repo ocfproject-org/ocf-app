@@ -3982,5 +3982,6 @@
   "reminderWindowsTone": "Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.",
   "reminderWindowsDreamHelp": "One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.",
   "reminderWindowsSchedule": "Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.",
-  "reminderWindowsCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged."
+  "reminderWindowsCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.",
+  "reminderWindowsSaving": "Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again."
 }

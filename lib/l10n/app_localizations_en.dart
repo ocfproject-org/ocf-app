@@ -7289,4 +7289,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderWindowsCustomUnsupported =>
       'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.';
 }

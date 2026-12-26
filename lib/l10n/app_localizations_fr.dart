@@ -7472,4 +7472,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderWindowsCustomUnsupported =>
       'L’audio personnalisé du coucher ne peut pas encore être programmé sous Windows. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Enregistrement des rappels Windows. Une programmation importante peut prendre une minute ou plus. Attendez le résultat avant de réenregistrer.';
 }

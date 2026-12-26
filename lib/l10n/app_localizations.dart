@@ -12245,6 +12245,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.'**
   String get reminderWindowsCustomUnsupported;
+
+  /// No description provided for @reminderWindowsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving Windows reminders. A large schedule can take a minute or longer. Wait for the result before saving again.'**
+  String get reminderWindowsSaving;
 }
 
 class _AppLocalizationsDelegate

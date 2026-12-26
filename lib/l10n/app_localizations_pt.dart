@@ -7409,6 +7409,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderWindowsCustomUnsupported =>
       'O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

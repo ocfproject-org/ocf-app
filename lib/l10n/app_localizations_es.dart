@@ -7446,4 +7446,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderWindowsCustomUnsupported =>
       'El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.';
+
+  @override
+  String get reminderWindowsSaving =>
+      'Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar.';
 }

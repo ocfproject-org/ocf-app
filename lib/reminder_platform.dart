@@ -26,6 +26,8 @@ typedef ReminderReceipt = ({
 
 enum TonePreviewResult { played, mediaMuted, interrupted }
 
+enum NativeReminderDelivery { android, apple, linux, windows, unsupported }
+
 abstract interface class ReminderPlatform {
   Future<TonePreviewResult> previewGentleTone(String tone);
   Future<ReminderCapabilities> status();
@@ -53,6 +55,15 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
       Platform.isLinux && LinuxReminderScheduler.isInstalled;
   static bool get windows => Platform.isWindows;
   static bool get available => Platform.isAndroid || apple || linux || windows;
+  NativeReminderDelivery get delivery => Platform.isAndroid
+      ? NativeReminderDelivery.android
+      : apple
+      ? NativeReminderDelivery.apple
+      : linux
+      ? NativeReminderDelivery.linux
+      : windows
+      ? NativeReminderDelivery.windows
+      : NativeReminderDelivery.unsupported;
   Future<LinuxReminderScheduler> _linux() async =>
       LinuxReminderScheduler.forApp(
         reminderRoot ?? (await ManagedLibrary.open()).root,
@@ -61,7 +72,7 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
 
   @override
   Future<ReminderCapabilities> status() async {
-    if (linux) {
+    if (delivery == NativeReminderDelivery.linux) {
       final current = await (await _linux()).status();
       return (
         supported: current.supported,
@@ -71,7 +82,7 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
         scheduled: current.scheduled,
       );
     }
-    if (available) {
+    if (delivery != NativeReminderDelivery.unsupported) {
       final raw = await channel.invokeMapMethod<String, Object?>('status');
       if (raw != null) {
         return (
@@ -93,7 +104,8 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   }
 
   @override
-  Future<bool> requestNotifications() async => linux
+  Future<bool> requestNotifications() async =>
+      delivery == NativeReminderDelivery.linux
       ? (await _linux()).requestNotifications()
       : await channel.invokeMethod<bool>('requestNotifications') ?? false;
 
@@ -106,7 +118,7 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
     List<Map<String, Object?>> events, {
     List<ReminderRule> rules = const [],
   }) async {
-    if (linux) {
+    if (delivery == NativeReminderDelivery.linux) {
       final now = DateTime.now();
       final count = await (await _linux()).replace(
         buildAppleReminderRequests(rules, events, now),
@@ -118,10 +130,10 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
     final raw = await channel.invokeMapMethod<String, Object?>(
       'replaceSchedule',
       {
-        if (apple) ...{
+        if (delivery == NativeReminderDelivery.apple) ...{
           'requests': buildAppleReminderRequests(rules, events, DateTime.now()),
           'locale': noticeLocale,
-        } else if (windows) ...{
+        } else if (delivery == NativeReminderDelivery.windows) ...{
           'requests': buildWindowsReminderRequests(rules, DateTime.now()),
           'locale': noticeLocale,
         } else ...{
@@ -141,16 +153,17 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   }
 
   @override
-  Future<void> cancelAll() async => linux
+  Future<void> cancelAll() async => delivery == NativeReminderDelivery.linux
       ? (await _linux()).cancel()
       : channel.invokeMethod<void>('cancelAll');
 
-  Future<void> cancelBedtime() async => linux
+  Future<void> cancelBedtime() async => delivery == NativeReminderDelivery.linux
       ? (await _linux()).cancel(bedtimeOnly: true)
       : channel.invokeMethod<void>('cancelBedtime');
 
   @override
-  Future<TonePreviewResult> previewGentleTone(String tone) async => linux
+  Future<TonePreviewResult> previewGentleTone(String tone) async =>
+      delivery == NativeReminderDelivery.linux
       ? (await (await _linux()).previewTone(tone)
             ? TonePreviewResult.played
             : TonePreviewResult.interrupted)
@@ -174,7 +187,8 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   }
 
   @override
-  Future<bool> bedtimeSoundAvailable(String id) async => Platform.isAndroid
+  Future<bool> bedtimeSoundAvailable(String id) async =>
+      delivery == NativeReminderDelivery.android
       ? await channel.invokeMethod<bool>('bedtimeSoundAvailable', id) ?? false
       : false;
 

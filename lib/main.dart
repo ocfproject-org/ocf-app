@@ -369,6 +369,7 @@ class ListeningPage extends StatefulWidget {
     super.key,
     this.createEngine,
     this.openLibrary,
+    this.nativeReminderBridge,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -386,6 +387,7 @@ class ListeningPage extends StatefulWidget {
   });
   final NativeEngine Function()? createEngine;
   final Future<ManagedLibrary> Function()? openLibrary;
+  final NativeReminderPlatform? nativeReminderBridge;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -406,10 +408,15 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
+  bool get _reminderAvailable => widget.nativeReminderBridge == null
+      ? NativeReminderPlatform.available
+      : widget.nativeReminderBridge!.delivery != NativeReminderDelivery.unsupported;
+  NativeReminderPlatform _reminderBridge(String locale, Directory root) =>
+      widget.nativeReminderBridge ?? NativeReminderPlatform(noticeLocale: locale, reminderRoot: root);
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (NativeReminderPlatform.apple || NativeReminderPlatform.linux || NativeReminderPlatform.windows) {
+    if (NativeReminderPlatform.apple || NativeReminderPlatform.linux || NativeReminderPlatform.windows || widget.nativeReminderBridge != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_refreshRemindersIfNeeded());
       });
@@ -734,7 +741,7 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void initState() {
     super.initState();
-    if (NativeReminderPlatform.available) {
+    if (_reminderAvailable) {
       WidgetsBinding.instance.addObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler((call) async {
         if (call.method == 'openAction' && call.arguments is String) {
@@ -929,7 +936,7 @@ class _ListeningPageState extends State<ListeningPage>
             _engine?.setVolume(_volume);
           }
         });
-      if (mounted && Platform.isAndroid) {
+      if (mounted && _reminderAvailable) {
         final pending = _pendingReminderAction;
         if (pending != null) _receiveReminderAction(pending);
         unawaited(_refreshRemindersIfNeeded());
@@ -2657,7 +2664,7 @@ class _ListeningPageState extends State<ListeningPage>
     if (_lastReminderRefresh == marker) return;
     _refreshingReminders = true;
     try {
-      final platform = NativeReminderPlatform(noticeLocale: locale,reminderRoot: library.root);
+      final platform = _reminderBridge(locale, library.root);
       final rules = await LocalReminderRules(library.root).load();
       if (!mounted || _reminderSettingsRoute?.isActive == true) return;
       if (!rules.any((rule) => rule.enabled)) return;
@@ -2692,10 +2699,7 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       builder: (_) => ReminderSettingsPage(
         store: LocalReminderRules(library.root),
-        platform: NativeReminderPlatform(
-          noticeLocale: Localizations.localeOf(context).toLanguageTag(),
-          reminderRoot: library.root,
-        ),
+        platform: _reminderBridge(Localizations.localeOf(context).toLanguageTag(), library.root),
         realityOnly: realityOnly,
       ),
     );
@@ -2743,7 +2747,7 @@ class _ListeningPageState extends State<ListeningPage>
             widget.regularLocales!.presentation(Localizations.localeOf(routeContext)),
         importBackup: _openWebsiteBackup,
         openReminders:
-            NativeReminderPlatform.available &&
+            _reminderAvailable &&
                 destination != PracticeReaderDestination.reality
             ? _openReminderSettings
             : null,
@@ -2779,7 +2783,7 @@ class _ListeningPageState extends State<ListeningPage>
               }
             : null,
         openRealitySettings:
-            NativeReminderPlatform.available &&
+            _reminderAvailable &&
                 destination == PracticeReaderDestination.reality
             ? () => _openReminderSettings(realityOnly: true)
             : null,
@@ -3218,7 +3222,7 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.headphones),
             label: Text(l10n.stereoCheck),
           ),
-          if (NativeReminderPlatform.available)
+          if (_reminderAvailable)
             OutlinedButton.icon(
               onPressed: browsable ? _openReminderSettings : null,
               icon: const Icon(Icons.notifications_outlined),
@@ -3482,7 +3486,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   void dispose() {
-    if (NativeReminderPlatform.available) {
+    if (_reminderAvailable) {
       WidgetsBinding.instance.removeObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler(null);
     }

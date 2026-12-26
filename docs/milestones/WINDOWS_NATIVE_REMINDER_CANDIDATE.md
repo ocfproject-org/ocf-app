@@ -1,11 +1,10 @@
 # Windows native reminder candidate — source and hosted proof, not enabled
 
 This is the Windows implementation lane for the cross-platform reminders work,
-stacked on the Apple/shared contract. It deliberately does **not** change the
-shared Dart admission (`NativeReminderPlatform.available`) or reveal the
-Windows reminder settings yet. Integration requires the actual native test
-witness and platform-specific user-facing descriptions, including explicit
-system-sound and finite-schedule limitations. It is not a released feature.
+stacked on the Apple/shared contract. The combined isolated draft connects
+the real native status receipt to shared Windows settings and clearly labels
+system-sound and finite-schedule limitations. Portable or unregistered
+builds remain unsupported. It is not a released feature.
 
 ## Native contract and admission
 
@@ -69,7 +68,8 @@ that OS primitive without adopting a new runtime dependency, verifies real
 native acceptance and rejects errors; it does not infer capability from
 compile, package registration or a UI timer. The suppressed registration
 notification is silent, fixed public text, removed immediately, and happens
-only when committing a nonempty queue, never on startup/status/cancel. If
+only on explicit registration/opt-in of a missing identity or explicit
+nonempty queue replacement, never on startup/status/cancel. If
 Windows policy/runner cannot deliver real scheduled notifications, the
 candidate gate must remain unadmitted. No fallback based on a fake timer or
 broad background permissions.
@@ -82,9 +82,20 @@ broad background permissions.
   only a synthetic standard medium-integrity account on a disposable runner
   to test actual native queue, persisted across process exit, cancellation,
   delivered history and direct COM cold launch of the installed application.
-  A direct COM ABI call is not a click in Action Center. The physical/real
-  interaction, warm/cold Dart navigation, large-queue responsive behavior and
-  installed user acceptance remain distinct gates. A missing OS witness is a
+  Exact native head `ecc7bb1abf793a3a353b26332df6f610bd92321b`,
+  [hosted run 51886609972](https://github.com/ocfproject-org/ocf-app/actions/runs/51886609972),
+  proved actual standard-user schedule/readback, separate-process persistence,
+  selective/all cancellation, delivered notification history, installed
+  identity cleanup, direct COM callback and cold Flutter window creation.
+  A same-session, same-user mutex serializes native queue transactions across
+  processes; a bounded FIFO worker keeps Windows UI and Flutter replies on
+  their proper threads. A 600-record actual readback and cancellation passed
+  in 48,011 ms, with caller progress; the shared UI displays progress until
+  receipt and does not retry automatically. The actual installed cleanup-only
+  path removed the native queue, and the ordinary uninstaller removed
+  registered identity. No independent post-uninstall readback is claimed.
+  A direct COM ABI call is not a human click in Action Center; physical
+  notification interaction and installed user acceptance remain separate. A missing OS witness is a
   failed runtime check, not a capability proof. No artifact publication/signing.
 
 Primary references (accessed Dec 2026):

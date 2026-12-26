@@ -1998,5 +1998,6 @@
   "reminderWindowsTone": "O Windows determina o som das notificações. Os tons incluídos e personalizados do OCF não são utilizados no Windows; a escolha de tom salva permanece nos ajustes portáteis.",
   "reminderWindowsDreamHelp": "Uma notificação do Windows agendada no horário escolhido. O sistema controla o som e a entrega; o aviso pode ser perdido se o computador estiver desligado.",
   "reminderWindowsSchedule": "O Windows agenda uma fila finita de até 18 dias, além de um lembrete único de sonho de até 30 dias. Abra o OCF regularmente para renová-la. As notificações podem chegar com OCF fechado; o Windows pode descartar avisos se o computador ficou desligado além da janela de entrega. Se estiverem bloqueadas, habilite o OCF nas configurações de notificações do Windows e salve novamente.",
-  "reminderWindowsCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados."
+  "reminderWindowsCustomUnsupported": "O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.",
+  "reminderWindowsSaving": "Salvando lembretes do Windows. Uma programação extensa pode levar um minuto ou mais. Aguarde o resultado antes de salvar novamente."
 }

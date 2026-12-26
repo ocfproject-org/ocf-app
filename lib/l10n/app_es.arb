@@ -2029,5 +2029,6 @@
   "reminderWindowsTone": "Windows determina el sonido de las notificaciones. Los tonos incluidos y personalizados de OCF no se utilizan en Windows; el tono guardado se conserva en los ajustes portátiles.",
   "reminderWindowsDreamHelp": "Una notificación de Windows programada a la hora elegida. El sistema controla el sonido y la entrega; el aviso puede perderse si el equipo está apagado.",
   "reminderWindowsSchedule": "Windows programa una cola finita de hasta 18 días, más un recordatorio de sueños único de hasta 30 días. Abre OCF regularmente para renovarla. Las notificaciones pueden llegar con OCF cerrado; Windows puede descartar avisos si el equipo estuvo apagado más allá de su ventana de entrega. Si están bloqueadas, habilita OCF en los ajustes de notificaciones de Windows y vuelve a guardar.",
-  "reminderWindowsCustomUnsupported": "El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado."
+  "reminderWindowsCustomUnsupported": "El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.",
+  "reminderWindowsSaving": "Guardando recordatorios de Windows. Una programación extensa puede tardar un minuto o más. Espera el resultado antes de volver a guardar."
 }

@@ -1,11 +1,11 @@
 # Cross-platform native practice reminders
 
 Status: **source draft; not a release or signing admission.** The Android
-implementation remains unchanged. The Apple and Linux native extensions are source drafts; Windows requires separate honest platform verification. Settings and practice reader entry points are exposed for Android, Apple and the installed Linux native adapter only, not merely because Flutter shares the editor.
+implementation remains unchanged. The Apple, Linux and Windows native extensions are isolated source drafts. Settings and practice reader entry points connect to real platform backends; native status gates usable settings. Windows is limited to notification-registered Setup. No public admission or release is granted by these tests.
 
 ## Capability and platform constraints
 
-| Capability | Android (existing) | iOS/iPadOS/macOS (this source) | Linux (this stacked source) | Windows (next native lane) |
+| Capability | Android (existing) | iOS/iPadOS/macOS (this source) | Linux (this stacked source) | Windows (this combined draft) |
 |---|---|---|---|---|
 | App-closed delivery | AlarmManager, receiver replenishes | UserNotifications framework owns repeats/one-shot queue after save | A user-session systemd calendar timer + separate notification helper, not a Flutter UI timer | Native scheduled Windows toast, not a Flutter UI timer |
 | Permission | Android notification permission; exact alarm settings separate | Explicit alert/sound authorization only when saving enabled reminders; no APNs, background mode or entitlements | Explicit user timer opt-in and detectable notifications service; no administrator privileges, no linger enable | Installed application identity and actual OS notifications setting; no elevation or automatic registry registration from a portable app |
@@ -86,4 +86,4 @@ not an OS authorization/notification delivery or physical-device claim. Before
 release, verify real Settings save/deny, pending receipts, delivery while app
 closed, cold/warm tap, cancellation, bedtime cap/time-zone changes, data
 isolation and a real signed Apple device as applicable. Existing Apple signing
-and distribution hold is not modified. Linux local native helper/route and private D-Bus action proof, isolated simulated user-manager transaction tests, and real calendar parser checks are independent of actual installed systemd/desktop acceptance. Windows requires its own package registration, scheduling, integration and uninstall receipts; until then Windows reminder access remains unsupported, not a faux parity flag.
+and distribution hold is not modified. Linux local native helper/route and private D-Bus action proof, isolated simulated user-manager transaction tests, and real calendar parser checks are independent of actual installed systemd/desktop acceptance. Windows exact native standard-user scheduling/delivery, responsive 600-row queue, direct COM callback and installer cleanup passed as documented in [the native evidence](WINDOWS_NATIVE_REMINDER_CANDIDATE.md). The isolated combined draft still requires real physical user notification interaction and release admission. Native build/calendar/parser evidence is not equivalent to Apple permission, closed-app delivery, or installed Linux user-session acceptance.
