@@ -27,4 +27,10 @@ done
 export OCF_QUICK_CUSTOM_ROUTE=1 OCF_QUICK_CUSTOM_FIXTURES="$fixture"
 export XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config" XDG_RUNTIME_DIR="$fixture/runtime"
 export LD_LIBRARY_PATH="$native" FLUTTER_SUPPRESS_ANALYTICS=true
+# Use the pinned SDK's real UI fonts in both hosted/capture modes; otherwise
+# widget test's artificial Ahem metrics can hide lazy ListView children.
+flutter_bin=$(realpath -e -- "$(command -v "${OCF_FLUTTER:-flutter}")")
+export OCF_QUICK_CUSTOM_FONTS="${OCF_QUICK_CUSTOM_FONTS:-$(dirname "$flutter_bin")/cache/artifacts/material_fonts}"
+test -f "$OCF_QUICK_CUSTOM_FONTS/Roboto-Regular.ttf"
+test -f "$OCF_QUICK_CUSTOM_FONTS/MaterialIcons-Regular.otf"
 "${OCF_FLUTTER:-flutter}" test --no-pub --concurrency=1 --reporter expanded test/quick_play_custom_background_native_route_test.dart

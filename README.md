@@ -140,6 +140,10 @@ Custom background audio in the actual source-candidate Quick Play app: select a 
 
 <img src="docs/screenshots/quick-play-custom-background-source-setup.png" alt="Quick Play custom background setup with an external background file, looping enabled and independent levels" width="300"> <img src="docs/screenshots/quick-play-custom-background-source-player.png" alt="Now Playing shows the custom background filename beside the Focus source and independent volume levels" width="300"> <img src="docs/screenshots/quick-play-custom-background-source-desktop.png" alt="Desktop Quick Play selects a Library background and turns off background looping independently of the main audio loop" width="490">
 
+Actual installed Android API 36 disposable debug QA build (not a signed public release), using only synthetic WAV selections. This verifies the system document picker, custom background at 100%, independent source level, and Library background looping off.
+
+<img src="docs/screenshots/quick-play-custom-background-android-qa-setup.png" alt="Installed Android debug Quick Play setup, external primary WAV and custom background WAV with source 25 percent and background 100 percent" width="300"> <img src="docs/screenshots/quick-play-custom-background-android-qa-player.png" alt="Installed Android debug Now Playing shows selected custom WAV, source 25 percent and background 100 percent" width="300"> <img src="docs/screenshots/quick-play-custom-background-android-qa-library.png" alt="Installed Android debug Quick Play with explicit Library background and background repeat switched off, while the primary repeats" width="300">
+
 ### Visualizer (Android Preview)
 
 <img src="docs/screenshots/visualizer-player-android.png" alt="Alpha.277 Now Playing shows a synthetic WAV, the Volume slider and the Visualizer button" width="300"> <img src="docs/screenshots/visualizer-inline-android.png" alt="Alpha.277 Now Playing with an Original MilkDrop preset inline and fullscreen, pause, visual source, preset and rotation controls underneath" width="300">

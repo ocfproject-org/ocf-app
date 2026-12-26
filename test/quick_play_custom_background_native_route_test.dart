@@ -45,7 +45,7 @@ void main() {
         reason: 'Never start a physical audio device.',
       );
       final capture = env['OCF_QUICK_CUSTOM_CAPTURE'];
-      if (capture != null) {
+      if (env['OCF_QUICK_CUSTOM_FONTS'] != null) {
         await tester.runAsync(() async {
           final folder = env['OCF_QUICK_CUSTOM_FONTS']!;
           await (FontLoader('Roboto')..addFont(
@@ -258,6 +258,7 @@ void main() {
         'Loop background audio',
       );
       expect(tester.widget<SwitchListTile>(loopBackground).value, isTrue);
+      await tap(find.text('Until stopped'));
       await tap(find.text('Start playback'));
       expect(
         find.text('Choose a custom background audio file first.'),
@@ -285,7 +286,7 @@ void main() {
       expect(level(primaryLevel), 1);
       expect(level(backgroundLevel), .25);
       await setLevel(primaryLevel, .25);
-      await setLevel(backgroundLevel, .8);
+      await setLevel(backgroundLevel, 1);
       await tap(find.text('Until stopped'));
       await saveCapture('quick-play-custom-background-setup');
       await tap(find.text('Start playback'));
@@ -297,7 +298,7 @@ void main() {
       );
       expect(find.text('Quick Play · background.flac'), findsOneWidget);
       expect(level(primaryLevel), .25);
-      expect(level(backgroundLevel), .8);
+      expect(level(backgroundLevel), 1);
       final master = find.byWidgetPredicate(
         (w) => w is LevelSlider && w.label == 'Volume',
       );
@@ -341,16 +342,20 @@ void main() {
       }
 
       try {
-        await expectPcm(.25, .8, .4);
+        await expectPcm(.25, 1, .4);
         // The selected fixture is only one second long. Looping preserves
         // both channels after its first EOF, without restarting main audio.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 1250)),
         );
-        await expectPcm(.25, .8, .4);
+        await expectPcm(.25, 1, .4);
         await setLevel(master, .7);
+        await setLevel(primaryLevel, 1);
+        await expectPcm(1, 1, .7);
+        await setLevel(primaryLevel, .25);
+        await expectPcm(.25, 1, .7);
         await setLevel(primaryLevel, .6);
-        await expectPcm(.6, .8, .7);
+        await expectPcm(.6, 1, .7);
         await tap(find.byTooltip('Pause'));
         await waitFor(
           () => engine.state == PlaybackState.paused,
@@ -360,13 +365,13 @@ void main() {
         await tap(find.byTooltip('Back to browsing'));
         await tap(find.byTooltip('Open Now Playing'));
         expect(level(primaryLevel), 0);
-        expect(level(backgroundLevel), .8);
+        expect(level(backgroundLevel), 1);
         await tap(find.byTooltip('Resume'));
         await waitFor(
           () => engine.state == PlaybackState.playing,
           'native resumed',
         );
-        await expectPcm(0, .8, .7);
+        await expectPcm(0, 1, .7);
         await setLevel(primaryLevel, .35);
         await saveCapture('quick-play-custom-background-player');
         pcm.dispose();

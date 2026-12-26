@@ -140,14 +140,15 @@ void main() {
       find.textContaining('does not create a saved session'),
       findsOneWidget,
     );
-    final screenshot = find.byType(Image);
+    final screenshot = find.byWidgetPredicate((w) =>
+        w is Image && (w.semanticLabel?.contains('Until stopped') ?? false));
     await tester.scrollUntilVisible(screenshot, 180);
     expect(screenshot, findsOneWidget);
-    expect(
-      tester.widget<Image>(screenshot).semanticLabel,
-      contains('Until stopped'),
-    );
     expect(find.textContaining('clock time stays fixed'), findsOneWidget);
+    final custom = find.byWidgetPredicate((w) =>
+        w is Image && (w.semanticLabel?.contains('external custom background file') ?? false));
+    await tester.scrollUntilVisible(custom, 180);
+    expect(custom, findsOneWidget);
     await tester.tap(find.byTooltip('Back to previous help page'));
     await tester.pumpAndSettle();
     expect(find.text('Until stopped'), findsOneWidget);
