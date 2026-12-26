@@ -6946,6 +6946,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioSourceLoading => '正在打开音频…';
 
   @override
+  String get audioImportValidating => '正在验证音频文件…';
+
+  @override
+  String get audioImportDecoding => '正在本地解码音频…';
+
+  @override
+  String get audioImportVerifying => '正在验证解码后的音频…';
+
+  @override
+  String get audioImportSaving => '正在保存到媒体库…';
+
+  @override
+  String get audioImportStorage => '存储空间不足，无法保存解码后的音频。请释放空间后重试。此前的选择已保留。';
+
+  @override
+  String get audioImportRoleMismatch => '媒体库中已存在角色不同的此音频。请选择符合所需角色的音频；现有副本已保留。';
+
+  @override
+  String get audioImportCancelling => '正在取消导入…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '已处理 $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed => '无法打开音频。此前的选择已保留。';
 
   @override
@@ -6959,7 +6985,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。';
+      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。 长压缩音频文件会显示本地处理进度，并可取消。再次选择内容和角色相同的音频会复用经验证的副本，无须重新解码。';
 
   @override
   String get localSourceTemporaryHelp => '选择文件会临时播放音频，而不将其添加到媒体库。播放开始时会清除所选文件。';
@@ -14041,6 +14067,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get audioSourceLoading => '正在打开音频…';
 
   @override
+  String get audioImportValidating => '正在验证音频文件…';
+
+  @override
+  String get audioImportDecoding => '正在本地解码音频…';
+
+  @override
+  String get audioImportVerifying => '正在验证解码后的音频…';
+
+  @override
+  String get audioImportSaving => '正在保存到媒体库…';
+
+  @override
+  String get audioImportStorage => '存储空间不足，无法保存解码后的音频。请释放空间后重试。此前的选择已保留。';
+
+  @override
+  String get audioImportRoleMismatch => '媒体库中已存在角色不同的此音频。请选择符合所需角色的音频；现有副本已保留。';
+
+  @override
+  String get audioImportCancelling => '正在取消导入…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return '已处理 $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed => '无法打开音频。此前的选择已保留。';
 
   @override
@@ -14054,7 +14106,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get managedSourceImportHelp =>
-      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。';
+      '在此选择文件或已录制的预设会在媒体库中保留本地副本，即使随后取消编辑也是如此。 长压缩音频文件会显示本地处理进度，并可取消。再次选择内容和角色相同的音频会复用经验证的副本，无须重新解码。';
 
   @override
   String get localSourceTemporaryHelp => '选择文件会临时播放音频，而不将其添加到媒体库。播放开始时会清除所选文件。';
@@ -14163,4 +14215,36 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get reminderLinuxSessionUnavailable =>
       '标准用户会话通知总线不可用。无法保存新的提醒安排。如果用户管理器正在运行，请关闭所有提醒并保存，以移除现有 OCF 计时器。';
+
+  @override
+  String get fjCountTitle => '转换前的递增计数旁白';
+
+  @override
+  String get fjCountHelp => '可选的个人旁白和安静计数时间会增加此停留阶段的时长。背景声持续播放，计数时间结束后再进行转换。';
+
+  @override
+  String get fjCountWording => '朗读提示（可编辑；不生成音频）';
+
+  @override
+  String get fjCountWait => '安静计数时间（秒）';
+
+  @override
+  String get fjCountPairChanged => '此计数提示不再匹配当前转换。请关闭后重新设置。';
+
+  @override
+  String get fjCountIntervalConflict => '请关闭此停留阶段的间隔提醒或计数提示。';
+
+  @override
+  String get fjCountMissing => '请选择或录制自己的本地计数旁白。';
+
+  @override
+  String get fjCountTooShort => '请延长此停留阶段，使计数提示能安排在两次转换之间。';
+
+  @override
+  String get fjCountAdded => '增加的时间';
+
+  @override
+  String fjCountPrompt(int from, int to) {
+    return '请从 $from 慢慢数到 $to。';
+  }
 }

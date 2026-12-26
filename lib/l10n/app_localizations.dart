@@ -12477,6 +12477,54 @@ abstract class AppLocalizations {
   /// **'Opening audio…'**
   String get audioSourceLoading;
 
+  /// No description provided for @audioImportValidating.
+  ///
+  /// In en, this message translates to:
+  /// **'Validating source…'**
+  String get audioImportValidating;
+
+  /// No description provided for @audioImportDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoding audio locally…'**
+  String get audioImportDecoding;
+
+  /// No description provided for @audioImportVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying decoded audio…'**
+  String get audioImportVerifying;
+
+  /// No description provided for @audioImportSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving to Library…'**
+  String get audioImportSaving;
+
+  /// No description provided for @audioImportStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage for the decoded audio. Free some space and try again. Your previous selection was kept.'**
+  String get audioImportStorage;
+
+  /// No description provided for @audioImportRoleMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio already exists in Library with a different role. Choose audio for the requested role; the existing copy was kept.'**
+  String get audioImportRoleMismatch;
+
+  /// No description provided for @audioImportCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling audio import…'**
+  String get audioImportCancelling;
+
+  /// No description provided for @audioImportBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed {amount} MiB'**
+  String audioImportBytes(int amount);
+
   /// No description provided for @audioSourceFailed.
   ///
   /// In en, this message translates to:
@@ -12504,7 +12552,7 @@ abstract class AppLocalizations {
   /// No description provided for @managedSourceImportHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.'**
+  /// **'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward. Long compressed files show local processing progress and can be cancelled. The same original audio and role reuse the verified managed copy; no need to decode it again.'**
   String get managedSourceImportHelp;
 
   /// No description provided for @localSourceTemporaryHelp.

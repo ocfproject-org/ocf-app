@@ -7411,6 +7411,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioSourceLoading => 'Opening audio…';
 
   @override
+  String get audioImportValidating => 'Validating source…';
+
+  @override
+  String get audioImportDecoding => 'Decoding audio locally…';
+
+  @override
+  String get audioImportVerifying => 'Verifying decoded audio…';
+
+  @override
+  String get audioImportSaving => 'Saving to Library…';
+
+  @override
+  String get audioImportStorage =>
+      'Not enough storage for the decoded audio. Free some space and try again. Your previous selection was kept.';
+
+  @override
+  String get audioImportRoleMismatch =>
+      'This audio already exists in Library with a different role. Choose audio for the requested role; the existing copy was kept.';
+
+  @override
+  String get audioImportCancelling => 'Cancelling audio import…';
+
+  @override
+  String audioImportBytes(int amount) {
+    return 'Processed $amount MiB';
+  }
+
+  @override
   String get audioSourceFailed =>
       'Could not open the audio. The previous selection was kept.';
 
@@ -7426,7 +7454,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedSourceImportHelp =>
-      'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward.';
+      'Choosing a file or recorded preset here keeps a local copy in Library, even if you cancel editing afterward. Long compressed files show local processing progress and can be cancelled. The same original audio and role reuse the verified managed copy; no need to decode it again.';
 
   @override
   String get localSourceTemporaryHelp =>

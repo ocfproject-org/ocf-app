@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -8,6 +9,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/audio_import_operation.dart';
+import 'package:ocf_preview/library_action_issue.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/native_backup_snapshot.dart';
 import 'package:ocf_preview/native_backup_export.dart';
@@ -122,6 +125,47 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final live =
       Platform.isLinux && Platform.environment['OCF_TEST_NATIVE_LAYOUT'] == '1';
+  test('decoded capacity failure keeps prior bed; original identity survives restart and detects changed bytes', () async {
+    final root=await Directory.systemTemp.createTemp('ocf-capacity-cache-');
+    addTearDown(()=>root.delete(recursive:true));
+    final libraryRoot=await Directory('${root.path}/library').create();
+    final original=await File('${root.path}/previous.wav').writeAsBytes(fixture());
+    final source=File('${root.path}/Selected same name.m4a');
+    Future<void> encode(File from) async {
+      final result=await Process.run('/usr/bin/ffmpeg',['-v','error','-y','-i',from.path,'-c:a','aac',source.path]);
+      expect(result.exitCode,0);
+    }
+    await encode(original);
+    final compressedLength=await source.length();
+    final low=ManagedLibrary(libraryRoot,availableDecodedBytesForTest:compressedLength+1024);
+    final prior=await low.importFile(original,'Previous.wav',MediaRole.signalBed);
+    await expectLater(low.importFile(source,'Same name.m4a',MediaRole.signalBed),
+      throwsA(isA<LibraryActionException>().having((e)=>e.issue,'issue',LibraryActionIssue.insufficientAudioStorage)));
+    expect((await low.list()).map((e)=>e.key),[prior.key]);
+    expect(await Directory('${libraryRoot.path}/quick-play-intake').list().length,0);
+    expect(await Directory('${libraryRoot.path}/selected-audio-cache').exists(),isFalse);
+    expect(await source.length(),compressedLength);
+    final lib=ManagedLibrary(libraryRoot);
+    final first=await lib.importFile(source,'Same name.m4a',MediaRole.signalBed);
+    final repeat=await ManagedLibrary(libraryRoot).importFile(source,'Same name.m4a',MediaRole.signalBed);
+    expect(repeat.key,first.key);
+    expect(await lib.list(),hasLength(2));
+    expect(await Directory('${libraryRoot.path}/quick-play-intake').list().length,0);
+    // Stale cache record cannot bypass missing managed audio.
+    await File(lib.pathOf(first)).delete();
+    final repaired=await lib.importFile(source,'Same name.m4a',MediaRole.signalBed);
+    expect(repaired.key,first.key);
+    expect(await File(lib.pathOf(repaired)).exists(),isTrue);
+    // Different bytes with the exact same title must decode a new copy.
+    final next=fixture();final data=ByteData.sublistView(next);
+    for(var i=44;i<next.length;i+=2)data.setInt16(i,data.getInt16(i,Endian.little)~/2,Endian.little);
+    final changed=await File('${root.path}/changed.wav').writeAsBytes(next);
+    await encode(changed);
+    final second=await lib.importFile(source,'Same name.m4a',MediaRole.signalBed);
+    expect(second.key,isNot(first.key));
+    expect(await lib.list(),hasLength(3));
+    expect(await Directory('${libraryRoot.path}/quick-play-intake').list().length,0);
+  },skip:!live);
   for (final (codec, extension) in [
     ('aac', 'm4a'),
     ('alac', 'm4a'),
@@ -189,7 +233,21 @@ void main() {
       expect(await File(direct.path).exists(), isFalse);
       // Real native import used by Library, Focus journey, Personal/Custom and
       // shared role selectors. Original display name and role survive reload.
-      final imported = (await library.pickAndImport(MediaRole.signalBed))!;
+      final operation=AudioImportOperation(), unsendable=ReceivePort();
+      operation.addListener(()=>unsendable.hashCode);
+      final imported=(await operation.run(()=>library.pickAndImport(MediaRole.signalBed)))!;
+      operation.dispose(); unsendable.close();
+      // A fresh library instance simulates cold reopening. The source bytes
+      // map to exactly one verified managed object, while mismatched roles
+      // never masquerade as eligible copies.
+      final reopened=ManagedLibrary(libraryRoot);
+      final repeat=(await reopened.pickAndImport(MediaRole.signalBed))!;
+      expect(repeat.key,imported.key);
+      final cache=Directory('${libraryRoot.path}/selected-audio-cache');
+      expect(await cache.list().where((x)=>x is File).length,1);
+      expect(await reopened.list(),hasLength(1));
+      await expectLater(reopened.pickAndImport(MediaRole.narration),throwsA(isA<LibraryActionException>()));
+
       // The "Open audio to trim" entry point sees decoded PCM during the
       // callback and disposes it after the excerpt work ends.
       late String excerptSource;
@@ -313,6 +371,8 @@ void main() {
         workParent: root,
       );
       expect(backup.inventory.entries.keys, contains(relative));
+      expect(backup.inventory.entries.keys.where((e)=>e.startsWith('media/')&&e.endsWith('.wav')),[relative]);
+      expect(backup.inventory.entries.keys.where((e)=>e.contains('selected-audio-cache')),isEmpty);
       expect(backup.inventory.entries.keys, contains('$relative.json'));
       expect(
         backup.inventory.entries.keys.where(

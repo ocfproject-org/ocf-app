@@ -54,3 +54,12 @@ signing or device deployment. Hosted integrated CI and actual platform file
 permission/chooser acceptance remain separate gates.
 
 In Quick Play, each independent layer level follows its corresponding source chooser: Focus bed/source gain beneath the primary chooser, background gain beneath the background chooser. Structured editable block/hold bed and voice gains likewise follow their related source. The master volume retains its existing meaning. Cancelled or failed decoding never changes the previous choice or level; a compatible compressed source displays its original filename while using validated local WAV bytes.
+
+
+## Long selected audio and reuse
+
+Compressed M4A (and compatible Ogg on Android/Linux) is decoded locally to bounded native-rate, original-channel float WAV in a private staging file. For example, an hour at 48 kHz stereo is 1,382,400,000 PCM bytes plus the WAV header. The original provider copy and scratch output can coexist during conversion; the original is never altered. Where codec duration is available, available output storage is checked before full conversion. Unknown duration and write-time failures are handled without committing partial audio.
+
+Choose file shows validation, decode progress in processed MiB, verification and saving stages. Cancel retains the previous selection and releases private scratch once cooperative cancellation completes. The first successful decode may take time, depending on device and source. Explicit managed imports keep one verified WAV in Library; choosing the same original bytes and role again verifies the existing normalized copy rather than decoding it again. A changed file or stale/missing cache cannot silently substitute a previous source. The disposable content-identity index contains only bounded metadata, is not a second audio copy, and is not required for backup or restore. The managed file and portable references remain authoritative. Portable backups include the managed PCM bytes only once per content identity; large decoded tracks can increase backup size substantially. Direct temporary playback continues not to import until an explicit save.
+
+All ordinary untrusted audio files retain full native inspection. Only fresh private output from a successful full codec conversion receives the strict RIFF/float PCM receipt and worker-isolate digest. The receipt binds the exact path, length, frame count, sample rate, channels and modified time; existing managed content is rehashed before reuse.
