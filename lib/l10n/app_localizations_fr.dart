@@ -7444,4 +7444,32 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderChecksOnOpen => 'Tests à l’ouverture d’un rappel';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Les rappels de pratique nécessitent la version Windows Setup installée et enregistrée pour les notifications, ainsi qu’un service de notifications Windows disponible. Les copies portables n’enregistrent pas de rappels.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Les notifications Windows affichent un rappel général de pratique. Touchez-le pour ouvrir la page de pratique correspondante et les tests choisis.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Rappels courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Windows peut retarder ou ignorer un signal selon les réglages d’alimentation, de concentration et de notifications.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows détermine le son des notifications. Les tons inclus et personnalisés d’OCF ne sont pas utilisés sous Windows ; le ton enregistré reste conservé dans les réglages portables.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Une notification Windows programmée à l’heure choisie. Le système contrôle le son et la livraison ; l’alerte peut être manquée si l’ordinateur est éteint.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows programme une file limitée à 18 jours, plus un rappel de rêve unique jusqu’à 30 jours. Ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé ; Windows peut ignorer des alertes si l’ordinateur est resté éteint au-delà de sa fenêtre de livraison. Si elles sont bloquées, autorisez OCF dans les paramètres de notifications Windows, puis enregistrez à nouveau.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'L’audio personnalisé du coucher ne peut pas encore être programmé sous Windows. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.';
 }

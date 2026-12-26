@@ -3975,5 +3975,12 @@
   "reminderLinuxSchedule": "Daily, hourly and bedtime schedules repeat using the local clock. Random checks use a limited queue (up to 60 total requests); open OCF regularly to refill it. Delivery requires a running user session with a notification service.",
   "reminderLinuxCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Linux. This imported setup has not been applied; the backup and saved reminders are unchanged.",
   "reminderLinuxOptIn": "Saving enabled reminders creates local systemd user timers. OCF does not need to stay open. Disable all reminders and save to remove its timers, including before uninstalling. No administrator access or network is used.",
-  "reminderChecksOnOpen": "Checks when opening a reminder"
+  "reminderChecksOnOpen": "Checks when opening a reminder",
+  "reminderWindowsUnavailable": "Practice reminders need the installed, notification-registered Windows Setup build and an available Windows notification service. Portable copies do not register reminders.",
+  "reminderWindowsInstruction": "Windows notifications show a general practice reminder. Tap it to open the corresponding practice page and your chosen checks.",
+  "reminderWindowsBedtimeHelp": "Optional short reminders in the selected clock window. OCF does not detect sleep. Windows may delay or skip an alert according to power, Focus and notification settings.",
+  "reminderWindowsTone": "Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.",
+  "reminderWindowsDreamHelp": "One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.",
+  "reminderWindowsSchedule": "Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.",
+  "reminderWindowsCustomUnsupported": "Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged."
 }

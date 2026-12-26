@@ -7418,4 +7418,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reminderChecksOnOpen => 'Comprobaciones al abrir un recordatorio';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Los recordatorios de práctica requieren la versión instalada de Windows Setup, registrada para notificaciones, y un servicio de notificaciones de Windows disponible. Las copias portátiles no registran recordatorios.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Las notificaciones de Windows muestran un recordatorio general de práctica. Tócalo para abrir la página de práctica correspondiente y tus comprobaciones elegidas.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Recordatorios breves opcionales en el horario elegido. OCF no detecta el sueño. Windows puede retrasar u omitir un aviso según los ajustes de energía, Concentración y notificaciones.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows determina el sonido de las notificaciones. Los tonos incluidos y personalizados de OCF no se utilizan en Windows; el tono guardado se conserva en los ajustes portátiles.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Una notificación de Windows programada a la hora elegida. El sistema controla el sonido y la entrega; el aviso puede perderse si el equipo está apagado.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows programa una cola finita de hasta 18 días, más un recordatorio de sueños único de hasta 30 días. Abre OCF regularmente para renovarla. Las notificaciones pueden llegar con OCF cerrado; Windows puede descartar avisos si el equipo estuvo apagado más allá de su ventana de entrega. Si están bloqueadas, habilita OCF en los ajustes de notificaciones de Windows y vuelve a guardar.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'El audio personalizado de acostarse aún no se puede programar en Windows. Esta configuración importada no se ha aplicado; la copia de seguridad y los recordatorios guardados no han cambiado.';
 }

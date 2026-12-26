@@ -7261,4 +7261,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderChecksOnOpen => 'Checks when opening a reminder';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Practice reminders need the installed, notification-registered Windows Setup build and an available Windows notification service. Portable copies do not register reminders.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'Windows notifications show a general practice reminder. Tap it to open the corresponding practice page and your chosen checks.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Optional short reminders in the selected clock window. OCF does not detect sleep. Windows may delay or skip an alert according to power, Focus and notification settings.';
+
+  @override
+  String get reminderWindowsTone =>
+      'Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.';
 }

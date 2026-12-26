@@ -9,6 +9,7 @@ import 'linux_reminder_scheduler.dart';
 import 'media.dart';
 import 'portable_store_access.dart';
 import 'reminder_schedule.dart';
+import 'windows_reminder_plan.dart';
 
 typedef ReminderCapabilities = ({
   bool supported,
@@ -50,7 +51,8 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   static bool get apple => Platform.isIOS || Platform.isMacOS;
   static bool get linux =>
       Platform.isLinux && LinuxReminderScheduler.isInstalled;
-  static bool get available => Platform.isAndroid || apple || linux;
+  static bool get windows => Platform.isWindows;
+  static bool get available => Platform.isAndroid || apple || linux || windows;
   Future<LinuxReminderScheduler> _linux() async =>
       LinuxReminderScheduler.forApp(
         reminderRoot ?? (await ManagedLibrary.open()).root,
@@ -118,6 +120,9 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
       {
         if (apple) ...{
           'requests': buildAppleReminderRequests(rules, events, DateTime.now()),
+          'locale': noticeLocale,
+        } else if (windows) ...{
+          'requests': buildWindowsReminderRequests(rules, DateTime.now()),
           'locale': noticeLocale,
         } else ...{
           'events': events,

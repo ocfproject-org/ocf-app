@@ -12203,6 +12203,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checks when opening a reminder'**
   String get reminderChecksOnOpen;
+
+  /// No description provided for @reminderWindowsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice reminders need the installed, notification-registered Windows Setup build and an available Windows notification service. Portable copies do not register reminders.'**
+  String get reminderWindowsUnavailable;
+
+  /// No description provided for @reminderWindowsInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows notifications show a general practice reminder. Tap it to open the corresponding practice page and your chosen checks.'**
+  String get reminderWindowsInstruction;
+
+  /// No description provided for @reminderWindowsBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short reminders in the selected clock window. OCF does not detect sleep. Windows may delay or skip an alert according to power, Focus and notification settings.'**
+  String get reminderWindowsBedtimeHelp;
+
+  /// No description provided for @reminderWindowsTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows determines notification sound. OCF’s bundled and custom tones are not used for Windows delivery; the saved tone choice is retained for portable settings.'**
+  String get reminderWindowsTone;
+
+  /// No description provided for @reminderWindowsDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One scheduled Windows notification at the chosen time. Sound and delivery are controlled by the system, and may be missed while the computer is off.'**
+  String get reminderWindowsDreamHelp;
+
+  /// No description provided for @reminderWindowsSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows schedules a finite queue of up to 18 days, plus a one-time dream reminder up to 30 days. Open OCF regularly to refresh it. Notifications may arrive while OCF is closed; Windows can discard alerts if the computer was off beyond its delivery window. If notifications are blocked, enable OCF in Windows notification settings, then save again.'**
+  String get reminderWindowsSchedule;
+
+  /// No description provided for @reminderWindowsCustomUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom bedtime audio cannot yet be scheduled on Windows. This imported setup has not been applied; the backup and saved reminders are unchanged.'**
+  String get reminderWindowsCustomUnsupported;
 }
 
 class _AppLocalizationsDelegate

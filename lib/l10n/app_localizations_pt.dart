@@ -7381,6 +7381,34 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reminderChecksOnOpen => 'Verificações ao abrir um lembrete';
+
+  @override
+  String get reminderWindowsUnavailable =>
+      'Os lembretes de prática exigem a versão instalada do Windows Setup, registrada para notificações, e um serviço de notificações do Windows disponível. Cópias portáteis não registram lembretes.';
+
+  @override
+  String get reminderWindowsInstruction =>
+      'As notificações do Windows mostram um lembrete geral de prática. Toque para abrir a página de prática correspondente e suas verificações escolhidas.';
+
+  @override
+  String get reminderWindowsBedtimeHelp =>
+      'Lembretes breves opcionais no horário escolhido. OCF não detecta o sono. O Windows pode atrasar ou pular um aviso conforme as configurações de energia, Foco e notificações.';
+
+  @override
+  String get reminderWindowsTone =>
+      'O Windows determina o som das notificações. Os tons incluídos e personalizados do OCF não são utilizados no Windows; a escolha de tom salva permanece nos ajustes portáteis.';
+
+  @override
+  String get reminderWindowsDreamHelp =>
+      'Uma notificação do Windows agendada no horário escolhido. O sistema controla o som e a entrega; o aviso pode ser perdido se o computador estiver desligado.';
+
+  @override
+  String get reminderWindowsSchedule =>
+      'O Windows agenda uma fila finita de até 18 dias, além de um lembrete único de sonho de até 30 dias. Abra o OCF regularmente para renová-la. As notificações podem chegar com OCF fechado; o Windows pode descartar avisos se o computador ficou desligado além da janela de entrega. Se estiverem bloqueadas, habilite o OCF nas configurações de notificações do Windows e salve novamente.';
+
+  @override
+  String get reminderWindowsCustomUnsupported =>
+      'O áudio personalizado de dormir ainda não pode ser agendado no Windows. Esta configuração importada não foi aplicada; o backup e os lembretes salvos permanecem inalterados.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

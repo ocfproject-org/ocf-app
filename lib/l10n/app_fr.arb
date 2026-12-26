@@ -3995,5 +3995,12 @@
   "reminderLinuxSchedule": "Les horaires quotidiens, toutes les heures et du coucher se répètent selon l’horloge locale. Les tests aléatoires utilisent une file limitée à 60 demandes au total ; ouvrez OCF régulièrement pour la renouveler. La livraison exige une session utilisateur active avec un service de notifications.",
   "reminderLinuxCustomUnsupported": "L’audio personnalisé du coucher ne peut pas encore être programmé sous Linux. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés.",
   "reminderLinuxOptIn": "Enregistrer des rappels activés crée des minuteurs locaux systemd de l’utilisateur. OCF n’a pas besoin de rester ouvert. Désactivez tous les rappels et enregistrez pour supprimer ses minuteurs, y compris avant la désinstallation. Aucun accès administrateur ni réseau n’est utilisé.",
-  "reminderChecksOnOpen": "Tests à l’ouverture d’un rappel"
+  "reminderChecksOnOpen": "Tests à l’ouverture d’un rappel",
+  "reminderWindowsUnavailable": "Les rappels de pratique nécessitent la version Windows Setup installée et enregistrée pour les notifications, ainsi qu’un service de notifications Windows disponible. Les copies portables n’enregistrent pas de rappels.",
+  "reminderWindowsInstruction": "Les notifications Windows affichent un rappel général de pratique. Touchez-le pour ouvrir la page de pratique correspondante et les tests choisis.",
+  "reminderWindowsBedtimeHelp": "Rappels courts facultatifs dans la plage horaire choisie. OCF ne détecte pas le sommeil. Windows peut retarder ou ignorer un signal selon les réglages d’alimentation, de concentration et de notifications.",
+  "reminderWindowsTone": "Windows détermine le son des notifications. Les tons inclus et personnalisés d’OCF ne sont pas utilisés sous Windows ; le ton enregistré reste conservé dans les réglages portables.",
+  "reminderWindowsDreamHelp": "Une notification Windows programmée à l’heure choisie. Le système contrôle le son et la livraison ; l’alerte peut être manquée si l’ordinateur est éteint.",
+  "reminderWindowsSchedule": "Windows programme une file limitée à 18 jours, plus un rappel de rêve unique jusqu’à 30 jours. Ouvrez OCF régulièrement pour la renouveler. Les notifications peuvent arriver quand OCF est fermé ; Windows peut ignorer des alertes si l’ordinateur est resté éteint au-delà de sa fenêtre de livraison. Si elles sont bloquées, autorisez OCF dans les paramètres de notifications Windows, puis enregistrez à nouveau.",
+  "reminderWindowsCustomUnsupported": "L’audio personnalisé du coucher ne peut pas encore être programmé sous Windows. Cette configuration importée n’a pas été appliquée ; la sauvegarde et les rappels enregistrés restent inchangés."
 }

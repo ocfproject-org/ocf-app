@@ -379,6 +379,7 @@ final _appGuides = [
       'A reminder does not start audio. Turn off a reminder you no longer want. Settings and schedules stay local.',
       'On iPhone, iPad and Mac, eligible builds also offer Practice reminders in Settings. Allow notifications only when you save an enabled schedule. Daily, hourly and bedtime times repeat on the local clock. Random checks use a limited queue of up to 60 requests; open OCF regularly to refresh it. The operating system may delay or skip alerts. Custom bedtime clips and exact alarm settings are not available on Apple.',
       'On the installed Linux package, Save explicitly creates local systemd user timers; no resident audio app, administrator privileges, or network is needed. Disable all reminders and save before uninstalling. A local user session and a desktop notification service are required. Overdue cues are skipped rather than replayed after sleep. Linux desktop settings determine whether sounds and notification actions work.',
+      'In Windows Setup builds with native notification support, the system schedules a finite queue of up to 18 days, plus a one-time dream reminder within 30 days. Open OCF regularly to refresh it. System notification and Focus settings determine delivery and sound; reminders may be missed while the computer is off. Portable ZIP copies do not register notifications.',
     ]),
     _nativeSection('bedtime-cues', 'Use a gentle cue in a bedtime window', [
       'On Android, open Settings → Practice reminders → Bedtime cues. Turn them on only if you want notifications during the window you choose. Pick an interval, a maximum per night, and Soft chime or Soft bell. Use Preview tone first.',
@@ -393,6 +394,7 @@ final _appGuides = [
       'On Android, open Play → Reality checks → Choose check and reminders. Pick a Check type, read the Notification preview, then set the timing and save. The reminder will show the instruction you chose. Notifications are optional; the practice cards work without them.',
       'On Apple devices, choose your checks and timing in the same practice settings. Notifications contain only general practice copy; tap one to open the corresponding practice page. Personal check text remains in OCF, not on the lock screen.',
       'Linux also uses general practice copy. When the desktop supports notification actions, tapping opens the relevant practice page; otherwise open OCF manually.',
+      'On supported Windows installations, notification taps open the corresponding practice page with your chosen checks. Windows controls the sound. OCF’s bundled and custom tones are not used for Windows notifications.',
     ]),
     _nativeSection('check-combinations', 'Combine checks in one reminder', [
       'On Android, go to Play → Reality checks → Choose check and reminders. Pick several checks to show together, or shuffle two or three per reminder from your selection. Expand the notification to see the list.',

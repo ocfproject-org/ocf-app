@@ -409,7 +409,7 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (NativeReminderPlatform.apple || NativeReminderPlatform.linux) {
+    if (NativeReminderPlatform.apple || NativeReminderPlatform.linux || NativeReminderPlatform.windows) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_refreshRemindersIfNeeded());
       });
