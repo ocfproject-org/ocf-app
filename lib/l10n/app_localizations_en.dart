@@ -4862,7 +4862,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickCustomBackground =>
-      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable.';
+      'Select Custom background audio, then choose a saved Library track or open a WAV, FLAC or MP3 from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily, not imported into Library or backups. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label.';
 
   @override
   String get quickFocusBedVolume => 'Focus bed level';

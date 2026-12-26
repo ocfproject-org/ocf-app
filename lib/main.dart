@@ -1700,7 +1700,7 @@ class _ListeningPageState extends State<ListeningPage>
       final token = await preparePlayback(
         title: selection.focusBed?.displaySelectionTitle(l10n, selected.title) ??
             selected.title,
-        subtitle: selection.background.appendTo(mode, l10n, customTitle: selectedBackground?.title),
+        subtitle: selection.background.systemSubtitle(mode, l10n),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
