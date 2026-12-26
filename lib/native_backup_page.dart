@@ -13,6 +13,7 @@ import 'app_identity.dart';
 import 'desktop_file_selector.dart';
 import 'export_location.dart';
 import 'native_backup_android_io.dart';
+import 'native_backup_apple_io.dart';
 import 'native_backup_archive.dart';
 import 'native_backup_desktop_io.dart';
 import 'native_backup_export.dart';
@@ -54,7 +55,7 @@ typedef NativeBackupSelection = ({File file, String name, bool disposable});
 typedef NativeBackupSaveReceipt = ({String name, String? location});
 
 typedef NativeBackupDestination = ({
-  Future<NativeBackupSaveReceipt> Function(PreparedNativeBackup) write,
+  Future<NativeBackupSaveReceipt?> Function(PreparedNativeBackup) write,
   Future<void> Function() close,
 });
 
@@ -66,6 +67,7 @@ class NativeBackupPage extends StatefulWidget {
     this.pick,
     this.chooseDestination,
     this.availableRestoreBytes,
+    this.appleDocuments,
     this.lastSaved,
     this.onSaved,
     this.playbackBusy,
@@ -77,6 +79,7 @@ class NativeBackupPage extends StatefulWidget {
   final Future<NativeBackupSelection?> Function()? pick;
   final Future<NativeBackupDestination?> Function(String)? chooseDestination;
   final Future<int> Function()? availableRestoreBytes;
+  final AppleNativeBackupDocuments? appleDocuments;
   final NativeBackupSaveReceipt? lastSaved;
   final void Function(NativeBackupSaveReceipt)? onSaved;
   final bool Function()? playbackBusy;
@@ -107,6 +110,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
 
   AndroidNativeBackupDocuments get _android =>
       AndroidNativeBackupDocuments(widget.root);
+  AppleNativeBackupDocuments? get _apple => widget.appleDocuments ??
+      (AppleNativeBackupDocuments.available ? AppleNativeBackupDocuments(widget.root) : null);
 
   Future<Directory> _workParent({bool export = false}) async {
     final root = Directory(await widget.root.resolveSymbolicLinks());
@@ -151,12 +156,19 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     } on NativeBackupSpaceException catch (error) {
       _status = (copy) => _backupSpaceCopy(copy, error);
     } on FormatException catch (error) {
+      if (_apple != null && error.message == 'The selected backup files exceed the staging limit.') {
+        _status = (messages) => messages.backupPrepareSpaceLow;
+        return;
+      }
       final message = error.message;
-      _status = (copy) =>
-          copy.localeName == 'en' ? message : copy.maintenanceBackupInvalid;
+      _status = (copy) => message == 'The saved backup could not be verified. Do not use it to migrate.'
+          ? copy.backupSaveUnverified
+          : copy.localeName == 'en' ? message : copy.maintenanceBackupInvalid;
     } on PlatformException catch (error) {
       final message = error.message;
-      _status = (copy) => error.code == 'backup_space'
+      _status = (copy) => error.code == 'backup_unverified'
+          ? copy.backupSaveUnverified
+          : error.code == 'backup_space'
           ? copy.backupPrepareSpaceLow
           : copy.localeName == 'en' && message != null
           ? message
@@ -184,6 +196,12 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   }
 
   Future<NativeBackupDestination?> _chooseDestination(String name) async {
+    final apple = _apple;
+    if (apple != null) {
+      // iOS exports an already prepared private file. Cancellation is
+      // represented by a null receipt after preparation, not a saved backup.
+      return (write: (PreparedNativeBackup backup) => apple.save(backup,name), close: () async {});
+    }
     if (Platform.isAndroid) {
       final target = await _android.chooseDestination(name);
       if (target == null) return null;
@@ -255,6 +273,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           capturedAt: capturedAt,
           categories: categories,
           captureReminders: Platform.isAndroid ? _captureReminders : null,
+          maxStagedBytes: await _apple?.exportBudget(),
           cancelled: () => _cancelled || !mounted,
           onProgress: (event) {
             if (mounted && !_cancelled) setState(() => _exportProgress = event);
@@ -267,6 +286,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           _canCancel = false;
         });
         final saved = await target.write(prepared);
+        if (saved == null) {
+          _status = (messages) => messages.backupSaveCancelled;
+          return;
+        }
         _export = prepared;
         _exportCategories = categories;
         _lastSaved = saved;
@@ -321,9 +344,9 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     () async {
       final type = _fileType;
       await _clearReviews();
-      if (widget.pick == null && Platform.isAndroid) {
+      if (widget.pick == null && (Platform.isAndroid || _apple != null)) {
         Future<void> Function()? notifyWhenReady;
-        if (_notifyWhenReady) {
+        if (Platform.isAndroid && _notifyWhenReady) {
           try {
             if (await const NativeReminderPlatform().requestNotifications()) {
               notifyWhenReady = NativeReminderPlatform.postRestoreReviewReady;
@@ -334,7 +357,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         }
         if (!mounted) return;
         _notifyWhenReady = false;
-        final stream = await _android.pickStream(selective: categories != null);
+        final apple = _apple;
+        final stream = apple != null
+            ? await apple.pickStream(selective: categories != null)
+            : await _android.pickStream(selective: categories != null);
         if (stream == null) {
           _status = (messages) => messages.backupOpenCancelled;
           return;
@@ -413,7 +439,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               group.disposition != BackupRestoreDisposition.keepExisting,
         );
         final changes = await review.apply(
-          availableBytes: widget.availableRestoreBytes ??
+          availableBytes: widget.availableRestoreBytes ?? _apple?.availableRestoreBytes ??
               (Platform.isAndroid ? _android.availableRestoreBytes : null),
         );
         _remindersReady = remindersIncluded && Platform.isAndroid;

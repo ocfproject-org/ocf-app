@@ -3108,6 +3108,12 @@ abstract class AppLocalizations {
   /// **'The document picker could not finish.'**
   String get backupPickerFailed;
 
+  /// No description provided for @backupSaveUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved backup could not be verified. Do not use it to migrate.'**
+  String get backupSaveUnverified;
+
   /// No description provided for @backupOperationFailed.
   ///
   /// In en, this message translates to:
@@ -3749,6 +3755,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.'**
   String get storageExportHelp;
+
+  /// No description provided for @storageAppleExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.'**
+  String get storageAppleExportHelp;
 
   /// No description provided for @storageChooseExport.
   ///

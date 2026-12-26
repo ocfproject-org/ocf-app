@@ -27,9 +27,11 @@ PACKAGES = {
     "github-windows-preview": "ocf_preview.exe",
     "apple-macos-preview": "org.ocfproject.ocfPreview",
     "apple-ios-preview": "org.ocfproject.ocfPreview",
+    "apple-ios-production": "org.ocfproject.ocf",
+    "apple-macos-production": "org.ocfproject.ocf",
 }
 DESKTOP_CHANNELS = {"github-linux-deb", "github-windows-preview"}
-APPLE_CHANNELS = {"apple-macos-preview", "apple-ios-preview"}
+APPLE_CHANNELS = {channel for channel in PACKAGES if channel.startswith("apple-")}
 RECEIPT = "assets/locale-package/receipt.json"
 PREFIXES = {"apk": "assets/flutter_assets/", "aab": "base/assets/flutter_assets/"}
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")

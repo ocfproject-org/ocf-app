@@ -19,11 +19,16 @@ gate = registration.gate
 SOURCES = {
     "apple-ios-preview": "ios/Runner/AppDelegate.swift",
     "apple-macos-preview": "macos/Runner/MainFlutterWindow.swift",
+    "apple-ios-production": "ios/Runner/AppDelegate.swift",
+    "apple-macos-production": "macos/Runner/MainFlutterWindow.swift",
 }
 SENTINEL = "private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil"
 
 
-def prepare(root, payload, pins=None):
+PRODUCTION_SENTINEL = SENTINEL.replace("regularLocaleBuild", "regularProductionLocaleBuild")
+
+
+def prepare(root, payload, pins=None, *, production_channel=None):
     pins = gate.load_pins() if pins is None else pins
     gate.require(root.is_dir() and not root.is_symlink() and not (root / ".git").exists(),
                  "Use a disposable source archive, never a checkout")
@@ -31,19 +36,24 @@ def prepare(root, payload, pins=None):
     actual = gate.decode(raw)
     channel = actual["channel"]
     gate.require(channel in SOURCES, "Expected an Apple locale payload")
+    gate.require((channel.endswith("-production") and production_channel == channel) or
+                 (channel.endswith("-preview") and production_channel is None),
+                 "Production requires an explicit matching channel; never reinterpret a preview")
     expected = gate.receipt(pins, channel, actual["app_revision"],
                             actual["version_name"], actual["version_code"])
     gate.require(raw == gate.encode(expected), "Noncanonical or incomplete receipt")
     source_path = SOURCES[channel]
     source = gate.read_regular(root, source_path).decode()
-    gate.require(source.count(SENTINEL) == 1, "Missing or repeated native marker anchor")
-    marker = SENTINEL.removesuffix("nil") + (
+    gate.require(source.count(SENTINEL) == 1 and source.count(PRODUCTION_SENTINEL) == 1,
+                 "Missing, repeated or already bound native marker anchor")
+    anchor = PRODUCTION_SENTINEL if production_channel else SENTINEL
+    marker = anchor.removesuffix("nil") + (
         f'(revision: "{expected["app_revision"]}", '
         f'version: "{expected["version_name"]}", '
         f'build: "{expected["version_code"]}", digest: "{gate.sha(raw)}")'
     )
     registration.register(root, payload, pins)
-    (root / source_path).write_bytes(source.replace(SENTINEL, marker).encode())
+    (root / source_path).write_bytes(source.replace(anchor, marker).encode())
     return expected
 
 
@@ -51,6 +61,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("payload", type=Path)
+    parser.add_argument("--production-channel", choices=["apple-ios-production", "apple-macos-production"])
     args = parser.parse_args()
-    prepare(args.source, args.payload)
+    prepare(args.source, args.payload, production_channel=args.production_channel)
     print("Verified Apple locale payload and Swift build binding; no signer or release action.")

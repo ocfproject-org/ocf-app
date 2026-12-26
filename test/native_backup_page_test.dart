@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
+import 'package:flutter/services.dart';
+import 'package:ocf_preview/native_backup_apple_io.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,6 +57,140 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 }
 
 void main() {
+  testWidgets('actual Apple backup screen streams, keeps low-space review, verifies apply and rejects corrupt input', (tester) async {
+    final root=Directory.systemTemp.createTempSync('ocf-apple-backup-page-');
+    addTearDown(()=>root.deleteSync(recursive:true));
+    final source=Directory('${root.path}/source')..createSync();
+    final target=Directory('${root.path}/target')..createSync();
+    final work=Directory('${root.path}/work')..createSync();
+    File('${source.path}/appearance-v1.txt').writeAsStringSync('dark\n');
+    final backup=(await tester.runAsync(()=>prepareNativeBackup(source:source,workParent:work)))!;
+    final original=backup.file.readAsBytesSync();
+    var selected=original;
+    var offset=0,closes=0,applied=0;
+    var free=0;
+    const channel=MethodChannel('org.ocfproject.ocf.preview/files');
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel,(call) async {
+      switch(call.method){
+        case 'pickNativeBackupStream':
+          offset=0;
+          return {'id':'12345678-1234-1234-1234-123456789abc','name':'chosen.ocfbackup','maxStagedBytes':64*1024*1024};
+        case 'readNativeBackupStream':
+          final maximum=(call.arguments as Map)['maximum'] as int;
+          expect(maximum,inInclusiveRange(1,65536));
+          final end=min(offset+maximum,selected.length);
+          final chunk=Uint8List.fromList(selected.sublist(offset,end));
+          offset=end;return chunk;
+        case 'closeNativeBackupStream':closes++;return null;
+        case 'nativeBackupRestoreAvailableBytes':return free;
+      }
+      fail('Unexpected ${call.method}');
+    });
+    addTearDown(()=>messenger.setMockMethodCallHandler(channel,null));
+    final job=NativeBackupPreparation(target: target);
+    addTearDown(job.close);
+    final copy=await AppLocalizations.delegate.load(const Locale('en'));
+    await _show(tester,NativeBackupPage(root:target,preparation:job,
+      appleDocuments:AppleNativeBackupDocuments(target),onRestored:()async{applied++;}));
+    await _press(tester,copy.backupOpen);
+    for (var i=0; i<300 && (closes<1 || job.running); ++i) {
+      await tester.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:10)));
+      await tester.pump();
+    }
+    expect(closes,1);
+    expect(job.review,isNotNull);
+    expect(File('${target.path}/appearance-v1.txt').existsSync(),isFalse);
+    final review=job.review;
+    await _press(tester,copy.backupRestoreReviewed);
+    expect(job.review,same(review));
+    expect(applied,0);
+    free=64*1024*1024;
+    final confirm=find.text(copy.backupRestoreReviewed);
+    if(confirm.evaluate().isEmpty) await tester.scrollUntilVisible(confirm,-100);
+    await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await _finish(tester);
+    for(var i=0;i<300 && applied==0;++i) {
+      await tester.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:10)));
+      await tester.pump();
+    }
+    expect(applied,1);
+    expect(File('${target.path}/appearance-v1.txt').readAsStringSync(),'dark\n');
+    expect(job.review,isNull);
+    selected=Uint8List.fromList(original)..[0]^=1;
+    final open=find.text(copy.backupOpen);
+    if(open.evaluate().isEmpty) await tester.scrollUntilVisible(open,-100);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await _finish(tester);
+    for (var i=0; i<300 && (closes<2 || job.running); ++i) {
+      await tester.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:10)));
+      await tester.pump();
+    }
+    expect(closes,2);
+    expect(job.review,isNull);
+    expect(job.failureKind,isNotNull);
+    expect(applied,1);
+    expect(File('${target.path}/appearance-v1.txt').readAsStringSync(),'dark\n');
+    expect(backup.file.readAsBytesSync(),original);
+    await tester.runAsync(backup.dispose);
+  });
+
+  testWidgets('actual Apple backup save never reports a cancelled or unverified provider copy as saved', (tester) async {
+    final root=Directory.systemTemp.createTempSync('ocf-apple-save-page-');
+    addTearDown(()=>root.deleteSync(recursive:true));
+    final source=File('${root.path}/appearance-v1.txt')..writeAsStringSync('light\n');
+    const channel=MethodChannel('org.ocfproject.ocf.preview/files');
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var mode=0,calls=0,saved=0;
+    File? prepared;
+    messenger.setMockMethodCallHandler(channel,(call) async {
+      if(call.method=='nativeBackupExportBudget') return 1024*1024;
+      expect(call.method,'saveAppleNativeBackup');
+      calls++;
+      final args=call.arguments as Map;
+      prepared=File(args['path'] as String);
+      expect(prepared!.lengthSync(),args['bytes']);
+      expect(args['sha256'],matches(RegExp(r'^[a-f0-9]{64}$')));
+      if(mode==0)return null;
+      return {'name':'OCF-exported.ocfbackup','bytes':args['bytes'],
+        'sha256': mode==1 ? 'bad' : args['sha256']};
+    });
+    addTearDown(()=>messenger.setMockMethodCallHandler(channel,null));
+    final copy=await AppLocalizations.delegate.load(const Locale('en'));
+    await _show(tester,NativeBackupPage(root:root,appleDocuments:AppleNativeBackupDocuments(root),
+      onRestored:()async=>fail('Export cannot restore'),onSaved:(_)=>saved++));
+    Future<void> choose() async {
+      final prepare=find.text(copy.backupPrepare);
+      if(prepare.evaluate().isEmpty) await tester.scrollUntilVisible(prepare,calls==0?100:-100);
+      await tester.ensureVisible(prepare);
+      await tester.pumpAndSettle();
+      await tester.tap(prepare);
+      await tester.pumpAndSettle();
+      await _press(tester,copy.backupChooseDestination);
+    }
+    await choose();
+    expect(calls,1);expect(saved,0);
+    expect(find.text(copy.backupSaveCancelled),findsOneWidget);
+    expect(prepared!.existsSync(),isFalse);
+    mode=1;
+    await choose();
+    expect(calls,2);expect(saved,0);
+    expect(find.text(copy.backupSaveUnverified),findsOneWidget);
+    expect(prepared!.existsSync(),isFalse);
+    mode=2;
+    await choose();
+    expect(calls,3);expect(saved,1);
+    expect(prepared!.existsSync(),isFalse);
+    expect(source.readAsStringSync(),'light\n');
+    final savedLabel=find.widgetWithText(SelectableText,copy.backupSaved('OCF-exported.ocfbackup'));
+    if(savedLabel.evaluate().isEmpty) await tester.scrollUntilVisible(savedLabel,-100);
+    expect(savedLabel,findsOneWidget);
+  });
+
   testWidgets('low restore space retains reviewed data across EN, ES and PT-BR', (
     tester,
   ) async {

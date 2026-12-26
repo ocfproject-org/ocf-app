@@ -1942,6 +1942,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le sélecteur de documents n’a pas pu terminer.';
 
   @override
+  String get backupSaveUnverified =>
+      'La sauvegarde enregistrée n’a pas pu être vérifiée. Ne l’utilisez pas pour migrer.';
+
+  @override
   String get backupOperationFailed =>
       'Impossible de terminer l’opération de sauvegarde. Vérifiez l’espace de stockage disponible et réessayez.';
 
@@ -2364,6 +2368,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'Dossier suggéré pour les exportations de sessions ZIP et JSON. Vous pouvez toujours choisir un autre dossier lors de l’enregistrement. Les fichiers existants et les données de l’application ne sont pas déplacés.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'Sur les appareils Apple, choisissez la destination de chaque exportation dans le sélecteur Fichiers ou la boîte de dialogue Enregistrer du système. Vos fichiers existants et les données privées de l’application ne sont pas déplacés.';
 
   @override
   String get storageChooseExport => 'Choisir le dossier d’exportation';

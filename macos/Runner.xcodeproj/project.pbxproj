@@ -21,6 +21,12 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B010 /* OfficialExport.swift */; };
+		F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00E /* BackupChannel.swift */; };
+		F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00C /* BackupTransfer.swift */; };
+		F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00A /* PortableTransfer.swift */; };
+		F185E13A2F27000D00A0B004 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B003 /* InfoPlist.strings */; };
+		F185E13A2F27000D00A0B001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
@@ -61,6 +67,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00A0B00E /* BackupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupChannel.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00A0B00C /* BackupTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupTransfer.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00A0B00A /* PortableTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/PortableTransfer.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00A0B008 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F185E13A2F27000D00A0B007 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F185E13A2F27000D00A0B006 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F185E13A2F27000D00A0B005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Runner/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -146,6 +161,12 @@
 				33CC10F22044A3C60003C045 /* Assets.xcassets */,
 				33CC10F42044A3C60003C045 /* MainMenu.xib */,
 				33CC10F72044A3C60003C045 /* Info.plist */,
+				F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */,
+				F185E13A2F27000D00A0B00A /* PortableTransfer.swift */,
+				F185E13A2F27000D00A0B00C /* BackupTransfer.swift */,
+				F185E13A2F27000D00A0B00E /* BackupChannel.swift */,
+				F185E13A2F27000D00A0B010 /* OfficialExport.swift */,
+				F185E13A2F27000D00A0B003 /* InfoPlist.strings */,
 			);
 			name = Resources;
 			path = ..;
@@ -265,6 +286,9 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				es,
+				"pt-BR",
+				fr,
 				Base,
 			);
 			mainGroup = 33CC10E42044A3C60003C045;
@@ -295,6 +319,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */,
+				F185E13A2F27000D00A0B001 /* PrivacyInfo.xcprivacy in Resources */,
+				F185E13A2F27000D00A0B004 /* InfoPlist.strings in Resources */,
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -370,6 +396,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
+				F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */,
+				F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */,
+				F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */,
+				F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);
@@ -391,6 +421,18 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		F185E13A2F27000D00A0B003 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F185E13A2F27000D00A0B005 /* en */,
+				F185E13A2F27000D00A0B006 /* es */,
+				F185E13A2F27000D00A0B007 /* pt-BR */,
+				F185E13A2F27000D00A0B008 /* fr */,
+			);
+			name = InfoPlist.strings;
+			path = Runner;
+			sourceTree = "<group>";
+		};
 		33CC10F42044A3C60003C045 /* MainMenu.xib */ = {
 			isa = PBXVariantGroup;
 			children = (

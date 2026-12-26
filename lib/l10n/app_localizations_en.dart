@@ -1901,6 +1901,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPickerFailed => 'The document picker could not finish.';
 
   @override
+  String get backupSaveUnverified =>
+      'The saved backup could not be verified. Do not use it to migrate.';
+
+  @override
   String get backupOperationFailed =>
       'Could not complete the backup operation. Check available storage and try again.';
 
@@ -2308,6 +2312,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'On Apple devices, choose the destination in the system Files or Save dialog for each export. Your existing files and private app data do not move.';
 
   @override
   String get storageChooseExport => 'Choose export folder';

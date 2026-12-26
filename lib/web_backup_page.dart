@@ -15,12 +15,17 @@ import 'listening_help.dart';
 
 Future<WebBackup?> pickWebBackup({
   String fileType = 'OCF website backups',
+  MethodChannel? nativeChannel,
 }) async {
-  if (Platform.isAndroid) {
-    final bytes = await ManagedLibrary.channel.invokeMethod<Uint8List>(
+  if (nativeChannel != null || Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    final bytes = await (nativeChannel ?? ManagedLibrary.channel).invokeMethod<Uint8List>(
       'pickWebBackup',
     );
-    return bytes == null ? null : WebBackup.parse(utf8.decode(bytes));
+    if (bytes == null) return null;
+    if (bytes.length > WebBackup.maxBytes) {
+      throw const FormatException('Could not import this backup.');
+    }
+    return WebBackup.parse(utf8.decode(bytes));
   }
   final file = await desktopFileSelector().openFile(
     acceptedTypeGroups: [

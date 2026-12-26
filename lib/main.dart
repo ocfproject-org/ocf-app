@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         LicenseEntryWithLineBreaks,
         LicenseRegistry,
+        TargetPlatform,
         defaultTargetPlatform,
         kIsWeb,
         kReleaseMode;
@@ -148,6 +149,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   LicenseRegistry.addLicense(fieldRecordingCredits);
+  final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
       ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
       : Platform.isLinux
@@ -155,13 +158,13 @@ Future<void> main() async {
       : Platform.isWindows
       ? 'github-windows-preview'
       : Platform.isMacOS
-      ? 'apple-macos-preview'
+      ? (appleProduction ? 'apple-macos-production' : 'apple-macos-preview')
       : Platform.isIOS
-      ? 'apple-ios-preview'
+      ? (appleProduction ? 'apple-ios-production' : 'apple-ios-preview')
       : null;
   // Apple unsigned macOS previews and iOS Simulator are intentionally debug
   // builds. They still require a separately marked native package receipt.
-  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+  final applePreview = !appleProduction && (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
   if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
@@ -363,6 +366,15 @@ class _OcfPreviewState extends State<OcfPreview> {
           ),
   );
 }
+
+// These routes are implemented on every ordinary native app target.
+// Picker access and restore/save verification remain platform-specific.
+bool portableBackupRoutesAvailable(TargetPlatform platform) => !kIsWeb &&
+    switch (platform) {
+      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.macOS ||
+      TargetPlatform.linux || TargetPlatform.windows => true,
+      _ => false,
+    };
 
 class ListeningPage extends StatefulWidget {
   const ListeningPage({
@@ -3217,12 +3229,12 @@ class _ListeningPageState extends State<ListeningPage>
               store: WebBackupStore(library.root),
               changes: _practiceChanges,
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton(
               onPressed: ready ? _openWebsiteBackup : null,
               child: Text(l10n.importWebsiteBackup),
             ),
-          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+          if (portableBackupRoutesAvailable(defaultTargetPlatform))
             OutlinedButton.icon(
               onPressed: _library != null && !_importing && !_preparing
                   ? _openNativeBackup

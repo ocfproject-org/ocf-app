@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'library_action_issue.dart';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 
 import 'desktop_file_selector.dart';
+import 'apple_portable_files.dart';
 import 'desktop_data_root.dart';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
@@ -148,10 +150,10 @@ String? windowsAppDataDirectory(String? value) {
 }
 
 /// A single Quick Play selection. A desktop path is read-only and not owned;
-/// Android keeps an app-private picker copy until this lease is closed.
+/// Android and Apple keep app-private picker copies until this lease closes.
 class QuickPlayFileLease {
   QuickPlayFileLease.readOnly(this.audio, this.path) : _owned = null;
-  QuickPlayFileLease._android(this.audio, File owned)
+  QuickPlayFileLease._ownedFile(this.audio, File owned)
     : path = owned.path,
       _owned = owned;
 
@@ -194,9 +196,11 @@ class ManagedLibrary {
 
   static Future<ManagedLibrary> _openAndRecover() async {
     final library = await _open();
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
       await library.recoverAbandonedQuickPlayFiles();
     }
+    if (Platform.isIOS) await library.recoverAbandonedIOSIntake();
+    if (ApplePortableFiles.available) await ApplePortableFiles(library.root).recoverAbandoned();
     await ImportRemovalJournal.recoverAtStartup(library.root);
     await AudioSwapJournal.recoverStartup(library.root);
     return library;
@@ -405,6 +409,12 @@ class ManagedLibrary {
       if (picked == null) return null;
       return withAndroidIntakeAudio(picked, use);
     }
+    if (Platform.isMacOS) return withMacOSPickedAudio(use);
+    if (Platform.isIOS) {
+      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      if (picked == null) return null;
+      return withIOSIntakeAudio(picked, use);
+    }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
         XTypeGroup(label: 'Audio', extensions: formats.toList()),
@@ -412,6 +422,84 @@ class ManagedLibrary {
     );
     if (picked == null) return null;
     return use(File(picked.path), picked.name);
+  }
+
+  // Keep the user-selected security scope alive only for managed import.
+  // Quick Play has a different lease and remains separately gated on macOS.
+  static const macAudioImportChannel = MethodChannel(
+    'org.ocfproject.ocf.preview/macos-audio-import',
+  );
+
+  Future<T?> withMacOSPickedAudio<T>(
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    final picked = await macAudioImportChannel.invokeMapMethod<String, String>(
+      'pickAudio',
+    );
+    if (picked == null) return null;
+    try {
+      final path = picked['path'];
+      final name = picked['name'];
+      if (path == null || !path.startsWith('/') || name == null || name.isEmpty) {
+        throw const FormatException('The selected audio file could not be opened.');
+      }
+      return await use(File(path), name);
+    } finally {
+      await macAudioImportChannel.invokeMethod<void>('releaseAudio');
+    }
+  }
+
+  static final _iosIntakeName = RegExp(
+    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3)$',
+  );
+
+  Directory get _iosIntake => Directory('${root.path}/apple-intake');
+
+  // An iOS Files provider grant is closed by native code before Dart receives
+  // the bounded app-owned copy. Only a regular file directly in that intake
+  // is eligible for use or deletion.
+  Future<T?> withIOSIntakeAudio<T>(
+    Map<String, String> picked,
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    const invalid = FormatException('The selected audio file could not be opened.');
+    final path = picked['path'];
+    final title = picked['name'];
+    if (path == null || !path.startsWith('/') ||
+        path.split('/').any((part) => part == '.' || part == '..') ||
+        title == null || title.isEmpty) throw invalid;
+    final incoming = File(path);
+    final name = incoming.uri.pathSegments.last;
+    if (!_iosIntakeName.hasMatch(name) || _extension(title) != _extension(name) ||
+        await FileSystemEntity.type(_iosIntake.path, followLinks: false) !=
+            FileSystemEntityType.directory) throw invalid;
+    final canonical = await _iosIntake.resolveSymbolicLinks();
+    if (await incoming.parent.resolveSymbolicLinks() != canonical) throw invalid;
+    final staged = File('$canonical/$name');
+    if (await FileSystemEntity.type(staged.path, followLinks: false) !=
+        FileSystemEntityType.file) throw invalid;
+    try {
+      final bytes = await staged.length();
+      if (bytes <= 0 || bytes > maxBytes) throw invalid;
+      return await use(staged, title);
+    } finally {
+      if (await FileSystemEntity.type(staged.path, followLinks: false) ==
+          FileSystemEntityType.file) await staged.delete();
+    }
+  }
+
+  // A killed process cannot run its Dart disposer. Clean only our private
+  // randomly named regular intake files before a new picker is available.
+  Future<void> recoverAbandonedIOSIntake() async {
+    try {
+      if (await FileSystemEntity.type(_iosIntake.path, followLinks: false) !=
+          FileSystemEntityType.directory) return;
+      await for (final entry in _iosIntake.list(followLinks: false)) {
+        if (entry is File && _iosIntakeName.hasMatch(entry.uri.pathSegments.last)) {
+          try { await entry.delete(); } on FileSystemException { /* Retry next launch. */ }
+        }
+      }
+    } on FileSystemException { /* Preserve normal library startup. */ }
   }
 
   // Resolve Android's app-data aliases before checking containment. Only a
@@ -462,12 +550,22 @@ class ManagedLibrary {
   }
 
   static bool get quickExternalPickerAvailable =>
-      Platform.isAndroid || Platform.isLinux || Platform.isWindows;
+      Platform.isAndroid || Platform.isLinux || Platform.isWindows ||
+      Platform.isIOS || Platform.isMacOS;
 
   Future<QuickPlayFileLease?> pickQuickPlayFile() async {
     if (Platform.isAndroid) {
       final picked = await channel.invokeMapMethod<String, String>('pickAudio');
       return picked == null ? null : quickPlayAndroidIntake(picked);
+    }
+    if (Platform.isIOS) {
+      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      return picked == null ? null : quickPlayIOSIntake(picked);
+    }
+    if (Platform.isMacOS) {
+      return withMacOSPickedAudio(
+        (file, name) => quickPlayMacOSScopedFile(file, name),
+      );
     }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
@@ -481,7 +579,7 @@ class ManagedLibrary {
   Directory get _quickPlayIntake => Directory('${root.path}/quick-play-intake');
 
   // A prior process might be killed without running its Dart disposers. This
-  // is called once at Android startup before the app can open any picker.
+  // is called once at Android/Apple startup before any native picker opens.
   Future<void> recoverAbandonedQuickPlayFiles() async {
     final intake = _quickPlayIntake;
     try {
@@ -526,7 +624,7 @@ class ManagedLibrary {
       final name = staged.uri.pathSegments.last;
       staged = await staged.rename('${intake.path}/$name');
       final audio = await _quickPlayInspect(staged, title, inspect);
-      return QuickPlayFileLease._android(audio, staged);
+      return QuickPlayFileLease._ownedFile(audio, staged);
     } catch (_) {
       try {
         await staged.delete();
@@ -535,6 +633,82 @@ class ManagedLibrary {
       }
       rethrow;
     }
+  }
+
+  // The iOS provider already returned an owned, bounded app-private copy.
+  // Move it to the separate transient lease folder before ending intake scope.
+  Future<QuickPlayFileLease?> quickPlayIOSIntake(
+    Map<String, String> picked, {
+    Future<double> Function(String)? inspect,
+  }) => withIOSIntakeAudio(picked, (staged, title) async {
+    final extension = _extension(title);
+    final target = await _newQuickPlayFile(extension);
+    try {
+      // The temporary destination was exclusively created by us, and both
+      // paths are in the same app-private root. Never rename a provider path.
+      final moved = await staged.rename(target.path);
+      final audio = await _quickPlayInspect(moved, title, inspect);
+      return QuickPlayFileLease._ownedFile(audio, moved);
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  });
+
+  // macOS's picker security scope must outlive the bounded copy, not the
+  // session. The managed Library is never changed by a Quick Play selection.
+  Future<QuickPlayFileLease> quickPlayMacOSScopedFile(
+    File source, String title, {
+    Future<double> Function(String)? inspect,
+  }) async {
+    final extension = _extension(title);
+    final target = await _newQuickPlayFile(extension);
+    try {
+      var bytes = 0;
+      final writer = target.openWrite();
+      try {
+        await writer.addStream(source.openRead().map((chunk) {
+          bytes += chunk.length;
+          if (bytes > maxBytes) {
+            throw const FileSystemException('Audio files must be at most 4 GiB.');
+          }
+          return chunk;
+        }));
+        await writer.flush();
+      } finally {
+        await writer.close();
+      }
+      final audio = await _quickPlayInspect(target, title, inspect);
+      return QuickPlayFileLease._ownedFile(audio, target);
+    } catch (_) {
+      await _discardQuickPlayFile(target);
+      rethrow;
+    }
+  }
+
+  Future<File> _newQuickPlayFile(String extension) async {
+    final intake = _quickPlayIntake;
+    final type = await FileSystemEntity.type(intake.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      await intake.create();
+    } else if (type != FileSystemEntityType.directory) {
+      throw const FileSystemException('Quick Play storage is unavailable.');
+    }
+    final canonical = await intake.resolveSymbolicLinks();
+    final random = Random.secure();
+    final token = List.generate(4, (_) =>
+      random.nextInt(0x100000000).toRadixString(16).padLeft(8, '0')).join();
+    final target = File('$canonical/ocf-$token.$extension');
+    // No accidental overwrite, even on an unpredictable random collision.
+    await target.create(exclusive: true);
+    return target;
+  }
+
+  Future<void> _discardQuickPlayFile(File target) async {
+    try {
+      if (await FileSystemEntity.type(target.path, followLinks: false) ==
+          FileSystemEntityType.file) await target.delete();
+    } on FileSystemException { /* Retry on next cold startup. */ }
   }
 
   Future<QuickPlayFileLease> quickPlayDesktopFile(
@@ -567,7 +741,7 @@ class ManagedLibrary {
   }
 
   Future<LocalAudio?> pickAndImport(MediaRole role) => withPickedAudio(
-    (file, name) => Platform.isAndroid
+    (file, name) => (Platform.isAndroid || Platform.isIOS)
         ? _commit(file, name, role)
         : importFile(file, name, role),
   );

@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 
 import 'desktop_file_selector.dart';
+import 'apple_recipe_files.dart';
 import 'export_filename.dart';
 import 'export_location.dart';
 
@@ -20,11 +21,18 @@ abstract interface class CustomFunctionFiles {
 }
 
 class NativeCustomFunctionFiles implements CustomFunctionFiles {
-  const NativeCustomFunctionFiles(this.library);
+  const NativeCustomFunctionFiles(this.library, {this.appleFiles});
+  final AppleRecipeFiles? appleFiles;
   final ManagedLibrary library;
 
   @override
   Future<CustomFunctionRecipe?> pick(String fileType) async {
+    if (appleFiles != null || AppleRecipeFiles.available) {
+      final raw = await (appleFiles ?? const AppleRecipeFiles()).pick(
+        limit: customFunctionByteLimit,
+      );
+      return raw == null ? null : CustomFunctionRecipe.decode(raw);
+    }
     if (Platform.isAndroid) {
       final selected = await ManagedLibrary.channel
           .invokeMapMethod<String, String>('pickSession');
@@ -74,6 +82,13 @@ class NativeCustomFunctionFiles implements CustomFunctionFiles {
       '${recipe.title} - OCF custom function',
       zip: false,
     );
+    if (appleFiles != null || AppleRecipeFiles.available) {
+      return (appleFiles ?? const AppleRecipeFiles()).export(
+        filename,
+        recipe.encode(),
+        limit: customFunctionByteLimit,
+      );
+    }
     if (Platform.isAndroid) {
       final parent = await Directory('${library.root.path}/pack-exports')
           .create(recursive: true);

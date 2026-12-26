@@ -1919,6 +1919,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O seletor de documentos não conseguiu concluir a operação.';
 
   @override
+  String get backupSaveUnverified =>
+      'Não foi possível verificar o backup salvo. Não o use para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
 
@@ -2334,6 +2338,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'Pasta sugerida para exportar sessões como ZIP e JSON. Você ainda pode escolher outra pasta ao salvar. Os arquivos existentes e os dados do aplicativo não serão movidos.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'Nos dispositivos Apple, escolha o destino de cada exportação na janela Arquivos ou Salvar do sistema. Seus arquivos existentes e os dados privados do aplicativo não serão movidos.';
 
   @override
   String get storageChooseExport => 'Escolher pasta de exportação';

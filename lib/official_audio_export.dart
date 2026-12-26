@@ -47,6 +47,7 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
   OfficialCopyProgress? onProgress,
   Future<String?> Function()? chooseDesktopFolder,
   OfficialAudioExportResolver? resolveSource,
+  MethodChannel? nativeExportChannel,
 }) async {
   final items = recordings.toList(growable: false);
   if (items.isEmpty || items.length > 512) {
@@ -149,10 +150,10 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
       })
       .toList(growable: false);
 
-  if (Platform.isAndroid && chooseDesktopFolder == null) {
+  if ((nativeExportChannel != null || Platform.isAndroid || Platform.isIOS || Platform.isMacOS) && chooseDesktopFolder == null) {
     final Map<String, Object?>? raw;
     try {
-      raw = await ManagedLibrary.channel.invokeMapMethod<String, Object?>(
+      raw = await (nativeExportChannel ?? ManagedLibrary.channel).invokeMapMethod<String, Object?>(
         'exportOfflineOfficialAudio',
         {
           'items': [
@@ -182,6 +183,14 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
       filenames: List<String>.from(raw['filenames'] as List? ?? const []),
       issue: raw['issue'] as String?,
     );
+    if (nativeExportChannel != null || Platform.isIOS || Platform.isMacOS) {
+      if (receipt.filenames.length > items.length ||
+          receipt.filenames.map((name) => name.toLowerCase()).toSet().length != receipt.filenames.length ||
+          receipt.filenames.any((name) => !name.endsWith(suffix) || name.contains(RegExp(r'[/\\\x00-\x1f\x7f]'))) ||
+          (receipt.issue == null && receipt.filenames.length != items.length)) {
+        throw const FormatException('The copied recordings could not be verified.');
+      }
+    }
     onProgress?.call(receipt.filenames.length, items.length);
     return receipt;
   }

@@ -971,13 +971,7 @@ final class _NativeMeasuredStereoTap {
 final class NativeRecorder {
   NativeRecorder() : _lib = _openRecorderLibrary();
 
-  static DynamicLibrary _openRecorderLibrary() {
-    // Apple input needs separate permission/entitlement and interruption tests.
-    if (Platform.isIOS || Platform.isMacOS) {
-      throw UnsupportedError('Microphone capture is not available on Apple yet.');
-    }
-    return NativeEngine._openLibrary();
-  }
+  static DynamicLibrary _openRecorderLibrary() => NativeEngine._openLibrary();
 
   final DynamicLibrary _lib;
   Pointer<_Recorder> _handle = nullptr;

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 
 import 'desktop_file_selector.dart';
+import 'apple_recipe_files.dart';
 import 'export_filename.dart';
 import 'export_location.dart';
 import 'focus_journey.dart';
@@ -19,11 +20,18 @@ abstract interface class FocusJourneyFiles {
 }
 
 class NativeFocusJourneyFiles implements FocusJourneyFiles {
-  const NativeFocusJourneyFiles(this.library);
+  const NativeFocusJourneyFiles(this.library, {this.appleFiles});
+  final AppleRecipeFiles? appleFiles;
   final ManagedLibrary library;
 
   @override
   Future<FocusJourneyDraft?> pick(String fileType) async {
+    if (appleFiles != null || AppleRecipeFiles.available) {
+      final raw = await (appleFiles ?? const AppleRecipeFiles()).pick(
+        limit: focusJourneyMaxBytes,
+      );
+      return raw == null ? null : FocusJourneyDraft.decode(raw);
+    }
     if (Platform.isAndroid) {
       final selected = await ManagedLibrary.channel
           .invokeMapMethod<String, String>('pickSession');
@@ -73,6 +81,13 @@ class NativeFocusJourneyFiles implements FocusJourneyFiles {
       '${draft.title} - OCF journey',
       zip: false,
     );
+    if (appleFiles != null || AppleRecipeFiles.available) {
+      return (appleFiles ?? const AppleRecipeFiles()).export(
+        filename,
+        draft.encode(),
+        limit: focusJourneyMaxBytes,
+      );
+    }
     if (Platform.isAndroid) {
       final parent = await Directory('${library.root.path}/pack-exports')
           .create(recursive: true);

@@ -1928,6 +1928,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El selector de documentos no pudo completar la operación.';
 
   @override
+  String get backupSaveUnverified =>
+      'No se pudo verificar la copia de seguridad guardada. No la uses para migrar.';
+
+  @override
   String get backupOperationFailed =>
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 
@@ -2354,6 +2358,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageExportHelp =>
       'Carpeta sugerida para exportar sesiones como ZIP y JSON. Puedes elegir otra carpeta al guardar. Los archivos existentes y los datos de la aplicación no se moverán.';
+
+  @override
+  String get storageAppleExportHelp =>
+      'En los dispositivos Apple, elige el destino de cada exportación en el selector del sistema Archivos o Guardar. Los archivos existentes y los datos privados de la aplicación no se moverán.';
 
   @override
   String get storageChooseExport => 'Elegir carpeta de exportación';

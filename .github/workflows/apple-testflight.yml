@@ -8,11 +8,11 @@ on:
         required: true
         type: string
       version:
-        description: App Store marketing version (three numeric fields)
+        description: Marketing version (0.1.0, exact admitted series)
         required: true
         type: string
       build_number:
-        description: Next unused positive Apple build number
+        description: Next unused Apple build number, equal to the published Preview alpha number
         required: true
         type: string
       upload_to_testflight:
@@ -51,8 +51,43 @@ jobs:
             echo 'Signing was not attempted: enablement, protected main, canonical repository and exact reviewed SHA must all match.' >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  candidate:
+  production-payload:
     needs: authorization
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.APPLE_SIGNING_ENABLED == 'true' &&
+      inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage exact published production content without signing credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.reviewed_sha }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          test "$VERSION" = 0.1.0
+          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-ios-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hold production signing until required Apple runtime and privacy review is complete
+        run: python3 packaging/apple/production-readiness.py ios
+
+  candidate:
+    needs: [authorization, production-payload]
     # This must be the canonical repository's protected main. Configure
     # environment rules before enabling or adding any credentials.
     if: >-
@@ -103,6 +138,21 @@ jobs:
               "$(sw_vers -productVersion)" "$(uname -m)" "${ImageVersion:-unknown}" "$XCODE_BUILD" "$sdk_version" "$FLUTTER_REVISION"
             printf 'Locked dependency SHA-256: %s\n' "$(shasum -a 256 pubspec.lock | cut -d ' ' -f 1)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-ios-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Prepare exact production archive before secrets are supplied
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ocf-apple-production-source"
+          mkdir "$work"
+          git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
+          python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+          cd "$work"
+          before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$before" = "$(shasum -a 256 pubspec.lock)"
       - name: Import signing identity and validate profile
         env:
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}

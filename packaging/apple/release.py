@@ -20,12 +20,11 @@ def config(env):
         for name in ("BUNDLE_ID", "TEAM_ID", "VERSION", "BUILD_NUMBER")
     )
     bundle, team, version, number = fields
-    require(re.fullmatch(r"org\.ocfproject\.[a-zA-Z0-9]+(?:[-.][a-zA-Z0-9]+)*", bundle),
-            "Set the approved OCF bundle identifier")
+    require(bundle == "org.ocfproject.ocf",
+            "Set the separately verified production OCF bundle identifier; preview is not production")
     require(re.fullmatch(r"[A-Z0-9]{10}", team), "Set the approved Apple team identifier")
-    require(re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version),
-            "Provide a three-field numeric marketing version")
-    require(re.fullmatch(r"[1-9][0-9]{0,8}", number), "Provide an unused positive Apple build number")
+    require(version == "0.1.0", "Marketing version must match the admitted release series")
+    require(re.fullmatch(r"[1-9][0-9]{0,3}", number), "Provide the exact unused Preview alpha build number (1-9999)")
     require(re.fullmatch(r"[a-f0-9]{40}", env.get("OCF_REVIEWED_SHA", "")),
             "Provide the exact reviewed commit")
     return fields
