@@ -4,10 +4,10 @@
   "store_upload_authorized": false,
   "public_build_selected": false,
   "baseline": {
-    "source": "0c75036611faf06c6f0aab5b7d1ecbde1e069d60",
-    "published_preview": "v0.1.0-alpha.286",
-    "release_id": 498104201,
-    "published_at": "2026-12-26T06:17:32Z",
+    "source": "0ff96ef496d6e9b6b640827aa9dcedfa9066f481",
+    "published_preview": "v0.1.0-alpha.287",
+    "release_id": 498156727,
+    "published_at": "2026-12-26T07:37:09Z",
     "scope": "public Preview only; not Apple Store production",
     "internal_candidate": {
       "source": "7a03636a35942230899973713f9f9b57202d04ad",
@@ -21,7 +21,7 @@
       "version": "0.1.0 proposed; reconcile existing editable 1.0 record before submission",
       "build": null,
       "audience": "APP_STORE_ELIGIBLE required",
-      "rule": "Separate approved exact already-published Preview source and unused build higher than internal candidate and actual platform history; #490 still draft. Rebind evidence and listing before publication."
+      "rule": "Separate approved exact already-published Preview source and unused build higher than internal candidate and actual platform history; #490 merged in .287; no standard Apple candidate admitted. Rebind evidence and listing before publication."
     }
   },
   "identity": {
