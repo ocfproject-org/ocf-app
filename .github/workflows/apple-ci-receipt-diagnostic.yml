@@ -45,3 +45,13 @@ jobs:
                   r=json.loads(p.stdout);print('RULE_CONTEXTS',[(a['type'],a.get('parameters',{}).get('required_status_checks')) for a in r if a['type']=='required_status_checks'])
           PY
           echo RECEIPT_READ_ONLY_DIAGNOSTIC_COMPLETE
+      - name: Execute actual corrected exact historical receipt verifier with hosted read-only token
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import importlib.util,json,pathlib
+          p=pathlib.Path('packaging/apple/autonomous-qa-ci.py');spec=importlib.util.spec_from_file_location('ci',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          proof=json.loads(m.LEGACY_289_PROOF.read_text());cfg={'candidate':proof['candidate']};m.verify_checks(cfg);m.verify_runner(cfg)
+          print('ACTUAL_HOSTED_EXACT_289_RECEIPT_VERIFIER_PASS_NO_APPLE_ACCESS')
+          PY
