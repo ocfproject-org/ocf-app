@@ -3,13 +3,15 @@
   "locale": "fr",
   "notes": {
     "0.1.0-alpha.285": {
-      "source_sha256": "1dc9ce1346f95de37ba34bc49ea3abc1cd7451f717bb3e67bb49e9194d26c2a8",
+      "source_sha256": "498da8f5a663987a365b91db850616a221bf8e8139303ce8cf1158687216e243",
       "title": "0.1.0-alpha.285 — préversion publique",
       "blocks": [
         "Version de test.",
         "Nouveautés",
         "• La Lecture rapide accepte votre propre audio de fond depuis la bibliothèque ou le sélecteur de fichiers du système, avec des niveaux indépendants pour l’audio principal et le fond sonore et une répétition facultative du fond. L’audio ouvert directement reste temporaire et les fonds sonores intégrés restent disponibles.",
-        "• La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
+        "• La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore.",
+        "Corrections",
+        "• Les icônes de lancement sur Android, iOS, macOS, Linux et Windows utilisent le visuel Cosmic Path harmonisé, avec le mot-symbole OCF bien visible et lisible. L’emblème et la palette d’origine sont préservés."
       ]
     },
     "0.1.0-alpha.284": {

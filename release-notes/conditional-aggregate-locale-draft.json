@@ -1,10 +1,10 @@
 {
-  "status": "conditional draft only; exact Quick Play level and custom background fragments if selected after Alpha.284; regenerate against the actual aggregate before any release, no version assigned",
+  "status": "conditional aggregate draft only; both Quick Play features and all-OS launcher wordmark after Alpha.284 if selected; held Apple acceptance remains separate; no version assigned or release publication",
   "previous_version": "0.1.0-alpha.284",
   "previous_source": "a0eb0d732fa7e0ae66e9a04dbb2458a790dc70e7",
   "conditional_candidate_version": "0.1.0-alpha.285",
-  "fragment_source": "1305c230a4d2e8f87d1a8f19a9b1a80cc2f31d49",
-  "english_source_sha256": "1dc9ce1346f95de37ba34bc49ea3abc1cd7451f717bb3e67bb49e9194d26c2a8",
+  "fragment_source": "e8691892db568f6a7e7e8391727c0ffcde1ac7c5",
+  "english_source_sha256": "498da8f5a663987a365b91db850616a221bf8e8139303ce8cf1158687216e243",
   "prior_entry_count": 183,
   "prior_archive_suffix_sha256": {
     "es": "75a593a72be525014dc4e7b47a238022ae5c9c6ea216382bf174c7c498bb42c7",
@@ -197,7 +197,8 @@
   },
   "ordered_fragments": [
     "feature-quick-play-custom-background.txt",
-    "feature-quick-play-independent-levels.txt"
+    "feature-quick-play-independent-levels.txt",
+    "fix-ocf-wordmark-launcher-icons.txt"
   ],
   "fragments": {
     "feature-quick-play-custom-background.txt": {
@@ -216,6 +217,15 @@
         "es": "La Reproducción rápida con un fondo ahora tiene niveles independientes para la base de Focus o el audio principal y el fondo, tanto en la configuración como en En reproducción; el audio principal empieza al 100 %, y reducirlo conserva el balance estéreo sin aumentar el fondo.",
         "pt-BR": "A Reprodução rápida com som de fundo agora tem níveis separados para a base de Focus ou o áudio principal e para o fundo, na configuração e em Em reprodução; o áudio principal começa em 100%, e reduzi-lo mantém o equilíbrio estéreo sem aumentar o fundo.",
         "fr": "La Lecture rapide avec un fond sonore propose désormais des niveaux distincts pour le fond sonore Focus ou l’audio principal et le fond sonore, dans la configuration et dans Lecture en cours ; l’audio principal démarre à 100 % et le baisser conserve l’équilibre stéréo sans augmenter le fond sonore."
+      }
+    },
+    "fix-ocf-wordmark-launcher-icons.txt": {
+      "english": "Launcher icons on Android, iOS, macOS, Linux and Windows use the consistent Cosmic Path artwork with a prominent, readable OCF wordmark. The original emblem and palette are preserved.",
+      "source_sha256": "109c2eaccc4c321e84c986cc2b015a1bfe28b960c26a5ccbdfec0ffdb78f5a96",
+      "translations": {
+        "es": "Los iconos de inicio en Android, iOS, macOS, Linux y Windows utilizan el diseño coherente Cosmic Path con la marca OCF destacada y legible. Se mantienen el emblema y la paleta originales.",
+        "pt-BR": "Os ícones de inicialização no Android, iOS, macOS, Linux e Windows usam a arte Cosmic Path de forma consistente, com a marca OCF em destaque e legível. O emblema e a paleta originais são preservados.",
+        "fr": "Les icônes de lancement sur Android, iOS, macOS, Linux et Windows utilisent le visuel Cosmic Path harmonisé, avec le mot-symbole OCF bien visible et lisible. L’emblème et la palette d’origine sont préservés."
       }
     }
   }
