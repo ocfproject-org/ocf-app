@@ -29,6 +29,7 @@ class FocusJourneyCopy {
       'missingNarration' => copy.fjMissingNarration,
       'localNarration' => copy.fjLocalNarration,
       'guidedDuration' => copy.fjGuidedDuration,
+      'fitDuration' => copy.segFit,
       'durationSeconds' => copy.fjDurationSeconds,
       'notSaved' => copy.fjNotSaved,
       'unavailableBed' => copy.fjUnavailableBed,

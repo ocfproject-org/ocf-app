@@ -106,6 +106,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   final _holdAnchors = <int, GlobalKey>{};
   final _sweepAnchors = <int, GlobalKey>{};
   final _prepAnchors = <PreparationPart, GlobalKey>{};
+  final _prepDurationReset = <PreparationPart, int>{};
   int? _issueHold;
   PreparationPart? _issuePart;
   String? _issueText;
@@ -339,6 +340,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     ResolveJourneyPreparation resolver,
   ) async {
     if (_busy) return;
+    final generation = _generation;
     setState(() {
       _busy = true;
       _review = null;
@@ -346,13 +348,16 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     });
     try {
       final selection = await resolver(step);
-      if (!mounted || selection == null) return;
+      if (!mounted || generation != _generation || selection == null) return;
       if (selection.step.selection != step.selection ||
           selection.step.mode != PreparationMode.guided) {
         throw const FormatException('Invalid preparation source.');
       }
       _change(() {
-        _prep = _prep.withStep(selection.step);
+        // A source change must not silently replace the listener’s timing.
+        _prep = _prep.withStep(
+          selection.step.withDuration(step.durationFrames),
+        );
         _library = selection.library;
         _shared = selection.shared;
       });
@@ -393,10 +398,11 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     bool optional = false,
     int min = 2,
     int max = timelineMaxFrames,
+    String? hint,
   }) => TextFormField(
     key: ValueKey(field),
     initialValue: _seconds(frames),
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(labelText: label, hintText: hint),
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     validator: (raw) {
       try {
@@ -475,6 +481,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       }
     });
     final id = step.part.id;
+    final fitted = step.fittedDurationFrames(_library, shared: _shared);
     final localChoices = <String, String>{
       for (final audio in _library.values)
         if (_ordinaryNarration(audio)) audio.key: audio.title,
@@ -692,29 +699,54 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 ),
                 if (!widget.preparationOnly) _preparationBed(step),
               ],
-              _duration(
-                field:
-                    'prep-duration-$id-${step.option.name}-${step.mode.name}',
-                label: step.mode == PreparationMode.guided
-                    ? _s(
-                        'guidedDuration',
-                        'Duration in seconds (blank follows narration)',
-                      )
-                    : _s('durationSeconds', 'Duration in seconds'),
-                frames: step.durationFrames,
-                optional: step.mode == PreparationMode.guided,
-                changed: (frames) {
-                  _prep = _prep.withStep(
-                    PreparationStep(
-                      part: step.part,
-                      option: step.option,
-                      mode: step.mode,
-                      durationFrames: frames,
-                      clips: step.clips,
-                    ),
-                  );
-                },
+              KeyedSubtree(
+                key: ValueKey((
+                  step.part,
+                  step.option,
+                  step.mode,
+                  _prepDurationReset[step.part] ?? 0,
+                )),
+                child: _duration(
+                  field:
+                      'prep-duration-$id-${step.option.name}-${step.mode.name}',
+                  label: step.mode == PreparationMode.guided
+                      ? _s(
+                          'guidedDuration',
+                          'Duration in seconds (blank follows narration)',
+                        )
+                      : _s('durationSeconds', 'Duration in seconds'),
+                  frames: step.durationFrames,
+                  optional: step.mode == PreparationMode.guided,
+                  hint: step.mode == PreparationMode.guided && fitted != null
+                      ? _seconds(fitted)
+                      : null,
+                  changed: (frames) {
+                    _prep = _prep.withStep(step.withDuration(frames));
+                  },
+                ),
               ),
+              if (step.mode == PreparationMode.guided)
+                if (step.durationFrames == null)
+                  Text(
+                    key: ValueKey('prep-fitted-duration-$id'),
+                    [
+                      _s('fitDuration', 'Fit duration to voice'),
+                      if (fitted != null)
+                        '${_seconds(fitted)} ${_s('secondsUnit', 's')}',
+                    ].join(' · '),
+                  )
+                else
+                  TextButton(
+                    key: ValueKey('prep-fit-duration-$id'),
+                    onPressed: _busy
+                        ? null
+                        : () => _change(() {
+                            _prep = _prep.withStep(step.withDuration(null));
+                            _prepDurationReset[step.part] =
+                                (_prepDurationReset[step.part] ?? 0) + 1;
+                          }),
+                    child: Text(_s('fitDuration', 'Fit duration to voice')),
+                  ),
             ],
           ],
         ),
