@@ -42,6 +42,56 @@ void main() {
     );
   });
 
+  testWidgets('return from distant edited and reordered block retains its viewport and not name focus', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('ocf-scroll-return-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    await tester.binding.setSurfaceSize(const Size(390, 875));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final starter = SessionTimeline(title: 'From Focus journey', blocks: [
+      for (var i = 1; i <= 12; i++) SessionSegment(title: 'Preparation $i', fixedFrames: 30 * timelineRate, voices: []),
+    ]);
+    await tester.runAsync(() => tester.pumpWidget(MaterialApp(home: TimelinePage(library: _EmptyTimelineLibrary(root), media: [], starter: starter, loadFocusBeds: () async => []))));
+    final top = find.byWidgetPredicate((w) => w is TextField && w.enabled == true && w.controller?.text == starter.title);
+    await _waitForWidget(tester, top);
+    await tester.tap(top);
+    await tester.pumpAndSettle();
+    final vertical = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+    final edit = find.byTooltip('Edit block 9');
+    await tester.scrollUntilVisible(edit, 240, scrollable: vertical, maxScrolls: 100);
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    final parentScroll = tester.widget<ListView>(find.byType(ListView).first).controller!;
+    final offset = parentScroll.offset;
+    final beforeY = tester.getTopLeft(edit).dy;
+    final card = find.ancestor(of: edit, matching: find.byType(Card)).first;
+    final stableKey = tester.widget<Card>(card).key;
+    expect(offset, greaterThan(100));
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save block');
+    if (save.evaluate().isEmpty) await tester.scrollUntilVisible(save, 200, scrollable: vertical);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(edit.hitTestable(), findsOneWidget);
+    expect(parentScroll.offset, closeTo(offset, 3));
+    expect(tester.getTopLeft(edit).dy, closeTo(beforeY, 3));
+    expect(tester.widget<Card>(find.ancestor(of: edit, matching: find.byType(Card)).first).key, stableKey);
+    expect(FocusManager.instance.primaryFocus?.context?.widget, isNot(isA<EditableText>()));
+    final move = find.byTooltip('Move block 9 up');
+    await tester.ensureVisible(move);
+    await tester.tap(move);
+    await tester.pumpAndSettle();
+    final moved = find.byTooltip('Edit block 8');
+    if (moved.evaluate().isEmpty) {
+      parentScroll.jumpTo((parentScroll.offset - 300).clamp(0.0, parentScroll.position.maxScrollExtent).toDouble());
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(moved);
+    expect(tester.widget<Card>(find.ancestor(of: moved, matching: find.byType(Card)).first).key, stableKey);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'narrow timeline shows logical In and Out for silent timed blocks',
     (tester) async {

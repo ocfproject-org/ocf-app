@@ -6617,7 +6617,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fjPartResonantTuning => '共振调谐';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / 能量球';
+  String get fjPartEnergyBall => '能量球';
 
   @override
   String get fjPartFocusTen => '进入 Focus 10';
@@ -6868,7 +6868,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。';
+      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。 新的引导准备区块会预选确切的 Focus 10 底音：编号音源或本地唯一可用的确切变体，可按需移除或替换。录制本地旁白时会显示实际朗读文字，节奏指引单独呈现。能量球是以心口为中心的 OCF 准备练习，与 REBAL 不同。旅程录音属于旁白，不是肯定语。';
 
   @override
   String get fjPreparationBed => '准备阶段声底';
@@ -7152,6 +7152,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String fjCountPrompt(int from, int to) {
     return '请从 $from 慢慢数到 $to。';
   }
+
+  @override
+  String get fjRecordPreparationPacing =>
+      '录音指引（不要朗读）：按舒适的节奏朗读，段落之间留出停顿。下方文字仅用于您自己的本地录音，并非官方音轨。 翻译文字为暂定版本。';
+
+  @override
+  String get fjRecordCountPacing => '录音指引（不要朗读）：慢慢说出每个数字，并舒适地停顿。';
+
+  @override
+  String get fjRecordTuningPacing => '录音指引（不要朗读）：在开头和结尾段落之间留出时间，舒适地呼吸或哼唱。';
+
+  @override
+  String get fjRecordNoSource => '此语言和选项没有可用的作者原文。请录制自己的旁白，不表示采用任何源文本。';
+
+  @override
+  String get fjRecordRoleConflict => '此音频在您的资料库中已有其他用途。草稿已保留。请重新录制，不要更改现有片段。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -13764,7 +13780,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get fjPartResonantTuning => '共振调谐';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / 能量球';
+  String get fjPartEnergyBall => '能量球';
 
   @override
   String get fjPartFocusTen => '进入 Focus 10';
@@ -14015,7 +14031,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get fjHelpTemplates =>
-      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。';
+      '在创建中选择制作 Focus 旅程。从完整引导准备开始，调整各组件，再选择有序的无引导 Focus 保持阶段及其时长。审核前必须有确切的本地旁白和声底可用。不受支持的级别需要明确选择用户自有声底；绝不会以其他级别替代。可保存可编辑旅程，并从旅程列表审核、导入或导出配方 JSON。从审核过的旅程继续到普通时间线编辑器。用户指定的立体声运动可与任意选定声底搭配使用，并非经验证的频率过渡。匹配的已下载目录声底可在确切身份审核后选择为目录预设。引导准备默认采用所选旁白的时长；可明确设置固定时长，或调整时长以适应语音来恢复自动计时。向更高 Focus 级别过渡的保持阶段可在过渡或立体声扫移之前加入可选的计数旁白和安静计数时间。录制或选择旁白；可编辑提示文本不会生成音频。同一保持阶段不能同时使用计数提示和间隔提醒。 新的引导准备区块会预选确切的 Focus 10 底音：编号音源或本地唯一可用的确切变体，可按需移除或替换。录制本地旁白时会显示实际朗读文字，节奏指引单独呈现。能量球是以心口为中心的 OCF 准备练习，与 REBAL 不同。旅程录音属于旁白，不是肯定语。';
 
   @override
   String get fjPreparationBed => '准备阶段声底';

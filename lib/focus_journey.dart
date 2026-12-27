@@ -61,6 +61,17 @@ String _title(Object? value) {
   return value.trim();
 }
 
+const journeyCountWordingMaxLength = 4096;
+
+String _countWording(Object? value) {
+  if (value is! String || value.trim().isEmpty ||
+      value.trim().length > journeyCountWordingMaxLength ||
+      value.codeUnits.any((c) => c < 32 || c == 127)) {
+    _invalid('Enter valid reading words.');
+  }
+  return value.trim();
+}
+
 T _enum<T extends Enum>(List<T> values, Object? name) =>
     values.where((value) => value.name == name).firstOrNull ??
     _invalid('Unknown journey option.');
@@ -161,6 +172,21 @@ class FocusJourneyBedCatalog {
           );
   }
 
+  /// New preparation can reuse the only exact installed same-level Focus 10
+  /// variant if the numbered bed is not local. Never guess among several
+  /// variants or choose another level. Actual package bytes are still verified
+  /// on review. This does not reinterpret any saved reference.
+  JourneyBedReference? preferredPreparation(Map<String, LocalAudio> library) {
+    final primary = preferred(10);
+    if (primary != null && matchingInstalledPreset(library[primary.audioKey]) != null) return primary;
+    final installed = choicesFor(10).where((bed) =>
+      !isExperimental(bed) && matchingInstalledPreset(library[bed.key]) == bed).toList();
+    if (installed.length == 1) {
+      return JourneyBedReference(audioKey: installed.single.key, origin: JourneyBedOrigin.catalog);
+    }
+    return primary;
+  }
+
   /// A matching installed identity is a candidate for explicit re-selection,
   /// never an automatic upgrade of a user-owned reference. Review still
   /// hashes and measures the actual managed file before playback.
@@ -251,7 +277,7 @@ class JourneyCountPrompt {
     String? audioKey,
   }) : from = _level(from),
        to = _level(to),
-       wording = _title(wording),
+       wording = _countWording(wording),
        waitFrames = _frames(waitFrames),
        audioKey = audioKey == null ? null : _key(audioKey) {
     if (from >= to || from == 20) _invalid('Count prompts need an ascending awake transition.');
@@ -262,7 +288,7 @@ class JourneyCountPrompt {
     return JourneyCountPrompt(
       from: _level(data['from']),
       to: _level(data['to']),
-      wording: _title(data['wording']),
+      wording: _countWording(data['wording']),
       waitFrames: _frames(data['waitFrames']),
       audioKey: data['audioKey'] == null ? null : _key(data['audioKey']),
     );
@@ -500,9 +526,15 @@ class FocusJourneyDraft {
     required int target,
     required FocusJourneyBedCatalog catalog,
     int holdFrames = 5 * 60 * timelineRate,
+    Map<String, LocalAudio> availableAudio = const {},
   }) => FocusJourneyDraft(
     title: title,
     preparation: PreparationPlan.full(),
+    preparationBeds: {
+      if (catalog.preferredPreparation(availableAudio) case final bed?)
+        for (final part in PreparationPart.values)
+          part: JourneyPreparationBed(bed: bed, level: 10),
+    },
     holds: [
       for (final level in suggestedFocusProgression(target))
         FocusJourneyHold(
@@ -640,6 +672,8 @@ class FocusJourneyDraft {
   List<String> get requiredCapabilities => [
     if(holds.any((h)=>h.intervalCue!=null)) 'ocf.timeline.interval-cue.v1',
     if (holds.any((h) => h.countPrompt != null)) 'ocf.focus-journey.count-prompt.v1',
+    if (holds.any((h) => (h.countPrompt?.wording.length ?? 0) > 120))
+      'ocf.focus-journey.long-count-wording.v1',
     if (endFadeFrames != null) 'ocf.timeline.end-fade.v1',
     if (preparationBeds.isNotEmpty) 'ocf.focus-journey.preparation-beds.v1',
     if (background == TimelineBackground.sweepingPink)

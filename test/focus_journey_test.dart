@@ -115,6 +115,18 @@ void main() {
     }
   });
 
+  test('new preparation chooses the only exact installed Focus 10 preset if the numbered bed is not local', () {
+    final mss = catalog.choicesFor(10).singleWhere((b) => b.preset != null);
+    final standard = catalog.preferred(10)!;
+    final variantOnly = {mss.key: media[mss.key]!};
+    final variantDraft = FocusJourneyDraft.starter(title:'Variant', target:10, catalog:catalog, availableAudio:variantOnly);
+    expect(variantDraft.preparationBeds.values.every((b)=>b.level==10 && b.bed.audioKey==mss.key),isTrue);
+    expect(catalog.preferredPreparation({...variantOnly, standard.audioKey:media[standard.audioKey]!})!.audioKey, standard.audioKey);
+    expect(catalog.preferredPreparation({})!.audioKey, standard.audioKey);
+    final level12 = catalog.preferred(12)!;
+    expect(catalog.preferredPreparation({level12.audioKey:media[level12.audioKey]!})!.audioKey, standard.audioKey);
+  });
+
   test('guided preparation beds preserve level, narration, timing and portable session', () {
     final legacy = FocusJourneyDraft(
       title: 'Legacy voice only',
@@ -524,6 +536,18 @@ void main() {
         ),
         true,
       );
+      expect(draft.preparationBeds.keys, unorderedEquals(PreparationPart.values));
+      expect(draft.preparationBeds.values.every((entry) => entry.level == 10 && entry.bed.audioKey == catalog.preferred(10)!.audioKey), isTrue);
+      final restored = FocusJourneyDraft.decode(draft.encode());
+      expect(restored.preparationBeds.values.every((entry) => entry.level == 10 && entry.bed.audioKey == catalog.preferred(10)!.audioKey), isTrue);
+      final readyWithBeds = FocusJourneyDraft(title: 'Ready', preparation: guided(), preparationBeds: restored.preparationBeds, holds: [hold(10)]);
+      final compiled = readyWithBeds.compile(catalog: catalog, library: media);
+      for (final block in compiled.timeline.blocks.take(PreparationPart.values.length)) {
+        expect(block.bedKey, catalog.preferred(10)!.audioKey);
+        expect(block.focusLevel, 10);
+        expect(block.loopBed, isTrue);
+      }
+      expect(FocusJourneyDraft(title: 'Existing', preparation: guided(), holds: [hold(10)]).preparationBeds, isEmpty);
       expect(draft.holds.map((h) => h.level), [10, 12, 15, 18]);
       expect(draft.holds.last.bed, isNull);
       expect(
@@ -827,7 +851,7 @@ void main() {
       );
       expect(
         () =>
-            FocusJourneyDraft.fromJson({...draft.toJson(), 'schemaVersion': 2}),
+            FocusJourneyDraft.fromJson({...draft.toJson(), 'schemaVersion': 99}),
         throwsFormatException,
       );
       expect(

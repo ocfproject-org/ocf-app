@@ -1,0 +1,1251 @@
+{
+  "schema": 1,
+  "sourceCommit": "4939aaf520277b20ad0b9b5f36a42eac8dfdc59c",
+  "sourceRepository": "ocfproject-org/open-consciousness-functions",
+  "sections": {
+    "body-comfort.full": [
+      "hplus.shared.body-comfort"
+    ],
+    "preparation.full": [
+      "hplus.shared.transmutation-box.begin",
+      "hplus.shared.transmutation-box.place",
+      "hplus.shared.transmutation-box.complete"
+    ],
+    "preparation.reminder": [
+      "hplus.shared.transmutation-box.place",
+      "hplus.shared.transmutation-box.complete"
+    ],
+    "relaxation.full": [
+      "hplus.shared.settling.begin",
+      "hplus.shared.settling.support",
+      "hplus.shared.settling.face",
+      "hplus.shared.settling.jaw-neck",
+      "hplus.shared.settling.shoulders",
+      "hplus.shared.settling.hands",
+      "hplus.shared.settling.chest-breathing",
+      "hplus.shared.settling.abdomen-lower-back",
+      "hplus.shared.settling.hips-thighs",
+      "hplus.shared.settling.lower-legs-feet",
+      "hplus.shared.settling.whole-body-awareness"
+    ],
+    "relaxation.short": [
+      "hplus.shared.settling.brief"
+    ],
+    "resonant-tuning.full": [
+      "hplus.optional.resonant-tuning.v3.begin",
+      "hplus.optional.resonant-tuning.v3.complete"
+    ],
+    "resonant-tuning.reminder": [
+      "hplus.optional.resonant-tuning.begin",
+      "hplus.optional.resonant-tuning.complete"
+    ],
+    "energy-ball.full": [
+      "hplus.function.ocf-exp-007.guided-first",
+      "hplus.function.ocf-exp-007.guided-healing-2",
+      "hplus.function.ocf-exp-007.guided-healing-3",
+      "hplus.function.ocf-exp-007.guided-healing-4",
+      "hplus.function.ocf-exp-007.guided-healing-5",
+      "hplus.optional.energy-ball.v3.complete"
+    ],
+    "energy-ball.reminder": [
+      "hplus.optional.energy-ball.v3.begin",
+      "hplus.optional.energy-ball.v3.complete"
+    ],
+    "focus-ten.full": [
+      "hplus.shared.focus10.approach",
+      "hplus.shared.relaxation.short.one",
+      "hplus.shared.relaxation.short.two",
+      "hplus.shared.relaxation.short.three",
+      "hplus.shared.relaxation.short.four",
+      "hplus.shared.relaxation.short.five",
+      "hplus.shared.relaxation.short.six",
+      "hplus.shared.relaxation.short.seven",
+      "hplus.shared.relaxation.short.eight",
+      "hplus.shared.relaxation.short.nine",
+      "hplus.shared.relaxation.short.ten",
+      "hplus.shared.focus10.ready"
+    ]
+  },
+  "locales": {
+    "en-US": {
+      "hplus.shared.body-comfort": {
+        "text": "Before we begin, arrange things so you can leave this time for yourself.\nChoose a position in which your body is well supported.\nEase any tight clothing and make any adjustments that help you rest.\nLet your breathing settle into a comfortable rhythm.\nTake a few quiet moments to settle.\nI will wait while you do this.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.begin": {
+        "text": "Turn now to your transmutation box.\nIt can be any kind of box you choose.\nYou can picture it, feel its presence, or simply know it is there.\nIts appearance is unimportant.\nIt is already large enough and strong enough\nto hold everything you choose to place inside.\nRaise the lid, or simply know that your box is open and ready.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.place": {
+        "text": "Place inside your box any worries, anxieties, concerns,\ntensions, or distractions you carry at this moment.\nYou can place each one there as an image, a word,\na feeling, a symbol, or simply an intention.\nThere is no need to solve or examine it now.\nSet aside whatever can wait,\nfreeing your attention for this experience.\nDo this now.\nI will wait while you do this.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.complete": {
+        "text": "Now close your transmutation box securely.\nKnow that everything you placed inside can rest there,\nand anything useful remains available when you choose to return.\nTurn your attention away from the box,\nleaving it quietly in the background.\nAny further distraction that can wait\nwill settle into the box automatically,\nwithout interrupting your experience.\nBreathe slowly and deeply.\nRelax, and continue with a calm, clear, open mind.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.settling.begin": {
+        "text": "Make yourself comfortable, and take a moment to settle.\nIf a small adjustment would help, make it now.\nThen allow your breathing to become easy and unhurried.\nYou can close your eyes or let your gaze rest softly.\n\nFor this part of the exercise, there is nothing you need to solve.\nYou can simply listen.\nAllow yourself a little time to settle while your awareness remains clear.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.support": {
+        "text": "Feel the steady support beneath you.\nNotice where your body is already resting,\nand allow that support to take your weight.\nAs your next breath leaves, settle a little more comfortably.\nThere is no need to hurry into relaxation.\nLet it develop, breath by breath,\nas you give yourself this time to rest.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.face": {
+        "text": "Bring your attention to your face.\nLet your forehead smooth as your expression relaxes.\nSoften the muscles around your eyes,\nand allow your eyes to rest easily.\nLet your cheeks soften, and release the small tensions around your mouth.\nAs your face relaxes, let that ease begin to spread.\nA little less effort. A little more comfort.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.jaw-neck": {
+        "text": "Allow your jaw to loosen.\nLet your tongue rest naturally,\nand ease any tension beneath your jaw.\nLet this relaxation continue through the sides and back of your neck.\nYour head rests comfortably in its support.\nLet your neck relax as fully as your face.\nLet these muscles soften as you breathe out,\nand enjoy the feeling of settling a little more deeply.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.shoulders": {
+        "text": "Let your shoulders relax.\nWith your next out-breath, allow them to settle naturally.\nLet the ease spread across your upper back\nand between your shoulder blades.\nRelease the tension you have been carrying there.\nLet it become a little easier to rest.\nYour shoulders are at ease, and your upper back is relaxed.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hands": {
+        "text": "Follow this relaxation through both arms.\nFrom your upper arms to your elbows,\nthrough your forearms and wrists, allow the muscles to soften.\nLet your hands rest comfortably.\nYour fingers loosen, and any small effort of gripping fades away.\nNothing to reach for. Nothing to hold.\nJust the comfortable feeling of your arms and hands at rest.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.chest-breathing": {
+        "text": "Notice the gentle movement of your chest as you breathe.\nLet each breath arrive and leave at its own comfortable pace.\nThere is no need to make it deeper or slower.\nSimply allow your body to relax around this familiar rhythm.\nBreathing in, breathing out.\nQuietly and easily.\nAnd with each out-breath, settle more deeply into comfort.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.abdomen-lower-back": {
+        "text": "Let your abdomen soften.\nAllow it to move naturally with your breathing,\nwithout drawing it in or holding it tight.\nLet the muscles around your waist and lower back relax as well.\nLet your back rest comfortably as your abdomen softens.\nWith each easy breath, there is less tension to carry\nand more comfort to rest in.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hips-thighs": {
+        "text": "Bring your attention to your hips and thighs.\nLet the muscles there release their unnecessary effort.\nAllow both legs to rest comfortably,\neach in its own natural position.\nFeel their weight settling into the support beneath them.\nYou can leave them there, relaxed and at ease,\nas your attention continues down through your body.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.lower-legs-feet": {
+        "text": "Let the relaxation continue through your knees,\ninto your calves and around your ankles.\nEase your feet and let your toes relax.\nAllow the small muscles in each foot to rest.\nFrom your hips to the tips of your toes,\nyour lower body is now comfortably settled.\nStay with that ease for a moment.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.whole-body-awareness": {
+        "text": "Now rest with your whole body at ease.\nLet the relaxation settle more deeply, from your head to your feet.\nYour face is relaxed. Your shoulders are at ease.\nYour arms, your back, and your legs are comfortably supported.\nBreathing continues naturally.\nYour mind is quiet, clear, and aware.\n\nIf a thought passes through, let it pass.\nReturn gently to the sound of my voice\nand the comfort of your body at rest.\nLet this relaxation deepen without needing to make anything happen.\nRemain here, physically relaxed and clearly aware,\nas we continue into the next part of the exercise.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.brief": {
+        "text": "If you have learned the Relax function, take a comfortable breath in, hold it gently, and think or say in your mind, \"Plus Relax.\" Then breathe out and let your body soften. If you have not learned it yet, just breathe comfortably and give yourself a moment to settle.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.begin": {
+        "text": "Let your breathing settle into an easy rhythm.\n\nAllow your jaw to soften and your shoulders to rest.\n\nTake a comfortable breath in.\n\nAs you breathe out, let a gentle hum form.\n\nChoose a pitch that comes easily, and let the sound last for a comfortable part of the breath.\n\nAllow the next breath to come naturally.\n\nYou may notice a soft vibration around your lips, throat, or chest. Let your attention rest with your breathing and the sound.\n\nIf you prefer, breathe quietly and listen.\n\nContinue at your own pace. I will tell you when to finish.\n\nBegin now.",
+        "status": "reviewed",
+        "source": "locales/en-US/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.complete": {
+        "text": "Let the hum come to a natural finish.\n\nReturn to quiet, ordinary breathing.\n\nRest here for a moment before we continue.",
+        "status": "reviewed",
+        "source": "locales/en-US/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.begin": {
+        "text": "Now bring your attention to your breathing and the sound you can make with it.\nTake an easy breath in.\nAs you breathe out, let a gentle hum form at a comfortable pitch.\nNotice the vibration wherever you feel it most clearly.\nLet each sound express your intention to become calm, balanced, and receptive.\nAllow the next breath to arrive naturally.\nContinue at your own easy pace, making a sound or simply listening.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.optional.resonant-tuning.complete": {
+        "text": "Let any sound you are making come to a natural finish.\nAllow your breathing to continue quietly.\nRest for a moment with the calm you have begun to establish.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-first": {
+        "text": "Bring your attention to your heart center, in the middle of your chest.\n\nLet a small sun represent your own gathered energy.\n\nYou can picture its light in any color, sense warmth or movement, or simply know that this is where your Energy Ball begins.\n\nA clear image or physical sensation is not required.\n\nFollow the exercise in whichever way comes naturally.",
+        "status": "reviewed",
+        "source": "locales/en-US/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-2": {
+        "text": "Now let that energy open outward from your heart center, growing through and around you.\n\nLet it extend in front of your body.\n\nBehind your back.\n\nTo your left and to your right.\n\nBeyond your head and beyond your feet.\n\nLet it form one complete ball surrounding you, with room around your whole body.\n\nYou are resting at its center.",
+        "status": "reviewed",
+        "source": "locales/en-US/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-3": {
+        "text": "If you would like it to expand farther, you can take another comfortable deep breath.\n\nAs you breathe out, imagine gently blowing the ball larger, as though your breath were filling a bubble.\n\nLet it widen smoothly in every direction.\n\nYou can use this breath whenever it helps, or simply choose for the ball to expand.",
+        "status": "reviewed",
+        "source": "locales/en-US/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-4": {
+        "text": "Now set your Energy Ball turning.\n\nYou can imagine giving the inside of the ball a gentle sideways push.\n\nOr simply choose for it to begin turning.\n\nYou remain comfortably still at its center.\n\nLet its movement become smooth and continuous.\n\nYou can let it accelerate faster and faster, or settle at a speed that feels right to you.",
+        "status": "reviewed",
+        "source": "locales/en-US/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-5": {
+        "text": "Your ball may remain visible in your mind, become transparent, or have no visual appearance at all.\n\nIt can have any color or combination of colors you choose.\n\nYou may imagine warmth, a flowing current, or the fine tingling of static electricity.\n\nYou can also follow a sense of movement or space, or simply know that the ball is established.\n\nIts appearance does not determine whether it remains around you.",
+        "status": "reviewed",
+        "source": "locales/en-US/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.energy-ball.v3.complete": {
+        "text": "Let it remain around you at the size and with the qualities you choose as we continue.\n\nWhenever you choose to draw the whole ball back within, think or say in your mind, \"Plus Deflate.\"",
+        "status": "reviewed",
+        "source": "locales/en-US/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.energy-ball.v3.begin": {
+        "text": "To establish or renew your Energy Ball, think or say in your mind, \"Plus Inflate.\"",
+        "status": "reviewed",
+        "source": "locales/en-US/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.shared.focus10.approach": {
+        "text": "Now move to Focus Ten. As I count from One to Ten, stay comfortably relaxed and let your awareness stay clear.",
+        "status": "reviewed",
+        "source": "locales/en-US/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.one": {
+        "text": "One.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.two": {
+        "text": "Two.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.three": {
+        "text": "Three.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.four": {
+        "text": "Four.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.five": {
+        "text": "Five.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.six": {
+        "text": "Six.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.seven": {
+        "text": "Seven.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.eight": {
+        "text": "Eight.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.nine": {
+        "text": "Nine.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.ten": {
+        "text": "Ten.",
+        "status": "reviewed",
+        "source": "locales/en-US/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.focus10.ready": {
+        "text": "You are now in Focus Ten.\nYour body is deeply relaxed, and your mind is quietly aware.\nLet your breathing come and go naturally.\nRest in this comfortable balance.",
+        "status": "reviewed",
+        "source": "locales/en-US/shared-session-003.yaml",
+        "version": "3.0.0"
+      }
+    },
+    "es": {
+      "hplus.shared.body-comfort": {
+        "text": "Antes de comenzar, prepara todo para dedicarte este tiempo.\nElige una postura en la que tu cuerpo esté bien apoyado.\nAfloja la ropa que te apriete y ajústate como te resulte más cómodo.\nDeja que tu respiración encuentre un ritmo cómodo.\nTómate unos instantes de calma para acomodarte.\nEsperaré mientras lo haces.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.begin": {
+        "text": "Dirige ahora tu atención a la caja de transmutación.\nPuede ser cualquier tipo de caja que elijas.\nPuedes imaginarla, sentir su presencia o simplemente saber que está allí.\nNo importa su aspecto.\nYa es lo bastante espaciosa y resistente\npara guardar todo lo que quieras poner dentro.\nLevanta la tapa o simplemente reconoce que tu caja está abierta y lista.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.place": {
+        "text": "Pon dentro de la caja cualquier preocupación, ansiedad,\ninquietud, tensión o distracción que tengas en este momento.\nPuedes poner cada una allí como una imagen, una palabra,\nuna sensación, un símbolo o simplemente una intención.\nNo hace falta que la resuelvas ni la examines ahora.\nDeja a un lado todo lo que pueda esperar\npara dedicar tu atención a esta experiencia.\nHazlo ahora.\nEsperaré mientras lo haces.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.complete": {
+        "text": "Cierra bien tu caja de transmutación.\nRecuerda que todo lo que pusiste dentro puede descansar allí\ny que lo que te sea útil seguirá disponible cuando decidas volver.\nAparta tu atención de la caja\ny déjala en segundo plano, en calma.\nCualquier otra distracción que pueda esperar\nse acomodará en la caja por sí sola\nsin interrumpir tu experiencia.\nRespira lenta y profundamente.\nRelájate y continúa con la mente tranquila, clara y abierta.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.settling.begin": {
+        "text": "Ponte en una posición cómoda y tómate un momento para acomodarte.\nSi un pequeño ajuste te ayuda, hazlo ahora.\nDeja que tu respiración sea cómoda y pausada.\nPuedes cerrar los ojos o dejar que la mirada descanse suavemente.\n\nEn esta parte del ejercicio no hay nada que resolver.\nSolo tienes que escuchar.\nDate un poco de tiempo para acomodarte sin perder la claridad de tu atención.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.support": {
+        "text": "Siente el apoyo firme que tienes debajo.\nNota dónde descansa ya tu cuerpo y deja que ese apoyo sostenga tu peso.\nAl soltar el aire, acomódate un poco más.\nNo hay prisa por relajarte.\nDeja que la relajación se desarrolle, respiración a respiración, mientras te concedes este tiempo de descanso.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.face": {
+        "text": "Lleva la atención a tu rostro.\nDeja que se alise tu frente al relajarse tu expresión.\nAfloja los músculos alrededor de los ojos y deja que tus ojos descansen.\nRelaja las mejillas y suelta las pequeñas tensiones alrededor de la boca.\nA medida que se relaja tu rostro, deja que esa calma se extienda.\nUn poco menos de esfuerzo. Un poco más de comodidad.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.jaw-neck": {
+        "text": "Deja que se afloje la mandíbula.\nDeja que la lengua descanse con naturalidad y afloja cualquier tensión bajo la mandíbula.\nPermite que esta relajación continúe por los lados y la parte posterior del cuello.\nTu cabeza descansa cómodamente sobre su apoyo.\nRelaja el cuello tanto como el rostro.\nDeja que estos músculos se aflojen al exhalar y disfruta de la sensación de acomodarte un poco más.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.shoulders": {
+        "text": "Relaja los hombros.\nAl exhalar, deja que se acomoden con naturalidad.\nDeja que la calma se extienda por la parte superior de la espalda y entre los omóplatos.\nSuelta la tensión que llevabas allí.\nDeja que descansar te resulte un poco más fácil.\nTus hombros están cómodos y la parte superior de tu espalda está relajada.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hands": {
+        "text": "Sigue esta relajación por ambos brazos.\nDesde la parte superior de los brazos hasta los codos, y luego por los antebrazos y las muñecas, deja que se aflojen los músculos.\nDeja que tus manos descansen cómodamente.\nTus dedos se aflojan y desaparece cualquier pequeño esfuerzo por agarrar algo.\nNada que alcanzar. Nada que sostener.\nSolo la sensación cómoda de tus brazos y manos en reposo.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.chest-breathing": {
+        "text": "Nota el movimiento suave de tu pecho al respirar.\nDeja que cada respiración entre y salga a su propio ritmo cómodo.\nNo hace falta respirar más profundo ni más despacio.\nSolo deja que tu cuerpo se relaje con este ritmo familiar.\nInspira, exhala.\nCon calma y facilidad.\nCon cada exhalación, descansa un poco más cómodamente.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.abdomen-lower-back": {
+        "text": "Deja que se relaje el abdomen.\nPermite que se mueva con naturalidad al respirar, sin meterlo ni apretarlo.\nRelaja también los músculos alrededor de la cintura y la parte baja de la espalda.\nDeja que tu espalda descanse cómodamente mientras se relaja el abdomen.\nCon cada respiración suave, hay menos tensión que sostener y más comodidad para descansar.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hips-thighs": {
+        "text": "Lleva la atención a las caderas y los muslos.\nDeja que sus músculos suelten todo esfuerzo innecesario.\nPermite que ambas piernas descansen cómodamente, cada una en su posición natural.\nSiente cómo su peso descansa sobre el apoyo que tienes debajo.\nPuedes dejarlas allí, relajadas y cómodas, mientras tu atención sigue bajando por el cuerpo.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.lower-legs-feet": {
+        "text": "Deja que la relajación continúe por las rodillas, las pantorrillas y alrededor de los tobillos.\nAfloja los pies y relaja los dedos.\nDeja que descansen los músculos pequeños de cada pie.\nDesde las caderas hasta la punta de los dedos, la parte inferior de tu cuerpo descansa cómodamente.\nQuédate un momento con esa sensación.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.whole-body-awareness": {
+        "text": "Ahora descansa con todo el cuerpo relajado.\nDeja que la relajación se asiente más profundamente, de la cabeza a los pies.\nTu rostro está relajado. Tus hombros están cómodos.\nTus brazos, tu espalda y tus piernas descansan sobre un apoyo cómodo.\nSigues respirando con naturalidad.\nTu mente está tranquila, clara y atenta.\n\nSi pasa un pensamiento, déjalo pasar.\nVuelve suavemente al sonido de mi voz y a la comodidad del cuerpo en reposo.\nDeja que la relajación se profundice sin necesidad de provocar nada.\nPermanece aquí, con el cuerpo relajado y la atención clara, mientras seguimos con la siguiente parte del ejercicio.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.brief": {
+        "text": "Si has aprendido la función Relajación, inspira cómodamente, contén el aire con suavidad y piensa o di en tu mente «Activa la relajación». Luego exhala y deja que tu cuerpo se relaje. Si aún no la has aprendido, respira con comodidad y date un momento para acomodarte.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.begin": {
+        "text": "Deja que tu respiración encuentre un ritmo cómodo.\n\nAfloja la mandíbula y deja que los hombros descansen.\n\nToma aire con suavidad.\n\nAl soltarlo, deja que surja un zumbido suave.\n\nElige un tono que te salga con facilidad y mantenlo solo durante la parte de la exhalación que te resulte cómoda.\n\nDeja que la siguiente respiración llegue de forma natural.\n\nQuizá notes una vibración suave en los labios, la garganta o el pecho. Deja que tu atención repose en la respiración y el sonido.\n\nSi lo prefieres, respira en silencio y escucha.\n\nContinúa a tu propio ritmo. Te avisaré cuando sea hora de terminar.\n\nEmpieza ahora.",
+        "status": "draft",
+        "source": "locales/es/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.complete": {
+        "text": "Deja que el zumbido termine de forma natural.\n\nVuelve a respirar con normalidad y en silencio.\n\nDescansa aquí un momento antes de continuar.",
+        "status": "draft",
+        "source": "locales/es/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.begin": {
+        "text": "Lleva ahora tu atención a la respiración y al sonido que puedes hacer con ella.\nToma aire con suavidad.\nAl exhalar, deja que surja un zumbido suave en un tono cómodo.\nObserva la vibración donde la sientas con mayor claridad.\nDeja que cada sonido exprese tu intención de encontrar calma, equilibrio y receptividad.\nPermite que la siguiente respiración llegue de forma natural.\nContinúa a tu propio ritmo, haciendo un sonido o simplemente escuchando.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.optional.resonant-tuning.complete": {
+        "text": "Deja que el sonido que estés haciendo termine naturalmente.\nPermite que tu respiración continúe en silencio.\nDescansa un momento en la calma que ya empieza a asentarse.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-first": {
+        "text": "Lleva la atención al centro del corazón, en medio del pecho.\n\nDeja que un pequeño sol represente tu propia energía reunida.\n\nPuedes imaginar su luz del color que quieras, sentir calor o movimiento, o simplemente saber que ahí comienza tu Esfera de Energía.\n\nNo necesitas ver una imagen clara ni sentir nada físicamente.\n\nSigue el ejercicio de la manera que te resulte natural.",
+        "status": "draft",
+        "source": "locales/es/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-2": {
+        "text": "Ahora deja que esa energía se abra hacia afuera desde el centro del corazón y que crezca por dentro y alrededor de ti.\n\nDeja que se extienda por delante de tu cuerpo.\n\nPor detrás de tu espalda.\n\nA tu izquierda y a tu derecha.\n\nMás allá de la cabeza y de los pies.\n\nDeja que forme una esfera completa a tu alrededor, con espacio para todo tu cuerpo.\n\nDescansas en su centro.",
+        "status": "draft",
+        "source": "locales/es/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-3": {
+        "text": "Si te gustaría ampliarla, puedes volver a respirar profundamente, sin esfuerzo.\n\nAl exhalar, imagina que soplas con suavidad para ampliar la esfera, como si el aire llenara una burbuja.\n\nDeja que se ensanche suavemente en todas las direcciones.\n\nPuedes usar esta respiración cuando te ayude o simplemente decidir que la esfera se expanda.",
+        "status": "draft",
+        "source": "locales/es/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-4": {
+        "text": "Ahora haz girar tu Esfera de Energía.\n\nPuedes imaginar que la empujas suavemente hacia un lado desde dentro.\n\nO simplemente elige que empiece a girar.\n\nTú permaneces en calma, en el centro.\n\nDeja que su movimiento se vuelva suave y continuo.\n\nPuedes dejar que gire cada vez más rápido o que mantenga una velocidad que te resulte adecuada.",
+        "status": "draft",
+        "source": "locales/es/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-5": {
+        "text": "Puedes seguir viendo la esfera en tu mente, dejar que se vuelva transparente o no imaginar su aspecto en absoluto.\n\nPuede tener cualquier color o combinación de colores que elijas.\n\nPuedes imaginar calor, una corriente en movimiento o el cosquilleo leve de la electricidad estática.\n\nTambién puedes seguir una sensación de movimiento o espacio, o simplemente saber que la esfera está formada.\n\nSu apariencia no determina si permanece a tu alrededor.",
+        "status": "draft",
+        "source": "locales/es/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.energy-ball.v3.complete": {
+        "text": "Deja que permanezca a tu alrededor, con el tamaño y las cualidades que elijas, mientras continuamos.\n\nCuando decidas recoger toda la bola y llevarla de nuevo a tu interior, piensa o di mentalmente: «Activa la recogida de la esfera».",
+        "status": "draft",
+        "source": "locales/es/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.energy-ball.v3.begin": {
+        "text": "Para formar o renovar tu Bola de Energía, piensa o di mentalmente: «Activa la expansión de la esfera».",
+        "status": "draft",
+        "source": "locales/es/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.shared.focus10.approach": {
+        "text": "Ahora pasa a Focus Diez. Mientras cuento del uno al diez, permanece cómodamente relajado y mantén clara tu atención.",
+        "status": "draft",
+        "source": "locales/es/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.one": {
+        "text": "Uno.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.two": {
+        "text": "Dos.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.three": {
+        "text": "Tres.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.four": {
+        "text": "Cuatro.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.five": {
+        "text": "Cinco.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.six": {
+        "text": "Seis.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.seven": {
+        "text": "Siete.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.eight": {
+        "text": "Ocho.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.nine": {
+        "text": "Nueve.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.ten": {
+        "text": "Diez.",
+        "status": "draft",
+        "source": "locales/es/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.focus10.ready": {
+        "text": "Ahora estás en Enfoque Diez.\nTu cuerpo está profundamente relajado y tu mente permanece tranquila y atenta.\nDeja que el aire entre y salga con naturalidad.\nDescansa en este equilibrio cómodo.",
+        "status": "draft",
+        "source": "locales/es/shared-session-003.yaml",
+        "version": "3.0.0"
+      }
+    },
+    "pt-BR": {
+      "hplus.shared.body-comfort": {
+        "text": "Antes de começarmos, organize o que for preciso para reservar este tempo para você. Escolha uma posição em que seu corpo esteja bem apoiado. Afrouxe qualquer roupa apertada e faça os ajustes que ajudem você a descansar. Deixe sua respiração encontrar um ritmo confortável. Tire alguns instantes tranquilos para se acomodar. Vou esperar enquanto você faz isso.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.begin": {
+        "text": "Volte agora sua atenção para a Caixa de Transmutação. Pode ser qualquer tipo de caixa que você escolher. Você pode imaginá-la, sentir sua presença ou simplesmente saber que ela está ali. Sua aparência não importa. Ela já é grande e resistente o bastante para guardar tudo o que você quiser colocar dentro. Levante a tampa ou simplesmente saiba que a caixa está aberta e pronta.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.place": {
+        "text": "Coloque na caixa todas as preocupações, ansiedades, inquietações, tensões e distrações que carrega neste momento. Você pode colocar cada uma como imagem, palavra, sensação, símbolo ou apenas intenção. Não é preciso resolver nem examinar nada disso agora. Deixe de lado o que puder esperar, liberando sua atenção para esta experiência. Faça isso agora. Vou esperar enquanto você faz isso.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.complete": {
+        "text": "Agora feche bem a Caixa de Transmutação. Saiba que tudo o que colocou ali pode descansar e que o que for útil continuará disponível quando você quiser voltar. Afaste a atenção da caixa e deixe-a em segundo plano. Outras distrações que possam esperar irão para a caixa naturalmente, sem interromper a experiência. Respire devagar e profundamente. Relaxe e prossiga com a mente calma, clara e aberta.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.settling.begin": {
+        "text": "Acomode-se e tire um instante para se aquietar.\nSe um pequeno ajuste fizer diferença, faça-o agora.\nDepois, deixe a respiração ficar tranquila, sem pressa.\nVocê pode fechar os olhos ou deixar o olhar repousar suavemente.\n\nNesta parte do exercício, não há nada que você precise resolver.\nVocê pode simplesmente ouvir.\nDê a si um pouco de tempo para se aquietar, enquanto sua percepção permanece clara.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.support": {
+        "text": "Sinta a firmeza do apoio sob seu corpo.\nPerceba onde seu corpo já repousa\ne deixe que esse apoio receba seu peso.\nAo soltar o ar na próxima respiração, acomode-se um pouco melhor.\nNão é preciso apressar o relaxamento.\nDeixe que ele cresça a cada respiração,\nenquanto você se dá esse tempo para repousar.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.face": {
+        "text": "Volte sua atenção para o rosto.\nDeixe a testa se alisar enquanto a expressão relaxa.\nRelaxe os músculos ao redor dos olhos\ne deixe os olhos repousarem sem esforço.\nRelaxe as bochechas e solte as pequenas tensões ao redor da boca.\nÀ medida que o rosto relaxa, deixe que essa sensação se espalhe.\nUm pouco menos de esforço. Um pouco mais de conforto.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.jaw-neck": {
+        "text": "Deixe o maxilar relaxar.\nDeixe a língua repousar naturalmente\ne solte qualquer tensão abaixo do maxilar.\nDeixe o relaxamento se espalhar pelas laterais e pela parte de trás do pescoço.\nSua cabeça repousa confortavelmente sobre o apoio.\nDeixe o pescoço relaxar tanto quanto o rosto.\nRelaxe esses músculos enquanto solta o ar\ne aprecie a sensação de repousar um pouco mais profundamente.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.shoulders": {
+        "text": "Relaxe os ombros.\nAo soltar o ar da próxima vez, deixe que encontrem uma posição natural de repouso.\nDeixe essa sensação se espalhar pela parte superior das costas\ne pelo espaço entre as escápulas.\nSolte a tensão que vinha carregando ali.\nRepousar pode ficar um pouco mais fácil.\nSeus ombros repousam sem esforço e a parte superior das costas está relaxada.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hands": {
+        "text": "Acompanhe o relaxamento pelos dois braços.\nDa parte de cima dos braços aos cotovelos,\npelos antebraços e punhos, deixe os músculos relaxarem.\nDeixe as mãos repousarem com conforto.\nOs dedos relaxam e qualquer esforço de segurar algo desaparece.\nNada para alcançar. Nada para segurar.\nSó a sensação confortável dos braços e das mãos em repouso.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.chest-breathing": {
+        "text": "Perceba o movimento suave do peito enquanto respira.\nDeixe o ar entrar e sair no ritmo que for confortável.\nNão é preciso respirar mais fundo nem mais devagar.\nDeixe o corpo simplesmente relaxar nesse ritmo familiar.\nO ar entra. O ar sai.\nCom calma e sem esforço.\nE, cada vez que solta o ar, você repousa com mais conforto.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.abdomen-lower-back": {
+        "text": "Relaxe o abdômen.\nDeixe que se mova naturalmente com a respiração,\nsem encolhê-lo nem mantê-lo contraído.\nDeixe os músculos da cintura e da região lombar relaxarem também.\nDeixe as costas repousarem com conforto enquanto o abdômen relaxa.\nA cada respiração tranquila, há menos tensão para carregar\ne mais conforto para repousar.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hips-thighs": {
+        "text": "Volte a atenção para o quadril e as coxas.\nDeixe que os músculos soltem o esforço desnecessário.\nDeixe as duas pernas repousarem com conforto,\ncada uma em sua posição natural.\nSinta o peso das pernas se acomodando sobre o apoio.\nVocê pode deixá-las ali, relaxadas e à vontade,\nenquanto sua atenção continua descendo pelo corpo.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.lower-legs-feet": {
+        "text": "Deixe o relaxamento passar pelos joelhos,\npelas panturrilhas e pela região dos tornozelos.\nRelaxe os pés e deixe que os dedos também relaxem.\nDeixe os pequenos músculos de cada pé repousarem.\nDo quadril até a ponta dos dedos dos pés,\na parte inferior do seu corpo agora repousa com conforto.\nFique um instante com essa sensação.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.whole-body-awareness": {
+        "text": "Agora repouse com o corpo todo à vontade.\nDeixe o relaxamento se aprofundar da cabeça aos pés.\nSeu rosto está relaxado. Seus ombros repousam sem esforço.\nSeus braços, suas costas e suas pernas estão apoiados com conforto.\nA respiração segue naturalmente.\nSua mente está tranquila, clara e atenta.\n\nSe surgir um pensamento, deixe-o passar.\nVolte com suavidade ao som da minha voz\ne ao conforto do seu corpo em repouso.\nDeixe o relaxamento se aprofundar sem precisar fazer nada acontecer.\nPermaneça aqui, com o corpo relaxado e a percepção clara,\nenquanto passamos à próxima parte do exercício.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.brief": {
+        "text": "Se já aprendeu a função Relaxe, inspire com conforto, segure o ar com suavidade e pense ou diga mentalmente: «Ative o relaxamento». Depois, solte o ar e deixe o corpo relaxar. Se ainda não aprendeu, basta respirar com conforto e tirar um instante para se aquietar.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.begin": {
+        "text": "Deixe sua respiração encontrar um ritmo tranquilo.\n\nRelaxe a mandíbula e deixe os ombros descansarem.\n\nInspire de um jeito confortável.\n\nAo expirar, deixe surgir um som suave de boca fechada.\n\nEscolha um tom que venha com facilidade e mantenha o som durante a parte da expiração que for confortável.\n\nDeixe a próxima respiração vir naturalmente.\n\nTalvez perceba uma vibração suave nos lábios, na garganta ou no peito. Deixe a atenção repousar na respiração e no som.\n\nSe preferir, respire em silêncio e escute.\n\nContinue no seu próprio ritmo. Eu vou avisar quando for hora de terminar.\n\nComece agora.",
+        "status": "draft",
+        "source": "locales/pt-BR/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.complete": {
+        "text": "Deixe o som terminar naturalmente.\n\nVolte a respirar em silêncio, como de costume.\n\nDescanse aqui por um momento antes de continuarmos.",
+        "status": "draft",
+        "source": "locales/pt-BR/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.begin": {
+        "text": "Agora preste atenção à respiração e ao som que ela pode produzir. Inspire com facilidade. Ao expirar, deixe surgir um som suave de boca fechada, em um tom confortável. Note a vibração onde a sentir com mais clareza. Deixe que cada som expresse sua intenção de encontrar calma, equilíbrio e abertura. Deixe a próxima respiração vir naturalmente. Continue no seu ritmo, fazendo um som ou apenas escutando.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.optional.resonant-tuning.complete": {
+        "text": "Deixe o som que estiver fazendo terminar naturalmente. Continue respirando em silêncio. Descanse por um momento com a calma que começou a estabelecer.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-first": {
+        "text": "Leve a atenção ao centro do coração, no meio do peito.\n\nDeixe que um pequeno sol represente sua própria energia reunida.\n\nVocê pode imaginar sua luz em qualquer cor, perceber calor ou movimento, ou simplesmente saber que é aí que a sua Esfera de Energia começa.\n\nNão é necessário ter uma imagem nítida ou uma sensação física.\n\nSiga o exercício da maneira que vier mais naturalmente.",
+        "status": "draft",
+        "source": "locales/pt-BR/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-2": {
+        "text": "Agora deixe que essa energia se abra para fora a partir do centro do coração, crescendo por dentro e ao redor de você.\n\nDeixe que se estenda à frente do corpo.\n\nAtrás das costas.\n\nÀ esquerda e à direita.\n\nPara além da cabeça e dos pés.\n\nDeixe que ela forme uma esfera completa ao seu redor, com espaço em torno de todo o corpo.\n\nVocê repousa no centro dela.",
+        "status": "draft",
+        "source": "locales/pt-BR/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-3": {
+        "text": "Se quiser que ela se amplie ainda mais, você pode inspirar profundamente mais uma vez, sem esforço.\n\nAo soltar o ar, imagine que seu sopro amplia suavemente a esfera, como se enchesse uma bolha.\n\nDeixe que ela se expanda suavemente em todas as direções.\n\nVocê pode usar essa respiração quando ajudar ou simplesmente escolher que a esfera se expanda.",
+        "status": "draft",
+        "source": "locales/pt-BR/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-4": {
+        "text": "Agora coloque sua Esfera de Energia para girar.\n\nVocê pode imaginar um leve impulso lateral na parte interna da esfera.\n\nOu simplesmente escolher que ela comece a girar.\n\nVocê permanece confortavelmente em repouso no centro dela.\n\nDeixe que o movimento se torne suave e contínuo.\n\nVocê pode deixar o giro acelerar cada vez mais ou se estabilizar em uma velocidade que pareça adequada para você.",
+        "status": "draft",
+        "source": "locales/pt-BR/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-5": {
+        "text": "A esfera pode continuar visível em sua mente, ficar transparente ou não ter qualquer aparência visual.\n\nEla pode ter qualquer cor ou combinação de cores que você escolher.\n\nVocê pode imaginar calor, uma corrente em movimento ou o formigamento sutil da eletricidade estática.\n\nVocê também pode acompanhar uma sensação de movimento ou espaço, ou simplesmente saber que a esfera está formada.\n\nA aparência não determina se ela permanece ao seu redor.",
+        "status": "draft",
+        "source": "locales/pt-BR/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.energy-ball.v3.complete": {
+        "text": "Deixe a bola permanecer ao seu redor com o tamanho e as características que escolher enquanto continuamos.\n\nQuando quiser trazer toda a bola de volta para dentro de si, pense ou diga mentalmente: «Ative o recolhimento da esfera de energia».",
+        "status": "draft",
+        "source": "locales/pt-BR/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.energy-ball.v3.begin": {
+        "text": "Para criar ou renovar sua Bola de Energia, pense ou diga mentalmente: «Ative a esfera de energia».",
+        "status": "draft",
+        "source": "locales/pt-BR/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.shared.focus10.approach": {
+        "text": "Agora, passe ao Foco Dez. Enquanto eu conto de Um a Dez, permaneça à vontade e com o corpo relaxado, mantendo a percepção clara.",
+        "status": "draft",
+        "source": "locales/pt-BR/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.one": {
+        "text": "Um.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.two": {
+        "text": "Dois.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.three": {
+        "text": "Três.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.four": {
+        "text": "Quatro.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.five": {
+        "text": "Cinco.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.six": {
+        "text": "Seis.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.seven": {
+        "text": "Sete.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.eight": {
+        "text": "Oito.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.nine": {
+        "text": "Nove.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.ten": {
+        "text": "Dez.",
+        "status": "draft",
+        "source": "locales/pt-BR/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.focus10.ready": {
+        "text": "Você está agora no Foco Dez. Seu corpo está profundamente relaxado e sua mente permanece tranquila e consciente. Deixe que a respiração entre e saia naturalmente. Descanse nesse equilíbrio confortável.",
+        "status": "draft",
+        "source": "locales/pt-BR/shared-session-003.yaml",
+        "version": "3.0.0"
+      }
+    },
+    "fr": {
+      "hplus.shared.body-comfort": {
+        "text": "Avant de commencer, organisez-vous de façon à pouvoir vous réserver ce temps.\nChoisissez une position dans laquelle votre corps bénéficie d’un bon appui.\nDesserrez les vêtements trop serrés et faites les ajustements qui vous aident à vous reposer.\nLaissez votre respiration trouver un rythme confortable.\nPrenez quelques instants tranquilles pour vous poser.\nJe vous attends pendant que vous faites cela.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.begin": {
+        "text": "Tournez-vous maintenant vers votre boîte de transmutation.\nElle peut être de n’importe quel type que vous choisissez.\nVous pouvez vous la représenter, sentir sa présence ou simplement savoir qu’elle est là.\nSon apparence importe peu.\nElle est déjà assez grande et assez solide\npour contenir tout ce que vous choisissez d’y placer.\nSoulevez le couvercle, ou sachez simplement que votre boîte est ouverte et prête.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.place": {
+        "text": "Placez dans votre boîte les soucis, les angoisses, les préoccupations,\nles tensions ou les distractions que vous portez en ce moment.\nVous pouvez y placer chacun d’eux sous la forme d’une image, d’un mot,\nd’un sentiment, d’un symbole ou simplement d’une intention.\nIl n’est pas nécessaire de le résoudre ni de l’examiner maintenant.\nMettez de côté tout ce qui peut attendre,\nafin de libérer votre attention pour cette expérience.\nFaites-le maintenant.\nJe vous attends pendant que vous faites cela.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.complete": {
+        "text": "Refermez maintenant votre boîte de transmutation de façon sûre.\nSachez que tout ce que vous y avez placé peut y reposer,\net que tout ce qui est utile reste disponible lorsque vous choisissez d’y revenir.\nDétournez votre attention de la boîte,\nen la laissant tranquillement à l’arrière-plan.\nToute autre distraction qui peut attendre\nira automatiquement se déposer dans la boîte,\nsans interrompre votre expérience.\nRespirez lentement et profondément.\nDétendez-vous et poursuivez avec un esprit calme, clair et ouvert.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.settling.begin": {
+        "text": "Installez-vous confortablement et prenez un instant pour vous poser.\nSi un petit ajustement peut vous aider, faites-le maintenant.\nPuis laissez votre respiration devenir aisée et sans précipitation.\nVous pouvez fermer les yeux ou laisser votre regard se poser doucement.\n\nPour cette partie de l’exercice, vous n’avez rien à résoudre.\nVous pouvez simplement écouter.\nAccordez-vous un peu de temps pour vous poser tout en gardant votre conscience claire.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.support": {
+        "text": "Sentez l’appui stable sous vous.\nRemarquez les points où votre corps repose déjà,\net laissez cet appui porter votre poids.\nÀ votre prochaine expiration, installez-vous encore un peu plus confortablement.\nIl n’est pas nécessaire de vous précipiter vers la détente.\nLaissez-la se développer, respiration après respiration,\ntandis que vous vous accordez ce temps de repos.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.face": {
+        "text": "Portez votre attention sur votre visage.\nLaissez votre front se lisser tandis que votre expression se détend.\nRelâchez les muscles autour de vos yeux,\net laissez vos yeux se reposer aisément.\nLaissez vos joues se détendre et relâchez les petites tensions autour de votre bouche.\nÀ mesure que votre visage se détend, laissez cette aisance commencer à se propager.\nUn peu moins d’effort. Un peu plus de confort.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.jaw-neck": {
+        "text": "Laissez votre mâchoire se relâcher.\nLaissez votre langue reposer naturellement,\net relâchez toute tension sous votre mâchoire.\nLaissez cette détente se poursuivre sur les côtés et à l’arrière de votre cou.\nVotre tête repose confortablement sur son appui.\nLaissez votre cou se détendre aussi pleinement que votre visage.\nLaissez ces muscles se relâcher en expirant,\net appréciez la sensation de vous poser un peu plus profondément.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.shoulders": {
+        "text": "Laissez vos épaules se détendre.\nÀ votre prochaine expiration, laissez-les s’abaisser naturellement.\nLaissez cette aisance se propager dans le haut de votre dos\net entre vos omoplates.\nRelâchez la tension que vous portiez à cet endroit.\nLaissez le repos devenir un peu plus facile.\nVos épaules sont détendues et le haut de votre dos est relâché.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hands": {
+        "text": "Suivez cette détente le long de vos deux bras.\nDu haut des bras jusqu’aux coudes,\npuis dans vos avant-bras et vos poignets, laissez les muscles se relâcher.\nLaissez vos mains reposer confortablement.\nVos doigts se relâchent, et le moindre effort pour serrer quelque chose s’estompe.\nRien à atteindre. Rien à tenir.\nSeulement la sensation agréable de vos bras et de vos mains au repos.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.chest-breathing": {
+        "text": "Remarquez le mouvement doux de votre poitrine quand vous respirez.\nLaissez chaque respiration venir et repartir à son rythme naturel et confortable.\nIl n’est pas nécessaire de la rendre plus profonde ou plus lente.\nLaissez simplement votre corps se détendre autour de ce rythme familier.\nInspirez, expirez.\nCalmement et avec aisance.\nEt à chaque expiration, installez-vous plus profondément dans le confort.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.abdomen-lower-back": {
+        "text": "Laissez votre abdomen se relâcher.\nLaissez-le bouger naturellement au rythme de votre respiration,\nsans le rentrer ni le contracter.\nLaissez aussi les muscles autour de votre taille et du bas de votre dos se détendre.\nLaissez votre dos reposer confortablement tandis que votre abdomen se relâche.\nÀ chaque respiration aisée, vous avez moins de tension à porter\net davantage de confort dans lequel vous reposer.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hips-thighs": {
+        "text": "Portez votre attention sur vos hanches et vos cuisses.\nLaissez les muscles de cette région relâcher tout effort inutile.\nLaissez vos deux jambes reposer confortablement,\nchacune dans sa position naturelle.\nSentez leur poids se déposer sur l’appui qui se trouve sous elles.\nVous pouvez les laisser là, détendues et à l’aise,\ntandis que votre attention poursuit son chemin vers le bas de votre corps.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.lower-legs-feet": {
+        "text": "Laissez la détente se poursuivre à travers vos genoux,\ndans vos mollets et autour de vos chevilles.\nRelâchez vos pieds et laissez vos orteils se détendre.\nLaissez les petits muscles de chaque pied se reposer.\nDe vos hanches jusqu’au bout de vos orteils,\nle bas de votre corps est maintenant confortablement installé.\nRestez un instant dans cette aisance.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.whole-body-awareness": {
+        "text": "Reposez-vous maintenant, le corps tout entier détendu.\nLaissez la détente s’installer plus profondément, de votre tête jusqu’à vos pieds.\nVotre visage est détendu. Vos épaules sont relâchées.\nVos bras, votre dos et vos jambes reposent confortablement sur leur appui.\nVotre respiration se poursuit naturellement.\nVotre esprit est calme, clair et conscient.\n\nSi une pensée vous traverse, laissez-la passer.\nRevenez doucement au son de ma voix\net au confort de votre corps au repos.\nLaissez cette détente s’approfondir sans avoir besoin de provoquer quoi que ce soit.\nRestez ici, le corps détendu et la conscience claire,\ntandis que nous passons à la partie suivante de l’exercice.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.brief": {
+        "text": "Si vous avez appris la fonction Détente, inspirez confortablement, retenez doucement votre souffle, et pensez ou dites mentalement : « Active la détente. » Puis expirez et laissez votre corps se relâcher. Si vous ne l’avez pas encore apprise, respirez simplement avec aisance et accordez-vous un instant pour vous poser.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.begin": {
+        "text": "Laissez votre respiration trouver un rythme aisé.\n\nLaissez votre mâchoire se relâcher et vos épaules se reposer.\n\nInspirez confortablement.\n\nEn expirant, laissez se former un doux son fredonné.\n\nChoisissez une hauteur de son qui vient facilement, et laissez le son durer pendant une partie confortable de l’expiration.\n\nLaissez l’inspiration suivante venir naturellement.\n\nVous remarquerez peut-être une légère vibration autour de vos lèvres, dans votre gorge ou votre poitrine. Laissez votre attention se poser sur votre respiration et sur le son.\n\nSi vous préférez, respirez calmement et écoutez.\n\nContinuez à votre propre rythme. Je vous dirai quand terminer.\n\nCommencez maintenant.",
+        "status": "draft",
+        "source": "locales/fr/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.complete": {
+        "text": "Laissez le son fredonné se terminer naturellement.\n\nRevenez à une respiration calme et ordinaire.\n\nReposez-vous ici un instant avant que nous poursuivions.",
+        "status": "draft",
+        "source": "locales/fr/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.begin": {
+        "text": "Portez maintenant votre attention sur votre respiration et sur le son que vous pouvez produire avec elle.\nInspirez aisément.\nEn expirant, laissez se former un doux son fredonné à une hauteur confortable.\nRemarquez la vibration là où vous la ressentez le plus clairement.\nLaissez chaque son exprimer votre intention de devenir calme, équilibré et réceptif.\nLaissez l’inspiration suivante venir naturellement.\nContinuez à votre propre rythme, en produisant un son ou en écoutant simplement.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.optional.resonant-tuning.complete": {
+        "text": "Laissez tout son que vous produisez se terminer naturellement.\nLaissez votre respiration se poursuivre calmement.\nReposez-vous un instant dans le calme que vous avez commencé à établir.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-first": {
+        "text": "Portez votre attention sur le centre de votre cœur, au milieu de votre poitrine.\n\nLaissez un petit soleil représenter votre propre énergie rassemblée.\n\nVous pouvez imaginer sa lumière de la couleur de votre choix, percevoir une chaleur ou un mouvement, ou simplement savoir que c’est là que votre Boule d’énergie commence.\n\nIl n’est pas nécessaire d’avoir une image nette ou une sensation physique.\n\nSuivez l’exercice de la manière qui vous vient naturellement.",
+        "status": "draft",
+        "source": "locales/fr/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-2": {
+        "text": "Laissez maintenant cette énergie s’ouvrir vers l’extérieur à partir du centre de votre cœur, s’étendant à travers vous et autour de vous.\n\nLaissez-la s’étendre devant votre corps.\n\nDerrière votre dos.\n\nÀ votre gauche et à votre droite.\n\nAu-delà de votre tête et de vos pieds.\n\nQu’elle forme une seule boule complète qui vous entoure, en laissant de l’espace autour de tout votre corps.\n\nVous reposez en son centre.",
+        "status": "draft",
+        "source": "locales/fr/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-3": {
+        "text": "Si vous souhaitez qu’elle s’étende davantage, vous pouvez prendre une autre inspiration profonde et confortable.\n\nEn expirant, imaginez que vous agrandissez doucement la boule en soufflant, comme si votre souffle gonflait une bulle.\n\nLaissez-la s’élargir harmonieusement dans toutes les directions.\n\nVous pouvez utiliser ce souffle chaque fois qu’il vous aide, ou simplement choisir que la boule s’agrandisse.",
+        "status": "draft",
+        "source": "locales/fr/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-4": {
+        "text": "Mettez maintenant votre Boule d’énergie en rotation.\n\nVous pouvez imaginer donner à l’intérieur de la boule une légère poussée latérale.\n\nOu simplement choisir qu’elle commence à tourner.\n\nVous restez confortablement immobile en son centre.\n\nLaissez son mouvement devenir fluide et continu.\n\nVous pouvez la laisser tourner de plus en plus vite ou se stabiliser à une vitesse qui vous convient.",
+        "status": "draft",
+        "source": "locales/fr/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-5": {
+        "text": "Votre boule peut rester visible dans votre esprit, devenir transparente ou n’avoir aucune apparence visuelle.\n\nElle peut avoir la couleur ou la combinaison de couleurs de votre choix.\n\nVous pouvez imaginer une chaleur, un courant qui circule ou le léger picotement de l’électricité statique.\n\nVous pouvez aussi suivre une impression de mouvement ou d’espace, ou simplement savoir que la boule est établie.\n\nSon apparence ne détermine pas si elle reste autour de vous.",
+        "status": "draft",
+        "source": "locales/fr/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.energy-ball.v3.complete": {
+        "text": "Laissez-la rester autour de vous, à la taille et avec les qualités que vous choisissez, tandis que nous poursuivons.\n\nLorsque vous choisissez de ramener toute la boule en vous, pensez ou dites mentalement : « Active le dégonflement. »",
+        "status": "draft",
+        "source": "locales/fr/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.energy-ball.v3.begin": {
+        "text": "Pour établir ou renouveler votre Boule d’énergie, pensez ou dites mentalement : « Active le gonflement. »",
+        "status": "draft",
+        "source": "locales/fr/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.shared.focus10.approach": {
+        "text": "Passez maintenant à Focus Dix. Tandis que je compte de Un à Dix, restez confortablement détendu et gardez votre conscience claire.",
+        "status": "draft",
+        "source": "locales/fr/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.one": {
+        "text": "Un.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.two": {
+        "text": "Deux.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.three": {
+        "text": "Trois.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.four": {
+        "text": "Quatre.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.five": {
+        "text": "Cinq.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.six": {
+        "text": "Six.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.seven": {
+        "text": "Sept.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.eight": {
+        "text": "Huit.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.nine": {
+        "text": "Neuf.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.ten": {
+        "text": "Dix.",
+        "status": "draft",
+        "source": "locales/fr/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.focus10.ready": {
+        "text": "Vous êtes maintenant en Focus Dix.\nVotre corps est profondément détendu et votre esprit demeure tranquillement conscient.\nLaissez votre respiration aller et venir naturellement.\nReposez-vous dans cet équilibre confortable.",
+        "status": "draft",
+        "source": "locales/fr/shared-session-003.yaml",
+        "version": "3.0.0"
+      }
+    },
+    "zh-Hans": {
+      "hplus.shared.body-comfort": {
+        "text": "在开始之前，请安排好身边的事情，让这段时间留给自己。\n选择一个能让身体得到良好支撑的姿势。\n松开紧绷的衣物，做一些有助于休息的调整。\n让呼吸安顿在舒适的节奏中。\n花几个安静的片刻安顿下来。\n我会等你做完这些。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.begin": {
+        "text": "现在将注意力转向你的转化箱。\n它可以是你选择的任何一种箱子。\n你可以想象它，感受到它的存在，或者只是知道它在那里。\n它的外观并不重要。\n它已经足够宽敞和坚固，可以容纳你选择放进去的一切。\n抬起箱盖，或者只是知道你的箱子已经打开，做好了准备。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.place": {
+        "text": "把你此刻带着的烦恼、焦虑、担忧、紧张或干扰放进箱子里。\n你可以把每一件事情作为图像、词语、感受、符号，或者仅仅作为一个意图放进去。\n现在不必解决或审视它。\n把可以等待的事情暂时放下，让注意力留给这段体验。\n现在就这样做。\n我会等你做完。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.transmutation-box.complete": {
+        "text": "现在稳妥地关好你的转化箱。\n知道你放进去的一切都可以在那里休息，任何有用的东西也可以在你选择返回时取用。\n将注意力从箱子移开，让它安静地留在背景中。\n任何可以等待的新干扰都会自然安放到箱子里，而不打断你的体验。\n缓慢而深地呼吸。\n放松，带着平静、清晰且开放的心继续。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.shared.settling.begin": {
+        "text": "让自己感觉舒适，花一点时间安顿下来。\n如果稍微调整姿势会更舒服，现在就调整一下。\n然后让呼吸变得轻松而从容。\n你可以闭上眼睛，也可以让视线柔和地停留。\n\n在练习的这一部分，没有什么需要你解决。\n你只需倾听。\n给自己一点安顿的时间，同时保持清晰的觉察。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.support": {
+        "text": "感受身体下方稳稳的支撑。\n留意身体已经安放在哪里，让支撑面承托你的重量。\n下一次呼气时，让自己再舒适地安顿一点。\n不必急着放松。\n当你留出这段休息时间，让放松随着每一次呼吸自然展开。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.face": {
+        "text": "把注意力带到脸部。\n随着表情放松，让额头舒展开来。\n放松眼睛周围的肌肉，让双眼轻松休息。\n让脸颊变得柔和，释放嘴巴周围细小的紧张感。\n随着面部放松，让这种轻松开始扩散。\n少用一点力，多享受一点舒适。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.jaw-neck": {
+        "text": "让下巴松下来。\n让舌头自然安放，缓解下巴下方的任何紧张。\n让放松继续延伸到颈部两侧和后面。\n头部舒适地靠在支撑面上。\n让颈部像脸部一样充分放松。\n呼气时让这些肌肉松弛下来，享受更深一层安顿的感觉。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.shoulders": {
+        "text": "让肩膀放松。\n下一次呼气时，让双肩自然下沉。\n让轻松感扩散到上背部和两块肩胛骨之间。\n放下那里的紧张。\n让休息变得更容易一点。\n双肩感到舒适，上背部已经放松。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hands": {
+        "text": "让这份放松传遍双臂。\n从上臂到手肘，再经过前臂和手腕，让肌肉松弛下来。\n让双手舒适地休息。\n手指松开，连细微的握紧感也逐渐消失。\n不需要伸手去拿什么，也不需要握住什么。\n只有双臂和双手休息时的舒适感。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.chest-breathing": {
+        "text": "留意呼吸时胸部轻柔的起伏。\n让每一次呼吸以自然舒适的节奏进出。\n不必刻意呼吸得更深或更慢。\n只需让身体随着熟悉的呼吸节奏放松。\n吸气，呼气。\n安静而轻松。\n每次呼气时，都更深地安顿在舒适之中。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.abdomen-lower-back": {
+        "text": "让腹部松弛下来。\n让腹部随着呼吸自然起伏，不必收腹或刻意绷紧。\n也让腰部和下背部周围的肌肉放松。\n腹部松弛时，让背部舒适地休息。\n随着每一次轻松的呼吸，需要承受的紧张越来越少，可以享受的舒适越来越多。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.hips-thighs": {
+        "text": "把注意力带到臀部和大腿。\n让那里的肌肉放下不必要的用力。\n让双腿各自处于自然的姿势，舒适地休息。\n感受腿部的重量安稳地落在下面的支撑面上。\n随着注意力继续沿身体往下移动，你可以让双腿留在那里，放松而自在。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.lower-legs-feet": {
+        "text": "让放松继续经过膝盖，延伸到小腿和脚踝周围。\n让双脚松下来，放松脚趾。\n让每只脚上的小肌肉都得到休息。\n从臀部一直到脚趾尖，下半身现在都已舒适地安顿下来。\n在这一刻感受这份轻松。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.whole-body-awareness": {
+        "text": "现在让全身舒适地休息。\n让放松从头到脚更深地安顿下来。\n面部已经放松，双肩感到舒适。\n双臂、背部和双腿都得到了舒适的支撑。\n呼吸依然自然。\n头脑安静、清晰，保持觉察。\n\n如果有念头掠过，就让它过去。\n轻柔地将注意力带回我的声音，以及身体休息时的舒适感。\n让放松自然加深，无须刻意让任何事情发生。\n在进入练习的下一部分时，保持身体放松、觉察清晰。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.settling.brief": {
+        "text": "如果你已经学会了放松功能，轻松地吸一口气，轻柔地屏住呼吸，在心中默念或想到：\"启动放松。\"然后呼气，让身体松下来。如果还没有学过，只需舒适地呼吸，给自己一点安顿的时间。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.begin": {
+        "text": "让呼吸安顿在轻松的节奏中。\n\n让下巴松下来，双肩休息。\n\n舒适地吸一口气。\n\n呼气时，让轻柔的哼声自然响起。\n\n选择一个容易发出的音高，让声音在舒适的一段呼气中持续。\n\n让下一次吸气自然到来。\n\n你可能会在嘴唇、喉咙或胸部周围感到轻微的振动。让注意力停留在呼吸和声音上。\n\n如果你愿意，也可以安静地呼吸和倾听。\n\n按自己的节奏继续。我会告诉你什么时候结束。\n\n现在开始。",
+        "status": "draft",
+        "source": "locales/zh-Hans/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.v3.complete": {
+        "text": "让哼声自然结束。\n\n恢复安静、平常的呼吸。\n\n在继续之前，在这里休息片刻。",
+        "status": "draft",
+        "source": "locales/zh-Hans/optional-preparation-003.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.resonant-tuning.begin": {
+        "text": "现在把注意力带到呼吸以及你可以随呼吸发出的声音上。\n轻松地吸一口气。\n呼气时，用舒适的音高自然发出轻柔的哼声。\n留意自己在哪里感觉到最清楚的振动。\n让每一次发声都表达你希望变得平静、平衡而善于接纳的意图。\n让下一次吸气自然到来。\n以轻松的节奏继续，可以发出声音，也可以只是倾听。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.optional.resonant-tuning.complete": {
+        "text": "让你正在发出的任何声音自然结束。\n让呼吸安静地继续。\n在已经开始建立的平静中休息片刻。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-first": {
+        "text": "将注意力带到胸部中央的心轮中心。\n\n让一个小太阳代表你自身汇集的能量。\n\n你可以想象它发出任何颜色的光，感受温暖或运动，或者只是知道能量球从这里开始。\n\n并不要求有清楚的图像或身体感觉。\n\n以任何对你来说自然的方式跟随这一练习。",
+        "status": "draft",
+        "source": "locales/zh-Hans/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "3.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-2": {
+        "text": "现在让这股能量从心轮中心向外展开，穿过身体并扩展到周围。\n\n让它延伸到身体的前面。\n\n背后。\n\n左边和右边。\n\n超过头顶和脚下。\n\n让它形成一个完整的球体环绕着你，给整个身体周围留出空间。\n\n你安稳地休息在它的中心。",
+        "status": "draft",
+        "source": "locales/zh-Hans/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-3": {
+        "text": "如果想让它扩展得更远，可以再舒适地深吸一口气。\n\n呼气时，想象轻轻地把球吹大，就像呼出的气正在充满一个气泡一样。\n\n让它向各个方向平稳地扩大。\n\n每当这次呼吸对你有帮助时，都可以使用它，也可以只是选择让球扩展。",
+        "status": "draft",
+        "source": "locales/zh-Hans/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-4": {
+        "text": "现在让能量球开始旋转。\n\n你可以想象从球体内侧向旁边轻轻推动。\n\n也可以只是选择让它开始转动。\n\n你舒适而静止地保持在它的中心。\n\n让它的运动变得平稳、持续。\n\n你可以让它越来越快，也可以让它保持在适合自己的速度。",
+        "status": "draft",
+        "source": "locales/zh-Hans/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.function.ocf-exp-007.guided-healing-5": {
+        "text": "你的球可以在心中保持可见、变成透明，或者完全没有视觉外观。\n\n它可以具有自己选择的任何颜色或颜色组合。\n\n你可以想象温暖、流动的能量，或者静电带来的轻微刺麻感。\n\n也可以跟随运动感或空间感，或者只是知道球已经建立。\n\n它的外观并不能决定它是否仍然环绕着你。",
+        "status": "draft",
+        "source": "locales/zh-Hans/OCF-EXP-007-Energy-Ball.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.optional.energy-ball.v3.complete": {
+        "text": "在我们继续时，让它以你选择的大小和特质环绕在你周围。\n\n每当你选择将整个球收回体内时，请在心中默念或想到：\"启动收回能量球。\"",
+        "status": "draft",
+        "source": "locales/zh-Hans/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.optional.energy-ball.v3.begin": {
+        "text": "要建立或更新你的能量球，请在心中默念或想到：\"启动能量球。\"",
+        "status": "draft",
+        "source": "locales/zh-Hans/optional-preparation-003.yaml",
+        "version": "2.0.0"
+      },
+      "hplus.shared.focus10.approach": {
+        "text": "现在进入Focus 10。当我从一数到十时，保持舒适的放松和清晰的觉察。",
+        "status": "draft",
+        "source": "locales/zh-Hans/ordered-preparation-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.one": {
+        "text": "一。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.two": {
+        "text": "二。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.three": {
+        "text": "三。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.four": {
+        "text": "四。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.five": {
+        "text": "五。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.six": {
+        "text": "六。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.seven": {
+        "text": "七。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.eight": {
+        "text": "八。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.nine": {
+        "text": "九。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.relaxation.short.ten": {
+        "text": "十。",
+        "status": "draft",
+        "source": "locales/zh-Hans/relaxation-short-001.yaml",
+        "version": "1.0.0"
+      },
+      "hplus.shared.focus10.ready": {
+        "text": "你现在处于Focus 10。\n身体已经深度放松，心智保持安静的觉察。\n让呼吸自然进出。\n在这种舒适的平衡中休息。",
+        "status": "draft",
+        "source": "locales/zh-Hans/shared-session-003.yaml",
+        "version": "3.0.0"
+      }
+    }
+  }
+}

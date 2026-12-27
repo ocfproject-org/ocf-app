@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'audio_source_roles.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/library_copy.dart';
 import 'l10n/narration_language.dart';
@@ -44,6 +45,10 @@ class RecordingPage extends StatefulWidget {
     this.guidedDisplayName,
     this.affirmationTrack = false,
     this.readingPrompt,
+    this.localNarrationOnly = false,
+    this.readingNotes,
+    this.readingLocale,
+    this.captureForTest,
   });
   final ({String name, String wording, TakePrompt prompt})? guided;
   final String? guidedDisplayName;
@@ -51,6 +56,12 @@ class RecordingPage extends StatefulWidget {
   final NativeEngine engine;
   final bool affirmationTrack;
   final String? readingPrompt;
+  final bool localNarrationOnly;
+  final String? readingNotes;
+  final Locale? readingLocale;
+  // Widget tests can inject a synthetic PCM capture without touching a microphone.
+  // Production routes never supply this callback.
+  final ({void Function(String) start, void Function() finish})? captureForTest;
 
   @override
   State<RecordingPage> createState() => _RecordingPageState();
@@ -82,7 +93,8 @@ class _RecordingPageState extends State<RecordingPage>
     super.didChangeDependencies();
     _title.initialize(
       _copy,
-      guidedName: widget.guided?.name,
+      guidedName: widget.guided?.name ??
+          (widget.localNarrationOnly ? widget.guidedDisplayName : null),
       affirmationTrack: widget.affirmationTrack,
     );
   }
@@ -91,7 +103,7 @@ class _RecordingPageState extends State<RecordingPage>
   Directory? _folder;
   File? _take;
   bool _busy = false, _recording = false, _audition = false;
-  late bool _affirmation = widget.affirmationTrack;
+  late bool _affirmation = !widget.localNarrationOnly && widget.affirmationTrack;
   bool _finalized = false;
   bool _auditioned = false;
   bool _auditionPaused = false;
@@ -164,7 +176,7 @@ class _RecordingPageState extends State<RecordingPage>
       }
       final take = File('${folder.path}/original.wav');
       widget.engine.stop();
-      _recorder.start(take.path);
+      (widget.captureForTest?.start ?? _recorder.start)(take.path);
       setState(() {
         _folder = folder;
         _take = take;
@@ -186,7 +198,7 @@ class _RecordingPageState extends State<RecordingPage>
   void _stop() {
     String? error;
     try {
-      _recorder.finish();
+      (widget.captureForTest?.finish ?? _recorder.finish)();
     } catch (_) {
       error = _copy.recFinishFailed;
     }
@@ -301,7 +313,7 @@ class _RecordingPageState extends State<RecordingPage>
     try {
       _poll?.cancel();
       widget.engine.stop();
-      if ((guided != null || widget.affirmationTrack) &&
+      if ((guided != null || widget.affirmationTrack || widget.localNarrationOnly) &&
           !await recordingHasSignal(take)) {
         throw FormatException(copy.recNoSignal);
       }
@@ -322,13 +334,16 @@ class _RecordingPageState extends State<RecordingPage>
           final saved = await widget.library.saveRecording(
             adjusted ?? take,
             adjusted == null ? name : '$name (adjusted)',
-            _affirmation ? MediaRole.affirmation : MediaRole.narration,
-            _affirmation && _note.text.trim().isNotEmpty
+            !widget.localNarrationOnly && _affirmation ? MediaRole.affirmation : MediaRole.narration,
+            !widget.localNarrationOnly && _affirmation && _note.text.trim().isNotEmpty
                 ? _note.text.trim()
                 : null,
-            preserveDraft: guided != null,
+            preserveDraft: guided != null || widget.localNarrationOnly,
             origin: guided == null ? null : MediaOrigin.templateTake,
           );
+          if (widget.localNarrationOnly && !isOrdinaryNarration(saved)) {
+            throw FormatException(copy.fjRecordRoleConflict);
+          }
           if (guided != null) {
             await PersonalTakeIndex(widget.library.root).accept(
               guided.prompt,
@@ -355,7 +370,8 @@ class _RecordingPageState extends State<RecordingPage>
       _take = null;
       if (mounted) Navigator.of(context).pop(item);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = libraryActionMessage(copy, error));
+      if (mounted) setState(() => _error = error.message == copy.fjRecordRoleConflict
+          ? copy.fjRecordRoleConflict : libraryActionMessage(copy, error));
     } on PortableStoreBusy {
       if (mounted) setState(() => _error = copy.recStoreBusy);
     } catch (_) {
@@ -395,7 +411,7 @@ class _RecordingPageState extends State<RecordingPage>
     if (_audition) widget.engine.stop();
     if (_recording) {
       try {
-        _recorder.finish();
+        (widget.captureForTest?.finish ?? _recorder.finish)();
       } catch (_) {
         /* The local draft remains. */
       }
@@ -434,7 +450,8 @@ class _RecordingPageState extends State<RecordingPage>
         body: guided != null || widget.readingPrompt != null
             ? GuidedRecordingLayout(
                 wording: guided?.wording ?? widget.readingPrompt!,
-                wordingLocale: narrationLanguage(guided?.prompt.locale),
+                wordingLocale: narrationLanguage(guided?.prompt.locale) ?? widget.readingLocale,
+                readingNotes: widget.readingNotes,
                 controls: _controls(pinPrimary: true),
                 primary: _guidedPrimary(),
               )
@@ -444,6 +461,7 @@ class _RecordingPageState extends State<RecordingPage>
                   padding: const EdgeInsets.all(24),
                   children: [
                     Text(_copy.recPrivacyHelp),
+                    if (widget.readingNotes != null) Text(widget.readingNotes!),
                     const SizedBox(height: 16),
                     ..._controls(),
                   ],
@@ -504,13 +522,13 @@ class _RecordingPageState extends State<RecordingPage>
           maxLength: 120,
           decoration: InputDecoration(labelText: _copy.recClipName),
         ),
-      if (widget.guided == null && !widget.affirmationTrack)
+      if (widget.guided == null && !widget.affirmationTrack && !widget.localNarrationOnly)
         SwitchListTile(
           title: Text(_copy.recIsAffirmation),
           value: _affirmation,
           onChanged: _busy ? null : (v) => setState(() => _affirmation = v),
         ),
-      if (_affirmation)
+      if (_affirmation && !widget.localNarrationOnly)
         TextField(
           controller: _note,
           maxLength: 4096,
@@ -609,12 +627,14 @@ class GuidedRecordingLayout extends StatefulWidget {
     super.key,
     required this.wording,
     this.wordingLocale,
+    this.readingNotes,
     required this.controls,
     this.primary,
   });
 
   final String wording;
   final Locale? wordingLocale;
+  final String? readingNotes;
   final List<Widget> controls;
   final Widget? primary;
 
@@ -673,7 +693,14 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
           child: SingleChildScrollView(
             key: const Key('guided-recording-script'),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: DecoratedBox(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.readingNotes != null) Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(widget.readingNotes!, key: const Key('guided-recording-notes')),
+                ),
+                DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(14),
@@ -687,6 +714,8 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
                         child: wording,
                       ),
               ),
+                ),
+              ],
             ),
           ),
         ),

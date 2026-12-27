@@ -3947,7 +3947,7 @@
   "fjPartPreparation": "Transmutation Box",
   "fjPartRelaxation": "Relaxation",
   "fjPartResonantTuning": "Resonant Tuning",
-  "fjPartEnergyBall": "REBAL / Energy Ball",
+  "fjPartEnergyBall": "Energy Ball",
   "fjPartFocusTen": "Focus 10 entry",
   "fjOptionFull": "Full",
   "fjOptionShort": "Short",
@@ -4042,7 +4042,7 @@
   "cfPrepUse": "Use reviewed preparation",
   "cfPrepSessionOnly": "This choice affects the assembled session only; the shared text recipe retains the standard starter. Keep the Focus 10 entry guided.",
   "cfHelpTemplates": "In Create, choose Create a custom OCF function to supply a name, opener, body, closer and cues. Review the default blocks, save the text recipe, and record the required words. Shared wording may reuse exact accepted takes. Prepare the standard guidance or explicitly customize it for the assembled session, choose local Focus 10 and 11 beds and an ending, then review in Timeline. Custom functions are independent of official learning. Export or import the reviewed text recipe from the custom function shelf; audio and the compiled session use separate existing export options.",
-  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review. Guided preparation follows the selected narration length by default; choose a fixed duration deliberately or use Fit duration to voice to return to automatic timing. An ascending hold can include optional count-up narration and quiet counting time before its transition or stereo sweep. Record or select the narration; the editable prompt does not generate audio. A hold cannot use both the count-up prompt and an interval reminder.",
+  "fjHelpTemplates": "In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review. Guided preparation follows the selected narration length by default; choose a fixed duration deliberately or use Fit duration to voice to return to automatic timing. An ascending hold can include optional count-up narration and quiet counting time before its transition or stereo sweep. Record or select the narration; the editable prompt does not generate audio. A hold cannot use both the count-up prompt and an interval reminder. New guided preparation blocks preselect the exact Focus 10 bed: the numbered source or the sole exact variant already available locally; remove or replace it as desired. Record local narration with the actual words and separate pacing guidance. Energy Ball is the OCF heart-centered preparation, distinct from REBAL. Journey recordings are narration, not affirmations.",
   "fjPreparationBed": "Preparation sound bed",
   "fjPreparationBedHelp": "Optional: a pinned Focus bed sets its verified level. A user-owned bed has no verified Focus level. The bed loops beneath narration.",
   "fjPickNarrationFile": "Choose narration audio file",
@@ -4144,5 +4144,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fjRecordPreparationPacing": "Recording guidance (do not read): Read at your own comfortable pace and pause between paragraphs. The words below are for your own local recording, not an official audio track.",
+  "fjRecordCountPacing": "Recording guidance (do not read): Say each number slowly with a comfortable pause.",
+  "fjRecordTuningPacing": "Recording guidance (do not read): Leave time for comfortable breathing or humming between the opening and closing paragraphs.",
+  "fjRecordNoSource": "No authored reading is available for this language and option. Record your own narration instead; no source wording is implied.",
+  "fjRecordRoleConflict": "This exact audio already has another role in your Library. Your draft is kept. Record a new take rather than changing the existing clip."
 }

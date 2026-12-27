@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_roles.dart';
+import 'editor_return_position.dart';
 import 'media.dart';
 import 'interval_cue_settings.dart';
 import 'audio_source_chooser.dart';
@@ -164,6 +165,11 @@ class _TimelinePageState extends State<TimelinePage> {
   TimelineTransitionCue? _transitionCue;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
+  final _scroll = ScrollController();
+  final _blockAnchors = <GlobalKey>[];
+  final _presetAnchors = <GlobalKey>[];
+  final _newBlockAnchor = GlobalKey();
+  final _linkedAnchor = GlobalKey();
   WorkingTimeline? _reviewedDraft;
   bool _ready = false;
   bool _busy = false;
@@ -221,8 +227,10 @@ class _TimelinePageState extends State<TimelinePage> {
           _lastWord.text = _seconds(markers.lastWord);
         }
         _blocks.addAll(timeline.blocks);
+        _blockAnchors.addAll(timeline.blocks.map((_) => GlobalKey()));
         _arrangement = timeline.arrangement;
         _presets.addAll(data.presets);
+        _presetAnchors.addAll(data.presets.map((_) => GlobalKey()));
         _artwork = widget.starter != null
             ? widget.starterArtwork
             : incoming == null
@@ -415,6 +423,7 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _editLinked() async {
+    final position = EditorReturnPosition.capture(_scroll, _linkedAnchor);
     try {
       final current = _document();
       final graph = current.arrangement ?? ReusableTimeline.fromLegacy(current);
@@ -458,10 +467,15 @@ class _TimelinePageState extends State<TimelinePage> {
         _blocks
           ..clear()
           ..addAll(updated.materializeBlocks());
+        _blockAnchors
+          ..clear()
+          ..addAll(_blocks.map((_) => GlobalKey()));
         _status = null;
       });
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = _errorCopy(e.message));
+    } finally {
+      position.restore(() => mounted);
     }
   }
 
@@ -484,6 +498,8 @@ class _TimelinePageState extends State<TimelinePage> {
       number++;
     }
     final blankName = initial?.title ?? copy.segDefaultBlockName(number);
+    final position = EditorReturnPosition.capture(_scroll, inTimeline != null
+        ? _blockAnchors[inTimeline] : inLibrary != null ? _presetAnchors[inLibrary] : _newBlockAnchor);
     final result = await Navigator.of(context).push<_BlockEditResult>(
       MaterialPageRoute(
         builder: (_) => _SegmentEditor(
@@ -498,7 +514,11 @@ class _TimelinePageState extends State<TimelinePage> {
         ),
       ),
     );
-    if (result == null || !mounted) return;
+    if (!mounted) return;
+    if (result == null) {
+      position.restore(() => mounted);
+      return;
+    }
     setState(() {
       _status = null;
       if (inTimeline != null) {
@@ -507,13 +527,16 @@ class _TimelinePageState extends State<TimelinePage> {
         _presets[inLibrary] = result.block;
       } else {
         _presets.add(result.block);
+        _presetAnchors.add(GlobalKey());
         if (result.addToOrder) {
           _blocks.add(result.block);
+          _blockAnchors.add(GlobalKey());
         } else if (_blocks.isEmpty) {
           _status = (copy) => copy.timelineBlockKept;
         }
       }
     });
+    position.restore(() => mounted);
   }
 
   Future<void> _browseSavedBlocks() async {
@@ -543,6 +566,7 @@ class _TimelinePageState extends State<TimelinePage> {
     if (!mounted || selected == null) return;
     setState(() {
       _blocks.add(selected);
+      _blockAnchors.add(GlobalKey());
       _status = (copy) => copy.timelineBlockAdded(selected.title);
     });
   }
@@ -703,10 +727,14 @@ class _TimelinePageState extends State<TimelinePage> {
         _c1Tail.text = '30';
         _legacyC1 = false;
         _blocks.clear();
+        _blockAnchors.clear();
         if (!hasPresetEdits) {
           _presets
             ..clear()
             ..addAll(fresh.presets);
+          _presetAnchors
+            ..clear()
+            ..addAll(fresh.presets.map((_) => GlobalKey()));
         }
         _artwork = null;
         _templateOrigin = null;
@@ -737,11 +765,13 @@ class _TimelinePageState extends State<TimelinePage> {
     setState(() {
       final item = _blocks.removeAt(from);
       _blocks.insert(to, item);
+      _blockAnchors.insert(to, _blockAnchors.removeAt(from));
     });
   }
 
   @override
   void dispose() {
+    _scroll.dispose();
     _title.dispose();
     _limit.dispose();
     _returned.dispose();
@@ -844,6 +874,7 @@ class _TimelinePageState extends State<TimelinePage> {
         ),
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.all(24),
         children: [
           NavigationPath([optionCopy.tabCreate, optionCopy.timelineTitle]),
@@ -1082,6 +1113,7 @@ class _TimelinePageState extends State<TimelinePage> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           OutlinedButton.icon(
+            key: _linkedAnchor,
             onPressed: enabled ? _editLinked : null,
             icon: const Icon(Icons.link),
             label: Text(optionCopy.timelineLinkedEditor),
@@ -1098,6 +1130,7 @@ class _TimelinePageState extends State<TimelinePage> {
             Text(optionCopy.timelineTotal(_time(running))),
           for (final (i, block) in _blocks.indexed)
             Card(
+              key: _blockAnchors[i],
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -1153,7 +1186,7 @@ class _TimelinePageState extends State<TimelinePage> {
                           ),
                           IconButton(
                             onPressed: enabled
-                                ? () => setState(() => _blocks.removeAt(i))
+                                ? () => setState(() { _blocks.removeAt(i); _blockAnchors.removeAt(i); })
                                 : null,
                             tooltip: optionCopy.timelineRemoveBlock(i + 1),
                             icon: Icon(
@@ -1192,6 +1225,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 label: Text(optionCopy.timelineBrowseSaved),
               ),
             OutlinedButton.icon(
+              key: _newBlockAnchor,
               onPressed: enabled && _presets.length < timelineMaxBlocks
                   ? () => _edit()
                   : null,
@@ -1202,6 +1236,7 @@ class _TimelinePageState extends State<TimelinePage> {
             if (!_separateLibrary)
               for (final (i, block) in _presets.indexed)
                 Card(
+                  key: _presetAnchors[i],
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1228,6 +1263,7 @@ class _TimelinePageState extends State<TimelinePage> {
                                 enabled && _blocks.length < timelineMaxBlocks
                                 ? () => setState(() {
                                     _blocks.add(block);
+                                    _blockAnchors.add(GlobalKey());
                                     final number = _blocks.length;
                                     _status = (copy) =>
                                         copy.timelineAddedNumber(
@@ -1242,7 +1278,7 @@ class _TimelinePageState extends State<TimelinePage> {
                           ),
                           TextButton(
                             onPressed: enabled
-                                ? () => setState(() => _presets.removeAt(i))
+                                ? () => setState(() { _presets.removeAt(i); _presetAnchors.removeAt(i); })
                                 : null,
                             child: Text(
                               optionCopy.timelineRemoveSaved(block.title),

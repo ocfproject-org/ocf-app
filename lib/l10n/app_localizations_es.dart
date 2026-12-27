@@ -7213,7 +7213,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fjPartResonantTuning => 'Afinación resonante';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / Bola de energía';
+  String get fjPartEnergyBall => 'Bola de energía';
 
   @override
   String get fjPartFocusTen => 'Entrada en Focus 10';
@@ -7482,7 +7482,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta. La preparación guiada sigue de forma predeterminada la duración de la narración seleccionada; elige deliberadamente una duración fija o vuelve a ajustar la duración a la voz para recuperar el cálculo automático. Una etapa ascendente puede incluir una narración opcional para contar y un tiempo de conteo en silencio antes de la transición o el movimiento estéreo. Graba o selecciona la narración; el texto editable no genera audio. Una etapa no puede usar a la vez esta indicación y un recordatorio periódico.';
+      'En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta. La preparación guiada sigue de forma predeterminada la duración de la narración seleccionada; elige deliberadamente una duración fija o vuelve a ajustar la duración a la voz para recuperar el cálculo automático. Una etapa ascendente puede incluir una narración opcional para contar y un tiempo de conteo en silencio antes de la transición o el movimiento estéreo. Graba o selecciona la narración; el texto editable no genera audio. Una etapa no puede usar a la vez esta indicación y un recordatorio periódico. Los bloques nuevos de preparación guiada preseleccionan la base exacta de Focus 10: la fuente numerada o la única variante exacta ya disponible localmente; puedes quitarla o cambiarla. Graba narración local con las palabras reales y las indicaciones de ritmo separadas. La Bola de energía es la preparación de OCF centrada en el corazón, distinta de REBAL. Las grabaciones del recorrido son narración, no afirmaciones.';
 
   @override
   String get fjPreparationBed => 'Fondo sonoro de preparación';
@@ -7789,4 +7789,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String fjCountPrompt(int from, int to) {
     return 'Por favor, cuenta lentamente del $from al $to.';
   }
+
+  @override
+  String get fjRecordPreparationPacing =>
+      'Guía de grabación (no leer): Lee a tu ritmo y haz pausas entre párrafos. El texto es para tu propia grabación local, no una pista oficial. El texto traducido es provisional.';
+
+  @override
+  String get fjRecordCountPacing =>
+      'Guía de grabación (no leer): Di cada número despacio, con una pausa cómoda.';
+
+  @override
+  String get fjRecordTuningPacing =>
+      'Guía de grabación (no leer): Deja tiempo para respirar o tararear cómodamente entre la apertura y el cierre.';
+
+  @override
+  String get fjRecordNoSource =>
+      'No hay un texto de autor disponible para este idioma y opción. Graba tu propia narración; no se atribuye ningún texto fuente.';
+
+  @override
+  String get fjRecordRoleConflict =>
+      'Este audio exacto ya tiene otra función en tu Biblioteca. Se conserva el borrador. Graba otra toma sin cambiar el fragmento existente.';
 }
