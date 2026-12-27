@@ -332,9 +332,6 @@ struct TVProductView: View {
                         Text(function.id).font(.system(size: 28, design: .monospaced)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    button(copy[favorites.contains(function.id) ? "unfavorite" : "favorite"], .favoriteToggle,
-                           identifier: "favoriteFunction") { toggleFavorite(function.id) }
-                    button(copy["backCatalog"], .back, identifier: "functionBack") { returnToCatalog() }
                 }
                 Text(pack.provisionalText ? copy["provisional"] : copy["catalogTitle"])
                     .font(.system(size: 26)).foregroundStyle(.cyan).accessibilityIdentifier("guideLocaleStatus")
@@ -344,18 +341,24 @@ struct TVProductView: View {
                         Text(paragraph).font(.system(size: 36)).fixedSize(horizontal: false, vertical: true)
                     }
                 }.accessibilityIdentifier("functionBody")
-                if let id = row.relatedID, pack.functions.contains(where: {$0.id == id}) {
-                    button(copy["openRelated"], .related, identifier: "openRelated") { openFunction(id) }
-                }
                 Spacer(minLength: 0)
-                HStack {
+                // Keep every reading action in one visible remote focus row.
+                // A diagonal jump to a detached header button cannot be
+                // reached reliably by the native Siri Remote focus engine.
+                HStack(spacing: 22) {
                     button("‹", .detailBack, identifier: "functionPrevious") { functionPage = max(0, functionPage - 1) }
                         .disabled(functionPage == 0).accessibilityLabel(Text(copy["previous"]))
                     Text("\(copy["page"]) \(functionPage + 1) / \(pages.count)").font(.system(size: 31, design: .monospaced))
                         .accessibilityIdentifier("functionPageValue")
                     button("›", .detailNext, identifier: "functionNext") { functionPage = min(pages.count - 1, functionPage + 1) }
                         .disabled(functionPage + 1 >= pages.count).accessibilityLabel(Text(copy["next"]))
-                    Spacer()
+                    button(copy[favorites.contains(function.id) ? "unfavorite" : "favorite"], .favoriteToggle,
+                           identifier: "favoriteFunction") { toggleFavorite(function.id) }
+                    if let id = row.relatedID, pack.functions.contains(where: {$0.id == id}) {
+                        button(copy["openRelated"], .related, identifier: "openRelated") { openFunction(id) }
+                    }
+                    button(copy["backCatalog"], .back, identifier: "functionBack") { returnToCatalog() }
+                    Spacer(minLength: 0)
                 }.defaultFocus($focus, .detailNext)
                 Text(copy["catalogScope"]).font(.system(size: 25)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
