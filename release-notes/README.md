@@ -62,6 +62,23 @@ extracted from the last verified delivered APK) and `--prior-version`. This
 carries forward already-shipped entries without overwriting corrected source
 history. Do not use a draft package as the history source.
 
+### Repository changelog reconciliation
+
+The tracked `CHANGELOG.md` is updated from the exact published release notes
+and their frozen bundled-history receipt, never from a not-yet-published
+candidate. The `Repository changelog reconciliation` workflow runs after a
+successful normal main release and can be dispatched to repair any missed
+publication. It generates the verified Markdown and source/digest receipt;
+existing chapters and the separate Unreleased section are preserved. The
+repository's authorized release supervisor reconciles that receipt against
+current main and submits a normal changelog-only pull request with required
+checks intact. GitHub's default token is read-only here and does not create
+PRs; no branch protection bypass is needed. A changelog-only main change does
+not trigger another app release, avoiding a feedback loop; a change with any
+other file still triggers normal release automation. Alpha allocation remains
+first-parent based, so a documentation-only synchronization may leave an
+unused number. Manual release dispatch is unchanged.
+
 ### Android Preview version high-water mark
 
 The ordinary first-parent release mapping is unchanged through public

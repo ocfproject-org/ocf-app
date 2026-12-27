@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Reconcile the tracked changelog from attested-by-receipt published App notes.
+
+Read-only with respect to GitHub. Output a deterministic Markdown file for a
+normal protected-branch PR; never edit a release or a draft.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from bundled_history_snapshot import replay_bundled_changelog
+from public_release_history import verified_entry
+from release_plan_receipt import PREFIX
+
+REPO='ocfproject-org/ocf-app'
+TAG=re.compile(r'v0\.1\.0-alpha\.([1-9][0-9]{0,8})')
+HEADING=re.compile(r'(?m)^## (0\.1\.0-alpha\.([1-9][0-9]{0,8}))(?=\s|$)[^\n]*\n')
+
+
+def sections(text):
+    starts=list(re.finditer(r'(?m)^## [^\n]*\n',text))
+    if not starts: raise ValueError('Missing changelog sections')
+    intro=text[:starts[0].start()].rstrip()
+    rows={};unreleased=[]
+    for j,m in enumerate(starts):
+        block=text[m.start():starts[j+1].start() if j+1<len(starts) else len(text)].rstrip()
+        v=HEADING.match(m[0])
+        if v:
+            number=int(v[2])
+            if number in rows: raise ValueError('Duplicate changelog version')
+            rows[number]=block
+        elif m[0]=='## Unreleased\n':unreleased.append(block)
+        else: raise ValueError('Unexpected changelog section')
+    if len(unreleased)!=1: raise ValueError('Expected exactly one Unreleased section')
+    return intro,unreleased[0],rows
+
+
+def reconcile(tracked,releases,tag_commits,first_parents):
+    intro,unreleased,old=sections(tracked)
+    eligible={}; parents=set(first_parents)
+    for r in releases:
+        tag=r.get('tag_name'); match=TAG.fullmatch(tag or '')
+        source=tag_commits.get(tag)
+        if not match or r.get('draft') is not False or not r.get('published_at') or source not in parents: continue
+        if PREFIX not in (r.get('body') or ''): continue # historical manual entries remain in tracked seed
+        n=int(match[1]);entry=verified_entry(r,source)
+        if n in eligible: raise ValueError('Duplicate published release')
+        eligible[n]=(r,entry)
+    if not eligible: raise ValueError('No exact published frozen releases')
+    newest=max(eligible);release,entry=eligible[newest]
+    marker=[l for l in release['body'].splitlines() if l.startswith(PREFIX)]
+    if len(marker)!=1: raise ValueError('Missing frozen plan')
+    snapshot=replay_bundled_changelog(release['body'],marker[0]);_,_,frozen=sections(snapshot.decode('utf-8'))
+    if newest not in frozen or any(n>newest for n in frozen): raise ValueError('Frozen history has incorrect latest version')
+    # Existing tracked chapters are editorial authority. Never rewrite them.
+    additions={}
+    for n,(r,e) in eligible.items():
+        if n in old: continue
+        # A late earlier publication may not have reached the newest snapshot.
+        # Its exact public note receipt is still independently verified.
+        additions[n]=frozen.get(n,e.markdown.rstrip())
+        if not additions[n].startswith(f'## 0.1.0-alpha.{n} — public prerelease\n'):
+            raise ValueError('Unpublished or mislabeled release chapter')
+    if not additions: return tracked, newest, entry.source, hashlib.sha256(snapshot).hexdigest(),0
+    result='\n\n'.join([intro,unreleased,*[({**old,**additions})[n] for n in sorted(set(old)|set(additions),reverse=True)]])+'\n'
+    _,_,check=sections(result)
+    if any(check[n]!=block for n,block in old.items()):raise ValueError('Existing history was modified')
+    return result,newest,entry.source,hashlib.sha256(snapshot).hexdigest(),len(additions)
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path,required=True);cli.add_argument('--receipt',type=Path,required=True);a=cli.parse_args()
+    git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],text=True)
+    try:
+        base=git('rev-parse','HEAD').strip();parents=git('rev-list','--first-parent',base).splitlines()
+        # Fetch current public lightweight tag identities, not potentially stale local tags.
+        refs=git('ls-remote','--tags','origin','refs/tags/v0.1.0-alpha.*').splitlines()
+        tags={tag.removeprefix('refs/tags/'):sha for sha,tag in (r.split() for r in refs) if TAG.fullmatch(tag.removeprefix('refs/tags/')) and re.fullmatch(r'[0-9a-f]{40}',sha)}
+        records=subprocess.check_output(['gh','api','--paginate',f'repos/{REPO}/releases?per_page=100','--jq','.[]'],text=True)
+        tracked=(a.repo/'CHANGELOG.md').read_text(encoding='utf-8');result,latest,source,snapshot,n=reconcile(tracked,[json.loads(l) for l in records.splitlines()],tags,parents)
+        a.output.write_bytes(result.encode('utf-8'));a.receipt.write_text(json.dumps({'base':base,'latest_published':f'v0.1.0-alpha.{latest}','release_source':source,'frozen_sha256':snapshot,'changelog_sha256':hashlib.sha256(result.encode()).hexdigest(),'inserted':n},sort_keys=True)+'\n')
+        print(f'SYNC_REPOSITORY_CHANGELOG_VERIFIED latest={latest} inserted={n}')
+    except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as e:cli.error(str(e))
+
+if __name__=='__main__':main()

@@ -3,6 +3,9 @@ name: App release candidates
 on:
   push:
     branches: [main, feat/automatic-release-train, "fix/release-*"]
+    # Reconciled Markdown alone must not generate an endless release loop.
+    # Any non-changelog change still triggers the ordinary release train.
+    paths-ignore: ["CHANGELOG.md"]
   workflow_dispatch:
     inputs:
       source:
