@@ -104,6 +104,114 @@ class TestRequiredMetadata(unittest.TestCase):
         self.f.request=ambiguous
         with self.assertRaises(OSError):m.sync(self.f,"tv-draft",self.doc,True)
         self.assertEqual(1,len(self.f.writes))
+    def test_accepted_rights_stale_reads_then_verified_once(self):
+        original=self.f.request
+        old=deepcopy(self.f.data[m.APP_PATH])
+        stale=2
+        delays=[]
+        def delayed(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="GET" and path==m.APP_PATH and self.f.writes and stale:
+                stale-=1
+                return deepcopy(old)
+            return result
+        self.f.request=delayed
+        self.assertEqual(1,m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append))
+        self.assertEqual([m.APP_PATH],self.f.writes)
+        self.assertEqual([2,4],delays)
+        self.assertEqual({},self.f.approved)
+        self.assertEqual(0,m.sync(self.f,"rights",self.doc,True,owner=True))
+
+    def test_accepted_patch_timeout_never_repeats_or_advances(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        old=deepcopy(self.f.data[first])
+        delays=[]
+        def stale(method,path,payload=None):
+            result=original(method,path,payload)
+            return deepcopy(old) if method=="GET" and path==first and self.f.writes else result
+        self.f.request=stale
+        with self.assertRaisesRegex(ValueError,"readback timed out"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual(list(m.READBACK_DELAYS[1:]),delays)
+        self.assertEqual({},self.f.approved)
+
+    def test_other_target_blank_to_blank_change_not_accepted(self):
+        original=self.f.request
+        other=list(m.REVIEW_PATHS)[1]
+        def drift(method,path,payload=None):
+            result=original(method,path,payload)
+            if method=="PATCH":
+                self.f.data[other]["attributes"]["contactFirstName"]=""
+            return result
+        self.f.request=drift
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"Unexpected readback change"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_partial_target_readback_is_not_stale_prestate(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        def partial(method,path,payload=None):
+            result=original(method,path,payload)
+            if method=="GET" and path==first and self.f.writes:
+                result["attributes"]["contactEmail"]=None
+            return result
+        self.f.request=partial
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"Unexpected readback change"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_permission_failure_after_accepted_patch_not_polled(self):
+        original=self.f.request
+        def denied(method,path,payload=None):
+            if method=="GET" and self.f.writes:
+                raise ValueError("Apple metadata HTTP 403")
+            return original(method,path,payload)
+        self.f.request=denied
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"HTTP 403"):
+            m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_ambiguous_patch_response_not_polled(self):
+        original=self.f.request
+        def wrong(method,path,payload=None):
+            result=original(method,path,payload)
+            return {"type":"apps","id":"wrong"} if method=="PATCH" else result
+        self.f.request=wrong
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"acceptance identity uncertain"):
+            m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_multiwrite_scope_delayed_then_continue_exact_remaining(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        old=deepcopy(self.f.data[first])
+        stale=True
+        delays=[]
+        def delayed(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="GET" and path==first and self.f.writes and stale:
+                stale=False
+                return deepcopy(old)
+            return result
+        self.f.request=delayed
+        self.assertEqual(3,m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append))
+        self.assertEqual(3,len(set(self.f.writes)))
+        self.assertEqual([2],delays)
+        self.assertEqual(0,m.sync(self.f,"review-contact",self.doc,True,self.contact,True))
+
     def test_api_methods(self):
         for method,path in [("POST","/v1/reviewSubmissions"),("GET","/v1/builds"),("PATCH","/v1/appStoreVersions/other")]:
             with self.assertRaises(ValueError):m.allowed(method,path,None,{})
