@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -423,7 +424,15 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       return;
     _setMenuOpen(true);
     try {
-      final name = await showLabsMilkDropGallery(context);
+      final name = await showLabsMilkDropGallery(
+        context,
+        closeReaderBeforeRemove: iosProjectMProofEnabled &&
+                !kIsWeb &&
+                defaultTargetPlatform == TargetPlatform.iOS &&
+                _fullScreen == null
+            ? _closeReaderForRemoval
+            : null,
+      );
       if (!mounted || name == null) return;
       if (labsOriginalMotion) {
         final names = await labsOriginalPresetNames();
@@ -521,7 +530,20 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     }
   }
 
-  void _close() {
+  Future<bool> _closeReaderForRemoval() async {
+    final id = _texture;
+    _close(closeNative: false);
+    _changed();
+    if (id == null) return true;
+    try {
+      await _renderer.invokeMethod<void>('close', {'id': id});
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  void _close({bool closeNative = true}) {
     final id = _texture;
     _texture = null;
     _source = ExperimentalVisualSource.audio;
@@ -542,7 +564,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       _rendererHandlerOwner = null;
       _renderer.setMethodCallHandler(null);
     }
-    if (id != null) unawaited(_closeTexture(id));
+    if (id != null && closeNative) unawaited(_closeTexture(id));
   }
 
   void _sync() {
