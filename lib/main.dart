@@ -2564,6 +2564,7 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'create/focus-journey'),
         builder: (_) => FocusJourneyLibraryPage(
           library: library,
+          bedAudition: _bedAudition,
           engine: engine,
           locale: locale,
           draftLoader: widget.personalDraftLoader,

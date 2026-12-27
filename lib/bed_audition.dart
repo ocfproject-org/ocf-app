@@ -50,6 +50,16 @@ class BedAuditionSettings {
   final bool Function() canPlay;
   final double Function() volume;
   final BedPreviewPlayer Function()? createPlayer;
+  static final _owners = Expando<BedAuditionController>();
+  void stopCurrent() => _owners[this]?.stop();
+  void _claim(BedAuditionController controller) {
+    final old = _owners[this];
+    if (old != null && old != controller) old.stop();
+    _owners[this] = controller;
+  }
+  void _release(BedAuditionController controller) {
+    if (_owners[this] == controller) _owners[this] = null;
+  }
 }
 
 enum BedAuditionState { idle, checking, playing, paused, failed, blocked }
@@ -80,6 +90,7 @@ class BedAuditionController extends ChangeNotifier with WidgetsBindingObserver {
   void _closePlayer() {
     _monitor?.cancel();
     _monitor = null;
+    settings._release(this);
     final player = _player;
     _player = null;
     try {
@@ -132,6 +143,7 @@ class BedAuditionController extends ChangeNotifier with WidgetsBindingObserver {
       _changed();
       return;
     }
+    settings._claim(this);
     final token = _generation;
     state = BedAuditionState.checking;
     _changed();

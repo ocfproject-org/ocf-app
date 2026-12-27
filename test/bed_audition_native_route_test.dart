@@ -2,7 +2,6 @@
 import 'dart:convert';
 import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
@@ -133,13 +132,12 @@ void main() {
       );
 
       late ManagedLibrary library;
-      late LocalAudio source;
       late NativeEngine engine;
       late File draft;
       await tester.runAsync(() async {
         library = await ManagedLibrary.open();
         expect(library.root.path, startsWith(env['XDG_DATA_HOME']!));
-        source = await library.importFile(
+        await library.importFile(
           primaryFile,
           'Synthetic Focus 12.flac',
           MediaRole.signalBed,

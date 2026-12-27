@@ -391,6 +391,7 @@ class _CustomFunctionLibraryPageState extends State<CustomFunctionLibraryPage> {
           engine: widget.engine,
           focusDownloads: widget.focusDownloads,
           editPreparation: (ctx, practice) => openCustomFunctionPreparation(
+            bedAudition: widget.focusDownloads?.bedAudition,
             ctx,
             engine: widget.engine,
             practice: practice,

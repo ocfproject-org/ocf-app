@@ -284,7 +284,7 @@ Future<LocalAudio?> findInstalledOfficialFocusBed(
 /// For an explicit in-picker preview, revalidate actual local bytes and the
 /// selected role. Missing catalog sources never trigger a download here.
 Future<String> verifyStandaloneBedForAudition(
-  ManagedLibrary library, String key, {OfficialFocusBed? pinned}
+  ManagedLibrary library, String key, {OfficialFocusBed? pinned, bool signalOnly = false}
 ) => PortableStoreAccess.read(library.root, () async {
   if (pinned != null && pinned.key != key) {
     throw const FormatException('The installed bed does not match the official entry.');
@@ -292,13 +292,17 @@ Future<String> verifyStandaloneBedForAudition(
   final item = await library.readStandaloneByKey(key);
   final accepted = (await PersonalTakeIndex(library.root).entries())
       .values.map((take) => take.audio).toSet();
-  if (item == null || !isGenericBed(item, acceptedTakeKeys: accepted)) {
+  bool eligible(LocalAudio audio) => signalOnly
+      ? isSignalBed(audio, acceptedTakeKeys: accepted)
+      : isGenericBed(audio, acceptedTakeKeys: accepted);
+  if (item == null || !eligible(item) ||
+      (pinned != null && (item.seconds - pinned.seconds).abs() > .005)) {
     throw const FormatException('This Library recording can’t be used as a Focus bed.');
   }
   final path = library.pathOf(item);
   await _verifyBedBytes(path, item.sha256, bytes: pinned?.bytes);
   final current = await library.readStandaloneByKey(key);
-  if (current == null || !isGenericBed(current, acceptedTakeKeys: accepted)) {
+  if (current == null || !eligible(current)) {
     throw const FormatException('This Library recording can’t be used as a Focus bed.');
   }
   return path;
@@ -773,6 +777,7 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
         onPressed: !widget.enabled
             ? null
             : () async {
+                widget.quickDownloads?.bedAudition?.stopCurrent();
                 final item = await Navigator.of(context)
                     .push<(OfficialFocusBed, LocalAudio)>(
                       MaterialPageRoute(
@@ -940,7 +945,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
               _error = (copy) =>
                   _verifiedError(copy, error.message, copy.ofbedSavedRead),
         );
-    } on FileSystemException {
+    } catch (_) {
       if (mounted) setState(() => _error = (copy) => copy.ofbedSavedRead);
     } finally {
       if (mounted) setState(() => _checkingKey = null);
@@ -1027,7 +1032,9 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     return PopScope(
-      canPop: _transfer == null && !_checking,
+      // Cached verification is read-only; Back may leave immediately. The
+      // generation/current-route checks never select a late result.
+      canPop: _transfer == null,
       onPopInvokedWithResult: (didPop, _) { if (didPop) _audition?.stop(); },
       child: Scaffold(
         appBar: AppBar(
