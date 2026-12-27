@@ -3,7 +3,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/google-play-*.yml'
+      - '.github/workflows/app-release-candidates.yml'
+      - '.github/workflows/app-ui-regression.yml'
+      - '.github/workflows/app-feature-docs.yml'
       - 'packaging/play/**'
+      - 'packaging/release_order.py'
+      - 'packaging/reserve_release_plan.py'
+      - 'packaging/publish_verified_desktop.py'
+      - 'packaging/test/test_release_order.py'
       - 'docs/milestones/GOOGLE_PLAY_AUTOMATION.md'
   workflow_dispatch:
 permissions:
@@ -26,9 +33,10 @@ jobs:
           printf '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  %s\n' "$tool" | sha256sum --check --status
           tar -xOf "$tool" actionlint > "$RUNNER_TEMP/actionlint"
           chmod 700 "$RUNNER_TEMP/actionlint"
-          "$RUNNER_TEMP/actionlint" -color=false -shellcheck= .github/workflows/google-play-closed-alpha.yml .github/workflows/google-play-automation-rehearsal.yml
+          "$RUNNER_TEMP/actionlint" -color=false -shellcheck= .github/workflows/google-play-closed-alpha.yml .github/workflows/google-play-automation-rehearsal.yml .github/workflows/app-release-candidates.yml .github/workflows/app-ui-regression.yml .github/workflows/app-feature-docs.yml
       - name: Source-only workflow, provider and disposable signer tests
         run: |
           set -euo pipefail
           python3 -m unittest discover -s packaging/play -p 'test_*.py' -v
+          python3 -m unittest discover -s packaging/test -p 'test_release_order.py' -v
           for script in packaging/play/sign.sh packaging/play/verify_signed.sh packaging/play/pin-gh.sh; do bash -n "$script"; done

@@ -92,6 +92,31 @@ jobs:
           fi
           jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)\nprevious=\(.previous // "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd")"' <<< "$plan" >> "$GITHUB_OUTPUT"
 
+  play-exact-main-ci:
+    name: Wait for exact protected-main Play readiness
+    needs: plan
+    # This credential-free completion barrier never gates desktop publishing
+    # or changes the immutable Play writer. A failed or superseded source may
+    # publish independently verified desktop assets, but cannot trigger Play.
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.event_name == 'push' && github.run_attempt == 1 && needs.plan.outputs.changelog-only != 'true' && vars.GOOGLE_PLAY_AUTOMATION_ENABLED == 'true' && vars.GOOGLE_PLAY_UPLOAD_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin the reviewed public GitHub metadata client
+        run: bash packaging/play/pin-gh.sh
+      - name: Await actual successful required checks on the same current source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCF_RELEASE_SOURCE: ${{ needs.plan.outputs.source }}
+        run: python3 packaging/play/exact_main_ci.py
+
   tag:
     needs: plan
     if: github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.outputs.changelog-only != 'true'
@@ -121,12 +146,13 @@ jobs:
     needs: [plan, tag]
     if: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 45
     concurrency:
       group: ocf-release-plan-${{ needs.plan.outputs.tag }}
       cancel-in-progress: false
     permissions:
       contents: write
+      actions: read
     outputs:
       previous: ${{ steps.freeze.outputs.previous }}
       body-sha256: ${{ steps.freeze.outputs.body-sha256 }}
@@ -922,6 +948,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Check exact version, frozen notes, and verified bytes before promotion
         shell: bash
@@ -973,3 +1000,25 @@ jobs:
           python3 packaging/publish_verified_windows_setup.py --source "$SOURCE" --version "$VERSION" \
             --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --artifact-id "$ARTIFACT_ID" \
             --artifact-digest "$ARTIFACT_DIGEST" --zip-sha256 "$ZIP_SHA"
+
+
+  public-history-complete:
+    name: Confirm complete immutable published history
+    needs: [plan, freeze-plan, publish-desktop]
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.changelog-only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck exact snapshot against all older public chapters
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          RELEASE_ID: ${{ needs.freeze-plan.outputs.release-id }}
+        run: python3 packaging/release_order.py "$SOURCE" "$VERSION" "$RELEASE_ID"

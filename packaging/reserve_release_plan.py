@@ -2,21 +2,21 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reserve an OCF App release plan in an owned draft before any builds."""
 import argparse
-from functools import lru_cache
 import hashlib
 from importlib import import_module
 import json
 import os
-import re
 from pathlib import Path
 import subprocess
 
 from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX, freeze_bundled_changelog, replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
-from public_release_history import insert_public_history, older_public_history
-from release_plan_receipt import LINE, PREFIX, TAG, frozen_plan
+from public_release_history import insert_public_history
+from release_order import latest_attempt, verify_bundled_history, wait_before_freeze
+from release_plan_receipt import LINE, PREFIX, frozen_plan
 
 notes = import_module("render-github-prerelease-notes")
+planner = import_module("plan-main-release")
 
 
 def reserved_body(source, previous, marker, render, snapshot=None):
@@ -98,30 +98,14 @@ def main():
                                   bundled=bundled).encode("utf-8")
                      for bundled in (False, True))
 
-    @lru_cache(maxsize=1)
-    def releases():
-        records = gh("api", "--paginate", f"repos/{REPO}/releases?per_page=100",
-                     "--jq", ".[]")
-        return tuple(map(json.loads, records.splitlines()))
-
     def find(tag):
-        return [row for row in releases() if row.get("tag_name") == tag]
+        return [row for row in ordered.releases.values() if row.get("tag_name") == tag]
 
     def add_history(bundled):
-        parents = subprocess.check_output(
-            ["git", "rev-list", "--first-parent", args.source], text=True,
-        ).splitlines()
-        refs = subprocess.check_output(
-            ["git", "for-each-ref", "--format=%(refname:strip=2) %(objecttype) %(objectname)",
-             "refs/tags/v0.1.0-alpha.*"], text=True,
-        )
-        commits = {
-            tag: sha for line in refs.splitlines()
-            for tag, kind, sha in [line.split()]
-            if kind == "commit" and re.fullmatch(TAG, tag)
-        }
-        history = older_public_history(args.version, releases(), commits, parents)
-        return insert_public_history(bundled.decode("utf-8"), args.version, history).encode("utf-8")
+        history = ordered.older_public()
+        complete = insert_public_history(bundled.decode("utf-8"), args.version, history)
+        verify_bundled_history(complete, history)
+        return complete.encode("utf-8")
 
     def create(tag, text):
         return json.loads(gh("api", "--method", "POST", f"repos/{REPO}/releases",
@@ -135,10 +119,18 @@ def main():
                                 {"type": "commit", "sha": args.source})
         tag_for_main_push(os.environ, args.source, args.version,
                           json.loads(gh("api", f"repos/{REPO}/git/ref/tags/{tag}"))["object"])
+        ordered = wait_before_freeze(args.source, tag, latest_attempt())
+        # The planner may have run before an older verified installer was
+        # published. Only a new freeze may refresh the baseline from the same
+        # ordered public inventory; existing frozen notes remain immutable.
+        def choose_previous():
+            subprocess.run(["git", "fetch", "--tags", "origin"], check=True)
+            return planner.published_baseline(args.source, list(ordered.releases.values()))
+
         authoritative = []
         frozen_bundled = []
         previous, marker, release_id = reserve(
-            args.source, tag, lambda: args.previous, render, find, create,
+            args.source, tag, choose_previous, render, find, create,
             add_history=add_history if args.bundled_output else None,
             receive_bundled=frozen_bundled.append,
             receive_body=authoritative.append,

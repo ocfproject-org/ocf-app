@@ -213,6 +213,66 @@ replacement is permitted.
 
 ## What a future enabled release does
 
+### Exact-main completion barrier
+
+A reviewed PR check can be green while its eventual merge has a different tree
+because other PRs landed first. Both ordinary UI and documentation workflows
+therefore also run on protected-main pushes, excluding Markdown changelog-only
+reconciliation. The original release run has an independent, credential-free
+completion barrier when both Play automation switches are enabled. It waits up
+to 35 minutes for every actual required GitHub Actions check on its *exact*
+commit, using the latest paginated inventory and current branch protection
+requirements. Missing or running checks remain pending; failed, ambiguous,
+wrong-source, wrong-integration, malformed or timed-out evidence fails closed.
+A superseded main source also stops. Desktop build, verification and publication
+jobs do not depend on this barrier.
+
+Only a successful original release workflow can trigger the existing protected
+Play writer via its unchanged workflow-run event. The writer independently
+rechecks protected current main, exact CI, release artifact and immutable
+attestation/ledger prerequisites before any credential or upload step. There
+is no second automatic dispatch, recovery upload, alternate writer, approval
+bypass or change to historical ledger provenance. If a genuine release/CI
+failure prevents original success, the lane stays held under its existing
+recovery policy rather than publishing a stale or retried candidate.
+
+### Ordered immutable release history
+
+Concurrent original release runs previously froze notes before their older
+versions published. That caused a correct Play admission hold: the published
+Alpha.321 frozen in-app history omitted the eventually published Alpha.318,
+Alpha.319 and Alpha.320 chapters. No published body or package can be repaired
+by rewriting the old receipt. A new exact release must carry forward the
+verified public chapters and matching locale records.
+
+The ordinary release train keeps its deterministic tag reservation and does
+not use a global concurrency group that cancels another pending run. Before a
+new draft freeze, it waits (bounded) for every earlier reserved first-parent
+tag to become public or have an independently observed terminal nonpublishing
+original run. A successful run/publisher job whose public receipt is not yet
+visible remains pending; a later targeted attempt cannot erase earlier
+publication evidence. Both Git and REST exact tag inventories are reconciled.
+A late original that has not frozen before a newer reservation is safely
+superseded, without a draft or invented release chapter. Already-frozen
+originals may finish their independently verified desktop work while the newer
+freeze waits. A nonpublic retry cannot enter first publication after a newer
+reservation, and neither an original nor a retry may first publish an older
+chapter after a higher draft or public freeze. Already-public asset append is
+unchanged.
+
+Only the new draft may select the refreshed published baseline. Its exact
+in-app history is checked against verified older public receipts before the
+freeze, before first publication and at original workflow completion. A
+terminal unpublished version remains an honest gap. The final checks neither
+re-run the release nor alter an existing frozen body, any published chapter,
+or its artifact. The immutable Play writer remains unchanged and independently
+checks cumulative translations, provenance, ledger and provider state.
+Historical pre-activation workflows cannot acquire these new source guards
+retroactively; do not rerun old unpublished release workflows after a newer
+freeze. If any external legacy publication changes history before the new
+completion or Play admission, the existing exact checks hold rather than
+guessing or rewriting. Chart-only reconciliation continues to skip releases.
+
 1. A successful original protected-main **App release candidates** run queues
    the automatic workflow. A manual dispatch can explicitly identify a current
    exact original successful run when no reservation exists, never a retry of
