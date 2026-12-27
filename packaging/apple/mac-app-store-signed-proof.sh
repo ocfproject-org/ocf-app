@@ -4,7 +4,11 @@ set +x
 set -euo pipefail
 source packaging/apple/mac-app-store-signing-core.sh
 proof_gate() {
-  python3 packaging/apple/mac-app-store-signed-proof-admission.py
+  if [[ "$GITHUB_WORKFLOW_REF" == ocfproject-org/ocf-app/.github/workflows/apple-mac-store-autonomous-proof.yml@refs/heads/main ]]; then
+    python3 packaging/apple/mac-store-autonomous-proof-admission.py
+  else
+    python3 packaging/apple/mac-app-store-signed-proof-admission.py
+  fi
   python3 packaging/apple/release.py config
   [[ "${OCF_MAC_SIGNED_PROOF_ENABLED:-}" == true ]] || die 'Signed-only proof is disabled.'
 }
@@ -26,8 +30,13 @@ proof_installer_chain() {
   [[ "$(shasum -a 256 "$chain/root.cer" | cut -d ' ' -f1)" == b0b1730ecbc7ff4505142c49f1295e6eda6bcaed7e2c68c5be91b5a11001f024 ]] || die 'Apple public root digest differs.'
   openssl x509 -inform DER -in "$chain/g3.cer" -out "$chain/g3.pem"
   openssl x509 -inform DER -in "$chain/root.cer" -out "$chain/root.pem"
-  # Cryptographic issuer/validity check using only pinned Apple material.
-  openssl verify -CAfile "$chain/root.pem" -untrusted "$chain/g3.pem" "$root/installer-cert.pem" > "$chain/leaf-chain.log" 2>&1 || die 'Installer leaf does not verify to the pinned Apple G3 chain.'
+  # Apple-specific critical installer OID is not implemented by generic
+  # OpenSSL. Permit its supplemental signature/date check only after exact
+  # DER validation of every critical extension (no unknown extensions).
+  # Native macOS pkgutil still requires trusted status, exact identity/hash.
+  openssl x509 -in "$root/installer-cert.pem" -outform DER -out "$chain/leaf.cer"
+  python3 "$control/packaging/apple/mac-installer-leaf-extensions.py" "$chain/leaf.cer"
+  openssl verify -ignore_critical -CAfile "$chain/root.pem" -untrusted "$chain/g3.pem" "$root/installer-cert.pem" > "$chain/leaf-chain.log" 2>&1 || die 'Installer leaf signature or validity fails against the pinned Apple G3 chain.'
   # A duplicate certificate may already exist in the imported identity;
   # tolerate import failure only if readback contains the exact pinned DER.
   security import "$chain/g3.cer" -k "$keychain" -t cert -f x509 > "$chain/import.log" 2>&1 || :
