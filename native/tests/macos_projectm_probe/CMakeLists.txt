@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 cmake_minimum_required(VERSION 3.21)
-project(ocf_macos_projectm_probe LANGUAGES C CXX)
+project(ocf_macos_projectm_probe VERSION 4.1.8 LANGUAGES C CXX)
 if(NOT APPLE OR NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR
    NOT IS_DIRECTORY "${PROJECTM_SOURCE}")
   message(FATAL_ERROR "macOS and verified pinned projectM source only")
