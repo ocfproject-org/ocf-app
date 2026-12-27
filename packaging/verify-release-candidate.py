@@ -3,6 +3,7 @@
 """Verify and stage a desktop Actions artifact; never publish."""
 import argparse
 import hashlib
+from importlib import import_module
 import os
 from pathlib import Path
 import re
@@ -88,6 +89,14 @@ def verify_desktop_locale_members(root_prefix, rows, read, expected):
                 "Desktop locale member differs from reviewed bytes: " + path)
 
 
+def verify_desktop_localized_notes(prefix, rows, read, frozen, version):
+    materializer = import_module("stage-localized-release-notes")
+    expected = materializer.expected_packs(Path(__file__).resolve().parents[1],
+                                           frozen, version,
+                                           os.getenv("OCF_BUNDLED_SHA256", ""))
+    materializer.verify_members(prefix, rows, read, expected)
+
+
 def inspect_deb(pkg, version, tracked=None, locale=None):
     for field, value in (("Package", "ocf-preview"), ("Architecture", "amd64"),
                          ("Version", version.replace("-", "~") + "-1")):
@@ -104,7 +113,8 @@ def inspect_deb(pkg, version, tracked=None, locale=None):
             require(len(matches) == 1 and matches[0].isfile() and
                     matches[0].size <= LIMIT, "Invalid Debian changelog")
             with archive.extractfile(matches[0]) as handle:
-                assert_preserved_changelog(handle.read(LIMIT + 1), tracked, version)
+                frozen = handle.read(LIMIT + 1)
+                assert_preserved_changelog(frozen, tracked, version)
             if locale is not None:
                 def read(item, limit):
                     with archive.extractfile(item) as stream:
@@ -113,6 +123,10 @@ def inspect_deb(pkg, version, tracked=None, locale=None):
                     "usr/lib/ocf-preview/data/flutter_assets/",
                     ((i.name.removeprefix("./"), i, i.isdir(), i.isfile(), i.size)
                      for i in entries), read, locale)
+                verify_desktop_localized_notes(
+                    "usr/lib/ocf-preview/data/flutter_assets/",
+                    ((i.name.removeprefix("./"), i, i.isfile(), i.size)
+                     for i in entries), read, frozen, version)
 
 
 def inspect_zip(pkg, version, tracked=None, locale=None):
@@ -130,7 +144,8 @@ def inspect_zip(pkg, version, tracked=None, locale=None):
             handle.seek(offset)
             require(handle.read(6) == b"PE\0\0\x64\x86", "Expected a Windows x64 executable")
         require(archive.testzip() is None, "Corrupt Windows ZIP")
-        assert_preserved_changelog(archive.read(notes[0]), tracked, version)
+        frozen = archive.read(notes[0])
+        assert_preserved_changelog(frozen, tracked, version)
         if locale is not None:
             def read(item, limit):
                 with archive.open(item) as stream:
@@ -140,6 +155,11 @@ def inspect_zip(pkg, version, tracked=None, locale=None):
                 ((i.filename, i, i.is_dir(), not i.is_dir() and
                   not stat.S_ISLNK(i.external_attr >> 16), i.file_size)
                  for i in entries), read, locale)
+            verify_desktop_localized_notes(
+                notes[0].filename.removesuffix("CHANGELOG.md"),
+                ((i.filename, i, not i.is_dir() and
+                  stat.S_IFMT(i.external_attr >> 16) in (0, stat.S_IFREG), i.file_size)
+                 for i in entries), read, frozen, version)
 
 
 def stage(artifact, digest, version, platform, output, tracked=None, locale=None):
