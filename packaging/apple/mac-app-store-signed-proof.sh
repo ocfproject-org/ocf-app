@@ -33,7 +33,7 @@ proof_installer_chain() {
   # Apple-specific critical installer OID is not implemented by generic
   # OpenSSL. Permit its supplemental signature/date check only after exact
   # DER validation of every critical extension (no unknown extensions).
-  # Native macOS pkgutil still requires trusted status, exact identity/hash.
+  # Native macOS pkgutil still requires an exact positive status and exact identity/hash.
   openssl x509 -in "$root/installer-cert.pem" -outform DER -out "$chain/leaf.cer"
   python3 "$control/packaging/apple/mac-installer-leaf-extensions.py" "$chain/leaf.cer"
   openssl verify -ignore_critical -CAfile "$chain/root.pem" -untrusted "$chain/g3.pem" "$root/installer-cert.pem" > "$chain/leaf-chain.log" 2>&1 || die 'Installer leaf signature or validity fails against the pinned Apple G3 chain.'
@@ -63,13 +63,17 @@ proof_installer_preflight() {
     proof_signature_diagnostic preflight || :
     die 'Synthetic installer pkgutil verification failed.'
   }
-  python3 "$control/packaging/apple/mac-app-store-release.py" package-signature "$fixture/signature.log" "$installer" "$(cat "$root/installer-cert-sha256")" || {
+  python3 "$control/packaging/apple/mac-store-proof-native-verifier.py" package-signature "$fixture/signature.log" "$installer" "$(cat "$root/installer-cert-sha256")" || {
     proof_signature_diagnostic preflight || :
     die 'Synthetic installer signature predicate failed before native archive.'
   }
   printf 'MAC_INSTALLER_CERTIFICATE_PREFLIGHT_PASSED\n'
 }
 control=$(pwd)
+# Control-side parser applies the same exact native status and fingerprint
+# check to the synthetic and final package, while the product source stays
+# pinned to the already reviewed release.
+helper="$control/packaging/apple/mac-store-proof-native-verifier.py"
 case "${1:-}" in
   provision)
     proof_gate

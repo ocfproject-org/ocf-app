@@ -40,6 +40,27 @@ class TestMacStoreProofDiagnostic(unittest.TestCase):
         self.assertTrue(p['legacy_trusted_status'])
         self.assertFalse(p['original_verifier_pass'])
 
+    def test_mac_store_specific_positive_status_and_no_broad_acceptance(self):
+        p = diag.predicates(signature(status='signed by a developer certificate issued by Apple (Development)'), NAME, DIGEST)
+        self.assertTrue(p['apple_store_developer_status'])
+        self.assertTrue(p['original_verifier_pass'])
+        p = diag.predicates(signature(status='signed by a developer certificate issued by Apple for distribution'), NAME, DIGEST)
+        self.assertTrue(p['apple_distribution_status'])
+        self.assertFalse(p['original_verifier_pass'])
+        p = diag.predicates(signature(status='signed by a developer certificate issued by Apple (Development)'), NAME, 'cd'*32)
+        self.assertFalse(p['original_verifier_pass'])
+        native = signature(status='signed by a developer certificate issued by Apple (Development)')
+        for wrong in (native.replace('(Development)', '(Development) untrusted'),
+                      native.replace('Certificate Chain:', 'Status: unsigned\n  Certificate Chain:'),
+                      native.replace(NAME, 'Developer ID Installer: Synthetic (ZZZZZZZZZZ)')):
+            self.assertFalse(diag.predicates(wrong, NAME, DIGEST)['original_verifier_pass'])
+        with self.assertRaises(ValueError):
+            diag.mac.original.package_signature(native, NAME, DIGEST)
+        core = (P / 'mac-app-store-signing-core.sh').read_text()
+        proof = (P / 'mac-app-store-signed-proof.sh').read_text()
+        self.assertIn('helper="$control/packaging/apple/mac-store-proof-native-verifier.py"', proof)
+        self.assertIn('python3 "$helper" package-signature', core)
+
     def test_cli_does_not_disclose_values(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

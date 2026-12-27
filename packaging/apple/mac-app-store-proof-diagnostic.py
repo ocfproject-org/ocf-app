@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-spec = importlib.util.spec_from_file_location('mac_store_release', Path(__file__).with_name('mac-app-store-release.py'))
+spec = importlib.util.spec_from_file_location('mac_store_release', Path(__file__).with_name('mac-store-proof-native-verifier.py'))
 mac = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mac)
 
@@ -22,6 +22,8 @@ def predicates(raw, expected_name, expected_sha256):
     result = {
         'expected_digest_shape': re.fullmatch(r'[0-9A-Fa-f]{64}', expected_sha256) is not None,
         'trusted_status': 'Status: signed by a certificate trusted by macOS' in raw,
+        'apple_store_developer_status': bool(re.search(r'(?m)^[ \t]*Status:[ \t]*signed by a developer certificate issued by Apple \(Development\)[ \t]*$', raw)),
+        'apple_distribution_status': bool(re.search(r'(?m)^[ \t]*Status:[ \t]*signed by a developer certificate issued by Apple for distribution[ \t]*$', raw)),
         'legacy_trusted_status': 'Status: signed by a certificate trusted by Mac OS X' in raw,
         'status_untrusted': bool(re.search(r'(?im)^\s*Status:.*(?:not trusted|untrusted|unknown trust)', raw)),
         'status_expired': bool(re.search(r'(?im)^\s*Status:.*expired', raw)),
