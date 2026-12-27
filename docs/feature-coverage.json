@@ -350,5 +350,16 @@
       "docs/screenshots/focus-journey-progression-widget-dark.png"
     ],
     "capture": "Actual installed signed Android Preview Alpha.294, source fd978bed52fbdbac6a346a3dc77d45a62331663f, code2294, offline API36 x86-64 emulator, 900×1900, clean synthetic profile. Actual enabled count-up prompt from 10 to 12, optional local recording/file, and independent quiet wait; no real recorded narration or playback claimed by this image. Historical evidence: Existing actual Focus journey progression source-widget screenshot from 6a7f2441d7f2fdce9e949c9e25c44015025b5845 on Pop!_OS, Flutter 3.50.1, 520×1450 dark theme, synthetic data. This illustrates the editor location, not the newly added count-up controls. Exact count-up feature-specific source widget verification uses test/focus_journey_count_prompt_test.dart (editable narration/counting, default-off, role/source/transition validation and five locale controls); actual Linux native synthetic FLAC marker/quiet bed/sweep verification uses test/focus_journey_count_native_test.dart. See docs/milestones/FOCUS_JOURNEY_FOUNDATION.md for the optional count-up workflow. No installed or physical-device screenshot claimed."
+  },
+  "feature-android-tv.txt": {
+    "name": "Android TV and Google TV remote navigation",
+    "help_id": "app-start",
+    "screenshots": [
+      "docs/screenshots/android-tv-qa-play-1080p.png",
+      "docs/screenshots/android-tv-qa-guide-1080p.png",
+      "docs/screenshots/android-tv-qa-picker-1080p.png",
+      "docs/screenshots/android-tv-qa-seek-1080p.png"
+    ],
+    "capture": "Actual disposable Android TV API 36 x86_64 1920×1080 debug QA, APK SHA-256 9908355e6b8c49b84782404b9cc81cc76ae726a079dc69b814ebdb7900359b80, synthetic stereo media, network denied, remote-only focus/help/picker limitation and seek. Not signed release, physical device or Store availability proof."
   }
 }
