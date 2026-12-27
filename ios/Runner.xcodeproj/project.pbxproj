@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0CF000000000000000200010 /* OcfProjectMRenderer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100010 /* OcfProjectMRenderer.mm */; settings = {COMPILER_FLAGS = "-std=c++17"; }; };
+		0CF000000000000000200011 /* OcfOriginalPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100011 /* OcfOriginalPack.swift */; };
+		0CF000000000000000200012 /* OcfProjectMBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100012 /* OcfProjectMBridge.swift */; };
 		F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B010 /* OfficialExport.swift */; };
 		F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00E /* BackupChannel.swift */; };
 		F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00C /* BackupTransfer.swift */; };
@@ -52,6 +55,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0CF000000000000000100010 /* OcfProjectMRenderer.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OcfProjectMRenderer.mm; sourceTree = "<group>"; };
+		0CF000000000000000100011 /* OcfOriginalPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcfOriginalPack.swift; sourceTree = "<group>"; };
+		0CF000000000000000100012 /* OcfProjectMBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcfProjectMBridge.swift; sourceTree = "<group>"; };
+		0CF000000000000000100013 /* OcfProjectMRenderer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OcfProjectMRenderer.h; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00E /* BackupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupChannel.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00C /* BackupTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupTransfer.swift"; sourceTree = SOURCE_ROOT; };
@@ -154,6 +161,10 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				0CF000000000000000100001 /* OcfReminderChannel.swift */,
 				0CF000000000000000100004 /* OcfAppleReminderPlan.swift */,
+				0CF000000000000000100010 /* OcfProjectMRenderer.mm */,
+				0CF000000000000000100011 /* OcfOriginalPack.swift */,
+				0CF000000000000000100012 /* OcfProjectMBridge.swift */,
+				0CF000000000000000100013 /* OcfProjectMRenderer.h */,
 				0CF000000000000000100002 /* ocf_soft_chime.wav */,
 				0CF000000000000000100003 /* ocf_soft_bell.wav */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
@@ -345,6 +356,9 @@
 				F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */,
 				0CF000000000000000200001 /* OcfReminderChannel.swift in Sources */,
 				0CF000000000000000200004 /* OcfAppleReminderPlan.swift in Sources */,
+				0CF000000000000000200010 /* OcfProjectMRenderer.mm in Sources */,
+				0CF000000000000000200011 /* OcfOriginalPack.swift in Sources */,
+				0CF000000000000000200012 /* OcfProjectMBridge.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
@@ -460,7 +474,7 @@
 				);
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_IOS_PROJECTM_PROOF_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -644,7 +658,7 @@
 				);
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_IOS_PROJECTM_PROOF_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -670,7 +684,7 @@
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
 				STRIP_STYLE = "non-global";
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_IOS_PROJECTM_PROOF_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
