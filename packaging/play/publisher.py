@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import time
 from urllib.parse import quote, urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
@@ -19,6 +21,14 @@ TRACK = "alpha"
 API = "https://androidpublisher.googleapis.com"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 PUB = "RELEASE_LIFECYCLE_STATE_PUBLISHED"
+NOT_SENT = "RELEASE_LIFECYCLE_STATE_NOT_SENT_FOR_REVIEW"
+REVIEW = "RELEASE_LIFECYCLE_STATE_IN_REVIEW"
+UNSPECIFIED = "RELEASE_LIFECYCLE_STATE_UNSPECIFIED"
+DRAFT = "RELEASE_LIFECYCLE_STATE_DRAFT"
+APPROVED = "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED"
+REJECTED = "RELEASE_LIFECYCLE_STATE_NOT_APPROVED"
+LIFECYCLE_STATES = {PUB, NOT_SENT, REVIEW, UNSPECIFIED, DRAFT, APPROVED, REJECTED}
+OBSERVE_DELAYS = (0, 5, 15, 30)  # bounded GET-only observation window
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 CODE = re.compile(r"[1-9][0-9]{0,8}\Z")
 EDIT = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
@@ -28,6 +38,20 @@ MAX_AAB = 256 * 1024 * 1024
 
 class Hold(ValueError):
     """A controlled stop; never transmit provider bodies, tokens or URLs."""
+
+
+class ProviderHTTP(Hold):
+    def __init__(self, operation, status):
+        self.status = status
+        super().__init__(f"{operation}: HTTP {status}; no automatic mutation retry")
+
+
+class ProviderTransport(Hold):
+    pass
+
+
+def now_utc():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def require(condition, message):
@@ -116,9 +140,9 @@ class Publisher:
         except HTTPError as failure:
             # Never echo an API message (could contain sensitive edit IDs or unexpected content).
             # Even an HTTP status does not justify repeating an upload/commit.
-            raise Hold(f"{operation}: HTTP {failure.code}; no automatic retry") from None
+            raise ProviderHTTP(operation, failure.code) from None
         except (OSError, URLError, TimeoutError, json.JSONDecodeError):
-            raise Hold(f"{operation}: response unavailable; no automatic retry") from None
+            raise ProviderTransport(f"{operation}: response unavailable; no automatic mutation retry") from None
 
     def insert(self):
         result = self.call("create inspection edit", "POST", "/edits", {})
@@ -159,7 +183,81 @@ class Publisher:
     def commit(self, edit):
         # Google's default would cancel existing review. Never use that default.
         return self.call("commit closed Alpha release", "POST", "/edits/" + edit + ":commit",
-                         query={"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"})
+                         query={"changesInReviewBehavior": "ERROR_IF_IN_REVIEW", "changesNotSentForReview": "false"})
+
+
+def checked_lifecycle(client, track):
+    """Validate provider response before treating it as complete evidence."""
+    lifecycle = client.lifecycle(track)
+    require(isinstance(lifecycle, list) and len(lifecycle) < 20,
+            "Provider lifecycle list may be incomplete")
+    result = []
+    for release in lifecycle:
+        require(isinstance(release, dict) and release.get("track") == track,
+                "Unexpected provider lifecycle track")
+        state = release.get("releaseLifecycleState")
+        require(isinstance(state, str) and state in LIFECYCLE_STATES,
+                "Unknown provider lifecycle")
+        codes = [code(a.get("versionCode")) for a in rows(release, "activeArtifacts")]
+        require(len(codes) == len(set(codes)), "Duplicate lifecycle artifact")
+        result.append((state, codes))
+    return result
+
+
+def lifecycle_error(error):
+    if isinstance(error, ProviderHTTP):
+        if error.status in (401, 403):
+            return "ACCESS_DENIED"
+        if error.status == 429 or 500 <= error.status <= 599:
+            return "TEMPORARILY_UNAVAILABLE"
+        return "HTTP_UNKNOWN"
+    if isinstance(error, ProviderTransport):
+        return "TEMPORARILY_UNAVAILABLE"
+    return "INVALID_OR_INCOMPLETE_RESPONSE"
+
+
+def observe_commit(client, requested, *, sleeper=None):
+    """Read-only exact accepted build; retain acceptance if observation fails."""
+    sleeper = sleeper or time.sleep
+    last_state = None
+    last_error = None
+    raw_at = None
+    attempts = 0
+    for delay in OBSERVE_DELAYS:
+        if delay:
+            sleeper(delay)
+        attempts += 1
+        try:
+            releases = checked_lifecycle(client, TRACK)
+            matches = [state for state, codes in releases if requested in codes]
+            require(len(matches) <= 1, "Ambiguous provider release lifecycle")
+            last_state = matches[0] if matches else None
+            last_error = None
+            raw_at = now_utc()
+            if last_state in (PUB, REVIEW, APPROVED, REJECTED):
+                break
+        except Hold as error:
+            last_state = None
+            last_error = lifecycle_error(error)
+            raw_at = now_utc()
+            if last_error != "TEMPORARILY_UNAVAILABLE":
+                break
+    if last_error:
+        status = "ACCEPTED_LIFECYCLE_" + last_error
+    elif last_state in (PUB, REVIEW, APPROVED, REJECTED):
+        status = last_state
+    elif last_state is None:
+        status = "ACCEPTED_PROCESSING_NOT_YET_VISIBLE"
+    else:
+        # Immediate NOT_SENT/DRAFT/UNSPECIFIED is not proof of a manual
+        # action. Preserve raw observation distinct from current status.
+        status = "ACCEPTED_REVIEW_NOT_YET_CONFIRMED"
+    return {"provider_lifecycle": status,
+            "provider_raw_lifecycle": last_state,
+            "lifecycle_observation_error": last_error,
+            "lifecycle_observed_at_utc": raw_at,
+            "lifecycle_observation_attempts": attempts,
+            "availability_verified": last_state == PUB}
 
 
 def snapshot(client, edit, requested, baseline):
@@ -197,17 +295,21 @@ def snapshot(client, edit, requested, baseline):
             require(isinstance(versions, list) and versions, "Missing active track versionCodes")
             edit_codes.update(code(v) for v in versions)
             all_codes.update(edit_codes)
-        lifecycle_rows = client.lifecycle(name)
-        # The endpoint caps the list at 20. Refuse a saturated response rather than assuming complete.
-        require(len(lifecycle_rows) < 20, "Provider lifecycle list may be incomplete")
+        try:
+            lifecycle_rows = checked_lifecycle(client, name)
+        except Hold as error:
+            # Preserve full preflight; a denied read is not an unpublished
+            # release and must not leak other track identifiers.
+            scope = "Alpha" if name == TRACK else "non-Alpha"
+            raise Hold(f"{scope} lifecycle unobservable ({lifecycle_error(error)}); "
+                       "publication status unknown; upload held") from None
         lifecycle_codes = set()
-        for release in lifecycle_rows:
-            require(release.get("track") == name and release.get("releaseLifecycleState") == PUB,
-                    "Pending review, draft, unpublished or rejected release exists")
-            for artifact in rows(release, "activeArtifacts"):
-                lifecycle_codes.add(code(artifact.get("versionCode")))
-                all_codes.update(lifecycle_codes)
-        require(edit_codes <= lifecycle_codes, "Current track baseline not actually published")
+        for state, codes in lifecycle_rows:
+            require(state != UNSPECIFIED, "Provider lifecycle unspecified; publication status unknown; upload held")
+            require(state == PUB, "Pending review, draft, unpublished or rejected release exists")
+            lifecycle_codes.update(codes)
+            all_codes.update(lifecycle_codes)
+        require(edit_codes <= lifecycle_codes, "Current track baseline publication not verified; upload held")
         active[name] = release_rows
     target = active[TRACK]
     require(len(target) == 1 and len(target[0]["versionCodes"]) == 1,
@@ -239,6 +341,8 @@ def inspect(client):
         seen = set()
         all_codes = {code(row.get("versionCode")) for row in bundles + apks}
         lifecycle_pending = False
+        lifecycle_unknown = False
+        unreadable = 0
         for row in tracks:
             name = row.get("track")
             require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", name)
@@ -247,29 +351,39 @@ def inspect(client):
             active = rows(row, "releases")
             codes = sorted(code(v) for release in active for v in release.get("versionCodes", []))
             all_codes.update(codes)
-            lifecycle = client.lifecycle(name)
-            require(len(lifecycle) < 20, "Provider lifecycle list may be incomplete")
-            states = []
-            for release in lifecycle:
-                require(release.get("track") == name, "Unexpected provider lifecycle track")
-                state = release.get("releaseLifecycleState")
-                require(isinstance(state, str) and re.fullmatch(r"[A-Z_]{1,100}", state),
-                        "Unknown provider lifecycle")
-                states.append(state)
-                all_codes.update(code(a.get("versionCode")) for a in rows(release, "activeArtifacts"))
-            lifecycle_pending |= any(state != PUB for state in states)
+            observed = []
+            error_kind = None
+            try:
+                lifecycle = checked_lifecycle(client, name)
+            except Hold as error:
+                lifecycle_unknown = True
+                unreadable += 1
+                error_kind = lifecycle_error(error)
+                lifecycle = []
+            for state, artifact_codes in lifecycle:
+                all_codes.update(artifact_codes)
+                observed.extend({"build": n, "state": state} for n in artifact_codes)
+            states = [state for state, _ in lifecycle]
+            lifecycle_pending |= any(state != PUB and state != UNSPECIFIED for state in states)
+            lifecycle_unknown |= UNSPECIFIED in states or not set(codes) <= {r["build"] for r in observed}
             if name == TRACK:
                 statuses = [release.get("status") for release in active]
                 require(all(status in ("completed", "draft", "inProgress", "halted", "statusUnspecified")
                             for status in statuses), "Unknown provider track release state")
-                alpha = {"id": TRACK, "active_codes": codes, "statuses": statuses, "lifecycle": states}
+                alpha = {"id": TRACK, "active_codes": codes, "statuses": statuses,
+                         "lifecycle": states if error_kind is None else None,
+                         "lifecycle_observations": observed,
+                         "lifecycle_error": error_kind,
+                         "observed_at_utc": now_utc()}
         return {
             "package": PACKAGE,
-            "api_tracks_bundles_apks_lifecycle_read": True,
+            "api_tracks_bundles_apks_lifecycle_read": not lifecycle_unknown,
+            "unreadable_lifecycle_track_count": unreadable,
             "requested_existing_alpha": alpha,
             "maximum_visible_code": max(all_codes, default=0),
-            "pending_release_exists": lifecycle_pending,
-            "note": "Inspection only; owner must verify closed Alpha track and no unrelated pending changes.",
+            "maximum_code_complete": not lifecycle_unknown,
+            "pending_release_exists": True if lifecycle_pending else (None if lifecycle_unknown else False),
+            "note": "Inspection only; unavailable lifecycle is unknown, not unpublished. No review action inferred.",
         }
     finally:
         client.delete(edit)
@@ -340,19 +454,14 @@ def deliver(client, requested, baseline, version, signed, signed_sha, notes, pri
     finally:
         if not mutation_started:
             client.delete(edit)
-    # Read-only lifecycle observation. Commit acceptance is not proof of availability.
-    observed = client.lifecycle(TRACK)
-    matches = [row.get("releaseLifecycleState") for row in observed
-               if row.get("track") == TRACK
-               and any(code(a.get("versionCode")) == requested for a in rows(row, "activeArtifacts"))]
-    require(len(matches) <= 1, "Ambiguous provider release lifecycle")
-    state = matches[0] if matches else "ACCEPTED_PROCESSING_NOT_YET_VISIBLE"
-    require(isinstance(state, str) and re.fullmatch(r"[A-Z_]{1,100}", state),
-            "Unknown lifecycle response")
+    # A confirmed commit receipt survives subsequent lifecycle-read failure.
+    # The ledger's "done" means accepted, not available to testers.
+    accepted_at = now_utc()
+    observation = observe_commit(client, requested)
     return {"package": PACKAGE, "track": TRACK, "version": version, "build": requested,
             "signed_sha256": signed_sha, "notes_sha256": sha(canonical(notes)),
-            "commit_accepted": True, "provider_lifecycle": state,
-            "availability_verified": state == PUB}
+            "commit_accepted": True, "commit_accepted_at_utc": accepted_at, **observation}
+
 
 
 if __name__ == "__main__":

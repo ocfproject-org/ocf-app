@@ -75,6 +75,9 @@ class PublisherTests(unittest.TestCase):
         self.bundle.write_bytes(b"synthetic fixture only")
         self.notes = [{"language": lang, "text": "test"} for lang in ("en-US","es-419","pt-BR","fr-FR","zh-CN")]
         self.client = Fixture()
+        delays = patch.object(p, "OBSERVE_DELAYS", (0, 0, 0, 0))
+        delays.start()
+        self.addCleanup(delays.stop)
     def tearDown(self):
         self.temp.cleanup()
     def plan(self):
@@ -130,7 +133,7 @@ class PublisherTests(unittest.TestCase):
 
     def test_active_track_not_visible_to_lifecycle_holds(self):
         self.client.pending["alpha"]=[]
-        with self.assertRaisesRegex(p.Hold,"not actually published"):
+        with self.assertRaisesRegex(p.Hold,"publication not verified"):
             self.plan()
 
     def test_provider_change_after_preflight_no_upload(self):
@@ -180,12 +183,113 @@ class PublisherTests(unittest.TestCase):
         self.assertTrue(result["commit_accepted"])
         self.assertEqual(result["provider_lifecycle"],"ACCEPTED_PROCESSING_NOT_YET_VISIBLE")
 
+    def test_lifecycle_denied_preflight_holds_without_inference(self):
+        original = self.client.lifecycle
+        def read(track):
+            if track == "production":
+                raise p.ProviderHTTP("read release lifecycle", 403)
+            return original(track)
+        self.client.lifecycle = read
+        with self.assertRaisesRegex(p.Hold, "non-Alpha lifecycle unobservable.*publication status unknown"):
+            self.plan()
+        self.assertEqual(self.client.calls, ["insert", "delete"])
+        inspection = p.inspect(self.client)
+        self.assertFalse(inspection["api_tracks_bundles_apks_lifecycle_read"])
+        self.assertIsNone(inspection["pending_release_exists"])
+        self.assertEqual(inspection["requested_existing_alpha"]["lifecycle_observations"],
+                         [{"build": 288, "state": p.PUB}])
+        self.assertEqual(inspection["unreadable_lifecycle_track_count"], 1)
+        self.assertNotIn("production", repr(inspection))
+
+    def test_alpha_denied_unknown_not_not_sent(self):
+        self.client.lifecycle = lambda track: (_ for _ in ()).throw(p.ProviderHTTP("lifecycle", 403))
+        inspection = p.inspect(self.client)
+        self.assertIsNone(inspection["requested_existing_alpha"]["lifecycle"])
+        self.assertEqual(inspection["requested_existing_alpha"]["lifecycle_error"], "ACCESS_DENIED")
+        self.assertIsNone(inspection["pending_release_exists"])
+        with self.assertRaisesRegex(p.Hold, "Alpha lifecycle unobservable"):
+            self.plan()
+
+    def test_accepted_commit_survives_lifecycle_403(self):
+        plan = self.plan()
+        original = self.client.lifecycle
+        def read(track):
+            if self.client.committed:
+                raise p.ProviderHTTP("read release lifecycle", 403)
+            return original(track)
+        self.client.lifecycle = read
+        result = self.send(plan)
+        self.assertTrue(result["commit_accepted"])
+        self.assertFalse(result["availability_verified"])
+        self.assertEqual(result["provider_lifecycle"], "ACCEPTED_LIFECYCLE_ACCESS_DENIED")
+        self.assertIsNone(result["provider_raw_lifecycle"])
+        self.assertEqual(result["lifecycle_observation_attempts"], 1)
+        self.assertEqual(self.client.calls.count("commit"), 1)
+        self.assertEqual(self.client.calls.count("upload"), 1)
+
+    def test_stale_not_sent_reconciles_to_published(self):
+        plan = self.plan()
+        original = self.client.lifecycle
+        sequence = iter([p.NOT_SENT, p.NOT_SENT, p.PUB])
+        def read(track):
+            if self.client.committed:
+                return [{"track": track, "activeArtifacts":[{"versionCode":289}],
+                         "releaseLifecycleState":next(sequence)}]
+            return original(track)
+        self.client.lifecycle = read
+        result = self.send(plan)
+        self.assertTrue(result["availability_verified"])
+        self.assertEqual(result["provider_raw_lifecycle"], p.PUB)
+        self.assertEqual(result["lifecycle_observation_attempts"], 3)
+        self.assertEqual(self.client.calls.count("commit"), 1)
+
+    def test_persistent_immediate_not_sent_not_manual_action(self):
+        plan = self.plan()
+        original = self.client.lifecycle
+        def read(track):
+            if self.client.committed:
+                return [{"track":track,"activeArtifacts":[{"versionCode":289}],
+                         "releaseLifecycleState":p.NOT_SENT}]
+            return original(track)
+        self.client.lifecycle = read
+        result = self.send(plan)
+        self.assertEqual(result["provider_lifecycle"], "ACCEPTED_REVIEW_NOT_YET_CONFIRMED")
+        self.assertEqual(result["provider_raw_lifecycle"], p.NOT_SENT)
+        self.assertFalse(result["availability_verified"])
+        self.assertEqual(result["lifecycle_observation_attempts"], 4)
+
+    def test_transient_reads_recover_but_not_mutations(self):
+        sequence = iter([p.ProviderHTTP("read", 503), p.ProviderTransport("timeout"),
+                         [{"track":"alpha","activeArtifacts":[{"versionCode":289}],"releaseLifecycleState":p.REVIEW}]])
+        def read(track):
+            value = next(sequence)
+            if isinstance(value, Exception):
+                raise value
+            return value
+        self.client.lifecycle = read
+        result = p.observe_commit(self.client, 289)
+        self.assertEqual(result["provider_lifecycle"], p.REVIEW)
+        self.assertFalse(result["availability_verified"])
+        self.assertEqual(result["lifecycle_observation_attempts"], 3)
+        self.assertFalse(self.client.calls)
+
+    def test_exact_build_and_duplicate_or_saturated_response(self):
+        other = {"track":"alpha","activeArtifacts":[{"versionCode":288}],"releaseLifecycleState":p.PUB}
+        exact = {"track":"alpha","activeArtifacts":[{"versionCode":289}],"releaseLifecycleState":p.PUB}
+        for observed, expected in [([other], "ACCEPTED_PROCESSING_NOT_YET_VISIBLE"),
+                                   ([exact, exact], "ACCEPTED_LIFECYCLE_INVALID_OR_INCOMPLETE_RESPONSE"),
+                                   ([exact] + [other]*19, "ACCEPTED_LIFECYCLE_INVALID_OR_INCOMPLETE_RESPONSE")]:
+            self.client.lifecycle = lambda track: observed
+            result = p.observe_commit(self.client, 289)
+            self.assertEqual(result["provider_lifecycle"], expected)
+            self.assertFalse(result["availability_verified"])
+
     def test_commit_never_cancels_review(self):
         obj=p.Publisher("a"*50)
         with patch.object(obj,"call",return_value={"id":"test"}) as call:
             obj.commit("test")
         call.assert_called_once_with("commit closed Alpha release","POST","/edits/test:commit",
-                                     query={"changesInReviewBehavior":"ERROR_IF_IN_REVIEW"})
+                                     query={"changesInReviewBehavior":"ERROR_IF_IN_REVIEW", "changesNotSentForReview":"false"})
 
     def test_non_alpha_update_rejected_before_api(self):
         obj=p.Publisher("a"*50)
