@@ -131,8 +131,8 @@ final class OcfProjectMBridge {
     worker.sync {}
   }
 
-  private func close() {
-    guard let session = active else { screen(false); return }
+  private func close(completion: (() -> Void)? = nil) {
+    guard let session = active else { screen(false); completion?(); return }
     active = nil
     session.animate = false
     screen(false)
@@ -142,7 +142,10 @@ final class OcfProjectMBridge {
       session.renderer?.close()
       session.renderer = nil
       session.texture.clear()
-      DispatchQueue.main.async { self?.closing -= 1 }
+      DispatchQueue.main.async {
+        self?.closing -= 1
+        completion?()
+      }
     }
   }
 
@@ -226,7 +229,7 @@ final class OcfProjectMBridge {
       else { error(result, "visualizer_closed") }
       return
     }
-    if call.method == "close" { close(); result(nil); return }
+    if call.method == "close" { close { result(nil) }; return }
     guard !session.opening && !session.failed else { error(result, "visualizer_unavailable"); return }
     if call.method == "state" {
       session.animate = foreground && (args["animate"] as? Bool == true)
