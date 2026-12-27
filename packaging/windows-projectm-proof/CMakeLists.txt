@@ -21,3 +21,6 @@ foreach(header GLES3/gl3.h EGL/egl.h EGL/eglext.h EGL/eglext_angle.h archive.h a
 endforeach()
 include_directories(SYSTEM "${OCF_ANGLE_INCLUDE}")
 add_subdirectory("${PROJECTM_SOURCE}" projectm EXCLUDE_FROM_ALL)
+# MSBuild resolves root targets by project filename. Keep the qualification
+# entry point in this root project and let CMake resolve nested dependencies.
+add_custom_target(ocf_projectm_qualification DEPENDS projectM)
