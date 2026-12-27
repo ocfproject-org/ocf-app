@@ -2,6 +2,24 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.326": {
+      "title": "0.1.0-alpha.326 — pré-lançamento público",
+      "source_sha256": "b393f0a649f565f4906b83e589a2aeba100a62c167c382e88abff466dbb2d03c",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
+    "0.1.0-alpha.323": {
+      "title": "0.1.0-alpha.323 — pré-lançamento público",
+      "source_sha256": "b964a75e75503a1c7211fa74076ff9f5d0dc43fa54871105b46e60227fba3602",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
     "0.1.0-alpha.322": {
       "title": "0.1.0-alpha.322 — pré-lançamento público",
       "source_sha256": "d481ff9b6523868f12c8531206c691492589cd92bda0215e268963f15ecc78a9",
