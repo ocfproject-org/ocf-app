@@ -1,6 +1,10 @@
 name: App UI and regression checks
 
 on:
+  push:
+    branches: [main]
+    # Changelog-only reconciliation cannot trigger another release candidate.
+    paths-ignore: ["CHANGELOG.md"]
   pull_request:
   workflow_dispatch:
 

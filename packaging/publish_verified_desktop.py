@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from zipfile import BadZipFile, ZipFile
 
 from desktop_promotion import REPO, promote, tag_for_main_push
+from release_order import latest_attempt, wait_first_publication
 
 MAX_PACKAGE = 256 * 1024**2
 SUFFIXES = {"linux": "linux_amd64.deb", "windows": "windows-x64.zip"}
@@ -135,6 +136,14 @@ def main():
                    "-H", "Content-Type: application/octet-stream", "--input", str(packages / name))
 
             def publish(reserved_id):
+                # Only the draft-to-public transition adds a chapter. An
+                # already-public verified asset append never enters this gate.
+                release = find(tag)
+                check_body(release, args.body_sha256)
+                require_id = release.get("id") == reserved_id
+                if not require_id or release.get("draft") is not True:
+                    raise ValueError("Reserved draft changed before first publication")
+                wait_first_publication(args.source, tag, release, latest_attempt())
                 gh("--method", "PATCH", f"{api}/releases/{reserved_id}",
                    "-F", "draft=false", "-f", "make_latest=false")
 

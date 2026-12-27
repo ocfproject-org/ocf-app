@@ -1,6 +1,10 @@
 name: App feature documentation
 
 on:
+  push:
+    branches: [main]
+    # Changelog-only reconciliation cannot trigger another release candidate.
+    paths-ignore: ["CHANGELOG.md"]
   pull_request:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
