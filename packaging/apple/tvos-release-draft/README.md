@@ -1,8 +1,10 @@
 # Draft: automated verified Apple TV Store distribution
 
-**Source-only proposal.** This directory contains a workflow **template**, not an
-active `.github/workflows` file. The policy defaults to `admitted: false` and
-`upload_admitted: false`, with all unverified bindings null. No signing,
+**Signing/upload remains a source-only proposal.** This directory contains the
+inactive signing/upload workflow **template**. The only active candidate workflow
+is the credential-free `.github/workflows/apple-tvos-protected-candidate-proof.yml`
+after its normal protected-main merge. The policy defaults to `admitted: false`
+and `upload_admitted: false`, with all unverified bindings null. No signing,
 profile/certificate issuance, permission change, upload, tester assignment,
 version submission or publication is authorized by these files. The distinct
 `OCFTVDistribution` unsigned proof and `OCFTVProduct` development target are
@@ -22,11 +24,13 @@ not allocated until authoritative TV history plus the immutable ledger have
 been checked; the previous unsigned proof's `0.0.2/2` is synthetic and never
 an upload candidate. No iOS or Mac build number is substituted.
 
-Required, owner-approved, main-only dedicated environment (not yet created or
-verified): `apple-tvos-store-autonomous`, exactly one deployment branch rule
-`main`, no routine manual review approvals after explicit standing owner
-approval, and no tag / PR / wildcard branch access. Its actual environment ID
-and branch-policy ID must be pinned. Keep existing iOS/Mac environments and
+Required, owner-approved, main-only dedicated environment:
+`apple-tvos-store-autonomous`, exactly one deployment branch rule `main`,
+no routine manual review approvals after explicit standing owner approval,
+no admin bypass, and no tag / PR / wildcard branch access. The supervisor has
+reported this environment and the existing ACTIVE TV-specific profile verified;
+its actual environment and branch-policy IDs and independent provider receipt
+must still be pinned in a separately reviewed signing-only policy. Keep existing iOS/Mac environments and
 secrets unchanged. The protected workflow requires `workflow_dispatch`,
 canonical repo, protected `main`, exact control and reviewed product SHA,
 first attempt, and `APPLE_TVOS_STORE_SIGNING_ENABLED=true`; upload additionally
@@ -43,8 +47,12 @@ Required secrets *names* only (no values accessed here):
 | `APPLE_UPLOAD_KEY_ID`, `APPLE_UPLOAD_ISSUER_ID`, `APPLE_UPLOAD_P8` | Potentially reusable existing authorized Developer team upload key, only if its actual permitted scope and exact TV readbacks succeed. If scoped GET is denied, operator must obtain proper provider role/scopes or stop; **never** infer history absent from a 403. No new key requested without necessity. |
 
 In the separately reviewed control commit, pin `profile-provider-receipt.json`
-(nonsecret exact active provider profile type, state, UUID, bundle, team,
-certificate/CMS SHA-256); pin `privacy-review.json` (reviewed exact candidate
+using the actual independently verified provider receipt fields `profile_type`,
+`profile_state`, `profile_uuid`, `provider_profile_id`, `bundle`, `team`,
+`certificate_sha256`, `cms_sha256`, `provider_bytes_identical: true`,
+`platform: ["tvOS"]`, and UTC `expiry`. Do not copy the CMS, profile content,
+certificate or private key into source. Match `provider_profile_id` in policy
+and hash the exact nonsecret receipt bytes. Pin `privacy-review.json` (reviewed exact candidate
 source, version resource, app/platform/version and privacy-manifest digest,
 status APPROVED); neither is fabricated or present in the disabled draft.
 The CMS profile is decoded and checked for expiry, exact app/team/UUID,
@@ -56,10 +64,19 @@ an authorized TestFlight flow for the physical device gate later.
 
 ## Proposed stages, all fail closed
 
-1. First, verify immutable exact native archive proof from #550 and actual
-   native product Simulator proof from #547 (or rerun if any playback/source/assets/privacy inputs change). The separate inactive `apple-tvos-protected-candidate-proof.yml.in` template enables future protected-main, credential-free rehearsal of **both** gates against the same exact reviewed product commit; it leaves the original branch-scoped workflows untouched. Actual GitHub run/job,
-   both artifact checksums, unsigned receipt checksum and reviewed native source hashes
-   must agree. Signed candidate source and control commit must be protected
+1. First, re-run the actual device archive and Simulator gates from #550 and
+   #547 in the **same** credential-free protected-main candidate run against
+   the exact reviewed candidate commit. Historical PR proofs do not constitute
+   the same-source admission. The canonical candidate workflow preserves the
+   original branch-scoped workflows, executes the TV fixture/offline native
+   audio gates, unsigned archive, and native device + real Simulator remote
+   regression. Both hosted jobs, source SHA, artifact digests and unsigned
+   receipt digest must agree. Admission downloads the exact bounded native
+   evidence archive (the screenshot archive is substantially larger than the
+   small unsigned receipt) and checks the four passing remote tests, all 33
+   required screenshot routes, actual PNG geometry and per-image SHA-256,
+   independent product witness and exact source. It does not extract or
+   publish assets. Signed candidate source and control commit must be protected
    main ancestors. The actual main-only environment and existing protected
    tag ruleset 30564774 are checked, never modified.
 2. Private signed proof: no upload API keys are exposed. Isolated hosted
@@ -105,11 +122,44 @@ an authorized TestFlight flow for the physical device gate later.
    focus/parallax, five-language screenshots/metadata and final regulatory
    gates, not infer them from a signed upload.
 
-This intentionally conservative draft cannot be enabled or run via a PR.
-Activation requires reviewed template install under the canonical workflow path,
-actual environment/permissions/secret bindings, actual provider/receipt facts and
-real private native signed proof before the upload enablement. Do not bypass the
-separate final public Store submission gates or alter other platform lanes.
+The intentionally conservative signing/upload draft cannot be enabled or run
+via a PR. Signing activation requires a separately reviewed template install
+under its canonical workflow path, actual environment/permissions/secret
+bindings, actual provider/receipt facts and real private native signed proof
+before the upload enablement. Do not bypass the separate final public Store
+submission gates or alter other platform lanes.
+
+## Credential-free candidate proof dispatch (after protected-main merge)
+
+Run from an authorized repository supervisor, not from the candidate PR.
+Obtain the exact protected main commit the supervisor reviewed (a normal merge
+commit, not a branch SHA), verify the branch still points to it, and dispatch
+the read-only candidate proof. For example:
+
+```bash
+repo=ocfproject-org/ocf-app
+reviewed=REPLACE_WITH_EXACT_REVIEWED_MAIN_SHA
+test "$(gh api "repos/$repo/branches/main" --jq .protected)" = true
+test "$(gh api "repos/$repo/branches/main" --jq .commit.sha)" = "$reviewed"
+gh workflow run apple-tvos-protected-candidate-proof.yml -R "$repo" --ref main -f reviewed_product_sha="$reviewed"
+```
+
+Verify the actual new run is `workflow_dispatch`, branch `main`, attempt 1,
+and exact `head_sha=$reviewed`. Require all three named jobs
+`source-checks`, `unsigned-archive`, `product-native` to complete successfully,
+not merely a successful workflow with skipped jobs. Retrieve and independently
+verify both immutable artifacts `tvos-distribution-unsigned-archive-evidence`
+and `tvos-native-product-evidence` (sizes/IDs/SHA-256, run association,
+expiry, exact receipts). Use the same run ID and same candidate/source SHA
+for both proof bindings in `policy.json`; do not pin different runs or an
+older but similar product. The synthetic unsigned archive uses `0.0.2/2`
+and never reserves a Store build; an actual upload build is selected only
+after provider history/ledger verification. If a hosted runner cancels before
+execution, a fresh exact reviewed dispatch is necessary because attempts
+other than 1 cannot admit. This workflow never accesses signing credentials,
+Apple endpoints, protected signing environments, or any upload mechanism.
+After successful exact evidence, prepare and review a separate **proof-only**
+signed control change, leaving upload disabled.
 
 ## Official references
 

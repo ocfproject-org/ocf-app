@@ -1,4 +1,4 @@
-# Inactive template: install on protected main only after source review.
+# Active credential-free proof only. The signing/upload template remains inactive.
 # No signing, provider, environment, credential or delivery access.
 name: Exact protected-main Apple TV native candidate proof (unsigned)
 on:
@@ -13,12 +13,38 @@ concurrency:
   group: apple-tvos-protected-candidate-proof
   cancel-in-progress: false
 env:
-  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
   REVIEWED_HEAD: ${{ inputs.reviewed_product_sha }}
 jobs:
+  source-checks:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_product_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and existing TV fixture gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos*.py' -v
+          bash -n packaging/apple/tvos-distribution-archive-proof.sh packaging/apple/tvos-product-rehearsal.sh
+      - name: Verify offline native audio and independent layer mute
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v flac >/dev/null || (sudo apt-get update && sudo apt-get install -y flac)
+          cmake -S native -B "$RUNNER_TEMP/ocf-tv-native-offline" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/ocf-tv-native-offline" --target ocf_engine --parallel 2
+          python3 packaging/apple/tvos-product-offline-audio.py "$RUNNER_TEMP/ocf-tv-native-offline/libocf_engine.so"
   unsigned-archive:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_product_sha == github.sha
+    needs: source-checks
     runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -26,6 +52,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Archive exact native device payload and compile actual layered assets (no signing)
+        shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
@@ -39,7 +66,10 @@ jobs:
           retention-days: 14
   product-native:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_product_sha == github.sha
+    needs: source-checks
     runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -47,10 +77,12 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Build actual native tvOS product and run real Simulator remote tests
+        shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
-          test "$(xcodebuild -version)" = $'Xcode 26.5\nBuild version 17F42'
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           bash packaging/apple/tvos-product-rehearsal.sh "$RUNNER_TEMP/ocf-tvos-product"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

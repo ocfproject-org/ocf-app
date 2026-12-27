@@ -4,6 +4,9 @@ import copy
 import datetime as dt
 import hashlib
 import json
+import io
+import struct
+import zipfile
 import os
 from pathlib import Path
 import re
@@ -25,8 +28,8 @@ NOW=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
 
 def admitted():
     d=a.read_policy();d.update(admitted=True,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
-        candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H,'native_product_head':S,'native_product_run':7,'native_product_job':8,'native_product_artifact':9,'native_product_artifact_sha256':H},
-        profile_admission={'type':'TVOS_APP_STORE','state':'ACTIVE','uuid':'11111111-1111-1111-1111-111111111111','cms_sha256':H,'certificate_sha256':hashlib.sha256(b'fixture cert not valid').hexdigest(),'provider_receipt_sha256':H},
+        candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H,'native_product_head':S,'native_product_run':1,'native_product_job':8,'native_product_artifact':9,'native_product_artifact_sha256':H},
+        profile_admission={'type':'TVOS_APP_STORE','state':'ACTIVE','uuid':'11111111-1111-1111-1111-111111111111','cms_sha256':H,'certificate_sha256':hashlib.sha256(b'fixture cert not valid').hexdigest(),'provider_receipt_sha256':H,'provider_profile_id':'fixture-profile'},
         signed_proof={'source':S,'build':'17','workflow':W,'run':4,'job':5,'receipt_sha256':H,'artifact':6,'artifact_sha256':H});return d
 
 def environment(mode='upload'):
@@ -59,7 +62,7 @@ def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfB
 class TVSource(unittest.TestCase):
     def test_default_policy_dormant(self):
         with self.assertRaises(ValueError):a.context(environment(),a.read_policy(),True)
-        self.assertFalse((ROOT/a.WORKFLOW).exists());self.assertFalse((ROOT/a.CANDIDATE_PROOF).exists())
+        self.assertFalse((ROOT/a.WORKFLOW).exists());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
         self.assertFalse(a.read_policy()['admitted']);self.assertFalse(a.read_policy()['upload_admitted'])
     def test_exact_context_and_proof(self):
         self.assertEqual(a.context(environment(),admitted(),True)['build'],'17')
@@ -73,26 +76,26 @@ class TVSource(unittest.TestCase):
     def test_actual_metadata_roles_and_evidence_fixture(self):
         d=admitted();c=d['candidate'];e=environment()
         table={
-            'environments/'+a.ENV:{'id':111,'name':a.ENV,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]},
+            'environments/'+a.ENV:{'id':111,'name':a.ENV,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}],'can_admins_bypass':False},
             'environments/'+a.ENV+'/deployment-branch-policies':{'total_count':1,'branch_policies':[{'id':222,'name':'main','type':'branch'}]},
             'actions/runs/1':{'head_sha':S,'path':a.CANDIDATE_PROOF,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
             'actions/jobs/2':{'run_id':1,'name':'unsigned-archive','conclusion':'success','steps':[{'name':'Archive exact native device payload and compile actual layered assets (no signing)','conclusion':'success'}]},
             'actions/artifacts/3':{'digest':'sha256:'+H,'name':'tvos-distribution-unsigned-archive-evidence','expired':False,'workflow_run':{'id':1}},
-            'actions/runs/7':{'head_sha':S,'path':a.CANDIDATE_PROOF,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
-            'actions/jobs/8':{'run_id':7,'name':'product-native','conclusion':'success','steps':[{'name':'Build actual native tvOS product and run real Simulator remote tests','conclusion':'success'}]},
-            'actions/artifacts/9':{'digest':'sha256:'+H,'name':'tvos-native-product-evidence','expired':False,'workflow_run':{'id':7}},
+            'actions/jobs/8':{'run_id':1,'name':'product-native','conclusion':'success','steps':[{'name':'Build actual native tvOS product and run real Simulator remote tests','conclusion':'success'}]},
+            'actions/artifacts/9':{'digest':'sha256:'+H,'name':'tvos-native-product-evidence','expired':False,'workflow_run':{'id':1}},
             'actions/runs/4':{'head_sha':W,'path':a.WORKFLOW,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
             'actions/jobs/5':{'run_id':4,'name':'signed-candidate','conclusion':'success','steps':[{'name':n,'conclusion':'success'} for n in ('Build and verify private signed tvOS candidate','Require signed proof witness without uploading','Destroy private signing state')]},
             'actions/artifacts/6':{'name':'tvos-private-signed-proof-receipt','digest':'sha256:'+H,'expired':False,'workflow_run':{'id':4}},
         }
-        unsigned={'source':S,'review_only':True,'store_upload_allowed':False,'product':{'CFBundleIdentifier':a.BUNDLE,'CFBundleSupportedPlatforms':['AppleTVOS']}}
+        unsigned={'source':S,'review_only':True,'store_upload_allowed':False,'signing_identity_verified':False,'version':'0.0.2','build':'2','product':{'CFBundleIdentifier':a.BUNDLE,'CFBundleSupportedPlatforms':['AppleTVOS']}}
         signed={'source':S,'workflow':W,'run':4,'mode':'proof','app':a.APP,'platform':a.PLATFORM,'version':a.VERSION,'build':'17','signed_archive_verified':True,'signed_payload_verified':True,'provider_upload_verified':False,'ipa_sha256':H}
         def fixture_git(*args):
             raw=(W if args==('rev-parse','HEAD') else 'https://github.com/'+a.REPO if args==('remote','get-url','origin') else S).encode()
             return subprocess.CompletedProcess([],0,stdout=raw)
-        with patch.object(a,'policy_receipts'),patch.object(a,'artifact_receipt',side_effect=lambda i,*_:unsigned if i==3 else signed),patch.object(a,'git',side_effect=fixture_git):
+        with patch.object(a,'policy_receipts'),patch.object(a,'artifact_receipt',side_effect=lambda i,*_:unsigned if i==3 else signed),patch.object(a,'native_artifact') as native,patch.object(a,'git',side_effect=fixture_git):
             a.metadata(d,c,e,True,read=table.__getitem__)
-            for path,key,bad in [('environments/'+a.ENV,'id',999),('actions/runs/1','head_branch','other'),('actions/jobs/2','conclusion','failure'),('actions/artifacts/3','expired',True),('actions/jobs/8','steps',[]),('actions/artifacts/9','digest','sha256:bad'),('actions/runs/4','run_attempt',2),('actions/jobs/5','steps',[]),('actions/artifacts/6','expired',True)]:
+            native.assert_called_once_with(9,H,S)
+            for path,key,bad in [('environments/'+a.ENV,'id',999),('environments/'+a.ENV,'can_admins_bypass',True),('actions/runs/1','head_branch','other'),('actions/jobs/2','conclusion','failure'),('actions/artifacts/3','expired',True),('actions/jobs/8','steps',[]),('actions/artifacts/9','digest','sha256:bad'),('actions/runs/4','run_attempt',2),('actions/jobs/5','steps',[]),('actions/artifacts/6','expired',True)]:
                 fake=copy.deepcopy(table);fake[path][key]=bad
                 with self.subTest(path=path,key=key),self.assertRaises(ValueError):a.metadata(d,c,e,True,read=fake.__getitem__)
     def test_ledger_exact_platform_and_version(self):
@@ -148,7 +151,48 @@ class TVSource(unittest.TestCase):
         self.assertEqual(sign.count('altool --upload-app'),1);self.assertIn('admission.py" reserved',sign);self.assertNotIn('-allowProvisioningUpdates',sign)
         self.assertNotIn('upload-artifact',sign);self.assertIn('signed-receipt.json',text)
         self.assertIn('if: always()',text);self.assertIn('Destroy private signing state',text)
-        proof=(DRAFT/'apple-tvos-protected-candidate-proof.yml.in').read_text()
-        self.assertNotIn('secrets.',proof);self.assertNotIn('environment:',proof);self.assertIn('github.ref_protected',proof);self.assertIn('tvos-product-rehearsal.sh',proof);self.assertIn('tvos-distribution-archive-proof.sh',proof)
+        proof=(ROOT/a.CANDIDATE_PROOF).read_text()
+        self.assertNotIn('secrets.',proof);self.assertNotIn('environment:',proof);self.assertNotIn('contents: write',proof)
+        self.assertNotIn('pull_request:',proof);self.assertNotIn('push:',proof);self.assertNotIn('altool',proof)
+        self.assertEqual(proof.count('github.ref_protected'),3);self.assertEqual(proof.count('github.run_attempt == 1'),3)
+        self.assertEqual(proof.count('inputs.reviewed_product_sha == github.sha'),3)
+        self.assertEqual(proof.count('persist-credentials: false'),3);self.assertEqual(proof.count('needs: source-checks'),2)
+        self.assertIn('tvos-product-rehearsal.sh',proof);self.assertIn('tvos-distribution-archive-proof.sh',proof)
+        self.assertIn('tvos-product-offline-audio.py',proof)
+    def test_exact_native_candidate_pair(self):
+        for k,v in [('native_product_head','f'*40),('unsigned_head','d'*40),('native_product_run',7),('native_product_job',2),('native_product_artifact',3)]:
+            d=admitted();d['candidate'][k]=v
+            with self.subTest(k=k),self.assertRaises(ValueError):a.check_policy(d)
+    def test_actual_profile_receipt_shape(self):
+        prof=admitted()['profile_admission']
+        evidence={'profile_type':'TVOS_APP_STORE','profile_state':'ACTIVE','profile_uuid':prof['uuid'],
+                  'provider_profile_id':prof['provider_profile_id'],'bundle':a.BUNDLE,'team':a.TEAM,
+                  'certificate_sha256':prof['certificate_sha256'],'cms_sha256':prof['cms_sha256'],
+                  'provider_bytes_identical':True,'platform':['tvOS'],'expiry':'2027-12-25T22:36:25Z'}
+        a.verify_profile_receipt(evidence,prof)
+        for k,v in [('provider_bytes_identical',False),('profile_type','IOS_APP_STORE'),('profile_state','INVALID'),
+                    ('provider_profile_id','other'),('platform',['iOS']),('profile_uuid','other'),('cms_sha256','bad')]:
+            with self.subTest(k=k),self.assertRaises(ValueError):a.verify_profile_receipt({**evidence,k:v},prof)
+    def test_native_evidence_archive(self):
+        def fixture(source=S, failed=0, missing=False, wrong_hash=False, wrong_dimensions=False):
+            file=io.BytesIO()
+            # Synthetic header only. Not an actual screenshot, no native claim.
+            image=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'+struct.pack('>II',1920,1080)+b'fixture'
+            routes=sorted(a.NATIVE_SCREENSHOTS)
+            if missing:routes.pop()
+            with zipfile.ZipFile(file,'w') as z:
+                z.writestr('source.txt',source+'\n')
+                z.writestr('test-summary.json',json.dumps({'passedTests':4,'failedTests':failed,'skippedTests':0}))
+                z.writestr('product-receipt.txt','PASS native device SDK, actual Simulator fixture')
+                rows=[]
+                for n,name in enumerate(routes):
+                    filename=f'fixture{n}.png'
+                    z.writestr('screenshots/'+filename,image)
+                    rows.append(f'{name} {"1280x720" if wrong_dimensions else "1920x1080"} {"0"*64 if wrong_hash else a.sha(image)} {filename}')
+                z.writestr('screenshot-receipts.txt','\n'.join(rows)+'\n')
+            file.seek(0);return file
+        a.verify_native_archive(fixture(),S)
+        for kwargs in ({'source':'f'*40},{'failed':1},{'missing':True},{'wrong_hash':True},{'wrong_dimensions':True}):
+            with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):a.verify_native_archive(fixture(**kwargs),S)
 
 if __name__=='__main__':unittest.main()

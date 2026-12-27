@@ -11,6 +11,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
+import struct
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -55,12 +57,18 @@ def check_policy(p, upload=False):
     require(hexvalue(c.get('native_product_head'),40) and type(c.get('native_product_run')) is int and c['native_product_run']>0 and
             type(c.get('native_product_job')) is int and c['native_product_job']>0 and type(c.get('native_product_artifact')) is int and c['native_product_artifact']>0 and
             hexvalue(c.get('native_product_artifact_sha256'),64), 'Missing actual native simulator product proof')
+    require(c['unsigned_head']==c['source']==c['native_product_head'] and
+            c['unsigned_run']==c['native_product_run'] and c['unsigned_job']!=c['native_product_job'] and
+            c['unsigned_artifact']!=c['native_product_artifact'],
+            'Both exact protected-main native proofs must be from one candidate run')
     require(hexvalue(p.get('final_privacy_review_sha256'),64), 'Final privacy review not pinned')
     prof=p.get('profile_admission')
     require(isinstance(prof,dict) and prof.get('type')=='TVOS_APP_STORE' and prof.get('state')=='ACTIVE' and
             isinstance(prof.get('uuid'),str) and re.fullmatch(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}',prof['uuid']) and
             hexvalue(prof.get('cms_sha256'),64) and hexvalue(prof.get('certificate_sha256'),64) and
-            hexvalue(prof.get('provider_receipt_sha256'),64), 'Actual TVOS_APP_STORE profile receipt missing')
+            hexvalue(prof.get('provider_receipt_sha256'),64) and
+            isinstance(prof.get('provider_profile_id'),str) and
+            bool(re.fullmatch(r'[A-Za-z0-9-]{1,128}',prof['provider_profile_id'])), 'Actual TVOS_APP_STORE profile receipt missing')
     if upload:
         proof=p.get('signed_proof')
         require(p.get('upload_admitted') is True and isinstance(proof,dict) and
@@ -102,6 +110,77 @@ def artifact_receipt(artifact_id, archive_digest, filename, receipt_digest):
     require(sha(raw)==receipt_digest,'Receipt digest mismatch')
     return json.loads(raw)
 
+# Native screenshots have historically occupied >60 MB in the artifact. Do not
+# reuse the small JSON receipt limit, and do not merely trust the artifact name
+# or hosted job status. Stream a bounded exact archive, then inspect its contents
+# without extracting any member onto disk.
+NATIVE_ARCHIVE_LIMIT = 256 * 1024 * 1024
+NATIVE_UNPACK_LIMIT = 512 * 1024 * 1024
+NATIVE_PNG_LIMIT = 32 * 1024 * 1024
+NATIVE_SCREENSHOTS = {
+    '01-library-en-US', '02-playing-en-US', '03-paused-seek-en-US', '04-guide-en-US',
+    '05-settings-arrival-en-US', '05-settings-en-US', 'catalog-all-en-US',
+    'catalog-cue-en-US', 'catalog-favorites-en-US', 'catalog-page2-en-US',
+    'visual-practice-manual-en-US', 'visual-practice-fullscreen-en-US',
+    'visual-practice-audio-independent-en-US',
+} | {f'{page}-{locale}' for page in ('library','guide','catalog','function')
+     for locale in ('en-US','es','pt-BR','fr','zh-Hans')}
+
+def verify_native_archive(file, source):
+    with zipfile.ZipFile(file) as z:
+        names=z.namelist()
+        require(len(names)==len(set(names)) and len(names)<=200 and
+                sum(i.file_size for i in z.infolist())<=NATIVE_UNPACK_LIMIT,
+                'Ambiguous or oversized native artifact')
+        require(all(not n.startswith('/') and '..' not in n.split('/') and '\\' not in n
+                    for n in names),'Unexpected native artifact member path')
+        def member(name, limit):
+            require(names.count(name)==1 and z.getinfo(name).file_size<=limit,
+                    'Missing or oversized native artifact member')
+            return z.read(name)
+        require(member('source.txt',128).decode().strip()==source,
+                'Native Simulator source mismatch')
+        summary=json.loads(member('test-summary.json',100_000))
+        require(summary.get('passedTests')==4 and summary.get('failedTests')==0 and
+                summary.get('skippedTests')==0,'Native remote tests missing or failed')
+        require(member('product-receipt.txt',1024).startswith(b'PASS native device SDK, actual Simulator'),
+                'Native product gate witness missing')
+        seen=set(); images=set()
+        for line in member('screenshot-receipts.txt',100_000).decode().splitlines():
+            name, dimensions, digest, filename=line.split()
+            require(name in NATIVE_SCREENSHOTS and name not in seen and hexvalue(digest,64) and
+                    re.fullmatch(r'[A-Za-z0-9_.-]+\.png',filename) and filename not in images,
+                    'Ambiguous native screenshot witness')
+            image=member('screenshots/'+filename,NATIVE_PNG_LIMIT)
+            require(len(image)>=24 and image[:16]==b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR',
+                    'Invalid native screenshot header')
+            width,height=struct.unpack('>II',image[16:24])
+            require(width>=1920 and height>=1080 and width*9==height*16 and
+                    dimensions==f'{width}x{height}' and sha(image)==digest,
+                    'Native screenshot geometry/hash mismatch')
+            seen.add(name);images.add(filename)
+        require(seen==NATIVE_SCREENSHOTS,'Missing required native screenshot routes')
+
+def native_artifact(artifact_id, archive_digest, source):
+    h=hashlib.sha256()
+    with tempfile.TemporaryFile() as file:
+        with subprocess.Popen(['gh','api',f'repos/{REPO}/actions/artifacts/{artifact_id}/zip'],
+                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as process:
+            total=0
+            try:
+                while True:
+                    chunk=process.stdout.read(1024*1024)
+                    if not chunk: break
+                    total+=len(chunk)
+                    require(total<=NATIVE_ARCHIVE_LIMIT,'Native proof archive exceeds bound')
+                    h.update(chunk);file.write(chunk)
+                require(process.wait()==0 and h.hexdigest()==archive_digest,
+                        'Actual native proof artifact checksum mismatch')
+            finally:
+                if process.poll() is None:process.kill()
+            file.seek(0)
+            verify_native_archive(file,source)
+
 def load(name,path):
     spec=importlib.util.spec_from_file_location(name,path); mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
 
@@ -123,39 +202,56 @@ def policy_receipts(p,c):
     prof=p['profile_admission']; raw=(HERE/'profile-provider-receipt.json').read_bytes()
     require(sha(raw)==prof['provider_receipt_sha256'],'TV profile receipt digest mismatch')
     evidence=json.loads(raw)
-    require(all(evidence.get(k)==v for k,v in {'profileType':'TVOS_APP_STORE','profileState':'ACTIVE','uuid':prof['uuid'],'bundle':BUNDLE,'team':TEAM,'certificate_sha256':prof['certificate_sha256'],'cms_sha256':prof['cms_sha256']}.items()),'Unreviewed provider profile receipt')
+    verify_profile_receipt(evidence,prof)
+
+def verify_profile_receipt(evidence,prof):
+    # Match the independently retrieved provider verification receipt's actual
+    # field names. Do not invent a second representation or accept a local-only
+    # CMS digest masquerading as independently matched ACTIVE provider bytes.
+    expected={'profile_type':'TVOS_APP_STORE','profile_state':'ACTIVE',
+              'profile_uuid':prof['uuid'],'provider_profile_id':prof['provider_profile_id'],
+              'bundle':BUNDLE,'team':TEAM,'certificate_sha256':prof['certificate_sha256'],
+              'cms_sha256':prof['cms_sha256'],'provider_bytes_identical':True,
+              'platform':['tvOS']}
+    require(all(evidence.get(k)==v for k,v in expected.items()) and
+            evidence.get('provider_bytes_identical') is True and
+            isinstance(evidence.get('expiry'),str) and
+            bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z',evidence['expiry'])),
+            'Unreviewed provider profile receipt')
 
 def metadata(p,c,env,upload=False,read=api):
     control=env['GITHUB_SHA'];policy_receipts(p,c)
     actual=read('environments/'+ENV)
     require(actual.get('id')==p['environment_id'] and actual.get('name')==ENV and actual.get('deployment_branch_policy')==
-            {'protected_branches':False,'custom_branch_policies':True},'Environment not exact main-only custom restriction')
+            {'protected_branches':False,'custom_branch_policies':True} and actual.get('can_admins_bypass') is False,'Environment not exact main-only custom restriction')
     require(not actual.get('protection_rules') or all(r.get('type')=='branch_policy' for r in actual['protection_rules']),'Unexpected deployment review policy')
     rules=read('environments/'+ENV+'/deployment-branch-policies')
     require(rules.get('total_count')==1 and len(rules.get('branch_policies',[]))==1 and
             rules['branch_policies'][0].get('id')==p['environment_branch_policy_id'] and rules['branch_policies'][0].get('name')=='main' and
             rules['branch_policies'][0].get('type')=='branch','Environment accepts another branch')
     run=read('actions/runs/'+str(c['unsigned_run']));job=read('actions/jobs/'+str(c['unsigned_job']))
-    require(run.get('head_sha')==c['unsigned_head'] and run.get('path') in ('.github/workflows/apple-tvos-distribution-archive-proof.yml',CANDIDATE_PROOF) and
+    require(run.get('head_sha')==c['unsigned_head'] and run.get('path')==CANDIDATE_PROOF and
             run.get('conclusion')=='success' and run.get('status')=='completed' and run.get('run_attempt')==1 and
             job.get('run_id')==c['unsigned_run'] and job.get('name')=='unsigned-archive' and job.get('conclusion')=='success' and
             any(s.get('name')=='Archive exact native device payload and compile actual layered assets (no signing)' and s.get('conclusion')=='success' for s in job.get('steps',[])), 'Native unsigned run not verified')
-    if run['path']==CANDIDATE_PROOF:require(run.get('head_branch')=='main' and run.get('event')=='workflow_dispatch','New native proof not from protected-main dispatch')
+    require(run.get('head_branch')=='main' and run.get('event')=='workflow_dispatch','Native proof not from protected-main dispatch')
     a=read('actions/artifacts/'+str(c['unsigned_artifact']))
     require(a.get('digest')=='sha256:'+c['unsigned_artifact_sha256'] and a.get('name')=='tvos-distribution-unsigned-archive-evidence' and
             a.get('expired') is False and a.get('workflow_run',{}).get('id')==c['unsigned_run'],'Unsigned artifact mismatch/expired')
     receipt=artifact_receipt(c['unsigned_artifact'],c['unsigned_artifact_sha256'],'archive-proof.json',c['unsigned_receipt_sha256'])
-    require(receipt.get('source')==c['unsigned_head'] and receipt.get('review_only') is True and receipt.get('store_upload_allowed') is False and
+    require(receipt.get('source')==c['source'] and receipt.get('review_only') is True and receipt.get('store_upload_allowed') is False and
+            receipt.get('signing_identity_verified') is False and receipt.get('version')=='0.0.2' and receipt.get('build')=='2' and
             receipt.get('product',{}).get('CFBundleIdentifier')==BUNDLE and receipt.get('product',{}).get('CFBundleSupportedPlatforms')==['AppleTVOS'], 'Unsigned receipt identity mismatch')
     nr=read('actions/runs/'+str(c['native_product_run']));nj=read('actions/jobs/'+str(c['native_product_job']))
-    require(nr.get('head_sha')==c['native_product_head'] and nr.get('path') in ('.github/workflows/apple-tvos-product-rehearsal.yml',CANDIDATE_PROOF) and
+    require(nr.get('head_sha')==c['native_product_head'] and nr.get('path')==CANDIDATE_PROOF and
             nr.get('run_attempt')==1 and nr.get('conclusion')=='success' and nr.get('status')=='completed' and nj.get('run_id')==c['native_product_run'] and
             nj.get('name')=='product-native' and nj.get('conclusion')=='success' and
             any(step.get('name')=='Build actual native tvOS product and run real Simulator remote tests' and step.get('conclusion')=='success' for step in nj.get('steps',[])), 'Actual native Simulator product gates not verified')
-    if nr['path']==CANDIDATE_PROOF:require(nr.get('head_branch')=='main' and nr.get('event')=='workflow_dispatch','New Simulator proof not from protected-main dispatch')
+    require(nr.get('head_branch')=='main' and nr.get('event')=='workflow_dispatch','Simulator proof not from protected-main dispatch')
     na=read('actions/artifacts/'+str(c['native_product_artifact']))
     require(na.get('name')=='tvos-native-product-evidence' and na.get('digest')=='sha256:'+c['native_product_artifact_sha256'] and na.get('expired') is False and
             na.get('workflow_run',{}).get('id')==c['native_product_run'],'Native Simulator proof artifact missing/changed')
+    native_artifact(c['native_product_artifact'],c['native_product_artifact_sha256'],c['source'])
     if upload:
         proof=p['signed_proof']; sr=read('actions/runs/'+str(proof['run'])); sj=read('actions/jobs/'+str(proof['job']))
         require(sr.get('path')==WORKFLOW and sr.get('head_sha')==proof['workflow'] and sr.get('head_branch')=='main' and sr.get('event')=='workflow_dispatch' and sr.get('run_attempt')==1 and sr.get('conclusion')=='success' and sr.get('status')=='completed' and
@@ -229,4 +325,4 @@ def main():
 
 if __name__=='__main__':
     try:main()
-    except (ValueError,KeyError,OSError,TypeError,IndexError,subprocess.CalledProcessError):sys.exit('tvOS admission failed closed; no signing/upload authorized.')
+    except (ValueError,KeyError,OSError,TypeError,IndexError,subprocess.CalledProcessError,zipfile.BadZipFile,UnicodeError):sys.exit('tvOS admission failed closed; no signing/upload authorized.')
