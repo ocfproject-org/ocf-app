@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import base64
+import datetime as dt
 import io
 import zipfile
 from unittest import mock
@@ -31,9 +32,25 @@ def response(route):
     raise AssertionError(route)
 
 class Transfer(unittest.TestCase):
-    def cfg(self,dest,outer):return {'schema':1,'admitted':True,'request_id':REQ,'destination_key_id':'123','destination_public_key':m.crypto.b64(dest),'local_outer_public_key':m.crypto.b64(outer)}
-    def test_default_held(self):
-        with self.assertRaises(ValueError):m.request()
+    def cfg(self,dest,outer):
+        now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        return {'schema':1,'admitted':True,'request_id':REQ,'destination_key_id':'123','destination_public_key':m.crypto.b64(dest),'local_outer_public_key':m.crypto.b64(outer),'issued_at_utc':now.strftime('%Y-%m-%dT%H:%M:%SZ'),'expires_at_utc':(now+dt.timedelta(hours=4)).strftime('%Y-%m-%dT%H:%M:%SZ')}
+    def test_held_fixture_and_actual_public_request(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'held.json';p.write_text(json.dumps(m.HELD))
+            with self.assertRaises(ValueError):m.request(p)
+        cfg=json.loads(m.REQUEST.read_text())
+        if cfg['admitted']:
+            self.assertEqual(set(cfg),set(m.HELD))
+            issued=dt.datetime.strptime(cfg['issued_at_utc'],'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc)
+            m.window(cfg,issued+dt.timedelta(seconds=1))
+            self.assertNotEqual(m.crypto.decode(cfg['destination_public_key'],32),m.crypto.decode(cfg['local_outer_public_key'],32))
+        else:self.assertEqual(cfg,m.HELD)
+    def test_expiry_rejected(self):
+        cfg=self.cfg(b'a'*32,b'b'*32)
+        with self.assertRaises(ValueError):m.window(cfg,dt.datetime.now(dt.timezone.utc)+dt.timedelta(hours=4))
+        with self.assertRaises(ValueError):m.window(dict(cfg,expires_at_utc='2099-01-01T00:00:00Z'))
+
     def test_exact_context(self):
         cfg=self.cfg(b'a'*32,b'b'*32)
         self.assertEqual(m.context(cfg,ENV),(SHA,RUN))

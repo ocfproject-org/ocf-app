@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Held exact three-secret Developer key transfer, ciphertext only."""
 import importlib.util
+import datetime as dt
 import json
 import os
 from pathlib import Path
@@ -21,23 +22,35 @@ SOURCE_NAMES=set(NAMES)|{'APPLE_DISTRIBUTION_P12_BASE64','APPLE_DISTRIBUTION_P12
 DEST_NAMES={'APPLE_DISTRIBUTION_P12_BASE64','APPLE_DISTRIBUTION_P12_PASSWORD','APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64','APPLE_MAC_INSTALLER_DISTRIBUTION_P12_BASE64','APPLE_MAC_INSTALLER_DISTRIBUTION_P12_PASSWORD'}
 WORKFLOW='.github/workflows/apple-mac-upload-key-transfer-once.yml'
 REQUEST=P/'mac-upload-key-transfer-request.json'
-HELD={'schema':1,'admitted':False,'request_id':None,'destination_key_id':None,'destination_public_key':None,'local_outer_public_key':None}
+HELD={'schema':1,'admitted':False,'request_id':None,'destination_key_id':None,'destination_public_key':None,'local_outer_public_key':None,'issued_at_utc':None,'expires_at_utc':None}
 
 def require(ok):
     if not ok:raise ValueError('Exact Mac Developer key transfer guard rejected')
 
+def window(d,now=None):
+    now=dt.datetime.now(dt.timezone.utc) if now is None else now
+    stamps=[]
+    for name in ('issued_at_utc','expires_at_utc'):
+        value=d[name];require(isinstance(value,str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z',value))
+        stamps.append(dt.datetime.strptime(value,'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc))
+    issued,expires=stamps
+    require(expires-issued==dt.timedelta(hours=4) and issued<=now<expires)
+    return issued,expires
+
 def request(path=REQUEST):
     d=json.loads(path.read_text());require(set(d)==set(HELD) and d['schema']==1 and d['admitted'] is True)
     require(re.fullmatch(r'[0-9a-f]{32}',d['request_id']) and re.fullmatch(r'[A-Za-z0-9_-]{1,128}',d['destination_key_id']))
+    window(d)
     dest=crypto.decode(d['destination_public_key'],32);outer=crypto.decode(d['local_outer_public_key'],32)
     require(dest!=outer)
     return d,dest,outer
 
 def binding(d,workflow,run,name):
     require(re.fullmatch(r'[0-9a-f]{40}',workflow) and type(run) is int and run>0 and name in NAMES)
-    return {'schema':1,'request_id':d['request_id'],'repository':REPO,'source_environment':SOURCE,'source_environment_id':SOURCE_ID,'destination_environment':DEST,'destination_environment_id':DEST_ID,'secret_name':name,'destination_key_id':d['destination_key_id'],'destination_public_key_sha256':crypto.digest(crypto.decode(d['destination_public_key'],32)),'local_outer_public_key_sha256':crypto.digest(crypto.decode(d['local_outer_public_key'],32)),'workflow_sha':workflow,'run_id':run}
+    return {'schema':1,'request_id':d['request_id'],'repository':REPO,'source_environment':SOURCE,'source_environment_id':SOURCE_ID,'destination_environment':DEST,'destination_environment_id':DEST_ID,'secret_name':name,'destination_key_id':d['destination_key_id'],'destination_public_key_sha256':crypto.digest(crypto.decode(d['destination_public_key'],32)),'local_outer_public_key_sha256':crypto.digest(crypto.decode(d['local_outer_public_key'],32)),'workflow_sha':workflow,'run_id':run,'issued_at_utc':d['issued_at_utc'],'expires_at_utc':d['expires_at_utc']}
 
 def context(d,env):
+    window(d)
     expected={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':REPO,'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_WORKFLOW_REF':REPO+'/'+WORKFLOW+'@refs/heads/main','OCF_MAC_KEY_TRANSFER_REQUEST':d['request_id'],'OCF_MAC_KEY_TRANSFER_ENABLED':'true'}
     require(all(env.get(k)==v for k,v in expected.items()))
     for k in ('OCF_MAC_UPLOAD_ENABLED','OCF_MAC_PROOF_ENABLED','OCF_IOS_SIGN_ENABLED','OCF_IOS_UPLOAD_ENABLED','OCF_OTHER_PASSWORD_TRANSFER_ENABLED','OCF_OTHER_MAC_PASSWORD_TRANSFER_ENABLED'):

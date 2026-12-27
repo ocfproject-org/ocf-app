@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local-only exact three-field ciphertext transfer. Never decrypt inner key."""
 import base64
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -49,7 +50,8 @@ def prepare_local(directory,request_path,read=gh):
     pk,sk=m.crypto.Sodium().pair()
     fd=os.open(directory/'outer-private.key',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,'wb') as f:f.write(sk)
-    cfg={'schema':1,'admitted':True,'request_id':secrets.token_hex(16),'destination_key_id':key['key_id'],'destination_public_key':key['key'],'local_outer_public_key':m.crypto.b64(pk)}
+    issued=dt.datetime.now(dt.timezone.utc).replace(microsecond=0);expires=issued+dt.timedelta(hours=4)
+    cfg={'issued_at_utc':issued.strftime('%Y-%m-%dT%H:%M:%SZ'),'expires_at_utc':expires.strftime('%Y-%m-%dT%H:%M:%SZ'),'schema':1,'admitted':True,'request_id':secrets.token_hex(16),'destination_key_id':key['key_id'],'destination_public_key':key['key'],'local_outer_public_key':m.crypto.b64(pk)}
     request_path.write_bytes(m.crypto.canonical(cfg)+b'\n')
     print('MAC_DEVELOPER_PUBLIC_REQUEST_PREPARED; private outer key retained locally')
 
@@ -89,7 +91,7 @@ def transfer(sha,run,request,key,read=gh):
     with consumed.open('xb') as f:f.write(m.crypto.canonical({'request_id':cfg['request_id'],'workflow_sha':sha,'run_id':run,'artifact_id':a['id'],'secret_names':list(m.NAMES)}))
     current=set(m.DEST_NAMES)
     for name in m.NAMES:
-        source(read);verify_dest(current)
+        m.window(cfg);source(read);verify_dest(current)
         read(f'{BASE}/environments/{m.DEST}/secrets/{name}',method='PUT',body=sealed[name])
         current.add(name);verify_dest(current)
     source(read)

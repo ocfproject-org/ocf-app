@@ -1,10 +1,10 @@
 # Held one-time Developer upload key transfer
 
-This route is inert until a separately coordinated exact public-key request
-changes `mac-upload-key-transfer-request.json` from held to admitted, protected
-main accepts review, and a dedicated one-time flag enables its exact SHA
-dispatch. No existing request, environment or secret is changed by this
-source-only implementation.
+This route requires a separately coordinated exact public-key request, a
+four-hour issuance/expiry window, protected main review, and a dedicated
+one-time flag enabling exact SHA dispatch. The public request is now prepared
+for coordinated review; the actual credential-transfer workflow remains
+disabled. No existing environment or secret has been changed.
 
 - Source: existing `apple-internal-qa-autonomous`, ID 32217001899, main-only
   branch policy 72734280 and no admin bypass. Destination: existing
@@ -23,7 +23,7 @@ source-only implementation.
   using a private key retained at mode 0600 in a fresh 0700 subdirectory of the
   existing protected local signing directory. Do not publish this outer private
   key. The only public source update is the public request.
-- Hosted dispatch first requires the exact protected main SHA and unique
+- Hosted dispatch first requires the exact protected main SHA, unexpired four-hour request and unique
   workflow lifetime (run attempt 1, no competing delivery flags), then checks
   both environment identities and branch protections. After terminal success
   the local helper independently checks actual run/job/ordered steps, artifact
