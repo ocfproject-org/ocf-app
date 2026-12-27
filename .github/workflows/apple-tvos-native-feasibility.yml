@@ -1,0 +1,41 @@
+name: Apple TV native SDK feasibility (QA only)
+
+on:
+  pull_request:
+    paths:
+      - 'tvos/qa/**'
+      - 'packaging/apple/tvos-native-feasibility.sh'
+      - 'native/CMakeLists.txt'
+      - '.github/workflows/apple-tvos-native-feasibility.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tvos-qa:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/tvos-sdk-feasibility-20261227'
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compile and link native tvOS and Simulator targets; run actual Simulator QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          bash packaging/apple/tvos-native-feasibility.sh "$RUNNER_TEMP/ocf-tvos-qa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-native-qa-evidence
+          path: ${{ runner.temp }}/ocf-tvos-qa/evidence
+          if-no-files-found: error
+          retention-days: 7
