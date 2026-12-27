@@ -148,6 +148,52 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(caught.exception.codes,['PARAMETER_ERROR.INVALID'])
         self.assertEqual(caught.exception.auth,'SCOPED')
         self.assertNotIn('private',str(caught.exception))
+    def test_only_exact_historical_detail_500_retries_fresh_scoped_token(self):
+        calls=[];backoff=[];scoped=mock.Mock(side_effect=['a','b','c'])
+        unscoped=mock.Mock()
+        class Response(io.BytesIO):status=200
+        def accept_third(req,timeout):
+            calls.append((req.get_method(),req.full_url,req.headers['Authorization']))
+            if len(calls)<3:raise urllib.error.HTTPError(req.full_url,500,'private',{},io.BytesIO(b'{}'))
+            return Response(b'{}')
+        self.assertEqual(m.get_exact(None,'upload',U,open_request=accept_third,scoped=scoped,
+                                     unscoped=unscoped,sleep=backoff.append),{})
+        self.assertEqual(backoff,[2,4])
+        self.assertEqual([a for _,_,a in calls],['Bearer a','Bearer b','Bearer c'])
+        self.assertEqual(len({(method,url) for method,url,_ in calls}),1)
+        self.assertEqual(scoped.call_count,3);unscoped.assert_not_called()
+    def test_500_exhaustion_and_no_scope_downgrade(self):
+        def error(req,_timeout):
+            raise urllib.error.HTTPError(req.full_url,500,'private',{},io.BytesIO(b'{}'))
+        def fail(req,timeout):return error(req,timeout)
+        for kind,uid,retries in [('upload',U,2),('file',F,0),('builds',None,0)]:
+            scoped=mock.Mock(return_value='fresh');unscoped=mock.Mock();sleep=mock.Mock()
+            with self.assertRaises(m.ReadFailure) as e:
+                m.get_exact(None,kind,uid,open_request=fail,scoped=scoped,unscoped=unscoped,sleep=sleep)
+            self.assertEqual(e.exception.status,500)
+            self.assertEqual(e.exception.retry_count,retries)
+            self.assertEqual(scoped.call_count,retries+1)
+            self.assertEqual(sleep.call_count,retries)
+            unscoped.assert_not_called()
+        def denied(req,timeout):
+            raise urllib.error.HTTPError(req.full_url,503,'private',{},io.BytesIO(b'{}'))
+        sleep=mock.Mock()
+        with self.assertRaises(m.ReadFailure):
+            m.get_exact(None,'upload',U,open_request=denied,scoped=lambda *_:'fresh',sleep=sleep)
+        sleep.assert_not_called()
+    def test_unscoped_after_exact_scope_error_never_retries_500(self):
+        count=0
+        def read(req,timeout):
+            nonlocal count
+            count+=1
+            if count==1:
+                raise urllib.error.HTTPError(req.full_url,403,'private',{},io.BytesIO(b'{"errors":[{"status":"403","code":"FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE"}]}'))
+            raise urllib.error.HTTPError(req.full_url,500,'private',{},io.BytesIO(b'{}'))
+        unscoped=mock.Mock(return_value='fresh');sleep=mock.Mock()
+        with self.assertRaises(m.ReadFailure) as e:
+            m.get_exact(None,'upload',U,open_request=read,scoped=lambda *_:'scoped',unscoped=unscoped,sleep=sleep)
+        self.assertEqual(e.exception.auth,'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
+        self.assertEqual(count,2);unscoped.assert_called_once();sleep.assert_not_called()
     def test_workflow_has_no_writer_or_signing(self):
         w=(P.parents[1]/m.WORKFLOW).read_text()
         for x in ('contents: write','--upload-app','altool','APPLE_DISTRIBUTION_P12','APPLE_MAC_INSTALLER'):
