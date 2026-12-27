@@ -31,3 +31,29 @@ Apple [Screenshot specifications](https://developer.apple.com/help/app-store-con
 Each family uses one native size for all locales, eight shots per locale (Apple's maximum is 10); no screenshot is upscaled, cropped, composited or annotated. The output `original/*.png` contains unmodified native compositor screenshots, and `review-jpeg/*.jpg` their same-size opaque JPEG conversions (high quality Apple image decoder/exporter). The JSON receipt binds exact source SHA, control SHA, platform/slot, actual runtime/device, Xcode version, app/bundle/binary digest, production locale receipt digest, native and derived image digests, route identity and actual observed locale. The actual Dart route widget and locale are verified before a bounded native capture handshake. The host checks the native shape, leaves the original intact, verifies the derived dimensions and opacity, and refuses mismatched resolutions. A partial job cannot emit a complete 40-image receipt.
 
 The first draft control workflow targets exact published Alpha.302, `993ccf622285838e3ce22bc719adbe137003731e`, as independent native review evidence; **not a claim that Alpha.302 is the public Store candidate**. Future workflow dispatch from protected main requires an exact published source SHA and build, stages the existing public note/locale receipt, and captures without downloading or altering any user profile. Artifacts contain screenshots and receipt only (three-day retention); partial evidence is review-only too. CI screenshots are user-visible source/app review evidence only; they require independent actual signed/eligible matching product parity and visual review (correct screen/locale, readable content, no blank/error/permission overlay, exact branding, no misleading claims) before the separate listing uploader could accept them. If the hosted Mac has no usable screen compositor or the required Simulator is unavailable, fail that slot visibly; do not replace it with a Flutter widget image or a different device size. Use only the actual matching eligible app on an authorized isolated Mac in the subsequent admission process. No public Store mutation is included here.
+
+## One-off held schema-2 native proof
+
+The separate `apple-listing-schema2-proof.yml` is a protected-main-only,
+manual, read-only diagnostic for the exact held #548 helper commit
+`f7231714f05802a056202b0d13a3663d7ba29d4c` and exact published ordinary
+Preview .329 source `754dafaf077607460b30ebfcf5ee31a6c7514d5b`.
+It leaves the ordinary native review workflow and its default four-family
+matrix unchanged. The diagnostic dispatch accepts only that source/build
+and an explicit family (`all`, `mac`, `iphone-large`, `iphone-medium`,
+or `ipad-13`); it checks the live held PR identity, exact protected workflow
+ref and SHA, exact helper checkout, source/base ancestry, and the existing
+public tag/release and production locale staging gate before native capture.
+No signing, Store secrets, alternative identity, or Store API action is
+introduced.
+
+The unmodified candidate capture helper runs on the pinned disposable native
+runner. The original capture receipt reports the actual protected-main
+workflow control SHA; a separate `schema2-diagnostic-binding.json` binds
+its exact SHA-256, driver receipt, all 40 actual route/language proofs,
+image hashes, family, public product source and helper commit. Partial
+evidence never gets a completed binding. The native receipts and images
+remain review only; the diagnostic expressly does not grant Store upload
+permission or stand in for independent signed-product parity and visual
+review. A targeted family proves only that family, not parity across all
+four.
