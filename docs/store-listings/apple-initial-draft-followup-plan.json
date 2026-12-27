@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "purpose": "source-only draft copy candidates; no Apple mutations authorized",
+  "known_marketing_version": "0.1.0",
+  "copyright_candidate": "2026 Open Consciousness Functions contributors",
+  "copyright_source": "LICENSE",
+  "review_notes_candidate": "Open Consciousness Functions (OCF) is an independent open-source audio practice app. No OCF account is required. To exercise listening, open Play and choose a guided session. A connection is needed to retrieve the public catalog and download selected material. Download eligible audio first to use it offline. To exercise creating a practice session, open Create and choose a custom session or Focus journey. The user can select audio sources and use the microphone only when choosing recording features; microphone permission can be declined. Personal recordings and session data remain on the device unless the user deliberately exports or shares them. Original published recordings retain their recorded language; translated practice text is provisional, not translated audio. No medical diagnosis, treatment, clinical efficacy, or experimental Labs feature is claimed.",
+  "review_notes_sources": [
+    "README.md",
+    "assets/legal/apple-privacy.md",
+    "assets/legal/apple-support.md",
+    "docs/store-listings/apple-initial-draft.json"
+  ],
+  "review_notes_required_before_write": [
+    "actual reviewed public candidate verifies each named Apple route",
+    "native playback, creation and recording evidence for the exact selected device family",
+    "review contact separately authorized and complete",
+    "fresh same-draft App Store review detail identity and notes still empty"
+  ],
+  "copyright_required_before_write": [
+    "owner confirms the legally appropriate copyright holder and rights for the distributed binary and accessible catalog",
+    "fresh same-draft copyright still empty"
+  ],
+  "version_required_before_write": [
+    "actual exact signed public candidate receipt and chosen unexpired VALID APP_STORE_ELIGIBLE build",
+    "matching CFBundleShortVersionString and exact platform",
+    "existing version draft remains editable PREPARE_FOR_SUBMISSION and deliberately selected for this product",
+    "fresh conflict check for current version string and selected build"
+  ]
+}

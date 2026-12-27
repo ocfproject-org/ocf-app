@@ -82,3 +82,48 @@ Official references: [category](https://developer.apple.com/app-store/categories
 [asset-library migration](https://developer.apple.com/documentation/appstoreconnectapi/migrating-to-the-app-asset-library),
 [complete review](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/),
 [submit app](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/).
+
+## 2026-12-27 actual provider observation and documented read refinement
+
+Exact protected-main read-only run
+[52059935152](https://github.com/ocfproject-org/ocf-app/actions/runs/52059935152)
+returned 5 exact shared + 5 iOS + 5 Mac localizations, existing 1.0 draft
+version strings on both platforms versus known signed 0.1.0 marketing
+identity, no selected build, no eligible public build, no copyright or review
+notes, incomplete review contact, release mode AFTER_APPROVAL, zero placement
+counts for each locale and no actual review submission. iOS .294 was
+INTERNAL_ONLY / VALID; Mac .295 was not present in the observed build
+collection. These observations are time-bound, not permanent claims. The
+observed direct API calls for availability, encryption declarations and
+manual prices each returned HTTP 404. The categories were not verified and
+the earlier raw age-attribute count was two; some non-question override fields
+can account for that count.
+
+The refined audit uses the following *documented* independent relationships:
+
+- [App availability relationship ID](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-relationships-appavailabilityv2) followed by its exact returned [v2 resource ID](https://developer.apple.com/documentation/appstoreconnectapi/get-v2-appavailabilities-_id_) and territory availability collection. Only a successful independent explicit null proves no relationship; a failed direct call is still unknown.
+- [App info primary category](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-appinfos-_id_-primarycategory) and its documented relationship ID (same for secondary). It distinguishes confirmed null linkage from present category and unavailable response.
+- [Age declaration](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-appinfos-_id_-ageratingdeclaration): typed boolean/frequency answers for **26 documented content/capability question fields** are counted independently of the kids band and rating overrides, with explicit unanswered/invalid field names. Under-13 social media restriction is marked conditional; the UI may omit conditional fields. Neither counts nor source assumptions establish a rating. The API does not document GET of the age declaration resource by ID; its AppInfo include is used only against an exact observed relationship ID.
+- [Encryption declarations filtered by the exact app](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-appencryptiondeclarations) after the direct relationship 404. Every result must independently link to the exact app, or the declaration's documented app relation must prove it. The build linkage is separately observed, so an app-level declaration is never mistaken for a linked build declaration.
+- [Price schedule detail](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apppriceschedules-_id_) and [manual price identifiers](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apppriceschedules-_id_-relationships-manualprices), plus the analogous automatic-price relationship. Direct 404 may be followed by the corresponding documented relationship; only an independently complete returned ID collection or exact matching full included resources supports a count/value observation. Missing or truncated related rows are unknown; values are never inferred from counts. Exact returned manual price points may be read up to eight times, and automatic points are not expanded into unbounded requests.
+
+Original errors stay in the unknown map even when a separate authorized
+relationship supplies a more specific observation. No alternate read is
+attempted after 403, authentication failures or incomplete direct collections.
+No provider links, response IDs, or error message bodies are printed.
+
+## Source-only next draft plan
+
+[apple-initial-draft-followup-plan.json](apple-initial-draft-followup-plan.json)
+contains source-grounded candidate values for the routine remaining draft
+fields; the audit emits a pure proposal with mutations_authorized false.
+The proposal preserves nonempty provider text; unknown and noneditable
+records stay held. The proposed copyright wording is the exact year and
+contributor label in the repository's LICENSE, not a determination of the
+legal copyright owner; owner-confirmed rights/holder are necessary before
+draft write. Review notes are suitable only after the specific public
+candidate's real native routes and reviewer contact have been verified.
+Marketing version alignment is held even for a Store-eligible number until
+the independent exact signed product and build-selection receipt exists.
+No release type, privacy label, age, regulatory, category, pricing, review
+submission or distribution setting is changed by these proposals.

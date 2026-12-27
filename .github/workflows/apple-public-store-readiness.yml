@@ -12,6 +12,7 @@ on:
       - 'packaging/apple/public-store-readiness-audit.py'
       - 'packaging/apple/tests/test_public_store_readiness_audit.py'
       - 'docs/store-listings/APPLE_PUBLIC_READINESS_AUDIT.md'
+      - 'docs/store-listings/apple-initial-draft-followup-plan.json'
 permissions:
   contents: read
 concurrency:
