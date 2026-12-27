@@ -42,6 +42,7 @@ class ReadFailure(ValueError):
         self.status=status if type(status) is int and 100<=status<=599 else None
         self.codes=sorted(set(c for c in codes if c in HTTP_CODES))
         self.auth=auth
+        self.retry_count=0
 
 def bounded_http_codes(problem):
     rows=problem.get('errors') if isinstance(problem,dict) else None
@@ -118,7 +119,7 @@ def scoped_token(key,path,params,now=None,sign=subprocess.run,env=None):
     signature=sign(['openssl','dgst','-sha256','-sign',str(key)],input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
     return (body+b'.'+asc.b64(asc.der_to_jose(signature))).decode()
 
-def get_exact(key,kind,uid=None,*,open_request=None,scoped=scoped_token,unscoped=mac.unscoped_token):
+def get_exact(key,kind,uid=None,*,open_request=None,scoped=scoped_token,unscoped=mac.unscoped_token,sleep=time.sleep):
     path,params=route(kind,uid)
     invoke=urllib.request.build_opener(asc.NoRedirect).open if open_request is None else open_request
     def once(jwt,auth):
@@ -142,13 +143,28 @@ def get_exact(key,kind,uid=None,*,open_request=None,scoped=scoped_token,unscoped
             raise ReadFailure('HTTP_REJECTED',error.code,bounded_http_codes(problem),auth) from None
         except (OSError,urllib.error.URLError):
             raise ReadFailure('TRANSPORT_FAILED',auth=auth) from None
-    try:return once(scoped(key,path,params),'SCOPED')
-    except asc.ScopeMismatch:
-        # Apple documents no-scope JWT. The fallback is permitted only after
-        # this exact scope error, on the fixed old reservation read routes.
-        if kind not in ('uploads','upload','files','file_links','file'):
-            raise ReadFailure('SCOPE_REJECTED',403,('FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE',),'SCOPED') from None
-        return once(unscoped(key),'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
+    # Actual exact historical upload detail GET once returned HTTP 500
+    # after the collection identity matched. Retry only that identical read
+    # at most twice, with a freshly scoped JWT and fixed bounded backoff.
+    # No 500 response can justify dropping the scope or changing the route.
+    retries=0
+    while True:
+        try:return once(scoped(key,path,params),'SCOPED')
+        except asc.ScopeMismatch:
+            # Apple documents no-scope JWT. The fallback is permitted only
+            # after this exact scope error on the fixed historical routes.
+            if kind not in ('uploads','upload','files','file_links','file'):
+                raise ReadFailure('SCOPE_REJECTED',403,('FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE',),'SCOPED') from None
+            try:return once(unscoped(key),'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
+            except ReadFailure as failure:
+                failure.retry_count=retries
+                raise
+        except ReadFailure as failure:
+            failure.retry_count=retries
+            if kind!='upload' or failure.reason!='HTTP_REJECTED' or failure.status!=500 or retries>=2:
+                raise
+            sleep((2,4)[retries])
+            retries+=1
 
 def complete(obj):
     require(isinstance(obj.get('data'),list) and isinstance(obj.get('links'),dict) and not obj['links'].get('next'),'Incomplete collection')
@@ -194,7 +210,7 @@ def reconcile(key,read=get_exact,ledger=prior_ledger,emit=print):
             'file_state':'UNKNOWN','file_error_codes':[],'file_size_and_checksums_match':False,
             'partial_bytes_unknown':True,'no_upload_or_deletion':True,
             'stage':'INITIAL_LEDGER','hold_reason':None,'http_status':None,'http_codes':[],
-            'http_auth':None,'detail_identity_match':None,'detail_version_match':None,
+            'http_auth':None,'scoped_500_retry_count':0,'detail_identity_match':None,'detail_version_match':None,
             'detail_build_match':None,'detail_platform_match':None,'detail_created_date_match':None,
             'build_link_data_present':None,'included_empty':None}
 
@@ -269,7 +285,7 @@ def reconcile(key,read=get_exact,ledger=prior_ledger,emit=print):
         report['stage']='RECONCILED'
     except ReadFailure as failure:
         report.update(hold_reason=failure.reason,http_status=failure.status,
-                      http_codes=failure.codes,http_auth=failure.auth)
+                      http_codes=failure.codes,http_auth=failure.auth,scoped_500_retry_count=failure.retry_count)
     except (ValueError,TypeError,KeyError,AttributeError,OSError,subprocess.SubprocessError):
         # Stage is assigned only from a fixed literal, never exception text.
         report['hold_reason']='SCHEMA_OR_WITNESS_HELD'
