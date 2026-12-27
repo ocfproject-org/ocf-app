@@ -166,18 +166,29 @@ def sync(client, doc, apply=False):
     planned = plan(client, doc)
     if not apply:
         return len(planned)
-    # Replan each time: no blind retry, and newly edited drafts / conflicting
-    # nonempty fields stop before another write. Verify the exact target after
-    # each successful response and all fields at completion.
-    for planned_change in planned:
+    # Apple may automatically create a blank counterpart localization after
+    # an app-info locale is added. Refresh the exact fixed target plan after
+    # each write, allowing POST to become PATCH only within the initially
+    # approved logical target set. Never admit a new target, overwrite
+    # nonempty owner text, or repeat an uncertain write.
+    remaining = {row[:3] for row in planned}
+    require(len(remaining) == len(planned), "Duplicate planned listing target")
+    while remaining:
         fresh = plan(client, doc)
-        if planned_change not in fresh:
-            require(not any(row[:3] == planned_change[:3] for row in fresh), "Listing changed since preflight")
-            continue
-        parent, lang, kind, method, path, payload = planned_change
+        targets = {row[:3] for row in fresh}
+        require(len(targets) == len(fresh) and targets <= remaining, "Listing changed since preflight")
+        remaining = targets
+        if not fresh:
+            break
+        parent, lang, kind, method, path, payload = fresh[0]
+        target = (parent, lang, kind)
         allowed(method, path, payload)
         client.request(method, path, payload)
-        require(not any(row[:3] == (parent, lang, kind) for row in plan(client, doc)), "Metadata write not verified")
+        checked = plan(client, doc)
+        checked_targets = {row[:3] for row in checked}
+        require(target not in checked_targets, "Metadata write not verified")
+        require(checked_targets <= remaining, "Listing changed since preflight")
+        remaining = checked_targets
     require(not plan(client, doc), "Listing incomplete")
     return len(planned)
 

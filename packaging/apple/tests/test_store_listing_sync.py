@@ -22,6 +22,7 @@ class Fake:
             self.rows[path] = [{"id": m.EN_IDS[parent], "type": kind, "attributes": {"locale": "en-US"}}]
         self.rows[f"/v1/appInfos/{m.INFO}/appInfoLocalizations"][0]["attributes"]["name"] = "Open Consciousness Functions"
         self.ignore_writes = False
+        self.auto_counterparts = False
 
     def request(self, method, path, payload=None):
         m.allowed(method, path, payload)
@@ -38,6 +39,9 @@ class Fake:
             rel, typ, _ = m.TYPES[data["type"]]
             parent = data["relationships"][rel]["data"]["id"]
             self.rows[f"/v1/{typ}/{parent}/{data['type']}"].append({"id": str(uuid.uuid4()), "type": data["type"], "attributes": data["attributes"]})
+            if self.auto_counterparts and data["type"] == "appInfoLocalizations":
+                for vid in m.VERSIONS.values():
+                    self.rows[f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations"].append({"id": str(uuid.uuid4()), "type": "appStoreVersionLocalizations", "attributes": {"locale": data["attributes"]["locale"]}})
         else:
             row = next(r for group in self.rows.values() for r in group if r["id"] == data["id"])
             row["attributes"].update(data["attributes"])
@@ -63,6 +67,13 @@ class Listing(unittest.TestCase):
             for row in self.fake.rows[path]:
                 for k, v in m.desired(self.doc, row["attributes"]["locale"], kind).items():
                     self.assertEqual(row["attributes"][k], v)
+
+    def test_provider_created_blank_counterparts_reconcile(self):
+        self.fake.auto_counterparts = True
+        self.assertEqual(m.sync(self.fake, self.doc, True), 15)
+        self.assertEqual(len(self.fake.writes), 15)
+        self.assertEqual(sum(method == "POST" for method, _, _ in self.fake.writes), 4)
+        self.assertEqual(m.sync(self.fake, self.doc, True), 0)
 
     def test_owner_edit_stops_before_first_write(self):
         self.fake.rows[f"/v1/appStoreVersions/{m.VERSIONS['MAC_OS']}/appStoreVersionLocalizations"][0]["attributes"]["description"] = "Owner copy"
