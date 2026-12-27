@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <climits>
 #include <cctype>
 #include <functional>
 #include <map>
@@ -57,12 +58,13 @@ struct Hash {
 };
 std::string Digest(const uint8_t* bytes, size_t size) {
   Require(size <= ULONG_MAX, "digest bound");
+  Bytes object;
   Hash context;
   Require(BCryptOpenAlgorithmProvider(&context.alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) >= 0, "SHA provider");
   DWORD object_size = 0, received = 0;
   Require(BCryptGetProperty(context.alg, BCRYPT_OBJECT_LENGTH, reinterpret_cast<PUCHAR>(&object_size),
       sizeof(object_size), &received, 0) >= 0 && object_size > 0 && object_size < 1u << 20, "SHA object");
-  Bytes object(object_size);
+  object.resize(object_size);
   std::array<uint8_t,32> result{};
   Require(BCryptCreateHash(context.alg, &context.hash, object.data(), object_size, nullptr, 0, 0) >= 0 &&
       BCryptHashData(context.hash, const_cast<PUCHAR>(bytes), static_cast<ULONG>(size), 0) >= 0 &&
