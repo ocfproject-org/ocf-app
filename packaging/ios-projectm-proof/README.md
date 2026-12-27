@@ -37,7 +37,9 @@ outer hashes, not trust a mutable local manifest alone. This uses more disk
 space than the expanded files alone but does not change the network download
 size. Both cache and separate versioned motion-consent marker are excluded
 from platform backup and outside the app's portable user-data root.
-Closing the renderer releases its pack-reader lease before cache removal.
+The inline gallery explicitly asks to close the visualizer before removal,
+then waits for the renderer and pack lease to retire; audio and consent
+remain unchanged. Fullscreen callers exit to inline before removing.
 No upstream presets/textures are bundled, mirrored, uploaded, or licensed
 as OCF content.
 
