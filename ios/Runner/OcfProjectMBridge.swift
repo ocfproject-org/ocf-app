@@ -40,6 +40,7 @@ final class OcfProjectMBridge {
     var renderer: OcfProjectMRenderer?
     // Other fields are platform (main) thread only.
     var animate = false, busy = false, failed = false, opening = true
+    var acceptedPCMFrames = 0
     init(id: Int64, texture: OcfProjectMTexture) {
       self.id = id; self.texture = texture
     }
@@ -176,6 +177,16 @@ final class OcfProjectMBridge {
       result(OcfProjectMRenderer.backendLinked())
       return
     }
+    if call.method == "proofFrame" {
+      guard let session = active else { result(nil); return }
+      var proof = session.texture.proofFrame()
+      proof["textureId"] = session.id
+      proof["acceptedPCMFrames"] = session.acceptedPCMFrames
+      proof["animate"] = session.animate
+      proof["failed"] = session.failed
+      result(proof)
+      return
+    }
     guard let args = call.arguments as? [String: Any] else { error(result, "invalid_visual_arguments"); return }
     if call.method == "open" {
       guard foreground, active == nil, consent.accepted(),
@@ -233,8 +244,10 @@ final class OcfProjectMBridge {
           session.busy = false
           guard let self else { result(nil); return }
           if self.active === session && self.foreground && session.animate {
-            if frame == 1 { self.registry.textureFrameAvailable(session.id) }
-            else if frame < 0 { self.reportFailure(session) }
+            if frame == 1 {
+              session.acceptedPCMFrames += samples.count / 8
+              self.registry.textureFrameAvailable(session.id)
+            } else if frame < 0 { self.reportFailure(session) }
           }
           result(nil)
         }
