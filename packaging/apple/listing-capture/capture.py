@@ -104,7 +104,7 @@ def capture(args):
                'source':args.source,'control':args.control,'bundle_id':BUNDLE,'marketing_version':'0.1.0','build':int(args.build),
                'release_version':f'0.1.0-alpha.{args.build}','slot':args.slot,'device':args.device_name,'runtime':args.runtime,
                'xcode':run('xcodebuild','-version'),'native_binary_sha256':sha(binary),'app_info_sha256':sha(info_file),
-               'locale_receipt_sha256':sha(native_receipt),'captures':[]}
+               'locale_receipt_sha256':sha(native_receipt),'captures':[],'rejected':[]}
     (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
     driver_receipt = root.parent/'listing-driver-receipt.json'
     log = root.parent/'listing-driver.log'
@@ -135,7 +135,15 @@ def capture(args):
                     subprocess.run(['screencapture','-x','-o','-l',window,'-t','png',str(raw)],check=True,timeout=30)
                 else:
                     subprocess.run(['xcrun','simctl','io',args.device,'screenshot','--type=png',str(raw)],check=True,timeout=30)
-                shape=check_native_shape(raw,args.slot); convert(raw,jpg,shape)
+                try:
+                    shape=check_native_shape(raw,args.slot)
+                except ValueError:
+                    # Retain native raw evidence even when the dimensions fail;
+                    # it is never an admitted capture or a derived JPEG.
+                    receipt['rejected'].append({'name':name,'width':png_shape(raw)[0], 'height':png_shape(raw)[1], 'native_sha256':sha(raw),'reason':'native geometry rejected'})
+                    (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+                    raise
+                convert(raw,jpg,shape)
                 require(not receipt['captures'] or all((row['width'],row['height'])==shape for row in receipt['captures']), 'Mixed native screenshot resolutions')
                 locale=next(l for l in LOCALES if name[4:].startswith(l+'-'))
                 receipt['captures'].append({'name':name,'locale':locale,'screen':name[5+len(locale):], 'width':shape[0],'height':shape[1],
@@ -147,6 +155,7 @@ def capture(args):
             recorded=json.loads(driver_receipt.read_text())
             require(recorded.get('nativeCaptureCount')==40 and recorded.get('productionLocaleMarkerVerified') is True and recorded.get('reviewOnly') is True,'Native integration receipt incomplete')
             receipt['driver_receipt_sha256']=sha(driver_receipt)
+            (root/'driver-receipt.json').write_bytes(driver_receipt.read_bytes())
             receipt['capture_complete']=True
             (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
         except Exception:
@@ -155,7 +164,8 @@ def capture(args):
             stream.flush()
             # The only process here is credential-free and uses synthetic public
             # QA data. Retain bounded diagnostic tail for runner debugging.
-            print(log.read_text(errors='replace')[-6000:],flush=True)
+            tail=log.read_text(errors='replace')[-6000:]
+            print(re.sub(r'https?://\S+', '<ephemeral-url-redacted>', tail),flush=True)
             raise
         finally:
             if process.poll() is None:

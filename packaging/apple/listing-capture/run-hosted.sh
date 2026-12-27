@@ -59,7 +59,17 @@ else
   test ! -e "$HOME/Library/Containers/org.ocfproject.ocf"
   test ! -e "$HOME/Library/Application Support/org.ocfproject.ocf"
   udid=macos; name="Hosted Mac $(uname -m)"; runtime="macOS $(sw_vers -productVersion)"
-  swift "$helper/display.swift"
+  swiftc "$helper/display.swift" -o "$RUNNER_TEMP/ocf-listing-display"
+  "$RUNNER_TEMP/ocf-listing-display" "$RUNNER_TEMP/ocf-listing-display.ready" > "$RUNNER_TEMP/ocf-listing-display.log" 2>&1 &
+  display_pid=$!
+  trap 'kill "$display_pid" 2>/dev/null || true; wait "$display_pid" 2>/dev/null || true' EXIT
+  for attempt in {1..30}; do
+    [[ ! -s "$RUNNER_TEMP/ocf-listing-display.ready" ]] || break
+    kill -0 "$display_pid"
+    sleep 1
+  done
+  test -s "$RUNNER_TEMP/ocf-listing-display.ready"
+  cat "$RUNNER_TEMP/ocf-listing-display.ready"
   swiftc "$helper/window.swift" -o "$RUNNER_TEMP/ocf-listing-window"
   flutter build macos "${common[@]}"
   binary="$work/build/macos/Build/Products/Debug/OCF.app"

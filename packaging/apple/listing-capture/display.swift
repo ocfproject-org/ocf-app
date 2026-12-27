@@ -20,3 +20,12 @@ if let current = CGDisplayCopyDisplayMode(screen) {
 } else {
     print("No CG display mode available; native window compositor required and capture will fail if unavailable.")
 }
+
+// Apple's CGDisplaySetDisplayMode restores the previous mode when this process
+// exits. Keep the exact real mode active only for the isolated capture job.
+guard CommandLine.arguments.count == 2, let actual = CGDisplayCopyDisplayMode(screen) else { exit(2) }
+let ready = URL(fileURLWithPath: CommandLine.arguments[1])
+let info = "Actual active display: \(actual.width)x\(actual.height) points, \(actual.pixelWidth)x\(actual.pixelHeight) pixels\n"
+try info.write(to: ready, atomically: true, encoding: .utf8)
+// The shell trap terminates this helper as soon as screenshot work ends.
+Thread.sleep(forTimeInterval: 3000)
