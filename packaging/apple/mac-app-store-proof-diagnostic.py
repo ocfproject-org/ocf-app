@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-spec = importlib.util.spec_from_file_location('mac_store_release', Path(__file__).with_name('mac-app-store-release.py'))
+spec = importlib.util.spec_from_file_location('mac_store_release', Path(__file__).with_name('mac-store-proof-native-verifier.py'))
 mac = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mac)
 

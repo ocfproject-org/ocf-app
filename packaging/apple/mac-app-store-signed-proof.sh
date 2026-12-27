@@ -63,7 +63,7 @@ proof_installer_preflight() {
     proof_signature_diagnostic preflight || :
     die 'Synthetic installer pkgutil verification failed.'
   }
-  python3 "$control/packaging/apple/mac-app-store-release.py" package-signature "$fixture/signature.log" "$installer" "$(cat "$root/installer-cert-sha256")" || {
+  python3 "$control/packaging/apple/mac-store-proof-native-verifier.py" package-signature "$fixture/signature.log" "$installer" "$(cat "$root/installer-cert-sha256")" || {
     proof_signature_diagnostic preflight || :
     die 'Synthetic installer signature predicate failed before native archive.'
   }
@@ -73,7 +73,7 @@ control=$(pwd)
 # Control-side parser applies the same exact native status and fingerprint
 # check to the synthetic and final package, while the product source stays
 # pinned to the already reviewed release.
-helper="$control/packaging/apple/mac-app-store-release.py"
+helper="$control/packaging/apple/mac-store-proof-native-verifier.py"
 case "${1:-}" in
   provision)
     proof_gate
