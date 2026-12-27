@@ -8,6 +8,94 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.322 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.321 — public prerelease
+
+Test release.
+
+New features
+
+- Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.
+
+## 0.1.0-alpha.320 — public prerelease
+
+Test release.
+
+New features
+
+- Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.
+
+## 0.1.0-alpha.319 — public prerelease
+
+Test release.
+
+New features
+
+- Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.
+
+## 0.1.0-alpha.318 — public prerelease
+
+Test release.
+
+New features
+
+- Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.
+
+## 0.1.0-alpha.317 — public prerelease
+
+Test release.
+
+Fixes
+
+- Focus journeys show actual reading words and pacing, save recordings as narration, and distinguish Energy Ball from REBAL. New preparation uses an exact editable Focus 10 bed; block edits and recorder return preserve the prior scroll position.
+
+## 0.1.0-alpha.316 — public prerelease
+
+Test release.
+
+Fixes
+
+- Focus journeys show actual reading words and pacing, save recordings as narration, and distinguish Energy Ball from REBAL. New preparation uses an exact editable Focus 10 bed; block edits and recorder return preserve the prior scroll position.
+
+## 0.1.0-alpha.315 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.313 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.312 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.311 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
 ## 0.1.0-alpha.310 — public prerelease
 
 Test release.

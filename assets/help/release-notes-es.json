@@ -2,6 +2,105 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.322": {
+      "title": "0.1.0-alpha.322 — prelanzamiento público",
+      "source_sha256": "d481ff9b6523868f12c8531206c691492589cd92bda0215e268963f15ecc78a9",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.321": {
+      "title": "0.1.0-alpha.321 — prelanzamiento público",
+      "source_sha256": "08daaafe903f92a9e0c91f9082a48f725af358e90e544fd18f6121f1562a6fe4",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra."
+      ]
+    },
+    "0.1.0-alpha.320": {
+      "title": "0.1.0-alpha.320 — prelanzamiento público",
+      "source_sha256": "7d6610d9c2f45e56cb385b2ea0a8e9a6bd883f44cb7528bf9450d31f2af974a1",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra."
+      ]
+    },
+    "0.1.0-alpha.319": {
+      "title": "0.1.0-alpha.319 — prelanzamiento público",
+      "source_sha256": "708277289ec97fc9f56e94614cc9186d82aa09b693a2cb4f3db856a906d48098",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra."
+      ]
+    },
+    "0.1.0-alpha.318": {
+      "title": "0.1.0-alpha.318 — prelanzamiento público",
+      "source_sha256": "3c85a2725c35ee19187217462ec9b90d43d90fe8aaab274945300300241f7f18",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra."
+      ]
+    },
+    "0.1.0-alpha.317": {
+      "title": "0.1.0-alpha.317 — prelanzamiento público",
+      "source_sha256": "ba504174d4c500ce04e448663aa33840c77b70b563d3c6d3e79429789a09ab70",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Las grabaciones locales del recorrido Focus muestran las palabras que hay que leer y las indicaciones de ritmo, se guardan como narración y distinguen la Bola de energía de REBAL. La preparación guiada nueva usa por defecto una base exacta de Focus 10, que sigue siendo editable. Al editar un bloque o volver de la grabadora, el editor permanece en el bloque anterior."
+      ]
+    },
+    "0.1.0-alpha.316": {
+      "title": "0.1.0-alpha.316 — prelanzamiento público",
+      "source_sha256": "b8a1540398976b74013662f03ea7aad95e0aaae6a31cda82a014d669c1217c99",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Las grabaciones locales del recorrido Focus muestran las palabras que hay que leer y las indicaciones de ritmo, se guardan como narración y distinguen la Bola de energía de REBAL. La preparación guiada nueva usa por defecto una base exacta de Focus 10, que sigue siendo editable. Al editar un bloque o volver de la grabadora, el editor permanece en el bloque anterior."
+      ]
+    },
+    "0.1.0-alpha.315": {
+      "title": "0.1.0-alpha.315 — prelanzamiento público",
+      "source_sha256": "40d31a937243024d8a33956609b60bbfbab788e6b77fbec42adb1f50c631b31f",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.313": {
+      "title": "0.1.0-alpha.313 — prelanzamiento público",
+      "source_sha256": "e869d0da73dd3de441e6ce17ac8600020dfc1fa9b3ef6ab5c8158d6e2dd34f6f",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.312": {
+      "title": "0.1.0-alpha.312 — prelanzamiento público",
+      "source_sha256": "eead1584bc9c6324b670b1782444f2b98bdd93feec3fbc56e13ace3375be7200",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.311": {
+      "title": "0.1.0-alpha.311 — prelanzamiento público",
+      "source_sha256": "ff262a40fc6af91f20f077d93bfbf82039ecb437929c2c6f988fbcd25830cfd0",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
     "0.1.0-alpha.310": {
       "title": "0.1.0-alpha.310 — prelanzamiento público",
       "source_sha256": "8df1591689b542c333e7471d8fe68599e8b0233d488be203e0c14eda8ce117ee",
