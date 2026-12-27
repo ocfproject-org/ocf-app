@@ -126,6 +126,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "a274e49208fa6d54da419e738350495c3a995c602bb0ccea3ceb341a0f068504",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery. No Apple TV installer is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Preparación de Apple TV: se añadieron comprobaciones protegidas del archivo sin firmar y del simulador nativo antes de firmar o distribuir en la tienda. Aún no hay instalador para Apple TV."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• Preparação do Apple TV: adicionadas verificações protegidas do pacote sem assinatura e do simulador nativo antes da assinatura ou distribuição na loja. Ainda não há instalador para Apple TV."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Préparation Apple TV : ajout de contrôles protégés de l’archive non signée et du simulateur natif avant signature ou distribution sur le Store. Aucun installateur Apple TV n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Apple TV 发布准备：加入受保护的未签名归档和原生模拟器检查，之后才进行签名或商店分发。目前尚无 Apple TV 安装包。"
+          ]
+        }
+      }
     }
   ]
 }
