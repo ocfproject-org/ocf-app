@@ -1,0 +1,97 @@
+"""Deterministic, lossless applicable Play notes across verified public chapters."""
+from publisher import Hold, require, sha, canonical
+import re
+
+
+def render(changelog, packs, c, predecessor, entries, *,
+           scope_loader, localized, regions, maintenance, channel_maintenance):
+    """No provider access, version guessing, machine translation or feature truncation."""
+    current = c["version"]
+    lower, upper = predecessor["build"], c["build"]
+    source = localized.parse_release_notes(changelog.decode("utf-8"))
+    eligible = {}
+    for entry in entries:
+        require(entry.version not in eligible, "Duplicate cumulative public chapter")
+        eligible[entry.version] = entry
+    window = {version for version in source
+              if re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version)
+              and lower < int(version.rsplit(".", 1)[1]) <= upper}
+    require(current in eligible and window == set(eligible),
+            "Frozen in-app history is missing or differs from published cumulative chapters")
+    require(set(packs) == set(regions) - {"en-US"}, "Incomplete cumulative locale set")
+    selected, skipped, reviewed = [], [], []
+    seen = set()
+    rendered = {lang: [] for lang in regions}
+    had_channel_exclusion = False
+
+    for version in sorted(eligible, key=lambda v: int(v.rsplit(".", 1)[1])):
+        entry = eligible[version]
+        parsed = localized.parse_release_notes(entry.markdown)
+        require(set(parsed) == {version} and source[version] == parsed[version]
+                and parsed[version]["title"] == version + " — public prerelease",
+                "Frozen cumulative chapter differs from verified release source")
+        original = parsed[version]
+        fingerprint = localized.fingerprint(original["title"], original["blocks"])
+        blocks = {"en-US": original["blocks"]}
+        for lang, pack in packs.items():
+            localized.validate(source, pack, lang, [version])
+            blocks[lang] = pack["notes"][version]["blocks"]
+
+        indices = [i for i, block in enumerate(blocks["en-US"]) if block.startswith("• ")]
+        require(bool(indices), "No exact publishable cumulative chapter bullets")
+        for lang in blocks:
+            require([i for i, b in enumerate(blocks[lang]) if b.startswith("• ")] == indices,
+                    "Cumulative translated bullet alignment changed")
+            require(all(0 < len(blocks[lang][i]) <= 500
+                        and not re.search(r"[<>]|https?://|[\x00-\x08\x0b\x0c\x0e-\x1f]", blocks[lang][i])
+                        for i in indices), "Cumulative release note bullet is invalid for Play")
+        scope = scope_loader(entry)
+        excluded = {row["index"] for row in scope["excluded"]} if scope is not None else set()
+        require(excluded <= set(indices) and
+                (scope is None or scope["source_sha256"] == fingerprint),
+                "Cumulative channel scope is not source-bound")
+        had_channel_exclusion |= bool(excluded)
+        is_maintenance = original["blocks"] == maintenance
+        reviewed.append({"version": version, "source": entry.source,
+                         "source_sha256": fingerprint, "maintenance": is_maintenance,
+                         "channel_scope": scope})
+        for i in indices:
+            ref = {"version": version, "index": i}
+            if i in excluded:
+                skipped.append({**ref, "reason": "reviewed-channel-exclusion"})
+            elif is_maintenance:
+                skipped.append({**ref, "reason": "maintenance-only"})
+            else:
+                value = tuple(blocks[lang][i] for lang in regions)
+                if value in seen:
+                    skipped.append({**ref, "reason": "identical-all-locale-bullet"})
+                    continue
+                seen.add(value)
+                selected.append(ref)
+                for lang, text in zip(regions, value):
+                    rendered[lang].append(text)
+
+    if selected:
+        texts = {lang: "\n".join(rendered[lang]) for lang in regions}
+        kind = "source-bound-cumulative-complete"
+    elif had_channel_exclusion:
+        texts = dict(channel_maintenance)
+        kind = "source-bound-cumulative-channel-maintenance"
+    else:
+        # Every published chapter was exact maintenance, so the version-bound
+        # current staged maintenance bullet already says precisely what is true.
+        require(source[current]["blocks"] == maintenance, "No exact cumulative note coverage")
+        texts = {"en-US": maintenance[2],
+                 **{lang: pack["notes"][current]["blocks"][2] for lang, pack in packs.items()}}
+        selected = [{"version": current, "index": 2}]
+        skipped = [row for row in skipped if
+                   not (row["version"] == current and row["index"] == 2)]
+        kind = "source-bound-cumulative-maintenance"
+    require(set(texts) == set(regions) and all(0 < len(text) <= 500 for text in texts.values()),
+            "Cumulative applicable Play notes exceed 500 characters; reviewed complete coverage required")
+    result = [{"language": regions[lang], "text": texts[lang]} for lang in regions]
+    projection = {"schema": 1, "scope": "all-applicable-published-chapters-since-play-predecessor",
+                  "predecessor": predecessor, "target": current, "chapters": reviewed,
+                  "selected": selected, "skipped": skipped,
+                  "notes_sha256": sha(canonical(result))}
+    return result, projection, kind

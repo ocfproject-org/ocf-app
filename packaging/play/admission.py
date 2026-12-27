@@ -400,7 +400,60 @@ def packaged_locale_packs(c, product, archive, changelog):
     return packs
 
 
-def download(c, stage):
+def verified_cumulative_public_range(c, predecessor):
+    """Bind the public range to the actual attested predecessor and current source."""
+    lower, upper = predecessor["build"], c["build"]
+    require(type(lower) is int and lower < upper, "Invalid Play predecessor range")
+    first_parents=git("rev-list", "--first-parent", c["source"]).splitlines()
+    positions={source: index for index, source in enumerate(first_parents)}
+    require(predecessor["source"] in positions, "Play predecessor is not on candidate first-parent history")
+    pages=gh("releases?per_page=100", pages=True)
+    found={}
+    for page in pages:
+        for row in page:
+            match=TAG.fullmatch(row.get("tag_name", ""))
+            if not match or not lower <= int(match[1]) <= upper or row.get("draft") is not False:
+                continue
+            number=int(match[1])
+            require(number not in found and len(found)<200, "Duplicate or oversized cumulative public range")
+            tag=row["tag_name"]
+            remote=gh("git/ref/tags/"+tag)["object"]
+            source=git("rev-parse", "refs/tags/"+tag+"^{commit}")
+            require(remote.get("type")=="commit" and remote.get("sha")==source and source in positions,
+                    "Cumulative release is not on exact first-parent public tag history")
+            entry=history.verified_entry(row, source)
+            require(entry.previous in positions and positions[entry.previous]>positions[source],
+                    "Cumulative release baseline is not an earlier first-parent source")
+            found[number]=entry
+    require(lower in found and upper in found and found[lower].source==predecessor["source"]
+            and found[upper].source==c["source"],
+            "Missing exact published predecessor or current cumulative release")
+    return [found[n] for n in sorted(found) if n>lower]
+
+
+def historical_play_channel_scope(changelog, entry):
+    """Read optional channel policy only from the immutable historical product."""
+    relative=f"release-notes/play-channel-scope/{entry.version}.json"
+    def rawgit(*args):
+        return subprocess.check_output(["git","--no-replace-objects","-C",str(ROOT),*args],
+                                       stderr=subprocess.DEVNULL)
+    row=rawgit("ls-tree","-z",entry.source,"--",relative)
+    if not row:
+        return None
+    match=re.fullmatch(rb"100(?:644|755) blob ([a-f0-9]{40})\t"+re.escape(relative.encode())+rb"\0",row)
+    require(match is not None,"Unsafe historical Play channel manifest")
+    raw=rawgit("cat-file","blob",match[1].decode())
+    require(0<len(raw)<=16384,"Invalid historical Play channel manifest size")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        product=Path(tmp)
+        path=product/relative
+        path.parent.mkdir(parents=True)
+        path.write_bytes(raw)
+        return play_channel_scope(changelog,entry.version,product)
+
+
+def download(c, stage, *, predecessor=None, published_entries=None):
     require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
     name = f"ocf_{c['version']}_android_arm64-x64_unsigned.aab"
     expected = {name, "SHA256SUMS.txt", "eyes-open-native-SHA256SUMS.txt",
@@ -446,30 +499,40 @@ def download(c, stage):
                 require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
         packs = packaged_locale_packs(c, product, z, changelog)
     if requires_staged_notes(c):
-        # Staged products already include the complete exact target chapter.
-        # Never silently fall back to the pre-activation Play-only projection.
-        projected, projection = packs, None
+        # Never use the pre-activation Play-only maintenance projection.
+        # Reconstruct from the exact prior attested Play predecessor, not merely
+        # the immediately preceding desktop release or the current chapter.
+        require(predecessor is not None and published_entries is not None,
+                "Attested Play predecessor and verified public chapters required")
+        from cumulative_notes import render
+        notes, cumulative, kind=render(
+            changelog,packs,c,predecessor,published_entries,
+            scope_loader=lambda entry:historical_play_channel_scope(changelog,entry),
+            localized=localized,regions=LOCALES,maintenance=MAINTENANCE_BLOCKS,
+            channel_maintenance=PLAY_CHANNEL_MAINTENANCE)
+        selected=[row["index"] for row in cumulative["selected"] if row["version"]==c["version"]]
+        omitted=[row["index"] for row in cumulative["skipped"] if row["version"]==c["version"]]
+        c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
+                 note_indices=selected, omitted_note_indices=omitted,
+                 play_notes_kind=kind, play_cumulative_projection=cumulative)
     else:
         projected, projection = maintenance_projection(changelog, packs, c["version"])
-    # Read channel scopes from the exact product tree, never a newer control
-    # checkout. A later change cannot silently rewrite a historical release.
-    channel_scope = play_channel_scope(changelog, c["version"], product)
-    notes, selected, omitted = play_notes(
-        changelog, projected, c["version"], channel_scope=channel_scope,
-        compact_product=product if requires_staged_notes(c) else None)
-    c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
-             note_indices=selected, omitted_note_indices=omitted,
-             play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
-    if channel_scope is not None:
-        require(projection is None, "A channel-scoped chapter requires exact embedded translations")
-        excluded = {row["index"] for row in channel_scope["excluded"]}
-        c.update(play_notes_kind=("source-bound-play-channel-maintenance" if not selected
-                 else "source-bound-play-channel-excerpt" if set(omitted) - excluded
-                 else "source-bound-play-channel-complete"),
-                 play_channel_projection=channel_scope)
-    if projection is not None:
-        require(selected == [2] and not omitted, "Maintenance projection must use its exact full bullet")
-        c.update(play_notes_kind="source-bound-maintenance-template", play_maintenance_projection=projection)
+        # Exact legacy version-bound projection and bootstrap remain unchanged.
+        channel_scope = play_channel_scope(changelog, c["version"], product)
+        notes, selected, omitted = play_notes(changelog, projected, c["version"], channel_scope=channel_scope)
+        c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
+                 note_indices=selected, omitted_note_indices=omitted,
+                 play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
+        if channel_scope is not None:
+            require(projection is None, "A channel-scoped chapter requires exact embedded translations")
+            excluded = {row["index"] for row in channel_scope["excluded"]}
+            c.update(play_notes_kind=("source-bound-play-channel-maintenance" if not selected
+                     else "source-bound-play-channel-excerpt" if set(omitted) - excluded
+                     else "source-bound-play-channel-complete"),
+                     play_channel_projection=channel_scope)
+        if projection is not None:
+            require(selected == [2] and not omitted, "Maintenance projection must use its exact full bullet")
+            c.update(play_notes_kind="source-bound-maintenance-template", play_maintenance_projection=projection)
     archive.unlink()
     (stage / "play-notes.json").write_bytes(canonical(notes))
     (stage / "candidate.json").write_bytes(canonical(c))
@@ -650,7 +713,13 @@ def prepare(run_id, stage):
     cfg = policy()
     c = candidate(run_id, cfg)
     require(c["build"] > cfg["maximum_baseline"], "Candidate version not above admitted baseline")
-    download(c, stage)
+    if requires_staged_notes(c):
+        import ledger
+        predecessor=ledger.cumulative_predecessor(cfg,ledger.refs(),c,int(os.environ["GITHUB_RUN_ID"]))
+        download(c,stage,predecessor=predecessor,
+                 published_entries=verified_cumulative_public_range(c,predecessor))
+    else:
+        download(c,stage)
     return c
 
 

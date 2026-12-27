@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from admission import REPO, WORKFLOW, LEDGER, ROOT, SHA, context, policy, gh, candidate, git
+from admission import REPO, WORKFLOW, LEDGER, ROOT, SHA, context, policy, gh, candidate, git, requires_staged_notes
 from publisher import Hold, HEX, TRACK, PACKAGE, require, decode, canonical, sha, code
 
 # A single ref component under the exact tested rule glob depth. Never use
@@ -201,12 +201,45 @@ def verify_bootstrap_sequence(cfg, entries, c):
                 "Exact initial .289 must complete before a future automatic upload")
 
 
+def cumulative_predecessor(cfg, entries, c, workflow_run_id):
+    """Use only completed attested ledger history; allow the same current intent on readback."""
+    require(requires_staged_notes(c) and all(build<=c["build"] for build,_ in entries)
+            and (c["build"],"done") not in entries,"Invalid current cumulative Play history")
+    own=entries.get((c["build"],"intent"))
+    if own is not None:
+        require(own["workflow_run_id"]==workflow_run_id and own["writer_source"]==c["control_source"]
+                and own["source"]==c["source"] and own["release_run_id"]==c["run_id"]
+                and own["delivery_scope"]==c["delivery_scope"],
+                "Another current Play intent cannot supply the cumulative predecessor")
+    old={key:value for key,value in entries.items() if key[0]<c["build"]}
+    maximum=validate_history(old,c["build"])
+    verify_bootstrap_sequence(cfg,old,c)
+    done=old.get((maximum,"done"))
+    require(done is not None and done["commit_accepted"] is True,
+            "No exact completed Play predecessor for cumulative notes")
+    return {"build":maximum,"source":done["source"]}
+
+
+def verify_cumulative_provider_predecessor(cfg, entries, c, previous):
+    if not requires_staged_notes(c):
+        return
+    predecessor=cumulative_predecessor(cfg,entries,c,int(os.environ["GITHUB_RUN_ID"]))
+    projection=c.get("play_cumulative_projection")
+    require(isinstance(projection,dict) and projection.get("schema")==1
+            and projection.get("predecessor")==predecessor
+            and projection.get("target")==c["version"]
+            and projection.get("notes_sha256")==c["localized_release_notes_sha256"]
+            and previous["current_code"]==predecessor["build"],
+            "Cumulative notes predecessor differs from actual provider/attested ledger")
+
+
 def make_intent():
     cfg, c, previous = receipt_inputs()
     entries = refs()
     maximum = validate_history(entries, c["build"])
     verify_bootstrap_sequence(cfg, entries, c)
     verify_provider_baseline(cfg, previous, maximum)
+    verify_cumulative_provider_predecessor(cfg, entries, c, previous)
     return record({"schema": 2, "phase": "intent", "package": PACKAGE, "track": TRACK,
                    "build": c["build"], "source": c["source"], "writer_source": c["control_source"],
                    "delivery_scope": c["delivery_scope"], "release_run_id": c["run_id"],
@@ -259,6 +292,7 @@ def check_intent():
     maximum = validate_history(old, c["build"])
     verify_bootstrap_sequence(cfg, old, c)
     verify_provider_baseline(cfg, previous, maximum)
+    verify_cumulative_provider_predecessor(cfg, entries, c, previous)
     value = entries.get((c["build"], "intent"))
     require(value is not None and value["source"] == c["source"]
             and value["writer_source"] == c["control_source"] and value["delivery_scope"] == c["delivery_scope"]

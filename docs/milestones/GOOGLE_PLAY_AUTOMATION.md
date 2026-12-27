@@ -258,6 +258,34 @@ replacement is permitted.
    localized note records. When supported app locales change,
    update the exact regional mapping before admission. Full app/GitHub
    history is never rewritten.
+
+   For staged ordinary candidates, the Play metadata projection is cumulative
+   from the last **completed attested Play ledger** record, not the immediately
+   preceding desktop release. The public admission job verifies all completed
+   historical ledger records and exact published first-parent release chapters
+   between that predecessor and the candidate, including late publications and
+   gaps in version allocation. It compares the entire published chapter with
+   the staged in-app English source and validates all four exact localized
+   records. Optional channel exclusions are read from the immutable source of
+   each historical chapter. Exact maintenance-only chapters are not user-facing
+   features; duplicate bullets are omitted only if all five language strings
+   are identical. Every remaining applicable bullet must fit in all five
+   languages. When complete cumulative coverage exceeds the 500-character
+   limit, stop **before reservation** for reviewed complete compact coverage;
+   do not drop a feature, truncate, or send a false maintenance notice.
+   Existing legacy bootstrap/earlier compact and projection behavior is unchanged.
+
+   The candidate receipt carries the exact cumulative predecessor source/code,
+   reviewed chapter and channel scope fingerprints, selected and skipped
+   version/index pairs, and final Play notes digest. The existing reserve and
+   delivery ledger checks bind that predecessor to the actual provider's
+   current closed-Alpha code and immutable completed ledger maximum. Any
+   discrepancy or unavailable public attestation stops safely. The protected
+   workflow definition and previous ledger identities are unchanged; the public
+   read-only attestation retrieval uses the existing verifier. The delivery
+   job independently re-derives the same cumulative receipt before signing.
+   A previously published TV feature cannot disappear merely because the
+   next uploaded build's own chapter is maintenance-only.
 4. Provider preflight reads all tracks, bundles/APKs and release lifecycle
    states. The existing Alpha baseline must be one completed AAB with a
    monotonic greater new code; no staged, draft, halted, pending review,
