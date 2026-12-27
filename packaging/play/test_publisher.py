@@ -199,6 +199,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(inspection["requested_existing_alpha"]["lifecycle_observations"],
                          [{"build": 288, "state": p.PUB}])
         self.assertEqual(inspection["unreadable_lifecycle_track_count"], 1)
+        self.assertEqual(inspection["non_alpha_lifecycle_error_counts"], {"ACCESS_DENIED": 1})
         self.assertNotIn("production", repr(inspection))
 
     def test_alpha_denied_unknown_not_not_sent(self):

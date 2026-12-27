@@ -444,3 +444,24 @@ If the existing narrowly scoped grants are present and access remains denied,
 report the exact Alpha/non-Alpha read failure as an access blocker, not a
 request to send another release for review. No new access is granted by this
 source change.
+
+For an authorized one-time diagnostic, first verify the immutable ledger has no
+unresolved intent and ensure no other Play delivery is running. The existing
+workflow's `inspect` dispatch is available on protected `main` only when the
+repository variable `GOOGLE_PLAY_INSPECTION_ENABLED` is explicitly true. If it
+is disabled/absent, enable that exact temporary diagnostic flag only with the
+release operator's authorization; do not alter provider access or existing
+upload flags. Then use:
+
+```sh
+gh workflow run google-play-closed-alpha.yml --repo ocfproject-org/ocf-app \
+  --ref main -f mode=inspect
+```
+
+Read the resulting inspection output and restore the previous inspection flag.
+The inspection performs only its own ephemeral edit read/discard and lifecycle
+GETs using the existing keyless identity. The Alpha row supplies its own
+`lifecycle_error`, and `non_alpha_lifecycle_error_counts` distinguishes denied
+reads on other tracks without revealing track names. If either is denied,
+preflight still holds. A clear inspection alone does not authorize delivery:
+all ordinary immutable candidate gates must still pass.

@@ -343,6 +343,7 @@ def inspect(client):
         lifecycle_pending = False
         lifecycle_unknown = False
         unreadable = 0
+        non_alpha_errors = {}
         for row in tracks:
             name = row.get("track")
             require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", name)
@@ -359,6 +360,8 @@ def inspect(client):
                 lifecycle_unknown = True
                 unreadable += 1
                 error_kind = lifecycle_error(error)
+                if name != TRACK:
+                    non_alpha_errors[error_kind] = non_alpha_errors.get(error_kind, 0) + 1
                 lifecycle = []
             for state, artifact_codes in lifecycle:
                 all_codes.update(artifact_codes)
@@ -379,6 +382,7 @@ def inspect(client):
             "package": PACKAGE,
             "api_tracks_bundles_apks_lifecycle_read": not lifecycle_unknown,
             "unreadable_lifecycle_track_count": unreadable,
+            "non_alpha_lifecycle_error_counts": non_alpha_errors,
             "requested_existing_alpha": alpha,
             "maximum_visible_code": max(all_codes, default=0),
             "maximum_code_complete": not lifecycle_unknown,
