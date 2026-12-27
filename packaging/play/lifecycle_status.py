@@ -7,7 +7,7 @@ protected identity before acquiring a token, verify the immutable delivery
 receipt, and authenticate previously retained status evidence independently.
 This module cannot publish, reserve, attach a build, or alter an edit.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
 import re
@@ -20,6 +20,8 @@ from publisher import (API, PACKAGE, TRACK, PUB, UNSPECIFIED, LIFECYCLE_STATES,
                        ProviderTransport, require, code, canonical, sha,
                        decode, rows, checked_lifecycle, lifecycle_error)
 
+_VERIFIED_RECEIPT_MARKER = object()
+
 URL = (f"{API}/androidpublisher/v3/applications/{PACKAGE}"
        f"/tracks/{TRACK}/releases")
 
@@ -31,6 +33,7 @@ class Accepted:
     workflow_run_id: int
     signed_sha256: str
     done_sha256: str
+    _marker: object = field(repr=False, compare=False, default=None)
 
 
 def accepted_from_verified_ledger(build):
@@ -59,12 +62,15 @@ def accepted_from_verified_ledger(build):
     require(run.get("status") == "completed" and run.get("conclusion") == "success",
             "Original delivery run not verified successful")
     return Accepted(build, done["source"], done["workflow_run_id"],
-                    done["signed_sha256"], sha(canonical(done)))
+                    done["signed_sha256"], sha(canonical(done)), _VERIFIED_RECEIPT_MARKER)
 
 
 class AlphaLifecycleReader:
     """One fixed HTTPS GET method; no paths, body, edits or redirect forwarding."""
-    def __init__(self, token):
+    def __init__(self, accepted, token):
+        # Reject unverified caller-constructed receipt data before a token
+        # becomes usable by the reader. Runtime auth remains external.
+        self.accepted_identity=receipt_identity(accepted)
         require(isinstance(token,str) and 20 <= len(token) <= 5000
                 and not re.search(r"\s",token), "Missing short-lived reader token")
         self.token=token
@@ -81,12 +87,13 @@ class AlphaLifecycleReader:
                 return rows(decode(raw),"releases")
         except HTTPError as error:
             raise ProviderHTTP("read Alpha lifecycle",error.code) from None
-        except (OSError,URLError,TimeoutError,json.JSONDecodeError):
+        except (OSError,URLError,TimeoutError,json.JSONDecodeError,UnicodeDecodeError):
             raise ProviderTransport("read Alpha lifecycle unavailable") from None
 
 
 def receipt_identity(accepted):
-    require(isinstance(accepted,Accepted),"Verified accepted receipt required")
+    require(isinstance(accepted,Accepted) and accepted._marker is _VERIFIED_RECEIPT_MARKER,
+            "Verified accepted receipt required")
     return {"schema":1,"package":PACKAGE,"track":TRACK,
             "build":accepted.build,"source":accepted.source,
             "workflow_run_id":accepted.workflow_run_id,
@@ -100,6 +107,8 @@ def observe(accepted, reader):
     installation. Absence may reflect obsolescence, not nonpublication.
     """
     identity=receipt_identity(accepted)
+    if isinstance(reader,AlphaLifecycleReader):
+        require(reader.accepted_identity==identity,"Reader bound to a different accepted receipt")
     state=None
     error=None
     kind="NOT_VISIBLE"
@@ -161,7 +170,7 @@ def summarize(accepted, current, prior, *, verify_prior):
     current_time=validate_observation(accepted,current)
     history=[]
     for evidence in prior:
-        require(verify_prior(evidence),"Prior status evidence not authenticated")
+        require(verify_prior(evidence) is True,"Prior status evidence not authenticated")
         instant=validate_observation(accepted,evidence)
         require(instant<current_time,"Prior status evidence is not earlier")
         history.append((instant,evidence))

@@ -66,7 +66,7 @@ class StatusTests(unittest.TestCase):
             s.accepted_from_verified_ledger(336)
 
     def test_exact_get_no_edit_or_write_surface(self):
-        reader=s.AlphaLifecycleReader("a"*40)
+        reader=s.AlphaLifecycleReader(self.accepted,"a"*40)
         response=MagicMock()
         response.__enter__.return_value=response
         response.read.return_value=json.dumps({"releases":[release(336,PUB)]}).encode()
@@ -84,6 +84,18 @@ class StatusTests(unittest.TestCase):
         with self.assertRaises(Hold):
             reader.lifecycle("production")
         self.assertEqual(1,reader.opener.open.call_count)
+
+    def test_reader_requires_verified_receipt_and_binding(self):
+        forged=s.Accepted(336,"a"*40,101,"d"*64,"e"*64)
+        with self.assertRaisesRegex(Hold,"Verified accepted receipt required"):
+            s.AlphaLifecycleReader(forged,"a"*40)
+        reader=s.AlphaLifecycleReader(self.accepted,"a"*40)
+        self.refs.return_value=pair(337)
+        other=s.accepted_from_verified_ledger(337)
+        reader.opener=MagicMock()
+        with self.assertRaisesRegex(Hold,"different accepted receipt"):
+            s.observe(other,reader)
+        reader.opener.open.assert_not_called()
 
     def test_review_and_exact_matches(self):
         reader=Reader([release(332,PUB),release(336,REVIEW)])
