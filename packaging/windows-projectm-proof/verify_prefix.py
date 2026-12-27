@@ -26,14 +26,17 @@ REQUIRED_FLAGS = [
     "OCF_EXPERIMENTAL_VISUAL_SOURCES=true",
 ]
 REQUIRED_FILES = [
-    "bin/projectM-4.dll", "bin/libEGL.dll", "bin/libGLESv2.dll",
+    "bin/projectM-4.dll", "bin/libEGL.dll", "bin/libGLESv2.dll", "bin/archive.dll",
     "lib/projectM-4.lib", "lib/libEGL.lib", "lib/libGLESv2.lib", "lib/archive.lib",
     "include/projectM-4/projectM.h", "include/projectM-4/projectM_export.h",
     "include/EGL/egl.h", "include/EGL/eglext_angle.h", "include/GLES3/gl3.h",
     "include/archive.h", "include/archive_entry.h",
 ]
 def identity(path):
-    return {"bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    size = path.stat().st_size
+    if not 0 < size <= 200 << 20:
+        raise ValueError("Native prefix member exceeds bound")
+    return {"bytes": size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 def manifest_files(root):
     files = {}
