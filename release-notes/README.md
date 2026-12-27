@@ -73,15 +73,53 @@ existing chapters and the separate Unreleased section are preserved. The
 repository's authorized release supervisor reconciles that receipt against
 current main and submits a normal changelog-only pull request with required
 checks intact. The workflow also produces the four verified locale packs; missing
-maintenance entries reuse an existing exact translated template, while missing
-feature translations fail closed for authoring. GitHub's default token is read-only here and does not create
+maintenance entries reuse an existing exact translated template, while feature
+chapters require an exact reviewed chapter receipt (see below). GitHub's default token is read-only here and does not create
 PRs; no branch protection bypass is needed. A changelog-only main change does
 not trigger another app release, avoiding a feedback loop; a change with any
 other file still triggers normal release automation except the exact additive
-maintenance translations accompanying the root changelog. Existing translation
+reviewed translations accompanying the root changelog. Existing translation
 edits and unrelated source changes still trigger normal builds. Alpha allocation remains
 first-parent based, so a documentation-only synchronization may leave an
 unused number. Manual release dispatch is unchanged.
+
+### Frozen localized notes in ordinary build packages
+
+For ordinary Android Play and both direct Preview architectures, Linux and
+Windows, the release automation materializes all four localized in-app note
+packs in the disposable source archive **after** copying the exact frozen
+English changelog. It verifies the frozen Markdown SHA-256, preserves existing
+translations, and verifies every localized file in the package against
+independently generated exact bytes. The source checkout, historical manual
+replay, and released artifacts are not rewritten. Missing maintenance chapters
+reuse the reviewed Alpha.293 maintenance translation only if the complete
+English chapter matches that template. Missing or changed feature translations
+stop the build unless an exact reviewed receipt exists.
+
+To author a feature chapter without guessing the eventual version, use the
+optional `release-notes/localized-chapters.json` manifest. Schema 1 contains a
+`chapters` array. Every chapter has:
+- `blocks`: the exact full English chapter blocks from
+  `packaging/check-localized-release-notes.py`'s `parse_release_notes`,
+  including introductory text, section labels and bullet markers ( `• ` ).
+- `source_sha256`: the same checker's
+  `fingerprint("public prerelease", blocks)`.
+- `locales`: exactly `es`, `pt-BR`, `fr`, and `zh-Hans`; each entry supplies
+  `title_suffix` beginning with `— ` (no version number) and translated
+  `blocks` in identical count and sequence.
+
+The manifest is optional for maintenance-only changes. It authorizes only an
+exact full English public prerelease chapter, not a fragment, an unknown mixed
+chapter or a previous translation rewrite. During staging the real release
+version is prepended to each localized title; the app's normal full versioned
+source fingerprint is computed from the exact frozen chapter. The repository
+reconciliation uses the same reviewed receipts after publication, preserving
+the complete existing English history and localized records.
+
+Future ordinary Apple signed product staging should invoke the same helper on
+its disposable archive, after copying the frozen English changelog, and verify
+the installed Flutter asset bytes against the exact source. This change does
+not alter existing pinned Apple signing/rehearsal source or private replay.
 
 ### Android Preview version high-water mark
 

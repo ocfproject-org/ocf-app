@@ -67,6 +67,10 @@ def staged_source(repo, scratch, source, channel, version, build, notes, notes_s
         if not changelog.is_file() or changelog.is_symlink():
             raise ValueError("Missing regular archived changelog")
         changelog.write_bytes(notes_bytes)
+        subprocess.run([
+            sys.executable, str(Path(__file__).with_name("stage-localized-release-notes.py")),
+            "stage", str(archive), version, notes_sha,
+        ], cwd=repo, check=True)
         epoch = git("show", "-s", "--format=%ct", source).decode()
         yield archive, {
             **os.environ,

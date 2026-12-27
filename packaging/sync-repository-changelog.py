@@ -20,6 +20,7 @@ notes=import_module('check-localized-release-notes')
 MAINTENANCE=['Test release.','Installation and updates','• Maintenance release. No user-facing app changes.']
 TEMPLATE_VERSION='0.1.0-alpha.293'
 PACK_PATHS={locale:f'assets/help/release-notes-{locale}.json' for locale in notes.SUPPORTED}
+FEATURE_TEMPLATE_PATH='release-notes/localized-chapters.json'
 REPO='ocfproject-org/ocf-app'
 TAG=re.compile(r'v0\.1\.0-alpha\.([1-9][0-9]{0,8})')
 HEADING=re.compile(r'(?m)^## (0\.1\.0-alpha\.([1-9][0-9]{0,8}))(?=\s|$)[^\n]*\n')
@@ -76,8 +77,54 @@ def reconcile(tracked,releases,tag_commits,first_parents):
     return result,newest,entry.source,hashlib.sha256(snapshot).hexdigest(),len(additions)
 
 
-def reconcile_pack(markdown, raw, locale):
-    """Add only exact maintenance entries using an already bound locale template."""
+def parse_feature_templates(raw):
+    """Optional reviewed whole-chapter templates; never infer a feature translation."""
+    data=json.loads(raw,object_pairs_hook=notes._unique_object)
+    if (not isinstance(data,dict) or set(data)!={'schema','chapters'} or
+            type(data['schema']) is not int or data['schema']!=1 or
+            not isinstance(data['chapters'],list)):
+        raise ValueError('Invalid localized chapter review manifest')
+    templates={}
+    def valid_blocks(blocks):
+        return isinstance(blocks,list) and bool(blocks) and all(
+            isinstance(b,str) and b.strip()==b and bool(b) for b in blocks)
+    for chapter in data['chapters']:
+        if not isinstance(chapter,dict) or set(chapter)!={'source_sha256','blocks','locales'}:
+            raise ValueError('Invalid localized chapter receipt')
+        blocks=chapter['blocks']
+        if not valid_blocks(blocks) or blocks==MAINTENANCE:
+            raise ValueError('Invalid reviewed English chapter shape')
+        digest=notes.fingerprint('public prerelease',blocks)
+        if chapter['source_sha256']!=digest or digest in templates:
+            raise ValueError('Invalid or duplicate localized chapter source receipt')
+        locales=chapter['locales']
+        if not isinstance(locales,dict) or set(locales)!=set(notes.SUPPORTED):
+            raise ValueError('Reviewed chapter must supply all four locales')
+        for locale,entry in locales.items():
+            if (not isinstance(entry,dict) or set(entry)!={'title_suffix','blocks'} or
+                    not isinstance(entry['title_suffix'],str) or
+                    not entry['title_suffix'].startswith('— ') or
+                    entry['title_suffix'].strip()!=entry['title_suffix'] or
+                    '\n' in entry['title_suffix'] or '\r' in entry['title_suffix'] or
+                    not valid_blocks(entry['blocks']) or len(entry['blocks'])!=len(blocks)):
+                raise ValueError(f'Invalid reviewed {locale} chapter shape')
+        templates[digest]=chapter
+    return templates
+
+
+def load_feature_templates(root):
+    path=root/FEATURE_TEMPLATE_PATH
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError('Refusing symlinked localized chapter review manifest')
+    if not path.exists():
+        return {}
+    if not path.is_file() or path.stat().st_size>4*1024*1024:
+        raise ValueError('Invalid localized chapter review manifest file')
+    return parse_feature_templates(path.read_bytes())
+
+
+def reconcile_pack(markdown, raw, locale, features=None):
+    """Add exact maintenance or explicitly reviewed whole feature chapters."""
     source=notes.parse_release_notes(markdown)
     pack=json.loads(raw,object_pairs_hook=notes._unique_object)
     missing=[v for v in source if v not in pack['notes']]
@@ -90,11 +137,20 @@ def reconcile_pack(markdown, raw, locale):
     additions={}
     for version in missing:
         original=source[version]
-        if original != {'title':version+' — public prerelease','blocks':MAINTENANCE}:
-            raise ValueError(f'{version}: missing reviewed {locale} feature translation')
-        additions[version]={'title':template['title'].replace(TEMPLATE_VERSION,version,1),
+        if original == {'title':version+' — public prerelease','blocks':MAINTENANCE}:
+            localized_title=template['title'].replace(TEMPLATE_VERSION,version,1)
+            localized_blocks=template['blocks']
+        else:
+            reviewed=(features or {}).get(notes.fingerprint('public prerelease',original['blocks']))
+            if (original['title']!=version+' — public prerelease' or not reviewed or
+                    reviewed['blocks']!=original['blocks']):
+                raise ValueError(f'{version}: missing reviewed {locale} feature translation')
+            entry=reviewed['locales'][locale]
+            localized_title=version+' '+entry['title_suffix']
+            localized_blocks=entry['blocks']
+        additions[version]={'title':localized_title,
                             'source_sha256':notes.fingerprint(original['title'],original['blocks']),
-                            'blocks':template['blocks']}
+                            'blocks':localized_blocks}
     pack['notes']={**additions,**pack['notes']}
     notes.validate(source,pack,locale)
     return (json.dumps(pack,ensure_ascii=False,indent=2)+'\n').encode()
@@ -110,9 +166,14 @@ def is_reconciliation(git,before,after):
         current=git('show',after+':CHANGELOG.md').decode()
         i,u,old=sections(previous);j,v,new=sections(current)
         if (i,u)!=(j,v) or not old.keys()<new.keys() or any(new[n]!=b for n,b in old.items()):return False
+        try:
+            raw=git('show',before+':'+FEATURE_TEMPLATE_PATH)
+        except (subprocess.CalledProcessError,KeyError):
+            raw=None # Optional manifest may not exist in historical source.
+        features=parse_feature_templates(raw) if raw is not None else {}
         for locale,path in PACK_PATHS.items():
             prior=git('show',before+':'+path)
-            if reconcile_pack(current,prior,locale)!=git('show',after+':'+path):return False
+            if reconcile_pack(current,prior,locale,features)!=git('show',after+':'+path):return False
         return True
     except (ValueError,KeyError,OSError,subprocess.CalledProcessError):
         return False
@@ -122,7 +183,7 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
     git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],text=True)
     if a.is_reconciliation:
-        raw_git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args])
+        raw_git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],stderr=subprocess.DEVNULL)
         print('true' if is_reconciliation(raw_git,*a.is_reconciliation) else 'false')
         return
     if not a.output or not a.receipt:cli.error('--output and --receipt required')
@@ -135,7 +196,8 @@ def main():
         tracked=(a.repo/'CHANGELOG.md').read_text(encoding='utf-8');result,latest,source,snapshot,n=reconcile(tracked,[json.loads(l) for l in records.splitlines()],tags,parents)
         generated={}
         if a.locale_output_dir:
-            generated={Path(path).name:reconcile_pack(result,(a.repo/path).read_bytes(),locale) for locale,path in PACK_PATHS.items()}
+            features=load_feature_templates(a.repo)
+            generated={Path(path).name:reconcile_pack(result,(a.repo/path).read_bytes(),locale,features) for locale,path in PACK_PATHS.items()}
             a.locale_output_dir.mkdir(parents=True,exist_ok=True)
             for name,raw in generated.items():(a.locale_output_dir/name).write_bytes(raw)
         a.output.write_bytes(result.encode('utf-8'));a.receipt.write_text(json.dumps({'base':base,'latest_published':f'v0.1.0-alpha.{latest}','release_source':source,'frozen_sha256':snapshot,'changelog_sha256':hashlib.sha256(result.encode()).hexdigest(),'inserted':n,'locale_sha256':{name:hashlib.sha256(raw).hexdigest() for name,raw in generated.items()}},sort_keys=True)+'\n')

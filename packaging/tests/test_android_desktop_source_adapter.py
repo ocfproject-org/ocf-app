@@ -47,13 +47,19 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                 calls.append(argv)
                 if len(calls) == 1:
                     Path(argv[-1]).mkdir()
-                else:
+                elif len(calls) == 2:
                     self.assertEqual(argv[-8:], [
                         "--channel", channel, "--app-revision", source,
                         "--version-name", version, "--version-code", "248",
                     ])
                     fixture = Path(argv[2]) / "fixture-receipt"
                     fixture.write_text(source, encoding="utf-8")
+                else:
+                    self.assertEqual(len(calls), 3)
+                    self.assertEqual(Path(argv[1]).name, "stage-localized-release-notes.py")
+                    self.assertEqual(argv[2], "stage")
+                    self.assertEqual(Path(argv[3], "CHANGELOG.md").read_bytes(), b"frozen")
+                    self.assertEqual(argv[4:], [version, sha])
 
             with self.assertRaisesRegex(ValueError, "exact source"):
                 with ADAPTER.staged_source(repo, outer, "0" * 40, *args[3:]):
