@@ -9,6 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 // owns the GLES context and never invokes the Flutter texture registry.
 @interface OcfProjectMTexture : NSObject <FlutterTexture>
 - (void)clear;
+// Simulator proof only; no raw image or audio is exposed.
+- (NSDictionary<NSString *, id> *)proofFrame;
 @end
 
 @interface OcfProjectMRenderer : NSObject
