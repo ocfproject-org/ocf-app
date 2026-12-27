@@ -1,0 +1,64 @@
+name: macOS ProjectM native feasibility (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'native/tests/macos_projectm_probe/**'
+      - '.github/workflows/macos-projectm-native-feasibility.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ocf-macos-projectm-feasibility-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  native-cgl-proof:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/macos-projectm-native-feasibility' &&
+      contains(github.event.pull_request.body, '<!-- ocf-macos-projectm-feasibility: queue -->')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build exact pinned universal shared renderer
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          src="$RUNNER_TEMP/projectm-mac-proof-source"
+          build="$RUNNER_TEMP/projectm-mac-proof-build"
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
+          git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$src" submodule update --init --recursive
+          python3 native/tests/macos_projectm_probe/prepare-pinned-source.py "$src"
+          git -C "$src/vendor/projectm-eval" ls-files --error-unmatch projectm-eval/Scanner.c projectm-eval/Scanner.h projectm-eval/Compiler.c projectm-eval/Compiler.h
+          cmake -S native/tests/macos_projectm_probe -B "$build" -G Ninja \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE \
+            -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DPROJECTM_SOURCE="$src"
+          cmake --build "$build" --parallel 3
+          git -C "$src/vendor/projectm-eval" diff --exit-code
+          library=$(find "$build" -type f -name 'libprojectM-4*.dylib' -print)
+          test -f "$library"
+          lipo -verify_arch arm64 x86_64 "$library"
+          lipo -verify_arch arm64 x86_64 "$build/ocf_macos_projectm_probe"
+          otool -L "$build/ocf_macos_projectm_probe" | grep -F 'libprojectM-4'
+          otool -L "$library"
+          shasum -a 256 "$library"
+      - name: Verify actual macOS CGL native rendered frames
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/projectm-mac-proof-build/ocf_macos_projectm_probe" | tee "$RUNNER_TEMP/ocf-mac-probe.log"
+          grep -Fx 'PASS: actual ProjectM rendered changing nonuniform pixels' "$RUNNER_TEMP/ocf-mac-probe.log"
