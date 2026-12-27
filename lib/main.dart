@@ -163,6 +163,8 @@ Future<void> main() async {
     // before its first key event. Phones/tablets keep the platform default.
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   }
+  final iosVisualizerProof =
+      Platform.isIOS && await detectIOSProjectMProof();
   final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
@@ -189,8 +191,9 @@ Future<void> main() async {
       isWeb: kIsWeb,
       expectedChannel: localeChannel,
     ).then((admitted) {
-      runApp(admitted == null ? OcfPreview(television: television) : OcfPreview(
+      runApp(admitted == null ? OcfPreview(television: television, iosVisualizerProof: iosVisualizerProof) : OcfPreview(
         television: television,
+        iosVisualizerProof: iosVisualizerProof,
         languageChoices: admitted.languageChoices,
         personalDraftLoader: admitted.personal,
         regularLocales: admitted,
@@ -199,7 +202,7 @@ Future<void> main() async {
     }));
     return;
   }
-  runApp(OcfPreview(television: television));
+  runApp(OcfPreview(television: television, iosVisualizerProof: iosVisualizerProof));
   startLinuxStallPulse();
 }
 
@@ -208,6 +211,7 @@ class OcfPreview extends StatefulWidget {
     super.key,
     this.createEngine,
     this.television = false,
+    this.iosVisualizerProof = false,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
@@ -218,6 +222,7 @@ class OcfPreview extends StatefulWidget {
 
   final NativeEngine Function()? createEngine;
   final bool television;
+  final bool iosVisualizerProof;
   final AppearanceStore appearance;
   final LanguageStore language;
   // The default remains English; a verified ordinary native payload or tests may inject other choices.
@@ -371,6 +376,7 @@ class _OcfPreviewState extends State<OcfPreview> {
         : ListeningPage(
             downloadCompletion: _downloadCompletion,
             createEngine: widget.createEngine,
+            iosVisualizerProof: widget.iosVisualizerProof,
             themeMode: _themeMode,
             onThemeChanged: _appearanceBusy ? null : _chooseTheme,
             appearanceError: _appearanceError,
@@ -400,6 +406,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.iosVisualizerProof = false,
     this.openLibrary,
     this.pickLocalAudio,
     this.nativeReminderBridge,
@@ -419,6 +426,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final bool iosVisualizerProof;
   final Future<ManagedLibrary> Function()? openLibrary;
   // The production adapter is the same operation-scoped picker as Quick Play.
   final Future<QuickPlayFileLease?> Function()? pickLocalAudio;
@@ -3940,6 +3948,7 @@ class _ListeningPageState extends State<ListeningPage>
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
+          hasIOSBackend: Platform.isIOS && widget.iosVisualizerProof,
           hasAudioEngine: _engine != null,
           hasPlayback: _hasPlayback(_state),
         )
