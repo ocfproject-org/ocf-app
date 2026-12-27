@@ -21,6 +21,10 @@ DEVELOPMENT_TEAM =
 PROVISIONING_PROFILE_SPECIFIER =
 SKIP_INSTALL = NO
 DEAD_CODE_STRIPPING = YES
+// Retain symbol-table evidence in this unsigned proof only. Dead-code
+// stripping remains enabled; the future signed candidate has separate gates.
+STRIP_INSTALLED_PRODUCT = NO
+COPY_PHASE_STRIP = NO
 SWIFT_OBJC_BRIDGING_HEADER = $(SRCROOT)/../../native/engine.h
 // The Swift app references its playback API directly. Do not force-load the
 // unused recording/import/export objects from the shared static engine.

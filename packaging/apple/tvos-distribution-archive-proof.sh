@@ -68,6 +68,8 @@ xcodebuild "${common[@]}" -target OCFTVDistribution -showBuildSettings > "$evide
 grep -Eq 'PRODUCT_BUNDLE_IDENTIFIER = org\.ocfproject\.ocf$' "$evidence/settings.txt"
 grep -Eq 'CODE_SIGNING_ALLOWED = NO$' "$evidence/settings.txt"
 grep -Eq 'CODE_SIGNING_REQUIRED = NO$' "$evidence/settings.txt"
+grep -Eq 'STRIP_INSTALLED_PRODUCT = NO$' "$evidence/settings.txt"
+grep -Eq 'DEAD_CODE_STRIPPING = YES$' "$evidence/settings.txt"
 grep -F "MARKETING_VERSION = $version" "$evidence/settings.txt"
 grep -F "CURRENT_PROJECT_VERSION = $build_number" "$evidence/settings.txt"
 xcodebuild "${common[@]}" -scheme OCFTVDistribution -destination 'generic/platform=tvOS' \

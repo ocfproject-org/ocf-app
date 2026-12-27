@@ -37,7 +37,8 @@ class DistributionTests(unittest.TestCase):
         for line in ("PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocf\n",
                      "SUPPORTED_PLATFORMS = appletvos\n", "MARKETING_VERSION = $(OCF_TVOS_VERSION)",
                      "CURRENT_PROJECT_VERSION = $(OCF_TVOS_BUILD)", "CODE_SIGNING_ALLOWED = NO",
-                     "CODE_SIGNING_REQUIRED = NO", "DEAD_CODE_STRIPPING = YES"):
+                     "CODE_SIGNING_REQUIRED = NO", "DEAD_CODE_STRIPPING = YES",
+                     "STRIP_INSTALLED_PRODUCT = NO", "COPY_PHASE_STRIP = NO"):
             self.assertIn(line, settings)
         self.assertNotIn("-force_load", settings.split("OTHER_LDFLAGS =", 1)[1])
         self.assertIn("XCConfigurationList; buildConfigurations", text)
