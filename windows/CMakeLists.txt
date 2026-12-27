@@ -55,6 +55,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows-projectm-proof/admissi
 add_subdirectory("runner")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
 add_dependencies(${BINARY_NAME} ocf_engine)
+if(OCF_WINDOWS_PROJECTM_PROOF)
+  # This disposable hosted qualification uses the real mixer/callback with
+  # the existing explicit clock-paced null endpoint, never normal output.
+  target_compile_definitions(ocf_engine PRIVATE OCF_TEST_PACED_NULL_AUDIO)
+endif()
 
 
 # Generated plugin build rules, which manage building the plugins and adding
