@@ -208,6 +208,7 @@ private struct OcfPackFiles {
   let root: URL
   private let fm = FileManager.default
   private var active: URL { root.appendingPathComponent(".milkdrop-active-v1", isDirectory: true) }
+  init(root: URL) { self.root = root }
 
   func directory(_ url: URL) throws {
     let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
