@@ -628,13 +628,22 @@ def download(c, stage, *, predecessor=None, published_entries=None):
                 "Attested Play predecessor and verified public chapters required")
         from cumulative_notes import render
         from cumulative_compact import read_reviewed
+        from authored_compact_source import AuthoredSourceProof
+        from cumulative_historical_scope import load as reviewed_historical_scope
+        authored_proof = AuthoredSourceProof(ROOT, published_entries, localized=localized,
+                                             parse_legacy=staged_notes.sync.parse_feature_templates)
+        reviewed_source = localized.parse_release_notes(changelog.decode("utf-8"))
         notes, cumulative, kind=render(
             changelog,packs,c,predecessor,published_entries,
-            scope_loader=lambda entry:historical_play_channel_scope(changelog,entry),
+            scope_loader=lambda entry:reviewed_historical_scope(
+                product,ROOT,entry,c["version"],reviewed_source,packs,
+                historical_play_channel_scope(changelog,entry),localized=localized,
+                regular_read=staged_notes.regular_read,fragment_proof=authored_proof),
             localized=localized,regions=LOCALES,maintenance=MAINTENANCE_BLOCKS,
             channel_maintenance=PLAY_CHANNEL_MAINTENANCE,
             compact_loader=lambda refs,values:read_reviewed(
-                product,ROOT,refs,values,regular_read=staged_notes.regular_read))
+                product,ROOT,refs,values,regular_read=staged_notes.regular_read,
+                authored_proof=authored_proof))
         selected=[row["index"] for row in cumulative["selected"] if row["version"]==c["version"]]
         omitted=[row["index"] for row in cumulative["skipped"] if row["version"]==c["version"]]
         c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
