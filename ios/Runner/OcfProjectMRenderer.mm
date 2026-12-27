@@ -55,6 +55,7 @@
 #include <string>
 #include <vector>
 #include <zlib.h>
+#include <dlfcn.h>
 
 namespace {
 class CurrentContext {
@@ -81,7 +82,16 @@ class CurrentContext {
   std::vector<uint8_t> _raw;
   std::string _textures;
 }
-+ (BOOL)backendLinked { return YES; }
++ (BOOL)backendLinked {
+  int major = 0, minor = 0, patch = 0;
+  projectm_get_version_components(&major, &minor, &patch);
+  if (major != 4 || minor != 1 || patch != 8) return NO;
+  for (const char* name : {"ocf_labs_visual_enable", "ocf_labs_visual_read",
+                           "ocf_labs_analysis_enable", "ocf_labs_analysis_latest",
+                           "ocf_labs_analysis_spectrum"})
+    if (!dlsym(RTLD_DEFAULT, name)) return NO;
+  return YES;
+}
 
 - (instancetype)initWithWidth:(NSInteger)width height:(NSInteger)height
                         preset:(NSString *)preset texture:(OcfProjectMTexture *)texture {
@@ -124,13 +134,13 @@ class CurrentContext {
       if (_rejected || glGetError() != GL_NO_ERROR) return nil;
     }
     NSDictionary *attrs = @{
-      (id)kCVPixelBufferWidthKey: @(_width),
-      (id)kCVPixelBufferHeightKey: @(_height),
-      (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
-      (id)kCVPixelBufferIOSurfacePropertiesKey: @{},
-      (id)kCVPixelBufferMetalCompatibilityKey: @YES,
+      (__bridge id)kCVPixelBufferWidthKey: @(_width),
+      (__bridge id)kCVPixelBufferHeightKey: @(_height),
+      (__bridge id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
+      (__bridge id)kCVPixelBufferIOSurfacePropertiesKey: @{},
+      (__bridge id)kCVPixelBufferMetalCompatibilityKey: @YES,
     };
-    NSDictionary *poolAttrs = @{(id)kCVPixelBufferPoolMinimumBufferCountKey: @3};
+    NSDictionary *poolAttrs = @{(__bridge id)kCVPixelBufferPoolMinimumBufferCountKey: @3};
     if (CVPixelBufferPoolCreate(kCFAllocatorDefault, (__bridge CFDictionaryRef)poolAttrs,
           (__bridge CFDictionaryRef)attrs, &_pool) != kCVReturnSuccess ||
         [self renderPCM:nil] != 1) return nil;
@@ -151,8 +161,10 @@ class CurrentContext {
   try {
     _rejected = NO;
     projectm_load_preset_data(_engine, source, true);
-    return !_rejected;
-  } catch (...) { return NO; }
+    BOOL accepted = !_rejected;
+    _rejected = NO;
+    return accepted;
+  } catch (...) { _rejected = NO; return NO; }
 }
 - (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures {
   CurrentContext current(_context);
@@ -200,7 +212,7 @@ class CurrentContext {
   for (size_t i = 0; i < length / sizeof(float); ++i)
     if (!std::isfinite(pcm[i])) return -1;
   CVPixelBufferRef buffer = nullptr;
-  NSDictionary *aux = @{(id)kCVPixelBufferPoolAllocationThresholdKey: @3};
+  NSDictionary *aux = @{(__bridge id)kCVPixelBufferPoolAllocationThresholdKey: @3};
   const auto allocated = CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(
       kCFAllocatorDefault, _pool, (__bridge CFDictionaryRef)aux, &buffer);
   if (allocated == kCVReturnWouldExceedAllocationThreshold) return 0;
