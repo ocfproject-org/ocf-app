@@ -51,10 +51,8 @@ test -f "$native/libocf_engine.a"
 test -f "$native/third_party/libflac/libocf_flac.a"
 project="$root/tvos/distribution/OCFTVDistribution.xcodeproj"
 archive="$out/OCFTVDistribution.xcarchive"
-args=(
-  -project "$project" -scheme OCFTVDistribution -configuration Release
-  -sdk appletvos -destination 'generic/platform=tvOS'
-  -derivedDataPath "$out/derived"
+common=(
+  -project "$project" -configuration Release -sdk appletvos
   "OCF_TVOS_NO_STORE_PROOF=YES"
   "OCF_TVOS_SOURCE_SHA=$source_sha"
   "OCF_TVOS_VERSION=$version"
@@ -62,13 +60,18 @@ args=(
   "OCF_ENGINE_LIB=$native/libocf_engine.a"
   "OCF_FLAC_LIB=$native/third_party/libflac/libocf_flac.a"
 )
-xcodebuild "${args[@]}" -showBuildSettings > "$evidence/settings.txt" 2>&1
+xcodebuild -project "$project" -list -json > "$evidence/project-inventory.json" 2>&1
+# A scheme with no build-for-running entry has no RunAction destination.
+# Read the actual Release target settings without asking Xcode to resolve a
+# RunAction; the subsequent device archive still uses the dedicated scheme.
+xcodebuild "${common[@]}" -target OCFTVDistribution -showBuildSettings > "$evidence/settings.txt" 2>&1
 grep -Eq 'PRODUCT_BUNDLE_IDENTIFIER = org\.ocfproject\.ocf$' "$evidence/settings.txt"
 grep -Eq 'CODE_SIGNING_ALLOWED = NO$' "$evidence/settings.txt"
 grep -Eq 'CODE_SIGNING_REQUIRED = NO$' "$evidence/settings.txt"
 grep -F "MARKETING_VERSION = $version" "$evidence/settings.txt"
 grep -F "CURRENT_PROJECT_VERSION = $build_number" "$evidence/settings.txt"
-xcodebuild "${args[@]}" -archivePath "$archive" archive > "$evidence/archive.txt" 2>&1
+xcodebuild "${common[@]}" -scheme OCFTVDistribution -destination 'generic/platform=tvOS' \
+  -derivedDataPath "$out/derived" -archivePath "$archive" archive > "$evidence/archive.txt" 2>&1
 app="$archive/Products/Applications/OCFTVDistribution.app"
 exe="$app/OCFTVDistribution"
 test -s "$exe"
