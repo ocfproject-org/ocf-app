@@ -378,4 +378,88 @@ final class TVRemoteTests: XCTestCase {
             screenshot("function-\(language)")
         }
     }
+    #if DEBUG && targetEnvironment(simulator)
+    func testVerifiedRecordingCacheAndRemotePlayback() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"]
+        app.launch()
+        focusViaRemote(app.buttons["browseRecordings"], preferVertical: true)
+        remote.press(.select)
+        let real = app.buttons["recording-asset-6f093329c04d5da66924438f083d7fe68ef4a1496ae0125c7e58e2a176426e7e"]
+        focusViaRemote(real); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTitle"], "Automatic Action")
+        let metadata = app.staticTexts["recordingMetadata"]
+        XCTAssertTrue(metadata.label.contains("en-US"))
+        XCTAssertTrue(metadata.label.contains("Mike — Original Voice"))
+        screenshot("recording-metadata-en-US")
+        // No download of an actual official recording during proof.
+        app.terminate()
+
+        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US", "-ocf-tv-recording-fixture"]
+        app.launch()
+        focusViaRemote(app.buttons["browseRecordings"], preferVertical: true)
+        remote.press(.select)
+        let fixture = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recording-asset-")).firstMatch
+        focusViaRemote(fixture); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTitle"], "Synthetic cache test recording")
+        let download = app.buttons["downloadRecording"]
+        focusViaRemote(download); remote.press(.select)
+        let cancel = app.buttons["cancelRecording"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["recordingProgress"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.6)
+        focusViaRemote(cancel); remote.press(.select)
+        waitLabel(app.staticTexts["recordingState"], "Partial download")
+        XCTAssertFalse(app.buttons["playRecording"].exists)
+        screenshot("recording-partial-en-US")
+        focusViaRemote(download); remote.press(.select)
+        waitLabel(app.staticTexts["recordingState"], "Saved offline")
+        let play = app.buttons["playRecording"]
+        focusViaRemote(play); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Playing")
+        func clock() -> Int {
+            let label = app.staticTexts["recordingClock"].label.split(separator: " ").first ?? ""
+            let parts = label.split(separator: ":").compactMap { Int($0) }
+            return parts.count == 2 ? parts[0]*60+parts[1] : -1
+        }
+        waitUntil { clock() >= 1 }
+        screenshot("recording-playing-en-US")
+        remote.press(.playPause)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Paused")
+        let at = clock(); Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(clock(), at)
+        focusViaRemote(app.buttons["recordingForward10"]); remote.press(.select)
+        waitUntil { clock() >= at + 9 }
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Paused")
+        screenshot("recording-paused-seek-en-US")
+        remote.press(.playPause)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Playing")
+        focusViaRemote(app.buttons["recordingStop"]); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Stopped")
+        remote.press(.playPause)
+        Thread.sleep(forTimeInterval: 0.5)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Stopped")
+        app.terminate()
+
+        // Cold reopen uses the synthetic transport, which cannot access the
+        // internet. The already verified complete file must be playable.
+        app.launch()
+        focusViaRemote(app.buttons["downloadedRecordings"], preferVertical: true)
+        remote.press(.select)
+        XCTAssertTrue(fixture.waitForExistence(timeout: 8))
+        focusViaRemote(fixture); remote.press(.select)
+        waitLabel(app.staticTexts["recordingState"], "Saved offline")
+        screenshot("recording-cold-offline-en-US")
+        focusViaRemote(play); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Playing")
+        focusViaRemote(app.buttons["recordingStop"]); remote.press(.select)
+        waitLabel(app.staticTexts["recordingTransportStatus"], "Stopped")
+        remote.press(.menu)
+        let remove = app.buttons["removeRecording"]
+        focusViaRemote(remove); remote.press(.select)
+        waitLabel(app.staticTexts["recordingState"], "Not downloaded")
+        XCTAssertFalse(play.exists)
+    }
+    #endif
+
 }
