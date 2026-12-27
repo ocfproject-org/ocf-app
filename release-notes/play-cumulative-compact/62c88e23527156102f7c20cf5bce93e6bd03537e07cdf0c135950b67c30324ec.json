@@ -6,10 +6,10 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Play compact notes bind new fragments to immutable source + five exact locale bullets, no future commit ID.",
-        "es": "• Notas compactas de Play vinculan nuevos fragmentos a fuente inmutable y cinco puntos exactos de idioma, sin ID futuro.",
-        "fr": "• Notes compactes Play : nouveaux fragments liés à source immuable et cinq puces exactes, sans ID de commit futur.",
-        "pt-BR": "• Notas compactas do Play vinculam novos fragmentos à fonte imutável e cinco tópicos exatos dos idiomas, sem ID futuro.",
+        "en-US": "• Play compact notes bind new fragments to immutable source, five exact locale bullets, no future commit ID.",
+        "es": "• Compactos Play: fragmento nuevo ligado a fuente inmutable, 5 textos localizados exactos, sin ID de commit futuro.",
+        "fr": "• Compact Play : fragment neuf lié à source immuable, 5 puces localisées exactes, sans futur ID de commit.",
+        "pt-BR": "• Notas compactas Play: fragmento novo ligado à fonte imutável, 5 tópicos localizados exatos, sem ID futuro de commit.",
         "zh-Hans": "• Play 精简说明绑定新片段、不可变来源及五语精确列表项，不猜未来提交 ID。"
       },
       "id": "immutable-new-fragment-review",
@@ -24,9 +24,9 @@
     {
       "compact": {
         "en-US": " Historical checks remain; oversized/unreviewed notes hold.",
-        "es": " Controles históricos intactos; se bloquean notas excesivas o no revisadas.",
-        "fr": " Contrôles historiques maintenus ; notes trop longues ou non revues bloquées.",
-        "pt-BR": " Verificações históricas intactas; notas excessivas ou não revisadas bloqueadas.",
+        "es": " Controles históricos; exceso/no revisadas: bloqueo.",
+        "fr": " Contrôles historiques ; hors limite/non revues bloquées.",
+        "pt-BR": " Controles históricos; excesso/não revisado: bloqueio.",
         "zh-Hans": "历史校验保留；超长或未审说明仍阻止。"
       },
       "id": "historical-and-length-holds",

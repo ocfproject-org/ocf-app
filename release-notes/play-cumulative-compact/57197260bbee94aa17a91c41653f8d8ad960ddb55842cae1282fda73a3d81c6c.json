@@ -2,11 +2,11 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Verified changelog-only changes skip Google Play uploads",
-        "es": "• Los cambios verificados solo del historial omiten subidas a Google Play",
-        "fr": "• Google Play ignore les envois des seuls changements vérifiés du journal",
-        "pt-BR": "• Alterações verificadas só no histórico não são enviadas ao Google Play",
-        "zh-Hans": "• 经验证仅改变更日志的更新不上传 Google Play"
+        "en-US": "• Verified changelog-only changes skip Play uploads",
+        "es": "• Cambios verificados solo del historial no suben a Play",
+        "fr": "• Play omet l’envoi des changements vérifiés du seul journal",
+        "pt-BR": "• Mudanças verificadas só no histórico pulam envios ao Play",
+        "zh-Hans": "• 经验证仅改日志的更新不上传 Play"
       },
       "id": "verified-changelog-only-skip",
       "source": {
@@ -19,11 +19,11 @@
     },
     {
       "compact": {
-        "en-US": "; ordinary builds still pass all release checks.",
-        "es": "; las versiones normales conservan todos los controles.",
-        "fr": " ; les versions ordinaires gardent tous les contrôles.",
-        "pt-BR": "; compilações normais mantêm todas as verificações.",
-        "zh-Hans": "；正常构建仍须全部发布检查。"
+        "en-US": "; normal builds require all release checks.",
+        "es": "; builds normales: todos los controles.",
+        "fr": " ; builds normaux, tous contrôles.",
+        "pt-BR": "; builds normais: todas verificações.",
+        "zh-Hans": "；正常构建仍需全部检查。"
       },
       "id": "ordinary-release-checks",
       "source": {

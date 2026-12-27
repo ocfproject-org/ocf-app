@@ -579,8 +579,84 @@ class PolicyLedgerTests(unittest.TestCase):
             l.record(row)
 
     def test_unresolved_old_intent_blocks_next_code(self):
-        with self.assertRaisesRegex(Hold,"unresolved"):
+        with patch.object(l,"current_identity",return_value={"status":"in_progress","conclusion":None}), \
+             self.assertRaisesRegex(Hold,"unresolved"):
             l.validate_history({(289,"intent"):self.fixture()},290)
+
+    def burned_fixture(self):
+        value=self.fixture(341)
+        run={"id":value["workflow_run_id"],"path":a.WORKFLOW,"head_branch":"main",
+             "head_sha":value["writer_source"],"run_attempt":1,"event":"workflow_run",
+             "status":"completed","conclusion":"failure"}
+        jobs=[]
+        for idx,(name,conclusion) in enumerate(l.BURN_JOB_CONCLUSIONS.items(),1):
+            jobs.append(dict(name=name,id=100+idx,run_id=value["workflow_run_id"],run_attempt=1,
+                             head_sha=value["writer_source"],status="completed",conclusion=conclusion,
+                             completed_at="2026-12-27T19:40:18Z",steps=[]))
+        delivery=next(job for job in jobs if job["name"]=="delivery")
+        delivery["steps"]=[dict(number=n,name=name,conclusion=state,status="completed")
+                           for n,name,state in l.BURN_DELIVERY_STEPS]
+        return value,run,{"jobs":jobs,"total_count":len(jobs)}
+
+    def test_burned_reservation_preserves_high_water_accepted_provider_and_notes(self):
+        value,run,jobs=self.burned_fixture()
+        accepted={(338,"intent"):self.fixture(338),(338,"done"):self.fixture(338,"done")}
+        entries={**accepted,(341,"intent"):value}
+        def identity(row):
+            return run if row["build"]==341 else {"status":"completed","conclusion":"success"}
+        with patch.object(l,"current_identity",side_effect=identity), \
+             patch.object(l,"git",return_value=l.PRE_SKIP_WORKFLOW), \
+             patch.object(l,"gh",return_value=jobs):
+            self.assertEqual(l.validate_history(entries,342),338)
+            cfg={"maximum_baseline":288,"alpha_baseline_code":288,"bootstrap":None}
+            l.verify_provider_baseline(cfg,{"maximum_code":338,"current_code":338},338)
+            with self.assertRaisesRegex(Hold,"baseline differs"):
+                l.verify_provider_baseline(cfg,{"maximum_code":341,"current_code":341},338)
+            c={"build":342,"source":"b"*40,"control_source":"b"*40,"run_id":123,
+               "delivery_scope":"ordinary","version":"0.1.0-alpha.342"}
+            self.assertEqual(l.cumulative_predecessor(cfg,entries,c,17),{"build":338,"source":"a"*40})
+            with self.assertRaisesRegex(Hold,"already reserved"):
+                l.validate_history(entries,341)
+            self.assertNotIn((341,"done"),entries)
+
+    def test_only_exact_complete_first_attempt_pre_sign_failure_can_burn(self):
+        value,run,jobs=self.burned_fixture()
+        cases=[]
+        for i,field,bad in [(4,"conclusion","success"),(5,"conclusion","success"),
+                            (8,"conclusion","success"),(9,"conclusion","success"),
+                            (3,"conclusion","cancelled"),(5,"name","Unreviewed signing step")]:
+            altered=copy.deepcopy(jobs)
+            next(j for j in altered["jobs"] if j["name"]=="delivery")["steps"][i][field]=bad
+            cases.append(altered)
+        for field,val in [("run_attempt",2),("head_sha","f"*40),("run_id",999),("status","in_progress")]:
+            altered=copy.deepcopy(jobs); altered["jobs"][0][field]=val; cases.append(altered)
+        altered=copy.deepcopy(jobs); altered["total_count"]+=1; cases.append(altered)
+        altered=copy.deepcopy(jobs); altered["jobs"][0]["name"]="unknown"; cases.append(altered)
+        altered=copy.deepcopy(jobs); next(j for j in altered["jobs"] if j["name"]=="delivery")["steps"].pop(5); cases.append(altered)
+        for altered in cases:
+            with self.subTest(altered=altered), patch.object(l,"current_identity",return_value=run), \
+                 patch.object(l,"git",return_value=l.PRE_SKIP_WORKFLOW), \
+                 patch.object(l,"gh",return_value=altered), self.assertRaisesRegex(Hold,"unresolved"):
+                l.proven_burned_not_sent(value)
+        for altered in (dict(run,status="in_progress"),dict(run,conclusion="cancelled"),dict(run,conclusion="success")):
+            with patch.object(l,"current_identity",return_value=altered), self.assertRaisesRegex(Hold,"unresolved"):
+                l.proven_burned_not_sent(value)
+        with patch.object(l,"current_identity",return_value=run), patch.object(l,"git",return_value="f"*40), \
+             self.assertRaisesRegex(Hold,"unresolved"):
+            l.proven_burned_not_sent(value)
+        with patch.object(l,"current_identity",side_effect=[run,dict(run,run_attempt=2)]), \
+             patch.object(l,"git",return_value=l.PRE_SKIP_WORKFLOW), patch.object(l,"gh",return_value=jobs), \
+             self.assertRaisesRegex(Hold,"changed during"):
+            l.proven_burned_not_sent(value)
+
+    def test_historical_workflow_migration_exact_audited_pair_only(self):
+        value,run,_=self.burned_fixture()
+        with patch.object(l,"gh",return_value=run), patch.object(l,"git",side_effect=[l.PRE_SKIP_WORKFLOW,l.POST_SKIP_WORKFLOW]):
+            self.assertEqual(l.current_identity(value),run)
+        for pair in ((l.PRE_SKIP_WORKFLOW,"f"*40),(l.POST_SKIP_WORKFLOW,l.PRE_SKIP_WORKFLOW),
+                     ("f"*40,l.POST_SKIP_WORKFLOW)):
+            with patch.object(l,"gh",return_value=run),patch.object(l,"git",side_effect=pair),self.assertRaisesRegex(Hold,"audit ledger continuity"):
+                l.current_identity(value)
 
     def test_monotonic_code_or_duplicate_reservation_refused(self):
         with self.assertRaisesRegex(Hold,"already reserved"):

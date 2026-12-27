@@ -2,10 +2,10 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Apple TV: protected unsigned archive and native simulator checks precede signing or Store delivery.",
-        "es": "• Apple TV: archivo sin firmar y simulador nativo, con controles protegidos antes de firma o distribución en tienda.",
-        "fr": "• Apple TV : contrôles protégés de l’archive non signée et du simulateur natif avant signature ou diffusion Store.",
-        "pt-BR": "• Apple TV: verificações protegidas de pacote sem assinatura e simulador nativo antes de assinar ou distribuir na loja.",
+        "en-US": "• Apple TV: protected unsigned archive/native simulator checks before signing/Store.",
+        "es": "• Apple TV: controles protegidos archivo sin firma/simulador nativo antes de firma/tienda.",
+        "fr": "• Apple TV : contrôles protégés archive non signée/simulateur natif pré-signature/Store.",
+        "pt-BR": "• Apple TV: controles protegidos pacote não assinado/simulador nativo pré-assinatura/loja.",
         "zh-Hans": "• Apple TV：签名或商店分发前先做受保护的未签名归档与原生模拟器检查。"
       },
       "id": "protected-signing-preparation",
@@ -20,9 +20,9 @@
     {
       "compact": {
         "en-US": " No installer yet.",
-        "es": " Aún sin instalador.",
-        "fr": " Aucun installateur encore.",
-        "pt-BR": " Sem instalador ainda.",
+        "es": " Sin instalador.",
+        "fr": " Aucun installateur.",
+        "pt-BR": " Sem instalador.",
         "zh-Hans": "尚无安装包。"
       },
       "id": "no-installer-yet",
