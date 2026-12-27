@@ -109,7 +109,7 @@ bool runProbe() {
     NSURL* home = [[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory
                                                         inDomains:NSUserDomainMask].firstObject;
     [marker writeToURL:[home URLByAppendingPathComponent:@"probe-result.txt"]
-              atomically:YES encoding:NSUTF8StringEncoding error:nil];
+              atomically:YES encoding:NSUTF8StringEncoding error:nullptr];
   });
   return YES;
 }
