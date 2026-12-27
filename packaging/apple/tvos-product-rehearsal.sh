@@ -105,6 +105,7 @@ xcodebuild -project "$project" -scheme OCFTVProduct -sdk appletvsimulator \
   -destination "platform=tvOS Simulator,id=$device" -configuration Release \
   -derivedDataPath "$out/test-derived" -resultBundlePath "$result" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 360 \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
   "OCF_ENGINE_LIB=$simnative/libocf_engine.a" "OCF_FLAC_LIB=$simnative/third_party/libflac/libocf_flac.a" \
   test > "$evidence/xcode-remote-results.txt" 2>&1
@@ -128,8 +129,33 @@ r=json.load(open(sys.argv[1]));print(r)
 assert r["passedTests"] == 2 and r["failedTests"] == 0 and r["skippedTests"] == 0
 PY
 test -d "$evidence/screenshots"
-# Two real tests attach 15 screenshots: 5 transport/settings and 2 per locale.
-count="$(find "$evidence/screenshots" -maxdepth 1 -type f -name '*.png' | wc -l | tr -d ' ')"
-test "$count" -ge 15
+# Require each named screenshot from the two real passing tests, not arbitrary
+# snapshots or failure frames. Validate actual native 16:9 geometry and SHA.
+python3 - "$evidence" <<'PYSCREEN'
+import hashlib, json, pathlib, struct, sys
+root = pathlib.Path(sys.argv[1])
+manifest = json.loads((root / "attachment-manifest.json").read_text())
+expected = {"01-library-en-US", "02-playing-en-US", "03-paused-seek-en-US", "04-guide-en-US",
+            "05-settings-arrival-en-US", "05-settings-en-US"}
+expected |= {f"{page}-{locale}" for page in ("library", "guide") for locale in ("en-US", "es", "pt-BR", "fr", "zh-Hans")}
+seen = set()
+receipts = []
+for test in manifest:
+    for attachment in test["attachments"]:
+        name = attachment["suggestedHumanReadableName"].split("_", 1)[0]
+        if name not in expected:
+            continue
+        assert name not in seen and not attachment["isAssociatedWithFailure"]
+        filename = attachment["exportedFileName"]
+        assert pathlib.Path(filename).name == filename and filename.endswith(".png")
+        png = (root / "screenshots" / filename).read_bytes()
+        assert png[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+        width, height = struct.unpack(">II", png[16:24])
+        assert width >= 1920 and height >= 1080 and width * 9 == height * 16
+        receipts.append(f"{name} {width}x{height} {hashlib.sha256(png).hexdigest()} {filename}")
+        seen.add(name)
+assert seen == expected, f"Missing required native screenshot routes: {expected-seen}"
+(root / "screenshot-receipts.txt").write_text("\n".join(sorted(receipts)) + "\n")
+PYSCREEN
 printf 'PASS native device SDK, actual Simulator remote focus/clock/transport/persistence and five locale routes\n' > "$evidence/product-receipt.txt"
 echo OCF_TVOS_PRODUCT_REHEARSAL_PASS

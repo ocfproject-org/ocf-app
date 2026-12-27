@@ -12,6 +12,8 @@ struct TVProductView: View {
     @AppStorage("ocftv.language") private var language = "auto"
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.resetFocus) private var resetFocus
+    @Namespace private var settingsFocus
     @State private var page: Page = .library
     @State private var guideIndex = 0
     @FocusState private var focus: Control?
@@ -191,6 +193,7 @@ struct TVProductView: View {
                     .disabled(!player.lessonActive)
             }.defaultFocus($focus, .transport)
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
+                .frame(maxWidth: 780, alignment: .leading)
             Spacer(minLength: 0)
         }
         .onAppear { focus = .transport }
@@ -243,7 +246,8 @@ struct TVProductView: View {
                 Text(copy["motion"]).font(.system(size: 33, weight: .semibold))
                 Spacer()
                 button(copy[reducedMotion ? "on" : "off"], .motion, identifier: "motionToggle") { reducedMotion.toggle() }
-            }.defaultFocus($focus, .motion)
+                    .prefersDefaultFocus(true, in: settingsFocus)
+            }
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "volume")
             levelRow(copy["rain"], value: $rain, down: .rainDown, up: .rainUp, identifier: "rain")
             levelRow(copy["cue"], value: $cue, down: .cueDown, up: .cueUp, identifier: "cue")
@@ -260,7 +264,13 @@ struct TVProductView: View {
                     .accessibilityLabel(Text(copy["increase"] + " " + copy["language"]))
             }
             Spacer(minLength: 0)
-        }.onAppear { focus = .motion }
+        }
+        .focusScope(settingsFocus)
+        .defaultFocus($focus, .motion, priority: .userInitiated)
+        .onAppear {
+            focus = .motion
+            resetFocus(in: settingsFocus)
+        }
     }
 
     private func bounded(_ value: Int) -> Int { min(100, max(0, value)) }

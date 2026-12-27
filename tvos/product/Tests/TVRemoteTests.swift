@@ -13,6 +13,29 @@ final class TVRemoteTests: XCTestCase {
         XCTAssertTrue(element.hasFocus, file: file, line: line)
     }
 
+    // Native focus after navigation may follow the previous spatial position.
+    // Move using the simulated Siri Remote, not a test-only app route or tap.
+    private func focusViaRemote(_ target: XCUIElement) {
+        XCTAssertTrue(target.waitForExistence(timeout: 8))
+        for _ in 0..<12 {
+            if target.hasFocus { return }
+            let focused = app.buttons.allElementsBoundByIndex.first(where: { $0.hasFocus })
+            guard let current = focused else {
+                XCTFail("No native Settings focusable button")
+                return
+            }
+            let dx = target.frame.midX - current.frame.midX
+            let dy = target.frame.midY - current.frame.midY
+            print("OCF native focus route: \(current.identifier) -> \(target.identifier)")
+            // Align columns first when the target is far to one side. Then
+            // navigate vertically with the remote through the real layout.
+            if abs(dx) > 110 { remote.press(dx > 0 ? .right : .left) }
+            else if abs(dy) > 20 { remote.press(dy > 0 ? .down : .up) }
+            else { remote.press(dx >= 0 ? .right : .left) }
+        }
+        waitFocus(target)
+    }
+
     private func waitLabel(_ element: XCUIElement, _ label: String) {
         expectation(for: NSPredicate(format: "exists == true AND label == %@", label), evaluatedWith: element)
         waitForExpectations(timeout: 12)
@@ -42,7 +65,7 @@ final class TVRemoteTests: XCTestCase {
 
     func testRemoteTransportAndSavedSettings() {
         continueAfterFailure = false
-        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US", "-ocftv.language", "en-US"]
+        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"]
         app.launch()
         let open = app.buttons["openLesson"]
         waitFocus(open)
@@ -101,7 +124,9 @@ final class TVRemoteTests: XCTestCase {
         waitFocus(app.buttons["openSettings"])
         remote.press(.select)
         let motion = app.buttons["motionToggle"]
-        waitFocus(motion)
+        waitLabel(app.staticTexts["settingsHeading"], "Settings")
+        screenshot("05-settings-arrival-en-US")
+        focusViaRemote(motion)
         let before = motion.label
         remote.press(.select)
         waitUntil { motion.label != before }
@@ -111,18 +136,21 @@ final class TVRemoteTests: XCTestCase {
         // timeline channels or relying on test-only preferences injection.
         var levels: [String: String] = [:]
         for lane in ["volume", "rain", "cue"] {
-            let minus = app.buttons[lane + "Down"]
             let plus = app.buttons[lane + "Up"]
             let value = app.staticTexts[lane + "Value"]
             let before = value.label
-            remote.press(.down)
-            waitUntil { minus.hasFocus || plus.hasFocus }
-            if minus.hasFocus { remote.press(.right) }
-            waitFocus(plus)
+            focusViaRemote(plus)
             remote.press(.select)
             waitUntil { value.label != before }
             levels[lane] = value.label
         }
+        // An explicit English UI choice is both localized and persisted;
+        // automatic English remains the initial clean-Simulator preference.
+        let languageValue = app.staticTexts["languageValue"]
+        XCTAssertEqual(languageValue.label, "Automatic")
+        focusViaRemote(app.buttons["languageNext"])
+        remote.press(.select)
+        waitLabel(languageValue, "English (US)")
         screenshot("05-settings-en-US")
         app.terminate()
         app.launch()
@@ -132,7 +160,8 @@ final class TVRemoteTests: XCTestCase {
         remote.press(.right)
         waitFocus(app.buttons["openSettings"])
         remote.press(.select)
-        waitFocus(motion)
+        focusViaRemote(motion)
+        XCTAssertEqual(languageValue.label, "English (US)", "Manual language must survive process restart")
         XCTAssertEqual(motion.label, saved, "Reduced-motion choice must survive process restart")
         for (lane, value) in levels {
             XCTAssertEqual(app.staticTexts[lane + "Value"].label, value, "\(lane) gain must survive process restart")
