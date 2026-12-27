@@ -1,0 +1,23 @@
+name: Apple Asset Library offline plan checks
+on:
+  push:
+    branches: [supervisor/apple-listing-asset-plan-20261227]
+    paths:
+      - 'packaging/apple/listing-capture/**'
+      - '.github/workflows/apple-listing-plan-check.yml'
+  pull_request:
+    paths:
+      - 'packaging/apple/listing-capture/**'
+      - '.github/workflows/apple-listing-plan-check.yml'
+permissions:
+  contents: read
+jobs:
+  offline-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source-only plan gates against non-uploadable fixtures
+        run: python3 -m unittest discover -s packaging/apple/listing-capture -p 'test_*.py'
