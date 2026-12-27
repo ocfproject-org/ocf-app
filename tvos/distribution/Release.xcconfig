@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+// No-store, unsigned archive proof only. A future signing lane is separately admitted.
+SDKROOT = appletvos
+SUPPORTED_PLATFORMS = appletvos
+TARGETED_DEVICE_FAMILY = 3
+TVOS_DEPLOYMENT_TARGET = 17.0
+SWIFT_VERSION = 5.0
+SWIFT_OPTIMIZATION_LEVEL = -O
+ARCHS = arm64
+ONLY_ACTIVE_ARCH = YES
+PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocf
+PRODUCT_NAME = OCFTVDistribution
+MARKETING_VERSION = $(OCF_TVOS_VERSION)
+CURRENT_PROJECT_VERSION = $(OCF_TVOS_BUILD)
+INFOPLIST_FILE = Info.plist
+GENERATE_INFOPLIST_FILE = NO
+CODE_SIGNING_ALLOWED = NO
+CODE_SIGNING_REQUIRED = NO
+CODE_SIGN_IDENTITY =
+DEVELOPMENT_TEAM =
+PROVISIONING_PROFILE_SPECIFIER =
+SKIP_INSTALL = NO
+DEAD_CODE_STRIPPING = YES
+SWIFT_OBJC_BRIDGING_HEADER = $(SRCROOT)/../../native/engine.h
+// The Swift app references its playback API directly. Do not force-load the
+// unused recording/import/export objects from the shared static engine.
+OTHER_LDFLAGS = $(inherited) "$(OCF_ENGINE_LIB)" "$(OCF_FLAC_LIB)" -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+ASSETCATALOG_COMPILER_APPICON_NAME = App Icon & Top Shelf Image
+ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO
+COMPRESS_PNG_FILES = NO
+STRIP_PNG_TEXT = NO
