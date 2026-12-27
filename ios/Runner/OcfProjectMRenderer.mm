@@ -2,6 +2,7 @@
 #import "OcfProjectMRenderer.h"
 #import <TargetConditionals.h>
 
+#if defined(OCF_IOS_PROJECTM_PROOF) && OCF_IOS_PROJECTM_PROOF
 @interface OcfProjectMTexture ()
 - (void)publish:(CVPixelBufferRef)buffer;
 @end
@@ -38,8 +39,7 @@
 @end
 
 // The current candidate is expressly Simulator-only. Ordinary device and
-// Store builds retain the disabled stub until explicit package admission.
-#if defined(OCF_IOS_PROJECTM_PROOF) && OCF_IOS_PROJECTM_PROOF
+// Store builds retain disabled stubs until explicit package admission.
 #if !TARGET_OS_SIMULATOR
 #error "The ProjectM candidate is not admitted for iPhone device builds"
 #endif
@@ -290,6 +290,10 @@ NSData *OcfDecodeVerifiedZipEntry(NSData *compressed, NSUInteger size, NSInteger
 }
 
 #else
+@implementation OcfProjectMTexture
+- (CVPixelBufferRef)copyPixelBuffer { return nullptr; }
+- (void)clear {}
+@end
 @implementation OcfProjectMRenderer
 + (BOOL)backendLinked { return NO; }
 - (instancetype)initWithWidth:(NSInteger)width height:(NSInteger)height
