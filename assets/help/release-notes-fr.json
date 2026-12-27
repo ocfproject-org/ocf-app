@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.329": {
+      "title": "0.1.0-alpha.329 — préversion publique",
+      "source_sha256": "b962ba29dbae2bba77958faef185d41f836e05a9e8970a828874bb1578d71628",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
     "0.1.0-alpha.326": {
       "title": "0.1.0-alpha.326 — préversion publique",
       "source_sha256": "b393f0a649f565f4906b83e589a2aeba100a62c167c382e88abff466dbb2d03c",
