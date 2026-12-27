@@ -1,0 +1,58 @@
+name: Apple TV native product development rehearsal
+
+on:
+  pull_request:
+    paths:
+      - 'tvos/product/**'
+      - 'packaging/apple/tvos-product-rehearsal.sh'
+      - 'packaging/apple/tests/test_tvos_product.py'
+      - 'packaging/apple/tvos-product-offline-audio.py'
+      - '.github/workflows/apple-tvos-product-rehearsal.yml'
+      - 'native/CMakeLists.txt'
+      - 'assets/help/listening-help*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  product-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos*.py' -v
+      - name: Verify offline native audio and independent layer mute
+        run: |
+          command -v flac >/dev/null || (sudo apt-get update && sudo apt-get install -y flac)
+          cmake -S native -B "$RUNNER_TEMP/ocf-tv-native-offline" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/ocf-tv-native-offline" --target ocf_engine --parallel 2
+          python3 packaging/apple/tvos-product-offline-audio.py "$RUNNER_TEMP/ocf-tv-native-offline/libocf_engine.so"
+  product-native:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/tvos-native-product-20261227'
+    needs: product-source
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build actual native tvOS product and run real Simulator remote tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          bash packaging/apple/tvos-product-rehearsal.sh "$RUNNER_TEMP/ocf-tvos-product"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-native-product-evidence
+          path: ${{ runner.temp }}/ocf-tvos-product/evidence
+          if-no-files-found: error
+          retention-days: 7

@@ -153,6 +153,14 @@ iCloud. Include one approved self-contained scene/cue/audio set for native
 tvOS offline practice even after the OS clears purgeable media caches; label
 optional downloads as re-downloadable, and test cache eviction and capability
 limitations explicitly.
+The [separate native development product](../tvos/product/README.md) advances
+this path with one original caption-guided offline practice, independently
+saved next-session rain and cue levels, live volume, reduced motion, native
+transport and a selected five-language OCF guide. It is a scoped development
+slice rather than full catalog parity or an Apple TV installer. Its exact
+Xcode device/Simulator target and XCUIRemote tests must pass the actual hosted
+native lane; physical Apple TV hardware, stereo routing and Store acceptance
+remain distinct gates.
 Only after installed Simulator and physical Apple TV acceptance should a
 separate signed TestFlight/App Store tvOS path be considered.
 
