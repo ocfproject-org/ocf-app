@@ -81,7 +81,7 @@ class TVSource(unittest.TestCase):
             'actions/runs/7':{'head_sha':S,'path':a.CANDIDATE_PROOF,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
             'actions/jobs/8':{'run_id':7,'name':'product-native','conclusion':'success','steps':[{'name':'Build actual native tvOS product and run real Simulator remote tests','conclusion':'success'}]},
             'actions/artifacts/9':{'digest':'sha256:'+H,'name':'tvos-native-product-evidence','expired':False,'workflow_run':{'id':7}},
-            'actions/runs/4':{'head_sha':W,'path':a.WORKFLOW,'head_branch':'main','run_attempt':1,'conclusion':'success','status':'completed'},
+            'actions/runs/4':{'head_sha':W,'path':a.WORKFLOW,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
             'actions/jobs/5':{'run_id':4,'name':'signed-candidate','conclusion':'success','steps':[{'name':n,'conclusion':'success'} for n in ('Build and verify private signed tvOS candidate','Require signed proof witness without uploading','Destroy private signing state')]},
             'actions/artifacts/6':{'name':'tvos-private-signed-proof-receipt','digest':'sha256:'+H,'expired':False,'workflow_run':{'id':4}},
         }

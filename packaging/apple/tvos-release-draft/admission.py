@@ -158,7 +158,7 @@ def metadata(p,c,env,upload=False,read=api):
             na.get('workflow_run',{}).get('id')==c['native_product_run'],'Native Simulator proof artifact missing/changed')
     if upload:
         proof=p['signed_proof']; sr=read('actions/runs/'+str(proof['run'])); sj=read('actions/jobs/'+str(proof['job']))
-        require(sr.get('path')==WORKFLOW and sr.get('head_sha')==proof['workflow'] and sr.get('head_branch')=='main' and sr.get('run_attempt')==1 and sr.get('conclusion')=='success' and sr.get('status')=='completed' and
+        require(sr.get('path')==WORKFLOW and sr.get('head_sha')==proof['workflow'] and sr.get('head_branch')=='main' and sr.get('event')=='workflow_dispatch' and sr.get('run_attempt')==1 and sr.get('conclusion')=='success' and sr.get('status')=='completed' and
                 sj.get('run_id')==proof['run'] and sj.get('name')=='signed-candidate' and sj.get('conclusion')=='success' and
                 all(any(s.get('name')==n and s.get('conclusion')=='success' for s in sj.get('steps',[])) for n in ('Build and verify private signed tvOS candidate','Require signed proof witness without uploading','Destroy private signing state')),
                 'Private signed proof not verified')
@@ -166,6 +166,9 @@ def metadata(p,c,env,upload=False,read=api):
         require(artifact.get('name')=='tvos-private-signed-proof-receipt' and artifact.get('digest')=='sha256:'+proof['artifact_sha256'] and artifact.get('expired') is False and artifact.get('workflow_run',{}).get('id')==proof['run'],'Private receipt artifact missing')
         signed=artifact_receipt(proof['artifact'],proof['artifact_sha256'],'signed-receipt.json',proof['receipt_sha256'])
         require(all(signed.get(k)==v for k,v in {'source':c['source'],'workflow':proof['workflow'],'run':proof['run'],'mode':'proof','app':APP,'platform':PLATFORM,'version':VERSION,'build':c['build'],'signed_archive_verified':True,'signed_payload_verified':True,'provider_upload_verified':False}.items()) and hexvalue(signed.get('ipa_sha256'),64),'Private signed receipt mismatch')
+        git('merge-base','--is-ancestor',proof['workflow'],control)
+        for path in (WORKFLOW,'packaging/apple/tvos-release-draft/signing.sh','packaging/apple/tvos-release-draft/payload.py','packaging/apple/tvos-release-draft/provider.py','packaging/apple/tvos-release-draft/admission.py'):
+            require(git('rev-parse',proof['workflow']+':'+path).stdout==git('rev-parse',control+':'+path).stdout,'Signing/upload code changed after private proof; repeat actual private proof')
     require(git('rev-parse','HEAD').stdout.decode().strip()==control,'Control checkout mismatch')
     git('merge-base','--is-ancestor',c['source'],control)
     git('merge-base','--is-ancestor',c['unsigned_head'],c['source'])
