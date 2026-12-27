@@ -236,6 +236,27 @@ bypass or change to historical ledger provenance. If a genuine release/CI
 failure prevents original success, the lane stays held under its existing
 recovery policy rather than publishing a stale or retried candidate.
 
+### Intentional no-release reconciliation
+
+A protected-main additive changelog and localized-history reconciliation is a
+successful release *plan* with all producer jobs intentionally skipped, not a
+failed Android release. Automatic Play admission independently replays the
+existing exact first-parent reconciliation guard, checks the matching original
+successful push event and uncached run metadata, requires the complete
+plan-only job inventory (every other job wholly skipped), zero artifacts, and
+no local or remote ordinary alpha tag at that source. Only that exact proof
+permits a successful no-release receipt without a candidate. Every downstream
+provider, reserve, sign/upload and finalize job requires a nonempty admitted
+candidate. Explicit manual delivery stays strict. Missing, partial, malformed
+or contradictory evidence fails closed; an absent tag alone never authorizes
+a skip. This changes no provider credential, release writer or immutable ledger.
+
+The actual additive merge `cb4ecdb707122a2e1daee46f9df8c76a0e81240e`,
+release run `52152886438`, reproduced the failure in automatic Play run
+`52152908416` before any provider action. The independent read-only proof
+replays that exact first-parent history and GitHub metadata with the pinned
+client; no run is re-dispatched and no provider is contacted.
+
 ### Ordered immutable release history
 
 Concurrent original release runs previously froze notes before their older
