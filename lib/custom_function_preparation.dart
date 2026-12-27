@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'custom_function_practice.dart';
 import 'engine.dart';
+import 'bed_audition.dart';
 import 'focus_journey.dart';
 import 'journey_narration.dart';
 import 'focus_journey_setup.dart';
@@ -27,6 +28,7 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
   required CustomFunctionPractice practice,
   required String timingSource,
   required PersonalDraftLoader? draftLoader,
+  BedAuditionSettings? bedAudition,
 }) async {
   final library = practice.library;
   final locale = practice.recipe.locale;
@@ -216,6 +218,19 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
         ),
         catalog: catalog,
         library: initial.media,
+        bedAudition: bedAudition,
+        canAuditionBed: library.isStandalone,
+        resolveBedAudition: (key, origin, {required signalOnly}) {
+          final pinned = origin == JourneyBedOrigin.catalog
+              ? catalog.availableLevels.expand(catalog.choicesFor)
+                  .where((bed) => bed.key == key).firstOrNull
+              : null;
+          if (origin == JourneyBedOrigin.catalog && pinned == null) {
+            throw const FormatException('Unknown Focus bed.');
+          }
+          return verifyStandaloneBedForAudition(library, key,
+              pinned: pinned, signalOnly: signalOnly);
+        },
         shared: neutral.bindings(initial.accepted, initial.media),
         acceptedTakeKeys: (awaitedTakeKeys),
         preparationOnly: true,

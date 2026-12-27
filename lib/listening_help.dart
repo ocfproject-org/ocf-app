@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'bed_audition.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
@@ -156,6 +158,7 @@ List<HelpArticle> _allAppGuides(
       copy.helpQuickPlaySource,
       copy.helpQuickPlayOffline,
       copy.helpQuickPlayDownloads,
+      BedAuditionCopy(copy).help,
       copy.helpQuickPlayBackground,
       copy.helpQuickPlayLevels,
       copy.helpQuickCustomBackground,

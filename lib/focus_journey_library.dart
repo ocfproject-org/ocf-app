@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'bed_audition.dart';
 import 'focus_journey.dart';
 import 'journey_narration.dart';
 import 'focus_journey_files.dart';
@@ -98,6 +99,7 @@ class FocusJourneyLibraryPage extends StatefulWidget {
     this.loadBeds,
     this.loadTiming,
     this.verifyReview,
+    this.bedAudition,
   });
 
   final ManagedLibrary library;
@@ -108,6 +110,7 @@ class FocusJourneyLibraryPage extends StatefulWidget {
   final Future<List<OfficialFocusBed>> Function()? loadBeds;
   final Future<String> Function()? loadTiming;
   final Future<void> Function(FocusJourneyCompilation)? verifyReview;
+  final BedAuditionSettings? bedAudition;
 
   @override
   State<FocusJourneyLibraryPage> createState() =>
@@ -359,6 +362,19 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           initial: draft,
           catalog: catalog,
           library: sources.library,
+          bedAudition: widget.bedAudition,
+          canAuditionBed: widget.library.isStandalone,
+          resolveBedAudition: (key, origin, {required signalOnly}) {
+            final pinned = origin == JourneyBedOrigin.catalog
+                ? catalog.availableLevels.expand(catalog.choicesFor)
+                    .where((bed) => bed.key == key).firstOrNull
+                : null;
+            if (origin == JourneyBedOrigin.catalog && pinned == null) {
+              throw const FormatException('Unknown Focus bed.');
+            }
+            return verifyStandaloneBedForAudition(widget.library, key,
+                pinned: pinned, signalOnly: signalOnly);
+          },
           shared: sources.shared,
           acceptedTakeKeys: sources.accepted.values
               .map((take) => take.audio)

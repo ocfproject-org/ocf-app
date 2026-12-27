@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
+import 'bed_audition.dart';
 import 'l10n/strings.dart';
 import 'focus_journey.dart';
 import 'editor_return_position.dart';
@@ -57,6 +58,9 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.requiredGuided = const {},
     this.verifyPreparation,
     this.onContinuePreparation,
+    this.bedAudition,
+    this.resolveBedAudition,
+    this.canAuditionBed,
   });
 
   final FocusJourneyDraft initial;
@@ -82,6 +86,9 @@ class FocusJourneySetupPage extends StatefulWidget {
   final Future<List<SessionSegment>> Function(PreparationPlan)?
   verifyPreparation;
   final ValueChanged<PreparationPlan>? onContinuePreparation;
+  final BedAuditionSettings? bedAudition;
+  final bool Function(LocalAudio)? canAuditionBed;
+  final Future<String> Function(String key, JourneyBedOrigin origin, {required bool signalOnly})? resolveBedAudition;
 
   @override
   State<FocusJourneySetupPage> createState() => _FocusJourneySetupPageState();
@@ -477,6 +484,24 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       isOrdinaryNarration(audio, acceptedTakeKeys: _scriptedKeys);
   bool _signalBed(LocalAudio audio) =>
       isSignalBed(audio, acceptedTakeKeys: _scriptedKeys);
+  bool _canAuditionBed(AudioSourceChoice<String> choice, {required bool signalOnly}) {
+    if (widget.resolveBedAudition == null) return false;
+    final split = choice.value.indexOf(':');
+    if (split < 0) return false;
+    final audio = _library[choice.value.substring(split + 1)];
+    if (audio == null || widget.canAuditionBed?.call(audio) == false) return false;
+    return signalOnly && choice.kind == AudioSourceKind.library
+        ? _signalBed(audio) : _genericBed(audio);
+  }
+
+  Future<String> _resolveAuditionBed(AudioSourceChoice<String> choice,
+      {required bool signalOnly}) {
+    final split = choice.value.indexOf(':');
+    return widget.resolveBedAudition!(choice.value.substring(split + 1),
+        JourneyBedOrigin.values.byName(choice.value.substring(0, split)),
+        signalOnly: signalOnly && choice.kind == AudioSourceKind.library);
+  }
+
   bool _genericBed(LocalAudio audio) =>
       isGenericBed(audio, acceptedTakeKeys: _scriptedKeys);
 
@@ -892,6 +917,9 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           selection: selection,
           libraryChoices: libraryChoices,
           presetChoices: presets,
+          auditionSettings: widget.bedAudition,
+          canAudition: (choice) => _canAuditionBed(choice, signalOnly: false),
+          resolveAudition: (choice) => _resolveAuditionBed(choice, signalOnly: false),
           chooseFile: widget.onPickAudio == null
               ? null
               : () async {
@@ -1143,6 +1171,9 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 selection: selection,
                 libraryChoices: libraryChoices,
                 presetChoices: presetChoices,
+                auditionSettings: widget.bedAudition,
+                canAudition: (choice) => _canAuditionBed(choice, signalOnly: true),
+                resolveAudition: (choice) => _resolveAuditionBed(choice, signalOnly: true),
                 chooseFile: widget.onPickAudio == null
                     ? null
                     : () async {
@@ -1505,6 +1536,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 AudioSourceKind.library,
               ),
         ],
+        auditionSettings: widget.bedAudition,
+        canAudition: (choice) => widget.resolveBedAudition != null &&
+            switch (_library[choice.value]) {
+              final audio? => _genericBed(audio) && widget.canAuditionBed?.call(audio) != false,
+              _ => false,
+            },
+        resolveAudition: (choice) => widget.resolveBedAudition!(
+            choice.value as String, JourneyBedOrigin.local, signalOnly: false),
         presetChoices: [
           for (final preset in TimelineBackground.values)
             AudioSourceChoice(

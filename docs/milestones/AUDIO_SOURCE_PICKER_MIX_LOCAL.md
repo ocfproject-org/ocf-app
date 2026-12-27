@@ -63,3 +63,26 @@ Compressed M4A (and compatible Ogg on Android/Linux) is decoded locally to bound
 Choose file shows validation, decode progress in processed MiB, verification and saving stages. Cancel retains the previous selection and releases private scratch once cooperative cancellation completes. The first successful decode may take time, depending on device and source. Explicit managed imports keep one verified WAV in Library; choosing the same original bytes and role again verifies the existing normalized copy rather than decoding it again. A changed file or stale/missing cache cannot silently substitute a previous source. The disposable content-identity index contains only bounded metadata, is not a second audio copy, and is not required for backup or restore. The managed file and portable references remain authoritative. Portable backups include the managed PCM bytes only once per content identity; large decoded tracks can increase backup size substantially. Direct temporary playback continues not to import until an explicit save.
 
 All ordinary untrusted audio files retain full native inspection. Only fresh private output from a successful full codec conversion receives the strict RIFF/float PCM receipt and worker-isolate digest. The receipt binds the exact path, length, frame count, sample rate, channels and modified time; existing managed content is rehashed before reuse.
+
+
+## Cached Focus selection and audition
+
+Saved Focus beds in the shared official picker are selected by rereading their
+exact managed sidecar instead of enumerating unrelated Library media and imported
+session packs. The original content-addressed SHA-256 and expected size still
+verify; the checksum executes outside the UI isolate and the selected row shows
+verification immediately. Interrupted-delete recovery is the exceptional path
+that may need the existing full Library listing. A changed file or incompatible
+role is refused without downloading a replacement or changing the existing choice.
+
+The distinct Preview saved bed control plays up to 30 seconds of actual verified
+local audio at the current OCF volume, using a privately owned native engine.
+Pause, resume, and stop remain separate from choosing the row; selecting, closing
+or covering the picker, switching sample, backgrounding the app or starting other
+playback stops that independent sample. Missing presets are not auditioned from
+the network. In the actual isolated Quick Play route a synthetic stereo FLAC,
+pinned catalog and paced-null native engine confirmed audition remained playing
+during its native monitor, paused/resumed, left the primary engine stopped, and
+returned the selected bed without importing another file or creating a timeline.
+Main playback began only on Start playback. Physical audio/output-device and
+installed platform acceptance remain separate.

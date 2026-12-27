@@ -157,6 +157,12 @@ class _MixPanelState extends State<MixPanel> {
                       : AudioSourceKind.library,
                 ),
           libraryChoices: eligible.map(managedSourceChoice).toList(),
+          auditionSettings: i == 1 ? widget.focusDownloads?.bedAudition : null,
+          canAudition: (choice) => eligible.any((item) => item.key == choice.value &&
+              (item.role == MediaRole.signalBed || item.role == MediaRole.ambience) &&
+              (widget.library?.isStandalone(item) ?? false)),
+          resolveAudition: (choice) => verifyStandaloneBedForAudition(
+              widget.library!, choice.value),
           presetPicker: widget.library != null && i != 2
               ? (choose) => ManagedSourcePresets(
                   library: widget.library!,

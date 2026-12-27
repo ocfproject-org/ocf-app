@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_chooser.dart';
 import 'engine.dart';
+import 'bed_audition.dart';
+import 'audio_source_roles.dart';
 import 'interval_cue_settings.dart';
 import 'timeline.dart';
 import 'l10n/app_localizations.dart';
@@ -260,9 +262,13 @@ class QuickPlayPage extends StatefulWidget {
     this.initialSelection,
     this.initialFavoriteName,
     this.saveFavorite,
+    this.auditionSettings,
+    this.auditionLibrary,
   });
 
   final List<LocalAudio> media;
+  final BedAuditionSettings? auditionSettings;
+  final ManagedLibrary? auditionLibrary;
   final Widget Function(
     void Function(LocalAudio, {OfficialFocusBed? bed}) choose,
   )
@@ -628,6 +634,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   AudioSourceKind.library,
                 ),
             ],
+            auditionSettings: widget.auditionSettings,
+            canAudition: (choice) => choice.value is LocalAudio &&
+                isGenericBed(choice.value as LocalAudio) &&
+                (widget.auditionLibrary?.isStandalone(choice.value as LocalAudio) ?? false),
+            resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                widget.auditionLibrary!, (choice.value as LocalAudio).key),
             presetPicker: (choose) => widget.focusPicker(
               (audio, {bed}) => choose(
                 AudioSourceChoice<Object>(
@@ -691,6 +703,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   AudioSourceKind.library,
                 ),
             ],
+            auditionSettings: widget.auditionSettings,
+            canAudition: (choice) => choice.value is LocalAudio &&
+                isGenericBed(choice.value as LocalAudio) &&
+                (widget.auditionLibrary?.isStandalone(choice.value as LocalAudio) ?? false),
+            resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                widget.auditionLibrary!, (choice.value as LocalAudio).key),
             presetChoices: [
               for (final preset in QuickBackground.values)
                 if (preset != QuickBackground.none &&

@@ -345,6 +345,11 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       for (final item in choices)
         AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
     ],
+    auditionSettings: focus == null ? null : widget.focusDownloads?.bedAudition,
+    canAudition: (choice) => choices.any((item) => item.key == choice.value &&
+        widget.library.isStandalone(item)),
+    resolveAudition: (choice) => verifyStandaloneBedForAudition(
+        widget.library, choice.value),
     presetPicker: focus == null
         ? null
         : (choose) => OfficialFocusBedButton(
