@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// This project ONLY for the separately admitted protected signed lane.
+#include "Release.xcconfig"
+CODE_SIGNING_ALLOWED = YES
+CODE_SIGNING_REQUIRED = YES
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Distribution
+DEVELOPMENT_TEAM = B4N594FPL6
+PROVISIONING_PROFILE_SPECIFIER = $(OCF_TVOS_PROFILE_UUID)
+OTHER_CODE_SIGN_FLAGS = --keychain $(OCF_TVOS_KEYCHAIN)
