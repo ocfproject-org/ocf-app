@@ -1,0 +1,152 @@
+{
+  "candidate": {
+    "build": 322,
+    "ci_check_ids": [
+      161011735957,
+      161011736186,
+      161011745074
+    ],
+    "ci_head": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+    "ci_receipt_sha256": "91a2b37528257b9d54b8266e9b8dc5c1bc76f71b7ef0e423ac444539267de48e",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "head_sha": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+        "id": 161014748634,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "name": "public-stage",
+        "run_id": 52073905635,
+        "runner_name": "GitHub Actions 1000017269",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Stage exact public production source, five-language payload and frozen notes",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "number": 8,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "head_sha": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+        "id": 161015257597,
+        "labels": [
+          "macos-26"
+        ],
+        "name": "native-archive",
+        "run_id": 52073905635,
+        "runner_name": "GitHub Actions 1000017273",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Verify exact host, Xcode, SDK and public package tools",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Build exact native production identity uncredentialed universal archive and package",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Verify actual unsigned package terminal witness",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "number": 12,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "jobs_sha256": "b99674d5428477b05132fc5a553c2692fb8fdb4664e46851c2c4b87a9815c404",
+    "native_log_sha256": "2e737fed88c1481ac63ba49185bd11d0be09c6a26645ac80074e96007ea1c71f",
+    "native_run": {
+      "conclusion": "success",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+      "id": 52073905635,
+      "path": ".github/workflows/apple-mac-app-store-native-rehearsal-v2.yml",
+      "run_attempt": 1,
+      "status": "completed"
+    },
+    "native_run_sha256": "928b7221b5410e7638611ff8243c3aa67abd01906d44da564d68ad09083ee82c",
+    "public_log_sha256": "1f1a2a2fa8cd32989d48f8b3f53d0695659e79927972bec177c011375b63c55e",
+    "release_body_sha256": "472304bc1fd1ad97e6005cc7089fa0f2be8b1455ebddb7534cb2487b532ba833",
+    "release_id": 499275675,
+    "release_receipt_sha256": "b8aa7451dfc368ca87728385d7f38160bc3a90596a8eac2b1427d85809c3b8b5",
+    "runner": "macos-26",
+    "source": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+    "stage_artifact_id": 17961556881,
+    "stage_artifact_sha256": "b931ed9edfbd14c7207454b822d81fc38240e102ef32b7c17c4c04058a7e1ab7",
+    "stage_files": 36,
+    "stage_manifest_sha256": "cac6a91c61845735ef86ecb659f0f38d98915c25eb0c340dc12cc6d91c2bf847",
+    "tag": "v0.1.0-alpha.322"
+  },
+  "purpose": "exact fresh .322 private signed-only proof; no upload or provider mutation",
+  "schema": 1
+}
