@@ -200,7 +200,7 @@ class CurrentContext {
     return accepted;
   } catch (...) { _rejected = NO; return NO; }
 }
-- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures {
+- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures animate:(BOOL)animate {
   CurrentContext current(_context);
   if (!current || !_engine) return NO;
   try {
@@ -218,14 +218,14 @@ class CurrentContext {
     try {
       if (next != previous) [self setTextureDirectory:next];
       _rejected = NO;
-      projectm_load_preset_file(_engine, path.string().c_str(), true);
+      projectm_load_preset_file(_engine, path.string().c_str(), animate);
       if (_rejected) {
         using namespace ocf::labs::milkdrop_original;
         auto raw = readPreset(path.string());
         auto patched = raw ? restoreEquationContinuations(*raw) : std::nullopt;
         if (patched) {
           _rejected = NO;
-          projectm_load_preset_data(_engine, patched->c_str(), true);
+          projectm_load_preset_data(_engine, patched->c_str(), animate);
         }
       }
       accepted = !_rejected;
@@ -334,7 +334,7 @@ NSData *OcfDecodeVerifiedZipEntry(NSData *compressed, NSUInteger size, NSInteger
 - (instancetype)initWithWidth:(NSInteger)width height:(NSInteger)height
                         preset:(NSString *)preset texture:(OcfProjectMTexture *)texture { return nil; }
 - (BOOL)selectPreset:(NSString *)preset { return NO; }
-- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures { return NO; }
+- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures animate:(BOOL)animate { return NO; }
 - (NSInteger)renderPCM:(NSData *)samples { return -1; }
 - (void)close {}
 @end
