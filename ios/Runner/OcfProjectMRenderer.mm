@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: Apache-2.0
+#import "OcfProjectMRenderer.h"
+#import <TargetConditionals.h>
+
+@interface OcfProjectMTexture ()
+- (void)publish:(CVPixelBufferRef)buffer;
+@end
+
+@implementation OcfProjectMTexture {
+  NSLock *_lock;
+  CVPixelBufferRef _latest;
+}
+- (instancetype)init {
+  if ((self = [super init])) _lock = [NSLock new];
+  return self;
+}
+- (void)publish:(CVPixelBufferRef)buffer {
+  [_lock lock];
+  CVPixelBufferRef previous = _latest;
+  _latest = CVPixelBufferRetain(buffer);
+  [_lock unlock];
+  if (previous) CVPixelBufferRelease(previous);
+}
+- (CVPixelBufferRef)copyPixelBuffer {
+  [_lock lock];
+  CVPixelBufferRef result = _latest ? CVPixelBufferRetain(_latest) : nullptr;
+  [_lock unlock];
+  return result;
+}
+- (void)clear {
+  [_lock lock];
+  CVPixelBufferRef previous = _latest;
+  _latest = nullptr;
+  [_lock unlock];
+  if (previous) CVPixelBufferRelease(previous);
+}
+- (void)dealloc { [self clear]; }
+@end
+
+// The current candidate is expressly Simulator-only. Ordinary device and
+// Store builds retain the disabled stub until explicit package admission.
+#if defined(OCF_IOS_PROJECTM_PROOF) && OCF_IOS_PROJECTM_PROOF
+#if !TARGET_OS_SIMULATOR
+#error "The ProjectM candidate is not admitted for iPhone device builds"
+#endif
+#import <OpenGLES/EAGL.h>
+#import <OpenGLES/ES3/gl.h>
+#include <projectM-4/projectM.h>
+#include "../../native/labs_projectm_presets.h"
+#include "../../native/labs_milkdrop_original_compat.h"
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <vector>
+#include <zlib.h>
+
+namespace {
+class CurrentContext {
+ public:
+  explicit CurrentContext(EAGLContext *context)
+      : previous_([EAGLContext currentContext]),
+        ready_([EAGLContext setCurrentContext:context]) {}
+  ~CurrentContext() { if (ready_) [EAGLContext setCurrentContext:previous_]; }
+  explicit operator bool() const { return ready_; }
+ private:
+  EAGLContext *previous_;
+  bool ready_;
+};
+}
+
+@implementation OcfProjectMRenderer {
+  OcfProjectMTexture *_texture;
+  EAGLContext *_context;
+  projectm_handle _engine;
+  GLuint _fbo, _target;
+  int _width, _height;
+  BOOL _rejected;
+  CVPixelBufferPoolRef _pool;
+  std::vector<uint8_t> _raw;
+  std::string _textures;
+}
++ (BOOL)backendLinked { return YES; }
+
+- (instancetype)initWithWidth:(NSInteger)width height:(NSInteger)height
+                        preset:(NSString *)preset texture:(OcfProjectMTexture *)texture {
+  if (!(self = [super init])) return nil;
+  if (width < 1 || height < 1 || width > 1080 || height > 1080 ||
+      !ocf::labs::presetData(preset.UTF8String)) return nil;
+  _width = (int)width; _height = (int)height; _texture = texture;
+  try {
+    _raw.resize((size_t)_width * _height * 4);
+    _context = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+    if (!_context) return nil;
+    {
+      CurrentContext current(_context);
+      if (!current) return nil;
+      glGenTextures(1, &_target);
+      glBindTexture(GL_TEXTURE_2D, _target);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _width, _height, 0,
+                   GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      glGenFramebuffers(1, &_fbo);
+      glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
+      glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                             GL_TEXTURE_2D, _target, 0);
+      if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        return nil;
+      _engine = projectm_create();
+      if (!_engine) return nil;
+      projectm_set_window_size(_engine, _width, _height);
+      projectm_set_fps(_engine, 30);
+      projectm_set_hard_cut_enabled(_engine, false);
+      projectm_set_soft_cut_duration(_engine, ocf::labs::kPresetTransitionSeconds);
+      projectm_set_preset_locked(_engine, true);
+      projectm_set_preset_switch_failed_event_callback(_engine,
+        [](const char*, const char*, void* opaque) {
+          // Callback runs synchronously on the context owner.
+          ((__bridge OcfProjectMRenderer*)opaque)->_rejected = YES;
+        }, (__bridge void*)self);
+      projectm_load_preset_data(_engine, ocf::labs::presetData(preset.UTF8String), false);
+      if (_rejected || glGetError() != GL_NO_ERROR) return nil;
+    }
+    NSDictionary *attrs = @{
+      (id)kCVPixelBufferWidthKey: @(_width),
+      (id)kCVPixelBufferHeightKey: @(_height),
+      (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
+      (id)kCVPixelBufferIOSurfacePropertiesKey: @{},
+      (id)kCVPixelBufferMetalCompatibilityKey: @YES,
+    };
+    NSDictionary *poolAttrs = @{(id)kCVPixelBufferPoolMinimumBufferCountKey: @3};
+    if (CVPixelBufferPoolCreate(kCFAllocatorDefault, (__bridge CFDictionaryRef)poolAttrs,
+          (__bridge CFDictionaryRef)attrs, &_pool) != kCVReturnSuccess ||
+        [self renderPCM:nil] != 1) return nil;
+    return self;
+  } catch (...) { return nil; }
+}
+
+- (void)setTextureDirectory:(const std::string&)textures {
+  const char* paths[] = {textures.c_str()};
+  projectm_set_texture_search_paths(_engine, paths, textures.empty() ? 0 : 1);
+  _textures = textures;
+}
+- (BOOL)selectPreset:(NSString *)preset {
+  CurrentContext current(_context);
+  if (!current || !_engine) return NO;
+  const auto* source = ocf::labs::presetData(preset.UTF8String);
+  if (!source) return NO;
+  try {
+    _rejected = NO;
+    projectm_load_preset_data(_engine, source, true);
+    return !_rejected;
+  } catch (...) { return NO; }
+}
+- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures {
+  CurrentContext current(_context);
+  if (!current || !_engine) return NO;
+  try {
+    namespace fs = std::filesystem;
+    const fs::path path(file.UTF8String), directory(textures.UTF8String);
+    if (!path.is_absolute() || !directory.is_absolute() ||
+        path.extension() != ".milk" || path.parent_path().filename() != "Milkdrop-Original" ||
+        directory.filename() != "textures" || path.parent_path().parent_path() != directory.parent_path() ||
+        directory.parent_path().filename() != ".milkdrop-active-v1" ||
+        fs::symlink_status(path).type() != fs::file_type::regular ||
+        fs::symlink_status(directory).type() != fs::file_type::directory) return NO;
+    const auto previous = _textures;
+    const auto next = directory.string();
+    BOOL accepted = NO;
+    try {
+      if (next != previous) [self setTextureDirectory:next];
+      _rejected = NO;
+      projectm_load_preset_file(_engine, path.string().c_str(), true);
+      if (_rejected) {
+        using namespace ocf::labs::milkdrop_original;
+        auto raw = readPreset(path.string());
+        auto patched = raw ? restoreEquationContinuations(*raw) : std::nullopt;
+        if (patched) {
+          _rejected = NO;
+          projectm_load_preset_data(_engine, patched->c_str(), true);
+        }
+      }
+      accepted = !_rejected;
+    } catch (...) { accepted = NO; }
+    if (!accepted && _textures != previous) [self setTextureDirectory:previous];
+    _rejected = NO;
+    return accepted;
+  } catch (...) { return NO; }
+}
+
+- (NSInteger)renderPCM:(NSData *)samples {
+  CurrentContext current(_context);
+  if (!current || !_engine || !_pool) return -1;
+  const NSUInteger length = samples.length;
+  if (length > 1024 * sizeof(float) || length % (2 * sizeof(float))) return -1;
+  std::array<float, 1024> pcm{};
+  if (length) memcpy(pcm.data(), samples.bytes, length);
+  for (size_t i = 0; i < length / sizeof(float); ++i)
+    if (!std::isfinite(pcm[i])) return -1;
+  CVPixelBufferRef buffer = nullptr;
+  NSDictionary *aux = @{(id)kCVPixelBufferPoolAllocationThresholdKey: @3};
+  const auto allocated = CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(
+      kCFAllocatorDefault, _pool, (__bridge CFDictionaryRef)aux, &buffer);
+  if (allocated == kCVReturnWouldExceedAllocationThreshold) return 0;
+  if (allocated != kCVReturnSuccess || !buffer) return -1;
+  BOOL ok = NO;
+  try {
+    glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
+    if (length) projectm_pcm_add_float(_engine, pcm.data(),
+                           (unsigned)(length / (2 * sizeof(float))), PROJECTM_STEREO);
+    projectm_opengl_render_frame(_engine);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _fbo);
+    glReadPixels(0, 0, _width, _height, GL_RGBA, GL_UNSIGNED_BYTE, _raw.data());
+    if (!_rejected && glGetError() == GL_NO_ERROR &&
+        CVPixelBufferLockBaseAddress(buffer, 0) == kCVReturnSuccess) {
+      auto* dest = (uint8_t*)CVPixelBufferGetBaseAddress(buffer);
+      const auto stride = CVPixelBufferGetBytesPerRow(buffer);
+      if (dest && stride >= (size_t)_width * 4) {
+        for (int y = 0; y < _height; ++y) {
+          const auto* src = _raw.data() + ((size_t)(_height - y - 1) * _width * 4);
+          auto* row = dest + y * stride;
+          for (int x = 0; x < _width; ++x) {
+            row[x*4] = src[x*4+2]; row[x*4+1] = src[x*4+1];
+            row[x*4+2] = src[x*4]; row[x*4+3] = 255;
+          }
+        }
+        ok = YES;
+      }
+      CVPixelBufferUnlockBaseAddress(buffer, 0);
+    }
+  } catch (...) {}
+  if (ok) [_texture publish:buffer];
+  CVPixelBufferRelease(buffer);
+  return ok ? 1 : -1;
+}
+
+- (void)close {
+  if (_context) {
+    CurrentContext current(_context);
+    if (current) {
+      if (_engine) projectm_destroy(_engine);
+      if (_fbo) glDeleteFramebuffers(1, &_fbo);
+      if (_target) glDeleteTextures(1, &_target);
+    }
+    _engine = nullptr; _fbo = 0; _target = 0;
+    _context = nil;
+  }
+  if (_pool) { CVPixelBufferPoolRelease(_pool); _pool = nullptr; }
+  [_texture clear];
+}
+- (void)dealloc { [self close]; }
+@end
+
+NSData *OcfDecodeVerifiedZipEntry(NSData *compressed, NSUInteger size, NSInteger method, uint32_t crc) {
+  if (!size || size > (4u << 20) || !compressed.length || compressed.length > (4u << 20)) return nil;
+  NSMutableData *decoded = [NSMutableData dataWithLength:size];
+  if (!decoded) return nil;
+  if (method == 0) {
+    if (compressed.length != size) return nil;
+    memcpy(decoded.mutableBytes, compressed.bytes, size);
+  } else if (method == 8) {
+    z_stream stream{};
+    stream.next_in = (Bytef*)compressed.bytes;
+    stream.avail_in = (uInt)compressed.length;
+    stream.next_out = (Bytef*)decoded.mutableBytes;
+    stream.avail_out = (uInt)size;
+    if (inflateInit2(&stream, -MAX_WBITS) != Z_OK) return nil;
+    const int status = inflate(&stream, Z_FINISH);
+    const bool exact = status == Z_STREAM_END && stream.total_out == size &&
+                       stream.total_in == compressed.length;
+    inflateEnd(&stream);
+    if (!exact) return nil;
+  } else return nil;
+  if (crc32(0, (const Bytef*)decoded.bytes, (uInt)size) != crc) return nil;
+  return decoded;
+}
+
+#else
+@implementation OcfProjectMRenderer
++ (BOOL)backendLinked { return NO; }
+- (instancetype)initWithWidth:(NSInteger)width height:(NSInteger)height
+                        preset:(NSString *)preset texture:(OcfProjectMTexture *)texture { return nil; }
+- (BOOL)selectPreset:(NSString *)preset { return NO; }
+- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures { return NO; }
+- (NSInteger)renderPCM:(NSData *)samples { return -1; }
+- (void)close {}
+@end
+NSData *OcfDecodeVerifiedZipEntry(NSData *compressed, NSUInteger size, NSInteger method, uint32_t crc) { return nil; }
+#endif
