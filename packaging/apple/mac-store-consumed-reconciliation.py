@@ -29,6 +29,26 @@ CREATED='2026-12-26T21:19:12-08:00'
 FILE_SIZE=274128
 OLD_ERRORS={'90242','90255'}
 MAX_BODY=1024*1024
+# Fixed protocol diagnostics: never copy an arbitrary provider error code,
+# description, resource identifier, response body, URL, JWT or local path.
+HTTP_CODES={'FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE','FORBIDDEN','NOT_FOUND',
+            'UNAUTHORIZED','BAD_REQUEST','PARAMETER_ERROR','PARAMETER_ERROR.INVALID',
+            'PARAMETER_ERROR.ILLEGAL','PARAMETER_ERROR.UNKNOWN','TOO_MANY_REQUESTS',
+            'INTERNAL_SERVER_ERROR','SERVICE_UNAVAILABLE'}
+class ReadFailure(ValueError):
+    def __init__(self,reason,status=None,codes=(),auth='UNKNOWN'):
+        super().__init__('Exact provider read held')
+        self.reason=reason
+        self.status=status if type(status) is int and 100<=status<=599 else None
+        self.codes=sorted(set(c for c in codes if c in HTTP_CODES))
+        self.auth=auth
+
+def bounded_http_codes(problem):
+    rows=problem.get('errors') if isinstance(problem,dict) else None
+    if not isinstance(rows,list) or len(rows)>20:return []
+    return [row['code'] for row in rows if isinstance(row,dict) and
+            isinstance(row.get('code'),str) and row['code'] in HTTP_CODES]
+
 STATES={'AWAITING_UPLOAD','UPLOAD_COMPLETE','PROCESSING','COMPLETE','FAILED','INVALID','VALID'}
 UPLOAD_FIELDS='cfBundleShortVersionString,cfBundleVersion,platform,createdDate,state,uploadedDate,build'
 FILE_FIELDS='assetDeliveryState,assetType,fileSize,sourceFileChecksums'
@@ -101,29 +121,34 @@ def scoped_token(key,path,params,now=None,sign=subprocess.run,env=None):
 def get_exact(key,kind,uid=None,*,open_request=None,scoped=scoped_token,unscoped=mac.unscoped_token):
     path,params=route(kind,uid)
     invoke=urllib.request.build_opener(asc.NoRedirect).open if open_request is None else open_request
-    def once(jwt):
+    def once(jwt,auth):
         req=urllib.request.Request(asc.HOST+path+'?'+urllib.parse.urlencode(params),
                                    headers={'Authorization':'Bearer '+jwt,'Accept':'application/json'},method='GET')
         try:
             with invoke(req,timeout=25) as response:
-                require(response.status==200,'Non-success exact provider read')
+                if response.status!=200:raise ReadFailure('NON_SUCCESS',response.status,auth=auth)
                 raw=response.read(MAX_BODY+1)
-                require(len(raw)<=MAX_BODY,'Oversize exact provider response')
-                obj=json.loads(raw)
-                require(isinstance(obj,dict),'Malformed provider response')
+                if len(raw)>MAX_BODY:raise ReadFailure('OVERSIZE_RESPONSE',200,auth=auth)
+                try:obj=json.loads(raw)
+                except (ValueError,UnicodeError):raise ReadFailure('MALFORMED_JSON',200,auth=auth) from None
+                if not isinstance(obj,dict):raise ReadFailure('MALFORMED_DOCUMENT',200,auth=auth)
                 return obj
         except urllib.error.HTTPError as error:
             try:problem=json.loads(error.read(65536))
             except (ValueError,OSError):problem=None
             if asc.exact_scope_error(error.code,problem):
-                raise asc.ScopeMismatch('Exact read scope rejected') from None
-            raise ValueError('Exact provider read denied or failed') from None
-    try:return once(scoped(key,path,params))
+                if auth=='SCOPED':raise asc.ScopeMismatch('Exact read scope rejected') from None
+                raise ReadFailure('HTTP_REJECTED',error.code,bounded_http_codes(problem),auth) from None
+            raise ReadFailure('HTTP_REJECTED',error.code,bounded_http_codes(problem),auth) from None
+        except (OSError,urllib.error.URLError):
+            raise ReadFailure('TRANSPORT_FAILED',auth=auth) from None
+    try:return once(scoped(key,path,params),'SCOPED')
     except asc.ScopeMismatch:
         # Apple documents no-scope JWT. The fallback is permitted only after
         # this exact scope error, on the fixed old reservation read routes.
-        require(kind in ('uploads','upload','files','file_links','file'),'Unexpected scope rejection')
-        return once(unscoped(key))
+        if kind not in ('uploads','upload','files','file_links','file'):
+            raise ReadFailure('SCOPE_REJECTED',403,('FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE',),'SCOPED') from None
+        return once(unscoped(key),'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
 
 def complete(obj):
     require(isinstance(obj.get('data'),list) and isinstance(obj.get('links'),dict) and not obj['links'].get('next'),'Incomplete collection')
@@ -167,50 +192,87 @@ def reconcile(key,read=get_exact,ledger=prior_ledger,emit=print):
             'uploaded_date_null':False,'associated_build_null':False,'file_link_count':None,
             'file_collection_count':None,'file_identity_matched':False,'file_asset_description_only':False,
             'file_state':'UNKNOWN','file_error_codes':[],'file_size_and_checksums_match':False,
-            'partial_bytes_unknown':True,'no_upload_or_deletion':True}
+            'partial_bytes_unknown':True,'no_upload_or_deletion':True,
+            'stage':'INITIAL_LEDGER','hold_reason':None,'http_status':None,'http_codes':[],
+            'http_auth':None,'detail_identity_match':None,'detail_version_match':None,
+            'detail_build_match':None,'detail_platform_match':None,'detail_created_date_match':None,
+            'build_link_data_present':None,'included_empty':None}
+
     try:
         ledger()
+        report['stage']='APP_COLLECTION'
         apps=complete(read(key,'app'))
         require(len(apps)==1 and apps[0].get('id')==u.APP and apps[0].get('type')=='apps' and apps[0].get('attributes',{}).get('bundleId')==asc.BUNDLE,'Wrong app')
+        report['stage']='BETA_GROUPS'
         groups=complete(read(key,'groups'))
         require(all(row.get('type')=='betaGroups' and row.get('attributes',{}).get('publicLinkEnabled') is False and isinstance(row.get('attributes',{}).get('isInternalGroup'),bool) for row in groups),'Unknown beta group')
         asc.check_groups(groups)
+        report['stage']='BUILD_COLLECTION'
         builds=complete(read(key,'builds'));report['completed_mac_builds']=len(builds)
+        report['stage']='UPLOAD_COLLECTION'
         uploads=complete(read(key,'uploads'));report['pending_mac_uploads']=len(uploads)
         require(builds==[] and len(uploads)==1,'Unreviewed provider history')
+        report['stage']='UPLOAD_LIST_IDENTITY'
         row=uploads[0];uid=row.get('id')
         require(row.get('type')=='buildUploads' and identity(uid,UPLOAD_HASH) and
                 row.get('attributes')=={'cfBundleShortVersionString':u.VERSION,'cfBundleVersion':'295','platform':'MAC_OS'},'Wrong historical upload')
         report['old_record_identity_matched']=True
-        doc=read(key,'upload',uid);r,attrs=record_attrs(doc,uid,'buildUploads')
+        report['stage']='UPLOAD_DETAIL_GET'
+        doc=read(key,'upload',uid)
+        report['stage']='UPLOAD_DETAIL_SCHEMA'
+        row=doc.get('data')
+        report['detail_identity_match']=isinstance(row,dict) and row.get('id')==uid and row.get('type')=='buildUploads'
+        r,attrs=record_attrs(doc,uid,'buildUploads')
+        report['stage']='UPLOAD_DETAIL_IDENTITY'
+        report.update(detail_version_match=attrs.get('cfBundleShortVersionString')==u.VERSION,
+                      detail_build_match=attrs.get('cfBundleVersion')=='295',
+                      detail_platform_match=attrs.get('platform')=='MAC_OS',
+                      detail_created_date_match=attrs.get('createdDate')==CREATED)
         require(attrs.get('cfBundleShortVersionString')==u.VERSION and attrs.get('cfBundleVersion')=='295' and
                 attrs.get('platform')=='MAC_OS' and attrs.get('createdDate')==CREATED,'Historical provider identity changed')
+        report['stage']='UPLOAD_DETAIL_STATE'
         state,codes,valid=state_witness(attrs.get('state'),('errors','infos','state','warnings'))
         report.update(old_record_state=state,old_record_error_codes=codes,uploaded_date_null=('uploadedDate' in attrs and attrs['uploadedDate'] is None))
         relation=r.get('relationships',{}).get('build',{})
+        report['build_link_data_present']=isinstance(relation,dict) and 'data' in relation
+        report['included_empty']=doc.get('included')==[]
         report['associated_build_null']=isinstance(relation,dict) and 'data' in relation and relation['data'] is None and doc.get('included')==[]
+        report['stage']='FILE_LINK_COLLECTION'
         links=complete(read(key,'file_links',uid));report['file_link_count']=len(links)
+        report['stage']='FILE_COLLECTION'
         files=complete(read(key,'files',uid));report['file_collection_count']=len(files)
+        report['stage']='FILE_ASSOCIATION'
         require(len(links)==1 and identity(links[0].get('id'),FILE_HASH),'Unknown file association')
         file_id=links[0]['id'];files_witness(links,file_id);files_witness(files,file_id)
         report['file_identity_matched']=True
-        file_doc=read(key,'file',file_id);_,f=record_attrs(file_doc,file_id,'buildUploadFiles')
+        report['stage']='FILE_DETAIL_GET'
+        file_doc=read(key,'file',file_id)
+        report['stage']='FILE_DETAIL_SCHEMA'
+        _,f=record_attrs(file_doc,file_id,'buildUploadFiles')
         listed=files[0].get('attributes')
         require(isinstance(listed,dict) and listed==f,'File collection/detail changed')
         fstate,fcodes,fvalid=state_witness(f.get('assetDeliveryState'),('errors','state','warnings'))
         report.update(file_state=fstate,file_error_codes=fcodes,
                       file_asset_description_only=f.get('assetType')=='ASSET_DESCRIPTION',
                       file_size_and_checksums_match=(type(f.get('fileSize')) is int and f['fileSize']==FILE_SIZE and isinstance(f.get('sourceFileChecksums'),(dict,list)) and bool(f['sourceFileChecksums'])))
+        report['stage']='VERIFY_EXACT_STATE'
         require(valid and codes==[] and state=='AWAITING_UPLOAD' and report['uploaded_date_null'] and report['associated_build_null'] and
                 fvalid and fstate=='FAILED' and len(f['assetDeliveryState']['errors'])==2 and set(fcodes)==OLD_ERRORS and report['file_asset_description_only'] and report['file_size_and_checksums_match'],'Historical record not fully reconciled')
         # Repeat exact histories and state to narrow the read/decision race.
+        report['stage']='RECHECK_PROVIDER'
         require(complete(read(key,'builds'))==builds and complete(read(key,'uploads'))==uploads and
                 read(key,'upload',uid)==doc and complete(read(key,'file_links',uid))==links and
                 complete(read(key,'files',uid))==files and read(key,'file',file_id)['data']['attributes']==f,'Provider history changed during reconciliation')
+        report['stage']='FINAL_LEDGER'
         ledger()
         report['old_record_reconciled']=True
+        report['stage']='RECONCILED'
+    except ReadFailure as failure:
+        report.update(hold_reason=failure.reason,http_status=failure.status,
+                      http_codes=failure.codes,http_auth=failure.auth)
     except (ValueError,TypeError,KeyError,AttributeError,OSError,subprocess.SubprocessError):
-        pass # Fixed bounded report only; a missing or changed field is a hold.
+        # Stage is assigned only from a fixed literal, never exception text.
+        report['hold_reason']='SCHEMA_OR_WITNESS_HELD'
     emit('MAC_CONSUMED_295_PROVIDER_RECONCILIATION '+json.dumps(report,sort_keys=True,separators=(',',':')))
     return report
 
