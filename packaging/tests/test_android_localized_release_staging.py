@@ -33,7 +33,9 @@ def digest(raw):
 def review(blocks=FEATURE):
     return {"schema": 1, "chapters": [{"source_sha256": notes.fingerprint("public prerelease", blocks),
             "blocks": blocks, "locales": {locale: {"title_suffix": "— " + locale,
-            "blocks": [locale + " " + block for block in blocks]} for locale in notes.SUPPORTED}}]}
+            "blocks": [("• " + locale + " " + block[2:]) if block.startswith("• ")
+                       else locale + " " + block for block in blocks]}
+            for locale in notes.SUPPORTED}}]}
 
 
 class LocalizedStageTests(unittest.TestCase):

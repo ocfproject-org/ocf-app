@@ -28,6 +28,7 @@ REPO = "ocfproject-org/ocf-app"
 REPO_ID = 1481042039
 WORKFLOW = ".github/workflows/google-play-closed-alpha.yml"
 BUILD_WORKFLOW = ".github/workflows/app-release-candidates.yml"
+BUILD_WORKFLOW_ID = 449191347
 ENVIRONMENT = "google-play-closed-alpha"
 LEDGER = "ocf-play-ledger/v1/"
 MAIN = "refs/heads/main"
@@ -274,6 +275,127 @@ def ci_source(source):
         if set(accepted) == required:
             return {"head": candidate, "checks": accepted}
     raise Hold("Exact protected CI checks not successful on release source or identical merged tree")
+
+
+# Exact observed no-publish job shape. If the release workflow evolves, review
+# this list rather than silently treating missing or partially skipped builds
+# as a documentation-only merge.
+NO_RELEASE_SKIPPED_JOBS = {
+    "Freeze a no-publish changelog fixture",
+    "tag",
+    "Wait for exact protected-main Play readiness",
+    "Android unsigned ${{ matrix.format }} signing input",
+    "Freeze the release notes before building",
+    "Linux amd64 Debian package",
+    "Verify hosted desktop packages for promotion",
+    "Windows x64 portable ZIP",
+    "Windows per-user Setup from verified same-run ZIP",
+    "Publish only verified desktop installers from main",
+    "Confirm complete immutable published history",
+    "Append only verified Windows Setup to the existing public release",
+}
+NO_RELEASE_PLAN_STEPS = [
+    "Set up job",
+    "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+    "Run set -euo pipefail",
+    "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+    "Complete job",
+]
+
+
+def exact_original_release_run(row, run_id, source):
+    return (isinstance(row, dict) and row.get("id") == int(run_id)
+            and row.get("workflow_id") == BUILD_WORKFLOW_ID
+            and row.get("path") == BUILD_WORKFLOW
+            and row.get("head_sha") == source
+            and row.get("repository", {}).get("id") == REPO_ID
+            and row.get("head_repository", {}).get("id") == REPO_ID
+            and row.get("event") == "push" and row.get("head_branch") == "main"
+            and row.get("conclusion") == "success" and row.get("status") == "completed"
+            and row.get("run_attempt") == 1)
+
+
+def paged_rows(pages, key):
+    require(isinstance(pages, list) and pages and
+            all(isinstance(page, dict) and isinstance(page.get(key), list)
+                and type(page.get("total_count")) is int for page in pages),
+            "Incomplete no-release metadata")
+    rows = [row for page in pages for row in page[key]]
+    require(all(page["total_count"] == len(rows) for page in pages),
+            "Incomplete no-release metadata count")
+    return rows
+
+
+def verified_no_release(run_id, source, event, *, read=gh, repo=ROOT):
+    """Prove a changelog-only main push produced no release; no credentials.
+
+    Called only from automatic admission after the existing protected context
+    and policy checks. An ordinary source returns False (normal admission
+    remains strict). A reconciliation with contradictory/missing evidence
+    raises Hold, never silently skips. The independently checked first-parent
+    guard is identical to the release plan's additive localized-history guard.
+    """
+    require(re.fullmatch(r"[1-9][0-9]*", str(run_id)) and SHA.fullmatch(source),
+            "Invalid no-release source or run")
+    raw_git = lambda *args: subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", str(repo), *args], stderr=subprocess.DEVNULL)
+    before = raw_git("rev-parse", source + "^1").decode().strip()
+    guard = importlib.import_module("sync-repository-changelog")
+    if not guard.is_reconciliation(raw_git, before, source):
+        return False
+    require(isinstance(event, dict) and event.get("action") == "completed"
+            and event.get("repository", {}).get("id") == REPO_ID
+            and exact_original_release_run(event.get("workflow_run"), run_id, source),
+            "No-release event is not the exact original completed main push")
+    row = read(f"actions/runs/{run_id}")
+    require(exact_original_release_run(row, run_id, source),
+            "No-release run is not the exact original successful main push")
+    jobs = paged_rows(read(f"actions/runs/{run_id}/attempts/1/jobs?per_page=100", pages=True),
+                      "jobs")
+    require(all(isinstance(job, dict) and type(job.get("id")) is int and job["id"] > 0
+                and job.get("run_id") == int(run_id) and job.get("run_attempt") == 1
+                and job.get("head_sha") == source and job.get("status") == "completed"
+                and isinstance(job.get("name"), str) for job in jobs),
+            "No-release job provenance or completion changed")
+    by_name = {job["name"]: job for job in jobs}
+    require(len(by_name) == len(jobs) == len({job["id"] for job in jobs})
+            and set(by_name) == NO_RELEASE_SKIPPED_JOBS | {"plan"},
+            "No-release job shape missing, duplicated or changed")
+    plan = by_name["plan"]
+    steps = plan.get("steps")
+    require(plan.get("conclusion") == "success" and plan.get("runner_name")
+            and isinstance(steps, list) and all(isinstance(step, dict) for step in steps)
+            and [step.get("name") for step in steps] == NO_RELEASE_PLAN_STEPS
+            and all(step.get("status") == "completed" and step.get("conclusion") == "success"
+                    for step in steps),
+            "No-release plan did not run successfully")
+    require(all(by_name[name].get("conclusion") == "skipped"
+                and by_name[name].get("runner_name") is None
+                and by_name[name].get("steps") == [] for name in NO_RELEASE_SKIPPED_JOBS),
+            "No-release producer or publication job was not wholly skipped")
+    require(not paged_rows(read(f"actions/runs/{run_id}/artifacts?per_page=100", pages=True),
+                           "artifacts"), "No-release run produced artifacts")
+    require(not any(TAG.fullmatch(tag) for tag in
+                    raw_git("tag", "--points-at", source).decode().splitlines()),
+            "Ordinary local tag exists at no-release source")
+    pages = read("tags?per_page=100", pages=True)
+    require(isinstance(pages, list) and pages and all(isinstance(page, list) for page in pages),
+            "Incomplete remote tag inventory")
+    tags = [tag for page in pages for tag in page]
+    require(all(isinstance(tag, dict) and isinstance(tag.get("name"), str) for tag in tags)
+            and len({tag["name"] for tag in tags}) == len(tags),
+            "Missing, duplicate or malformed remote tag inventory")
+    ordinary = [tag for tag in tags if TAG.fullmatch(tag["name"])]
+    # The immutable Play ledger itself includes blob refs, for which the
+    # repository tags API correctly supplies no commit SHA. Only ordinary
+    # release tags are commit identities.
+    require(ordinary and all(isinstance(tag.get("commit"), dict)
+                and isinstance(tag["commit"].get("sha"), str)
+                and SHA.fullmatch(tag["commit"]["sha"]) for tag in ordinary),
+            "Missing or malformed remote ordinary tag inventory")
+    require(not any(tag["commit"]["sha"] == source for tag in ordinary),
+            "Ordinary remote tag exists at no-release source")
+    return True
 
 
 def candidate(run_id, cfg):
@@ -714,6 +836,17 @@ def play_notes(changelog, packs, version, *, channel_scope=None, compact_product
 def prepare(run_id, stage):
     context()
     cfg = policy()
+    # This exception is automatic-only, and only after an exact protected
+    # main reconciliation proof; manual delivery never takes this path.
+    if os.environ["GITHUB_EVENT_NAME"] == "workflow_run":
+        event = decode(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        if verified_no_release(run_id, os.environ["GITHUB_SHA"], event):
+            require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
+            (stage / "no-release.json").write_bytes(canonical({
+                "schema": 1, "outcome": "verified-no-release-reconciliation",
+                "run_id": int(run_id), "source": os.environ["GITHUB_SHA"],
+            }))
+            return None
     c = candidate(run_id, cfg)
     require(c["build"] > cfg["maximum_baseline"], "Candidate version not above admitted baseline")
     if requires_staged_notes(c):
@@ -732,7 +865,10 @@ if __name__ == "__main__":
             context(inspect=True)
         elif sys.argv[1] == "prepare":
             c = prepare(sys.argv[2], Path(sys.argv[3]))
-            print(json.dumps(c, sort_keys=True))
+            if c is None:
+                print("PLAY_NO_RELEASE_RECONCILIATION_VERIFIED; no candidate or provider job")
+            else:
+                print(json.dumps(c, sort_keys=True))
         else:
             raise Hold("Unknown public admission operation")
     except (Hold, OSError, ValueError, KeyError, TypeError, IndexError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
