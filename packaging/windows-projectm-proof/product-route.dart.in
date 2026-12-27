@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copied into a disposable integration_test directory only by the disposable Windows
+// proof workflow; the ordinary application's locked dependencies stay intact.
+import 'dart:io';
+import 'dart:ffi' show DynamicLibrary;
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations_en.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/labs_projectm_session.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/stereo_prompt.dart';
+import 'package:ocf_preview/visual_focus_reference.dart';
+import 'package:ocf_preview/welcome.dart';
+
+const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+const motion = MethodChannel('org.ocfproject.ocf.labs/original-motion');
+
+Uint8List stereoWav() {
+  const frames = 48000 * 30;
+  const payload = frames * 4;
+  final bytes = ByteData(44 + payload);
+  void text(int at, String value) {
+    for (var i = 0; i < value.length; i++) {
+      bytes.setUint8(at + i, value.codeUnitAt(i));
+    }
+  }
+  text(0, 'RIFF');
+  bytes.setUint32(4, 36 + payload, Endian.little);
+  text(8, 'WAVE'); text(12, 'fmt ');
+  bytes.setUint32(16, 16, Endian.little);
+  bytes.setUint16(20, 1, Endian.little);
+  bytes.setUint16(22, 2, Endian.little);
+  bytes.setUint32(24, 48000, Endian.little);
+  bytes.setUint32(28, 192000, Endian.little);
+  bytes.setUint16(32, 4, Endian.little);
+  bytes.setUint16(34, 16, Endian.little);
+  text(36, 'data');
+  bytes.setUint32(40, payload, Endian.little);
+  for (var i = 0; i < frames; i++) {
+    bytes.setInt16(44 + i * 4, (4000 * math.sin(2 * math.pi * 201 * i / 48000)).round(), Endian.little);
+    bytes.setInt16(46 + i * 4, (4000 * math.sin(2 * math.pi * 205 * i / 48000)).round(), Endian.little);
+  }
+  return bytes.buffer.asUint8List();
+}
+
+Future<Map<Object?, Object?>> status() async =>
+    (await pack.invokeMapMethod<Object?, Object?>('status'))!;
+Future<Map<Object?, Object?>> frame() async =>
+    (await renderer.invokeMapMethod<Object?, Object?>('proofFrame'))!;
+Future<int> sequence() async => (await frame())['sequence']! as int;
+Future<int> pcmFrames() async => (await frame())['acceptedPCMFrames']! as int;
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('actual installed Windows ordinary app visualizer proof', (tester) async {
+    expect(Platform.isWINDOWS, isTrue);
+    expect(windowsProjectMProofEnabled, isTrue);
+    expect(await detectWINDOWSProjectMProof(), isTrue);
+    final library = await ManagedLibrary.open();
+    final stage = File('${library.root.path}/.ocf-windows-projectm-proof-stage');
+    final mode = await stage.exists() ? await stage.readAsString() : 'first';
+
+    Future<void> waitFor(Future<bool> Function() ready, String step,
+        {int seconds = 15}) async {
+      final clock = Stopwatch()..start();
+      while (clock.elapsed < Duration(seconds: seconds)) {
+        if (await ready()) return;
+        await tester.pump(const Duration(milliseconds: 40));
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
+      fail('Timed out: $step');
+    }
+
+    // These methods are actual app-native channels, not mocked plugin results.
+    await waitFor(() async => (await status())['state'] != 'working', 'cache reopen', seconds: 60);
+    if (mode == 'cold') {
+      final restored = await status();
+      expect(restored['state'], 'ready');
+      expect(restored['names'], hasLength(552));
+      expect(restored['proofDownloadsStarted'], 0);
+      expect(await motion.invokeMethod<bool>('accepted'), isTrue);
+      expect(await pack.invokeMethod<int>('originalRotation'), 0);
+      expect(await pack.invokeMethod<String>('lastOriginal'), isNotNull);
+      print('PASS: cold exact 552/67 cache verified with zero network starts and settings preserved');
+      // Owned simulator-only cache corruption, not user data. Next cold
+      // launch must fail closed even though explicit consent is still saved.
+      final archive = File('${library.root.parent.path}/OCF Preview Visualizer/.milkdrop-active-v1/textures.zip');
+      expect(await archive.exists(), isTrue);
+      await archive.writeAsBytes([0], mode: FileMode.append, flush: true);
+      await stage.writeAsString('corrupt', flush: true);
+      binding.reportData = {'stage': 'cold', 'presets': 552, 'textures': 67, 'downloadStarts': 0, 'settingsPreserved': true};
+      return;
+    }
+    if (mode == 'corrupt') {
+      final invalid = await status();
+      expect(invalid['state'], 'error');
+      expect(invalid['names'], isEmpty);
+      expect(invalid['proofDownloadsStarted'], 0);
+      expect(await motion.invokeMethod<bool>('accepted'), isTrue);
+      print('PASS: altered cached archive rejected, no automatic download and consent remains separate');
+      binding.reportData = {'stage': 'corrupt', 'rejected': true, 'downloadStarts': 0, 'consentRetained': true};
+      return;
+    }
+    expect(mode, 'first');
+    expect((await status())['state'], 'missing');
+    expect((await status())['proofDownloadsStarted'], 0);
+    expect(await motion.invokeMethod<bool>('accepted'), isFalse);
+
+    final fixture = File('${library.root.path}/synthetic-201-205.wav');
+    await fixture.writeAsBytes(stereoWav(), flush: true);
+    final selected = await library.importFile(fixture, 'Synthetic 201-205.wav', MediaRole.completeRecording);
+    await fixture.delete();
+    await LocalWelcomeStore(root: library.root).dismiss();
+    await LocalStereoPromptStore(root: library.root).dismiss();
+    await LocalLanguageStore(root: library.root).save(OcfLanguage.english);
+    await app.main();
+
+    Future<void> tap(Finder finder) async {
+      if (finder.evaluate().isEmpty) {
+        try {
+          await tester.scrollUntilVisible(finder, 200,
+              scrollable: find.byType(Scrollable).first, maxScrolls: 15);
+        } on StateError {
+          await tester.scrollUntilVisible(finder, -200,
+              scrollable: find.byType(Scrollable).first, maxScrolls: 25);
+        }
+      }
+      await waitFor(() async => finder.evaluate().length == 1, 'find $finder');
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      await waitFor(() async => finder.hitTestable().evaluate().length == 1, 'hit $finder');
+      await tester.tap(finder.hitTestable());
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    final quick = find.widgetWithText(OutlinedButton, 'Quick Play');
+    await waitFor(() async => quick.evaluate().length == 1 &&
+        tester.widget<OutlinedButton>(quick).onPressed != null, 'ordinary Play home');
+    await tap(quick);
+    await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
+        matching: find.text('Library')));
+    await tap(find.text(selected.title).last);
+    await tap(find.text('Until stopped'));
+    await tap(find.text('Start playback'));
+    await waitFor(() async => find.text('Now playing').evaluate().length == 1 &&
+        find.byTooltip('Pause').evaluate().isNotEmpty, 'actual native Quick Play');
+    final words = AppLocalizationsEn();
+    await tap(find.text('Visualizer'));
+    expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
+    await tap(find.text('Not now'));
+    expect(await motion.invokeMethod<bool>('accepted'), isFalse);
+    expect((await status())['proofDownloadsStarted'], 0);
+    expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    await tap(find.text('Visualizer'));
+    await tap(find.text('Start visuals'));
+    await waitFor(() async => (await status())['state'] == 'ready', 'whole verified original pack', seconds: 180);
+    final names = List<String>.from((await status())['names']! as List);
+    expect(names, hasLength(552));
+    expect((await status())['proofDownloadsStarted'], 1);
+    expect(await motion.invokeMethod<bool>('accepted'), isTrue);
+    await waitFor(() async => find.byType(Texture).evaluate().length == 1 &&
+        (await pcmFrames()) > 512, 'actual Flutter texture and passive engine PCM', seconds: 45);
+    final first = await frame();
+    final textureId = tester.widget<Texture>(find.byType(Texture)).textureId;
+    expect(first['textureId'], textureId);
+    expect(first['failed'], false);
+    await waitFor(() async => (await frame())['hash'] != first['hash'], 'real changing presented native pixels');
+
+    await tap(find.byTooltip(words.labsPresetRotation));
+    await tap(find.text(words.labsRotationOff));
+    expect(await pack.invokeMethod<int>('originalRotation'), 0);
+    await tap(find.byTooltip('Original MilkDrop presets'));
+    await tester.enterText(find.byType(TextField), names.first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tap(find.text(names.first).last);
+    await waitFor(() async => await pack.invokeMethod<String>('lastOriginal') == names.first, 'actual gallery choice persists');
+
+    await tap(find.byTooltip(words.labsVisualSource));
+    await tap(find.text(words.labsVisualSourceIndependent));
+    final independent = await pcmFrames();
+    await waitFor(() async => await pcmFrames() > independent, 'independent source actual renderer');
+
+    await tap(find.byTooltip(words.labsVisualSource));
+    await tap(find.text(words.labsVisualSourceReference));
+    await tap(find.text(visualFocusReferences.first.id));
+    final reference = await pcmFrames();
+    await waitFor(() async => await pcmFrames() > reference, 'manual Focus reference actual renderer');
+
+    await tap(find.byTooltip(words.labsVisualSource));
+    await tap(find.text(words.labsVisualSourceMeasured));
+    await waitFor(() async => find.textContaining('Candidate: left').evaluate().isNotEmpty,
+        'actual native measured stereo on synthetic 201/205 PCM', seconds: 30);
+
+    await tap(find.byTooltip(words.labsVisualSource));
+    await tap(find.text(words.labsVisualSourceFlow));
+    await tester.pump(const Duration(milliseconds: 250));
+    final flow = await pcmFrames();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(await pcmFrames(), flow);
+    await tap(find.byTooltip(words.labsVisualSource));
+    await tap(find.text(words.labsVisualSourceAudio));
+    await waitFor(() async => await pcmFrames() > flow, 'real audio source resumes');
+
+    await tap(find.byTooltip(words.labsPauseVisuals));
+    await tester.pump(const Duration(milliseconds: 200));
+    final paused = await sequence();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(await sequence(), paused);
+    await tap(find.byTooltip(words.labsResumeVisuals));
+    await waitFor(() async => await sequence() > paused, 'visual resume');
+    await tap(find.byTooltip(words.labsEnterFullScreen));
+    expect(find.byTooltip(words.labsExitFullScreen), findsOneWidget);
+    await waitFor(() async => (await frame())['fullscreen'] == true && (await frame())['fullscreenStyle'] == true,
+        'actual Windows fullscreen style');
+    await tap(find.byTooltip(words.labsExitFullScreen));
+    await waitFor(() async => (await frame())['fullscreen'] == false && (await frame())['fullscreenStyle'] == false,
+        'actual Windows window style restored');
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, textureId);
+    await tap(find.byTooltip('Pause'));
+    await waitFor(() async => find.byTooltip('Resume').evaluate().isNotEmpty, 'native audio pause');
+    final audioPaused = await sequence();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(await sequence(), audioPaused);
+    await tap(find.byTooltip('Resume'));
+    await waitFor(() async => await sequence() > audioPaused, 'native playback and renderer resume');
+    await tap(find.byTooltip(words.labsCloseVisual));
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
+    await tap(find.byTooltip('Stop'));
+    print('PASS: actual Now Playing consent, full pack, native texture/PCM, five sources, gallery/rotation, fullscreen, pause/resume and close preserve audio');
+
+    // Distinct exact renderer-catalog probe after ordinary playback stops.
+    // Hard cuts ensure every actual selected preset renders its own frames;
+    // the real user UI above exercised normal animated transitions.
+    final id = (await renderer.invokeMethod<int>('open', {'width': 160, 'height': 128, 'preset': 'square'}))!;
+    await renderer.invokeMethod<void>('state', {'id': id, 'animate': true, 'keepScreenOn': false});
+    expect(await renderer.invokeMethod<bool>('proofSetPackPreset',
+        {'textureId': id, 'name': '../invalid.milk'}), isFalse);
+    final pcm = Float32List(1024);
+    for (var i = 0; i < 512; i++) {
+      pcm[i*2] = .1 * math.sin(2 * math.pi * 201 * i / 48000);
+      pcm[i*2+1] = .1 * math.sin(2 * math.pi * 205 * i / 48000);
+    }
+    var rendered = 0;
+    try {
+      for (final name in names) {
+        final before = await sequence();
+        expect(await renderer.invokeMethod<bool>('proofSetPackPreset', {'textureId': id, 'name': name}),
+            isTrue, reason: 'Native preset rejected: $name');
+        for (var i = 0; i < 8; i++) {
+          await renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm});
+        }
+        final current = await frame();
+        expect(current['failed'], false, reason: 'Native frame failed: $name');
+        expect(current['sequence']! as int, greaterThan(before), reason: 'No rendered pixels: $name');
+        rendered++;
+      }
+      expect(rendered, 552);
+      print('PASS: actual pinned original catalog 552/552 accepted and rendered with exact texture cache');
+    } finally {
+      await renderer.invokeMethod<void>('close', {'id': id});
+    }
+    // Actual inline gallery removal must first retire its live renderer,
+    // not delete textures from a working native surface or stop listening.
+    await tap(quick);
+    await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
+        matching: find.text('Library')));
+    await tap(find.text(selected.title).last);
+    await tap(find.text('Until stopped'));
+    await tap(find.text('Start playback'));
+    await waitFor(() async => find.byTooltip('Pause').evaluate().isNotEmpty, 'second actual playback');
+    await tap(find.text('Visualizer'));
+    await waitFor(() async => (await status())['state'] == 'ready' &&
+        find.byType(Texture).evaluate().length == 1, 'verified cache reuse');
+    expect((await status())['proofDownloadsStarted'], 1);
+    await tap(find.byTooltip('Original MilkDrop presets'));
+    await tap(find.text('Remove downloaded pack'));
+    expect(find.textContaining('Your audio keeps playing.'), findsOneWidget);
+    await tap(find.widgetWithText(FilledButton, 'Remove downloaded pack'));
+    await waitFor(() async => (await status())['state'] == 'missing', 'actual leased cache removed');
+    expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
+    expect(await motion.invokeMethod<bool>('accepted'), isTrue);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    await tap(find.text('Visualizer'));
+    await waitFor(() async => (await status())['state'] == 'ready' &&
+        find.byType(Texture).evaluate().length == 1, 'actual redownload after removal', seconds: 180);
+    expect((await status())['proofDownloadsStarted'], 2);
+    await tap(find.byTooltip(words.labsCloseVisual));
+    await tap(find.byTooltip('Stop'));
+    print('PASS: confirmed close releases reader before cache removal, playback and consent preserved, explicit redownload succeeds');
+
+    await stage.writeAsString('cold', flush: true);
+    binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5,
+      'presetsRendered': 552, 'preservedPlayback': true, 'removeRedownload': true, 'pacedNullEndpoint': true, 'fullscreenRestored': true};
+  }, timeout: const Timeout(Duration(minutes: 35)));
+}
