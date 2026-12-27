@@ -398,6 +398,95 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "bd702b984438a2ff2c4e642908702ed43bfb5e9751c08175f29b481e30b189d9",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Private iPhone testing preparation adds a single registered-device signing path with encrypted delivery. It does not upload to the App Store or TestFlight."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• La preparación de pruebas privadas en iPhone añade una vía de firma para un único dispositivo registrado con entrega cifrada. No realiza cargas en App Store ni TestFlight."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• A preparação de testes privados no iPhone adiciona uma via de assinatura para um único dispositivo registrado com entrega criptografada. Não envia à App Store ou ao TestFlight."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• La préparation des tests privés sur iPhone ajoute une procédure de signature pour un seul appareil enregistré, avec livraison chiffrée. Aucun envoi vers l’App Store ou TestFlight."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• iPhone 私有测试准备新增仅限一台已注册设备的签名流程，并采用加密交付。不上传至 App Store 或 TestFlight。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "2fef91aa27922a01aea5061c68851e68d475277e74526c74daa0a5d117e74ec4",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Private iPhone testing preparation adds a single registered-device signing path with encrypted delivery. It does not upload to the App Store or TestFlight.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• La preparación de pruebas privadas en iPhone añade una vía de firma para un único dispositivo registrado con entrega cifrada. No realiza cargas en App Store ni TestFlight.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• A preparação de testes privados no iPhone adiciona uma via de assinatura para um único dispositivo registrado com entrega criptografada. Não envia à App Store ou ao TestFlight.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• La préparation des tests privés sur iPhone ajoute une procédure de signature pour un seul appareil enregistré, avec livraison chiffrée. Aucun envoi vers l’App Store ou TestFlight.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• iPhone 私有测试准备新增仅限一台已注册设备的签名流程，并采用加密交付。不上传至 App Store 或 TestFlight。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。"
+          ]
+        }
+      }
     }
   ]
 }
