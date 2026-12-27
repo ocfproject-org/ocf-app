@@ -19,6 +19,28 @@ const labsProjectMEnabled =
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
 const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 
+// This is deliberately not an ordinary production iOS capability. The
+// separate native proof package must include and verify all three layers.
+const iosProjectMProofEnabled =
+    bool.fromEnvironment('OCF_IOS_PROJECTM_PROOF') &&
+    bool.fromEnvironment('OCF_IOS_PROJECTM_ANALYSIS_PROOF') &&
+    labsOriginalMotion &&
+    experimentalVisualSourcesEnabled;
+
+Future<bool> detectIOSProjectMProof({
+  bool enabled = iosProjectMProofEnabled,
+}) async {
+  if (!enabled) return false;
+  try {
+    return await _renderer.invokeMethod<bool>('available')
+            .timeout(const Duration(seconds: 2)) ==
+        true;
+  } on Object {
+    return false;
+  }
+}
+
+
 /// Availability is tied to a packaged backend and active OCF playback, not
 /// the listening entry point. Audio and rendering never depend on each other.
 bool canShowEyesOpen({
@@ -27,8 +49,9 @@ bool canShowEyesOpen({
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
   bool hasLinuxBackend = false,
+  bool hasIOSBackend = false,
 }) =>
-    ((enabled && isAndroid) || hasLinuxBackend) &&
+    ((enabled && isAndroid) || hasLinuxBackend || hasIOSBackend) &&
     hasAudioEngine &&
     hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
