@@ -8,6 +8,62 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.310 — public prerelease
+
+Test release.
+
+New features
+
+- Compatible Android TV and Google TV builds appear in Apps with TV-safe spacing and remote navigation. Left/Right adjust sliders; Up/Down leave them. Arrow or Select reveals fullscreen Visualizer controls. TVs without a file picker show a clear message.
+
+## 0.1.0-alpha.309 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.308 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.307 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.306 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.305 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.303 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
 ## 0.1.0-alpha.302 — public prerelease
 
 Test release.

@@ -2,6 +2,69 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.310": {
+      "title": "0.1.0-alpha.310 — prelanzamiento público",
+      "source_sha256": "8df1591689b542c333e7471d8fe68599e8b0233d488be203e0c14eda8ce117ee",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. Una flecha o Seleccionar muestra los controles del visualizador a pantalla completa. Los televisores sin selector de archivos muestran un aviso claro."
+      ]
+    },
+    "0.1.0-alpha.309": {
+      "title": "0.1.0-alpha.309 — prelanzamiento público",
+      "source_sha256": "0b60fcd7ce7edf99207e52e93e953dd7117f19585edf217012fad8da350da8be",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.308": {
+      "title": "0.1.0-alpha.308 — prelanzamiento público",
+      "source_sha256": "5ea505b8d7504be87edf58ae76279babbf097f0cd26692324e96c6c677dff083",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.307": {
+      "title": "0.1.0-alpha.307 — prelanzamiento público",
+      "source_sha256": "f3e975e65fa4dcc8ff467f064ecd57b4cd66081f8502e08f535d7f36fb266a34",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.306": {
+      "title": "0.1.0-alpha.306 — prelanzamiento público",
+      "source_sha256": "8a8a42ca4be44611501e6e657537ea122436e6646474723009410304f0380fbc",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.305": {
+      "title": "0.1.0-alpha.305 — prelanzamiento público",
+      "source_sha256": "f766b64465795f42ff38c40238c25148b97246c46d3c5f298debbefd5e39539b",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
+    "0.1.0-alpha.303": {
+      "title": "0.1.0-alpha.303 — prelanzamiento público",
+      "source_sha256": "29790be4dd343bb579125632a909e6ac8889374416d670f078861f10c80580a0",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
     "0.1.0-alpha.302": {
       "title": "0.1.0-alpha.302 — prelanzamiento público",
       "source_sha256": "ce646da582892da2f905693e77d7ee41cbd791b088a8806adb05bbd114f1eb89",
