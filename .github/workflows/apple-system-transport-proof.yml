@@ -30,8 +30,8 @@ jobs:
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'supervisor/apple-system-transport' &&
-      contains(github.event.pull_request.body, '<!-- ocf-apple-transport-proof: queue -->')
+      github.event.pull_request.head.ref == 'supervisor/apple-transport-brand-parity-draft' &&
+      contains(github.event.pull_request.body, '<!-- ocf-apple-transport-brand-parity-proof: queue -->')
     runs-on: macos-26
     timeout-minutes: 50
     steps:
@@ -79,7 +79,8 @@ jobs:
           import json,sys
           assert json.load(open(sys.argv[1])) == {
               "primaryEngines": 1, "offline": True, "nativeMetadata": True,
-              "privateTitleRedacted": True, "pauseSeekResumeStop": True, "noRestartAfterStop": True}
+              "privateTitleRedacted": True, "bundledBrandedCover": True,
+              "pauseSeekResumeStop": True, "noRestartAfterStop": True}
           print("Exact synthetic primary transport proof passed.")
           PY
           git apply --reverse packaging/apple/integration-test-dependencies.patch

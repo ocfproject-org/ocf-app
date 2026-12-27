@@ -141,6 +141,7 @@ void main() {
         );
         var metadata = await inspect();
         expect(metadata['title'], 'Local playback');
+        expect(metadata['brandedCover'], true);
         expect(metadata['title'], isNot(contains('Private label')));
         expect(metadata['rate'], 1);
         expect(metadata['duration'], greaterThan(0));
@@ -192,6 +193,7 @@ void main() {
           'offline': true,
           'nativeMetadata': true,
           'privateTitleRedacted': true,
+          'bundledBrandedCover': true,
           'pauseSeekResumeStop': true,
           'noRestartAfterStop': true,
         };

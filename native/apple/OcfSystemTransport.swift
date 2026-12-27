@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import MediaPlayer
+import CryptoKit
+import CoreGraphics
+import ImageIO
 #if os(iOS)
 import Flutter
+import UIKit
 #elseif os(macOS)
 import FlutterMacOS
+import AppKit
 #endif
 
 /// Presentation bridge only. The primary native OCF engine remains the sole
 /// playback owner. Nothing in this controller configures AVAudioSession,
-/// reads files, retains artwork, or creates a player.
+/// reads user files, retains per-item artwork, or creates a player. A single
+/// hash-pinned bundled OCF brand image is the only system artwork.
 final class OcfSystemTransport {
   struct Snapshot {
     let session: Int
@@ -23,6 +29,8 @@ final class OcfSystemTransport {
 
     init?(_ arguments: Any?) {
       guard let args = arguments as? [String: Any],
+            Set(args.keys).isSubset(of: ["session", "revision", "title", "playing",
+                                      "busy", "seekable", "position", "duration"]),
             let session = args["session"] as? Int, session > 0,
             let revision = args["revision"] as? Int, revision > 0,
             let title = args["title"] as? String, !title.isEmpty,
@@ -61,6 +69,61 @@ final class OcfSystemTransport {
       default: return false
       }
     }
+  }
+
+  // Exact checked-in public OCF launcher art. Native lookup is fixed; the
+  // Dart channel does not accept artwork bytes, image paths, or URLs.
+  static let bundledBrandSHA256 = "8f05188a1752422744d10a57712e7e6314b9d47142a8c6c784d90d653cb95c94"
+  private lazy var brandArtwork = Self.loadBundledBrandArtwork()
+
+  private static func loadBundledBrandArtwork() -> MPMediaItemArtwork? {
+    guard let url = Bundle.main.url(forResource: "ocf-app-icon-full-1024", withExtension: "png"),
+          let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+          values.isRegularFile == true, values.isSymbolicLink == false,
+          let size = values.fileSize, size > 0, size <= 512 * 1024,
+          let data = try? Data(contentsOf: url), data.count == size else { return nil }
+    return verifiedBrandArtwork(data)
+  }
+
+  // Internal verification seam for source/native tests. Even a valid but
+  // different PNG is rejected before decoding. Failure omits artwork only;
+  // it must never prevent audio or transport.
+  static func verifiedBrandArtwork(_ data: Data) -> MPMediaItemArtwork? {
+    guard data.count > 0, data.count <= 512 * 1024,
+          SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == bundledBrandSHA256,
+          let imageSource = CGImageSourceCreateWithData(data as CFData, nil),
+          CGImageSourceGetCount(imageSource) == 1,
+          let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil),
+          image.width == 1024, image.height == 1024 else { return nil }
+    return MPMediaItemArtwork(boundsSize: CGSize(width: 1024, height: 1024)) { requested in
+      // MediaPlayer may request its own display size on another thread.
+      // Render the same immutable public image, with aspect fit and bounded
+      // dimensions; never resolve any track/user image from this callback.
+      let scaled = OcfSystemTransport.scaledBrandImage(image, requested: requested)
+      #if os(iOS)
+      return UIImage(cgImage: scaled, scale: 1, orientation: .up)
+      #elseif os(macOS)
+      return NSImage(cgImage: scaled, size: NSSize(width: CGFloat(scaled.width), height: CGFloat(scaled.height)))
+      #endif
+    }
+  }
+
+  private static func scaledBrandImage(_ image: CGImage, requested: CGSize) -> CGImage {
+    func dimension(_ value: CGFloat) -> Int {
+      guard value.isFinite, value > 0 else { return 1024 }
+      return Int(min(1024, max(1, value.rounded())))
+    }
+    let width = dimension(requested.width), height = dimension(requested.height)
+    if width == image.width && height == image.height { return image }
+    guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                  bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return image }
+    let side = CGFloat(min(width, height))
+    context.clear(CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+    context.interpolationQuality = .high
+    context.draw(image, in: CGRect(x: (CGFloat(width)-side)/2, y: (CGFloat(height)-side)/2,
+                                   width: side, height: side))
+    return context.makeImage() ?? image
   }
 
   private let center: MPRemoteCommandCenter
@@ -143,6 +206,7 @@ final class OcfSystemTransport {
       MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
       MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
     ]
+    if let brandArtwork { fields[MPMediaItemPropertyArtwork] = brandArtwork }
     if let duration = value.duration, let position = value.position {
       fields[MPMediaItemPropertyPlaybackDuration] = duration
       fields[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position
@@ -182,6 +246,7 @@ final class OcfSystemTransport {
             "rate": fields[MPNowPlayingInfoPropertyPlaybackRate] ?? -1,
             "position": fields[MPNowPlayingInfoPropertyElapsedPlaybackTime] ?? -1,
             "duration": fields[MPMediaItemPropertyPlaybackDuration] ?? -1,
+            "brandedCover": fields[MPMediaItemPropertyArtwork] is MPMediaItemArtwork,
             "play": center.playCommand.isEnabled,
             "pause": center.pauseCommand.isEnabled,
             "seek": center.changePlaybackPositionCommand.isEnabled,

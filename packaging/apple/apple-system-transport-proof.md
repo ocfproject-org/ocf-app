@@ -9,8 +9,13 @@ Dart channel admission are disabled for Release builds. A separately reviewed
 activation change is required after native proof.
 
 - Only known public catalog track titles reach the OS. Local files, narration,
-  recipe names, artwork and layer names remain in the app; system display
-  uses the existing localized generic Local playback label.
+  recipe names, per-item artwork and layer names remain in the app; system
+  display uses the existing localized generic Local playback label. The
+  separately unqualified brand refinement supplies one fixed, hash-pinned
+  bundled OCF image, with no artwork bytes/paths in the Dart channel. Native
+  bundle digest, artwork readback, next-item transition and Stop clearing are
+  required again for this exact follow-on; previous #570 evidence does not
+  qualify this change.
 - Playing/paused state, measured finite position and duration, seek capability
   and preparing/seek gates are synchronized with the real primary engine.
   Indefinite or unseekable sessions do not expose a false timeline.
@@ -42,3 +47,17 @@ cannot be proved by the Simulator callback injection alone. Perform separate
 owner-authorized physical iPhone checks before describing those as verified;
 macOS system delivery similarly needs its own native runtime check. Do not
 claim a feature shipped simply because its proof source exists.
+
+## Additional physical parity acceptance
+
+The separate source-only parity refinement plan requires real OS title and
+branded cover comparison for an authorized public recording and a synthetic
+private item with distinctive filename/custom local artwork, with next-item
+replacement and Stop clearing. A real nonzero-position pause → connect
+Bluetooth → explicit Control Center/headset resume must preserve session,
+clock and position, and remain paused without speaker fallback if the intended
+route cannot reopen. Separately verify active disconnect pauses without
+automatic reconnect resume, and stale Play after Stop remains rejected.
+These are prior Android-user acceptance refinements, not claims of a current
+Apple route defect. Physical checks still require a deliberate transport-
+enabled owner-authorized candidate. This draft changes no audio route handling.

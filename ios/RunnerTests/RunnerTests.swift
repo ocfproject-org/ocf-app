@@ -19,9 +19,10 @@ import MediaPlayer
 @MainActor
 struct SystemTransportTests {
   private func snapshot(session: Int = 1, revision: Int = 1, playing: Bool = true,
-                        busy: Bool = false, seekable: Bool = true) throws -> OcfSystemTransport.Snapshot {
+                        busy: Bool = false, seekable: Bool = true,
+                        title: String = "Public fixture") throws -> OcfSystemTransport.Snapshot {
     try #require(OcfSystemTransport.Snapshot([
-      "session": session, "revision": revision, "title": "Public fixture",
+      "session": session, "revision": revision, "title": title,
       "playing": playing, "busy": busy, "seekable": seekable,
       "position": 2.0, "duration": 8.0,
     ]))
@@ -48,6 +49,34 @@ struct SystemTransportTests {
     bridge.publish(try snapshot(revision: 3)) // late old snapshot cannot reactivate
     #expect(info.nowPlayingInfo == nil)
     #expect(bridge.enqueue("toggle") != .success)
+  }
+
+  @Test func publishesOnlyVerifiedBundledBrandAndClearsNextItem() throws {
+    let bridge = OcfSystemTransport()
+    defer { bridge.invalidate() }
+    let info = MPNowPlayingInfoCenter.default()
+    // Public catalog title metadata fixture only, not a protected audio render.
+    bridge.publish(try snapshot(title: "Automatic Action"))
+    #expect(info.nowPlayingInfo?[MPMediaItemPropertyTitle] as? String == "Automatic Action")
+    let publicCover = try #require(info.nowPlayingInfo?[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork)
+    #expect(publicCover.bounds.size.width == 1024 && publicCover.bounds.size.height == 1024)
+
+    // Distinct synthetic local image bytes cannot enter the brand path.
+    let alternatePNG = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII="))
+    #expect(OcfSystemTransport.verifiedBrandArtwork(alternatePNG) == nil)
+    #expect(OcfSystemTransport.Snapshot([
+      "session": 2, "revision": 2, "title": "Local playback",
+      "playing": true, "busy": false, "seekable": false,
+      "artwork": alternatePNG, "filename": "distinctive-private-fixture.wav",
+    ]) == nil)
+
+    bridge.publish(try snapshot(session: 2, revision: 2, title: "Local playback"))
+    #expect(info.nowPlayingInfo?[MPMediaItemPropertyTitle] as? String == "Local playback")
+    let localCover = try #require(info.nowPlayingInfo?[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork)
+    #expect(localCover.bounds.size.width == 1024 && localCover.bounds.size.height == 1024)
+    bridge.clear(session: 3, revision: 3)
+    #expect(info.nowPlayingInfo == nil)
+    #expect(bridge.enqueue("play") != .success)
   }
 
   @Test func rejectsQueuedOldSessionCommandsAndBounds() async throws {

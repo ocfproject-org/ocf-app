@@ -90,6 +90,25 @@ void main() {
     expect(playing, containsPair('playing', true));
     expect(playing, containsPair('duration', 10.0));
     expect(playing, containsPair('position', 2.0));
+    expect(
+      playing.keys,
+      unorderedEquals([
+        'session',
+        'revision',
+        'title',
+        'playing',
+        'busy',
+        'seekable',
+        'position',
+        'duration',
+      ]),
+    );
+    // Artwork is fixed native-bundle branding, never Dart-supplied cover bytes
+    // or a local filename/path. The presentation channel has no such keys.
+    expect(playing, isNot(contains('artwork')));
+    expect(playing, isNot(contains('cover')));
+    expect(playing, isNot(contains('filename')));
+
     expect(await command('play', playing), isFalse);
     expect(await command('pause', playing), isTrue);
     expect(await command('seek', playing, position: 6.25), isTrue);
