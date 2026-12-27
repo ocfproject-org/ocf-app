@@ -1,0 +1,55 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Apple TV: protected unsigned archive and native simulator checks precede signing or Store delivery.",
+        "es": "• Apple TV: archivo sin firmar y simulador nativo, con controles protegidos antes de firma o distribución en tienda.",
+        "fr": "• Apple TV : contrôles protégés de l’archive non signée et du simulateur natif avant signature ou diffusion Store.",
+        "pt-BR": "• Apple TV: verificações protegidas de pacote sem assinatura e simulador nativo antes de assinar ou distribuir na loja.",
+        "zh-Hans": "• Apple TV：签名或商店分发前先做受保护的未签名归档与原生模拟器检查。"
+      },
+      "id": "protected-signing-preparation",
+      "source": {
+        "en-US": "• Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery.",
+        "es": "• Preparación de Apple TV: se añadieron comprobaciones protegidas del archivo sin firmar y del simulador nativo antes de firmar o distribuir en la tienda.",
+        "fr": "• Préparation Apple TV : ajout de contrôles protégés de l’archive non signée et du simulateur natif avant signature ou distribution sur le Store.",
+        "pt-BR": "• Preparação do Apple TV: adicionadas verificações protegidas do pacote sem assinatura e do simulador nativo antes da assinatura ou distribuição na loja.",
+        "zh-Hans": "• Apple TV 发布准备：加入受保护的未签名归档和原生模拟器检查，之后才进行签名或商店分发。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " No installer yet.",
+        "es": " Aún sin instalador.",
+        "fr": " Aucun installateur encore.",
+        "pt-BR": " Sem instalador ainda.",
+        "zh-Hans": "尚无安装包。"
+      },
+      "id": "no-installer-yet",
+      "source": {
+        "en-US": " No Apple TV installer is available yet.",
+        "es": " Aún no hay instalador para Apple TV.",
+        "fr": " Aucun installateur Apple TV n’est encore disponible.",
+        "pt-BR": " Ainda não há instalador para Apple TV.",
+        "zh-Hans": "目前尚无 Apple TV 安装包。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "4727d987d032be8d75c4faef29269d5467eb5ab09ef80bc1b6ea10dde9be688f",
+    "es": "d0884c78d701a707d6aaaf3bfced63b85aee8fbd0944ce9273b58e63c2814dbb",
+    "fr": "c4a534927f66aa2088337afb80d76a541705c967a6d0c48952add3e5ef81d207",
+    "pt-BR": "e7b4f3d64c2366b3c50d9cdc84e538b42965121c63229acb9fe11126bd5eafcd",
+    "zh-Hans": "61a1e8a851cfa203972e6bdf71c39b27106c4be77ee3b24f25b95d2f02060311"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "3bb9b153cd980f54c49eaafbfd734b856fddbba7",
+      "source_sha256": "23c1165a1786b4cf58308ba9e797a283c4fb82aa31bfe2a4ec2b76ae03d561c8",
+      "version": "0.1.0-alpha.341"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

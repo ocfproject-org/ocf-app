@@ -257,6 +257,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "5f1a37c230eae16f1a2660a55a7d1e6661c816ee102828fca4b78f4c0c0ff860",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play compact notes can now bind a new release fragment to its immutable source and all five exact locale bullets without guessing its future commit ID. Existing historical checks still apply; oversized or unreviewed notes remain blocked."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Las notas compactas de Google Play ahora pueden vincular un nuevo fragmento a su fuente inmutable y a los cinco puntos exactos de idioma sin adivinar el identificador del futuro commit. Se mantienen los controles históricos; las notas excesivas o sin revisar siguen bloqueadas."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• As notas compactas do Google Play agora podem vincular um novo fragmento à fonte imutável e aos cinco tópicos exatos dos idiomas sem adivinhar o ID do futuro commit. As verificações históricas permanecem; notas excessivas ou não revisadas continuam bloqueadas."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Les notes compactes de Google Play peuvent désormais lier un nouveau fragment à sa source immuable et aux cinq puces linguistiques exactes sans deviner l’identifiant du futur commit. Les contrôles historiques restent en place ; les notes trop longues ou non revues restent bloquées."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 精简说明现可将新发布片段绑定至不可变来源和五种语言的精确列表项，无需猜测未来提交 ID。历史校验仍有效；超长或未经审核的说明仍被阻止。"
+          ]
+        }
+      }
     }
   ]
 }

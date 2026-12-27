@@ -1,0 +1,55 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Verified changelog-only changes skip Google Play uploads",
+        "es": "• Los cambios verificados solo del historial omiten subidas a Google Play",
+        "fr": "• Google Play ignore les envois des seuls changements vérifiés du journal",
+        "pt-BR": "• Alterações verificadas só no histórico não são enviadas ao Google Play",
+        "zh-Hans": "• 经验证仅改变更日志的更新不上传 Google Play"
+      },
+      "id": "verified-changelog-only-skip",
+      "source": {
+        "en-US": "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them",
+        "es": "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas",
+        "fr": "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois",
+        "pt-BR": "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios",
+        "zh-Hans": "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传"
+      }
+    },
+    {
+      "compact": {
+        "en-US": "; ordinary builds still pass all release checks.",
+        "es": "; las versiones normales conservan todos los controles.",
+        "fr": " ; les versions ordinaires gardent tous les contrôles.",
+        "pt-BR": "; compilações normais mantêm todas as verificações.",
+        "zh-Hans": "；正常构建仍须全部发布检查。"
+      },
+      "id": "ordinary-release-checks",
+      "source": {
+        "en-US": "; ordinary builds still require all release checks.",
+        "es": "; las compilaciones normales siguen exigiendo todas las comprobaciones.",
+        "fr": " ; les versions ordinaires exigent toujours tous les contrôles.",
+        "pt-BR": "; as compilações normais continuam exigindo todas as verificações.",
+        "zh-Hans": "；普通构建仍须通过全部发布检查。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "6322968109cafb0558a3ec21d8315c9c3f5438da5e3d1b82f34adfedac313e27",
+    "es": "c6ac58e4c7af1907faf38fddf5d7a087130401c5989f1673c2ca40a3a962bb02",
+    "fr": "8e342d12f6fcdb52d27bf34e283ce44527b83133734fb732fcd4f0fb580aa6c1",
+    "pt-BR": "8fa3e131827b39f198d5e1dcc99882c9f3d4d7879b49cd2e09af4050f94718be",
+    "zh-Hans": "b730daea2c6c964a749873259af53a25a476ac17161cc2433ded9e07d2674dd7"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "aeb16df6c685382e9c2ca3e177f4be7970021734",
+      "source_sha256": "7699f9e31a5d01075e5deedd9145dd76af22b2b22c03fd9d7512854cebff431e",
+      "version": "0.1.0-alpha.342"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

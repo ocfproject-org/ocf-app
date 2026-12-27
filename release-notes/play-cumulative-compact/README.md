@@ -34,6 +34,42 @@ source. Under-limit complete notes do not use this alternate projection.
    No algorithmic truncation, unsupported additions, arbitrary translation,
    or dropping a feature is allowed.
 
+## Authoring a new fragment before its first release
+
+An explicit occurrence reference includes the published source commit SHA. A
+new fragment cannot contain its own future commit SHA, so a reviewed **schema 2**
+manifest adds exactly one `authored_fragment` object containing the fragment
+filename and SHA-256 of its actual UTF-8 bytes (including its terminal LF).
+Keep the same exact all-five-locale original hashes and complete claims; the
+explicit `references` array may be empty only for schema 2. Existing schema
+1 explicit occurrence manifests remain valid and are verified unchanged.
+
+An authored selector is not a wildcard or a replacement for historical
+references. In addition to the exact current product/control manifest match,
+for each occurrence outside the explicit allowlist admission requires:
+
+- an independently verified exact published chapter, original version-specific
+  fingerprint, bullet index/category and source/previous first-parent range;
+- that range's exact fragment addition and ordinary immutable fragment blob,
+  matching the declared digest and literal frozen English bullet;
+- the identical compact manifest bytes present **in that occurrence's own
+  immutable source**, not merely today's worktree, product or control;
+- exact localized registry evidence in that source (or an independently
+  reviewed legacy chapter literal, with an exact full chapter required before
+  the compositional registry exists). Conflicting source-language or locale
+  review records always hold rather than fall back.
+
+All original localized bullets still come from the verified frozen in-app
+packs. No inferred translation, placeholder source, prospective version or
+mutable lookup is accepted. Each verified authored occurrence records its
+actual source/previous/tag-bound chapter, fragment, source review digest and
+compact manifest digest in the cumulative admission receipt. If the same
+literal is carried in a later verified release from its earlier published
+baseline, the same proof must succeed independently for that exact occurrence.
+A source that did not contain the identical authored receipt must supply the
+usual explicit reviewed historical occurrence. The complete translated claim
+coverage and 500-character per-language total remain unchanged.
+
 The initial three manifests cover actual immutable public Alpha.310 TV
 behavior (Apps/TV spacing/remote, slider adjustment and exit, fullscreen
 Visualizer controls, clear missing-file-picker notice), Alpha.316/.317 Focus
