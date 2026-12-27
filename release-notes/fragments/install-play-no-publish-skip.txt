@@ -1,0 +1,1 @@
+Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.

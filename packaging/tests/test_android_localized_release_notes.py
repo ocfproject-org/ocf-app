@@ -90,9 +90,9 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
             self.assertTrue(set(records).issubset(current - base))
             # The historical next-draft receipt is frozen to the original
             # .295 chapter. Later chapters use version-neutral reviewed
-            # whole-chapter receipts or the exact localized fragment
-            # registry; prove every later fragment is reviewed without
-            # altering .295 history.
+            # whole-chapter receipts or the exact localized fragment registry.
+            # Alternative baselines may repeat only literally identical
+            # reviewed bullets across chapters, without altering .295 history.
             self._assert_version_neutral_fragments(fragments_root, current - base - set(records))
         else:
             self.assertTrue(set(records).issubset(current - base), "Published fragments are immutable")
@@ -172,6 +172,7 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         matched = set()
         for chapter in chapters.values():
             by_heading = {heading: [] for heading in groups.values()}
+            chapter_names = set()
             heading = None
             self.assertEqual(chapter["blocks"][0], "Test release.")
             for block in chapter["blocks"][1:]:
@@ -186,7 +187,10 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                     and "• " + (fragments_root / name).read_text(encoding="utf-8").strip() == block
                 ]
                 self.assertEqual(len(names), 1, "Reviewed chapter bullet must bind one later fragment")
-                self.assertNotIn(names[0], matched, "Later fragment must not appear in several reviewed chapters")
+                # The parser requires literal agreement in every locale
+                # whenever a bullet appears in multiple exact chapters.
+                self.assertNotIn(names[0], chapter_names, "Later fragment must not repeat inside a chapter")
+                chapter_names.add(names[0])
                 matched.add(names[0])
                 if names[0] in registry:
                     for locale in verifier.SUPPORTED:

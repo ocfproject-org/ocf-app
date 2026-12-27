@@ -134,7 +134,10 @@ optional `release-notes/localized-chapters.json` manifest. Schema 1 contains a
 
 The manifest is optional for maintenance-only changes. It authorizes only an
 exact full English public prerelease chapter, not a fragment, an unknown mixed
-chapter or a previous translation rewrite. During staging the real release
+chapter or a previous translation rewrite. An exact alternative aggregate
+chapter may cover intervening unpublished changes if the prior release stalls;
+any overlapping bullet must retain literally identical text in all four
+localized receipts. Repeated bullets inside one chapter are rejected. During staging the real release
 version is prepended to each localized title; the app's normal full versioned
 source fingerprint is computed from the exact frozen chapter. The repository
 reconciliation uses the same reviewed receipts after publication, preserving

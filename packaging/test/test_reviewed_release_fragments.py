@@ -108,6 +108,19 @@ class ReviewedFragmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"differs"):
             renderer.validate_review_change(self.repo,parent,after)
 
+    def test_exact_legacy_and_fragment_overlap_cannot_change_translation(self):
+        self.fragment("install-review.txt", "Require exact authored release notes.")
+        records=review.load(self.repo)
+        blocks=["Test release.","Installation and updates","• Require exact authored release notes."]
+        digest=sync.notes.fingerprint("public prerelease",blocks)
+        legacy={"source_sha256":digest,"blocks":blocks,"locales":{
+            locale:review.translate(blocks,records,locale) for locale in review.LOCALES}}
+        chapters={digest:legacy}
+        self.assertEqual(sync.ReviewedTemplates(chapters,records),chapters)
+        legacy["locales"]["fr"]["blocks"][-1]="• Inconsistent translated note."
+        with self.assertRaisesRegex(ValueError,"Reviewed fragment and legacy chapter translations disagree"):
+            sync.ReviewedTemplates(chapters,records)
+
     def test_staged_pack_uses_reviewed_composed_fragment(self):
         self.fragment("install-review.txt", "Require exact authored release notes.")
         records=review.load(self.repo)

@@ -7809,4 +7809,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fjRecordRoleConflict =>
       'Este audio exacto ya tiene otra función en tu Biblioteca. Se conserva el borrador. Graba otra toma sin cambiar el fragmento existente.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'El historial completo de la actualización no está disponible; solo se muestran las notas disponibles.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notas de mantenimiento y repetidas';
+
+  @override
+  String get clRecentChanges => 'Cambios recientes para usuarios';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Cambios desde $version';
+  }
 }

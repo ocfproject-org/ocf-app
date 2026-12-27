@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'desktop_update_notice.dart';
+import 'update_notes_view.dart';
 import 'desktop_update_transport.dart';
 import 'installed_desktop_preview.dart';
 import 'linux_deb_update.dart';
@@ -187,8 +188,16 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
     context: context,
     builder: (dialog) => AlertDialog(
       title: Text(ocfStrings(dialog).linuxUpdateNotesTitle(notice.tag)),
-      content: SingleChildScrollView(child: SelectableText(notice.exactNotes)),
+      content: SingleChildScrollView(child: UpdateNotesView(
+        targetTag: notice.tag, installedVersion: notice.installedVersion,
+        changelog: notice.changelog, fallbackTargetNotes: notice.exactNotes)),
+
       actions: [
+        TextButton(
+          onPressed: () => launchUrl(Uri.https('github.com', '/ocfproject-org/ocf-app/releases'),
+            mode: LaunchMode.externalApplication),
+          child: Text(ocfStrings(dialog).directUpdateReleaseHistory),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(dialog),
           child: Text(ocfStrings(dialog).linuxUpdateClose),

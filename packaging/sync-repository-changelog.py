@@ -86,6 +86,7 @@ def parse_feature_templates(raw):
             not isinstance(data['chapters'],list)):
         raise ValueError('Invalid localized chapter review manifest')
     templates={}
+    reviewed_bullets={}
     def valid_blocks(blocks):
         return isinstance(blocks,list) and bool(blocks) and all(
             isinstance(b,str) and b.strip()==b and bool(b) for b in blocks)
@@ -109,6 +110,22 @@ def parse_feature_templates(raw):
                     '\n' in entry['title_suffix'] or '\r' in entry['title_suffix'] or
                     not valid_blocks(entry['blocks']) or len(entry['blocks'])!=len(blocks)):
                 raise ValueError(f'Invalid reviewed {locale} chapter shape')
+        # A moving published baseline can require either an individual
+        # chapter or an exact aggregate of several commits. Never allow
+        # a second reviewed chapter to change the translation of a bullet.
+        chapter_bullets=set()
+        for index,block in enumerate(blocks):
+            if not block.startswith('• '):
+                continue
+            if block in chapter_bullets:
+                raise ValueError('Duplicate reviewed bullet in one chapter')
+            chapter_bullets.add(block)
+            translated=tuple(locales[locale]['blocks'][index] for locale in notes.SUPPORTED)
+            if any(not value.startswith('• ') for value in translated):
+                raise ValueError('Reviewed localized bullet shape changed')
+            if block in reviewed_bullets and reviewed_bullets[block]!=translated:
+                raise ValueError('Overlapping reviewed chapter bullet translations disagree')
+            reviewed_bullets[block]=translated
         templates[digest]=chapter
     return templates
 
@@ -117,6 +134,18 @@ class ReviewedTemplates(dict):
     def __init__(self, chapters, fragments):
         super().__init__(chapters)
         self.fragments = fragments
+        # Exact legacy whole-chapter replay and composed fragment replay
+        # must remain equivalent for any shared literal. Reject conflicts
+        # here too, including when the exact legacy chapter would otherwise
+        # take precedence over the fragment composition path.
+        reviewed = {"• " + record["text"]: record for record in fragments.values()}
+        for chapter in chapters.values():
+            for index, block in enumerate(chapter["blocks"]):
+                record = reviewed.get(block)
+                if record is not None and any(
+                        chapter["locales"][locale]["blocks"][index] !=
+                        "• " + record["locales"][locale] for locale in notes.SUPPORTED):
+                    raise ValueError("Reviewed fragment and legacy chapter translations disagree")
 
 
 def load_feature_templates(root):
