@@ -116,6 +116,7 @@ class CurrentContext {
   std::vector<uint8_t> _raw;
   std::string _textures;
 }
+- (void)rejectPreset { _rejected = YES; }
 + (BOOL)backendLinked {
   int major = 0, minor = 0, patch = 0;
   projectm_get_version_components(&major, &minor, &patch);
@@ -162,7 +163,7 @@ class CurrentContext {
       projectm_set_preset_switch_failed_event_callback(_engine,
         [](const char*, const char*, void* opaque) {
           // Callback runs synchronously on the context owner.
-          ((__bridge OcfProjectMRenderer*)opaque)->_rejected = YES;
+          [(__bridge OcfProjectMRenderer*)opaque rejectPreset];
         }, (__bridge void*)self);
       projectm_load_preset_data(_engine, ocf::labs::presetData(preset.UTF8String), false);
       if (_rejected || glGetError() != GL_NO_ERROR) return nil;
