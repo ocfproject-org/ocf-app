@@ -56,7 +56,7 @@ final class LocalAppearanceStore implements AppearanceStore {
   }
 }
 
-ThemeData ocfTheme(Brightness brightness) {
+ThemeData ocfTheme(Brightness brightness, {bool television = false}) {
   final dark = brightness == Brightness.dark;
   final scheme =
       ColorScheme.fromSeed(
@@ -66,5 +66,8 @@ ThemeData ocfTheme(Brightness brightness) {
         surface: dark ? const Color(0xff050c21) : const Color(0xfff7f9ff),
         onSurface: dark ? const Color(0xfff4f7ff) : const Color(0xff152346),
       );
-  return ThemeData(colorScheme: scheme, useMaterial3: true);
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  if (!television) return base;
+  // Make remote focus distinct from hover and selection at TV viewing distance.
+  return base.copyWith(focusColor: scheme.primary.withAlpha(110));
 }

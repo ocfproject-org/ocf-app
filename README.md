@@ -20,6 +20,8 @@ you installed outside this channel.
 
 ## What you can do
 
+- **Android TV and Google TV remote navigation (candidate, not yet released).** Compatible Android TV builds use the app launcher, readable landscape spacing and directional focus for a four-way remote. Select opens a highlighted control; Back returns to the previous page. Use Left/Right to adjust focused sliders and Up/Down to move on. Some TVs lack a system document picker or microphone; saved and downloaded OCF media remain available. [TV compatibility, actual test scope and remaining Apple TV work](docs/TV_COMPATIBILITY.md).
+
 - **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
@@ -236,6 +238,19 @@ Alpha.277 shows the category review before you select a destination. After the v
 <img src="docs/screenshots/backup-categories-android-277.png" alt="Spanish backup category review with all portable data selected by default" width="300"> <img src="docs/screenshots/backup-completed-android-277.png" alt="Spanish backup completion screen shows the verified filename and Downloads provider" width="300">
 
 <img src="docs/screenshots/backup-notification-android-277.png" alt="Silent Spanish backup completion notification contains the verified filename and Downloads provider when unlocked" width="300">
+
+### Android TV candidate QA
+
+These are unmodified 1920×1080 captures of the disposable Android TV API 36
+debug candidate, not public store screenshots or a physical TV test. They show
+the actual TV navigation surface, readable offline guide, and playback
+transport; only synthetic test media was used. See the
+[precise TV candidate evidence](docs/TV_COMPATIBILITY.md).
+
+[TV Play layout and initial remote focus](docs/screenshots/android-tv-qa-play-1080p.png) ·
+[TV guide scrolled with the remote](docs/screenshots/android-tv-qa-guide-1080p.png) ·
+[No-system-picker explanation with focused Done button](docs/screenshots/android-tv-qa-picker-1080p.png) ·
+[Paused remote seek](docs/screenshots/android-tv-qa-seek-1080p.png)
 
 ## Download
 

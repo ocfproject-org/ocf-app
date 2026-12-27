@@ -2573,6 +2573,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Android picker could not open the selected file. Choose it again.';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      'This TV has no system file picker. Use a saved Library item or downloaded OCF audio.';
+
+  @override
   String get libraryProtectedAudioGuard =>
       'This audio belongs to an imported session. Its files were not changed.';
 
@@ -6746,6 +6750,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helpPlayFavorites =>
       'On Play, open Favorites to see official recordings, saved custom timelines and Quick Play favorites together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV and Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      'On a compatible Android TV or Google TV device, use your remote’s arrow buttons to highlight controls and the center/select button to activate them. Up and Down move between controls; Left and Right adjust a focused volume or playback-position slider. Back returns to the previous screen. If the optional fullscreen Visualizer hides its controls, press an arrow or Select to show them.';
+
+  @override
+  String get helpTelevisionStorage =>
+      'Use Play for official recordings and Quick Play, and Library for saved items. Download the recordings or Focus beds you want while connected, then use the saved audio offline. Some TVs have no system file picker or microphone. File import, backup file selection and recording depend on those device capabilities; saved or downloaded audio remains available for playback. Use stereo headphones or earbuds if supported by your TV, and run Stereo check before practice. An iPhone/iPad installation is not an Apple TV app.';
 
   @override
   String get helpTimelineEndFade =>

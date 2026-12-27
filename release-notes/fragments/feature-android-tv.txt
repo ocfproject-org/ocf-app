@@ -1,0 +1,1 @@
+Compatible Android TV and Google TV builds appear in Apps with TV-safe spacing and remote navigation. Left/Right adjust sliders; Up/Down leave them. Arrow or Select reveals fullscreen Visualizer controls. TVs without a file picker show a clear message.

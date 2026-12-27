@@ -2,6 +2,8 @@ package org.ocfproject.ocf.preview
 
 import android.Manifest
 import android.app.Activity
+import android.app.UiModeManager
+import android.content.res.Configuration
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -175,6 +177,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/device-presentation")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isTelevision") {
+                    result.success(isTelevisionDevice())
+                } else {
+                    result.notImplemented()
+                }
+            }
         if (BuildConfig.OCF_ANDROID_PROJECTM) {
             val messenger = flutterEngine.dartExecutor.binaryMessenger
             labsSystemBars?.close()
@@ -775,9 +785,30 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun isTelevisionDevice(): Boolean =
+        getSystemService(UiModeManager::class.java)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
+    private fun hasTelevisionDocumentStub(intent: Intent): Boolean {
+        if (!isTelevisionDevice() || intent.action !in setOf(
+                Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT_TREE,
+            )) return false
+        // AOSP Android TV's placeholder immediately cancels instead of showing
+        // a document picker. Only reject this known stub, not a real OEM picker.
+        val activity = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+        return activity?.packageName == "com.android.tv.frameworkpackagestubs" &&
+            activity.name.endsWith("\$DocumentsStub")
+    }
+
     private fun choose(intent: Intent, request: Int, result: MethodChannel.Result) {
         if (selection != null) {
             result.error("busy", "A document picker is already open.", null)
+            return
+        }
+        if (hasTelevisionDocumentStub(intent)) {
+            exportSource = null
+            officialExportItems = null
+            result.error("tv_document_picker_unavailable", "This TV has no system document picker.", null)
             return
         }
         selection = result

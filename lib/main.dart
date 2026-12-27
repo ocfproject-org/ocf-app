@@ -36,6 +36,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/app_shell_issue_strings.dart';
 import 'l10n/language_store.dart';
 import 'l10n/library_copy.dart';
+import 'library_action_issue.dart';
 import 'l10n/session_ui_copy.dart';
 import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
@@ -109,6 +110,7 @@ import 'shared_voice_setup.dart';
 import 'personal_takes.dart';
 import 'session_page.dart';
 import 'transport_platform.dart';
+import 'tv_presentation.dart';
 import 'timeline.dart';
 import 'timeline_page.dart';
 import 'welcome.dart';
@@ -153,6 +155,12 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   LicenseRegistry.addLicense(fieldRecordingCredits);
+  final television = Platform.isAndroid && await detectAndroidTelevision();
+  if (television) {
+    // A remote uses directional, non-touch controls, with visible focus even
+    // before its first key event. Phones/tablets keep the platform default.
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  }
   final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
@@ -179,7 +187,8 @@ Future<void> main() async {
       isWeb: kIsWeb,
       expectedChannel: localeChannel,
     ).then((admitted) {
-      runApp(admitted == null ? const OcfPreview() : OcfPreview(
+      runApp(admitted == null ? OcfPreview(television: television) : OcfPreview(
+        television: television,
         languageChoices: admitted.languageChoices,
         personalDraftLoader: admitted.personal,
         regularLocales: admitted,
@@ -188,7 +197,7 @@ Future<void> main() async {
     }));
     return;
   }
-  runApp(const OcfPreview());
+  runApp(OcfPreview(television: television));
   startLinuxStallPulse();
 }
 
@@ -196,6 +205,7 @@ class OcfPreview extends StatefulWidget {
   const OcfPreview({
     super.key,
     this.createEngine,
+    this.television = false,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
@@ -205,6 +215,7 @@ class OcfPreview extends StatefulWidget {
   });
 
   final NativeEngine Function()? createEngine;
+  final bool television;
   final AppearanceStore appearance;
   final LanguageStore language;
   // The default remains English; a verified ordinary native payload or tests may inject other choices.
@@ -343,8 +354,11 @@ class _OcfPreviewState extends State<OcfPreview> {
       AppLocalizations.delegate,
       ...GlobalMaterialLocalizations.delegates,
     ],
-    theme: ocfTheme(Brightness.light),
-    darkTheme: ocfTheme(Brightness.dark),
+    theme: ocfTheme(Brightness.light, television: widget.television),
+    darkTheme: ocfTheme(Brightness.dark, television: widget.television),
+    builder: widget.television
+        ? (_, child) => TelevisionPresentation(child: child!)
+        : null,
     themeMode: _themeMode,
     // Do not expose an interactive surface in the device locale before a
     // saved override is known. Keep the initial surface language-neutral.
@@ -1092,7 +1106,30 @@ class _ListeningPageState extends State<ListeningPage>
     } on AudioImportCancelled {
       // Existing Library and selection remain unchanged.
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = libraryActionMessage(ocfStrings(context), error));
+      if (mounted) {
+        final copy = ocfStrings(context);
+        final message = libraryActionMessage(copy, error);
+        setState(() => _error = message);
+        if (error is LibraryActionException &&
+            error.issue == LibraryActionIssue.televisionPickerUnavailable) {
+          // A TV with a long library may put the persistent inline message
+          // below the viewport. Present the actual limitation where the user
+          // made the selection, with a remote-focusable dismissal.
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              content: Text(message),
+              actions: [
+                TextButton(
+                  autofocus: true,
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(copy.libraryDone),
+                ),
+              ],
+            ),
+          );
+        }
+      }
     } catch (_) {
       if (mounted)
         setState(

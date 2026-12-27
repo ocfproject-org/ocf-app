@@ -33,3 +33,10 @@ original, derived vector and Android/Linux/Windows/shared PNG outputs;
 The tests verify source identity and exact native slots. See [Apple’s app icon
 guidance](https://developer.apple.com/design/human-interface-guidelines/app-icons/).
 Native package/icon and store acceptance remain separate release gates.
+
+The Android TV launcher banner is derived from the full-bleed master, not a
+new mark. Run `python3 packaging/generate-tv-banner.py` with ImageMagick and
+DejaVu Sans Bold available to regenerate the 320×180 opaque xhdpi banner.
+Its bitmap size and both phone/TV launcher routes are checked by
+`packaging/tests/test_android_tv_manifest.py`. Stock TV launcher admission
+and Play Console TV availability remain separate gates.

@@ -99,9 +99,23 @@ class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
       autofocus: true,
       onKeyEvent: (_, event) {
         if (_visible || event is! KeyDownEvent) return KeyEventResult.ignored;
-        if (event.logicalKey == LogicalKeyboardKey.tab ||
-            event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.space) {
+        final key = event.logicalKey;
+        final directional =
+            MediaQuery.navigationModeOf(context) == NavigationMode.directional;
+        // A TV remote has no touch surface or Tab key. The first directional
+        // or select press reveals hidden chrome; the next can move/activate
+        // a control without changing audio or starting a visual effect.
+        if (key == LogicalKeyboardKey.tab ||
+            key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.space ||
+            (directional &&
+                const [
+                  LogicalKeyboardKey.select,
+                  LogicalKeyboardKey.arrowUp,
+                  LogicalKeyboardKey.arrowDown,
+                  LogicalKeyboardKey.arrowLeft,
+                  LogicalKeyboardKey.arrowRight,
+                ].contains(key))) {
           _show();
           return KeyEventResult.handled;
         }

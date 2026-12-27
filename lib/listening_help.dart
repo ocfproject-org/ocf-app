@@ -11,6 +11,7 @@ import 'l10n/native_help_copy.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
 import 'translation_report.dart';
+import 'tv_presentation.dart';
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -248,6 +249,10 @@ HelpArticle _startGuide(AppLocalizations copy) {
       _nativeSection('play-favorites', copy.browseFavorites, [
         copy.helpPlayFavorites,
         copy.helpQuickPlayFavorites,
+      ]),
+      _nativeSection('tv-navigation', copy.helpTelevisionTitle, [
+        copy.helpTelevisionNavigation,
+        copy.helpTelevisionStorage,
       ]),
     ],
   );
@@ -992,7 +997,12 @@ class _ArticlePage extends StatelessWidget {
         leading: _helpBack(context, l10n.helpBackArticle),
       ),
       body: SafeArea(
-        child: ListView(
+        child: TelevisionReaderScroll(
+          label: article.title,
+          child: ListView(
+          primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional
+              ? true
+              : null,
           padding: const EdgeInsets.all(16),
           children: [
             if (openStereo case final stereo?)
@@ -1125,6 +1135,7 @@ class _ArticlePage extends StatelessWidget {
                 label: Text(l10n.helpWebsiteOriginal),
               ),
           ],
+          ),
         ),
       ),
     );

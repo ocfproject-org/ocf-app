@@ -424,7 +424,7 @@ class ManagedLibrary {
     Future<T?> Function(File source, String title) use,
   ) async {
     if (Platform.isAndroid) {
-      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      final picked = await androidAudioSelection(channel);
       if (picked == null) return null;
       return withAndroidIntakeAudio(picked, use);
     }
@@ -441,6 +441,20 @@ class ManagedLibrary {
     );
     if (picked == null) return null;
     return use(File(picked.path), picked.name);
+  }
+
+  static Future<Map<String, String>?> androidAudioSelection(
+    MethodChannel channel,
+  ) async {
+    try {
+      return await channel.invokeMapMethod<String, String>('pickAudio');
+    } on PlatformException catch (error) {
+      if (error.code != 'tv_document_picker_unavailable') rethrow;
+      throw const LibraryActionException(
+        LibraryActionIssue.televisionPickerUnavailable,
+        'This TV has no system file picker. Use a saved Library item or downloaded OCF audio.',
+      );
+    }
   }
 
   // Keep the user-selected security scope alive only for managed import.
@@ -593,7 +607,7 @@ class ManagedLibrary {
 
   Future<QuickPlayFileLease?> pickQuickPlayFile() async {
     if (Platform.isAndroid) {
-      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      final picked = await androidAudioSelection(channel);
       return picked == null ? null : quickPlayAndroidIntake(picked);
     }
     if (Platform.isIOS) {

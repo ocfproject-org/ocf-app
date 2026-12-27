@@ -2627,6 +2627,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El selector de Android no pudo abrir el archivo seleccionado. Vuelve a elegirlo.';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      'Este televisor no tiene un selector de archivos del sistema. Usa un elemento guardado en la biblioteca o audio de OCF descargado.';
+
+  @override
   String get libraryProtectedAudioGuard =>
       'Este audio pertenece a una sesión importada. No se modificaron sus archivos.';
 
@@ -6899,6 +6903,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get helpPlayFavorites =>
       'En Escuchar, abre Favoritas para ver juntas las grabaciones oficiales, las secuencias personalizadas guardadas y las favoritas de Reproducción rápida. Usa el corazón en la grabación oficial o en Crear → Sesiones guardadas para añadir o quitar una favorita. Al abrir una favorita, revisas sus detalles; no se inicia la reproducción ni se modifica la secuencia de trabajo. Las favoritas se quedan en el dispositivo y se incluyen en las categorías de copia de seguridad correspondientes.';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV y Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      'En un dispositivo Android TV o Google TV compatible, usa las flechas del mando para resaltar los controles y el botón central o de selección para activarlos. Arriba y Abajo cambian de control; Izquierda y Derecha ajustan un control de volumen o de posición enfocado. Atrás vuelve a la pantalla anterior. Si el Visualizador opcional oculta sus controles en pantalla completa, pulsa una flecha o Seleccionar para mostrarlos.';
+
+  @override
+  String get helpTelevisionStorage =>
+      'Usa Escuchar para grabaciones oficiales y Reproducción rápida, y Biblioteca para elementos guardados. Descarga las grabaciones o bases Focus que quieras mientras tengas conexión y después utiliza el audio guardado sin conexión. Algunos televisores no disponen de selector de archivos del sistema ni de micrófono. Importar archivos, seleccionar archivos para copias de seguridad y grabar dependen de esas capacidades; el audio guardado o descargado sigue disponible. Usa auriculares estéreo si tu televisor los admite y realiza la Prueba estéreo antes de practicar. Una instalación para iPhone o iPad no es una app para Apple TV.';
 
   @override
   String get helpTimelineEndFade =>
