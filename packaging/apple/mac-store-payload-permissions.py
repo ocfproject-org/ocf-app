@@ -94,15 +94,28 @@ def verify_bom(app,expanded,runner=subprocess.run):
     except subprocess.CalledProcessError as e:
         raise ProofFailure('BOM_TOOL_EXIT',exit_code=e.returncode) from None
     require(len(proc.stdout)<=32*1024*1024,'BOM_OUTPUT_TOO_LARGE')
-    seen=set();owners=set();root_owned=0
+    seen=set();owners=set();root_owned=0;component_root_seen=False
     for raw in proc.stdout.decode('utf-8').splitlines():
         cols=raw.split('\t')
         require(len(cols)==4,'BOM_ROW_FIELD_COUNT',columns=len(cols),row_number=len(seen)+1)
         name,mode,uid,gid=cols
-        require(re.fullmatch(r'[0-7]{4,7}',mode) and all(re.fullmatch(r'[0-9]{1,10}',v) and int(v)<2**32 for v in (uid,gid)),
+        owner_valid=all(re.fullmatch(r'[0-9]{1,10}',v) and int(v)<2**32 for v in (uid,gid))
+        if name=='.':
+            # Xcode's native BOM tool can print an octal-zero component-root
+            # placeholder: this is NOT an installed OCF.app entry. Accept
+            # only this exact root path, once, with numeric ownership and
+            # either its sentinel zero or a normal public directory mode.
+            mode_valid=(mode=='0' or (bool(re.fullmatch(r'[0-7]{4,7}',mode)) and
+                        stat.S_IFMT(int(mode,8))==stat.S_IFDIR and
+                        stat.S_IMODE(int(mode,8))==public_mode(int(mode,8))))
+            require(not component_root_seen and owner_valid and mode_valid,'BOM_COMPONENT_ROOT_FORMAT',
+                    duplicate=component_root_seen,zero_sentinel=mode=='0',owner_valid=owner_valid)
+            component_root_seen=True
+            continue
+        require(re.fullmatch(r'[0-7]{4,7}',mode) and owner_valid,
                 'BOM_MODE_OR_OWNER_FORMAT',mode_length=len(mode),mode_is_octal=bool(re.fullmatch(r'[0-7]{1,10}',mode)),
-                uid_is_decimal=bool(re.fullmatch(r'[0-9]{1,10}',uid)),gid_is_decimal=bool(re.fullmatch(r'[0-9]{1,10}',gid)))
-        if name=='.':continue # component root, not installed app
+                mode_zero_sentinel=mode=='0',uid_is_decimal=bool(re.fullmatch(r'[0-9]{1,10}',uid)),
+                gid_is_decimal=bool(re.fullmatch(r'[0-9]{1,10}',gid)))
         require(name=='./OCF.app' or name.startswith('./OCF.app/'),'BOM_ENTRY_OUTSIDE_EXPECTED_PREFIX',
                 plain_app_prefix=(name=='OCF.app' or name.startswith('OCF.app/')),
                 root_dot_slash=(name=='./'),root_dot=(name=='.'),dot_slash_prefix=name.startswith('./'))
@@ -117,7 +130,7 @@ def verify_bom(app,expanded,runner=subprocess.run):
                 bom_permissions=oct(stat.S_IMODE(m)),expanded_permissions=oct(expected[rel][1]))
         owners.add((int(uid),int(gid)))
         root_owned+=int(uid=='0')
-    require(seen==set(expected),'BOM_INCOMPLETE_APP_ENTRIES',seen_count=len(seen),expected_count=len(expected))
+    require(component_root_seen and seen==set(expected),'BOM_INCOMPLETE_APP_ENTRIES',component_root_seen=component_root_seen,seen_count=len(seen),expected_count=len(expected))
     return {'entries':len(seen),'ownership_pair_count':len(owners),'root_owned_entries':root_owned,
             'ordinary_user_readable':True,'category':CATEGORY}
 

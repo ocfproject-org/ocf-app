@@ -60,7 +60,7 @@ class Modes(unittest.TestCase):
     def test_bom_checks_each_mode_and_numeric_ownership(self):
         app,expanded,cr=self.app()
         manifest=m.verify_app(app)
-        rows=[]
+        rows=['.\t0\t0\t0']
         for rel,(kind,bits) in manifest.items():
             name='./OCF.app' if rel=='.' else './OCF.app/'+rel
             rows.append(f'{name}\t{kind|bits:o}\t0\t0')
@@ -71,7 +71,7 @@ class Modes(unittest.TestCase):
         receipt=m.verify_bom(app,expanded,run)
         self.assertEqual(receipt['root_owned_entries'],len(manifest))
         self.assertTrue(receipt['ordinary_user_readable'])
-        for bad in (raw.replace(b'100644',b'100600'),raw.replace(b'\t0\t0',b'\troot\t0'),raw+b'\n./elsewhere\t100644\t0\t0',b'\n'.join(raw.splitlines()[:-1])):
+        for bad in (raw.replace(b'100644',b'100600'),raw.replace(b'100644',b'0'),raw.replace(b'\t0\t0',b'\troot\t0'),raw+b'\n./elsewhere\t100644\t0\t0',raw+b'\n.\t0\t0\t0',b'\n'.join(raw.splitlines()[:-1]),b'\n'.join(raw.splitlines()[1:])):
             with self.assertRaises(ValueError):m.verify_bom(app,expanded,lambda *_args,**_kw:mock.Mock(stdout=bad))
     def test_fresh_source_category_and_before_signing_masks(self):
         info=plistlib.loads((P.parents[1]/'macos/Runner/Info.plist').read_bytes())
