@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "purpose": "draft metadata only; publication requires separate exact product gates",
+  "app_id": "6852250373",
+  "bundle_id": "org.ocfproject.ocf",
+  "app_info_id": "d8705a1f-8f6c-483d-acf5-a1704fe4ce1b",
+  "versions": {
+    "IOS": "d15f2f35-dd26-4f8f-ab2e-c90f3a7b1547",
+    "MAC_OS": "c0c67c58-9d6d-451e-9568-c0e4a0aa4377"
+  },
+  "draft_version": "1.0",
+  "marketingUrl": "https://ocfproject.org/",
+  "supportUrl": "https://ocfproject.org/apple-support/",
+  "privacyPolicyUrl": "https://ocfproject.org/apple-privacy/",
+  "locales": {
+    "en-US": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Guided audio and focus",
+      "promotionalText": "Make your practice your own with guided audio, Focus journeys and personal recordings. Save your favorite sessions and listen offline after downloading.",
+      "description": "Make time for your own practice with Open Consciousness Functions (OCF), an independent, open-source audio project for relaxation, focus and self-directed exploration.\n\nDiscover guided recordings with reading guides, practice cues and transcripts. Save recordings for offline listening, revisit favorites, and choose Focus sound beds or your own audio for Quick Play. Customize the preparation of eligible recordings with Smart Play while keeping the original recording available.\n\nCreate a listening session that fits you. Combine personal recordings with sound beds, arrange reusable timeline blocks, adjust transitions and fades, and add optional background sound. Explore guided-preparation Focus journeys and customizable function templates.\n\nRead the app, guides and practice scripts in English, Spanish, Brazilian Portuguese, French or Simplified Chinese (translated text is provisional). Official recordings retain their original language; translated scripts can be used to make your own recordings.\n\nNo account is required. OCF is designed to keep personal recordings and practice data on your device. Catalog and audio downloads require a connection; once saved, available audio can be played offline. You choose whether to share exported files.",
+      "keywords": "meditation,relaxation,focus,audio,affirmations,breathing,timer,recordings,offline"
+    },
+    "es-ES": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Audio guiado y concentración",
+      "promotionalText": "Personaliza tu práctica con audio guiado, recorridos Focus y tus propias grabaciones. Guarda tus sesiones favoritas para escucharlas sin conexión.",
+      "description": "Dedica tiempo a tu práctica con Open Consciousness Functions (OCF), un proyecto independiente de código abierto de audio para la relajación, la concentración y la exploración personal.\n\nDescubre grabaciones guiadas con guías de lectura, frases de práctica y transcripciones. Guarda grabaciones para escucharlas sin conexión, vuelve a tus favoritas y elige bases de audio Focus o tus propios archivos en la reproducción rápida. Personaliza la preparación de las grabaciones compatibles con Smart Play sin perder el acceso a la grabación original.\n\nCrea sesiones a tu medida. Combina tus grabaciones con bases de audio, organiza bloques reutilizables, ajusta transiciones y fundidos y añade sonidos de fondo opcionales. Explora recorridos Focus con preparación guiada y plantillas de funciones personalizables.\n\nConsulta la aplicación, las guías y los guiones en inglés, español, portugués de Brasil, francés o chino simplificado (los textos traducidos son provisionales). Las grabaciones oficiales conservan su idioma original; puedes usar los guiones traducidos para hacer tus propias grabaciones.\n\nNo necesitas una cuenta. OCF está diseñado para mantener tus grabaciones y datos de práctica en tu dispositivo. El catálogo y las descargas requieren conexión; una vez guardado el audio disponible, puedes escucharlo sin conexión. Tú decides si compartes los archivos exportados.",
+      "keywords": "meditación,relajación,atención,concentración,audio,afirmaciones,respiración"
+    },
+    "pt-BR": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Áudio guiado e prática de foco",
+      "promotionalText": "Personalize sua prática com áudio guiado, jornadas Focus e suas próprias gravações. Salve sessões favoritas e ouça offline depois de baixar.",
+      "description": "Reserve um tempo para sua prática com Open Consciousness Functions (OCF), um projeto independente e de código aberto de áudio para relaxamento, foco e exploração pessoal.\n\nDescubra gravações guiadas com guias, frases de prática e transcrições. Salve gravações para ouvir offline, volte às favoritas e escolha bases de áudio Focus ou seus próprios arquivos na reprodução rápida. Personalize a preparação de gravações compatíveis com Smart Play sem perder o acesso à gravação original.\n\nCrie sessões que combinam com você. Combine suas gravações com bases sonoras, organize blocos reutilizáveis na linha do tempo, ajuste transições e fades e adicione sons de fundo opcionais. Explore jornadas Focus com preparação guiada e modelos de funções personalizáveis.\n\nLeia o aplicativo, guias e roteiros em inglês, espanhol, português do Brasil, francês ou chinês simplificado (os textos traduzidos são provisórios). As gravações oficiais mantêm o idioma original; os roteiros traduzidos podem ser usados para fazer suas próprias gravações.\n\nNão é necessário criar uma conta. OCF foi projetado para manter gravações e dados de prática no dispositivo. O catálogo e os downloads exigem conexão; depois de salvar os áudios disponíveis, você pode ouvi-los offline. Você escolhe se deseja compartilhar os arquivos exportados.",
+      "keywords": "meditação,relaxamento,foco,áudio,afirmações,respiração,temporizador,offline"
+    },
+    "fr-FR": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Audio guidé et concentration",
+      "promotionalText": "Personnalisez votre pratique avec des audios guidés, des parcours Focus et vos propres enregistrements. Gardez vos favoris pour une écoute hors ligne.",
+      "description": "Prenez du temps pour votre pratique avec Open Consciousness Functions (OCF), un projet audio indépendant et open source consacré à la relaxation, à la concentration et à l'exploration personnelle.\n\nDécouvrez des enregistrements guidés, avec des guides de lecture, des phrases de pratique et des transcriptions. Enregistrez les audios pour les écouter hors ligne, retrouvez vos favoris et choisissez des fonds sonores Focus ou vos propres fichiers dans la lecture rapide. Personnalisez la préparation des enregistrements compatibles avec Smart Play tout en conservant l'accès à l'enregistrement original.\n\nCréez des séances à votre mesure. Associez vos enregistrements à des fonds sonores, organisez des blocs réutilisables, ajustez les transitions et les fondus, puis ajoutez des sons de fond facultatifs. Explorez des parcours Focus avec préparation guidée et des modèles de fonctions personnalisables.\n\nLisez l'application, les guides et les scripts en anglais, espagnol, portugais du Brésil, français ou chinois simplifié (les textes traduits sont provisoires). Les enregistrements officiels conservent leur langue d'origine ; les scripts traduits peuvent servir à réaliser vos propres enregistrements.\n\nAucun compte n'est nécessaire. OCF est conçu pour garder vos enregistrements et vos données de pratique sur votre appareil. Le catalogue et les téléchargements nécessitent une connexion ; après avoir enregistré les fichiers audio disponibles, vous pouvez les écouter hors ligne. Vous choisissez de partager ou non les fichiers exportés.",
+      "keywords": "méditation,relaxation,concentration,audio,affirmations,respiration,minuteur"
+    },
+    "zh-Hans": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "引导音频与专注练习",
+      "promotionalText": "通过引导音频、Focus 练习旅程和个人录音，自由安排自己的练习。收藏喜欢的课程，下载后离线收听。",
+      "description": "Open Consciousness Functions（OCF）是一个独立的开源音频项目，为放松、专注和自主探索提供练习工具。\n\n探索引导录音、阅读指南、练习提示和文字稿。下载录音以便离线收听，重温收藏的内容，在快速播放中选择 Focus 音频背景或自己的音频。通过 Smart Play 自定义适用录音的准备阶段，同时保留原始录音。\n\n创建适合自己的练习课程。将个人录音与音频背景组合，排列可重复使用的时间线片段，调整过渡和淡入淡出，并添加可选背景音。探索带引导准备的 Focus 练习旅程和可自定义的功能模板。\n\n应用界面、指南和练习文本提供英语、西班牙语、巴西葡萄牙语、法语和简体中文（翻译文本仍待进一步审校）。官方录音保留原语言；您可以使用译文制作自己的录音。\n\n无需创建账户。OCF 的设计旨在让个人录音和练习数据保留在您的设备上。获取目录和下载音频需要联网；保存后可离线播放可用音频。您可以自行决定是否分享导出的文件。",
+      "keywords": "冥想,放松,专注,音频,肯定语,呼吸,计时器,录音,离线"
+    }
+  }
+}
