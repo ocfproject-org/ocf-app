@@ -257,6 +257,147 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "ac8056f81b5cbcb7a574121651e7947456b88816bd4e5ef81861669f215bd1b5",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "cd61f07b32b9aa2eda178de5c6853843f6a76e46ffe06717d3098518a296d87b",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois ; les versions ordinaires exigent toujours tous les contrôles.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传；普通构建仍须通过全部发布检查。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "d2e85a223786192002c33502ad51c4465a9b458efd34e4e37af4810adb8ee566",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.",
+        "• Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery. No Apple TV installer is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles.",
+            "• Preparación de Apple TV: se añadieron comprobaciones protegidas del archivo sin firmar y del simulador nativo antes de firmar o distribuir en la tienda. Aún no hay instalador para Apple TV."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações.",
+            "• Preparação do Apple TV: adicionadas verificações protegidas do pacote sem assinatura e do simulador nativo antes da assinatura ou distribuição na loja. Ainda não há instalador para Apple TV."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois ; les versions ordinaires exigent toujours tous les contrôles.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles.",
+            "• Préparation Apple TV : ajout de contrôles protégés de l’archive non signée et du simulateur natif avant signature ou distribution sur le Store. Aucun installateur Apple TV n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传；普通构建仍须通过全部发布检查。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。",
+            "• Apple TV 发布准备：加入受保护的未签名归档和原生模拟器检查，之后才进行签名或商店分发。目前尚无 Apple TV 安装包。"
+          ]
+        }
+      }
     }
   ]
 }
