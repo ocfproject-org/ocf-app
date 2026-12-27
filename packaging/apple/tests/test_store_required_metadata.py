@@ -23,7 +23,7 @@ class Fixture:
             m.APP_PATH+"/appStoreVersions":[row("appStoreVersions",vid,{"platform":platform,"versionString":"1.0","appVersionState":"PREPARE_FOR_SUBMISSION"}) for platform,vid in m.VERSIONS.items()],
             m.INFO_PATH+"/relationships/primaryCategory":None,
             m.CAT_PATH:row("appCategories",m.CATEGORY["id"],{"platforms":list(m.VERSIONS)}),
-            m.AGE_PATH:row("ageRatingDeclarations",self.uuid(),{**dict.fromkeys(m.RATINGS), "ageRatingOverrideV2":"NONE","kidsAgeBand":None}),
+            m.AGE_PATH:row("ageRatingDeclarations",m.AGE_ID,{**dict.fromkeys(m.RATINGS), "ageRatingOverrideV2":"NONE","kidsAgeBand":None}),
         }
         initial=m.existing.load_manifest()
         for parent,kind,path in m.existing.listing_groups():
@@ -67,6 +67,61 @@ class TestRequiredMetadata(unittest.TestCase):
         self.run_scope("ratings")
         self.assertEqual("NONE",self.f.data[m.AGE_PATH]["attributes"]["contests"])
         self.assertEqual("NONE",self.f.data[m.AGE_PATH]["attributes"]["gamblingSimulated"])
+    def test_ratings_readback_aliases_are_idempotent(self):
+        self.f.data[m.AGE_PATH]["attributes"].update(m.RATINGS)
+        for field,(legacy,current) in m.RATING_READBACK_ALIASES.items():
+            self.f.data[m.AGE_PATH]["attributes"][field]=legacy
+        self.assertEqual(0,m.sync(self.f,"ratings",self.doc,True))
+        self.assertFalse(self.f.writes)
+
+    def test_ratings_delayed_whole_patch_canonicalizes_aliases(self):
+        original=self.f.request
+        old=deepcopy(self.f.data[m.AGE_PATH])
+        stale=True
+        delays=[]
+        def apply(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="PATCH":
+                self.assertEqual(payload["data"]["attributes"],m.RATINGS)
+                for field,(legacy,current) in m.RATING_READBACK_ALIASES.items():
+                    self.f.data[m.AGE_PATH]["attributes"][field]=legacy
+            if method=="GET" and path==m.AGE_PATH and self.f.writes and stale:
+                stale=False
+                return deepcopy(old)
+            return result
+        self.f.request=apply
+        self.assertEqual(1,m.sync(self.f,"ratings",self.doc,True,sleeper=delays.append))
+        self.assertEqual([2],delays)
+        self.assertEqual([f"{m.V}/ageRatingDeclarations/{m.AGE_ID}"],self.f.writes)
+        self.assertEqual(0,m.sync(self.f,"ratings",self.doc,True))
+
+    def test_ratings_incorrect_semantic_aliases_fail_closed(self):
+        a=self.f.data[m.AGE_PATH]["attributes"]
+        for field,bad in [("medicalOrTreatmentInformation","INFREQUENT_OR_MILD"),
+                          ("sexualContentOrNudity","FREQUENT_OR_INTENSE"),
+                          ("contests","INFREQUENT_OR_MILD"),
+                          ("gambling","INFREQUENT_OR_MILD"),
+                          ("ageRatingOverrideV2","FREQUENT_OR_INTENSE")]:
+            with self.subTest(field=field):
+                a.update(m.RATINGS)
+                a["ageRatingOverrideV2"]="NONE"
+                a[field]=bad
+                with self.assertRaises(ValueError):
+                    m.sync(self.f,"ratings",self.doc,True)
+                self.assertFalse(self.f.writes)
+
+    def test_wrong_age_declaration_identity_never_patched(self):
+        self.f.data[m.AGE_PATH]["id"]=self.f.uuid()
+        with self.assertRaisesRegex(ValueError,"Unexpected resource identity"):
+            m.sync(self.f,"ratings",self.doc,True)
+        self.assertFalse(self.f.writes)
+        rid=self.f.data[m.AGE_PATH]["id"]
+        path=f"{m.V}/ageRatingDeclarations/{rid}"
+        payload={"data":{"type":"ageRatingDeclarations","id":rid,"attributes":m.RATINGS}}
+        with self.assertRaisesRegex(ValueError,"Unapproved age declaration identity"):
+            m.allowed("PATCH",path,payload,{path:payload})
+
     def test_tv(self):
         baseline={path:deepcopy(self.f.data[path]) for parent,kind,path in m.existing.listing_groups() if parent!=m.INFO}
         self.run_scope("tv-draft")
@@ -104,6 +159,114 @@ class TestRequiredMetadata(unittest.TestCase):
         self.f.request=ambiguous
         with self.assertRaises(OSError):m.sync(self.f,"tv-draft",self.doc,True)
         self.assertEqual(1,len(self.f.writes))
+    def test_accepted_rights_stale_reads_then_verified_once(self):
+        original=self.f.request
+        old=deepcopy(self.f.data[m.APP_PATH])
+        stale=2
+        delays=[]
+        def delayed(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="GET" and path==m.APP_PATH and self.f.writes and stale:
+                stale-=1
+                return deepcopy(old)
+            return result
+        self.f.request=delayed
+        self.assertEqual(1,m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append))
+        self.assertEqual([m.APP_PATH],self.f.writes)
+        self.assertEqual([2,4],delays)
+        self.assertEqual({},self.f.approved)
+        self.assertEqual(0,m.sync(self.f,"rights",self.doc,True,owner=True))
+
+    def test_accepted_patch_timeout_never_repeats_or_advances(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        old=deepcopy(self.f.data[first])
+        delays=[]
+        def stale(method,path,payload=None):
+            result=original(method,path,payload)
+            return deepcopy(old) if method=="GET" and path==first and self.f.writes else result
+        self.f.request=stale
+        with self.assertRaisesRegex(ValueError,"readback timed out"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual(list(m.READBACK_DELAYS[1:]),delays)
+        self.assertEqual({},self.f.approved)
+
+    def test_other_target_blank_to_blank_change_not_accepted(self):
+        original=self.f.request
+        other=list(m.REVIEW_PATHS)[1]
+        def drift(method,path,payload=None):
+            result=original(method,path,payload)
+            if method=="PATCH":
+                self.f.data[other]["attributes"]["contactFirstName"]=""
+            return result
+        self.f.request=drift
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"Unexpected readback change"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_partial_target_readback_is_not_stale_prestate(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        def partial(method,path,payload=None):
+            result=original(method,path,payload)
+            if method=="GET" and path==first and self.f.writes:
+                result["attributes"]["contactEmail"]=None
+            return result
+        self.f.request=partial
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"Unexpected readback change"):
+            m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_permission_failure_after_accepted_patch_not_polled(self):
+        original=self.f.request
+        def denied(method,path,payload=None):
+            if method=="GET" and self.f.writes:
+                raise ValueError("Apple metadata HTTP 403")
+            return original(method,path,payload)
+        self.f.request=denied
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"HTTP 403"):
+            m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_ambiguous_patch_response_not_polled(self):
+        original=self.f.request
+        def wrong(method,path,payload=None):
+            result=original(method,path,payload)
+            return {"type":"apps","id":"wrong"} if method=="PATCH" else result
+        self.f.request=wrong
+        delays=[]
+        with self.assertRaisesRegex(ValueError,"acceptance identity uncertain"):
+            m.sync(self.f,"rights",self.doc,True,owner=True,sleeper=delays.append)
+        self.assertEqual(1,len(self.f.writes))
+        self.assertEqual([],delays)
+
+    def test_multiwrite_scope_delayed_then_continue_exact_remaining(self):
+        original=self.f.request
+        first=next(iter(m.REVIEW_PATHS))
+        old=deepcopy(self.f.data[first])
+        stale=True
+        delays=[]
+        def delayed(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="GET" and path==first and self.f.writes and stale:
+                stale=False
+                return deepcopy(old)
+            return result
+        self.f.request=delayed
+        self.assertEqual(3,m.sync(self.f,"review-contact",self.doc,True,self.contact,True,sleeper=delays.append))
+        self.assertEqual(3,len(set(self.f.writes)))
+        self.assertEqual([2],delays)
+        self.assertEqual(0,m.sync(self.f,"review-contact",self.doc,True,self.contact,True))
+
     def test_api_methods(self):
         for method,path in [("POST","/v1/reviewSubmissions"),("GET","/v1/builds"),("PATCH","/v1/appStoreVersions/other")]:
             with self.assertRaises(ValueError):m.allowed(method,path,None,{})

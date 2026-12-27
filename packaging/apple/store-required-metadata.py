@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from copy import deepcopy
@@ -26,6 +27,16 @@ RIGHTS = {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}
 FREQUENCY = dict.fromkeys(("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"), "NONE")
 FREQUENCY.update(alcoholTobaccoOrDrugUseOrReferences="INFREQUENT", medicalOrTreatmentInformation="FREQUENT", sexualContentOrNudity="INFREQUENT", matureOrSuggestiveThemes="INFREQUENT")
 RATINGS = {**dict.fromkeys(("advertising", "datingAndRelationships", "gambling", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "unrestrictedWebAccess", "userGeneratedContent"), False), "healthOrWellnessTopics": True, **FREQUENCY}
+# Apple documents deprecated frequency enums:
+# https://developer.apple.com/documentation/appstoreconnectapi/age-ratings
+# Only the four reviewed frequency readings are canonicalized; outbound
+# enums, overrides, booleans and all other fields remain exact.
+RATING_READBACK_ALIASES = {
+    "alcoholTobaccoOrDrugUseOrReferences": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "sexualContentOrNudity": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "matureOrSuggestiveThemes": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "medicalOrTreatmentInformation": ("FREQUENT_OR_INTENSE","FREQUENT"),
+}
 CONTACT_KEYS = {"contactFirstName", "contactLastName", "contactPhone", "contactEmail"}
 TV_FIELDS = {"description", "keywords", "promotionalText"}
 PRIVACY_FIELDS = {"privacyPolicyText"}
@@ -34,6 +45,7 @@ V = "/v1"
 APP_PATH = f"{V}/apps/{APP}"
 INFO_PATH = f"{V}/appInfos/{INFO}"
 AGE_PATH = INFO_PATH + "/ageRatingDeclaration"
+AGE_ID = "d8705a1f-8f6c-483d-acf5-a1704fe4ce1b"
 CAT_PATH = f"{V}/appCategories/HEALTH_AND_FITNESS"
 LOCALIZATIONS = {INFO_PATH + "/appInfoLocalizations", *(f"{V}/appStoreVersions/{v}/appStoreVersionLocalizations" for v in VERSIONS.values())}
 REVIEW_PATHS = {f"{V}/appStoreVersions/{v}/appStoreReviewDetail": r for v, r in REVIEWS.items()}
@@ -101,6 +113,7 @@ def allowed(method,path,payload,approved):
     if kind=="apps":
         require(data["attributes"]==RIGHTS,"Unapproved rights value")
     if kind=="ageRatingDeclarations":
+        require(rid==AGE_ID,"Unapproved age declaration identity")
         require(all(RATINGS[k]==v for k,v in data["attributes"].items()),"Unapproved rating value")
 
 
@@ -122,19 +135,32 @@ class Client:
         return doc["data"]
 
 
-def attr_delta(row,kind,targets,pre=None):
+# Only GETs following a confirmed, exact PATCH may be polled. The final
+# readback must still agree exactly, including untouched target values.
+READBACK_DELAYS = (0, 2, 4, 8, 12)
+
+
+def record_state(state,path,value):
+    if state is not None:
+        require(path not in state,"Duplicate state target")
+        state[path]=deepcopy(value)
+
+
+def attr_delta(row,kind,targets,pre=None,*,state=None):
     a=identity(row,kind,APP if kind=="apps" else None)
     pre=pre or {}
     require(set(targets)<=set(a),"Missing target attributes")
     for k,v in targets.items():
         require(a[k] == v or a[k] in pre.get(k,(None,"")),"Unexpected nonempty target; no overwrite")
+    path=f"{V}/{kind}/{row['id']}"
+    record_state(state,path,{k:a[k] for k in targets})
     delta={k:v for k,v in targets.items() if a[k]!=v}
     if not delta:
         return None
-    return f"{V}/{kind}/{row['id']}",{"data":{"type":kind,"id":row["id"],"attributes":delta}}
+    return path,{"data":{"type":kind,"id":row["id"],"attributes":delta}}
 
 
-def plan(client,scope,doc,contact=None,owner=False):
+def plan(client,scope,doc,contact=None,owner=False,*,state=None):
     a=guard(client)
     changes=[]
     def add(change):
@@ -145,23 +171,30 @@ def plan(client,scope,doc,contact=None,owner=False):
         ca=identity(cat,"appCategories",CATEGORY["id"])
         require(set(ca.get("platforms",[])) >= set(VERSIONS),"Category unavailable on an intended platform")
         require(current is None or (current.get("id")==CATEGORY["id"] and current.get("type")==CATEGORY["type"]),"Existing category differs")
+        record_state(state,INFO_PATH,current)
         if current is None:
             add((INFO_PATH,{"data":{"type":"appInfos","id":INFO,"relationships":{"primaryCategory":{"data":CATEGORY}}}}))
     elif scope=="ratings":
         row=client.request("GET",AGE_PATH)
-        ra=identity(row,"ageRatingDeclarations")
+        ra=identity(row,"ageRatingDeclarations",AGE_ID)
         require(ra.get("ageRatingOverrideV2")=="NONE" and ra.get("kidsAgeBand") is None and ra.get("ageRatingOverride") in ("NONE",None) and ra.get("koreaAgeRatingOverride") in ("NONE",None),"Unexpected rating override or kids band")
-        add(attr_delta(row,"ageRatingDeclarations",RATINGS,{k:(None,) for k in RATINGS}))
+        # Only normalize the documented legacy readback for these four
+        # exact target values; actual changes still use current enum names.
+        normalized=deepcopy(row)
+        for field,(legacy,current) in RATING_READBACK_ALIASES.items():
+            if ra.get(field)==legacy:
+                normalized["attributes"][field]=current
+        add(attr_delta(normalized,"ageRatingDeclarations",RATINGS,{k:(None,) for k in RATINGS},state=state))
     elif scope=="rights":
         require(owner,"Explicit rights approval required")
-        add(attr_delta({"type":"apps","id":APP,"attributes":a},"apps",RIGHTS))
+        add(attr_delta({"type":"apps","id":APP,"attributes":a},"apps",RIGHTS,state=state))
     elif scope=="review-contact":
         require(owner and isinstance(contact,dict) and set(contact)==CONTACT_KEYS,"Explicit contact authorization required")
         require(re.fullmatch(r"\+[1-9][0-9]{7,14}",contact["contactPhone"]),"Phone must be country-coded E.164")
         for parent,rid in REVIEW_PATHS.items():
             row=client.request("GET",parent)
             identity(row,"appStoreReviewDetails",rid)
-            add(attr_delta(row,"appStoreReviewDetails",contact))
+            add(attr_delta(row,"appStoreReviewDetails",contact,state=state))
     elif scope=="tv-draft":
         initial=existing.load_manifest()
         groups={parent:existing.row_map(client.request("GET",path),kind) for parent,kind,path in existing.listing_groups()}
@@ -179,31 +212,62 @@ def plan(client,scope,doc,contact=None,owner=False):
             row=tv[lang]
             before=existing.desired(initial,lang,"appStoreVersionLocalizations")
             require(all(row["attributes"].get(k)==before[k] for k in ("marketingUrl","supportUrl")),"Inherited TV URL differs")
-            add(attr_delta(row,"appStoreVersionLocalizations",{k:doc[lang][k] for k in TV_FIELDS},{"keywords":(before["keywords"],),"promotionalText":(before["promotionalText"],)}))
-            add(attr_delta(groups[INFO][lang],"appInfoLocalizations",{"privacyPolicyText":doc[lang]["privacyPolicyText"]}))
+            add(attr_delta(row,"appStoreVersionLocalizations",{k:doc[lang][k] for k in TV_FIELDS},{"keywords":(before["keywords"],),"promotionalText":(before["promotionalText"],)},state=state))
+            add(attr_delta(groups[INFO][lang],"appInfoLocalizations",{"privacyPolicyText":doc[lang]["privacyPolicyText"]},state=state))
     else:
         raise ValueError("Unknown scope")
     require(len(dict(changes))==len(changes),"Duplicate write target")
     return dict(changes)
 
 
-def sync(client,scope,doc,apply=False,contact=None,owner=False):
-    read=lambda:plan(client,scope,doc,contact,owner)
-    planned=read()
+def sync(client,scope,doc,apply=False,contact=None,owner=False,*,sleeper=None):
+    sleeper=sleeper or time.sleep
+    def read():
+        state={}
+        changes=plan(client,scope,doc,contact,owner,state=state)
+        return changes,state
+    planned,current_state=read()
     if not apply:
         return len(planned)
     remaining=deepcopy(planned)
     while remaining:
-        require(read()==remaining,"Prestate changed; stop and reconcile")
+        # Compare exact observed target values as well as the remaining plan.
+        # A blank-to-blank change may leave an identical delta but is not an
+        # identical prestate.
+        require(read()==(remaining,current_state),"Prestate changed; stop and reconcile")
         path,payload=next(iter(remaining.items()))
+        expected_state=deepcopy(current_state)
+        data=payload["data"]
+        if "attributes" in data:
+            expected_state[path].update(data["attributes"])
+        else:
+            require(path==INFO_PATH,"Unexpected relationship write")
+            expected_state[path]=deepcopy(data["relationships"]["primaryCategory"]["data"])
+        expected_remaining=deepcopy(remaining)
+        del expected_remaining[path]
+        old=(remaining,current_state)
+        expected=(expected_remaining,expected_state)
         client.approved={path:payload}
         try:
-            client.request("PATCH",path,payload)
+            response=client.request("PATCH",path,payload)
+            require(isinstance(response,dict) and response.get("type")==data["type"]
+                    and response.get("id")==data["id"],"PATCH acceptance identity uncertain; stop and reconcile")
         finally:
             client.approved={}
-        del remaining[path]
-        require(read()==remaining,"Write not verified or another target changed")
-    require(not read(),"Metadata incomplete")
+        # Never repeat PATCH. All reads re-run full identity and scope guards;
+        # a denied, ambiguous, missing or partially changed response is not
+        # treated as eventual consistency.
+        for delay in READBACK_DELAYS:
+            if delay:
+                sleeper(delay)
+            observed=read()
+            if observed==expected:
+                break
+            require(observed==old,"Unexpected readback change; stop and reconcile without retry")
+        else:
+            raise ValueError("Accepted PATCH readback timed out; reconcile without retry")
+        remaining,current_state=expected
+    require(read()==({},current_state),"Metadata incomplete or changed")
     return len(planned)
 
 
