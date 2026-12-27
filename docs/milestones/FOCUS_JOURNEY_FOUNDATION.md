@@ -231,7 +231,7 @@ Static keys and English fallbacks (dynamic placeholders are described below):
 
 Dynamic key families:
 
-- `part.<id>`: `body-comfort` (Settle in), `preparation` (Transmutation Box), `relaxation` (Relaxation), `resonant-tuning` (Resonant Tuning), `energy-ball` (REBAL / Energy Ball), `focus-ten` (Focus 10 entry).
+- `part.<id>`: `body-comfort` (Settle in), `preparation` (Transmutation Box), `relaxation` (Relaxation), `resonant-tuning` (Resonant Tuning), `energy-ball` (Energy Ball), `focus-ten` (Focus 10 entry).
 - `option.full` (Full), `option.short` (Short), `option.reminder` (Reminder), `option.off` (Omit).
 - `background.white/pink/brown/rain/ocean` and `cue.chime/gong` reuse existing timeline ambience/transition labels.
 - `preset.<pinned-id>` uses the same exact preset identity and original title as the existing catalog. Local user titles are not translated.
@@ -281,10 +281,9 @@ recorder routes), `lib/focus_journey_store.dart` (local immutable drafts),
 `lib/focus_journey_files.dart` (bounded explicit recipe exchange),
 `lib/focus_journey_shared_preparation.dart` (independent exact preparation
 timing and accepted takes), and `lib/main.dart` (Create navigation).
-The REBAL / Energy Ball shared prompt exists but an independently timed
-neutral REBAL sequence is not admitted by the current Personal projection.
-Use explicit local narration for that component. The user may also explicitly
-omit it or choose a silent interval; no default does so.
+The Energy Ball is the OCF heart-centered exercise, distinct from REBAL. No independently timed neutral Energy Ball sequence is admitted by the current Personal projection. Record local narration using the provided original OCF reading words (English reviewed, translated readings provisional), or explicitly select an ordinary narration clip. New local preparation and count recordings are saved as ordinary narration, never as affirmations. Pacing suggestions are separated from the speakable text. New full guided journey starters preselect the exact numbered Focus 10 bed where the catalog has it, or the sole exact locally available Focus 10 variant if the numbered bed is not local; saved recipes retain their existing choices, and explicit silence, omission, or removal remains available. The user must obtain the exact bed locally before review. Nested block edits and recorder/file-picker return preserve the prior scroll position and the edited card rather than refocusing the name field. Existing legacy count instructions are converted to actual localized number words only when the user explicitly records again; saved audio and custom text are otherwise retained. The current optional count prompt is for ascending awake holds; the waking C1 ending remains a sound cue, not a narrated countdown. No new official audio or shared take is implied.
+
+Local preparation wording is projected from Core commit `4939aaf520277b20ad0b9b5f36a42eac8dfdc59c`, with original resource IDs, per-locale status, version and source paths in `assets/help/journey-narration.json`. Full settling is unnumbered, brief settling uses the original reviewed cue wording, and Focus Ten entry has a separate one-through-ten count; Energy Ball uses the canonical heart-centered formation/expansion/turning passages and the existing optional completion. Resonant Tuning and Transmutation Box use existing authored preparation sections; local recordings are not promoted to official audio.
 
 The paced-null integration route tests run with a disposable data/config root
 and synthetic WAV fixtures:
@@ -318,3 +317,5 @@ exact unchanged prefix and zero final stereo samples. The earlier default
 repeated-bed natural shape (up to four seconds, bed only) remains unchanged
 when final fade is omitted; an explicit whole-mix fade replaces it, not a
 second nested envelope.
+
+The [current source recorder capture](../screenshots/journey-count-narration-source.png) is the actual widget after a synthetic PCM capture was finalized through `test/journey_recorder_role_test.dart`, including its separate pacing guidance, prefilled name and no affirmation switch. The same test saves the fixture as ordinary local narration through the real native decoder and managed Library; it does not test physical microphone capture.

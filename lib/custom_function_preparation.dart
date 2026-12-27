@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'custom_function_practice.dart';
 import 'engine.dart';
 import 'focus_journey.dart';
+import 'journey_narration.dart';
 import 'focus_journey_setup.dart';
 import 'focus_journey_shared_preparation.dart';
 import 'l10n/focus_journey_copy.dart';
@@ -173,9 +174,18 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
     BuildContext pageContext,
     PreparationStep wanted,
   ) async {
+    final recording = await localPreparationReading(pageContext, wanted);
+    if (!pageContext.mounted) return null;
     final item = await Navigator.of(pageContext).push<LocalAudio>(
       MaterialPageRoute(
-        builder: (_) => RecordingPage(library: library, engine: engine),
+        builder: (_) => RecordingPage(
+          library: library, engine: engine,
+          localNarrationOnly: true,
+          guidedDisplayName: recording.name,
+          readingNotes: recording.notes,
+          readingPrompt: recording.wording,
+          readingLocale: recording.locale,
+        ),
       ),
     );
     if (item == null || !pageContext.mounted) return null;

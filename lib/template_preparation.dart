@@ -12,7 +12,7 @@ enum PreparationPart {
   box('preparation', 'Transmutation Box'),
   relaxation('relaxation', 'Relaxation'),
   tuning('resonant-tuning', 'Resonant Tuning'),
-  energyBall('energy-ball', 'REBAL / Energy Ball'),
+  energyBall('energy-ball', 'Energy Ball'),
   focusTen('focus-ten', 'Focus 10 entry');
 
   const PreparationPart(this.id, this.label);

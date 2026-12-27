@@ -7237,7 +7237,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get fjPartResonantTuning => 'Accord résonant';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / Boule d’énergie';
+  String get fjPartEnergyBall => 'Boule d’énergie';
 
   @override
   String get fjPartFocusTen => 'Entrée en Focus 10';
@@ -7509,7 +7509,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire. Le mouvement stéréo personnalisé fonctionne avec tout fond choisi ; ce n’est pas une transition de fréquence vérifiée. Les fonds téléchargés correspondant au catalogue peuvent être sélectionnés comme préréglages après vérification de leur identité exacte. La préparation guidée suit par défaut la durée de la narration sélectionnée ; choisissez volontairement une durée fixe ou ajustez la durée à la voix pour retrouver le calcul automatique. Un palier ascendant peut inclure une narration facultative de comptage et un temps de comptage silencieux avant sa transition ou son mouvement stéréo. Enregistrez ou sélectionnez la narration ; le texte modifiable ne génère pas d’audio. Un palier ne peut pas utiliser simultanément cette indication et un rappel périodique.';
+      'Dans Créer, choisissez Construire un parcours Focus. Commencez par la préparation guidée complète, ajustez chaque composant, puis choisissez une suite ordonnée de paliers Focus non guidés et leurs durées. La narration et les fonds sonores locaux exacts doivent être disponibles avant la vérification. Les niveaux indisponibles exigent un fond sonore personnel choisi explicitement ; aucun autre niveau n’est substitué. Enregistrez les parcours modifiables, vérifiez, importez ou exportez leur recette JSON depuis leur collection. Passez d’un parcours vérifié à l’éditeur de chronologie ordinaire. Le mouvement stéréo personnalisé fonctionne avec tout fond choisi ; ce n’est pas une transition de fréquence vérifiée. Les fonds téléchargés correspondant au catalogue peuvent être sélectionnés comme préréglages après vérification de leur identité exacte. La préparation guidée suit par défaut la durée de la narration sélectionnée ; choisissez volontairement une durée fixe ou ajustez la durée à la voix pour retrouver le calcul automatique. Un palier ascendant peut inclure une narration facultative de comptage et un temps de comptage silencieux avant sa transition ou son mouvement stéréo. Enregistrez ou sélectionnez la narration ; le texte modifiable ne génère pas d’audio. Un palier ne peut pas utiliser simultanément cette indication et un rappel périodique. Les nouveaux blocs de préparation guidée présélectionnent le fond exact de Focus 10 : la source numérotée ou l’unique variante exacte déjà disponible localement ; vous pouvez le supprimer ou le remplacer. Enregistrez la narration locale avec les mots à lire et des conseils de rythme séparés. La Boule d’énergie est la préparation OCF centrée sur le cœur, distincte du REBAL. Les enregistrements du parcours sont des narrations, pas des affirmations.';
 
   @override
   String get fjPreparationBed => 'Fond sonore de préparation';
@@ -7816,4 +7816,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String fjCountPrompt(int from, int to) {
     return 'Veuillez compter lentement de $from à $to.';
   }
+
+  @override
+  String get fjRecordPreparationPacing =>
+      'Conseil d’enregistrement (ne pas lire) : Lisez à votre rythme et marquez des pauses entre les paragraphes. Ce texte est destiné à votre enregistrement local, pas à une piste officielle. Le texte traduit est provisoire.';
+
+  @override
+  String get fjRecordCountPacing =>
+      'Conseil d’enregistrement (ne pas lire) : Prononcez chaque nombre lentement, avec une pause confortable.';
+
+  @override
+  String get fjRecordTuningPacing =>
+      'Conseil d’enregistrement (ne pas lire) : Laissez le temps de respirer ou de fredonner confortablement entre le début et la fin.';
+
+  @override
+  String get fjRecordNoSource =>
+      'Aucun texte d’auteur n’est disponible pour cette langue et cette option. Enregistrez votre propre narration ; aucun texte source n’est attribué.';
+
+  @override
+  String get fjRecordRoleConflict =>
+      'Cet audio exact a déjà un autre rôle dans votre Bibliothèque. Le brouillon est conservé. Enregistrez une nouvelle prise sans modifier l’extrait existant.';
 }

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'app_localizations.dart';
+import '../journey_narration.dart';
 import 'playback_copy.dart';
 
 class FocusJourneyCopy {
   const FocusJourneyCopy(this.copy);
   final AppLocalizations copy;
 
-  String countPrompt(int from, int to) => copy.fjCountPrompt(from, to);
+  String countPrompt(int from, int to) => journeyCountWords(copy.localeName, from, to);
 
   String label(String key, String fallback) {
     if (key.startsWith('preset.')) {

@@ -702,6 +702,38 @@ void main() {
         () => find.byType(FocusJourneySetupPage).evaluate().length == 1,
         'new setup',
       );
+      final newSetup = t.widget<FocusJourneySetupPage>(find.byType(FocusJourneySetupPage));
+      expect(newSetup.initial.preparationBeds.keys, unorderedEquals(PreparationPart.values));
+      final ten = newSetup.catalog.preferred(10)!;
+      expect(newSetup.initial.preparationBeds.values.every((b) => b.level == 10 && b.bed.audioKey == ten.audioKey), isTrue);
+      final title = find.byKey(const ValueKey('journey-title'));
+      await _tap(t, title);
+      final recordEnergy = find.byKey(const ValueKey('prep-record-energy-ball'));
+      await t.ensureVisible(recordEnergy);
+      await t.pumpAndSettle();
+      final scroll = t.widget<SingleChildScrollView>(find.descendant(of: find.byType(FocusJourneySetupPage), matching: find.byType(SingleChildScrollView)).first).controller!;
+      final before = scroll.offset;
+      final y = t.getTopLeft(recordEnergy).dy;
+      expect(before, greaterThan(0));
+      await _tap(t, recordEnergy);
+      await _until(t, () => find.byType(RecordingPage).evaluate().length == 1, 'actual local Energy Ball teleprompter');
+      final page = t.widget<RecordingPage>(find.byType(RecordingPage));
+      expect(page.localNarrationOnly, isTrue);
+      expect(page.readingPrompt, allOf(contains('heart center'), contains('gentle sideways push')));
+      expect(page.guided, isNull);
+      expect(page.guidedDisplayName, 'Energy Ball · Full');
+      expect(find.text(en.fjRecordPreparationPacing), findsOneWidget);
+      await t.runAsync(() async {
+        Navigator.of(t.element(find.byType(RecordingPage))).pop();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await t.pump(const Duration(milliseconds: 450));
+      await _until(t, () => find.byType(RecordingPage).evaluate().isEmpty && recordEnergy.evaluate().length == 1 && t.widget<OutlinedButton>(recordEnergy).onPressed != null, 'return to preparation block');
+      await t.pump();
+      await t.pump();
+      expect(scroll.offset, closeTo(before, 3));
+      expect(t.getTopLeft(recordEnergy).dy, closeTo(y, 3));
+      expect(t.widget<EditableText>(find.descendant(of: title, matching: find.byType(EditableText))).focusNode.hasFocus, isFalse);
       await _tap(t, find.text(en.fjSaveDraft));
       await _until(
         t,
@@ -713,6 +745,8 @@ void main() {
       final unresolved = saved!.singleWhere(
         (record) => record.draft.title == en.fjNewJourney,
       );
+      expect(unresolved.draft.preparationBeds.keys, unorderedEquals(PreparationPart.values));
+      expect(unresolved.draft.preparationBeds.values.every((b) => b.level == 10 && b.bed.audioKey == ten.audioKey), isTrue);
       expect(
         unresolved.draft.preparation.steps.every(
           (s) => s.clips.isEmpty && s.mode == PreparationMode.guided,
@@ -1705,7 +1739,7 @@ void main() {
                 .evaluate()
                 .length ==
             1,
-        'local REBAL recording action',
+        'local Energy Ball recording action',
       );
       await _until(
         t,
@@ -1727,7 +1761,10 @@ void main() {
       );
       final local = t.widget<RecordingPage>(find.byType(RecordingPage));
       expect(local.guided, isNull);
-      expect(local.readingPrompt, isNull);
+      expect(local.readingPrompt, isNotNull);
+      expect(local.localNarrationOnly, isTrue);
+      expect(local.readingNotes, contains(copy.fjRecordPreparationPacing));
+      expect(local.guidedDisplayName, contains(copy.fjPartEnergyBall));
       Navigator.of(t.element(find.byType(RecordingPage))).pop();
       await t.pump(const Duration(milliseconds: 400));
       expect(await t.runAsync(store.list), isEmpty);

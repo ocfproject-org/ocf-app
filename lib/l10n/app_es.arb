@@ -1960,7 +1960,7 @@
   "fjPartPreparation": "Caja de transmutación",
   "fjPartRelaxation": "Relajación",
   "fjPartResonantTuning": "Afinación resonante",
-  "fjPartEnergyBall": "REBAL / Bola de energía",
+  "fjPartEnergyBall": "Bola de energía",
   "fjPartFocusTen": "Entrada en Focus 10",
   "fjOptionFull": "Completa",
   "fjOptionShort": "Breve",
@@ -2041,7 +2041,7 @@
   "cfPrepUse": "Usar preparación revisada",
   "cfPrepSessionOnly": "Esta elección solo afecta a la sesión creada; la receta de texto compartida conserva la plantilla estándar. Mantén guiada la entrada en Focus 10.",
   "cfHelpTemplates": "En Crear, elige Crear una función OCF personalizada para indicar un nombre, la apertura, el cuerpo, el cierre y las indicaciones. Revisa los bloques predeterminados, guarda la receta de texto y graba las palabras necesarias. Los textos compartidos pueden reutilizar tomas exactas aceptadas. Prepara la guía estándar o personalízala explícitamente para la sesión creada, elige archivos de Focus 10 y 11 y un final, y revisa la línea de tiempo. Las funciones personalizadas son independientes del aprendizaje oficial. Exporta o importa la receta de texto revisada desde la colección de funciones personalizadas; el audio y la sesión creada tienen opciones de exportación independientes.",
-  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta. La preparación guiada sigue de forma predeterminada la duración de la narración seleccionada; elige deliberadamente una duración fija o vuelve a ajustar la duración a la voz para recuperar el cálculo automático. Una etapa ascendente puede incluir una narración opcional para contar y un tiempo de conteo en silencio antes de la transición o el movimiento estéreo. Graba o selecciona la narración; el texto editable no genera audio. Una etapa no puede usar a la vez esta indicación y un recordatorio periódico.",
+  "fjHelpTemplates": "En Crear, elige Construir un recorrido Focus. Empieza con la preparación guiada completa, ajusta cada componente y elige una sucesión ordenada de etapas Focus sin guía y sus duraciones. La narración y los archivos locales exactos deben estar disponibles antes de revisar. Los niveles no disponibles exigen un archivo propio elegido explícitamente; nunca se sustituyen por otro nivel. Guarda recorridos editables y revisa, importa o exporta la receta JSON desde su colección. Continúa desde un recorrido revisado al editor habitual de línea de tiempo. El movimiento estéreo personalizado funciona con cualquier fondo elegido; no verifica una transición de frecuencia. Los fondos descargados que coinciden con el catálogo pueden elegirse como preajustes tras verificar su identidad exacta. La preparación guiada sigue de forma predeterminada la duración de la narración seleccionada; elige deliberadamente una duración fija o vuelve a ajustar la duración a la voz para recuperar el cálculo automático. Una etapa ascendente puede incluir una narración opcional para contar y un tiempo de conteo en silencio antes de la transición o el movimiento estéreo. Graba o selecciona la narración; el texto editable no genera audio. Una etapa no puede usar a la vez esta indicación y un recordatorio periódico. Los bloques nuevos de preparación guiada preseleccionan la base exacta de Focus 10: la fuente numerada o la única variante exacta ya disponible localmente; puedes quitarla o cambiarla. Graba narración local con las palabras reales y las indicaciones de ritmo separadas. La Bola de energía es la preparación de OCF centrada en el corazón, distinta de REBAL. Las grabaciones del recorrido son narración, no afirmaciones.",
   "fjPreparationBed": "Fondo sonoro de preparación",
   "fjPreparationBedHelp": "Opcional: un fondo Focus del catálogo establece su nivel verificado. Un fondo propio no tiene un nivel Focus verificado. El fondo se repite bajo la narración.",
   "fjPickNarrationFile": "Elegir archivo de narración",
@@ -2125,5 +2125,10 @@
   "fjCountMissing": "Selecciona o graba una narración local propia para esta indicación de conteo.",
   "fjCountTooShort": "Alarga esta etapa para que la indicación de conteo quepa entre las transiciones.",
   "fjCountAdded": "Tiempo añadido",
-  "fjCountPrompt": "Por favor, cuenta lentamente del {from} al {to}."
+  "fjCountPrompt": "Por favor, cuenta lentamente del {from} al {to}.",
+  "fjRecordPreparationPacing": "Guía de grabación (no leer): Lee a tu ritmo y haz pausas entre párrafos. El texto es para tu propia grabación local, no una pista oficial. El texto traducido es provisional.",
+  "fjRecordCountPacing": "Guía de grabación (no leer): Di cada número despacio, con una pausa cómoda.",
+  "fjRecordTuningPacing": "Guía de grabación (no leer): Deja tiempo para respirar o tararear cómodamente entre la apertura y el cierre.",
+  "fjRecordNoSource": "No hay un texto de autor disponible para este idioma y opción. Graba tu propia narración; no se atribuye ningún texto fuente.",
+  "fjRecordRoleConflict": "Este audio exacto ya tiene otra función en tu Biblioteca. Se conserva el borrador. Graba otra toma sin cambiar el fragmento existente."
 }

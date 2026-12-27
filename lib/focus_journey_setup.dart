@@ -7,6 +7,8 @@ import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
 import 'l10n/strings.dart';
 import 'focus_journey.dart';
+import 'editor_return_position.dart';
+import 'journey_narration.dart';
 import 'media.dart';
 import 'interval_cue_settings.dart';
 import 'settings_dropdown.dart';
@@ -93,6 +95,7 @@ class _HoldRow {
 
 class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   final _form = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   late String _title;
   late PreparationPlan _prep;
   late Map<PreparationPart, JourneyPreparationBed> _prepBeds;
@@ -112,6 +115,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   final _sweepAnchors = <int, GlobalKey>{};
   final _prepAnchors = <PreparationPart, GlobalKey>{};
   final _prepDurationReset = <PreparationPart, int>{};
+  final _countWordReset = <int, int>{};
   int? _issueHold;
   PreparationPart? _issuePart;
   String? _issueText;
@@ -348,6 +352,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     ResolveJourneyPreparation resolver,
   ) async {
     if (_busy) return;
+    final position = EditorReturnPosition.capture(_scroll, _prepAnchors[step.part]);
     final generation = _generation;
     setState(() {
       _busy = true;
@@ -380,6 +385,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+      position.restore(() => mounted);
     }
   }
 
@@ -762,8 +768,19 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     );
   }
 
+  GlobalKey? _pickerAnchor(String id) {
+    for (final part in PreparationPart.values) {
+      if (id == 'prep-bed-${part.id}' || id == 'prep-clip-${part.id}') return _prepAnchors[part];
+    }
+    for (final row in _holds) {
+      if (id.endsWith('-${row.id}') && id.startsWith('hold-')) return _holdAnchors[row.id];
+    }
+    return null;
+  }
+
   Future<LocalAudio?> _pickManaged(MediaRole role, String id) async {
     if (_busy || widget.onPickAudio == null) return null;
+    final position = EditorReturnPosition.capture(_scroll, _pickerAnchor(id));
     final generation = _generation;
     setState(() {
       _busy = true;
@@ -794,6 +811,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           _busy = false;
           _activeAudioPicker = null;
         });
+      position.restore(() => mounted);
     }
   }
 
@@ -1299,10 +1317,17 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
 
   Future<void> _recordCount(_HoldRow row, JourneyCountPrompt cue) async {
     if (_busy || widget.onRecordCount == null) return;
+    final position = EditorReturnPosition.capture(_scroll, _holdAnchors[row.id]);
     final generation = _generation;
     setState(() => _busy = true);
     try {
-      final result = await widget.onRecordCount!(cue);
+      // An untouched pre-fix instruction is not speech. Convert only when
+      // the listener explicitly chooses to record, never on opening a recipe.
+      final words = isLegacyCountInstruction(cue.wording, cue.from, cue.to)
+          ? cue.edit(wording: widget.countPromptText?.call(cue.from, cue.to) ??
+              journeyCountWords('en', cue.from, cue.to))
+          : cue;
+      final result = await widget.onRecordCount!(words);
       if (!mounted || generation != _generation || result == null) return;
       if (!isOrdinaryNarration(result.audio, acceptedTakeKeys: {
         ..._scriptedKeys, ...?result.shared?.accepted.values,
@@ -1312,13 +1337,15 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       _change(() {
         _library = result.library;
         _shared = result.shared;
-        row.hold = _hold(row.hold, count: cue.edit(audioKey: result.audio.key));
+        row.hold = _hold(row.hold, count: words.edit(audioKey: result.audio.key));
+        if (words.wording != cue.wording) _countWordReset[row.id] = (_countWordReset[row.id] ?? 0) + 1;
       });
     } catch (_) {
       if (mounted) setState(() => _error = _s('preparationFailed',
           'Could not prepare this component. Select or record local narration.'));
     } finally {
       if (mounted) setState(() => _busy = false);
+      position.restore(() => mounted);
     }
   }
 
@@ -1350,7 +1377,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               edit(JourneyCountPrompt(
                 from: hold.level, to: next,
                 wording: widget.countPromptText?.call(hold.level, next) ??
-                    'Please count slowly from ${hold.level} to $next.',
+                    journeyCountWords('en', hold.level, next),
                 // A short editable wait is a deliberate starter, not part of speech.
                 waitFrames: 15 * timelineRate,
               ));
@@ -1362,10 +1389,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             Text(_s('countPairChanged', 'This count prompt no longer matches the transition. Turn it off and set it up again.')),
           if (hold.intervalCue != null)
             Text(_s('countIntervalConflict', 'Turn off the interval reminder or the count prompt for this hold.')),
-          TextFormField(
+          KeyedSubtree(
+            key: ValueKey((row.id, _countWordReset[row.id] ?? 0)),
+            child: TextFormField(
             key: ValueKey('hold-count-wording-${row.id}'),
             initialValue: cue.wording,
-            maxLength: 120,
+            maxLength: journeyCountWordingMaxLength,
+            minLines: 1,
+            maxLines: 4,
             enabled: !_busy,
             decoration: InputDecoration(labelText: _s('countWording', 'Reading prompt (editable; no generated audio)')),
             validator: (value) {
@@ -1376,6 +1407,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               try { edit(cue.edit(wording: value)); }
               on FormatException { _change(() {}); }
             },
+            ),
           ),
           if (widget.onRecordCount != null)
             OutlinedButton(
@@ -1566,6 +1598,12 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   );
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final targetLevels = <int>{
       ...widget.catalog.availableLevels,
@@ -1577,6 +1615,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       appBar: AppBar(title: Text(_s('title', 'Build a Focus journey'))),
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scroll,
           padding: const EdgeInsets.all(16),
           child: Form(
             key: _form,

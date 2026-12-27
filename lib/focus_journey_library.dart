@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'focus_journey.dart';
+import 'journey_narration.dart';
 import 'focus_journey_files.dart';
 import 'focus_journey_setup.dart';
 import 'focus_journey_shared_preparation.dart';
@@ -282,11 +283,19 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
     BuildContext pageContext,
     PreparationStep wanted,
   ) async {
+    final recording = await localPreparationReading(pageContext, wanted);
+    if (!mounted || !pageContext.mounted) return null;
     final item = await Navigator.of(pageContext).push<LocalAudio>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'create/focus-journey/record'),
-        builder: (_) =>
-            RecordingPage(library: widget.library, engine: widget.engine),
+        builder: (_) => RecordingPage(
+          library: widget.library, engine: widget.engine,
+          localNarrationOnly: true,
+          guidedDisplayName: recording.name,
+          readingNotes: recording.notes,
+          readingPrompt: recording.wording,
+          readingLocale: recording.locale,
+        ),
       ),
     );
     if (item == null || !mounted) return null;
@@ -322,6 +331,7 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           title: copy.fjNewJourney,
           target: 10,
           catalog: catalog,
+          availableAudio: sources.library,
         );
     var preparation = base.preparation;
     if (saved == null && _neutral != null) {
@@ -339,6 +349,7 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
         FocusJourneyDraft(
           title: base.title,
           preparation: preparation,
+          preparationBeds: base.preparationBeds,
           holds: base.holds,
         );
     final reviewed = await Navigator.of(context).push<SessionTimeline>(
@@ -365,7 +376,9 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
                 builder: (_) => RecordingPage(
                   library: widget.library, engine: widget.engine,
                   readingPrompt: cue.wording,
-                  guidedDisplayName: copy.fjCountTitle,
+                  localNarrationOnly: true,
+                  readingNotes: copy.fjRecordCountPacing,
+                  guidedDisplayName: '${copy.fjFocus} ${cue.from} → ${cue.to}',
                 ),
               ),
             );

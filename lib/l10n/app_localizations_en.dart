@@ -7057,7 +7057,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fjPartResonantTuning => 'Resonant Tuning';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / Energy Ball';
+  String get fjPartEnergyBall => 'Energy Ball';
 
   @override
   String get fjPartFocusTen => 'Focus 10 entry';
@@ -7324,7 +7324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review. Guided preparation follows the selected narration length by default; choose a fixed duration deliberately or use Fit duration to voice to return to automatic timing. An ascending hold can include optional count-up narration and quiet counting time before its transition or stereo sweep. Record or select the narration; the editable prompt does not generate audio. A hold cannot use both the count-up prompt and an interval reminder.';
+      'In Create, choose Build a Focus journey. Start with full guided preparation, adjust each component, then choose an ordered succession of unguided Focus holds and durations. Exact local narration and beds must be available before review. Unsupported levels require an explicit user-owned bed; another level is never substituted. Save editable journeys, review and import or export recipe JSON from their shelf. Continue from a reviewed journey to the ordinary Timeline editor. User-directed stereo motion works with any selected bed; it is not a verified frequency transition. Matching downloaded catalog beds can be selected as catalog presets after exact identity review. Guided preparation follows the selected narration length by default; choose a fixed duration deliberately or use Fit duration to voice to return to automatic timing. An ascending hold can include optional count-up narration and quiet counting time before its transition or stereo sweep. Record or select the narration; the editable prompt does not generate audio. A hold cannot use both the count-up prompt and an interval reminder. New guided preparation blocks preselect the exact Focus 10 bed: the numbered source or the sole exact variant already available locally; remove or replace it as desired. Record local narration with the actual words and separate pacing guidance. Energy Ball is the OCF heart-centered preparation, distinct from REBAL. Journey recordings are narration, not affirmations.';
 
   @override
   String get fjPreparationBed => 'Preparation sound bed';
@@ -7630,4 +7630,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String fjCountPrompt(int from, int to) {
     return 'Please count slowly from $from to $to.';
   }
+
+  @override
+  String get fjRecordPreparationPacing =>
+      'Recording guidance (do not read): Read at your own comfortable pace and pause between paragraphs. The words below are for your own local recording, not an official audio track.';
+
+  @override
+  String get fjRecordCountPacing =>
+      'Recording guidance (do not read): Say each number slowly with a comfortable pause.';
+
+  @override
+  String get fjRecordTuningPacing =>
+      'Recording guidance (do not read): Leave time for comfortable breathing or humming between the opening and closing paragraphs.';
+
+  @override
+  String get fjRecordNoSource =>
+      'No authored reading is available for this language and option. Record your own narration instead; no source wording is implied.';
+
+  @override
+  String get fjRecordRoleConflict =>
+      'This exact audio already has another role in your Library. Your draft is kept. Record a new take rather than changing the existing clip.';
 }

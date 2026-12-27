@@ -42,6 +42,7 @@ flutter:
     - assets/legal/apple-support-pt-BR.md
     - assets/legal/apple-privacy-fr.md
     - assets/legal/apple-support-fr.md
+    - assets/help/journey-narration.json
     - assets/help/listening-help.json
     - assets/help/listening-help-es.json
     - assets/help/listening-help-pt-BR.json

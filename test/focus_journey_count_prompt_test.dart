@@ -234,7 +234,7 @@ void main() {
               onSaveDraft: (value) => saved = value,
               onContinue: (value) => reviewed = value,
               onRecordCount: (cue) async {
-                expect(cue.wording, 'Please count slowly from 10 to 12.');
+                expect(cue.wording, 'Ten. Eleven. Twelve.');
                 return (audio: voice, library: library, shared: null);
               },
               onPickAudio: (role) async {
@@ -258,10 +258,10 @@ void main() {
       await show(draft([hold(10, sweep: true), hold(12), hold(15)]));
       expect(key('hold-count-2'), findsNothing);
       await tap(key('hold-count-0'));
-      expect(find.text('Please count slowly from 10 to 12.'), findsOneWidget);
+      expect(find.text('Ten. Eleven. Twelve.'), findsOneWidget);
       await tap(key('hold-count-record-0'));
       await tap(key('hold-count-1'));
-      expect(find.text('Please count slowly from 12 to 15.'), findsOneWidget);
+      expect(find.text('Twelve. Thirteen. Fourteen. Fifteen.'), findsOneWidget);
       final chooser = key('hold-count-audio-1');
       await tap(
         find.descendant(
@@ -349,21 +349,18 @@ void main() {
     );
   }
 
-  test('all five locale templates include exactly the pair and genuinely localized reading text', () {
+  test('all five locale templates contain actual speakable numbers', () {
     final expected = [
-      (const Locale('en'), 'Please count slowly from 10 to 12.'),
-      (const Locale('es'), 'Por favor, cuenta lentamente del 10 al 12.'),
-      (const Locale('pt', 'BR'), 'Por favor, conte lentamente de 10 a 12.'),
-      (const Locale('fr'), 'Veuillez compter lentement de 10 à 12.'),
-      (
-        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-        '请从 10 慢慢数到 12。',
-      ),
+      (const Locale('en'), 'Ten. Eleven. Twelve.', 'Twelve. Thirteen. Fourteen. Fifteen.'),
+      (const Locale('es'), 'Diez. Once. Doce.', 'Doce. Trece. Catorce. Quince.'),
+      (const Locale('pt', 'BR'), 'Dez. Onze. Doze.', 'Doze. Treze. Quatorze. Quinze.'),
+      (const Locale('fr'), 'Dix. Onze. Douze.', 'Douze. Treize. Quatorze. Quinze.'),
+      (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), '十。 十一。 十二。', '十二。 十三。 十四。 十五。'),
     ];
     for (final row in expected) {
       final copy = FocusJourneyCopy(lookupAppLocalizations(row.$1));
       expect(copy.countPrompt(10, 12), row.$2);
-      expect(copy.countPrompt(12, 15), allOf(contains('12'), contains('15')));
+      expect(copy.countPrompt(12, 15), row.$3);
       expect(copy.label('countTitle', 'missing'), isNot('missing'));
     }
   });

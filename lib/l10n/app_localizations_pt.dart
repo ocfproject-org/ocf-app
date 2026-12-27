@@ -7176,7 +7176,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get fjPartResonantTuning => 'Sintonia ressonante';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / Bola de energia';
+  String get fjPartEnergyBall => 'Bola de energia';
 
   @override
   String get fjPartFocusTen => 'Entrada em Focus 10';
@@ -7444,7 +7444,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico. Novos blocos de preparação guiada pré-selecionam a base exata de Focus 10: a fonte numerada ou a única variante exata já disponível localmente; remova ou substitua se desejar. Grave narração local com as palavras reais e orientações de ritmo separadas. A Bola de energia é a preparação OCF centrada no coração, distinta de REBAL. As gravações da jornada são narrações, não afirmações.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';
@@ -7752,6 +7752,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String fjCountPrompt(int from, int to) {
     return 'Por favor, conte lentamente de $from a $to.';
   }
+
+  @override
+  String get fjRecordPreparationPacing =>
+      'Orientação de gravação (não leia): Leia no seu ritmo e faça pausas entre os parágrafos. O texto serve para sua gravação local, não é uma faixa oficial. O texto traduzido é provisório.';
+
+  @override
+  String get fjRecordCountPacing =>
+      'Orientação de gravação (não leia): Diga cada número devagar, com uma pausa confortável.';
+
+  @override
+  String get fjRecordTuningPacing =>
+      'Orientação de gravação (não leia): Deixe tempo para respirar ou cantarolar confortavelmente entre a abertura e o encerramento.';
+
+  @override
+  String get fjRecordNoSource =>
+      'Não há texto de autoria disponível para este idioma e opção. Grave sua própria narração; nenhum texto de origem é atribuído.';
+
+  @override
+  String get fjRecordRoleConflict =>
+      'Este áudio exato já tem outra função na sua Biblioteca. Seu rascunho foi mantido. Grave outra tomada sem alterar o trecho existente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8331,7 +8351,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get fjPartResonantTuning => 'Sintonia ressonante';
 
   @override
-  String get fjPartEnergyBall => 'REBAL / Bola de energia';
+  String get fjPartEnergyBall => 'Bola de energia';
 
   @override
   String get fjPartFocusTen => 'Entrada em Focus 10';
@@ -8599,7 +8619,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fjHelpTemplates =>
-      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico.';
+      'Em Criar, escolha Criar uma jornada Focus. Comece com a preparação guiada completa, ajuste cada componente e escolha uma sequência ordenada de etapas Focus sem orientação e suas durações. A narração e os sons locais exatos devem estar disponíveis antes da revisão. Níveis não disponíveis exigem um som próprio escolhido explicitamente; outro nível nunca é substituído. Salve jornadas editáveis e revise, importe ou exporte a receita JSON da coleção. Continue de uma jornada revisada para o editor comum da linha do tempo. O movimento estéreo personalizado funciona com qualquer fundo escolhido; não é uma transição de frequência verificada. Fundos baixados que correspondem ao catálogo podem ser selecionados como predefinições após confirmar sua identidade exata. A preparação guiada acompanha, por padrão, a duração da narração selecionada; escolha deliberadamente uma duração fixa ou ajuste a duração à voz para voltar ao cálculo automático. Uma etapa ascendente pode incluir narração opcional de contagem e tempo de contagem em silêncio antes da transição ou do movimento estéreo. Grave ou selecione a narração; o texto editável não gera áudio. Uma etapa não pode usar ao mesmo tempo essa indicação e um lembrete periódico. Novos blocos de preparação guiada pré-selecionam a base exata de Focus 10: a fonte numerada ou a única variante exata já disponível localmente; remova ou substitua se desejar. Grave narração local com as palavras reais e orientações de ritmo separadas. A Bola de energia é a preparação OCF centrada no coração, distinta de REBAL. As gravações da jornada são narrações, não afirmações.';
 
   @override
   String get fjPreparationBed => 'Fundo sonoro da preparação';
