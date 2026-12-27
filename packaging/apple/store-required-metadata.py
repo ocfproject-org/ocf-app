@@ -27,6 +27,16 @@ RIGHTS = {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}
 FREQUENCY = dict.fromkeys(("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"), "NONE")
 FREQUENCY.update(alcoholTobaccoOrDrugUseOrReferences="INFREQUENT", medicalOrTreatmentInformation="FREQUENT", sexualContentOrNudity="INFREQUENT", matureOrSuggestiveThemes="INFREQUENT")
 RATINGS = {**dict.fromkeys(("advertising", "datingAndRelationships", "gambling", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "unrestrictedWebAccess", "userGeneratedContent"), False), "healthOrWellnessTopics": True, **FREQUENCY}
+# Apple documents deprecated frequency enums:
+# https://developer.apple.com/documentation/appstoreconnectapi/age-ratings
+# Only the four reviewed frequency readings are canonicalized; outbound
+# enums, overrides, booleans and all other fields remain exact.
+RATING_READBACK_ALIASES = {
+    "alcoholTobaccoOrDrugUseOrReferences": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "sexualContentOrNudity": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "matureOrSuggestiveThemes": ("INFREQUENT_OR_MILD","INFREQUENT"),
+    "medicalOrTreatmentInformation": ("FREQUENT_OR_INTENSE","FREQUENT"),
+}
 CONTACT_KEYS = {"contactFirstName", "contactLastName", "contactPhone", "contactEmail"}
 TV_FIELDS = {"description", "keywords", "promotionalText"}
 PRIVACY_FIELDS = {"privacyPolicyText"}
@@ -35,6 +45,7 @@ V = "/v1"
 APP_PATH = f"{V}/apps/{APP}"
 INFO_PATH = f"{V}/appInfos/{INFO}"
 AGE_PATH = INFO_PATH + "/ageRatingDeclaration"
+AGE_ID = "d8705a1f-8f6c-483d-acf5-a1704fe4ce1b"
 CAT_PATH = f"{V}/appCategories/HEALTH_AND_FITNESS"
 LOCALIZATIONS = {INFO_PATH + "/appInfoLocalizations", *(f"{V}/appStoreVersions/{v}/appStoreVersionLocalizations" for v in VERSIONS.values())}
 REVIEW_PATHS = {f"{V}/appStoreVersions/{v}/appStoreReviewDetail": r for v, r in REVIEWS.items()}
@@ -102,6 +113,7 @@ def allowed(method,path,payload,approved):
     if kind=="apps":
         require(data["attributes"]==RIGHTS,"Unapproved rights value")
     if kind=="ageRatingDeclarations":
+        require(rid==AGE_ID,"Unapproved age declaration identity")
         require(all(RATINGS[k]==v for k,v in data["attributes"].items()),"Unapproved rating value")
 
 
@@ -164,9 +176,15 @@ def plan(client,scope,doc,contact=None,owner=False,*,state=None):
             add((INFO_PATH,{"data":{"type":"appInfos","id":INFO,"relationships":{"primaryCategory":{"data":CATEGORY}}}}))
     elif scope=="ratings":
         row=client.request("GET",AGE_PATH)
-        ra=identity(row,"ageRatingDeclarations")
+        ra=identity(row,"ageRatingDeclarations",AGE_ID)
         require(ra.get("ageRatingOverrideV2")=="NONE" and ra.get("kidsAgeBand") is None and ra.get("ageRatingOverride") in ("NONE",None) and ra.get("koreaAgeRatingOverride") in ("NONE",None),"Unexpected rating override or kids band")
-        add(attr_delta(row,"ageRatingDeclarations",RATINGS,{k:(None,) for k in RATINGS},state=state))
+        # Only normalize the documented legacy readback for these four
+        # exact target values; actual changes still use current enum names.
+        normalized=deepcopy(row)
+        for field,(legacy,current) in RATING_READBACK_ALIASES.items():
+            if ra.get(field)==legacy:
+                normalized["attributes"][field]=current
+        add(attr_delta(normalized,"ageRatingDeclarations",RATINGS,{k:(None,) for k in RATINGS},state=state))
     elif scope=="rights":
         require(owner,"Explicit rights approval required")
         add(attr_delta({"type":"apps","id":APP,"attributes":a},"apps",RIGHTS,state=state))

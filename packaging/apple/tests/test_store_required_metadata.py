@@ -23,7 +23,7 @@ class Fixture:
             m.APP_PATH+"/appStoreVersions":[row("appStoreVersions",vid,{"platform":platform,"versionString":"1.0","appVersionState":"PREPARE_FOR_SUBMISSION"}) for platform,vid in m.VERSIONS.items()],
             m.INFO_PATH+"/relationships/primaryCategory":None,
             m.CAT_PATH:row("appCategories",m.CATEGORY["id"],{"platforms":list(m.VERSIONS)}),
-            m.AGE_PATH:row("ageRatingDeclarations",self.uuid(),{**dict.fromkeys(m.RATINGS), "ageRatingOverrideV2":"NONE","kidsAgeBand":None}),
+            m.AGE_PATH:row("ageRatingDeclarations",m.AGE_ID,{**dict.fromkeys(m.RATINGS), "ageRatingOverrideV2":"NONE","kidsAgeBand":None}),
         }
         initial=m.existing.load_manifest()
         for parent,kind,path in m.existing.listing_groups():
@@ -67,6 +67,61 @@ class TestRequiredMetadata(unittest.TestCase):
         self.run_scope("ratings")
         self.assertEqual("NONE",self.f.data[m.AGE_PATH]["attributes"]["contests"])
         self.assertEqual("NONE",self.f.data[m.AGE_PATH]["attributes"]["gamblingSimulated"])
+    def test_ratings_readback_aliases_are_idempotent(self):
+        self.f.data[m.AGE_PATH]["attributes"].update(m.RATINGS)
+        for field,(legacy,current) in m.RATING_READBACK_ALIASES.items():
+            self.f.data[m.AGE_PATH]["attributes"][field]=legacy
+        self.assertEqual(0,m.sync(self.f,"ratings",self.doc,True))
+        self.assertFalse(self.f.writes)
+
+    def test_ratings_delayed_whole_patch_canonicalizes_aliases(self):
+        original=self.f.request
+        old=deepcopy(self.f.data[m.AGE_PATH])
+        stale=True
+        delays=[]
+        def apply(method,path,payload=None):
+            nonlocal stale
+            result=original(method,path,payload)
+            if method=="PATCH":
+                self.assertEqual(payload["data"]["attributes"],m.RATINGS)
+                for field,(legacy,current) in m.RATING_READBACK_ALIASES.items():
+                    self.f.data[m.AGE_PATH]["attributes"][field]=legacy
+            if method=="GET" and path==m.AGE_PATH and self.f.writes and stale:
+                stale=False
+                return deepcopy(old)
+            return result
+        self.f.request=apply
+        self.assertEqual(1,m.sync(self.f,"ratings",self.doc,True,sleeper=delays.append))
+        self.assertEqual([2],delays)
+        self.assertEqual([f"{m.V}/ageRatingDeclarations/{m.AGE_ID}"],self.f.writes)
+        self.assertEqual(0,m.sync(self.f,"ratings",self.doc,True))
+
+    def test_ratings_incorrect_semantic_aliases_fail_closed(self):
+        a=self.f.data[m.AGE_PATH]["attributes"]
+        for field,bad in [("medicalOrTreatmentInformation","INFREQUENT_OR_MILD"),
+                          ("sexualContentOrNudity","FREQUENT_OR_INTENSE"),
+                          ("contests","INFREQUENT_OR_MILD"),
+                          ("gambling","INFREQUENT_OR_MILD"),
+                          ("ageRatingOverrideV2","FREQUENT_OR_INTENSE")]:
+            with self.subTest(field=field):
+                a.update(m.RATINGS)
+                a["ageRatingOverrideV2"]="NONE"
+                a[field]=bad
+                with self.assertRaises(ValueError):
+                    m.sync(self.f,"ratings",self.doc,True)
+                self.assertFalse(self.f.writes)
+
+    def test_wrong_age_declaration_identity_never_patched(self):
+        self.f.data[m.AGE_PATH]["id"]=self.f.uuid()
+        with self.assertRaisesRegex(ValueError,"Unexpected resource identity"):
+            m.sync(self.f,"ratings",self.doc,True)
+        self.assertFalse(self.f.writes)
+        rid=self.f.data[m.AGE_PATH]["id"]
+        path=f"{m.V}/ageRatingDeclarations/{rid}"
+        payload={"data":{"type":"ageRatingDeclarations","id":rid,"attributes":m.RATINGS}}
+        with self.assertRaisesRegex(ValueError,"Unapproved age declaration identity"):
+            m.allowed("PATCH",path,payload,{path:payload})
+
     def test_tv(self):
         baseline={path:deepcopy(self.f.data[path]) for parent,kind,path in m.existing.listing_groups() if parent!=m.INFO}
         self.run_scope("tv-draft")
