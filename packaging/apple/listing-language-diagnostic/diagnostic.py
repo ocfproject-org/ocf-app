@@ -12,6 +12,10 @@ import subprocess
 spec = importlib.util.spec_from_file_location('schema2', Path(__file__).parents[1] / 'listing-capture/schema2_diagnostic.py')
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
+progress_spec = importlib.util.spec_from_file_location('native_steps', Path(__file__).with_name('native_steps.py'))
+progress = importlib.util.module_from_spec(progress_spec)
+progress_spec.loader.exec_module(progress)
+
 WORKFLOW = '.github/workflows/apple-listing-ipad-language-read-diagnostic.yml'
 TRIALS = ('01-english', '02-english', '03-english')
 CHOICES = {'device','english','spanish','brazilianPortuguese','french','simplifiedChinese'}
@@ -97,6 +101,7 @@ def summarize(result, control):
     require(identity['xcode']=='Xcode 26.5\nBuild version 17F42\n','Unexpected Xcode')
     for k in ('native_binary_sha256','app_info_sha256','locale_receipt_sha256'):
         require(re.fullmatch(r'[a-f0-9]{64}',identity[k]),f'Missing {k}')
+    command_progress=progress.proved_steps(result)
     rows=[]
     for name in TRIALS:
         path=result/(name+'.json');trial=load_json(path)
@@ -104,7 +109,8 @@ def summarize(result, control):
     passed=all(r['strict_initial_witness_passed'] for r in rows)
     receipt={'schema':1,'diagnostic_only':True,'store_upload_allowed':False,'capture_count':0,
              'source':gate.SOURCE,'control':control,'helper_commit':gate.CANDIDATE,'build':int(gate.BUILD),
-             'identity_sha256':sha(result/'identity.json'),'trials':rows,'all_strict_witnesses_passed':passed}
+             'identity_sha256':sha(result/'identity.json'),'command_progress':command_progress,
+             'trials':rows,'all_strict_witnesses_passed':passed}
     with (result/'outcome.json').open('x') as f: json.dump(receipt,f,indent=2);f.write('\n')
     return passed
 
