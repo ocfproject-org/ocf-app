@@ -33,12 +33,13 @@ PY
 mkdir integration_test
 cp "$helper/storyboard.dart.template" integration_test/listing_storyboard.dart
 cp "$helper/driver.dart.template" integration_test/listing_driver.dart
+cp "$helper/language_witness.dart" integration_test/language_witness.dart
 git apply --check packaging/apple/integration-test-dependencies.patch
 git apply packaging/apple/integration-test-dependencies.patch
 before=$(shasum -a 256 pubspec.lock)
 flutter pub get --enforce-lockfile
 [[ "$before" == "$(shasum -a 256 pubspec.lock)" ]]
-flutter analyze --no-pub integration_test/listing_storyboard.dart integration_test/listing_driver.dart
+flutter analyze --no-pub integration_test/listing_storyboard.dart integration_test/listing_driver.dart integration_test/language_witness.dart
 common=(--debug --no-pub --build-name=0.1.0 --build-number="$BUILD" --target=integration_test/listing_storyboard.dart --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define=OCF_LISTING_CAPTURE=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD")
 if [[ "$platform" == ios ]]; then
   IFS=$'\t' read -r type runtime name < <(python3 "$helper/capture.py" --select-simulator "$SLOT")

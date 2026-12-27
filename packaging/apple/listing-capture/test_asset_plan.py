@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_capture import fixture_witness
 from asset_plan import APP_ID, CATEGORY, FEATURE, PLATFORM, TYPE, BUNDLE, TEAM, SIZES, LOCALES, SCREENS, expected, resolve, make_plan, sha
 
 
@@ -39,9 +40,9 @@ class PlannerTest(unittest.TestCase):
                 # Stub byte fixtures used only under mocked image decoders. Never images or admission records.
                 raw=self.root/(slot+'-'+name+'.png');img=self.root/(slot+'-'+name+'.jpg')
                 raw.write_text('synthetic raw: '+slot+name);img.write_text('synthetic jpg: '+slot+name)
-                cap={'name':name,'locale':locale,'screen':screen,'width':dims[0],'height':dims[1],'native_sha256':sha(raw),'review_jpeg_sha256':sha(img)};captures.append(cap)
+                cap={'name':name,'locale':locale,'screen':screen,'width':dims[0],'height':dims[1],'native_sha256':sha(raw),'review_jpeg_sha256':sha(img),'language_witness':fixture_witness(locale,screen)};captures.append(cap)
                 if screen=='02-browse':rows.append({'slot':slot,'locale':locale,'screen':screen,'candidate_receipt_sha256':c['sha256'],'image':img.name,'original':raw.name,'sha256':sha(img),'native_sha256':sha(raw),'position':1})
-            r={'capture_complete':True,'review_only':True,'store_upload_allowed':False,'captures':captures,'rejected':[],'slot':slot,'source':'1'*40,'build':999,'release_version':'0.1.0-alpha.999','locale_receipt_sha256':'3'*64,'bundle_id':BUNDLE,'driver_receipt_sha256':'6'*64,'native_binary_sha256':'7'*64,'app_info_sha256':'8'*64,'control':'9'*40}
+            r={'schema':2,'language_witness_version':1,'initial_language_witness_count':5,'explicit_language_witness_count':40,'capture_complete':True,'review_only':True,'store_upload_allowed':False,'captures':captures,'rejected':[],'slot':slot,'source':'1'*40,'build':999,'release_version':'0.1.0-alpha.999','locale_receipt_sha256':'3'*64,'bundle_id':BUNDLE,'driver_receipt_sha256':'6'*64,'native_binary_sha256':'7'*64,'app_info_sha256':'8'*64,'control':'9'*40}
             rec=self.jsonfile('capture-'+slot,r);self.manifest['capture_receipts'][slot]=rec
             for row in rows:
                 row['capture_receipt_sha256']=rec['sha256'];row['visual_acceptance_receipt']=self.jsonfile('visual-'+slot+'-'+row['locale'],{'schema':1,'slot':slot,'locale':row['locale'],'screen':row['screen'],'image_sha256':row['sha256'],'native_sha256':row['native_sha256'],'candidate_receipt_sha256':row['candidate_receipt_sha256'],'capture_receipt_sha256':rec['sha256'],'actual_visual_review_passed':True,'signed_product_parity_passed':True,'ui_parity_receipt_sha256':'5'*64,'signed_package_sha256':'2'*64,'capture_binary_sha256':'7'*64})
@@ -73,6 +74,14 @@ class PlannerTest(unittest.TestCase):
     def test_refuses_native_review_only_without_independent_admission(self):
         self.manifest['admission_kind']='review-only'
         with self.assertRaisesRegex(ValueError,'Independent protected'):self.plan()
+
+    def test_rejects_old_capture_and_same_locale_fallback_before_placement(self):
+        old=self.manifest['capture_receipts']['iphone-medium'];data=json.loads((self.root/old['path']).read_text())
+        self.manifest['capture_receipts']['iphone-medium']=self.jsonfile('capture-old',dict(data,schema=1))
+        with self.assertRaisesRegex(ValueError,'predates explicit language'):self.plan()
+        data['captures'][0]['language_witness']['initial_selected_choice']='device'
+        self.manifest['capture_receipts']['iphone-medium']=self.jsonfile('capture-fallback',data)
+        with self.assertRaisesRegex(ValueError,'fallback rejected'):self.plan()
 
     def test_rejects_wrong_or_internal_signed_candidate(self):
         old=self.manifest['candidates']['ios']; data=json.loads((self.root/old['path']).read_text());data['audience']='INTERNAL_ONLY';self.manifest['candidates']['ios']=self.jsonfile('candidate-ios-rejected',data)

@@ -12,7 +12,7 @@ import re
 import struct
 import sys
 
-from capture import BUNDLE, LOCALES, SCREENS, SIZES, expected, png_shape, require, sha
+from capture import BUNDLE, LOCALES, SCREENS, SIZES, expected, png_shape, require, sha, check_language_witness
 
 TEAM = 'B4N594FPL6'
 APP_ID = '6852250373'
@@ -149,8 +149,12 @@ def make_plan(root, manifest, catalog, inventory):
     for slot,r in receipts.items():
         candidate=candidates[PLATFORM[slot][0]]
         require(r.get('capture_complete') is True and r.get('review_only') is True and r.get('store_upload_allowed') is False and not r.get('rejected') and len(r['captures'])==40,'Native source review set incomplete')
+        require(r.get('schema')==2 and r.get('language_witness_version')==1 and r.get('initial_language_witness_count')==5 and r.get('explicit_language_witness_count')==40,'Capture predates explicit language admission; regenerate review evidence')
         require((r['slot'],r['source'],r['build'],r['release_version'],r['locale_receipt_sha256'],r['bundle_id'])==(slot,candidate['source'],candidate['build'],candidate['release_version'],candidate['locale_receipt_sha256'],BUNDLE),'Native review not same exact signed eligible product/locale receipt')
         require([x['name'] for x in r['captures']]==expected() and all(hex_digest(r.get(k)) for k in ('driver_receipt_sha256','native_binary_sha256','app_info_sha256')) and re.fullmatch(r'[0-9a-f]{40}',r['control']),'Native route/locale sequence missing')
+        for cap in r['captures']:
+            require(cap['name'][4:]==cap['locale']+'-'+cap['screen'],'Capture locale/screen differs from marker')
+            check_language_witness(cap['name'],cap.get('language_witness'))
     groups={}; unique={}; placement_steps=[]; covered=set()
     for row in manifest['selected']:
         slot,locale,screen=row['slot'],row['locale'],row['screen']; require(slot in slots and locale in LOCALES and screen in SCREENS,'Unsupported target')

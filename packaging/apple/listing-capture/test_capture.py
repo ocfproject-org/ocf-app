@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import struct
 import tempfile
@@ -7,7 +8,40 @@ import unittest
 spec=importlib.util.spec_from_file_location('capture',Path(__file__).with_name('capture.py'))
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
+def fixture_witness(locale,screen):
+    choice,tag=m.LANGUAGE_CHOICES[locale]
+    return {'expected_choice':choice,'initial_persisted_choice':choice,'initial_selected_choice':choice,
+            'initial_locale':tag,'initial_language_error':False,'initial_language_read_failed':False,
+            'persisted_choice':choice,'selected_choice':choice,'observed_locale':tag,'route_locale':tag,
+            'language_error':False,'language_read_failed':False,'language_warning_visible':False,
+            'modal_visible':False,'settings_selection':choice if screen=='08-settings' else None}
+
 class CaptureTests(unittest.TestCase):
+    def test_explicit_language_marker_all_routes_and_locales(self):
+        for name in m.expected():
+            locale=next(l for l in m.LOCALES if name[4:].startswith(l+'-'));screen=name[5+len(locale):]
+            witness=fixture_witness(locale,screen)
+            self.assertEqual(m.check_ready_marker(name,json.dumps({'schema':2,'name':name,'language_witness':witness})),witness)
+
+    def test_english_same_locale_fallback_cannot_admit_capture(self):
+        name='001-en-US-01-play';witness=fixture_witness('en-US','01-play')
+        for key in ('initial_persisted_choice','initial_selected_choice','persisted_choice','selected_choice'):
+            with self.subTest(key=key):
+                altered=dict(witness,**{key:'device'})
+                with self.assertRaisesRegex(ValueError,'fallback rejected'):m.check_language_witness(name,altered)
+        for key in ('initial_language_error','initial_language_read_failed','language_error','language_read_failed','language_warning_visible','modal_visible'):
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValueError,'warning/error or modal'):m.check_language_witness(name,dict(witness,**{key:True}))
+        with self.assertRaisesRegex(ValueError,'Initial or current'):m.check_language_witness(name,dict(witness,initial_locale='es'))
+        with self.assertRaisesRegex(ValueError,'missing exact explicit language witness'):m.check_ready_marker(name,name+'\n')
+        with self.assertRaisesRegex(ValueError,'Missing exact explicit'):m.check_language_witness(name,None)
+
+    def test_settings_selection_is_required_and_must_match(self):
+        name='008-en-US-08-settings';witness=fixture_witness('en-US','08-settings')
+        for selection in (None,'device','spanish'):
+            with self.assertRaisesRegex(ValueError,'Settings language selection'):m.check_language_witness(name,dict(witness,settings_selection=selection))
+        self.assertEqual(m.check_language_witness(name,witness),witness)
+
     def test_exact_storyboard(self):
         seq=m.expected();self.assertEqual(len(seq),40);self.assertEqual(len(set(seq)),40)
         self.assertEqual(seq[0],'001-en-US-01-play')

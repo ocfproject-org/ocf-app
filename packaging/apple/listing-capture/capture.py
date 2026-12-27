@@ -17,6 +17,9 @@ import time
 
 BUNDLE = 'org.ocfproject.ocf'
 LOCALES = ('en-US', 'es-ES', 'pt-BR', 'fr-FR', 'zh-Hans')
+LANGUAGE_CHOICES = {'en-US': ('english','en'), 'es-ES': ('spanish','es'),
+                    'pt-BR': ('brazilianPortuguese','pt-BR'), 'fr-FR': ('french','fr'),
+                    'zh-Hans': ('simplifiedChinese','zh-Hans')}
 SCREENS = ('01-play', '02-browse', '03-quick-play', '04-library', '05-timeline', '06-journey', '07-custom-function', '08-settings')
 SIZES = {'iphone-medium': {(1179,2556),(1206,2622)},
          'iphone-large': {(1260,2736),(1290,2796),(1320,2868),(1284,2778),(1242,2688)},
@@ -35,6 +38,34 @@ def sha(path):
 
 def expected():
     return [f'{i:03}-{l}-{s}' for i,(l,s) in enumerate(((l,s) for l in LOCALES for s in SCREENS),1)]
+
+
+def check_language_witness(name, witness):
+    """Reject a locale fallback even if the language tag happens to match."""
+    require(name in expected(), 'Unknown native storyboard witness')
+    locale = next(l for l in LOCALES if name[4:].startswith(l+'-'))
+    screen = name[5+len(locale):]
+    choice, tag = LANGUAGE_CHOICES[locale]
+    choices = ('expected_choice','initial_persisted_choice','initial_selected_choice','persisted_choice','selected_choice')
+    tags = ('initial_locale','observed_locale','route_locale')
+    flags = ('initial_language_error','initial_language_read_failed','language_error','language_read_failed','language_warning_visible','modal_visible')
+    keys = set((*choices,*tags,*flags,'settings_selection'))
+    require(isinstance(witness,dict) and set(witness)==keys, 'Missing exact explicit language witness')
+    require(all(witness[k]==choice for k in choices), 'Explicit persisted/selected language mismatch; fallback rejected')
+    require(all(witness[k]==tag for k in tags), 'Initial or current native locale mismatch')
+    require(all(witness[k] is False for k in flags), 'Language warning/error or modal visible')
+    require(witness['settings_selection']==(choice if screen=='08-settings' else None), 'Actual Settings language selection mismatch')
+    return witness
+
+
+def check_ready_marker(name, raw):
+    require(len(raw)<=4096, 'Native marker too large')
+    try:
+        data=json.loads(raw)
+    except (ValueError,TypeError) as exc:
+        raise ValueError('Native marker missing exact explicit language witness') from exc
+    require(isinstance(data,dict) and set(data)=={'schema','name','language_witness'} and data['schema']==2 and data['name']==name, 'Unexpected route/explicit language marker')
+    return check_language_witness(name,data['language_witness'])
 
 
 def run(*args, timeout=30):
@@ -99,7 +130,7 @@ def capture(args):
     if is_mac and not assets.is_dir(): assets=app/'Contents/Frameworks/App.framework/Resources/flutter_assets'
     native_receipt = assets/'assets/locale-package/receipt.json'
     require(native_receipt.is_file(), 'Missing actual locale receipt')
-    receipt = {'schema':1,'review_only':True,'store_upload_allowed':False,'human_visual_review_pending':True,
+    receipt = {'schema':2,'language_witness_version':1,'review_only':True,'store_upload_allowed':False,'human_visual_review_pending':True,
                'capture_build_kind':'credential-free debug integration harness; not a submitted or eligible processed binary',
                'source':args.source,'control':args.control,'bundle_id':BUNDLE,'marketing_version':'0.1.0','build':int(args.build),
                'release_version':f'0.1.0-alpha.{args.build}','slot':args.slot,'device':args.device_name,'runtime':args.runtime,
@@ -123,7 +154,7 @@ def capture(args):
                     if marker.is_file() and not marker.is_symlink(): break
                     time.sleep(0.25)
                 else: raise ValueError(f'Timed out awaiting native screen witness {name}')
-                require(marker.read_text()==name+'\n', 'Unexpected route witness')
+                language_witness=check_ready_marker(name,marker.read_text())
                 raw=original_dir/f'{name}.png'; jpg=jpeg_dir/f'{name}.jpg'
                 if is_mac:
                     # Window selector logs only app-owned geometry on failure.
@@ -149,15 +180,17 @@ def capture(args):
                 require(not receipt['captures'] or all((row['width'],row['height'])==shape for row in receipt['captures']), 'Mixed native screenshot resolutions')
                 locale=next(l for l in LOCALES if name[4:].startswith(l+'-'))
                 receipt['captures'].append({'name':name,'locale':locale,'screen':name[5+len(locale):], 'width':shape[0],'height':shape[1],
-                    'native_sha256':sha(raw),'review_jpeg_sha256':sha(jpg),'route_witness':'actual widget and locale match'})
+                    'native_sha256':sha(raw),'review_jpeg_sha256':sha(jpg),'route_witness':'actual widget, explicit persisted selection and locale match','language_witness':language_witness})
                 (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
                 marker.with_suffix('.ack').write_text('captured\n')
                 print(f'OCF native capture {name} {shape[0]}x{shape[1]}',flush=True)
             require(process.wait(timeout=90)==0, 'Storyboard driver failed')
             recorded=json.loads(driver_receipt.read_text())
-            require(recorded.get('nativeCaptureCount')==40 and recorded.get('productionLocaleMarkerVerified') is True and recorded.get('reviewOnly') is True,'Native integration receipt incomplete')
+            require(recorded.get('nativeCaptureCount')==40 and recorded.get('productionLocaleMarkerVerified') is True and recorded.get('initialLanguageWitnessCount')==5 and recorded.get('explicitLanguageWitnessCount')==40 and recorded.get('reviewOnly') is True,'Native integration receipt incomplete')
             receipt['driver_receipt_sha256']=sha(driver_receipt)
             (root/'driver-receipt.json').write_bytes(driver_receipt.read_bytes())
+            receipt['initial_language_witness_count']=recorded['initialLanguageWitnessCount']
+            receipt['explicit_language_witness_count']=recorded['explicitLanguageWitnessCount']
             receipt['capture_complete']=True
             (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
         except Exception:
