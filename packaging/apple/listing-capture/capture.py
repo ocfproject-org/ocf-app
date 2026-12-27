@@ -128,7 +128,9 @@ def capture(args):
                 if is_mac:
                     # Window selector logs only app-owned geometry on failure.
                     try:
-                        window=run(str(args.window_helper))
+                        result=subprocess.run([str(args.window_helper)],text=True,capture_output=True,check=True,timeout=30)
+                        if result.stderr: print(result.stderr,flush=True)
+                        window=result.stdout.strip()
                     except subprocess.CalledProcessError as error:
                         print(error.stderr,flush=True); raise
                     require(re.fullmatch(r'[1-9][0-9]*',window),'Actual OCF window unavailable')

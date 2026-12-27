@@ -66,8 +66,10 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      # Keep within hosted Mac concurrency and start pending Mac/large proof first.
+      max-parallel: 2
       matrix:
-        slot: [iphone-medium, iphone-large, ipad-13, mac]
+        slot: [mac, iphone-large, iphone-medium, ipad-13]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

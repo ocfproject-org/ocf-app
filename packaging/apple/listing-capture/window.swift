@@ -27,4 +27,7 @@ guard candidates.count == 1, let id = (candidates.first?[kCGWindowNumber as Stri
     fputs("OCF-owned visible window count: \(owned.count); candidate count: \(candidates.count)\n", stderr)
     exit(3)
 }
+if let bounds = candidates.first?[kCGWindowBounds as String] as? [String: Any] {
+    fputs("Actual OCF window bounds width=\(bounds["Width"] ?? "?") height=\(bounds["Height"] ?? "?")\n", stderr)
+}
 print(id)
