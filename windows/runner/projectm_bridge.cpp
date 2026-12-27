@@ -76,6 +76,7 @@ bool VerifyBackend(Module& audio) {
   audio.handle = LoadLibraryExW((directory / L"ocf_engine.dll").c_str(), nullptr,
       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
   if (!audio.handle || !LoadedExact(L"ocf_engine.dll", directory)) return false;
+  if (!GetProcAddress(audio.handle, "ocf_test_resume_output")) return false;
   for (const char* name : {"ocf_labs_visual_enable", "ocf_labs_visual_read", "ocf_labs_analysis_enable",
                            "ocf_labs_analysis_latest", "ocf_labs_analysis_spectrum"})
     if (!GetProcAddress(audio.handle, name)) return false;
@@ -234,6 +235,7 @@ class WindowFullscreen {
  public:
   explicit WindowFullscreen(HWND window) : hwnd_(window) {}
   ~WindowFullscreen() { Set(false); }
+  bool Owned() const noexcept { return owned_; }
   bool Set(bool enabled) noexcept {
     if (enabled == owned_) return true;
     if (!enabled) {
@@ -452,7 +454,9 @@ struct Bridge::Impl {
       {Value("varying"), Value(static_cast<int64_t>(varying))},
       {Value("textureId"), Value(active->id)},
       {Value("acceptedPCMFrames"), Value(static_cast<int64_t>(active->accepted_pcm))},
-      {Value("animate"), Value(active->animate)}, {Value("failed"), Value(active->failed)}}));
+      {Value("animate"), Value(active->animate)}, {Value("failed"), Value(active->failed)},
+      {Value("fullscreen"), Value(fullscreen.Owned())},
+      {Value("fullscreenStyle"), Value((GetWindowLongPtrW(window, GWL_STYLE) & WS_OVERLAPPEDWINDOW) == 0)}}));
   }
   void HandleRenderer(const Call& call, Result result) {
     const auto& method = call.method_name();
