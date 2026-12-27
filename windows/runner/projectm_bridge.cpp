@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <stdexcept>
 #include <condition_variable>
 #include <deque>
 #include <iomanip>
@@ -140,6 +142,7 @@ struct Session {
   std::deque<Completion> done;
   std::thread worker;
   bool stopping = false;
+  std::atomic<bool> worker_failed{false};
   // Platform-thread state only, never touched by render worker.
   bool opening = true, animate = false, failed = false, busy = false, selecting = false;
   size_t accepted_pcm = 0;
@@ -150,7 +153,15 @@ struct Session {
         flutter::PixelBufferTexture([store](size_t, size_t) { return store->Copy(); }));
   }
   ~Session() { Stop(); }
-  void Start() { worker = std::thread([this] { Run(); }); }
+  void Start() {
+    worker = std::thread([this] {
+      try { Run(); }
+      catch (...) {
+        worker_failed = true;
+        PostMessageW(window, Bridge::kRenderMessage, generation, 0);
+      }
+    });
+  }
   bool Submit(Job job) {
     {
       std::lock_guard guard(mutex);
@@ -289,7 +300,9 @@ struct Bridge::Impl {
   bool Attach(flutter::FlutterEngine* engine) {
     if (!VerifyBackend(audio)) return false;
     pack = OriginalPack::Open();
-    registrar = std::make_unique<flutter::PluginRegistrar>(engine->GetRegistrarForPlugin("OCFProjectMProof"));
+    auto plugin = engine->GetRegistrarForPlugin("OCFProjectMProof");
+    if (!plugin) return false;
+    registrar = std::make_unique<flutter::PluginRegistrar>(plugin);
     textures = registrar->texture_registrar();
     if (!textures) return false;
     const auto codec = &flutter::StandardMethodCodec::GetInstance();
@@ -337,11 +350,19 @@ struct Bridge::Impl {
   void Failure(Session& session) {
     if (session.failed) return;
     session.failed = true; session.animate = false;
+    session.Stop();
+    if (session.select_result) { session.select_result->Error("visualizer_unavailable"); session.select_result.reset(); }
+    if (session.pcm_result) { session.pcm_result->Error("visualizer_unavailable"); session.pcm_result.reset(); }
     KeepScreen(false);
     renderer_channel->InvokeMethod("surfaceFailed", std::make_unique<Value>(session.id));
   }
   void Drain(uintptr_t value) {
     if (!active || active->generation != value) return;
+    if (active->worker_failed) {
+      if (active->opening) { Close(); return; }
+      Failure(*active);
+      return;
+    }
     auto done = active->Drain();
     for (const auto& completed : done) {
       if (!active || active->generation != value) break;
@@ -410,10 +431,10 @@ struct Bridge::Impl {
       } else result->NotImplemented();
     } catch (...) { result->Error("visualizer_pack_unavailable"); }
   }
-  void ProofFrame(Result result) {
-    if (!active) { result->Success(); return; }
+  void ProofFrame(Reply& result) {
+    if (!active) { result.Success(); return; }
     auto frame = active->frames->Snapshot();
-    if (!frame) { result->Success(); return; }
+    if (!frame) { result.Success(); return; }
     uint64_t hash = 1469598103934665603ull;
     size_t lit = 0, varying = 0;
     const auto& rgba = frame->rgba;
@@ -423,7 +444,7 @@ struct Bridge::Impl {
       for (unsigned k = 0; k < 3; ++k) hash = (hash ^ rgba[i+k]) * 1099511628211ull;
     }
     std::ostringstream out; out << std::hex << std::setw(16) << std::setfill('0') << hash;
-    result->Success(Value(Map{
+    result.Success(Value(Map{
       {Value("sequence"), Value(static_cast<int64_t>(frame->sequence))},
       {Value("width"), Value(static_cast<int64_t>(frame->width))},
       {Value("height"), Value(static_cast<int64_t>(frame->height))},
@@ -437,7 +458,7 @@ struct Bridge::Impl {
     const auto& method = call.method_name();
     try {
       if (method == "available") { result->Success(Value(true)); return; }
-      if (method == "proofFrame") { ProofFrame(std::move(result)); return; }
+      if (method == "proofFrame") { ProofFrame(*result); return; }
       if (method == "open") {
         const auto w = Number(call,"width"), h = Number(call,"height");
         const auto* preset = Arg<std::string>(call,"preset");
