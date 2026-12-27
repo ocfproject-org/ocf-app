@@ -160,7 +160,11 @@ transport and a selected five-language OCF guide. It is a scoped development
 slice rather than full catalog parity or an Apple TV installer. Its exact
 Xcode device/Simulator target and XCUIRemote tests must pass the actual hosted
 native lane; physical Apple TV hardware, stereo routing and Store acceptance
-remain distinct gates.
+remain distinct gates. A subsequent native offline catalog phase makes all 59
+current public written function guides and 73 canonical cue procedures
+remote-browsable in five source-pinned locales, with category/page navigation
+and persisted local favorites. It deliberately does not label written guides
+as recordings or pull private/remote audio into the TV application.
 Only after installed Simulator and physical Apple TV acceptance should a
 separate signed TestFlight/App Store tvOS path be considered.
 

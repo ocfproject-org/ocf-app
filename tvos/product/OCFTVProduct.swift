@@ -10,19 +10,27 @@ struct TVProductView: View {
     @AppStorage("ocftv.cue") private var cue = 35
     @AppStorage("ocftv.reducedMotion") private var reducedMotion = false
     @AppStorage("ocftv.language") private var language = "auto"
+    @AppStorage("ocftv.favoriteFunctionIDs") private var favoriteFunctionIDs = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.resetFocus) private var resetFocus
     @Namespace private var settingsFocus
     @State private var page: Page = .library
     @State private var guideIndex = 0
+    @State private var catalogCategory = "all"
+    @State private var catalogPage = 0
+    @State private var favoritesOnly = false
+    @State private var selectedFunctionID: String?
+    @State private var functionPage = 0
     @FocusState private var focus: Control?
 
-    private enum Page: Equatable { case library, lesson, guide, settings }
+    private enum Page: Equatable { case library, lesson, guide, settings, catalog, functionGuide }
     private enum Control: Hashable {
         case open, guide, settings, back, transport, back10, forward10, stop
         case volumeDown, volumeUp, motion, rainDown, rainUp, cueDown, cueUp
         case languageBack, languageNext, guideBack, guideNext, left, right
+        case catalog, categoryBack, categoryNext, catalogBack, catalogNext, favoriteFilter, favoriteToggle, related
+        case function(String), detailBack, detailNext
     }
 
     private var copy: TVContent { TVContent(locale: TVContent.language(language)) }
@@ -45,6 +53,8 @@ struct TVProductView: View {
                 case .lesson: lesson.onExitCommand { go(.library) }
                 case .guide: guide.onExitCommand { go(.library) }
                 case .settings: settings.onExitCommand { go(.library) }
+                case .catalog: catalog.onExitCommand { go(.library) }
+                case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
                 }
             }
             .padding(.horizontal, 90)
@@ -89,6 +99,8 @@ struct TVProductView: View {
         case .lesson: focus = .transport
         case .guide: focus = .back
         case .settings: focus = .motion
+        case .catalog: focus = visibleFunctions.first.map { Control.function($0.id) } ?? Control.favoriteFilter
+        case .functionGuide: focus = .detailNext
         }
         updateDisplayPolicy()
     }
@@ -137,11 +149,222 @@ struct TVProductView: View {
                     .disabled(!copy.complete)
                 button(copy["guide"], .guide, identifier: "openGuide") { go(.guide) }
                 button(copy["settings"], .settings, identifier: "openSettings") { go(.settings) }
+                button(copy["browseFunctions"], .catalog, identifier: "openCatalog") { enterCatalog() }
             }.defaultFocus($focus, .open)
             Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
         .onAppear { focus = .open }
+    }
+
+    // Public written catalog remains fully offline. Its stable IDs also key
+    // user-owned favorites; no recording availability or remote cache is implied.
+    private let catalogPageSize = 6
+    private var catalogPack: TVCatalogPack? { TVCatalog.pack(copy.locale) }
+    private var favorites: Set<String> { Set(favoriteFunctionIDs.split(separator: ",").map(String.init)) }
+    private var filteredFunctions: [TVCatalogFunction] {
+        (catalogPack?.functions ?? []).filter {
+            (catalogCategory == "all" || $0.category == catalogCategory) && (!favoritesOnly || favorites.contains($0.id))
+        }
+    }
+    private var catalogPageCount: Int { max(1, (filteredFunctions.count + catalogPageSize - 1) / catalogPageSize) }
+    private var visibleFunctions: [TVCatalogFunction] {
+        let page = min(max(0, catalogPage), catalogPageCount - 1)
+        return Array(filteredFunctions.dropFirst(page * catalogPageSize).prefix(catalogPageSize))
+    }
+    private var selectedFunction: TVCatalogFunction? {
+        catalogPack?.functions.first { $0.id == selectedFunctionID }
+    }
+    private var categoryTitle: String {
+        catalogPack?.categories.first { $0.id == catalogCategory }?.title ?? copy["allCategories"]
+    }
+
+    private func enterCatalog() {
+        catalogCategory = "all"
+        catalogPage = 0
+        selectedFunctionID = nil
+        favoritesOnly = false
+        go(.catalog)
+    }
+
+    private func returnToCatalog() {
+        catalogPage = min(catalogPage, catalogPageCount - 1)
+        go(.catalog)
+        if let id = selectedFunctionID, visibleFunctions.contains(where: {$0.id == id}) { focus = .function(id) }
+    }
+
+    private func chooseCategory(_ offset: Int) {
+        let categories = ["all"] + (catalogPack?.categories.map(\.id) ?? [])
+        let current = categories.firstIndex(of: catalogCategory) ?? 0
+        catalogCategory = categories[(current + offset + categories.count) % categories.count]
+        catalogPage = 0
+    }
+
+    private func openFunction(_ id: String) {
+        guard catalogPack?.functions.contains(where: {$0.id == id}) == true else { return }
+        selectedFunctionID = id
+        functionPage = 0
+        go(.functionGuide)
+    }
+
+    private func toggleFavorite(_ id: String) {
+        guard catalogPack?.functions.contains(where: {$0.id == id}) == true else { return }
+        var updated = favorites
+        if updated.contains(id) { updated.remove(id) } else { updated.insert(id) }
+        favoriteFunctionIDs = updated.sorted().joined(separator: ",")
+    }
+
+    private var catalog: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            HStack {
+                Text(copy["catalogTitle"]).font(.system(size: 46, weight: .bold)).accessibilityIdentifier("catalogHeading")
+                Spacer()
+                button(copy["back"], .back, identifier: "catalogBackToLibrary") { go(.library) }
+            }
+            Text(copy["catalogScope"]).font(.system(size: 27)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if catalogPack != nil {
+                HStack(spacing: 18) {
+                    Text(copy["category"]).font(.system(size: 31, weight: .semibold))
+                    button("‹", .categoryBack, identifier: "categoryPrevious") { chooseCategory(-1) }
+                        .accessibilityLabel(Text(copy["previous"] + " " + copy["category"]))
+                    Text(categoryTitle).font(.system(size: 31, weight: .medium))
+                        .frame(minWidth: 280).accessibilityIdentifier("categoryValue")
+                    button("›", .categoryNext, identifier: "categoryNext") { chooseCategory(1) }
+                        .accessibilityLabel(Text(copy["next"] + " " + copy["category"]))
+                    Spacer()
+                    button(copy["favoritesOnly"] + ": " + copy[favoritesOnly ? "on" : "off"], .favoriteFilter,
+                           identifier: "favoriteFilter") { favoritesOnly.toggle(); catalogPage = 0 }
+                }
+                if visibleFunctions.isEmpty {
+                    Text(copy["emptyCatalog"]).font(.system(size: 37)).foregroundStyle(.secondary)
+                        .frame(height: 280, alignment: .center).accessibilityIdentifier("emptyCatalog")
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 22), count: 3), spacing: 20) {
+                        ForEach(visibleFunctions) { function in
+                            Button { openFunction(function.id) } label: {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        Text(function.title).font(.system(size: 32, weight: .semibold)).lineLimit(2)
+                                        Spacer(minLength: 0)
+                                        if favorites.contains(function.id) {
+                                            Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityHidden(true)
+                                        }
+                                    }
+                                    Text(function.id).font(.system(size: 24, design: .monospaced)).foregroundStyle(.secondary)
+                                }.frame(maxWidth: .infinity, minHeight: 98, alignment: .leading)
+                            }
+                            .buttonStyle(.bordered)
+                            .focused($focus, equals: .function(function.id))
+                            .accessibilityIdentifier("function-" + function.id)
+                            .accessibilityLabel(Text(function.title + ", " + function.id))
+                        }
+                    }
+                }
+                HStack {
+                    button("‹", .catalogBack, identifier: "catalogPrevious") { catalogPage = max(0, catalogPage - 1) }
+                        .disabled(catalogPage == 0).accessibilityLabel(Text(copy["previous"]))
+                    Text("\(copy["page"]) \(min(catalogPage + 1, catalogPageCount)) / \(catalogPageCount)")
+                        .font(.system(size: 30, design: .monospaced)).accessibilityIdentifier("catalogPageValue")
+                    button("›", .catalogNext, identifier: "catalogNext") { catalogPage = min(catalogPageCount - 1, catalogPage + 1) }
+                        .disabled(catalogPage + 1 >= catalogPageCount).accessibilityLabel(Text(copy["next"]))
+                    Spacer()
+                    Text("\(filteredFunctions.count)").font(.system(size: 30, design: .monospaced))
+                        .accessibilityIdentifier("catalogCount")
+                }
+            } else {
+                Text(copy["catalogUnavailable"]).font(.system(size: 35)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .defaultFocus($focus, visibleFunctions.first.map { Control.function($0.id) } ?? Control.favoriteFilter)
+        .onAppear {
+            if let id = selectedFunctionID, visibleFunctions.contains(where: {$0.id == id}) { focus = .function(id) }
+            else { focus = visibleFunctions.first.map { Control.function($0.id) } ?? Control.favoriteFilter }
+        }
+    }
+
+    private struct DetailPage {
+        let title: String
+        let paragraphs: [String]
+        var relatedID: String? = nil
+    }
+
+    private func detailPages(_ function: TVCatalogFunction, _ pack: TVCatalogPack) -> [DetailPage] {
+        var pages = [DetailPage(title: copy["overview"], paragraphs: [function.description, pack.preparation])]
+        if !function.tip.isEmpty { pages.append(DetailPage(title: copy["explanation"], paragraphs: [function.tip])) }
+        // Page by whole authored paragraphs, never truncate or reword a cue.
+        func append(_ title: String, _ paragraphs: [String]) {
+            var group: [String] = []
+            var length = 0
+            for paragraph in paragraphs where !paragraph.isEmpty {
+                if !group.isEmpty && (length + paragraph.count > 360 || group.count >= 3) {
+                    pages.append(DetailPage(title: title, paragraphs: group)); group = []; length = 0
+                }
+                group.append(paragraph); length += paragraph.count
+            }
+            if !group.isEmpty { pages.append(DetailPage(title: title, paragraphs: group)) }
+        }
+        for command in function.commands {
+            let cue = command.displayCue
+            let original = pack.provisionalText ? [copy["recordedCue"] + ": " + command.spokenCue] : []
+            append(copy["procedure"] + " · " + cue,
+                   original + command.steps.enumerated().map { "\($0.offset + 1). \($0.element)" })
+            append(copy["usage"] + " · " + cue, [command.usage])
+            append(copy["explanation"] + " · " + cue, [command.explanation])
+        }
+        append(copy["duration"], function.duration)
+        for related in function.related {
+            let title = pack.functions.first { $0.id == related.id }?.title ?? related.id
+            pages.append(DetailPage(title: copy["related"] + " · " + title, paragraphs: [related.reason], relatedID: related.id))
+        }
+        return pages
+    }
+
+    private var functionGuide: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            if let function = selectedFunction, let pack = catalogPack {
+                let pages = detailPages(function, pack)
+                let row = pages[min(max(0, functionPage), pages.count - 1)]
+                HStack(spacing: 22) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(function.title).font(.system(size: 46, weight: .bold)).accessibilityIdentifier("functionHeading")
+                        Text(function.id).font(.system(size: 28, design: .monospaced)).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    button(copy[favorites.contains(function.id) ? "unfavorite" : "favorite"], .favoriteToggle,
+                           identifier: "favoriteFunction") { toggleFavorite(function.id) }
+                    button(copy["backCatalog"], .back, identifier: "functionBack") { returnToCatalog() }
+                }
+                Text(pack.provisionalText ? copy["provisional"] : copy["catalogTitle"])
+                    .font(.system(size: 26)).foregroundStyle(.cyan).accessibilityIdentifier("guideLocaleStatus")
+                Text(row.title).font(.system(size: 41, weight: .semibold)).accessibilityIdentifier("functionSection")
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(Array(row.paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(paragraph).font(.system(size: 36)).fixedSize(horizontal: false, vertical: true)
+                    }
+                }.accessibilityIdentifier("functionBody")
+                if let id = row.relatedID, pack.functions.contains(where: {$0.id == id}) {
+                    button(copy["openRelated"], .related, identifier: "openRelated") { openFunction(id) }
+                }
+                Spacer(minLength: 0)
+                HStack {
+                    button("‹", .detailBack, identifier: "functionPrevious") { functionPage = max(0, functionPage - 1) }
+                        .disabled(functionPage == 0).accessibilityLabel(Text(copy["previous"]))
+                    Text("\(copy["page"]) \(functionPage + 1) / \(pages.count)").font(.system(size: 31, design: .monospaced))
+                        .accessibilityIdentifier("functionPageValue")
+                    button("›", .detailNext, identifier: "functionNext") { functionPage = min(pages.count - 1, functionPage + 1) }
+                        .disabled(functionPage + 1 >= pages.count).accessibilityLabel(Text(copy["next"]))
+                    Spacer()
+                }.defaultFocus($focus, .detailNext)
+                Text(copy["catalogScope"]).font(.system(size: 25)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(copy["catalogUnavailable"]).font(.system(size: 35))
+                button(copy["backCatalog"], .back, identifier: "functionBack") { returnToCatalog() }
+                Spacer()
+            }
+        }.onAppear { focus = .detailNext }
     }
 
     private func toggleTransport() {

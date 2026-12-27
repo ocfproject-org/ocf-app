@@ -5,11 +5,15 @@ on:
     paths:
       - 'tvos/product/**'
       - 'packaging/apple/tvos-product-rehearsal.sh'
-      - 'packaging/apple/tests/test_tvos_product.py'
+      - 'packaging/apple/tests/test_tvos*.py'
       - 'packaging/apple/tvos-product-offline-audio.py'
       - '.github/workflows/apple-tvos-product-rehearsal.yml'
       - 'native/CMakeLists.txt'
       - 'assets/help/listening-help*.json'
+      - 'assets/catalog/**'
+      - 'localization/browse-cue-drafts/**'
+      - 'localization/zh-hans-regular-payload/assets/catalog/**'
+      - 'packaging/regular-locale-pins.json'
 
 permissions:
   contents: read
@@ -29,7 +33,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/ocf-tv-native-offline" --target ocf_engine --parallel 2
           python3 packaging/apple/tvos-product-offline-audio.py "$RUNNER_TEMP/ocf-tv-native-offline/libocf_engine.so"
   product-native:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/tvos-native-product-20261227'
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'supervisor/tvos-native-product-20261227' || github.head_ref == 'supervisor/tvos-offline-catalog-20261227')
     needs: product-source
     runs-on: macos-26
     timeout-minutes: 40
