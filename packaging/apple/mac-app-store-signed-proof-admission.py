@@ -43,8 +43,9 @@ def load_policy(path=POLICY, *, require_admitted=True):
     return d
 
 
-def context(d,env):
-    exact={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,"GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_REF":"refs/heads/main","GITHUB_REF_PROTECTED":"true","GITHUB_RUN_ATTEMPT":"1","GITHUB_WORKFLOW_REF":REPO+"/"+WORKFLOW+"@refs/heads/main","OCF_MAC_SIGNED_PROOF_SCOPE":"mac-store-signed-proof-only","OCF_MAC_SIGNED_PROOF_ENABLED":"true","OCF_REVIEWED_SHA":PRODUCT,"OCF_APPLE_BUILD_NUMBER":str(BUILD),"OCF_APPLE_VERSION":"0.1.0"}
+def context(d,env, *, workflow=WORKFLOW, scope="mac-store-signed-proof-only"):
+    require((workflow,scope) in ((WORKFLOW,"mac-store-signed-proof-only"),(".github/workflows/apple-mac-store-autonomous-proof.yml","mac-store-autonomous-proof-only")),"Unrecognized Mac proof scope")
+    exact={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,"GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_REF":"refs/heads/main","GITHUB_REF_PROTECTED":"true","GITHUB_RUN_ATTEMPT":"1","GITHUB_WORKFLOW_REF":REPO+"/"+workflow+"@refs/heads/main","OCF_MAC_SIGNED_PROOF_SCOPE":scope,"OCF_MAC_SIGNED_PROOF_ENABLED":"true","OCF_REVIEWED_SHA":PRODUCT,"OCF_APPLE_BUILD_NUMBER":str(BUILD),"OCF_APPLE_VERSION":"0.1.0"}
     require(all(env.get(k)==v for k,v in exact.items()),"Wrong protected signed-only workflow context")
     require(all(env.get(k)!="true" for k in ("OCF_PUBLIC_STORE_SIGNING_ENABLED","OCF_PUBLIC_STORE_UPLOAD_ENABLED","OCF_DIRECT_MAC_SIGNING_ENABLED","OCF_DIRECT_NOTARIZATION_ENABLED","OCF_IOS_AUTONOMOUS_SIGNING_ENABLED","OCF_IOS_AUTONOMOUS_UPLOAD_ENABLED")),"Another Apple delivery lane is enabled")
     control=env.get("OCF_APPROVED_WORKFLOW_SHA","")

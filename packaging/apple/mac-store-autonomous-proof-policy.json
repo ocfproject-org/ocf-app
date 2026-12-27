@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "admitted": true,
+  "purpose": "owner-approved autonomous exact Mac signed-only proof; no upload or delivery",
+  "environment": {
+    "name": "apple-mac-store-autonomous",
+    "id": 32259777212,
+    "branch_policy_id": 72797342,
+    "branch": "main"
+  },
+  "scope": "mac-store-autonomous-proof-only",
+  "owner_authorization": "automate verified Mac uploads using separate main-only environment, existing gates intact"
+}
