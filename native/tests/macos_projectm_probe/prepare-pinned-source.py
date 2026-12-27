@@ -14,7 +14,8 @@ assert git("rev-parse", "HEAD", path=root / "vendor/projectm-eval") == "e8c311e8
 assert not git("status", "--porcelain")
 
 path = root / "src/libprojectM/ProjectM.cpp"
-text = path.read_text()
+raw = path.read_bytes()
+newline = b"\r\n" if b"\r\n" in raw else b"\n"
 for before, after in (
     ("void ProjectM::RenderFrame()\n{",
      "void ProjectM::RenderFrame()\n{\n"
@@ -25,9 +26,11 @@ for before, after in (
     ("GLenum backBuf = GL_BACK;",
      "GLenum backBuf = ocfHostFramebuffer ? GL_COLOR_ATTACHMENT0 : GL_BACK;"),
 ):
-    if text.count(before) != 1:
+    old = before.encode().replace(b"\n", newline)
+    new = after.encode().replace(b"\n", newline)
+    if raw.count(old) != 1:
         raise RuntimeError("Offscreen-render target anchor changed")
-    text = text.replace(before, after)
-path.write_text(text)
-subprocess.run(["git", "-C", str(root), "diff", "--check"], check=True)
+    raw = raw.replace(old, new)
+path.write_bytes(raw)
+subprocess.run(["git", "-C", str(root), "-c", "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol", "diff", "--check"], check=True)
 subprocess.run(["git", "-C", str(root), "diff"], check=True)
