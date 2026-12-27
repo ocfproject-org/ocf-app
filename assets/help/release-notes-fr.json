@@ -2,6 +2,33 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.302": {
+      "title": "0.1.0-alpha.302 — préversion publique",
+      "source_sha256": "ce646da582892da2f905693e77d7ee41cbd791b088a8806adb05bbd114f1eb89",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.301": {
+      "title": "0.1.0-alpha.301 — préversion publique",
+      "source_sha256": "d81edcf91a82fe8e33e2afa414c68b0ac1df4f39c2b3ca18c535f21be642fb2e",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.300": {
+      "title": "0.1.0-alpha.300 — préversion publique",
+      "source_sha256": "fae353d7ef77bdd54a458f0bde8f5dff94f23587bdb9b075cf5632ae80eef551",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
     "0.1.0-alpha.299": {
       "title": "0.1.0-alpha.299 — préversion publique",
       "source_sha256": "bc9b63f75ee69ceac8fa72e84a125f064dd3a7ee652b39b81b44844d5fb15192",
