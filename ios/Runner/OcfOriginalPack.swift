@@ -316,6 +316,7 @@ final class OcfOriginalPack {
   private var names = [String]()
   private var state = "working"
   private var progress = 0
+  private var proofDownloadsStarted = 0
   private var last: String?
   private var seconds: Int?
   private let rotations = [0, 30, 60, 120]
@@ -346,11 +347,13 @@ final class OcfOriginalPack {
   }
   func status(canRemove: Bool) -> [String: Any] {
     ["state": state, "names": names, "completedBytes": progress,
-     "totalBytes": OcfOriginalSource.total, "canRemove": canRemove && state == "ready"]
+     "totalBytes": OcfOriginalSource.total, "canRemove": canRemove && state == "ready",
+     "proofDownloadsStarted": proofDownloadsStarted]
   }
   func download(accepted: Bool) -> Bool {
     guard accepted && state != "working" && state != "ready" else { return false }
     state = "working"; progress = 0
+    proofDownloadsStarted += 1
     worker.async { [weak self] in
       guard let self else { return }
       let result = Result { try self.files.install { bytes in
