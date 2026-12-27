@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android_update_inventory.dart';
 import 'android_update_transport.dart';
 import 'direct_release_selection.dart';
-import 'direct_update_notes.dart';
+import 'update_notes_view.dart';
 import 'direct_update_preferences.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
@@ -19,6 +19,7 @@ class DirectUpdateSettings extends StatefulWidget {
   const DirectUpdateSettings({
     super.key,
     required this.installed,
+    this.installedVersion,
     required this.preferences,
     required this.check,
     this.openLink,
@@ -33,6 +34,7 @@ class DirectUpdateSettings extends StatefulWidget {
   });
 
   final InstalledDirectChannel installed;
+  final String? installedVersion;
   final DirectUpdatePreferenceStore preferences;
   final Future<DirectUpdateOffer?> Function() check;
   final Future<bool> Function(Uri)? openLink;
@@ -138,6 +140,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
       context,
       offer,
       widget.openLink,
+      installedVersion: widget.installedVersion,
       install: widget.install,
       openSourceSettings: widget.openSourceSettings,
       isSourceReady: widget.isSourceReady,
@@ -240,6 +243,7 @@ Future<bool> showDirectUpdateOffer(
   BuildContext context,
   DirectUpdateOffer offer,
   Future<bool> Function(Uri)? openLink, {
+  String? installedVersion,
   RequestPreviewInstall? install,
   Future<bool> Function()? openSourceSettings,
   Future<bool> Function()? isSourceReady,
@@ -251,6 +255,7 @@ Future<bool> showDirectUpdateOffer(
     barrierDismissible: install == null,
     builder: (context) => _DirectUpdateOfferDialog(
       offer: offer,
+      installedVersion: installedVersion,
       canOpenLink: openLink != null,
       install: install,
       openSourceSettings: openSourceSettings,
@@ -270,6 +275,7 @@ Future<bool> showDirectUpdateOffer(
 class _DirectUpdateOfferDialog extends StatefulWidget {
   const _DirectUpdateOfferDialog({
     required this.offer,
+    this.installedVersion,
     required this.canOpenLink,
     this.install,
     this.openSourceSettings,
@@ -279,6 +285,7 @@ class _DirectUpdateOfferDialog extends StatefulWidget {
   });
 
   final DirectUpdateOffer offer;
+  final String? installedVersion;
   final bool canOpenLink;
   final RequestPreviewInstall? install;
   final Future<bool> Function()? openSourceSettings;
@@ -473,9 +480,6 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
         ? copy.directUpdateMiB(_sizeText(asset.bytes / (1024 * 1024)))
         : copy.directUpdateKiB(_sizeText(asset.bytes / 1024));
     final changelog = widget.offer.changelog;
-    final notes = changelog == null
-        ? null
-        : exactDirectUpdateNotes(asset.tag, changelog);
     final busy = _cancel != null;
     final settingsBusy = _settingsPending || _checkingSource;
     final permissionRequired = _hasPermissionAction && _sourceDenied;
@@ -539,15 +543,8 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
                 ),
             ],
             const SizedBox(height: 12),
-            Semantics(
-              header: true,
-              child: Text(
-                copy.directUpdateWhatsNew(version),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(notes ?? copy.directUpdateNotesMissing),
+            UpdateNotesView(targetTag: asset.tag,
+                installedVersion: widget.installedVersion, changelog: changelog),
             if (busy) ...[
               const SizedBox(height: 12),
               LinearProgressIndicator(

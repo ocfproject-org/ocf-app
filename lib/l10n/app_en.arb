@@ -4149,5 +4149,10 @@
   "fjRecordCountPacing": "Recording guidance (do not read): Say each number slowly with a comfortable pause.",
   "fjRecordTuningPacing": "Recording guidance (do not read): Leave time for comfortable breathing or humming between the opening and closing paragraphs.",
   "fjRecordNoSource": "No authored reading is available for this language and option. Record your own narration instead; no source wording is implied.",
-  "fjRecordRoleConflict": "This exact audio already has another role in your Library. Your draft is kept. Record a new take rather than changing the existing clip."
+  "fjRecordRoleConflict": "This exact audio already has another role in your Library. Your draft is kept. Record a new take rather than changing the existing clip.",
+  "directUpdateHistoryIncomplete": "Complete update history is unavailable; showing available release notes only.",
+  "directUpdateOtherNotes": "Maintenance and repeated release notes",
+  "clRecentChanges": "Recent user-facing changes",
+  "directUpdateChangesSince": "Changes since {version}",
+  "@directUpdateChangesSince": {"placeholders":{"version":{"type":"String"}}}
 }

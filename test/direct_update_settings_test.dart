@@ -200,6 +200,24 @@ void main() {
     expect(checks, 1);
   });
 
+  testWidgets('manual offer displays skipped release changes without already installed or future notes', (tester) async {
+    await tester.pumpWidget(host(DirectUpdateSettings(
+      installed: installed(), installedVersion: '0.1.0-alpha.222',
+      preferences: _MemoryPreferences(),
+      check: () async => (asset: offer(), changelog: _history),
+      openLink: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Changes since 0.1.0-alpha.222'), findsOneWidget);
+    expect(find.textContaining('Only the target detail'), findsOneWidget);
+    expect(find.textContaining('Previous .223 detail'), findsOneWidget);
+    expect(find.textContaining('Previous .222 detail'), findsNothing);
+    expect(find.textContaining('Future detail'), findsNothing);
+    expect(find.text('Release history on GitHub'), findsOneWidget);
+  });
+
   testWidgets('permission settings return never starts an install automatically', (
     tester,
   ) async {

@@ -126,6 +126,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "c247d1ee7419482a5746fcd6e3d4c51e366f271326f5ff9174940f270cf690fa",
+      "blocks": [
+        "Test release.",
+        "Fixes",
+        "• Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Correcciones",
+            "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo. El registro de la aplicación destaca los cambios recientes para usuarios."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Correções",
+            "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível. O registro do aplicativo destaca alterações recentes para usuários."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Corrections",
+            "• Les propositions de mise à jour affichent l’historique disponible depuis la version installée, avec les modifications importantes en premier et un avertissement clair si l’historique complet manque. Le journal de l’application souligne les changements récents pour les utilisateurs."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "修复",
+            "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。应用内更新日志突出近期面向用户的变更。"
+          ]
+        }
+      }
     }
   ]
 }
