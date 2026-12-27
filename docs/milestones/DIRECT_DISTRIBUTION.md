@@ -373,3 +373,42 @@ combined/manual APK is not a receipt entry. This command does not sign, upload
 or publish anything. Expose the paired inventory only once both verified
 APKs have matching public GitHub asset metadata for the exact tag. Never
 amend or reuse a published build number.
+
+### Local ordinary Preview preparation (no cloud key)
+
+The local release operator can prepare both exact ordinary hosted Android
+Preview signing inputs together, using the existing local PKCS12 test identity.
+From the reviewed App repository on the prepared Linux host, fetch main and run:
+
+```sh
+python3 packaging/prepare-local-preview-pair.py \
+  --tag v0.1.0-alpha.N --source FULL_SOURCE_SHA --run-id ORIGINAL_MAIN_RUN_ID \
+  --output /private/existing-parent/new-pair-directory
+```
+
+The output parent must exist, be owned by the local operator and not be writable
+by other users. The final directory must not exist. The command independently
+checks exact original attempt-one plan/tag/freeze/ABI job success, retained
+artifact IDs and ZIP digests, published freeze replay, exact package identity,
+ABI/ELF and alignment checks, exact staged translations, source guides, legal
+assets/screenshots, native locale receipt and compiled notification resources.
+An unrelated matrix failure or later retry is not used as a substitute for an
+original successful Preview job. No arbitrary local APK or caller-supplied
+verification receipt is accepted. It refuses incomplete or duplicate pairs.
+
+Append `--sign` from a clean reviewed main-line checkout to perform these checks
+again and sign both inputs locally. If either signed release asset or the
+updater inventory already exists remotely, stop rather than overwrite it.
+The pre-existing `OCF_ANDROID_SIGNING_DIR` (default
+`~/.local/opt/ocf-m1/android-signing`) supplies `test-identity.p12` alias
+`ocf-preview` and the `secret` password file to the SDK signer. The password
+is supplied as an opaque file reference once, never printed or transferred.
+The local signer and immutable payload checks must pass for both ABIs before
+an atomic, no-overwrite directory promotion. Only the established Preview
+certificate and the generated paired updater inventory are accepted. No
+remote signing or uploading is performed by this command. Do not publish
+unsigned files or `.idsig` sidecars. The signed pair still needs the existing
+exact disposable runtime, update/rollback and public release asset gate; static
+preparation is not installation readiness or permission to publish. If the
+local command is interrupted, the output never contains a partially admitted
+pair; a hidden transient work directory can be inspected and removed afterward.
