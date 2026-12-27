@@ -1,0 +1,21 @@
+name: Apple Mac Developer transfer credential-free checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-mac-upload-key-transfer-*.yml'
+      - 'packaging/apple/mac-upload-key-transfer*'
+      - 'packaging/apple/tests/test_mac_upload_key_transfer.py'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 -m unittest discover -s packaging/apple/tests -p 'test_mac_upload_key_transfer.py'
+          python3 -m unittest discover -s packaging/apple/tests -p 'test_password_transfer.py'
