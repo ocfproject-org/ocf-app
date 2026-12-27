@@ -28,7 +28,15 @@ ENCRYPTION_STATES = set("CREATED IN_REVIEW APPROVED REJECTED INVALID EXPIRED".sp
 REVIEW_STATES = set("READY_FOR_REVIEW WAITING_FOR_REVIEW IN_REVIEW UNRESOLVED_ISSUES CANCELING COMPLETING COMPLETE".split())
 PLACEMENT_STATES = set("ASSET_PROCESSING FAILED PARENT_PREPARE_FOR_SUBMISSION PARENT_READY_FOR_REVIEW PARENT_WAITING_FOR_REVIEW PARENT_IN_REVIEW PARENT_APPROVED".split())
 # Query fields are the current public Apple OpenAPI 4.6.1 vocabulary.
-AGE_FIELDS = "advertising,alcoholTobaccoOrDrugUseOrReferences,contests,datingAndRelationships,gambling,gamblingSimulated,gunsOrOtherWeapons,healthOrWellnessTopics,kidsAgeBand,lootBox,medicalOrTreatmentInformation,messagingAndChat,parentalControls,profanityOrCrudeHumor,ageAssurance,sexualContentGraphicAndNudity,sexualContentOrNudity,sharedLocation,socialMedia,socialMediaAgeRestricted,horrorOrFearThemes,matureOrSuggestiveThemes,unrestrictedWebAccess,userGeneratedContent,violenceCartoonOrFantasy,violenceRealisticProlongedGraphicOrSadistic,violenceRealistic,ageRatingOverride,ageRatingOverrideV2"
+AGE_BOOLEAN_FIELDS = set("advertising datingAndRelationships gambling healthOrWellnessTopics lootBox messagingAndChat parentalControls ageAssurance sharedLocation socialMedia socialMediaAgeRestricted unrestrictedWebAccess userGeneratedContent".split())
+AGE_FREQUENCY_FIELDS = set("alcoholTobaccoOrDrugUseOrReferences contests gamblingSimulated gunsOrOtherWeapons medicalOrTreatmentInformation profanityOrCrudeHumor sexualContentGraphicAndNudity sexualContentOrNudity horrorOrFearThemes matureOrSuggestiveThemes violenceCartoonOrFantasy violenceRealisticProlongedGraphicOrSadistic violenceRealistic".split())
+AGE_QUESTION_FIELDS = AGE_BOOLEAN_FIELDS | AGE_FREQUENCY_FIELDS
+AGE_FREQUENCIES = {"NONE","INFREQUENT_OR_MILD","FREQUENT_OR_INTENSE","INFREQUENT","FREQUENT"}
+# Optional age-category/override attributes are NOT questionnaire answers.
+AGE_OVERRIDE_FIELDS = {"kidsAgeBand","ageRatingOverride","ageRatingOverrideV2"}
+AGE_FIELDS = ",".join(sorted(AGE_QUESTION_FIELDS | AGE_OVERRIDE_FIELDS))
+ENCRYPTION_FIELDS = "platform,appEncryptionDeclarationState,usesEncryption,exempt,availableOnFrenchStore"
+PRICE_FIELDS = "startDate,endDate,manual,appPricePoint"
 BUILD_FIELDS = "version,processingState,buildAudienceType,expired,usesNonExemptEncryption,preReleaseVersion"
 def require(ok):
     if not ok:
@@ -59,26 +67,32 @@ def rows(data, typ):
     return data
 
 def allowed_read(path,params):
-    fixed={f"/v1/apps/{APP}",*(f"/v1/apps/{APP}/{p}" for p in (
+    fixed={f"/v1/apps/{APP}",f"/v1/appInfos/{INFO}",*(f"/v1/apps/{APP}/{p}" for p in (
         "appInfos","appStoreVersions","appPriceSchedule","appAvailabilityV2",
         "appEncryptionDeclarations","reviewSubmissions")),
+        *(f"/v1/apps/{APP}/relationships/{p}" for p in ("appAvailabilityV2","appPriceSchedule")),
         *(f"/v1/appInfos/{INFO}/{p}" for p in ("primaryCategory","secondaryCategory","ageRatingDeclaration","appInfoLocalizations")),
+        *(f"/v1/appInfos/{INFO}/relationships/{p}" for p in ("primaryCategory","secondaryCategory","ageRatingDeclaration")),
         *(f"/v1/appStoreVersions/{v}/{p}" for v in VERSIONS.values() for p in ("appStoreVersionLocalizations","appStoreReviewDetail","build"))}
     # Dynamic IDs are drawn only from typed child resources of the exact
     # bound app/versions above, validated by identity() at every call site.
-    child=r"[A-Za-z0-9_%=+-]{1,768}"
+    child=r"(?:[A-Za-z0-9_-]|%2B|%3D){1,256}"
     dynamic=any(re.fullmatch(p,path) for p in (
-        rf"/v1/appPriceSchedules/{child}/manualPrices",
-        rf"/v2/appAvailabilities/{child}/territoryAvailabilities",
+        rf"/v1/appPriceSchedules/{child}(?:/(?:relationships/)?(?:manualPrices|automaticPrices))?",
+        rf"/v2/appAvailabilities/{child}(?:/territoryAvailabilities)?",
         rf"/v1/appStoreVersionLocalizations/{child}/placements",
-        rf"/v1/builds/{child}/appEncryptionDeclaration"))
+        rf"/v1/builds/{child}/(?:relationships/)?appEncryptionDeclaration",
+        rf"/v1/appEncryptionDeclarations/{child}(?:/app)?",
+        rf"/v3/appPricePoints/{child}"))
     require(isinstance(params,dict) and all(isinstance(k,str) and isinstance(v,str) for k,v in params.items()))
     if path=="/v1/builds":
         require(params.get("filter[app]")==APP and params.get("filter[preReleaseVersion.version]")==MARKETING and params.get("filter[preReleaseVersion.platform]") in VERSIONS)
         require(set(params)=={"filter[app]","filter[preReleaseVersion.version]","filter[preReleaseVersion.platform]","fields[builds]","limit"})
+    elif path=="/v1/appEncryptionDeclarations":
+        require(params.get("filter[app]")==APP and set(params)=={"filter[app]","fields[appEncryptionDeclarations]","limit"})
     else:
         require(path in fixed or dynamic)
-        require(all(re.fullmatch(r"fields\[[A-Za-z]+\]",k) or k in {"limit","include","filter[placementType]"} for k in params))
+        require(all(re.fullmatch(r"(?:fields|limit)\[[A-Za-z]+\]",k) or k in {"limit","include","filter[placementType]"} for k in params))
         require("filter[placementType]" not in params or params["filter[placementType]"]=="APP_SCREENSHOT")
     return True
 
@@ -147,6 +161,35 @@ def audit(client, manifest):
         doc = get(label, path, {**fields, "limit":"200"})
         return None if doc is None else rows(doc["data"], typ)
 
+    def related_single(label, parent_path, relation, typ, fields, resource_path=None):
+        """Try a documented relationship only after an explicit null or 404.
+
+        Keep every direct-route error in unknown; a successful independent 200
+        resource/linkage read supplies separate evidence, not a 404 inference.
+        A 403 or other denied/incomplete read never invokes an alternate route.
+        """
+        direct = get(label, f"{parent_path}/{relation}", fields)
+        if direct is not None and direct["data"] is not None:
+            row=direct["data"]
+            identity(row,typ)
+            return row,"DIRECT_RESOURCE"
+        if direct is None and unknown.get(label)!="HTTP_404":
+            return None,"UNKNOWN"
+        linked = get(label+"_relationship",f"{parent_path}/relationships/{relation}",{})
+        if linked is None:
+            return None,"UNKNOWN"
+        row=linked["data"]
+        if row is None:
+            return None,"RELATIONSHIP_EXPLICIT_NULL"
+        rid=identity(row,typ)
+        if resource_path is None:
+            return row,"RELATIONSHIP_IDENTIFIER"
+        details=one(label+"_resource",resource_path.format(id=rid),fields,typ)
+        if details is None:
+            return row,"RELATIONSHIP_IDENTIFIER_RESOURCE_UNKNOWN"
+        require(identity(details,typ)==rid)
+        return details,"RELATIONSHIP_RESOURCE"
+
     # Hard boundary: no further account queries without exact app identity.
     app = one("app", f"/v1/apps/{APP}", {"fields[apps]":"bundleId,primaryLocale,isOrEverWasMadeForKids,contentRightsDeclaration"}, "apps")
     require(app is not None and app["id"] == APP and attrs(app).get("bundleId") == listing.BUNDLE)
@@ -162,11 +205,38 @@ def audit(client, manifest):
     rating = attrs(info).get("appStoreAgeRating")
     report["provider"]["age_rating"] = rating if isinstance(rating,str) and re.fullmatch(r"(?:[A-Z]+_PLUS|UNRATED|ALL|ZERO_ZERO|L)",rating) else "UNKNOWN"
     for name in ("primaryCategory","secondaryCategory"):
-        cat = one(name,f"/v1/appInfos/{INFO}/{name}",{"fields[appCategories]":"platforms"},"appCategories")
+        cat,observation = related_single(name,f"/v1/appInfos/{INFO}",name,"appCategories",{"fields[appCategories]":"platforms"})
+        report["provider"][name+"_observation"]=observation
         # Public category codes only; never trust arbitrary returned strings.
-        report["provider"][name] = cat["id"] if cat and re.fullmatch(r"[A-Z][A-Z0-9_-]{1,100}",cat["id"]) else ("PRESENT_OTHER_CODE" if cat else "NOT_VERIFIED")
-    age = one("age_declaration",f"/v1/appInfos/{INFO}/ageRatingDeclaration",{"fields[ageRatingDeclarations]":AGE_FIELDS},"ageRatingDeclarations")
-    report["provider"]["age_declaration_answer_count"] = sum(v is not None for k,v in attrs(age).items() if k in AGE_FIELDS.split(",")) if age else None
+        report["provider"][name] = cat["id"] if cat and re.fullmatch(r"[A-Z][A-Z0-9_-]{1,100}",cat["id"]) else ("PRESENT_OTHER_CODE" if cat else ("UNASSIGNED_CONFIRMED" if observation=="RELATIONSHIP_EXPLICIT_NULL" else "NOT_VERIFIED"))
+    age,age_observation = related_single("age_declaration",f"/v1/appInfos/{INFO}","ageRatingDeclaration","ageRatingDeclarations",{"fields[ageRatingDeclarations]":AGE_FIELDS})
+    # Apple does not document GET /v1/ageRatingDeclarations/{id}; use
+    # the parent AppInfo include with the exact observed relationship ID.
+    if age is not None and age_observation=="RELATIONSHIP_IDENTIFIER":
+        included=get("age_declaration_included",f"/v1/appInfos/{INFO}",{"fields[appInfos]":"ageRatingDeclaration","include":"ageRatingDeclaration","fields[ageRatingDeclarations]":AGE_FIELDS})
+        if included is not None:
+            require(identity(included["data"],"appInfos")==INFO)
+            candidates=rows(included.get("included",[]),"ageRatingDeclarations")
+            if len(candidates)==1 and identity(candidates[0],"ageRatingDeclarations")==identity(age,"ageRatingDeclarations"):
+                age=candidates[0]
+                age_observation="RELATIONSHIP_RESOURCE"
+            else:
+                unknown["age_declaration_included"]="RELATIONSHIP_NOT_VERIFIED"
+    report["provider"]["age_declaration_observation"]=age_observation
+    report["provider"]["age_question_field_count"]=len(AGE_QUESTION_FIELDS)
+    # Apple describes this under-13 control as part of social media; the
+    # provider/UI may omit it conditionally. Do not treat any optional
+    # missing field as an answered false or use totals to invent a rating.
+    report["provider"]["age_question_conditional_fields"]=["socialMediaAgeRestricted"]
+    if age is not None and age_observation in {"DIRECT_RESOURCE","RELATIONSHIP_RESOURCE"}:
+        answer=attrs(age)
+        answered={k for k in AGE_BOOLEAN_FIELDS if type(answer.get(k)) is bool} | {k for k in AGE_FREQUENCY_FIELDS if enum(answer.get(k),AGE_FREQUENCIES)!="UNKNOWN"}
+        report["provider"]["age_declaration_answer_count"] = len(answered)
+        report["provider"]["age_questions_unanswered_or_invalid"]=sorted(AGE_QUESTION_FIELDS-answered)
+        report["provider"]["age_override_fields_present"]=sorted(k for k in AGE_OVERRIDE_FIELDS if answer.get(k) is not None)
+    else:
+        report["provider"]["age_declaration_answer_count"] = None
+        report["provider"]["age_questions_unanswered_or_invalid"]=None
 
     def check_localizations(parent, kind, path, label):
         result = many(label,path,{f"fields[{kind}]": "locale," + ",".join(sorted(listing.TYPES[kind][2]))},kind)
@@ -178,16 +248,49 @@ def audit(client, manifest):
         return matched, mapped
 
     report["provider"]["exact_shared_localizations"],_ = check_localizations(INFO,"appInfoLocalizations",f"/v1/appInfos/{INFO}/appInfoLocalizations","shared_localizations")
-    price = one("price_schedule",f"/v1/apps/{APP}/appPriceSchedule",{"fields[appPriceSchedules]":"baseTerritory"},"appPriceSchedules")
-    report["provider"]["price_schedule_present"] = price is not None if "price_schedule" not in unknown else None
+    price, price_observation = related_single("price_schedule",f"/v1/apps/{APP}","appPriceSchedule","appPriceSchedules",{"fields[appPriceSchedules]":"baseTerritory"},"/v1/appPriceSchedules/{id}")
+    report["provider"]["price_schedule_observation"]=price_observation
+    report["provider"]["price_schedule_present"] = True if price else (False if price_observation=="RELATIONSHIP_EXPLICIT_NULL" else None)
     if price:
         pid = identity(price,"appPriceSchedules")
-        pricedoc = get("manual_prices",f"/v1/appPriceSchedules/{pid}/manualPrices",{"fields[appPrices]":"startDate,endDate,manual,appPricePoint","include":"appPricePoint","fields[appPricePoints]":"customerPrice","limit":"200"})
-        if pricedoc is not None:
-            prices = rows(pricedoc["data"],"appPrices")
-            point_rows=rows(pricedoc.get("included",[]),"appPricePoints")
-            points={identity(r,"appPricePoints"):attrs(r).get("customerPrice") for r in point_rows}
+        def read_prices(kind):
+            label=kind+"_prices"
+            path=f"/v1/appPriceSchedules/{pid}"
+            direct=get(label,f"{path}/{kind}Prices",{"fields[appPrices]":PRICE_FIELDS,"include":"appPricePoint","fields[appPricePoints]":"customerPrice","limit":"200"})
+            if direct is not None:
+                prices=rows(direct["data"],"appPrices")
+                points={identity(r,"appPricePoints"):attrs(r).get("customerPrice") for r in rows(direct.get("included",[]),"appPricePoints")}
+                observation="DIRECT_RESOURCE_COLLECTION"
+            elif unknown.get(label)=="HTTP_404":
+                # Explicit relationship read can prove identifier count, but
+                # never price value. Fetch a documented parent-resource include
+                # for bounded pricing rows; independently match exact linkage.
+                link=get(label+"_relationship",f"{path}/relationships/{kind}Prices",{"limit":"200"})
+                if link is None:
+                    return None,"UNKNOWN",None
+                linked=rows(link["data"],"appPrices")
+                if not linked:
+                    return 0,"RELATIONSHIP_EXPLICIT_EMPTY",{}
+                schedule=get(label+"_included",path,{"fields[appPriceSchedules]":kind+"Prices","fields[appPrices]":PRICE_FIELDS,"include":kind+"Prices",f"limit[{kind}Prices]":"50"})
+                if schedule is None:
+                    return len(linked),"RELATIONSHIP_IDENTIFIER_COUNT",None
+                parent=schedule["data"]
+                require(identity(parent,"appPriceSchedules")==pid)
+                included=rows(schedule.get("included",[]),"appPrices")
+                exact={identity(r,"appPrices") for r in linked}
+                observed={identity(r,"appPrices") for r in included}
+                # Not enough evidence if Apple truncated or expanded this
+                # relationship. Do not treat included subset as full prices.
+                if exact!=observed:
+                    unknown[label+"_included"]="INCOMPLETE_COUNT"
+                    return len(linked),"RELATIONSHIP_IDENTIFIER_COUNT",None
+                prices=included
+                points={}
+                observation="RELATIONSHIP_INCLUDED_RESOURCES"
+            else:
+                return None,"UNKNOWN",None
             counts=collections.Counter()
+            lookups=0
             for price_row in prices:
                 pa=attrs(price_row)
                 try:
@@ -198,15 +301,31 @@ def audit(client, manifest):
                         counts["not_current"]+=1
                         continue
                     point=price_row.get("relationships",{}).get("appPricePoint",{}).get("data")
-                    customer=Decimal(points[identity(point,"appPricePoints")])
+                    point_id=identity(point,"appPricePoints")
+                    # Fallback point details are bound to observed price rows.
+                    # Bound to 8 distinct manual points to avoid unbounded
+                    # requests/rate limits. Automatic rows lacking values
+                    # remain unknown, never assumed derived or free.
+                    if point_id not in points and kind=="manual" and lookups<8:
+                        lookups+=1
+                        detail=one(label+"_point_"+str(lookups),f"/v3/appPricePoints/{point_id}",{"fields[appPricePoints]":"customerPrice"},"appPricePoints")
+                        if detail is not None:
+                            require(identity(detail,"appPricePoints")==point_id)
+                        points[point_id]=attrs(detail).get("customerPrice") if detail else None
+                    customer=Decimal(points[point_id])
                     require(customer.is_finite() and customer>=0)
                     counts["free" if customer==0 else "paid"]+=1
                 except (KeyError,TypeError,ValueError,InvalidOperation):
                     counts["unknown"]+=1
-            report["provider"]["manual_price_rows"] = len(prices)
-            report["provider"]["manual_price_status_counts"] = dict(sorted(counts.items()))
-    availability = one("availability",f"/v1/apps/{APP}/appAvailabilityV2",{"fields[appAvailabilities]":"availableInNewTerritories"},"appAvailabilities")
-    report["provider"]["availability_present"] = availability is not None if "availability" not in unknown else None
+            return len(prices),observation,dict(sorted(counts.items()))
+        for kind in ("manual","automatic"):
+            count,observation,statuses=read_prices(kind)
+            report["provider"][kind+"_price_rows"]=count
+            report["provider"][kind+"_price_observation"]=observation
+            report["provider"][kind+"_price_status_counts"]=statuses
+    availability, availability_observation = related_single("availability",f"/v1/apps/{APP}","appAvailabilityV2","appAvailabilities",{"fields[appAvailabilities]":"availableInNewTerritories"},"/v2/appAvailabilities/{id}")
+    report["provider"]["availability_observation"]=availability_observation
+    report["provider"]["availability_present"] = True if availability else (False if availability_observation=="RELATIONSHIP_EXPLICIT_NULL" else None)
     if availability:
         aid = identity(availability,"appAvailabilities")
         territory = many("territories",f"/v2/appAvailabilities/{aid}/territoryAvailabilities",{"fields[territoryAvailabilities]":"available,contentStatuses"},"territoryAvailabilities")
@@ -214,12 +333,32 @@ def audit(client, manifest):
             statuses = collections.Counter()
             for row in territory:
                 for status in attrs(row).get("contentStatuses",[]) or []:
-                    # Apple enumerated codes are machine identifiers; preserve
-                    # only code-shaped strings, never territory names or bodies.
                     statuses[status if isinstance(status,str) and re.fullmatch(r"[A-Z_]{2,100}",status) else "UNKNOWN"] += 1
             report["provider"]["territory_counts"] = {"total":len(territory),"available":sum(attrs(r).get("available") is True for r in territory),"content_status_counts":dict(sorted(statuses.items()))}
 
-    declarations = many("encryption_declarations",f"/v1/apps/{APP}/appEncryptionDeclarations",{"fields[appEncryptionDeclarations]":"platform,appEncryptionDeclarationState,usesEncryption,exempt,availableOnFrenchStore"},"appEncryptionDeclarations")
+    declarations = many("encryption_declarations",f"/v1/apps/{APP}/appEncryptionDeclarations",{"fields[appEncryptionDeclarations]":ENCRYPTION_FIELDS},"appEncryptionDeclarations")
+    observation="DIRECT_RESOURCE_COLLECTION" if declarations is not None else "UNKNOWN"
+    if declarations is None and unknown.get("encryption_declarations")=="HTTP_404":
+        alternate=many("encryption_declarations_filtered","/v1/appEncryptionDeclarations",{"filter[app]":APP,"fields[appEncryptionDeclarations]":ENCRYPTION_FIELDS+",app"},"appEncryptionDeclarations")
+        if alternate is not None:
+            verified=True
+            for d in alternate:
+                rel=d.get("relationships",{}).get("app",{}).get("data")
+                if rel is not None:
+                    require(identity(rel,"apps")==APP)
+                else:
+                    did=identity(d,"appEncryptionDeclarations")
+                    parent=one("encryption_filtered_parent",f"/v1/appEncryptionDeclarations/{did}/app",{"fields[apps]":"bundleId"},"apps")
+                    if parent is None:
+                        verified=False
+                        break
+                    require(identity(parent,"apps")==APP and attrs(parent).get("bundleId")==listing.BUNDLE)
+            if verified:
+                declarations=alternate
+                observation="EXACT_APP_FILTERED_COLLECTION"
+            else:
+                unknown["encryption_declarations_filtered"]="RELATIONSHIP_NOT_VERIFIED"
+    report["provider"]["encryption_declarations_observation"]=observation
     report["provider"]["encryption_declarations"] = None if declarations is None else [{"platform":enum(attrs(d).get("platform"),set(VERSIONS)),"state":enum(attrs(d).get("appEncryptionDeclarationState"),ENCRYPTION_STATES)} for d in declarations]
     review = many("submissions",f"/v1/apps/{APP}/reviewSubmissions",{"fields[reviewSubmissions]":"platform,state"},"reviewSubmissions")
     report["provider"]["review_submissions"] = None if review is None else [{"platform":enum(attrs(d).get("platform"),set(VERSIONS)),"state":enum(attrs(d).get("state"),REVIEW_STATES)} for d in review]
@@ -273,9 +412,58 @@ def audit(client, manifest):
                 continue
             require(out["known_candidate"] is None)
             bid=identity(b,"builds")
-            enc=one(platform+"_candidate_encryption",f"/v1/builds/{bid}/appEncryptionDeclaration",{"fields[appEncryptionDeclarations]":"platform,appEncryptionDeclarationState"},"appEncryptionDeclarations")
-            out["known_candidate"] = {"build":bn,"audience":enum(ba.get("buildAudienceType"),{"APP_STORE_ELIGIBLE","INTERNAL_ONLY"}),"processing":enum(ba.get("processingState"),{"VALID","PROCESSING","FAILED","INVALID"}),"expired":ba.get("expired") if type(ba.get("expired")) is bool else "UNKNOWN","uses_non_exempt_encryption":ba.get("usesNonExemptEncryption") if type(ba.get("usesNonExemptEncryption")) is bool else "UNKNOWN","linked_declaration":enum(attrs(enc).get("appEncryptionDeclarationState"),ENCRYPTION_STATES) if enc else "NOT_VERIFIED"}
+            enc,enc_observation=related_single(platform+"_candidate_encryption",f"/v1/builds/{bid}","appEncryptionDeclaration","appEncryptionDeclarations",{"fields[appEncryptionDeclarations]":"platform,appEncryptionDeclarationState"},"/v1/appEncryptionDeclarations/{id}")
+            if enc is not None:
+                observed_platform=attrs(enc).get("platform")
+                require(observed_platform is None or observed_platform==platform)
+            out["known_candidate"] = {"build":bn,"audience":enum(ba.get("buildAudienceType"),{"APP_STORE_ELIGIBLE","INTERNAL_ONLY"}),"processing":enum(ba.get("processingState"),{"VALID","PROCESSING","FAILED","INVALID"}),"expired":ba.get("expired") if type(ba.get("expired")) is bool else "UNKNOWN","uses_non_exempt_encryption":ba.get("usesNonExemptEncryption") if type(ba.get("usesNonExemptEncryption")) is bool else "UNKNOWN","linked_declaration":enum(attrs(enc).get("appEncryptionDeclarationState"),ENCRYPTION_STATES) if enc else ("UNLINKED_CONFIRMED" if enc_observation=="RELATIONSHIP_EXPLICIT_NULL" else "NOT_VERIFIED"),"linked_declaration_observation":enc_observation}
+    report["non_regulatory_draft_proposal"] = propose_initial_draft(report, load_draft_proposal())
     return report
+
+def load_draft_proposal(root=P.parents[1]):
+    proposal=json.loads((root/"docs/store-listings/apple-initial-draft-followup-plan.json").read_text(encoding="utf-8"))
+    require(proposal["schema"]==1 and proposal["purpose"]=="source-only draft copy candidates; no Apple mutations authorized" and proposal["known_marketing_version"]==MARKETING)
+    require(proposal["copyright_source"]=="LICENSE" and ("Copyright "+proposal["copyright_candidate"]) in (root/"LICENSE").read_text(encoding="utf-8"))
+    require(proposal["review_notes_sources"]==["README.md","assets/legal/apple-privacy.md","assets/legal/apple-support.md","docs/store-listings/apple-initial-draft.json"])
+    require(all((root/rel).is_file() for rel in proposal["review_notes_sources"]))
+    require(present(proposal["review_notes_candidate"]) and len(proposal["review_notes_candidate"])<=4000)
+    return proposal
+
+def propose_initial_draft(report, proposal):
+    """Pure proposal. No credential access, mutation, or permission claim.
+
+    Existing nonempty owner text is preserved; unknown/missing data never
+    authorizes a PATCH. Even the known eligible number still needs the
+    independent exact signed/public product and native review receipt.
+    """
+    result={"mutations_authorized":False,"platforms":{}}
+    for platform in VERSIONS:
+        state=report["platforms"][platform]
+        editable=state.get("state")=="PREPARE_FOR_SUBMISSION"
+        candidate=state.get("known_candidate") or {}
+        candidate_matches=(
+            candidate.get("build")==CANDIDATES[platform] and
+            candidate.get("audience")=="APP_STORE_ELIGIBLE" and
+            candidate.get("processing")=="VALID" and candidate.get("expired") is False and
+            candidate["build"] in (state.get("eligible_builds") or []))
+        actual_version=state.get("draft_version","UNKNOWN")
+        version_state=("ALREADY_MATCHES" if actual_version==MARKETING else
+                       "HOLD_NO_EDITABLE_DRAFT" if not editable else
+                       "HOLD_UNKNOWN_VERSION" if actual_version=="UNKNOWN" else
+                       "HOLD_NO_VERIFIED_PUBLIC_BUILD" if not candidate_matches else
+                       "HOLD_EXACT_SIGNED_PRODUCT_AND_BUILD_SELECTION_RECEIPT")
+        copyright_state=("PRESERVE_EXISTING" if state.get("copyright_present") is True else
+                         "PROPOSE_AWAIT_OWNER_RIGHTS" if editable and state.get("copyright_present") is False else "HOLD_UNKNOWN_OR_NOT_EDITABLE")
+        notes_state=("PRESERVE_EXISTING" if state.get("review_notes_present") is True else
+                     "PROPOSE_AWAIT_NATIVE_CANDIDATE_EVIDENCE" if editable and state.get("review_notes_present") is False else "HOLD_UNKNOWN_OR_NOT_EDITABLE")
+        result["platforms"][platform]={
+            "versionString":{"current":actual_version,"proposed":MARKETING,"status":version_state,
+                             "preconditions":proposal["version_required_before_write"]},
+            "copyright":{"proposed":proposal["copyright_candidate"],"status":copyright_state,
+                         "preconditions":proposal["copyright_required_before_write"]},
+            "review_notes":{"proposed":proposal["review_notes_candidate"],"status":notes_state,
+                            "preconditions":proposal["review_notes_required_before_write"]}}
+    return result
 
 def safe_build(b):
     v=attrs(b).get("version")
