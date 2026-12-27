@@ -6,6 +6,7 @@ import pathlib
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -74,8 +75,9 @@ class RecordingCacheTests(unittest.TestCase):
         self.assertEqual(player.count('ocf_engine_new()'),1)
 
     def test_swift_model_when_native_compiler_is_available(self):
-        if shutil.which('swiftc') is None:
-            self.skipTest('Native Swift compiler absent; hosted credential-free proof required')
+        if sys.platform != 'darwin':
+            self.skipTest('Apple CryptoKit/URLSession native model requires Darwin; separate native proof mandatory')
+        self.assertIsNotNone(shutil.which('swiftc'), 'Authorized Darwin native proof requires Swift compiler')
         with tempfile.TemporaryDirectory(prefix='ocf-tv-cache-test-') as directory:
             binary=pathlib.Path(directory)/'cache-proof'
             subprocess.run(['swiftc','-parse-as-library',str(TV/'TVRecordingCache.swift'),
