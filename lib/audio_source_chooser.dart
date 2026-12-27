@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
 import 'audio_import_operation.dart';
+import 'bed_audition.dart';
 import 'library_action_issue.dart';
 import 'l10n/library_copy.dart';
 
@@ -35,6 +36,9 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.enabled = true,
     this.disabledReason,
     this.emptyLabel,
+    this.auditionSettings,
+    this.canAudition,
+    this.resolveAudition,
   });
   final String label;
   final AudioSourceChoice<T>? selection;
@@ -51,6 +55,9 @@ class AudioSourceChooser<T> extends StatefulWidget {
   final bool enabled;
   final String? disabledReason;
   final String? emptyLabel;
+  final BedAuditionSettings? auditionSettings;
+  final bool Function(AudioSourceChoice<T>)? canAudition;
+  final Future<String> Function(AudioSourceChoice<T>)? resolveAudition;
   @override
   State<AudioSourceChooser<T>> createState() => _AudioSourceChooserState<T>();
 }
@@ -80,6 +87,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     final choices = presets ? widget.presetChoices : widget.libraryChoices;
     final extra = presets ? widget.presetPicker : null;
     if (!_editable || (choices.isEmpty && extra == null)) return;
+    FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
     final copy = ocfStrings(context);
     final discard = widget.discardChoice;
     setState(() {
@@ -90,43 +98,14 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     try {
       final result = await showDialog<AudioSourceChoice<T>>(
         context: context,
-        builder: (dialog) => AlertDialog(
-          scrollable: true,
-          title: Text(
-            presets ? copy.audioSourcePresets : copy.audioSourceLibrary,
-          ),
-          content: SizedBox(
-            width: 480,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final choice in choices)
-                  ListTile(
-                    title: Text(choice.title),
-                    subtitle: choice.subtitle == null
-                        ? null
-                        : Text(choice.subtitle!),
-                    selected: choice.value == widget.selection?.value,
-                    onTap: () => Navigator.of(dialog).pop(choice),
-                  ),
-                if (extra != null)
-                  extra((choice) {
-                    // A catalog download may have completed after dismissal.
-                    if (dialog.mounted &&
-                        ModalRoute.of(dialog)?.isCurrent == true) {
-                      Navigator.of(dialog).pop(choice);
-                    }
-                  }),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(),
-              child: Text(copy.cancel),
-            ),
-          ],
+        builder: (dialog) => _AudioChoiceDialog<T>(
+          title: presets ? copy.audioSourcePresets : copy.audioSourceLibrary,
+          choices: choices,
+          selection: widget.selection,
+          extra: extra,
+          auditionSettings: widget.auditionSettings,
+          canAudition: widget.canAudition,
+          resolveAudition: widget.resolveAudition,
         ),
       );
       if (result != null) {
@@ -147,6 +126,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
 
   Future<void> _chooseFile() async {
     if (!_editable || widget.chooseFile == null) return;
+    FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
     final discard = widget.discardChoice;
     final operation = AudioImportOperation();
     setState(() {
@@ -255,6 +235,87 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
       ],
     );
   }
+}
+
+/// Own independent audition only for this dialog; choosing a row, using an
+/// extra picker, cancelling or leaving this route explicitly stops it.
+class _AudioChoiceDialog<T> extends StatefulWidget {
+  const _AudioChoiceDialog({
+    required this.title, required this.choices, required this.selection,
+    this.extra, this.auditionSettings, this.canAudition, this.resolveAudition,
+  });
+  final String title;
+  final List<AudioSourceChoice<T>> choices;
+  final AudioSourceChoice<T>? selection;
+  final Widget Function(ValueChanged<AudioSourceChoice<T>>)? extra;
+  final BedAuditionSettings? auditionSettings;
+  final bool Function(AudioSourceChoice<T>)? canAudition;
+  final Future<String> Function(AudioSourceChoice<T>)? resolveAudition;
+  @override
+  State<_AudioChoiceDialog<T>> createState() => _AudioChoiceDialogState<T>();
+}
+
+class _AudioChoiceDialogState<T> extends State<_AudioChoiceDialog<T>> {
+  BedAuditionController? _audition;
+  @override
+  void initState() {
+    super.initState();
+    final settings = widget.auditionSettings;
+    if (settings != null && widget.resolveAudition != null) {
+      _audition = BedAuditionController(settings,
+          isCurrent: () => mounted && ModalRoute.of(context)?.isCurrent == true);
+    }
+  }
+  void _finish([AudioSourceChoice<T>? choice]) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    _audition?.stop();
+    Navigator.of(context).pop(choice);
+  }
+  @override
+  void dispose() {
+    _audition?.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => PopScope(
+    onPopInvokedWithResult: (didPop, _) { if (didPop) _audition?.stop(); },
+    child: AlertDialog(
+      scrollable: true,
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final choice in widget.choices) ...[
+              ListTile(
+                title: Text(choice.title),
+                subtitle: choice.subtitle == null ? null : Text(choice.subtitle!),
+                selected: choice.value == widget.selection?.value,
+                onTap: () => _finish(choice),
+              ),
+              if (_audition case final audition?
+                  when widget.canAudition?.call(choice) ?? true)
+                BedAuditionControl(
+                  controller: audition,
+                  identity: choice,
+                  verify: () => widget.resolveAudition!(choice),
+                ),
+            ],
+            if (widget.extra case final extra?)
+              extra(_finish),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => _finish(),
+          child: Text(ocfStrings(context).cancel),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Also used by managed Library import, not just custom session pickers.

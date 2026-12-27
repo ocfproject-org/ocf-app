@@ -1425,6 +1425,12 @@ class _SegmentEditorState extends State<_SegmentEditor> {
           if (eligible(item))
             AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.library),
       ],
+      auditionSettings: bed ? widget.focusDownloads?.bedAudition : null,
+      canAudition: (choice) => switch (widget.media[choice.value.key]) {
+        final item? when eligible(item) && widget.library.isStandalone(item) => true,
+        _ => false,
+      },
+      resolveAudition: (choice) => verifyStandaloneBedForAudition(widget.library, choice.value.key),
       presetPicker: !bed ? null : (choose) => OfficialFocusBedButton(
         quickDownloads: widget.focusDownloads,
         library: widget.library,

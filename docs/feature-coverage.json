@@ -361,5 +361,14 @@
       "docs/screenshots/android-tv-qa-seek-1080p.png"
     ],
     "capture": "Actual disposable Android TV API 36 x86_64 1920×1080 debug QA, APK SHA-256 9908355e6b8c49b84782404b9cc81cc76ae726a079dc69b814ebdb7900359b80, synthetic stereo media, network denied, remote-only focus/help/picker limitation and seek. Not signed release, physical device or Store availability proof."
+  },
+  "feature-focus-bed-audition.txt": {
+    "name": "Preview saved Focus beds",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/focus-bed-audition-picker.png",
+      "docs/screenshots/focus-bed-audition-playing.png"
+    ],
+    "capture": "Actual isolated Pop!_OS Flutter production-route widgets, source based on ed9846c, 490×950 dark theme with readable local fonts, checksum-pinned one-minute synthetic stereo FLAC and paced-null native engine. Verified independent preview play/pause/resume, selected source without primary engine or new Library file, and separate main playback start/stop. Not signed installer or physical-device evidence."
   }
 }

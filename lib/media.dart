@@ -317,6 +317,49 @@ class ManagedLibrary {
     return renamed;
   }
 
+  /// Resolve a content-addressed standalone recording without traversing
+  /// imported packs or parsing every unrelated Library sidecar. Only the
+  /// interrupted-delete recovery path needs a full Library listing.
+  Future<LocalAudio?> readStandaloneByKey(String key) =>
+      PortableStoreAccess.read(root, () async {
+        if (!RegExp(r'^[a-f0-9]{64}\.(wav|flac|mp3)$').hasMatch(key)) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        final folder = '${root.path}/media';
+        final path = '$folder/$key';
+        final folderType = await FileSystemEntity.type(folder, followLinks: false);
+        if (folderType == FileSystemEntityType.notFound) return null;
+        if (folderType != FileSystemEntityType.directory) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        final kind = await FileSystemEntity.type(path, followLinks: false);
+        if (kind == FileSystemEntityType.notFound) return null;
+        if (kind != FileSystemEntityType.file) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        final metadata = File('$path.json');
+        final metadataType = await FileSystemEntity.type(metadata.path, followLinks: false);
+        if (metadataType == FileSystemEntityType.notFound) {
+          if (await FileSystemEntity.type('$path.json.pending-delete', followLinks: false) ==
+              FileSystemEntityType.file) {
+            return (await list()).where((row) => row.key == key && isStandalone(row)).firstOrNull;
+          }
+          return null;
+        }
+        if (metadataType != FileSystemEntityType.file || await metadata.length() > 16384) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        final decoded = jsonDecode(await metadata.readAsString());
+        if (decoded is! Map<String, Object?>) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        final item = LocalAudio.fromJson(decoded);
+        if (item.key != key) {
+          throw const FormatException('Invalid local audio metadata.');
+        }
+        return item.atPath(path);
+      });
+
   // Listing repairs interrupted deletes, so it is not an exclusive-owner read.
   Future<List<LocalAudio>> list() => PortableStoreAccess.write(root, _list);
 

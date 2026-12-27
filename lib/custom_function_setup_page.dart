@@ -7,6 +7,7 @@ import 'custom_function_store.dart';
 import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'media.dart';
+import 'personal_takes.dart';
 import 'audio_source_chooser.dart';
 import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
@@ -348,6 +349,11 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
       for (final bed in choices)
         AudioSourceChoice(bed.key, bed.title, AudioSourceKind.library),
     ],
+    auditionSettings: widget.focusDownloads?.bedAudition,
+    canAudition: (choice) => choices.any((item) => item.key == choice.value &&
+        _practice.library.isStandalone(item)),
+    resolveAudition: (choice) => verifyStandaloneBedForAudition(
+        _practice.library, choice.value),
     presetPicker: widget.nativeEngine == null
         ? null
         : (choose) => OfficialFocusBedButton(
@@ -357,14 +363,16 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
             quickDownloads: widget.focusDownloads,
             onSelected: (_, item) async {
               if (!mounted || !isGenericBed(item)) return;
-              final beds = await _practice.availableBeds();
-              if (!mounted) return;
-              final actual = beds
-                  .where((bed) => bed.key == item.key)
-                  .firstOrNull;
-              if (actual == null) return;
+              // The picker already verified the exact managed bytes. Refresh
+              // only this record and the accepted-prompt roles, not every pack.
+              final actual = await _practice.library.readStandaloneByKey(item.key);
+              final accepted = (await PersonalTakeIndex(_practice.library.root).entries())
+                  .values.map((take) => take.audio).toSet();
+              if (!mounted || actual == null ||
+                  !isGenericBed(actual, acceptedTakeKeys: accepted)) return;
               setState(() {
-                _beds = beds;
+                _beds = [..._beds.where((bed) => bed.key != actual.key), actual]
+                  ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
                 _verifiedFocusSelections[level] = actual.key;
               });
               choose(

@@ -1,0 +1,1 @@
+Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.

@@ -10,6 +10,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'bed_audition.dart';
+import 'audio_source_roles.dart';
+import 'personal_takes.dart';
+import 'portable_store_access.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
@@ -232,24 +236,73 @@ class OfficialFocusBedRoleConflict extends FormatException {
       '${bed.displayTitle(copy)}: ${_displayRoleConflict(copy, role)}';
 }
 
-Future<LocalAudio?> findInstalledOfficialFocusBed(
-  ManagedLibrary library,
-  OfficialFocusBed bed,
-) async {
-  final item = _findStandaloneBed(library, await library.list(), bed);
-  if (item == null) return null;
-  final file = File(library.pathOf(item));
-  if (await file.length() != bed.bytes ||
-      (await sha256.bind(file.openRead()).first).toString() != bed.sha) {
+bool _sameFileStamp(FileStat a, FileStat b) =>
+    a.type == FileSystemEntityType.file && b.type == a.type &&
+    a.size == b.size && a.modified == b.modified && a.changed == b.changed;
+
+Future<void> _verifyBedBytes(String path, String digest, {int? bytes}) async {
+  final file = File(path);
+  final before = await file.stat();
+  if (await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.file ||
+      before.size <= 0 || before.size > ManagedLibrary.maxBytes ||
+      (bytes != null && bytes != before.size)) {
     throw const FormatException(
       'The Library copy changed. Remove it from Library before downloading again.',
     );
   }
+  // Content-addressed cached audio may be very large: keep the full digest
+  // check, but run the CPU work outside the UI isolate. Never trust only a
+  // filename, modification timestamp or length across selection attempts.
+  final hash = await Isolate.run(() async =>
+      (await sha256.bind(File(path).openRead()).first).toString());
+  if (hash != digest || !_sameFileStamp(before, await file.stat()) ||
+      await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.file) {
+    throw const FormatException(
+      'The Library copy changed. Remove it from Library before downloading again.',
+    );
+  }
+}
+
+Future<LocalAudio?> findInstalledOfficialFocusBed(
+  ManagedLibrary library,
+  OfficialFocusBed bed,
+) => PortableStoreAccess.read(library.root, () async {
+  final item = await library.readStandaloneByKey(bed.key);
+  if (item == null) return null;
   if (!_canUseAsFocusBed(item.role)) {
     throw OfficialFocusBedRoleConflict(bed, item.role);
   }
-  return item;
-}
+  await _verifyBedBytes(library.pathOf(item), bed.sha, bytes: bed.bytes);
+  final current = await library.readStandaloneByKey(bed.key);
+  if (current == null) return null;
+  if (!_canUseAsFocusBed(current.role)) {
+    throw OfficialFocusBedRoleConflict(bed, current.role);
+  }
+  return current;
+});
+
+/// For an explicit in-picker preview, revalidate actual local bytes and the
+/// selected role. Missing catalog sources never trigger a download here.
+Future<String> verifyStandaloneBedForAudition(
+  ManagedLibrary library, String key, {OfficialFocusBed? pinned}
+) => PortableStoreAccess.read(library.root, () async {
+  if (pinned != null && pinned.key != key) {
+    throw const FormatException('The installed bed does not match the official entry.');
+  }
+  final item = await library.readStandaloneByKey(key);
+  final accepted = (await PersonalTakeIndex(library.root).entries())
+      .values.map((take) => take.audio).toSet();
+  if (item == null || !isGenericBed(item, acceptedTakeKeys: accepted)) {
+    throw const FormatException('This Library recording can’t be used as a Focus bed.');
+  }
+  final path = library.pathOf(item);
+  await _verifyBedBytes(path, item.sha256, bytes: pinned?.bytes);
+  final current = await library.readStandaloneByKey(key);
+  if (current == null || !isGenericBed(current, acceptedTakeKeys: accepted)) {
+    throw const FormatException('This Library recording can’t be used as a Focus bed.');
+  }
+  return path;
+});
 
 Future<LocalAudio> installOfficialFocusBed(
   ManagedLibrary library,
@@ -339,10 +392,11 @@ Future<LocalAudio> _installOfficialFocusBed(
 
 /// App-owned transfer state: leaving a route never owns or cancels the job.
 class QuickPresetDownloads extends ChangeNotifier {
-  QuickPresetDownloads({bool? android, this.onCompleted})
+  QuickPresetDownloads({bool? android, this.onCompleted, this.bedAudition})
     : _android = android ?? Platform.isAndroid;
 
   final void Function(String Function(AppLocalizations))? onCompleted;
+  final BedAuditionSettings? bedAudition;
 
   final bool _android;
   OfficialTransfer? _transfer;
@@ -769,7 +823,9 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   OfficialTransfer? _transfer;
   double? _progress;
   String Function(AppLocalizations)? _error;
-  bool _checking = false;
+  String? _checkingKey;
+  bool get _checking => _checkingKey != null;
+  BedAuditionController? _audition;
   String _query = '';
   late Future<List<LocalAudio>> _libraryItems = widget.library.list();
   bool get _busy => _transfer != null || (widget.quickDownloads?.busy ?? false);
@@ -785,6 +841,11 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     _observedBusy = widget.quickDownloads?.busy ?? false;
     _observedSavedRevision = widget.quickDownloads?._savedRevision ?? 0;
     widget.quickDownloads?.addListener(_queueChanged);
+    final settings = widget.quickDownloads?.bedAudition;
+    if (settings != null) {
+      _audition = BedAuditionController(settings,
+          isCurrent: () => mounted && ModalRoute.of(context)?.isCurrent == true);
+    }
   }
 
   void _queueChanged() {
@@ -859,13 +920,14 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
 
   Future<void> _useSaved(OfficialFocusBed bed) async {
     if (!_canUseCached) return;
+    _audition?.stop();
     setState(() {
-      _checking = true;
+      _checkingKey = bed.key;
       _error = null;
     });
     try {
       final item = await findInstalledOfficialFocusBed(widget.library, bed);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (item == null) {
         setState(() => _error = (copy) => copy.ofbedGone);
         return;
@@ -881,7 +943,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     } on FileSystemException {
       if (mounted) setState(() => _error = (copy) => copy.ofbedSavedRead);
     } finally {
-      if (mounted) setState(() => _checking = false);
+      if (mounted) setState(() => _checkingKey = null);
     }
   }
 
@@ -895,6 +957,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
 
   Future<void> _get(OfficialFocusBed bed) async {
     if (!_canDownload(bed)) return;
+    _audition?.stop();
     final queue = widget.quickDownloads;
     if (queue != null) {
       setState(() => _error = null);
@@ -955,6 +1018,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   @override
   void dispose() {
     widget.quickDownloads?.removeListener(_queueChanged);
+    _audition?.dispose();
     _transfer?.cancel();
     super.dispose();
   }
@@ -964,6 +1028,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final copy = ocfStrings(context);
     return PopScope(
       canPop: _transfer == null && !_checking,
+      onPopInvokedWithResult: (didPop, _) { if (didPop) _audition?.stop(); },
       child: Scaffold(
         appBar: AppBar(
           title: Text(widget.searchable ? copy.quickPresetPicker : copy.ofbedTitle),
@@ -1053,7 +1118,10 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final conflict = existing != null && !saved;
     final enabled = !conflict &&
         (saved ? _canUseCached : _canDownload(bed));
-    return ListTile(
+    final verifying = _checkingKey == bed.key;
+    final audition = _audition;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ListTile(
       title: Text(bed.displayTitle(copy)),
       subtitle: Text(
         conflict
@@ -1065,7 +1133,9 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                 (bed.bytes / 1000000).toStringAsFixed(1),
               ),
       ),
-      trailing: conflict
+      trailing: verifying
+          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+          : conflict
           ? Icon(Icons.info_outline, semanticLabel: copy.ofbedUnavailable)
           : saved
           ? Icon(Icons.check_circle_outline, semanticLabel: copy.ofbedUseSaved)
@@ -1076,7 +1146,20 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
           : saved
           ? () => _useSaved(bed)
           : () => _get(bed),
-    );
+      ),
+      if (verifying)
+        Semantics(liveRegion: true, child: Text(BedAuditionCopy(copy).selecting)),
+      if (saved && audition != null)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12),
+          child: BedAuditionControl(
+            controller: audition,
+            identity: bed.key,
+            enabled: _canUseCached,
+            verify: () => verifyStandaloneBedForAudition(widget.library, bed.key, pinned: bed),
+          ),
+        ),
+    ]);
   }
 }
 

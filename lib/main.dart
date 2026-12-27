@@ -80,6 +80,8 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'playback_effects.dart';
 import 'official_focus_beds.dart';
+import 'bed_audition.dart';
+import 'audio_source_roles.dart';
 import 'focus_journey_library.dart';
 import 'custom_function_library.dart';
 import 'quick_play.dart';
@@ -1711,8 +1713,14 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) widget.downloadCompletion?.show(message(ocfStrings(context)));
   }
 
+  late final _bedAudition = BedAuditionSettings(
+    canPlay: () => mounted && _engine != null &&
+        !_preparing && !_importing && !_hasPlayback(_engine?.state),
+    volume: () => _volume,
+  );
   late final _quickPresetDownloads = QuickPresetDownloads(
     onCompleted: _showDownloadCompleted,
+    bedAudition: _bedAudition,
   )..addListener(_refreshAfterQuickDownload);
   bool _quickPresetWasBusy = false;
 
@@ -1887,6 +1895,8 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'play/quick'),
         builder: (_) => QuickPlayPage(
           media: setupMedia.where((item) => !_isTemplateTake(item)).toList(),
+          auditionSettings: _bedAudition,
+          auditionLibrary: library,
           initialSelection: initialSelection,
           initialFavoriteName: favorite?.name,
           saveFavorite: (name, request) => _saveQuickFavorite(library, name, request),
@@ -4193,6 +4203,12 @@ class _ListeningPageState extends State<ListeningPage>
                                 for (final item in _media)
                                   AudioSourceChoice<Object>(item, item.title, AudioSourceKind.library),
                               ],
+                              auditionSettings: _bedAudition,
+                              canAudition: (choice) => choice.value is LocalAudio &&
+                                  isGenericBed(choice.value as LocalAudio) &&
+                                  (_library?.isStandalone(choice.value as LocalAudio) ?? false),
+                              resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                                  _library!, (choice.value as LocalAudio).key),
                               presetChoices: [
                                 for (final color in NoiseColor.values)
                                   AudioSourceChoice<Object>(

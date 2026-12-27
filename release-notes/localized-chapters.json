@@ -84,6 +84,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "61a0f2e7ecf5a3b8299175606f8352a2b1b724ec5826cfbcec819ef2f60cfcbe",
+      "blocks": [
+        "Test release.",
+        "New features",
+        "• Preview already saved Focus beds directly in the picker with pause, resume and stop. Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Novedades",
+            "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Novidades",
+            "• Ouça as bases Focus salvas diretamente no seletor, com pausa, retomada e parada. A seleção verifica a gravação exata sem examinar arquivos não relacionados da Biblioteca, e sair do seletor interrompe a amostra."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Nouveautés",
+            "• Écoutez les fonds Focus enregistrés directement dans le sélecteur, avec pause, reprise et arrêt. La sélection vérifie l’enregistrement exact sans examiner les fichiers non concernés de la Bibliothèque, et quitter le sélecteur arrête l’extrait."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "新增功能",
+            "• 在选择器中直接试听已保存的 Focus 声底，支持暂停、继续和停止。选择时会验证准确的录音，无需扫描媒体库中无关的文件；离开选择器即停止试听。"
+          ]
+        }
+      }
     }
   ]
 }
