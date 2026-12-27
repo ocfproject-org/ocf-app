@@ -93,3 +93,77 @@ the actual build; screenshots are not permission or installation proof. Match
 approved listing copy, privacy/support links and existing production app record.
 Public listing metadata, App Review and public release remain separately
 reviewed account operations, never part of this preparation.
+
+## Exact Alpha.295 signed-only proof proposal (held and independent of delivery)
+
+Actual credential-free [native run 52020040115 / job 160842623200](https://github.com/ocfproject-org/ocf-app/actions/runs/52020040115/job/160842623200)
+used the exact published Alpha.295 product
+9018df3f1065520885e96a1d0026b493d4daf676, release 498928665,
+Xcode 26.5/17F42 on Intel. Archive and expanded unsigned installer both
+contained all 59 actual dyld ordinary runtime exports for each ARM64 and
+x86_64 architecture, no unadmitted Labs/Android exports, exact native
+permission resources in five languages, exact privacy/locale/frozen notes and
+verified payload bytes. Unsigned package was refused by the production
+installer signature guard as intended. The independently verified native log
+SHA256 is da9d8f2457c8785397cb8510665bcd663971c56d2f688b4da3b5261347697e4e;
+public-stage log e73647ebaa0c405032a90e00c3ec936f37458ad3c9be86aeba773a6277f06e9a;
+sanitized native evidence receipt
+79c10861c5a2516b5f480f9d94c40cce77e94f6f7fae70732ca08ce065a5e7f4.
+This is actual universal uncredentialed package evidence, not a signed Mac
+production acceptance, physical installation, public review or notarization.
+
+A separate exact, manual Mac signed-only proof route is proposed in
+apple-mac-app-store-signed-proof.yml. This candidate change admits only the
+pinned .295 proof in its source policy; the distinct repository flag
+APPLE_MAC_STORE_SIGNED_PROOF_ENABLED remains unset and the genuine existing
+owner environment approval is still required. It requires the
+exact .295 frozen product and independently verified required same-tree CI,
+actual exact native job/run receipt, unchanged signing/profile/runtime helpers,
+protected canonical main workflow SHA and current shared apple-testflight
+owner reviewer/branch/no-admin-bypass policy. The owner review remains genuine:
+the separate iOS no-repeat internal policy does not grant autonomous Mac
+credential access. The public Mac Store and direct Developer ID/notarization
+holds remain unconditional. Other Apple delivery flags must stay off.
+
+The proof's hosted credential job imports only the existing app/installer
+distribution identities and Mac profile; no upload key is referenced.
+Shared private signing/package functions were mechanically extracted from
+the exact existing production script. The original public gate and complete
+upload operation remain byte-identical and cannot select the proof scope.
+The narrow proof verifies actual distribution signature and profile, exact
+certificate/installer leaf, both architectures' runtime exports, identity,
+native permission/privacy resources, exact signed source sandbox entitlements,
+and exact expanded package tree. It records only a private-package SHA256
+terminal witness and removes the actual signed app/package/keys. No signed
+artifact is published or delivered, and no upload, notarization, App Store
+Connect or tester mutation is possible from this route. This is a way to
+establish the missing **real signature/package capability**, not a way to
+declare the app installable before native functional acceptance, provider
+compliance or public review.
+
+At the actual December 26 provider read, there were zero completed MAC_OS
+builds across all history and the 0.1.0 train; both exact pending-upload API
+paths rejected the scope, so pending absence is **not** established. Current
+iOS exclusive uploader ledger is not a Mac upload authorization. A later
+Mac upload must use separately reviewed unique-build/provider reconciliation,
+actual exact production identity, and its own audience and Store readiness
+review. Existing standard productbuild path does not prove an INTERNAL_ONLY
+marker; do not label a standard eligible Mac upload as internal-only.
+
+The actual iOS 294 build has processed VALID / INTERNAL_ONLY; the owner has
+confirmed France distribution and obtained ANSSI declaration evidence, but
+Apple compliance/installer eligibility remain separate. France export
+compliance documentation is not a prerequisite for this local signed-only Mac
+package proof, since no upload, distribution or installation occurs. Any
+later upload, beta tester eligibility or public release must satisfy Apple
+compliance and approved listing/availability facts. Existing iOS/Mac records
+are editable 1.0 drafts; align actual marketing version before selecting a
+standard public build, not by guessing. Physical Mac import/recording,
+playback/file-save, cold restore and current locale/About acceptance are still
+separate real-device evidence before public delivery; do not reinterpret this
+signed-only proof as those checks.
+
+Official [Mac packaging](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution),
+[Mac TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/),
+[beta export compliance](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds)
+and [app metadata roles](https://developer.apple.com/help/app-store-connect/create-an-app-record/view-and-edit-app-information).

@@ -203,8 +203,10 @@ class MacStoreTests(unittest.TestCase):
         project = (REPO / "macos/Runner.xcodeproj/project.pbxproj").read_text()
         self.assertEqual(project.count('STRIP_STYLE = "non-global";'), 1)
         signing = (APPLE / "mac-app-store-signing.sh").read_text()
-        self.assertIn('mac-app-store-runtime-check.sh "$work" "$app"', signing)
-        self.assertNotIn("labs_visual_enable labs_visual_read", signing)
+        core = (APPLE / "mac-app-store-signing-core.sh").read_text()
+        self.assertIn('mac-app-store-runtime-check.sh "$work" "$app"', core)
+        self.assertNotIn("labs_visual_enable labs_visual_read", core)
+        self.assertIn("mac_store_build", signing)
         guard = (APPLE / "mac-app-store-runtime-check.sh").read_text()
         for field in ("for arch in arm64 x86_64", "lipo", "dyld_info -exports",
                       "verify-runtime-native-exports.py", "verify-native-localized-permissions.py",
