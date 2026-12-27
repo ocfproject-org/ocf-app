@@ -1,0 +1,45 @@
+name: Apple public Store readiness (read only)
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed protected main SHA
+        type: string
+        required: true
+  pull_request:
+    paths:
+      - '.github/workflows/apple-public-store-readiness.yml'
+      - 'packaging/apple/public-store-readiness-audit.py'
+      - 'packaging/apple/tests/test_public_store_readiness_audit.py'
+      - 'docs/store-listings/APPLE_PUBLIC_READINESS_AUDIT.md'
+permissions:
+  contents: read
+concurrency:
+  group: apple-store-listings-autonomous
+  cancel-in-progress: false
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s packaging/apple/tests -p test_public_store_readiness_audit.py -v
+  observe:
+    needs: fixtures
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_sha == github.sha
+    environment: apple-store-listings-autonomous
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Observe exact initial Store prerequisites without mutations
+        env:
+          OCF_REVIEWED_READINESS_SHA: ${{ inputs.reviewed_sha }}
+          APPLE_LISTING_API_KEY_ID: ${{ secrets.APPLE_LISTING_API_KEY_ID }}
+          APPLE_LISTING_API_ISSUER_ID: ${{ secrets.APPLE_LISTING_API_ISSUER_ID }}
+          APPLE_LISTING_API_PRIVATE_KEY: ${{ secrets.APPLE_LISTING_API_PRIVATE_KEY }}
+        run: python3 packaging/apple/public-store-readiness-audit.py
