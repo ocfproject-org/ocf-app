@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 cmake_minimum_required(VERSION 3.21)
 project(ocf_ios_projectm_probe LANGUAGES C CXX OBJCXX)
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" OR NOT CMAKE_OSX_SYSROOT MATCHES "iphonesimulator")
+string(TOLOWER "${CMAKE_OSX_SYSROOT}" probe_sdk)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" OR NOT probe_sdk MATCHES "iphonesimulator")
   message(FATAL_ERROR "This disposable proof targets only an iOS simulator")
 endif()
 if(NOT IS_DIRECTORY "${PROJECTM_SOURCE}")
