@@ -57,7 +57,7 @@ class TestMacStoreProofDiagnostic(unittest.TestCase):
         shell = (P / 'mac-app-store-signed-proof.sh').read_text()
         self.assertIn('AppleWWDRCAG3.cer', shell)
         self.assertIn('dcf21878c77f4198e4b4614f03d696d89c66c66008d4244e1b99161aac91601f', shell)
-        self.assertIn('openssl verify -CAfile', shell)
+        self.assertIn('openssl verify -ignore_critical -CAfile', shell)
         self.assertIn('security import "$chain/g3.cer" -k "$keychain"', shell)
         self.assertNotIn('security import "$chain/root.cer"', shell)
         self.assertNotIn('add-trusted-cert', shell)

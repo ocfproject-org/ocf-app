@@ -1,0 +1,148 @@
+name: Exact autonomous Mac Store signed package proof (no upload)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_workflow_sha:
+        description: Exact protected main proof workflow SHA
+        required: true
+        type: string
+      reviewed_product_sha:
+        description: Exact independently proved and published .295 product SHA
+        required: true
+        type: string
+      build_number:
+        description: Exact existing .295 production identity build, no provider upload
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-mac-app-store-delivery
+  cancel-in-progress: false
+
+env:
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_workflow_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.reviewed_product_sha }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+  OCF_APPLE_VERSION: '0.1.0'
+  OCF_MAC_SIGNED_PROOF_SCOPE: mac-store-autonomous-proof-only
+  OCF_MAC_LEGACY_PROOF_ENABLED: ${{ vars.APPLE_MAC_STORE_SIGNED_PROOF_ENABLED }}
+  OCF_MAC_SIGNED_PROOF_ENABLED: ${{ vars.APPLE_MAC_STORE_AUTONOMOUS_PROOF_ENABLED }}
+  OCF_PUBLIC_STORE_SIGNING_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_SIGNING_ENABLED }}
+  OCF_PUBLIC_STORE_UPLOAD_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
+  OCF_DIRECT_MAC_SIGNING_ENABLED: ${{ vars.APPLE_MACOS_SIGNING_ENABLED }}
+  OCF_DIRECT_NOTARIZATION_ENABLED: ${{ vars.APPLE_NOTARIZATION_ENABLED }}
+  OCF_IOS_AUTONOMOUS_SIGNING_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_ENABLED }}
+  OCF_IOS_AUTONOMOUS_UPLOAD_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED }}
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+
+jobs:
+  public-stage:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_MAC_STORE_AUTONOMOUS_PROOF_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify held exact proof admission and public frozen production text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/mac-store-autonomous-proof-admission.py
+          python3 -m venv "$RUNNER_TEMP/ocf-mac-public-python"
+          "$RUNNER_TEMP/ocf-mac-public-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-mac-public-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-mac-public-python/bin/python"
+          git worktree add --detach "$RUNNER_TEMP/ocf-mac-proof-product" "$OCF_REVIEWED_SHA"
+          cd "$RUNNER_TEMP/ocf-mac-proof-product"
+          bash packaging/apple/stage-production.sh "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          expected=$(python3 -c 'import json,os; print(json.load(open(os.environ["GITHUB_WORKSPACE"]+"/packaging/apple/mac-app-store-signed-proof-policy.json"))["candidate"]["release_receipt_sha256"])')
+          test "$(sha256sum "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d' ' -f1)" = "$expected"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mac-store-signed-proof-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+          if-no-files-found: error
+          retention-days: 1
+
+  signed-proof:
+    needs: public-stage
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_MAC_STORE_AUTONOMOUS_PROOF_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha
+    # The separately owner-approved main-only automation is isolated from the shared reviewed lane.
+    environment: apple-mac-store-autonomous
+    runs-on: macos-26-intel
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+      OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mac-store-signed-proof-public-stage
+          path: ${{ runner.temp }}/ocf-apple-public-stage
+      - name: Recheck exact source, existing owner-reviewed admission and pinned toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/mac-store-autonomous-proof-admission.py
+          python3 packaging/apple/release.py config
+          test "$(uname -m)" = x86_64
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version"
+          grep -Fxq 'Xcode 26.5' "$RUNNER_TEMP/xcode-version"
+          grep -Fxq 'Build version 17F42' "$RUNNER_TEMP/xcode-version"
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          test "${sdk%%.*}" -ge 26
+          xcrun --find dyld_info
+          flutter="$RUNNER_TEMP/ocf-mac-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter"
+          test "$(git -C "$flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$flutter/bin" >> "$GITHUB_PATH"
+          expected=$(python3 -c 'import json; print(json.load(open("packaging/apple/mac-app-store-signed-proof-policy.json"))["candidate"]["release_receipt_sha256"])')
+          test "$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d' ' -f1)" = "$expected"
+      - name: Import only approved app and installer signing material for private proof
+        env:
+          OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          OCF_MAC_PROFILE_BASE64: ${{ secrets.APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
+          OCF_MAC_INSTALLER_P12_BASE64: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_BASE64 }}
+          OCF_MAC_INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_PASSWORD }}
+        run: bash packaging/apple/mac-app-store-signed-proof.sh provision
+      - name: Build and verify signed universal Mac application and signed installer solely for proof
+        run: bash packaging/apple/mac-app-store-signed-proof.sh build
+      - name: Require actual private signed package terminal witness, no delivery artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ocf-mac-app-store"
+          test -s "$root/verified.pkg"
+          expected=$(cat "$root/verified.sha256")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          test "$(shasum -a 256 "$root/verified.pkg" | cut -d' ' -f1)" = "$expected"
+          printf 'MAC_STORE_SIGNED_ONLY_PROOF_PASS %s %s %s; not uploaded or delivered\n' "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER" "$expected" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove all private signing state and signed package
+        if: always()
+        run: bash packaging/apple/mac-app-store-signed-proof.sh cleanup
