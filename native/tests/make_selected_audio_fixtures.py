@@ -39,3 +39,13 @@ for name in ("vorbis", "opus"):
     (folder / f"cut-{name}.ogg").write_bytes(original[:-1])
     (folder / f"chain-{name}.ogg").write_bytes(original + original)
 source.unlink()
+if len(sys.argv) > 2:
+    if sys.argv[2:] != ['--with-long-ogg-cancel']:
+        raise ValueError("unexpected fixture option")
+    # Highly compressible 10-minute synthetic silence. A real writer must
+    # visibly start before cancellation, with bounded scratch output.
+    for codec in ("vorbis", "opus"):
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi",
+                        "-i", "anullsrc=r=48000:cl=stereo", "-t", "600",
+                        "-c:a", f"lib{codec}", str(folder / f"long-{codec}.ogg")],
+                       check=True)

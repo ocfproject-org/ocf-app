@@ -38,7 +38,7 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
           python3 native/third_party/selected_ogg/verify_sources.py
-          python3 native/tests/make_selected_audio_fixtures.py "$RUNNER_TEMP/codec-fixtures"
+          python3 native/tests/make_selected_audio_fixtures.py "$RUNNER_TEMP/codec-fixtures" --with-long-ogg-cancel
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: selected-audio-fixtures

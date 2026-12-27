@@ -57,7 +57,10 @@ and [Windows Media Foundation supported formats](https://learn.microsoft.com/en-
 
 ## Source-only portable Ogg qualification (Apple and Windows)
 
-Ordinary iOS, macOS and Windows packages **do not** enable this capability.
+Ordinary iOS, macOS and Windows packages **cannot** enable this capability
+while the decoder security review is open: CMake permits only standalone
+qualification test builds. The two pinned upstream security backports and
+remaining issues are documented in the source inventory.
 The explicitly opted-in native build uses pinned local Xiph libogg 1.3.6,
 libvorbis 1.3.7, libopus 1.6.1 and opusfile 0.12 sources. The source-lock
 verifier checks the exact upstream release digests and included files.

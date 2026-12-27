@@ -1,6 +1,7 @@
 # Optional local-only selected Ogg decoder source inventory
 
-These are exact source subsets, not patched codec sources. The surrounding OCF
+The component directories are exact source subsets. Separate security
+files are pinned upstream backports; original source and notices stay exact. The surrounding OCF
 CMake target is Apache-2.0; each component retains its original upstream
 COPYING (BSD terms, and Opus's patent notice). See source-lock.json for SHA-256
 of every included upstream source file and the original release archives.
@@ -28,3 +29,20 @@ For any future dependency update, preserve upstream notices, verify original
 archive hashes against the official Xiph/Opus release pages, review exact
 file changes and security impact, re-run native and package qualification,
 and deliberately update the source-lock hash inventory.
+
+## Security hold
+
+The source-only proof is **not** safe-package admission. The qualification
+CMake gate requires OCF_TEST_SELECTED_AUDIO; even an explicit ordinary
+package opt-in fails. Upstream opusfile CVE-2022-47021 is addressed by exact
+commit 0a4cd796df5b030cb866f3f4a5e41a4b92caddf5 (allocation failure propagation).
+Vorbis unbounded codebook stack allocation (xiph/vorbis#134) is addressed
+by exact upstream commit 28965ede851bb9c1ce5cc0ed733fdf4ebd3d4241. Original
+release files are retained. The security manifest pins each official patch
+and resulting compiled translation unit; the offline verifier independently
+replays them. These backports are necessary but not sufficient for release.
+Outstanding ordinary decode codebook-dimension issue #124 and further
+resource/hostile-input checks remain. The lapped-seek CVE-2026-137079 is not
+called by this importer (seeks use normalized WAV), but is still recorded.
+No package enablement until all applicable decoder security gates are
+resolved with actual platform and package proof.

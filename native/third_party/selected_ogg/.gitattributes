@@ -3,3 +3,4 @@ ogg/** -text -whitespace
 vorbis/** -text -whitespace
 opus/** -text -whitespace
 opusfile/** -text -whitespace
+security/** -text -whitespace

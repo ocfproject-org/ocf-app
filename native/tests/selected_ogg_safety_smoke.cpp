@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "../engine.h"
+#include "../audio_file.hpp"
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -16,6 +21,43 @@ static uint32_t le(const unsigned char* p) {
   return uint32_t(p[0]) | (uint32_t(p[1])<<8) | (uint32_t(p[2])<<16) | (uint32_t(p[3])<<24);
 }
 static int fail(const std::string& s) { std::cerr << s << '\n'; return 1; }
+static int in_flight_cancel(const fs::path& root, const std::string& codec) {
+  using namespace std::chrono;
+  const auto source=root/("long-"+codec+".ogg");
+  const auto output=root/("cancel-"+codec+".wav");
+  const auto marker=root/("cancel-"+codec+".marker");
+  auto original=read(source);
+  if(original.empty()) return fail("missing long synthetic fixture");
+  fs::remove(output); fs::remove(marker);
+  std::atomic<bool> done{false};
+  int rc=0;
+  std::thread decode([&]{
+    rc=ocf_normalize_selected_audio_v2(source.u8string().c_str(),
+        output.u8string().c_str(),1,marker.u8string().c_str());
+    done.store(true);
+  });
+  const auto deadline=steady_clock::now()+seconds(10);
+  while(!done.load() && !fs::exists(output) && steady_clock::now()<deadline)
+    std::this_thread::sleep_for(milliseconds(1));
+  const bool observed=fs::exists(output)&&!done.load();
+  std::ofstream(marker).put('x');
+  const auto requested=steady_clock::now();
+  while(!done.load() && steady_clock::now()<requested+seconds(5))
+    std::this_thread::sleep_for(milliseconds(1));
+  if(!done.load()) {
+    std::cerr<<"Cancellation did not complete in 5 seconds"<<std::endl;
+    std::exit(1); // terminate standalone proof only, never leave a worker running.
+  }
+  decode.join();
+  const auto elapsed=duration_cast<milliseconds>(steady_clock::now()-requested).count();
+  const auto bytes=fs::exists(output)?fs::file_size(output):0;
+  fs::remove(output); fs::remove(marker);
+  if(!observed || rc!=MA_CANCELLED || !bytes || bytes>=600ULL*48000*2*4 ||
+      read(source)!=original) return fail("in-flight cancel/source preservation failed: "+codec);
+  std::cout<<"Portable "<<codec<<": actual writer-start cancellation in "<<elapsed
+           <<" ms; private partial output removed and source unchanged\n";
+  return 0;
+}
 int main(int argc, char** argv) {
   if(argc!=2 || ocf_selected_ogg_capability()!=1) return fail("portable codec must be enabled in qualification binary");
   const auto root=fs::u8path(argv[1]);
@@ -55,6 +97,7 @@ int main(int argc, char** argv) {
         if(!rc || fs::exists(output) || read(invalid)!=before) return fail("malformed or unsupported file accepted: "+kind+"-"+codec);
       }
       fs::remove(unicode);
+      if(in_flight_cancel(root,codec))return 1;
       std::cout<<"Portable "<<codec<<": mono rate, Unicode, cancellation, corruption, truncation, chaining, multichannel and source retention passed\n";
     }
   } catch(const std::exception& e) { return fail(e.what()); }
