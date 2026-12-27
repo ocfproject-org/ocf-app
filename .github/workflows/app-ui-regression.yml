@@ -32,8 +32,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Check release fragments
-        run: python3 packaging/check-release-fragments.py
+          fetch-depth: 0
+      - name: Check release fragments and exact reviewed locale coverage
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python3 packaging/check-release-fragments.py --base "$PR_BASE" --source "$GITHUB_SHA"
+          else
+            python3 packaging/check-release-fragments.py
+          fi
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
       - name: Verify Android Preview manifests and paired update receipts

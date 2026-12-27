@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "install-specific-reviewed-release-notes.txt",
+    "source_sha256": "2332875f4f48f4e65ff49ac0fdba41dd69fc5ff35dd0208b9461d203882a1738"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Ordinary releases require a specific reviewed note and 4 translations;",
+        "es": "• Versión normal: exige nota específica revisada y 4 traducciones;",
+        "fr": "• Version ordinaire exige note précise revue + 4 traductions ;",
+        "pt-BR": "• Cada versão normal: nota específica revisada e 4 traduções;",
+        "zh-Hans": "• 每个普通版本须有经过审核的具体说明和四种译文；"
+      },
+      "id": "specific-reviewed-note-four-translations",
+      "source": {
+        "en-US": "• Every ordinary release now requires a specific reviewed note and four translations;",
+        "es": "• Cada versión normal exige una nota específica revisada y cuatro traducciones;",
+        "fr": "• Chaque version ordinaire exige une note précise revue et quatre traductions ;",
+        "pt-BR": "• Cada versão normal exige uma nota específica revisada e quatro traduções;",
+        "zh-Hans": "• 每个普通版本须有经过审核的具体说明和四种译文；"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " vague maintenance notes fail release checks.",
+        "es": " mantenimiento vago no pasa controles.",
+        "fr": " maintenance vague échoue aux contrôles.",
+        "pt-BR": " notas vagas de manutenção falham nos controles da versão.",
+        "zh-Hans": "含糊的维护说明不通过发布检查。"
+      },
+      "id": "vague-maintenance-fails-release-checks",
+      "source": {
+        "en-US": " vague maintenance notes fail release checks.",
+        "es": " las notas vagas de mantenimiento no pasan los controles.",
+        "fr": " les notes de maintenance vagues échouent aux contrôles.",
+        "pt-BR": " notas vagas de manutenção não passam nos controles.",
+        "zh-Hans": "含糊的维护说明不通过发布检查。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "70c132746a027827550536dd17cc9c42dde649200f691b7eedb3d54587d3ba40",
+    "es": "a6dae2bf0716bb2ecc79265ddaea6a35d2e9ae6a5d70ff949f44f28d9f4d04e3",
+    "fr": "0bdf678e046b2a6d53793c98e28bb96b80d40721fa7dc884447d4c4d964829d5",
+    "pt-BR": "d1b2ef650f289f7428337766e07fc8ede10cbdb63e3a025c08997e0c75156909",
+    "zh-Hans": "c346f184ee78df06d70d3d079bd725fabcd9a5cdd4b71a3c754d6cb5ceba33a8"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
