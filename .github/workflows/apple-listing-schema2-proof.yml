@@ -1,0 +1,143 @@
+name: Apple listing explicit-language native proof (no Store action)
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact published ordinary Preview .329 source SHA
+        required: true
+        type: string
+        default: '754dafaf077607460b30ebfcf5ee31a6c7514d5b'
+      build:
+        description: Exact published alpha build number for this held proof
+        required: true
+        type: string
+        default: '329'
+      slot:
+        description: Exact native family (all retains the four-family matrix)
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - mac
+          - iphone-large
+          - iphone-medium
+          - ipad-13
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: apple-listing-schema2-proof
+  cancel-in-progress: false
+env:
+  SOURCE: ${{ inputs.source }}
+  BUILD: ${{ inputs.build }}
+  SLOT_REQUEST: ${{ inputs.slot }}
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  public-stage:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      slots: ${{ steps.gate.outputs.slots }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact protected control, held PR and requested native families
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api repos/ocfproject-org/ocf-app/pulls/548 > "$RUNNER_TEMP/listing-schema2-pr.json"
+          python3 packaging/apple/listing-capture/schema2_diagnostic.py stage --root . --pr-json "$RUNNER_TEMP/listing-schema2-pr.json"
+      - name: Verify exact published source and stage ordinary public locale resources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/listing-python"
+          "$RUNNER_TEMP/listing-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/listing-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/listing-python/bin/python"
+          git worktree add --detach "$RUNNER_TEMP/listing-product" "$SOURCE"
+          cd "$RUNNER_TEMP/listing-product"
+          mkdir "$RUNNER_TEMP/apple-listing-public"
+          for platform in ios macos; do
+            channel="apple-$platform-production"
+            bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" "$channel" "$RUNNER_TEMP/apple-listing-public/$channel"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-listing-schema2-public-payloads
+          path: ${{ runner.temp }}/apple-listing-public
+          retention-days: 1
+          if-no-files-found: error
+  native-proof:
+    needs: public-stage
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        slot: ${{ fromJSON(needs.public-stage.outputs.slots) }}
+    env:
+      SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f7231714f05802a056202b0d13a3663d7ba29d4c
+          path: listing-proof-candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact credentials-free capture helper checkout and family
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/listing-capture/schema2_diagnostic.py native --root . --candidate-root listing-proof-candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: apple-listing-schema2-public-payloads
+          path: ${{ runner.temp }}/apple-listing-public
+      - name: Verify Xcode and install pinned Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Exercise unmodified schema-2 helper on actual native app route and compositor
+        working-directory: listing-proof-candidate
+        shell: bash
+        run: bash packaging/apple/listing-capture/run-hosted.sh
+      - name: Bind native receipt to both real workflow control and exact helper commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/listing-capture/schema2_diagnostic.py bind --root . --candidate-root listing-proof-candidate --result "$RUNNER_TEMP/ocf-listing-review"
+      - name: Retain review-only native evidence (partial on failure, never Store assets)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-listing-schema2-review-${{ matrix.slot }}
+          path: ${{ runner.temp }}/ocf-listing-review
+          retention-days: 3
+          if-no-files-found: warn
