@@ -1,0 +1,1 @@
+Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.

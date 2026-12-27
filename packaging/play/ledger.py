@@ -23,6 +23,36 @@ KEYS = {"schema", "phase", "package", "track", "build", "source", "release_run_i
         "candidate_sha256", "preflight_sha256", "writer_source", "delivery_scope"}
 DONE = {"signed_sha256", "provider_receipt_sha256", "commit_accepted"}
 
+# Audited migration: #558 added only the verified automatic no-release branch
+# and candidate-presence job conditions. The signing/provider steps are byte-
+# identical. Historical attestations remain bound to their own writer commit.
+# A further workflow change still requires an independent continuity audit.
+PRE_SKIP_WORKFLOW = "a6073565b6ec0b31506929b5f46ba6bff1baac63"
+POST_SKIP_WORKFLOW = "2c1e9af756f14d1f71df5ade460010489f88a8d5"
+AUDITED_BURN_WORKFLOWS = frozenset((PRE_SKIP_WORKFLOW, POST_SKIP_WORKFLOW))
+BURN_JOB_CONCLUSIONS = {"admit": "success", "inspect": "skipped",
+                        "preflight": "success", "reserve": "success",
+                        "delivery": "failure", "finalize": "skipped"}
+# Exact step contract for both audited workflow blobs. Any other failure,
+# missing step, incomplete attempt, unknown workflow, or ambiguous signing or
+# provider boundary remains held. GitHub's terminal attempt metadata, never
+# a local log string or owner assertion, establishes that no signing/send ran.
+BURN_DELIVERY_STEPS = (
+    (1, "Set up job", "success"),
+    (2, "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "success"),
+    (3, "Pin exact public GitHub metadata and attestation verifier", "success"),
+    (4, "Independently reverify exact signing input and immutable intent", "failure"),
+    (5, "Prepare pinned public Android verification tooling", "skipped"),
+    (6, "Sign only with existing admitted historical Play upload certificate", "skipped"),
+    (7, "Verify signed bundle unchanged, identity, resources and four native split sets", "skipped"),
+    (8, "Recheck immutable protected intent before requesting Play token", "skipped"),
+    (9, "Run google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77", "skipped"),
+    (10, "Commit exact closed-track edit once and observe provider response", "skipped"),
+    (11, "Delete only owned signing inputs and signed AAB; no public artifact", "success"),
+    (22, "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "success"),
+    (23, "Complete job", "success"),
+)
+
 
 def env_json(key):
     raw = os.environ.get(key, "")
@@ -73,9 +103,56 @@ def current_identity(value):
             and run.get("run_attempt") == 1 and run.get("event") in ("workflow_run", "workflow_dispatch"),
             "Unexpected ledger workflow run identity")
     # Workflow source changes require an explicit history migration/audit, not a quiet bypass.
-    require(git("rev-parse", value["writer_source"] + ":" + WORKFLOW) == git("rev-parse", "HEAD:" + WORKFLOW),
+    historical = git("rev-parse", value["writer_source"] + ":" + WORKFLOW)
+    active = git("rev-parse", "HEAD:" + WORKFLOW)
+    require(historical == active or (historical, active) == (PRE_SKIP_WORKFLOW, POST_SKIP_WORKFLOW),
             "Earlier Play control workflow changed; audit ledger continuity")
     return run
+
+
+def proven_burned_not_sent(value):
+    """Classify only a terminal attested reservation that never reached signing.
+
+    The immutable intent stays forever; no done receipt is invented, no ref is
+    removed, and no version is reused. Caller has verified all intent bytes and
+    provenance through refs(). A later provider preflight still must match the
+    last *accepted* allocation, not the highest burned reservation.
+    """
+    require(value["phase"] == "intent" and value["delivery_scope"] == "ordinary",
+            "Earlier Play upload intent remains unresolved; inspect it, never auto-retry")
+    run = current_identity(value)
+    require(run.get("status") == "completed" and run.get("conclusion") == "failure"
+            and git("rev-parse", value["writer_source"] + ":" + WORKFLOW) in AUDITED_BURN_WORKFLOWS,
+            "Earlier Play upload intent remains unresolved; terminal pre-sign proof unavailable")
+    result = gh(f"actions/runs/{value['workflow_run_id']}/attempts/1/jobs?per_page=100")
+    jobs = result.get("jobs", [])
+    require(isinstance(jobs, list) and result.get("total_count") == len(jobs) == len(BURN_JOB_CONCLUSIONS),
+            "Earlier Play upload intent remains unresolved; incomplete attempt job evidence")
+    by_name = {}
+    ids = set()
+    for job in jobs:
+        name = job.get("name")
+        jid = job.get("id")
+        require(name in BURN_JOB_CONCLUSIONS and name not in by_name
+                and type(jid) is int and jid > 0 and jid not in ids
+                and job.get("run_id") == value["workflow_run_id"] and job.get("run_attempt") == 1
+                and job.get("head_sha") == value["writer_source"]
+                and job.get("status") == "completed" and job.get("conclusion") == BURN_JOB_CONCLUSIONS[name]
+                and isinstance(job.get("completed_at"), str) and bool(job["completed_at"]),
+                "Earlier Play upload intent remains unresolved; unexpected attempt job evidence")
+        by_name[name] = job
+        ids.add(jid)
+    require(set(by_name) == set(BURN_JOB_CONCLUSIONS)
+            and by_name["finalize"].get("steps") == [] and by_name["inspect"].get("steps") == [],
+            "Earlier Play upload intent remains unresolved; unknown finalize or inspect evidence")
+    steps = by_name["delivery"].get("steps", [])
+    require(isinstance(steps, list) and all(isinstance(step, dict) and step.get("status") == "completed" for step in steps)
+            and tuple((step.get("number"), step.get("name"), step.get("conclusion")) for step in steps) == BURN_DELIVERY_STEPS,
+            "Earlier Play upload intent remains unresolved; signing or provider send not conclusively skipped")
+    # A new attempt must never race this classification. The protected workflow
+    # itself only admits attempt 1, and current_identity checks that twice.
+    require(current_identity(value) == run, "Earlier Play upload intent run changed during recovery proof")
+    print(f"PLAY_BURNED_NOT_SENT build={value['build']} run={value['workflow_run_id']}; immutable intent retained", file=sys.stderr)
 
 
 def git_transport(*args, data=None, check=True):
@@ -150,12 +227,15 @@ def validate_history(entries, next_code):
             require(intent is not None and {k: v for k, v in value.items() if k not in DONE and k != "phase"}
                     == {k: v for k, v in intent.items() if k != "phase"}, "Completion does not bind its intent")
         else:
-            require((build, "done") in entries,
-                    "Earlier Play upload intent remains unresolved; inspect it, never auto-retry")
+            if (build, "done") not in entries:
+                proven_burned_not_sent(value)
+                continue
             run = current_identity(value)
             require(run.get("status") == "completed" and run.get("conclusion") == "success",
                     "Earlier attested Play run is not confirmed successful")
-    return max((build for build, phase in entries), default=0)
+    # Reservation high-watermark is the immutable ALL-entries check above.
+    # Provider baseline and cumulative notes use ONLY accepted completions.
+    return max((build for build, phase in entries if phase == "done"), default=0)
 
 
 def receipt_inputs():

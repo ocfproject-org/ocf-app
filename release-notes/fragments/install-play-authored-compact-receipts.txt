@@ -1,0 +1,1 @@
+Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.
