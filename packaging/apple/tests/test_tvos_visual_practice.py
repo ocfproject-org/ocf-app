@@ -64,9 +64,13 @@ class VisualPracticeTests(unittest.TestCase):
         for route in ('visual-practice-manual-en-US', 'visual-practice-fullscreen-en-US', 'visual-practice-audio-independent-en-US'):
             self.assertIn(route, script)
         workflow = (ROOT / '.github/workflows/apple-tvos-product-rehearsal.yml').read_text()
-        # The stacked development branch is deliberately not admitted to native
-        # CI while the prerequisite corrected catalog gate is provider-held.
-        self.assertNotIn("github.head_ref == 'supervisor/tvos-visual-practice-20261227'", workflow)
+        # The reviewed catalog gate passed and its exact source merged to main.
+        # Admit only this same-repository development branch when it targets main.
+        self.assertIn("(github.head_ref == 'supervisor/tvos-visual-practice-20261227' && github.base_ref == 'main')", workflow)
+        self.assertIn("github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository", workflow)
+        self.assertIn("needs: product-source", workflow)
+        self.assertIn("REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}", workflow)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"', workflow)
 
     @unittest.skipUnless(shutil.which('swiftc'), 'Swift compiler not available; native rehearsal requires same harness')
     def test_actual_production_clock_and_selection_model(self):

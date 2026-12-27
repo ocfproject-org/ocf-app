@@ -134,10 +134,13 @@ The visual stage adds an executable production Swift timer/selection acceptance
 harness (strict on the authorized native host), plus real remote tests for
 20/30-minute setup, repeat, manual cue selection, static/fullscreen display,
 paused seek, cold persistence and unchanged running/paused native audio.
-No new macOS rehearsal is dispatched from this stacked branch until the
-prerequisite catalog native gate passes. Linux source checks do not establish
-native UI behavior; an absent Swift compiler is reported as a skipped local
-model test, never as a completed runtime test.
+The prerequisite catalog native gate passed three real Simulator tests and 30
+verified 1080p captures in [run 52099485395](https://github.com/ocfproject-org/ocf-app/actions/runs/52099485395)
+before the catalog merged. The visual stage may now run the existing
+credential-free rehearsal only from its explicitly named same-repository
+branch targeting main. Linux source checks do not establish native UI behavior;
+an absent Swift compiler is reported as a skipped local model test, never as a
+completed runtime test.
 Native real
 screenshots and sanitized test evidence only are uploaded, never a device
 package, signed binary, test runner or Store installer. Failure or missing SDK,
