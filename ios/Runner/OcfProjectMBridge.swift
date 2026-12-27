@@ -39,7 +39,7 @@ final class OcfProjectMBridge {
     // Native renderer is exclusively accessed on the bridge's serial worker.
     var renderer: OcfProjectMRenderer?
     // Other fields are platform (main) thread only.
-    var animate = false, busy = false, failed = false, opening = true
+    var animate = false, busy = false, selecting = false, failed = false, opening = true
     var acceptedPCMFrames = 0
     init(id: Int64, texture: OcfProjectMTexture) {
       self.id = id; self.texture = texture
@@ -53,6 +53,7 @@ final class OcfProjectMBridge {
   private let consent: OcfOriginalMotionChoice
   private let worker = DispatchQueue(label: "org.ocfproject.visualizer-render", qos: .userInitiated)
   private var active: Session?
+  private var closing = 0
   private var foreground = true
   private var previousIdleTimer: Bool?
   private var observers = [NSObjectProtocol]()
@@ -136,19 +137,21 @@ final class OcfProjectMBridge {
     session.animate = false
     screen(false)
     registry.unregisterTexture(session.id)
-    worker.async {
+    closing += 1
+    worker.async { [weak self] in
       session.renderer?.close()
       session.renderer = nil
       session.texture.clear()
+      DispatchQueue.main.async { self?.closing -= 1 }
     }
   }
 
   private func handlePack(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any]
     switch call.method {
-    case "status": result(pack.status(canRemove: active == nil))
+    case "status": result(pack.status(canRemove: active == nil && closing == 0))
     case "downloadOriginal": result(pack.download(accepted: consent.accepted()))
-    case "removeOriginal": result(pack.remove(canRemove: active == nil))
+    case "removeOriginal": result(pack.remove(canRemove: active == nil && closing == 0))
     case "lastOriginal": result(pack.lastOriginal())
     case "originalRotation": result(pack.rotation())
     case "rememberOriginal":
@@ -211,7 +214,7 @@ final class OcfProjectMBridge {
             self.error(result, "visualizer_unavailable")
             return
           }
-          self.registry.textureFrameAvailable(id)
+          if self.foreground { self.registry.textureFrameAvailable(id) }
           result(id)
         }
       }
@@ -232,7 +235,7 @@ final class OcfProjectMBridge {
       return
     }
     if call.method == "pcm" {
-      guard foreground && session.animate && !session.busy else { result(nil); return }
+      guard foreground && session.animate && !session.busy && !session.selecting else { result(nil); return }
       guard let typed = args["samples"] as? FlutterStandardTypedData,
             !typed.data.isEmpty && typed.data.count <= 4096 && typed.data.count.isMultiple(of: 8)
       else { error(result, "invalid_visual_samples"); return }
@@ -255,7 +258,7 @@ final class OcfProjectMBridge {
       return
     }
     if call.method == "setPreset" || call.method == "setPackPreset" {
-      guard foreground && !session.busy else { result(false); return }
+      guard foreground && !session.selecting else { result(false); return }
       let choice: (String, String?)?
       if call.method == "setPreset", let preset = args["preset"] as? String,
          ["square", "orbit", "ribbons"].contains(preset) {
@@ -265,7 +268,7 @@ final class OcfProjectMBridge {
         choice = (resolved.0, resolved.1)
       } else { choice = nil }
       guard let choice else { result(false); return }
-      session.busy = true
+      session.selecting = true
       worker.async { [weak self] in
         var selected = false
         if let renderer = session.renderer {
@@ -280,7 +283,7 @@ final class OcfProjectMBridge {
           frame = session.renderer?.render(pcm: nil) ?? -1
         }
         DispatchQueue.main.async {
-          session.busy = false
+          session.selecting = false
           guard let self, self.active === session else { result(false); return }
           if frame == 1 && self.foreground { self.registry.textureFrameAvailable(session.id) }
           if frame < 0 { self.reportFailure(session) }
