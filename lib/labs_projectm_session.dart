@@ -24,6 +24,7 @@ const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 const windowsProjectMProofEnabled =
     bool.fromEnvironment('OCF_WINDOWS_PROJECTM_PROOF') &&
     bool.fromEnvironment('OCF_WINDOWS_PROJECTM_ANALYSIS_PROOF') &&
+    bool.fromEnvironment('OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF') &&
     labsOriginalMotion &&
     experimentalVisualSourcesEnabled;
 
