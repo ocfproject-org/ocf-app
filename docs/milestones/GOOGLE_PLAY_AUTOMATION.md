@@ -395,3 +395,73 @@ guessing or rewriting. Chart-only reconciliation continues to skip releases.
 - [Commit and explicit in-review behavior](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)
 - [Release note limits](https://support.google.com/googleplay/android-developer/answer/9859348)
 - [Supported app listing locales](https://support.google.com/googleplay/android-developer/answer/9844778)
+
+### Distinguish accepted delivery from current availability
+
+The Android Publisher [commit endpoint](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)
+accepts a specific edit, not an immediate tester installation guarantee.
+The closed Alpha publisher explicitly uses `changesNotSentForReview=false`
+and `ERROR_IF_IN_REVIEW` so it requests normal publishing without displacing
+an existing review. Never retry a possibly executed upload or commit.
+
+The [release lifecycle endpoint](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list)
+reports lifecycle separately from [edit track status](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.tracks).
+A completed edit track is not itself publication proof. Lifecycle lists are
+bounded at 20 and exclude obsolete releases. The [lifecycle enum](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases)
+distinguishes pending, approved, rejected and available states. Immediately
+after a successful commit, repeat only the exact Alpha lifecycle GET in a
+bounded observation window (four reads at most). The raw state, UTC observation
+time, attempt count and error classification accompany the separate commit
+acceptance receipt. Raw NOT_SENT immediately after commit is not a current
+manual-review instruction: report review not yet confirmed. A provider
+published observation refers to the exact version and track, not proof of a
+physical device installation. If the observation read is denied, ambiguous,
+incomplete or temporarily unavailable, retain the confirmed commit receipt;
+publication remains unverified. A process interruption or uncertain commit
+still requires the immutable intent reconciliation procedure, never a retry.
+
+For subsequent checks, use the existing protected inspection context, with its
+existing authorization and only when no uncertain own edit would be affected.
+It reports Alpha build-specific lifecycle observations and timestamp without
+exposing unrelated track identities. Unreadable or incomplete lifecycle
+reports may yield an unknown `pending_release_exists` and an incomplete
+maximum code; do not treat those as clear preflight or assume the release is
+unpublished. The upload preflight remains strictly blocked unless all relevant
+provider lifecycle data is observable and published, along with all existing
+allocation, signed payload, intent and baseline gates. Fresh exact owner
+Console evidence can correct status communication for that build and track,
+but cannot waive any automated release gate. Do not commit owner screenshots,
+personal data or temporary credentials into the repository.
+
+The official [Play Console permission reference](https://support.google.com/googleplay/android-developer/answer/9844686)
+describes app-scoped read-only app information and testing-track release access.
+The lifecycle API documents the same Android Publisher OAuth scope already in
+use; it does not identify a separate per-endpoint Play Console grant. If a
+lifecycle GET returns HTTP 403, check the existing service account's app-scoped
+read-only/testing grants and the endpoint access with Google. Do not grant
+production release, administrator access or unrelated apps as a workaround.
+If the existing narrowly scoped grants are present and access remains denied,
+report the exact Alpha/non-Alpha read failure as an access blocker, not a
+request to send another release for review. No new access is granted by this
+source change.
+
+For an authorized one-time diagnostic, first verify the immutable ledger has no
+unresolved intent and ensure no other Play delivery is running. The existing
+workflow's `inspect` dispatch is available on protected `main` only when the
+repository variable `GOOGLE_PLAY_INSPECTION_ENABLED` is explicitly true. If it
+is disabled/absent, enable that exact temporary diagnostic flag only with the
+release operator's authorization; do not alter provider access or existing
+upload flags. Then use:
+
+```sh
+gh workflow run google-play-closed-alpha.yml --repo ocfproject-org/ocf-app \
+  --ref main -f mode=inspect
+```
+
+Read the resulting inspection output and restore the previous inspection flag.
+The inspection performs only its own ephemeral edit read/discard and lifecycle
+GETs using the existing keyless identity. The Alpha row supplies its own
+`lifecycle_error`, and `non_alpha_lifecycle_error_counts` distinguishes denied
+reads on other tracks without revealing track names. If either is denied,
+preflight still holds. A clear inspection alone does not authorize delivery:
+all ordinary immutable candidate gates must still pass.
