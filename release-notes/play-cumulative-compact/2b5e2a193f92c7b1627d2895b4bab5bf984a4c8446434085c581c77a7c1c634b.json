@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "install-recent-focus-and-tv-history.txt",
+    "source_sha256": "1f5b3d5ff8028006a377ca7420ef2308a5bf6fa7cae70852315f574eae1402e8"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Recent app fixes: Android TV remote navigation; Focus journey recording, pacing, scroll return; preview saved Focus beds in picker.",
+        "es": "• Cambios recientes: navegación mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en selector.",
+        "fr": "• Changements récents : navigation télécommande Android TV ; enregistrement, rythme, retour au bloc parcours Focus ; écoute fonds Focus sauvegardés via sélecteur.",
+        "pt-BR": "• Mudanças recentes: navegação por controle Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor.",
+        "zh-Hans": "• 近期改动：Android TV 遥控导航；Focus 旅程录音、节奏、返回原区块；在选择器内试听已保存的 Focus 声底。"
+      },
+      "id": "tv-remote-focus-record-pacing-return-bed-preview",
+      "source": {
+        "en-US": "• Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker.",
+        "es": "• Cambios recientes: navegación por mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en el selector.",
+        "fr": "• Modifications récentes : navigation à la télécommande Android TV ; enregistrement, rythme et retour au bloc du parcours Focus ; écoute des fonds Focus enregistrés dans le sélecteur.",
+        "pt-BR": "• Mudanças recentes: navegação por controle no Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor.",
+        "zh-Hans": "• 近期改动：Android TV 遥控导航；Focus 旅程录音、节奏、返回原区块；在选择器内试听已保存的 Focus 声底。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Apple TV prep separately in history audit.",
+        "es": " Preparación Apple TV aparte en auditoría histórica.",
+        "fr": " Préparation Apple TV séparée dans l’audit historique.",
+        "pt-BR": " Preparação Apple TV separada na auditoria.",
+        "zh-Hans": "历史审查单独记录 Apple TV 发布准备。"
+      },
+      "id": "separate-apple-tv-history-audit",
+      "source": {
+        "en-US": " Separate Apple TV preparation is recorded in the history audit.",
+        "es": " La auditoría detalla la preparación de Apple TV por separado.",
+        "fr": " L’audit détaille séparément la préparation Apple TV.",
+        "pt-BR": " A auditoria detalha a preparação do Apple TV separadamente.",
+        "zh-Hans": "历史审查单独记录 Apple TV 发布准备。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "fab6810dd3c7322bd62cf8caab017eae67f94a125c979083b5a95475685ea35f",
+    "es": "4ca03aa550a9bc146fccdee07f35ba2fb1e7187cdc1b7eedd00f9da297febc53",
+    "fr": "4731152ad934cc426d997032fd93677b6151a406c1997b9e194580e5d227c1c9",
+    "pt-BR": "f2ef7ad6f5756d146e0ee5a9c83e4c7e13da58f3053093c247434ab96a996465",
+    "zh-Hans": "c90b6a0dbc9fa124bbdd9ff2e69d2c22577681775cd34b86469fd6bbc6779149"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
