@@ -26,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Decode exactly one bounded, already outer-SHA-verified ZIP entry.
 // No filesystem paths or network access here.
-FOUNDATION_EXPORT nullable NSData *OcfDecodeVerifiedZipEntry(
+FOUNDATION_EXPORT NSData * _Nullable OcfDecodeVerifiedZipEntry(
     NSData *compressed, NSUInteger size, NSInteger method, uint32_t crc);
 
 NS_ASSUME_NONNULL_END
