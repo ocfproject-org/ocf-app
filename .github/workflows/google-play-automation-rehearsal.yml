@@ -7,6 +7,7 @@ on:
       - '.github/workflows/app-ui-regression.yml'
       - '.github/workflows/app-feature-docs.yml'
       - 'packaging/play/**'
+      - 'release-notes/play-cumulative-compact/**'
       - 'packaging/release_order.py'
       - 'packaging/reserve_release_plan.py'
       - 'packaging/publish_verified_desktop.py'

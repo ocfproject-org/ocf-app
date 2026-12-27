@@ -4,7 +4,8 @@ import re
 
 
 def render(changelog, packs, c, predecessor, entries, *,
-           scope_loader, localized, regions, maintenance, channel_maintenance):
+           scope_loader, localized, regions, maintenance, channel_maintenance,
+           compact_loader=None):
     """No provider access, version guessing, machine translation or feature truncation."""
     current = c["version"]
     lower, upper = predecessor["build"], c["build"]
@@ -20,7 +21,9 @@ def render(changelog, packs, c, predecessor, entries, *,
             "Frozen in-app history is missing or differs from published cumulative chapters")
     require(set(packs) == set(regions) - {"en-US"}, "Incomplete cumulative locale set")
     selected, skipped, reviewed = [], [], []
-    seen = set()
+    seen = {}
+    compact_inputs = []
+    compact_projection = []
     rendered = {lang: [] for lang in regions}
     had_channel_exclusion = False
 
@@ -62,18 +65,39 @@ def render(changelog, packs, c, predecessor, entries, *,
             elif is_maintenance:
                 skipped.append({**ref, "reason": "maintenance-only"})
             else:
-                value = tuple(blocks[lang][i] for lang in regions)
+                values = {lang: blocks[lang][i] for lang in regions}
+                value = tuple(values.values())
+                occurrence = {**ref, "source": entry.source, "source_sha256": fingerprint}
                 if value in seen:
+                    # Exact duplicate identity is still bound to its own
+                    # reviewed occurrence when compact coverage is needed.
+                    seen[value]["occurrences"].append(occurrence)
                     skipped.append({**ref, "reason": "identical-all-locale-bullet"})
                     continue
-                seen.add(value)
+                group = {"occurrences": [occurrence], "values": values}
+                seen[value] = group
+                compact_inputs.append(group)
                 selected.append(ref)
-                for lang, text in zip(regions, value):
+                for lang, text in values.items():
                     rendered[lang].append(text)
 
     if selected:
         texts = {lang: "\n".join(rendered[lang]) for lang in regions}
         kind = "source-bound-cumulative-complete"
+        if any(len(text) > 500 for text in texts.values()) and compact_loader is not None:
+            # Every unique applicable full bullet must have reviewed coverage.
+            # No per-language selection, truncation, fallback, or omission.
+            compact = {lang: [] for lang in regions}
+            for group in compact_inputs:
+                notes, receipt = compact_loader(group["occurrences"], group["values"])
+                require(set(notes) == set(regions) and all(isinstance(t, str) and 0 < len(t) <= 500 for t in notes.values()),
+                        "Invalid complete reviewed compact cumulative coverage")
+                for lang, text in notes.items():
+                    compact[lang].append(text)
+                compact_projection.append(receipt)
+            require(len(compact_projection) == len(selected), "Missing reviewed compact cumulative coverage")
+            texts = {lang: "\n".join(compact[lang]) for lang in regions}
+            kind = "source-bound-cumulative-compact-complete"
     elif had_channel_exclusion:
         texts = dict(channel_maintenance)
         kind = "source-bound-cumulative-channel-maintenance"
@@ -94,4 +118,6 @@ def render(changelog, packs, c, predecessor, entries, *,
                   "predecessor": predecessor, "target": current, "chapters": reviewed,
                   "selected": selected, "skipped": skipped,
                   "notes_sha256": sha(canonical(result))}
+    if compact_projection:
+        projection["compact"] = compact_projection
     return result, projection, kind
