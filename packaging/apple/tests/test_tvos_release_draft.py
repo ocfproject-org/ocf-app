@@ -69,7 +69,8 @@ class TVSource(unittest.TestCase):
         e=environment('proof');e.update(OCF_TVOS_SOURCE_SHA=c['source'],OCF_TVOS_BUILD=c['build'],OCF_TVOS_UPLOAD_ENABLED='')
         self.assertEqual(a.context(e,d),c)
         with self.assertRaises(ValueError):a.context({**e,'OCF_TVOS_UPLOAD_ENABLED':'true'},d)
-        with patch.object(a,'previous_burns',return_value=set()):
+        manifest=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes()
+        with patch.object(a,'previous_burns',return_value=set()), patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=manifest)):
             a.policy_receipts(d,c)
         privacy=json.loads((DRAFT/'proof-privacy-review.json').read_text())
         build=json.loads((DRAFT/'proof-build-review.json').read_text())
