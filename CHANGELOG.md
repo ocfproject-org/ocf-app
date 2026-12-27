@@ -8,6 +8,22 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.338 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.337 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
 ## 0.1.0-alpha.336 — public prerelease
 
 Test release.
