@@ -15,7 +15,7 @@ final class TVRemoteTests: XCTestCase {
 
     // Native focus after navigation may follow the previous spatial position.
     // Move using the simulated Siri Remote, not a test-only app route or tap.
-    private func focusViaRemote(_ target: XCUIElement) {
+    private func focusViaRemote(_ target: XCUIElement, preferVertical: Bool = false) {
         XCTAssertTrue(target.waitForExistence(timeout: 8))
         for _ in 0..<12 {
             if target.hasFocus { return }
@@ -29,7 +29,14 @@ final class TVRemoteTests: XCTestCase {
             print("OCF native focus route: \(current.identifier) -> \(target.identifier)")
             // Align columns first when the target is far to one side. Then
             // navigate vertically with the remote through the real layout.
-            if abs(dx) > 110 {
+            // The catalog header and pager have different horizontal centers.
+            // Traverse the intervening card rows first for that real route;
+            // horizontal-only alignment otherwise oscillates between the two
+            // header arrows, as observed in native attempt 4.
+            if preferVertical && abs(dy) > 20 {
+                remote.press(dy > 0 ? .down : .up)
+                if current.hasFocus && abs(dx) > 20 { remote.press(dx > 0 ? .right : .left) }
+            } else if abs(dx) > 110 {
                 remote.press(dx > 0 ? .right : .left)
                 if current.hasFocus && abs(dy) > 20 { remote.press(dy > 0 ? .down : .up) }
             } else if abs(dy) > 20 {
@@ -234,7 +241,7 @@ final class TVRemoteTests: XCTestCase {
         focusViaRemote(app.buttons["categoryPrevious"])
         remote.press(.select)
         waitLabel(app.staticTexts["categoryValue"], "All categories")
-        focusViaRemote(app.buttons["catalogNext"])
+        focusViaRemote(app.buttons["catalogNext"], preferVertical: true)
         remote.press(.select)
         waitLabel(app.staticTexts["catalogPageValue"], "Page 2 / 10")
         XCTAssertFalse(first.exists)
