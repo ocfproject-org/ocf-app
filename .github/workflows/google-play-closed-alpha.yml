@@ -87,10 +87,21 @@ jobs:
           stage=$(mktemp -d "$RUNNER_TEMP/ocf-play-public.XXXXXXXX")
           trap 'rm -rf -- "$stage"' EXIT
           python3 packaging/play/admission.py prepare "$OCF_RELEASE_RUN" "$stage"
-          printf 'candidate=%s\n' "$(cat "$stage/candidate.json")" >> "$GITHUB_OUTPUT"
+          if [[ -f "$stage/candidate.json" ]]; then
+            test ! -e "$stage/no-release.json"
+            printf 'candidate=%s\n' "$(cat "$stage/candidate.json")" >> "$GITHUB_OUTPUT"
+          else
+            # No candidate is legal only with the exact automatic no-release
+            # proof receipt. Missing output from ordinary admission is fatal.
+            test "$GITHUB_EVENT_NAME" = workflow_run
+            jq -e --arg run "$OCF_RELEASE_RUN" --arg source "$GITHUB_SHA" \
+              '. == {schema: 1, outcome: "verified-no-release-reconciliation", run_id: ($run | tonumber), source: $source}' \
+              "$stage/no-release.json" >/dev/null
+          fi
 
   preflight:
     needs: admit
+    if: needs.admit.outputs.candidate != ''
     environment: google-play-closed-alpha
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -136,6 +147,7 @@ jobs:
 
   reserve:
     needs: [admit, preflight]
+    if: needs.admit.outputs.candidate != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # A content-writer job cannot assume the Google identity or read signing secrets.
@@ -167,6 +179,7 @@ jobs:
 
   delivery:
     needs: [admit, preflight, reserve]
+    if: needs.admit.outputs.candidate != ''
     environment: google-play-closed-alpha
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -277,6 +290,7 @@ jobs:
 
   finalize:
     needs: [admit, preflight, delivery]
+    if: needs.admit.outputs.candidate != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

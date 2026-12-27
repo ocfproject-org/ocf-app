@@ -236,6 +236,27 @@ bypass or change to historical ledger provenance. If a genuine release/CI
 failure prevents original success, the lane stays held under its existing
 recovery policy rather than publishing a stale or retried candidate.
 
+### Intentional no-release reconciliation
+
+A protected-main additive changelog and localized-history reconciliation is a
+successful release *plan* with all producer jobs intentionally skipped, not a
+failed Android release. Automatic Play admission independently replays the
+existing exact first-parent reconciliation guard, checks the matching original
+successful push event and uncached run metadata, requires the complete
+plan-only job inventory (every other job wholly skipped), zero artifacts, and
+no local or remote ordinary alpha tag at that source. Only that exact proof
+permits a successful no-release receipt without a candidate. Every downstream
+provider, reserve, sign/upload and finalize job requires a nonempty admitted
+candidate. Explicit manual delivery stays strict. Missing, partial, malformed
+or contradictory evidence fails closed; an absent tag alone never authorizes
+a skip. This changes no provider credential, release writer or immutable ledger.
+
+The actual additive merge `cb4ecdb707122a2e1daee46f9df8c76a0e81240e`,
+release run `52152886438`, reproduced the failure in automatic Play run
+`52152908416` before any provider action. The independent read-only proof
+replays that exact first-parent history and GitHub metadata with the pinned
+client; no run is re-dispatched and no provider is contacted.
+
 ### Ordered immutable release history
 
 Concurrent original release runs previously froze notes before their older
@@ -375,12 +396,53 @@ guessing or rewriting. Chart-only reconciliation continues to skip releases.
 7. Append an attested completion bound to the exact prior intent and signed
    SHA. The next release requires prior completed evidence and actual provider
    state to agree. Any failed/uncertain attempt leaves its immutable intent
-   unresolved; never blindly re-upload, re-edit, re-sign or re-commit a
-   reserved code, even if an API reports a retryable error. Inspect the actual
-   provider/edit/run first and require an independently reviewed resolution
-   for exceptional recovery. A changed control workflow also requires ledger
-   continuity review. Flags can be disabled immediately without altering
-   provider state or older receipts.
+   unresolved unless the exact pre-sign terminal proof below succeeds; never
+   blindly re-upload, re-edit, re-sign or re-commit a reserved code, even if an
+   API reports a retryable error. Inspect the actual provider/edit/run first
+   and require independent resolution for any ambiguous outcome. A changed
+   control workflow requires ledger continuity review. Flags can be disabled
+   immediately without altering provider state or older receipts.
+
+### Proven pre-sign reservation recovery
+
+The protected release operator must wait for both the ordinary candidate run
+**and its matching Play delivery run** to reach a terminal state before merging
+another source change. A successful candidate run alone is not delivery success.
+The runtime main/intent recheck remains mandatory, not a retry workaround.
+
+On December 27, 2026, Alpha 341 reserved canonical intent blob
+`ea7fd05a8b37ddd1a33218b3b2483f5ff27a6cf5` (SHA-256
+`d5e43c9091c032ca448b122b85b8abedaf740fd6e348ae4d8aec6f11601c6450`),
+release run 52158336039, delivery workflow run 52160744975, writer/source
+`3bb9b153cd980f54c49eaafbfd734b856fddbba7`. The attempt-one API shows a
+terminal failure; admit, preflight and reserve succeeded, delivery step 4
+failed, all six later tooling/signing/token/commit steps were skipped, cleanup
+succeeded and finalize was skipped. No signing or Play edit commit occurred.
+The actual canonical intent was independently verified against GitHub SLSA
+attestation with the pinned CLI; no done-341 record exists.
+
+The ledger reader recognizes this narrow shape as `PLAY_BURNED_NOT_SENT` only
+when every canonical remote ref and attestation is valid, exact historical
+workflow provenance and attempt-one identities match, the complete six-job
+inventory matches, and the exact delivery step inventory proves signing and
+provider commit were skipped. It re-reads the terminal run identity after the
+proof. Unknown workflows, cancellations, absent/ambiguous job evidence,
+bootstrap intents, mismatched or incomplete steps and any later signing or
+provider attempt remain unresolved and fail closed. There is no new mutable
+record or invented provider completion. Every intent remains an immutable
+reservation, so 341 is never retried or reused. The highest accepted done
+record (338 in this incident) remains the notes/provider predecessor; the fresh
+provider preflight still must independently agree with 338, and all existing
+provider lifecycle and exact protected-main checks still apply. A different
+actual provider allocation holds delivery, rather than advancing by inference.
+
+The exact workflow continuity migration is old blob
+`a6073565b6ec0b31506929b5f46ba6bff1baac63` to #558 new blob
+`2c1e9af756f14d1f71df5ade460010489f88a8d5`. The diff only added the verified
+automatic no-release receipt branch and candidate-presence job conditions;
+signing, verification, token, provider commit and cleanup steps are unchanged.
+Attestations continue binding each historical writer SHA, not current main.
+A further workflow change still requires a new explicit continuity audit.
 
 ## Sources
 
