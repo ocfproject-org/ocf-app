@@ -24,6 +24,33 @@ class AdaptiveShell extends StatefulWidget {
 
 class _AdaptiveShellState extends State<AdaptiveShell> {
   final _transportKey = GlobalKey();
+  final _televisionRail = FocusNode(
+    debugLabel: 'TV navigation rail',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  bool _televisionFocusInitialized = false;
+
+  @override
+  void dispose() {
+    _televisionRail.dispose();
+    super.dispose();
+  }
+
+  void _initializeTelevisionFocus() {
+    if (_televisionFocusInitialized) return;
+    _televisionFocusInitialized = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      // Only establish initial focus. Never take it from an editing control,
+      // a dialog, the user's remote input, or a restored route.
+      final primary = FocusManager.instance.primaryFocus;
+      if (primary != null && primary is! FocusScopeNode) return;
+      final choices = _televisionRail.traversalDescendants.toList();
+      if (choices.isEmpty) return;
+      choices[widget.selectedIndex.clamp(0, choices.length - 1)].requestFocus();
+    });
+  }
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -44,6 +71,9 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             constraints.maxWidth >= 640 + textAllowance ||
             (constraints.maxWidth >= 520 + textAllowance &&
                 constraints.maxHeight < 340);
+        final television =
+            MediaQuery.navigationModeOf(context) == NavigationMode.directional;
+        if (television && rail) _initializeTelevisionFocus();
         final transport = KeyedSubtree(
           key: _transportKey,
           child: widget.transport,
@@ -53,21 +83,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             if (rail)
               SizedBox(
                 height: constraints.maxHeight,
-                child: FocusTraversalGroup(
-                  child: NavigationRail(
-                    scrollable: true,
-                    selectedIndex: widget.selectedIndex,
-                    onDestinationSelected: widget.onSelected,
-                    labelType: NavigationRailLabelType.all,
-                    destinations: [
-                      for (final (icon, label) in destinations)
-                        NavigationRailDestination(
-                          icon: Icon(icon),
-                          label: Text(label),
-                        ),
-                    ],
-                  ),
-                ),
+                child: _railNavigation(destinations, television),
               ),
             Expanded(
               key: const ValueKey('shell-page-column'),
@@ -96,4 +112,25 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
       },
     ),
   );
+
+  Widget _railNavigation(
+    List<(IconData, String)> destinations,
+    bool television,
+  ) {
+    final navigation = FocusTraversalGroup(
+      child: NavigationRail(
+        scrollable: true,
+        selectedIndex: widget.selectedIndex,
+        onDestinationSelected: widget.onSelected,
+        labelType: NavigationRailLabelType.all,
+        destinations: [
+          for (final (icon, label) in destinations)
+            NavigationRailDestination(icon: Icon(icon), label: Text(label)),
+        ],
+      ),
+    );
+    return television
+        ? Focus(focusNode: _televisionRail, child: navigation)
+        : navigation;
+  }
 }

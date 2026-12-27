@@ -8,6 +8,7 @@ import 'app_identity.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'portable_store_access.dart';
+import 'tv_presentation.dart';
 
 abstract interface class WelcomeStore {
   Future<bool> isDismissed();
@@ -61,7 +62,12 @@ class WelcomePage extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
+            child: TelevisionReaderScroll(
+              label: copy.tourTitle,
+              child: ListView(
+              primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional
+                  ? true
+                  : null,
               padding: const EdgeInsets.all(24),
               children: [
                 Text(
@@ -80,6 +86,7 @@ class WelcomePage extends StatelessWidget {
                   child: Text(copy.libraryDone),
                 ),
               ],
+              ),
             ),
           ),
         ),

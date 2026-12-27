@@ -25,6 +25,8 @@ String libraryActionMessage(AppLocalizations copy, FormatException error) {
     LibraryActionIssue.audioRoleMismatch => copy.audioImportRoleMismatch,
     LibraryActionIssue.localCopyChanged => copy.libraryLocalCopyChanged,
     LibraryActionIssue.androidPickerRetry => copy.libraryAndroidPickerRetry,
+    LibraryActionIssue.televisionPickerUnavailable =>
+      copy.libraryTelevisionPickerUnavailable,
     LibraryActionIssue.protectedAudio => copy.libraryProtectedAudioGuard,
     LibraryActionIssue.reopenBeforeDelete => copy.libraryReopenBeforeDelete,
     LibraryActionIssue.referenceVerification =>

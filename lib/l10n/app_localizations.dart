@@ -4203,6 +4203,12 @@ abstract class AppLocalizations {
   /// **'The Android picker could not open the selected file. Choose it again.'**
   String get libraryAndroidPickerRetry;
 
+  /// No description provided for @libraryTelevisionPickerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This TV has no system file picker. Use a saved Library item or downloaded OCF audio.'**
+  String get libraryTelevisionPickerUnavailable;
+
   /// No description provided for @libraryProtectedAudioGuard.
   ///
   /// In en, this message translates to:
@@ -11258,6 +11264,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On Play, open Favorites to see official recordings, saved custom timelines and Quick Play favorites together. Use a heart on the official recording or under Create → Saved sessions to add or remove a favorite. Opening a favorite reviews its details; it never starts playback or changes your working timeline. Favorites stay on this device and travel with the relevant backup categories.'**
   String get helpPlayFavorites;
+
+  /// No description provided for @helpTelevisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android TV and Google TV'**
+  String get helpTelevisionTitle;
+
+  /// No description provided for @helpTelevisionNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'On a compatible Android TV or Google TV device, use your remote’s arrow buttons to highlight controls and the center/select button to activate them. Up and Down move between controls; Left and Right adjust a focused volume or playback-position slider. Back returns to the previous screen. If the optional fullscreen Visualizer hides its controls, press an arrow or Select to show them.'**
+  String get helpTelevisionNavigation;
+
+  /// No description provided for @helpTelevisionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Play for official recordings and Quick Play, and Library for saved items. Download the recordings or Focus beds you want while connected, then use the saved audio offline. Some TVs have no system file picker or microphone. File import, backup file selection and recording depend on those device capabilities; saved or downloaded audio remains available for playback. Use stereo headphones or earbuds if supported by your TV, and run Stereo check before practice. An iPhone/iPad installation is not an Apple TV app.'**
+  String get helpTelevisionStorage;
 
   /// No description provided for @helpTimelineEndFade.
   ///

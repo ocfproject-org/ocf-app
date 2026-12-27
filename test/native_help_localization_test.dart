@@ -246,7 +246,7 @@ void main() {
         expect(
           registry[en.id]!.sections.keys,
           unorderedEquals(en.sections.where((section) => !const {
-            'timeline-sounds', 'play-favorites', 'linked-timeline',
+            'timeline-sounds', 'play-favorites', 'linked-timeline', 'tv-navigation',
             'custom-function-templates', 'focus-journey-templates', 'quick-play-levels', 'audio-source-choices',
           }.contains(section.id)).map((section) => section.id)),
         );
@@ -279,6 +279,17 @@ void main() {
           if (original.id == 'linked-timeline') {
             expect(section.title, variant.copy.timelineLinkedEditor);
             expect(section.blocks.map((block) => block.text), [variant.copy.helpLinkedTimeline, variant.copy.timelineLinkedHelp, variant.copy.timelineEndFadeHelp]);
+            continue;
+          }
+          if (original.id == 'tv-navigation') {
+            expect(section.title, variant.copy.helpTelevisionTitle);
+            expect(section.blocks.map((block) => block.text), [
+              variant.copy.helpTelevisionNavigation,
+              variant.copy.helpTelevisionStorage,
+            ]);
+            for (var i = 0; i < original.blocks.length; i++) {
+              expect(section.blocks[i].text, isNot(original.blocks[i].text));
+            }
             continue;
           }
           if (original.id == 'play-favorites') {

@@ -2606,6 +2606,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O seletor do Android não conseguiu abrir o arquivo selecionado. Escolha-o novamente.';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      'Esta TV não tem um seletor de arquivos do sistema. Use um item salvo na biblioteca ou áudio OCF baixado.';
+
+  @override
   String get libraryProtectedAudioGuard =>
       'Este áudio pertence a uma sessão importada. Os arquivos dele não foram alterados.';
 
@@ -6865,6 +6869,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'Em Ouvir, abra Favoritas para ver juntas as gravações oficiais, as sequências personalizadas salvas e as favoritas de Reprodução rápida. Use o coração na gravação oficial ou em Criar → Sessões salvas para adicionar ou remover uma favorita. Ao abrir uma favorita, você confere os detalhes; a reprodução não começa e a sequência em edição não muda. As favoritas ficam no dispositivo e seguem as categorias de backup correspondentes.';
 
   @override
+  String get helpTelevisionTitle => 'Android TV e Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      'Em um dispositivo Android TV ou Google TV compatível, use as setas do controle remoto para destacar os controles e o botão central ou de seleção para ativá-los. Para cima e para baixo mudam de controle; para a esquerda e para a direita ajustam o controle de volume ou posição em foco. Voltar retorna à tela anterior. Se o Visualizador opcional ocultar os controles em tela cheia, pressione uma seta ou Selecionar para mostrá-los.';
+
+  @override
+  String get helpTelevisionStorage =>
+      'Use Ouvir para gravações oficiais e Reprodução rápida, e Biblioteca para itens salvos. Baixe as gravações ou bases Focus desejadas enquanto estiver conectado e use o áudio salvo offline. Algumas TVs não têm seletor de arquivos do sistema nem microfone. A importação, a escolha de arquivos de backup e a gravação dependem desses recursos; o áudio salvo ou baixado continua disponível. Use fones de ouvido estéreo se a TV oferecer suporte e faça o Teste estéreo antes da prática. Uma instalação para iPhone ou iPad não é um app para Apple TV.';
+
+  @override
   String get helpTimelineEndFade =>
       'O fade no final da sequência reduz suavemente toda a mistura no final natural. Limites antecipados mantêm o fade existente. Deixe espaço depois dos sinais de despertar, das varreduras Focus e dos sons de transição. As bases dos novos blocos se repetem por padrão; o editor mostra a duração incluída e a disponível a partir do início selecionado, para você decidir se deve repetir ou deixar a base terminar. As opções salvas não mudam.';
 
@@ -7756,6 +7771,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      'Esta TV não tem um seletor de arquivos do sistema. Use um item salvo na biblioteca ou áudio OCF baixado.';
+
+  @override
   String get diagIntro =>
       'Os diagnósticos ficam desativados por padrão. Se você os ativar, o OCF mantém um pequeno registro local de ações e códigos de falha do aplicativo. Não inclui títulos, gravações, configurações, caminhos de arquivos ou erros brutos. Nada é enviado automaticamente. Desativá-los interrompe a coleta e a revisão de relatórios. Você pode limpar os eventos salvos a qualquer momento.';
 
@@ -8098,6 +8117,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get diagConsentRevoked =>
       'Os diagnósticos foram desativados. Este relatório não está mais disponível.';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV e Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      'Em um dispositivo Android TV ou Google TV compatível, use as setas do controle remoto para destacar os controles e o botão central ou de seleção para ativá-los. Para cima e para baixo mudam de controle; para a esquerda e para a direita ajustam o controle de volume ou posição em foco. Voltar retorna à tela anterior. Se o Visualizador opcional ocultar os controles em tela cheia, pressione uma seta ou Selecionar para mostrá-los.';
+
+  @override
+  String get helpTelevisionStorage =>
+      'Use Ouvir para gravações oficiais e Reprodução rápida, e Biblioteca para itens salvos. Baixe as gravações ou bases Focus desejadas enquanto estiver conectado e use o áudio salvo offline. Algumas TVs não têm seletor de arquivos do sistema nem microfone. A importação, a escolha de arquivos de backup e a gravação dependem desses recursos; o áudio salvo ou baixado continua disponível. Use fones de ouvido estéreo se a TV oferecer suporte e faça o Teste estéreo antes da prática. Uma instalação para iPhone ou iPad não é um app para Apple TV.';
 
   @override
   String get fjFocus => 'Focus';

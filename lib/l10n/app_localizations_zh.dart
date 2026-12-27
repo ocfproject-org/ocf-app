@@ -2412,6 +2412,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryAndroidPickerRetry => 'Android 文件选择器无法打开选定的文件。请重新选择。';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      '此电视没有系统文件选择器。请使用媒体库中已保存的项目或已下载的 OCF 音频。';
+
+  @override
   String get libraryProtectedAudioGuard => '此音频属于已导入的会话。其文件未被更改。';
 
   @override
@@ -6315,6 +6319,17 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get helpPlayFavorites =>
       '在播放中打开收藏，可同时查看官方录音、已保存的自定义时间线和快速播放收藏。使用官方录音的心形图标或创建 → 已保存的会话中的心形图标，添加或取消收藏。打开收藏只会审核其详情，不会开始播放，也不会更改当前时间线。收藏保留在此设备上，并随相关备份类别一同移植。';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV 和 Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      '在兼容的 Android TV 或 Google TV 设备上，使用遥控器方向键突出显示控件，按中央选择键激活。上下方向键切换控件；左右方向键调节已聚焦的音量滑块或播放进度滑块。返回键回到上一屏幕。如果可选的全屏可视化器隐藏了控件，按方向键或选择键即可重新显示。';
+
+  @override
+  String get helpTelevisionStorage =>
+      '在播放页面打开官方录音或快速播放，在媒体库中打开已保存的项目。 联网时先下载需要的录音或 Focus 声底，再离线使用已保存的音频。部分电视没有系统文件选择器或麦克风。导入文件、选择备份文件和录音取决于设备是否支持这些功能；已保存或下载的音频仍可播放。如果电视支持，请使用立体声耳机，并在练习前进行立体声测试。iPhone 或 iPad 安装版本并不是 Apple TV 应用。';
 
   @override
   String get helpTimelineEndFade =>
@@ -9544,6 +9559,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get libraryAndroidPickerRetry => 'Android 文件选择器无法打开选定的文件。请重新选择。';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      '此电视没有系统文件选择器。请使用媒体库中已保存的项目或已下载的 OCF 音频。';
+
+  @override
   String get libraryProtectedAudioGuard => '此音频属于已导入的会话。其文件未被更改。';
 
   @override
@@ -13447,6 +13466,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get helpPlayFavorites =>
       '在播放中打开收藏，可同时查看官方录音、已保存的自定义时间线和快速播放收藏。使用官方录音的心形图标或创建 → 已保存的会话中的心形图标，添加或取消收藏。打开收藏只会审核其详情，不会开始播放，也不会更改当前时间线。收藏保留在此设备上，并随相关备份类别一同移植。';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV 和 Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      '在兼容的 Android TV 或 Google TV 设备上，使用遥控器方向键突出显示控件，按中央选择键激活。上下方向键切换控件；左右方向键调节已聚焦的音量滑块或播放进度滑块。返回键回到上一屏幕。如果可选的全屏可视化器隐藏了控件，按方向键或选择键即可重新显示。';
+
+  @override
+  String get helpTelevisionStorage =>
+      '在播放页面打开官方录音或快速播放，在媒体库中打开已保存的项目。 联网时先下载需要的录音或 Focus 声底，再离线使用已保存的音频。部分电视没有系统文件选择器或麦克风。导入文件、选择备份文件和录音取决于设备是否支持这些功能；已保存或下载的音频仍可播放。如果电视支持，请使用立体声耳机，并在练习前进行立体声测试。iPhone 或 iPad 安装版本并不是 Apple TV 应用。';
 
   @override
   String get helpTimelineEndFade =>

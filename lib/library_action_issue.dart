@@ -10,6 +10,7 @@ enum LibraryActionIssue {
   audioRoleMismatch,
   localCopyChanged,
   androidPickerRetry,
+  televisionPickerUnavailable,
   protectedAudio,
   reopenBeforeDelete,
   referenceVerification,

@@ -2636,6 +2636,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le sélecteur Android n’a pas pu ouvrir le fichier sélectionné. Choisissez-le de nouveau.';
 
   @override
+  String get libraryTelevisionPickerUnavailable =>
+      'Ce téléviseur ne dispose pas de sélecteur de fichiers système. Utilisez un élément enregistré dans la bibliothèque ou un contenu audio OCF téléchargé.';
+
+  @override
   String get libraryProtectedAudioGuard =>
       'Ce fichier audio appartient à une session importée. Ses fichiers n’ont pas été modifiés.';
 
@@ -6921,6 +6925,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get helpPlayFavorites =>
       'Dans Écouter, ouvrez Favoris pour retrouver ensemble vos enregistrements officiels, vos chronologies personnalisées enregistrées et vos favoris de Lecture rapide. Utilisez le cœur sur un enregistrement officiel ou dans Créer → Sessions enregistrées pour ajouter ou retirer un favori. Ouvrir un favori permet de consulter ses détails sans lancer la lecture ni modifier la chronologie en cours de création. Les favoris restent sur cet appareil et sont inclus dans les catégories de sauvegarde correspondantes.';
+
+  @override
+  String get helpTelevisionTitle => 'Android TV et Google TV';
+
+  @override
+  String get helpTelevisionNavigation =>
+      'Sur un appareil Android TV ou Google TV compatible, utilisez les flèches de la télécommande pour mettre les commandes en surbrillance et le bouton central de sélection pour les activer. Haut et Bas changent de commande ; Gauche et Droite règlent le curseur de volume ou de position sélectionné. Retour revient à l’écran précédent. Si le Visualiseur facultatif masque ses commandes en plein écran, appuyez sur une flèche ou Sélectionner pour les afficher.';
+
+  @override
+  String get helpTelevisionStorage =>
+      'Utilisez Écouter pour les enregistrements officiels et la Lecture rapide, et Bibliothèque pour les éléments enregistrés. Téléchargez les enregistrements ou les fonds Focus souhaités lorsque vous êtes connecté, puis écoutez les fichiers enregistrés hors ligne. Certains téléviseurs ne disposent pas de sélecteur de fichiers système ni de microphone. L’importation, la sélection de fichiers de sauvegarde et l’enregistrement dépendent de ces capacités ; la lecture des fichiers enregistrés ou téléchargés reste disponible. Utilisez un casque ou des écouteurs stéréo si le téléviseur le permet, puis effectuez le test stéréo avant la pratique. Une installation iPhone ou iPad n’est pas une app Apple TV.';
 
   @override
   String get helpTimelineEndFade =>
