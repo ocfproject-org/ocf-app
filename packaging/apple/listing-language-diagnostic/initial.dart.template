@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0
+// Deliberately reproduces the held screenshot harness's first English setup,
+// not an alternate product or a listing screenshot. No image capture/marker.
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/adaptive_shell.dart';
+import 'package:ocf_preview/appearance.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/l10n/strings.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/regular_locale_admission.dart';
+import 'package:ocf_preview/welcome.dart';
+import 'language_witness.dart'; // exact held #548 implementation
+import 'observed_language_store.dart';
+
+Future<void> waitFor(WidgetTester tester, Finder target) async {
+  // Identical wait strategy to the held screenshot harness.
+  for (var tick = 0; tick < 160; tick++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (target.evaluate().isNotEmpty) return;
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  }
+  throw StateError('Expected initial real listening shell not mounted');
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  testWidgets('Diagnostic only: actual initial English language read on iPad', (tester) async {
+    expect(Platform.isIOS, isTrue);
+    expect(const bool.fromEnvironment('OCF_APPLE_PRODUCTION'), isTrue);
+    expect(const bool.fromEnvironment('OCF_LISTING_LANGUAGE_DIAGNOSTIC'), isTrue);
+    final admitted = await tester.runAsync(() => resolveInstalledRegularLocales(
+      enabled: true, platform: defaultTargetPlatform, isWeb: kIsWeb,
+      expectedChannel: 'apple-ios-production',
+    ));
+    expect(admitted, isNotNull, reason:'Actual native locale receipt required');
+    final lib = (await tester.runAsync(ManagedLibrary.open))!;
+    await tester.runAsync(() async {
+      expect(await lib.list(), isEmpty, reason:'Fresh synthetic profile');
+      final signal = Directory('${lib.root.path}/.ocf-listing-capture');
+      expect(await signal.exists(), isFalse);
+      await signal.create();
+      await const LocalAppearanceStore().save(ThemeMode.dark);
+      await const LocalWelcomeStore().dismiss();
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() => const LocalLanguageStore().save(OcfLanguage.english));
+    // The only instrumented seam delegates to the actual unmodified store.
+    // No preload, cache, retry, selected enum injection or timeout change.
+    final observed = ObservedLanguageStore(const LocalLanguageStore());
+    final startup = Stopwatch()..start();
+    await tester.pumpWidget(app.OcfPreview(
+      key: const ValueKey('en-US'), languageChoices: admitted!.languageChoices,
+      personalDraftLoader: admitted.personal, regularLocales: admitted,
+      language: observed,
+    ));
+    final shell = find.byType(AdaptiveShell);
+    await waitFor(tester, shell);
+    final listening = find.byType(app.ListeningPage, skipOffstage: false);
+    expect(listening, findsOneWidget);
+    expect(observed.observations.length, 1, reason:'Exactly one original startup read');
+    final listener = tester.widget<app.ListeningPage>(listening.first);
+    final listenerContext = tester.element(listening.first);
+    final initialLocale = Localizations.localeOf(listenerContext);
+    final routeLocale = Localizations.localeOf(tester.element(shell.first));
+    final initialMs = startup.elapsedMilliseconds;
+    final initialObservation = observed.observations.single.snapshot();
+    final copy = ocfStrings(listenerContext);
+    final warning = find.text(copy.languageLoadError).evaluate().isNotEmpty ||
+        find.text(copy.languageSaveError).evaluate().isNotEmpty;
+    final modal = ModalRoute.of(tester.element(shell.first))?.isCurrent != true ||
+        find.byType(AlertDialog).evaluate().isNotEmpty;
+    // Independently check persisted bytes only AFTER recording initial UI,
+    // exactly as in the original witness. Record errors without leaking contents.
+    final persistedObservation = ObservedLanguageStore(const LocalLanguageStore());
+    OcfLanguage? persisted;
+    await tester.runAsync(() async {
+      try {
+        persisted = await persistedObservation.load().timeout(const Duration(seconds: 10));
+      } catch (_) {
+        // A failed independent read cannot pass the strict witness below.
+      }
+    });
+    final persistedAtCheck = persistedObservation.observations.single.snapshot();
+    bool strictPassed = false;
+    if (persisted != null) {
+      try {
+        final strict = ListingInitialLanguageWitness(expected: OcfLanguage.english,
+          persisted: persisted!, selected: listener.language, locale: initialLocale,
+          languageError: listener.languageError, readFailed: listener.languageReadFailed);
+        strict.verifyCapture(persisted: persisted!, selected: listener.language,
+          locale: initialLocale, routeLocale: routeLocale,
+          languageError: listener.languageError, readFailed: listener.languageReadFailed,
+          warningVisible: warning, modalVisible: modal, settingsCapture: false);
+        strictPassed = true;
+      } on StateError {
+        // Record the real failure first; host must fail admission. Never emit a
+        // ready marker, screenshot, or success witness for this diagnostic.
+      }
+    }
+    expect(persistedObservation.observations.length, 1);
+    // This occurs AFTER strict first-frame evaluation; a late successful load
+    // cannot change the recorded witness. We do not remount or retry the app.
+    await tester.runAsync(() => observed.observations.single.observeCompletion(const Duration(seconds: 10)));
+    expect(tester.takeException(), isNull);
+    binding.reportData = {
+      'schema':1, 'diagnostic_only':true, 'store_upload_allowed':false,
+      'expected':'english', 'initial_selected':listener.language.name,
+      'initial_locale':initialLocale.toLanguageTag(), 'route_locale':routeLocale.toLanguageTag(), 'initial_language_error':listener.languageError,
+      'initial_language_read_failed':listener.languageReadFailed,
+      'initial_ui_elapsed_ms':initialMs, 'initial_load':initialObservation,
+      'final_load':observed.observations.single.snapshot(),
+      'independent_persisted':persistedAtCheck,
+      'warning_visible':warning, 'modal_visible':modal,
+      'strict_initial_witness_passed':strictPassed,
+      'production_locale_marker_verified':true, 'capture_count':0,
+    };
+  });
+}
