@@ -49,6 +49,11 @@ mkdir -p "$profile"
 printf 'dark\n' > "$profile/appearance-v1.txt"
 touch "$profile/welcome-v1-dismissed"
 for scenario in 01-english 02-english 03-spanish 04-english; do
+  # Flutter drive may reinstall the exact app and migrate it to a new
+  # simulator data-container UUID. Re-resolve the only owned device each time.
+  data=$(xcrun simctl get_app_container "$udid" "$id" data)
+  profile="$data/Library/Application Support/$id"
+  [[ -d "$profile" && ! -L "$profile" ]]
   choice=${scenario#*-}
   printf '%s\n' "$choice" > "$profile/app-language-v1.txt"
   printf '%s\n' "$choice" > "$profile/qa-cold-expected.txt"
@@ -61,6 +66,9 @@ for scenario in 01-english 02-english 03-spanish 04-english; do
   test -s "$result/$scenario.json"
   cat "$result/$scenario.json"; echo
   xcrun simctl terminate "$udid" "$id"
+  data=$(xcrun simctl get_app_container "$udid" "$id" data)
+  profile="$data/Library/Application Support/$id"
+  [[ -d "$profile" && ! -L "$profile" && -f "$profile/app-language-v1.txt" ]]
   [[ $(cat "$profile/app-language-v1.txt") == "$choice" ]]
 done
 python3 - "$result" <<'PY'
