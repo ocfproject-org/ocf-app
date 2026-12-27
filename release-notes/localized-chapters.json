@@ -14,7 +14,7 @@
           "blocks": [
             "Versión de prueba.",
             "Novedades",
-            "• Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. Una flecha o Seleccionar muestra los controles del visualizador. Sin selector, se muestra un aviso."
+            "• Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. Una flecha o Seleccionar muestra los controles del visualizador a pantalla completa. Los televisores sin selector de archivos muestran un aviso claro."
           ]
         },
         "pt-BR": {
@@ -22,7 +22,7 @@
           "blocks": [
             "Versão de teste.",
             "Novidades",
-            "• Versões compatíveis com Android TV/Google TV aparecem em Apps, com margens seguras e navegação pelo controle. Esquerda/Direita ajustam os controles deslizantes; Cima/Baixo saem deles. Uma seta ou Selecionar revela os controles do visualizador. Sem seletor de arquivos, há um aviso."
+            "• Versões compatíveis com Android TV/Google TV aparecem em Apps, com margens seguras e navegação pelo controle. Esquerda/Direita ajustam os controles deslizantes; Cima/Baixo saem deles. Uma seta ou Selecionar revela os controles do visualizador em tela cheia. TVs sem seletor de arquivos mostram um aviso claro."
           ]
         },
         "fr": {
@@ -30,7 +30,7 @@
           "blocks": [
             "Version de test.",
             "Nouveautés",
-            "• Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. Gauche/Droite règle les curseurs ; Haut/Bas les quitte. Une flèche ou Sélectionner affiche les commandes du visualiseur. Sans sélecteur, un message s’affiche."
+            "• Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. Gauche/Droite règle les curseurs ; Haut/Bas les quitte. Une flèche ou Sélectionner affiche les commandes du visualiseur en plein écran. Un téléviseur sans sélecteur de fichiers affiche un message clair."
           ]
         },
         "zh-Hans": {

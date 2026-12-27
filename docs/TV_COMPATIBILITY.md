@@ -163,12 +163,13 @@ for this work.
 ## Draft release-note copy — bind to an actual future release
 
 These translations are candidate copy, not published version history.
-The integration owner must bind them to the exact approved release fragment
-and frozen English release-note receipt before merging; no speculative alpha
-reservation is made here.
+The reviewed version-neutral chapter in `release-notes/localized-chapters.json`
+is bound to the exact English block fingerprint and the four translations.
+The build-time gate must match the actual frozen English chapter and allocate
+its real version only at packaging; no speculative alpha reservation is made.
 
 - **EN:** Compatible Android TV/Google TV builds appear in Apps with TV-safe spacing and remote navigation. Left/Right adjust sliders; Up/Down leave them. Arrow or Select reveals fullscreen Visualizer controls. TVs without a file picker show a clear message.
-- **ES:** Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. Una flecha o Seleccionar muestra los controles del visualizador. Sin selector, se muestra un aviso.
-- **PT-BR:** Versões compatíveis com Android TV/Google TV aparecem em Apps, com margens seguras e navegação pelo controle. Esquerda/Direita ajustam os controles deslizantes; Cima/Baixo saem deles. Uma seta ou Selecionar revela os controles do visualizador. Sem seletor de arquivos, há um aviso.
-- **FR:** Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. Gauche/Droite règle les curseurs ; Haut/Bas les quitte. Une flèche ou Sélectionner affiche les commandes du visualiseur. Sans sélecteur, un message s’affiche.
+- **ES:** Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. Una flecha o Seleccionar muestra los controles del visualizador a pantalla completa. Los televisores sin selector de archivos muestran un aviso claro.
+- **PT-BR:** Versões compatíveis com Android TV/Google TV aparecem em Apps, com margens seguras e navegação pelo controle. Esquerda/Direita ajustam os controles deslizantes; Cima/Baixo saem deles. Uma seta ou Selecionar revela os controles do visualizador em tela cheia. TVs sem seletor de arquivos mostram um aviso claro.
+- **FR:** Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. Gauche/Droite règle les curseurs ; Haut/Bas les quitte. Une flèche ou Sélectionner affiche les commandes du visualiseur en plein écran. Un téléviseur sans sélecteur de fichiers affiche un message clair.
 - **ZH-Hans:** 兼容 Android TV/Google TV 的版本显示在应用列表中，采用电视安全边距和遥控器导航。左右键调整滑块，上下键离开滑块。方向键或选择键显示全屏可视化器控件。没有文件选择器的电视会显示明确提示。
