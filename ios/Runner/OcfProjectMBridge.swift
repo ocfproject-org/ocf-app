@@ -259,7 +259,13 @@ final class OcfProjectMBridge {
           selected = choice.1.map { renderer.select(file: choice.0, textures: $0) } ??
             renderer.select(preset: choice.0)
         }
-        let frame = selected ? (session.renderer?.render(pcm: nil) ?? -1) : 0
+        var frame = selected ? (session.renderer?.render(pcm: nil) ?? -1) : 0
+        // While paused, still deliver the selected scene, including a bounded
+        // retry if the raster thread is momentarily holding all three buffers.
+        for _ in 0..<3 where selected && frame == 0 {
+          Thread.sleep(forTimeInterval: 0.016)
+          frame = session.renderer?.render(pcm: nil) ?? -1
+        }
         DispatchQueue.main.async {
           session.busy = false
           guard let self, self.active === session else { result(false); return }
