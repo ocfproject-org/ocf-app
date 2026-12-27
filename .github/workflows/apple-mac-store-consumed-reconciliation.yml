@@ -1,0 +1,80 @@
+name: Exact consumed Mac Store build 295 provider reconciliation (GET only)
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_workflow_sha:
+        description: Exact reviewed protected-main reconciliation source
+        type: string
+        required: true
+      reviewed_product_sha:
+        description: Exact consumed Mac build 295 source
+        type: string
+        required: true
+      build_number:
+        description: Exact prior consumed build 295
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: apple-mac-app-store-delivery
+  cancel-in-progress: false
+env:
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_workflow_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.reviewed_product_sha }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+  OCF_APPLE_VERSION: '0.1.0'
+  OCF_MAC_RECONCILIATION_SCOPE: mac-store-consumed-reconciliation-295
+  OCF_MAC_RECONCILIATION_ENABLED: ${{ vars.APPLE_MAC_STORE_CONSUMED_RECONCILIATION_ENABLED }}
+  OCF_MAC_VALIDATION_ENABLED: ${{ vars.APPLE_MAC_STORE_VALIDATION_DIAGNOSTIC_ENABLED }}
+  OCF_MAC_UPLOAD_ENABLED: ${{ vars.APPLE_MAC_STORE_AUTONOMOUS_UPLOAD_ENABLED }}
+  OCF_MAC_SIGNED_PROOF_ENABLED: ${{ vars.APPLE_MAC_STORE_AUTONOMOUS_PROOF_ENABLED }}
+  OCF_MAC_LEGACY_PROOF_ENABLED: ${{ vars.APPLE_MAC_STORE_SIGNED_PROOF_ENABLED }}
+  OCF_PUBLIC_STORE_SIGNING_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_SIGNING_ENABLED }}
+  OCF_PUBLIC_STORE_UPLOAD_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
+  OCF_DIRECT_MAC_SIGNING_ENABLED: ${{ vars.APPLE_MACOS_SIGNING_ENABLED }}
+  OCF_DIRECT_NOTARIZATION_ENABLED: ${{ vars.APPLE_NOTARIZATION_ENABLED }}
+  OCF_IOS_AUTONOMOUS_SIGNING_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_ENABLED }}
+  OCF_IOS_AUTONOMOUS_UPLOAD_ENABLED: ${{ vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED }}
+jobs:
+  observe:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.APPLE_MAC_STORE_CONSUMED_RECONCILIATION_ENABLED == 'true' && inputs.reviewed_workflow_sha == github.sha
+    environment: apple-mac-store-autonomous
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact prior proof and consumed ledger without credentials
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          s=importlib.util.spec_from_file_location('reconcile','packaging/apple/mac-store-consumed-reconciliation.py')
+          m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+          m.admission()
+          print('MAC_295_IMMUTABLE_HISTORICAL_PROOF_ADMITTED_FOR_GET_ONLY')
+          PY
+      - name: Observe exact prior provider record and failed description only
+        env:
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/ocf-mac-reconcile.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          [[ "$OCF_APPLE_API_P8" == *'BEGIN PRIVATE KEY'* ]]
+          printf '%s\n' "$OCF_APPLE_API_P8" > "$key"
+          unset OCF_APPLE_API_P8
+          python3 packaging/apple/mac-store-consumed-reconciliation.py "$key"
