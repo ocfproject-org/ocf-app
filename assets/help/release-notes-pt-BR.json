@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.322": {
+      "title": "0.1.0-alpha.322 — pré-lançamento público",
+      "source_sha256": "d481ff9b6523868f12c8531206c691492589cd92bda0215e268963f15ecc78a9",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
     "0.1.0-alpha.321": {
       "title": "0.1.0-alpha.321 — pré-lançamento público",
       "source_sha256": "08daaafe903f92a9e0c91f9082a48f725af358e90e544fd18f6121f1562a6fe4",
