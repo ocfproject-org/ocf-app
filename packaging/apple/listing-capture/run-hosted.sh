@@ -28,7 +28,7 @@ if sys.argv[1]=='ios':
  p=Path('ios/Runner.xcodeproj/project.pbxproj');s=p.read_text();old='PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;';assert s.count(old)==3;p.write_text(s.replace(old,'PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocf;'))
 else:
  p=Path('macos/Runner/MainFlutterWindow.swift');s=p.read_text();old='    super.awakeFromNib()\n';assert s.count(old)==1
- p.write_text(s.replace(old,old+'    self.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 800), display: true)\n    self.center()\n'))
+ p.write_text(s.replace(old,old+'    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in\n      guard let self else { return }\n      self.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 800), display: true)\n      self.center()\n      self.makeKeyAndOrderFront(nil)\n      NSApp.activate(ignoringOtherApps: true)\n    }\n'))
 PY
 mkdir integration_test
 cp "$helper/storyboard.dart.template" integration_test/listing_storyboard.dart
@@ -47,7 +47,9 @@ if [[ "$platform" == ios ]]; then
   trap 'xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid" || true' EXIT
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b
-  xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+  cellular=(--cellularMode active --cellularBars 4)
+  [[ "$SLOT" != ipad-13 ]] || cellular=(--cellularMode notSupported)
+  xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 "\${cellular[@]}" --batteryState discharging --batteryLevel 100
   flutter build ios --simulator --no-codesign "${common[@]}"
   binary="$work/build/ios/iphonesimulator/Runner.app"
   test ! -e "$binary/embedded.mobileprovision"
@@ -57,6 +59,8 @@ else
   test ! -e "$HOME/Library/Containers/org.ocfproject.ocf"
   test ! -e "$HOME/Library/Application Support/org.ocfproject.ocf"
   udid=macos; name="Hosted Mac $(uname -m)"; runtime="macOS $(sw_vers -productVersion)"
+  swift "$helper/display.swift"
+  swiftc "$helper/window.swift" -o "$RUNNER_TEMP/ocf-listing-window"
   flutter build macos "${common[@]}"
   binary="$work/build/macos/Build/Products/Debug/OCF.app"
   assets="$binary/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets"
@@ -64,6 +68,6 @@ else
 fi
 python3 packaging/regular-locale-payload.py --channel "$channel" --app-revision "$SOURCE" --version-name "0.1.0-alpha.$BUILD" --version-code "$BUILD" verify-apple-tree "$assets"
 python3 "$helper/capture.py" --slot "$SLOT" --source "$SOURCE" --control "$GITHUB_SHA" --build "$BUILD" \
-  --device "$udid" --device-name "$name" --runtime "$runtime" --application "$binary" --output "$result" --window-helper "$helper/window.swift" -- \
+  --device "$udid" --device-name "$name" --runtime "$runtime" --application "$binary" --output "$result" --window-helper "$RUNNER_TEMP/ocf-listing-window" -- \
   flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver=integration_test/listing_driver.dart \
   --target=integration_test/listing_storyboard.dart --use-application-binary="$binary"

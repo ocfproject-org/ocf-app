@@ -128,6 +128,7 @@ void main() {
       await shot(entry.key, '01-play', shell);
       await click(tester, browse);
       final official = find.byType(OfficialPage);
+      await waitFor(tester, find.descendant(of: official, matching: find.byType(ListTile)));
       await shot(entry.key, '02-browse', official);
       await popPage(tester, official);
       await click(tester, find.widgetWithText(OutlinedButton, copy.quickPlay));

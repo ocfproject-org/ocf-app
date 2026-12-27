@@ -37,8 +37,8 @@ def expected():
     return [f'{i:03}-{l}-{s}' for i,(l,s) in enumerate(((l,s) for l in LOCALES for s in SCREENS),1)]
 
 
-def run(*args):
-    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=30).strip()
+def run(*args, timeout=30):
+    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=timeout).strip()
 
 
 def choose_sim(data, slot):
@@ -126,7 +126,12 @@ def capture(args):
                 require(marker.read_text()==name+'\n', 'Unexpected route witness')
                 raw=original_dir/f'{name}.png'; jpg=jpeg_dir/f'{name}.jpg'
                 if is_mac:
-                    window=run('swift',str(args.window_helper));require(re.fullmatch(r'[1-9][0-9]*',window),'Actual OCF window unavailable')
+                    # Window selector logs only app-owned geometry on failure.
+                    try:
+                        window=run(str(args.window_helper))
+                    except subprocess.CalledProcessError as error:
+                        print(error.stderr,flush=True); raise
+                    require(re.fullmatch(r'[1-9][0-9]*',window),'Actual OCF window unavailable')
                     subprocess.run(['screencapture','-x','-o','-l',window,'-t','png',str(raw)],check=True,timeout=30)
                 else:
                     subprocess.run(['xcrun','simctl','io',args.device,'screenshot','--type=png',str(raw)],check=True,timeout=30)
@@ -144,6 +149,14 @@ def capture(args):
             receipt['driver_receipt_sha256']=sha(driver_receipt)
             receipt['capture_complete']=True
             (root/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        except Exception:
+            if process.poll() is None:
+                os.killpg(process.pid,signal.SIGKILL);process.wait()
+            stream.flush()
+            # The only process here is credential-free and uses synthetic public
+            # QA data. Retain bounded diagnostic tail for runner debugging.
+            print(log.read_text(errors='replace')[-6000:],flush=True)
+            raise
         finally:
             if process.poll() is None:
                 os.killpg(process.pid,signal.SIGKILL);process.wait()
@@ -159,7 +172,15 @@ def main():
     p.add_argument('command',nargs=argparse.REMAINDER)
     a=p.parse_args()
     if a.select_simulator:
-        data=json.loads(run('xcrun','simctl','list','--json')); print('\t'.join(choose_sim(data,a.select_simulator)));return
+        # A cold hosted CoreSimulator service can take longer than 30s to enumerate.
+        # Retry only a bounded timeout once; no alternate device-size fallback.
+        for attempt in range(2):
+            try:
+                data=json.loads(run('xcrun','simctl','list','--json',timeout=180))
+                print('\t'.join(choose_sim(data,a.select_simulator)));return
+            except subprocess.TimeoutExpired:
+                if attempt: raise
+                print('Cold CoreSimulator enumeration timed out; retrying once',file=__import__('sys').stderr)
     require(a.command and a.command.pop(0)=='--' and a.command,'Driver command missing')
     capture(a)
 
