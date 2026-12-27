@@ -2,6 +2,69 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.310": {
+      "title": "0.1.0-alpha.310 — préversion publique",
+      "source_sha256": "8df1591689b542c333e7471d8fe68599e8b0233d488be203e0c14eda8ce117ee",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. Gauche/Droite règle les curseurs ; Haut/Bas les quitte. Une flèche ou Sélectionner affiche les commandes du visualiseur en plein écran. Un téléviseur sans sélecteur de fichiers affiche un message clair."
+      ]
+    },
+    "0.1.0-alpha.309": {
+      "title": "0.1.0-alpha.309 — préversion publique",
+      "source_sha256": "0b60fcd7ce7edf99207e52e93e953dd7117f19585edf217012fad8da350da8be",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.308": {
+      "title": "0.1.0-alpha.308 — préversion publique",
+      "source_sha256": "5ea505b8d7504be87edf58ae76279babbf097f0cd26692324e96c6c677dff083",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.307": {
+      "title": "0.1.0-alpha.307 — préversion publique",
+      "source_sha256": "f3e975e65fa4dcc8ff467f064ecd57b4cd66081f8502e08f535d7f36fb266a34",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.306": {
+      "title": "0.1.0-alpha.306 — préversion publique",
+      "source_sha256": "8a8a42ca4be44611501e6e657537ea122436e6646474723009410304f0380fbc",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.305": {
+      "title": "0.1.0-alpha.305 — préversion publique",
+      "source_sha256": "f766b64465795f42ff38c40238c25148b97246c46d3c5f298debbefd5e39539b",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
+    "0.1.0-alpha.303": {
+      "title": "0.1.0-alpha.303 — préversion publique",
+      "source_sha256": "29790be4dd343bb579125632a909e6ac8889374416d670f078861f10c80580a0",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Version de maintenance. Aucun changement visible dans l’application."
+      ]
+    },
     "0.1.0-alpha.302": {
       "title": "0.1.0-alpha.302 — préversion publique",
       "source_sha256": "ce646da582892da2f905693e77d7ee41cbd791b088a8806adb05bbd114f1eb89",
