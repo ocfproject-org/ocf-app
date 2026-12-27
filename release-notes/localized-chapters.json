@@ -398,6 +398,204 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "ba7ade873b13479a324c38faa1150e010787261d2549f978e3696ce120d7b3bc",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• La preparación de Apple TV incluye ahora un proceso aislado y protegido de verificación del paquete firmado. Aún no hay instalador para Apple TV ni envío a la tienda."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• A preparação do Apple TV agora inclui um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador para Apple TV nem envio à loja."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• La préparation Apple TV comprend désormais un processus isolé et protégé de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Apple TV 发布准备现已包含隔离且受保护的签名软件包验证流程。目前尚无 Apple TV 安装包，也未开放商店上传。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "5ca6c01de5c7a6a2c081c17ba5da9ddb2729ddf8d27e22a62f7ef1d25dbc83c7",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.",
+        "• Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles.",
+            "• La preparación de Apple TV incluye ahora un proceso aislado y protegido de verificación del paquete firmado. Aún no hay instalador para Apple TV ni envío a la tienda."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações.",
+            "• A preparação do Apple TV agora inclui um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador para Apple TV nem envio à loja."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles.",
+            "• La préparation Apple TV comprend désormais un processus isolé et protégé de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。",
+            "• Apple TV 发布准备现已包含隔离且受保护的签名软件包验证流程。目前尚无 Apple TV 安装包，也未开放商店上传。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "5c8594a145edb08c7982041f507fc25d8ce983a4ef4678f37f775380f79a323c",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.",
+        "• Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles.",
+            "• La preparación de Apple TV incluye ahora un proceso aislado y protegido de verificación del paquete firmado. Aún no hay instalador para Apple TV ni envío a la tienda."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações.",
+            "• A preparação do Apple TV agora inclui um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador para Apple TV nem envio à loja."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois ; les versions ordinaires exigent toujours tous les contrôles.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles.",
+            "• La préparation Apple TV comprend désormais un processus isolé et protégé de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传；普通构建仍须通过全部发布检查。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。",
+            "• Apple TV 发布准备现已包含隔离且受保护的签名软件包验证流程。目前尚无 Apple TV 安装包，也未开放商店上传。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "72a72a66e3d200532775f6c0bfd981a33f1b6d35fa46673f36a4c3f321906193",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.",
+        "• Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery. No Apple TV installer is available yet.",
+        "• Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles.",
+            "• Preparación de Apple TV: se añadieron comprobaciones protegidas del archivo sin firmar y del simulador nativo antes de firmar o distribuir en la tienda. Aún no hay instalador para Apple TV.",
+            "• La preparación de Apple TV incluye ahora un proceso aislado y protegido de verificación del paquete firmado. Aún no hay instalador para Apple TV ni envío a la tienda."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações.",
+            "• Preparação do Apple TV: adicionadas verificações protegidas do pacote sem assinatura e do simulador nativo antes da assinatura ou distribuição na loja. Ainda não há instalador para Apple TV.",
+            "• A preparação do Apple TV agora inclui um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador para Apple TV nem envio à loja."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois ; les versions ordinaires exigent toujours tous les contrôles.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles.",
+            "• Préparation Apple TV : ajout de contrôles protégés de l’archive non signée et du simulateur natif avant signature ou distribution sur le Store. Aucun installateur Apple TV n’est encore disponible.",
+            "• La préparation Apple TV comprend désormais un processus isolé et protégé de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传；普通构建仍须通过全部发布检查。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。",
+            "• Apple TV 发布准备：加入受保护的未签名归档和原生模拟器检查，之后才进行签名或商店分发。目前尚无 Apple TV 安装包。",
+            "• Apple TV 发布准备现已包含隔离且受保护的签名软件包验证流程。目前尚无 Apple TV 安装包，也未开放商店上传。"
+          ]
+        }
+      }
     }
   ]
 }

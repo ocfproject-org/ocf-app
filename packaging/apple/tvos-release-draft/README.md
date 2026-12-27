@@ -1,12 +1,13 @@
 # Draft: automated verified Apple TV Store distribution
 
-**Signing/upload remains a source-only proposal.** This directory contains the
-inactive signing/upload workflow **template**. The only active candidate workflow
-is the credential-free `.github/workflows/apple-tvos-protected-candidate-proof.yml`
-after its normal protected-main merge. The policy defaults to `admitted: false`
-and `upload_admitted: false`, with all unverified bindings null. No signing,
-profile/certificate issuance, permission change, upload, tester assignment,
-version submission or publication is authorized by these files. The distinct
+**Private signed proof only; upload remains unadmitted.** The active
+workflow has no upload or reservation jobs and no provider API secrets. Its
+source, native Simulator/device evidence, exact environment and profile receipt
+are pinned together. A first-attempt protected-main dispatch must match the
+reviewed control and product commits; no PR can use signing credentials. The
+separate upload template remains inactive. Actual signed proof and physical
+device testing are still outstanding. This change neither creates credentials,
+sets repository variables nor grants Store upload or publication authority. The distinct
 `OCFTVDistribution` unsigned proof and `OCFTVProduct` development target are
 unchanged. `OCFTVSigned` is a separate archive-only project, referencing the
 same Swift code, resources, icon assets and native audio engine, and includes
@@ -17,8 +18,11 @@ the no-store target's exact common Release settings but overrides signing only.
 Current intended app record `6852250373`, bundle `org.ocfproject.ocf`, team
 `B4N594FPL6`, platform `TV_OS`, marketing version `1.0`, editable state
 `PREPARE_FOR_SUBMISSION` and `AFTER_APPROVAL` have been reported as independently
-read back by the supervisor. **This lane has not queried them.** The exact
-version resource ID is required in policy and rechecked against the live GET.
+read back by the supervisor. The supervisor independently verified the exact version record and
+processed TV build history; pending upload GET returned HTTP 403 and is
+unknown, never empty. The signed-only proof is version 1.0/build 342, with
+no reservation or upload authority. The exact version record and source-only
+privacy review are pinned; final privacy approval is absent.
 No new app record or platform may be created by this lane. A build number is
 not allocated until authoritative TV history plus the immutable ledger have
 been checked; the previous unsigned proof's `0.0.2/2` is synthetic and never
@@ -30,7 +34,7 @@ no routine manual review approvals after explicit standing owner approval,
 no admin bypass, and no tag / PR / wildcard branch access. The supervisor has
 reported this environment and the existing ACTIVE TV-specific profile verified;
 its actual environment and branch-policy IDs and independent provider receipt
-must still be pinned in a separately reviewed signing-only policy. Keep existing iOS/Mac environments and
+are pinned in the signing-only policy. Keep existing iOS/Mac environments and
 secrets unchanged. The protected workflow requires `workflow_dispatch`,
 canonical repo, protected `main`, exact control and reviewed product SHA,
 first attempt, and `APPLE_TVOS_STORE_SIGNING_ENABLED=true`; upload additionally
@@ -54,7 +58,9 @@ using the actual independently verified provider receipt fields `profile_type`,
 certificate or private key into source. Match `provider_profile_id` in policy
 and hash the exact nonsecret receipt bytes. Pin `privacy-review.json` (reviewed exact candidate
 source, version resource, app/platform/version and privacy-manifest digest,
-status APPROVED); neither is fabricated or present in the disabled draft.
+status APPROVED) only in a future upload review. For this proof the
+separate source privacy receipt explicitly denies final approval, and the
+build receipt preserves unknown pending history. Both are hash-pinned.
 The CMS profile is decoded and checked for expiry, exact app/team/UUID,
 platform, App Store rather than development/ad hoc, cert byte digest and
 expected authorization. The actual archive and exported IPA signature leaf,
@@ -122,11 +128,9 @@ an authorized TestFlight flow for the physical device gate later.
    focus/parallax, five-language screenshots/metadata and final regulatory
    gates, not infer them from a signed upload.
 
-The intentionally conservative signing/upload draft cannot be enabled or run
-via a PR. Signing activation requires a separately reviewed template install
-under its canonical workflow path, actual environment/permissions/secret
-bindings, actual provider/receipt facts and real private native signed proof
-before the upload enablement. Do not bypass the separate final public Store
+The proof workflow cannot run from a PR. Keep upload disabled. Any future
+upload activation requires a separate reviewed workflow change, authoritative
+complete provider history, final privacy review, and actual signed proof. Do not bypass the separate final public Store
 submission gates or alter other platform lanes.
 
 ## Credential-free candidate proof dispatch (after protected-main merge)

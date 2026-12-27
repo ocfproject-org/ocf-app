@@ -1,0 +1,1 @@
+Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet.
