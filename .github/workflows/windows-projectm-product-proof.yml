@@ -105,7 +105,7 @@ jobs:
             "-DVCPKG_OVERLAY_TRIPLETS=$proof/triplets" `
             "-DVCPKG_TARGET_TRIPLET=x64-windows-projectm-release" `
             "-DPROJECTM_SOURCE=$src" -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE
-          cmake --build $build --config Release --target projectM --parallel 3
+          cmake --build $build --config Release --target ocf_projectm_qualification --parallel 3
           git -C "$src/vendor/projectm-eval" diff --exit-code
           python "$proof/stage_prefix.py" $src $build $vcpkg $prefix
           $ordinary = Get-Content "$env:RUNNER_TEMP/ordinary-dlls.txt"
