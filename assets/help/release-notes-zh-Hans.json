@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "zh-Hans",
   "notes": {
+    "0.1.0-alpha.329": {
+      "title": "0.1.0-alpha.329 — 公开预发行版",
+      "source_sha256": "b962ba29dbae2bba77958faef185d41f836e05a9e8970a828874bb1578d71628",
+      "blocks": [
+        "测试版本。",
+        "安装和更新",
+        "• 维护版本。没有面向用户的应用更改。"
+      ]
+    },
     "0.1.0-alpha.326": {
       "title": "0.1.0-alpha.326 — 公开预发行版",
       "source_sha256": "b393f0a649f565f4906b83e589a2aeba100a62c167c382e88abff466dbb2d03c",
