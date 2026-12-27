@@ -278,7 +278,10 @@ def prepare(args):
     require(release.get('draft') is False,'Published exact Preview required')
     if args.sign:
         require(not os.environ.get('GITHUB_ACTIONS') and sys.platform=='linux','Only local Linux signing is supported')
-        require(not any(a.get('name') in {f'ocf-preview_{version}_android_{arch}.apk' for arch in ARCHES} for a in release.get('assets',[])),
+        require(git('rev-parse','HEAD') in chain and not git('status','--porcelain','--untracked-files=no'),
+                'Signing requires a clean reviewed main-line control checkout')
+        protected_assets={f'ocf-preview_{version}_android_{arch}.apk' for arch in ARCHES}|{'OCF-ANDROID-PREVIEW-UPDATE.json'}
+        require(not any(a.get('name') in protected_assets for a in release.get('assets',[])),
                 'Published Preview APK already exists; do not overwrite')
     with transaction(args.output) as (work,final):
         product=work/'product';product.mkdir()

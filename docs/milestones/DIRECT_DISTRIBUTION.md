@@ -396,7 +396,9 @@ An unrelated matrix failure or later retry is not used as a substitute for an
 original successful Preview job. No arbitrary local APK or caller-supplied
 verification receipt is accepted. It refuses incomplete or duplicate pairs.
 
-Append `--sign` to perform these checks again and sign both inputs locally.
+Append `--sign` from a clean reviewed main-line checkout to perform these checks
+again and sign both inputs locally. If either signed release asset or the
+updater inventory already exists remotely, stop rather than overwrite it.
 The pre-existing `OCF_ANDROID_SIGNING_DIR` (default
 `~/.local/opt/ocf-m1/android-signing`) supplies `test-identity.p12` alias
 `ocf-preview` and the `secret` password file to the SDK signer. The password
