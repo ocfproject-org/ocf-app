@@ -33,7 +33,31 @@ unique lowercase file name ending in .txt, with one of these prefixes:
 For example, fix-download-progress.txt might say that download progress now
 appears beneath the playback controls. Once a fragment has merged, do not
 rename, edit or remove it. If a correction is needed, add a new note instead.
-Maintenance with no user-facing effect does not need a fragment.
+Every normal release requires an added, specific reviewed fragment and its
+exact four localized records, even if the change is release engineering,
+distribution, documentation, or testing rather than an app feature. Name the
+actual changed subsystem and its impact; label Store-only preparation honestly.
+Do not write "Maintenance release. No user-facing app changes." or imply that
+a source change is installed or approved. No auto-generated commit subject may
+substitute for a reviewed fragment after the new source-bound gate activates.
+The release freeze refuses missing/generic notes, even if an earlier published
+range contributes notes. Exact additive changelog-only reconciliation remains
+a no-release operation and older tagged sources retain original frozen bytes.
+
+Add a matching append-only entry in `release-notes/localized-fragments.json`.
+Each key is the fragment's filename; `text` is the exact single English line,
+`source_sha256` is SHA256 of that UTF-8 line with exactly one terminal LF,
+and `locales` contains one reviewed line in each of `es`, `pt-BR`, `fr`,
+`zh-Hans`. Use real translation review and include all claims. New chapters
+compose exact translated literals, preserving order and headings across merged
+ranges, while existing whole-chapter reviews continue to cover historical
+snapshots. The existing Play cumulative gate still counts all applicable
+bullets and requires complete reviewed compact coverage above 500 characters;
+it never silently drops a claim.
+
+See the [source-bound supplemental review of .294–.338](historical-294-338-review.md)
+for the actual changes hidden by previous generic notes. It does not rewrite the
+already-frozen public release chapters or signed artifacts.
 
 The generator takes the version planner's alpha version and two exact Git
 commit SHAs: the previous published release source and the candidate. For the

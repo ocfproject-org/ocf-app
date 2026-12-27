@@ -1,0 +1,376 @@
+{
+  "schema": 1,
+  "scope": "supplemental-source-review-not-replacement-of-frozen-release",
+  "entries": [
+    {
+      "version": "0.1.0-alpha.294",
+      "source": "fd978bed52fbdbac6a346a3dc77d45a62331663f",
+      "pull_request": 506,
+      "published_at": "2026-12-26T20:31:42Z",
+      "release_body_sha256": "6e95082336ba83c3be325c36103f2e85409df3baca1447fe3bb1344538f8df91",
+      "original_note_status": "specific",
+      "scope": "App + Apple/Preview distribution",
+      "reviewed_summary": "Direct Android Preview checks installation permission before download; Apple About opens adopted privacy/support links; native iOS export fixes."
+    },
+    {
+      "version": "0.1.0-alpha.295",
+      "source": "9018df3f1065520885e96a1d0026b493d4daf676",
+      "pull_request": 507,
+      "published_at": "2026-12-26T22:39:03Z",
+      "release_body_sha256": "4702f1aa996abf9a669b01c41d1f43c9b3f700bd4eafd8ad99df4da26a3120b2",
+      "original_note_status": "specific",
+      "scope": "App help + release engineering",
+      "reviewed_summary": "Offline Listening help, Quick Tour, Play/Create descriptions and illustrated guide refreshed; Play retry and Mac Store readiness preparation."
+    },
+    {
+      "version": "0.1.0-alpha.296",
+      "source": "77293123346032c93eb27554452d511862fd69c9",
+      "pull_request": 508,
+      "published_at": "2026-12-27T01:05:44Z",
+      "release_body_sha256": "91ba65282182b28d55c17c1aec0e9b5d094d572e4b9b92b93c7ba27370c620d1",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Prepared exact signed-only Mac Store package verification, held from upload."
+    },
+    {
+      "version": "0.1.0-alpha.297",
+      "source": "c5352668d774b252bcf402273d8602fe12306f58",
+      "pull_request": 509,
+      "published_at": "2026-12-27T02:01:04Z",
+      "release_body_sha256": "646408a51d530a75e6d3536a20f75d81b0d6c2b9bad28cdb7fc2920d85c01219",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Added installer-certificate diagnostics before full signed archive proof."
+    },
+    {
+      "version": "0.1.0-alpha.298",
+      "source": "b7d9691a30d4b9ac78a8792e062534f4452de794",
+      "pull_request": 510,
+      "published_at": "2026-12-27T02:30:53Z",
+      "release_body_sha256": "bdd6db3aca2ca685e59c773fd94ae5e65973020cc1d8d79213902e75f178abe5",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Pinned the Apple WWDR G3 intermediate for Mac installer proof."
+    },
+    {
+      "version": "0.1.0-alpha.299",
+      "source": "381ee2b2069c47e81d4df0384acaf037a624846c",
+      "pull_request": 511,
+      "published_at": "2026-12-27T03:03:52Z",
+      "release_body_sha256": "47a2ebf3306bda53efa03d577d8b6b1ecf62618d6938cbdd6e30f5789d07e5e3",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Isolated automated Mac signing proof and one-time encrypted credential transfer; not a Store launch."
+    },
+    {
+      "version": "0.1.0-alpha.300",
+      "source": "cf0560b3f4725ff3a53ad0921cd3f4c12340de58",
+      "pull_request": 513,
+      "published_at": "2026-12-27T03:35:31Z",
+      "release_body_sha256": "4278b3826ae2e9053ab47f3c226d9b0eb4aaf1af1fb230a77bd8a27e19ba496d",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Recognized the exact native installer signature status."
+    },
+    {
+      "version": "0.1.0-alpha.301",
+      "source": "009bdfb2ba35a250969d792dfdd416fba3f3e12b",
+      "pull_request": 514,
+      "published_at": "2026-12-27T03:59:06Z",
+      "release_body_sha256": "601efb0b3373d26124d2e92715b87384148d4ff8467a685fce1f1c4a59a582d0",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Separated proof-only signature parser while retaining product verification."
+    },
+    {
+      "version": "0.1.0-alpha.302",
+      "source": "993ccf622285838e3ce22bc719adbe137003731e",
+      "pull_request": 512,
+      "published_at": "2026-12-27T04:02:44Z",
+      "release_body_sha256": "36528772ea516dd1cf328babce2f3ddaf5293c74db5db1966bf943a8fa165e90",
+      "original_note_status": "generic",
+      "scope": "Release notes",
+      "reviewed_summary": "Added verified repository changelog synchronization for published releases."
+    },
+    {
+      "version": "0.1.0-alpha.303",
+      "source": "7764717d3791748e91f7773a254f481aecc89966",
+      "pull_request": 517,
+      "published_at": "2026-12-27T04:31:07Z",
+      "release_body_sha256": "788ab874fb6b5ef38650b4ecfbdb846936cb51cb3709bc1543ae6892b8d53859",
+      "original_note_status": "generic",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Automated initial localized listing-draft reconciliation."
+    },
+    {
+      "version": "0.1.0-alpha.305",
+      "source": "13bcee90f621c73879d25f3e86388e05e267c689",
+      "pull_request": 520,
+      "published_at": "2026-12-27T04:54:26Z",
+      "release_body_sha256": "840e7a5e982a969b10b98c7365dd29fb18fa5d413d0406b0c851914ec71ef0e6",
+      "original_note_status": "generic",
+      "scope": "App notes / distribution",
+      "reviewed_summary": "Bound localized Android Play/direct Preview, Linux and Windows bundled notes to frozen release history, checking exact packaged bytes."
+    },
+    {
+      "version": "0.1.0-alpha.306",
+      "source": "7f340bd181bf4469b07b6d4e1eaec0600b971b80",
+      "pull_request": 519,
+      "published_at": "2026-12-27T04:54:41Z",
+      "release_body_sha256": "39f721f7b579b0aea1a4e93936811c5941bc6b95988d5d32a87c2edee7d6e02c",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Added exact one-shot verified Mac upload admission; not evidence of an upload."
+    },
+    {
+      "version": "0.1.0-alpha.307",
+      "source": "6789313c0c34be4c070c5f3005368349ed6ba3ad",
+      "pull_request": 521,
+      "published_at": "2026-12-27T04:57:16Z",
+      "release_body_sha256": "cd26d900f04c7e63e411c88e6080a42e3728c88da4e0e9c3623ba520db961998",
+      "original_note_status": "generic",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Reconciled provider-created blank listing counterparts."
+    },
+    {
+      "version": "0.1.0-alpha.308",
+      "source": "fe61ce85befa2a7e1315f8114ed1eecd33620812",
+      "pull_request": 522,
+      "published_at": "2026-12-27T05:05:54Z",
+      "release_body_sha256": "fd9feb5b956512043666c5a3cd3e7903a2420023e5d873e48543ffae12ee9cf9",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Prepared held ciphertext-only Mac developer-key transfer; no key material in public source."
+    },
+    {
+      "version": "0.1.0-alpha.309",
+      "source": "f44217043df7e7a82ec3513173d9905caba0c180",
+      "pull_request": 524,
+      "published_at": "2026-12-27T05:07:32Z",
+      "release_body_sha256": "f82b60f53a38ece27e051d27d72ac76c66c621466d5c27d428a90a43b48991b3",
+      "original_note_status": "generic",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Added protected-main observation of public Store readiness."
+    },
+    {
+      "version": "0.1.0-alpha.310",
+      "source": "ed9846c0d70243d484edeaaa426b46d9484d3550",
+      "pull_request": 515,
+      "published_at": "2026-12-27T05:17:56Z",
+      "release_body_sha256": "7cd54ac049016dd9c9728366465ff71d04736ebcc3f87e50379d784020f693f3",
+      "original_note_status": "specific",
+      "scope": "Android TV app",
+      "reviewed_summary": "TV-compatible layout and remote navigation: slider keys/focus, fullscreen Visualizer controls, clear no-file-picker state."
+    },
+    {
+      "version": "0.1.0-alpha.311",
+      "source": "9c9ac13eba82778d92b2114119d406dde2965693",
+      "pull_request": 525,
+      "published_at": "2026-12-27T05:46:35Z",
+      "release_body_sha256": "0f22f7692cd38d2b19c3c3064fd0e0c34266a6165f5ad0b38d00c300e818a554",
+      "original_note_status": "generic",
+      "scope": "Google Play distribution",
+      "reviewed_summary": "Admitted exact frozen localized Play note packs."
+    },
+    {
+      "version": "0.1.0-alpha.312",
+      "source": "78fae0efa3e489db8b1364f4e1e53c4e55541aaf",
+      "pull_request": 529,
+      "published_at": "2026-12-27T05:56:22Z",
+      "release_body_sha256": "e8c53e2488ac0254eb4e4e651b17f8c6a501db5e8b9fdae9028e08b4ac444b48",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Diagnosed historical consumed Mac build 295 validation without upload."
+    },
+    {
+      "version": "0.1.0-alpha.313",
+      "source": "e829bbb710e5f221aee80c89fc0b7a4a13ebe130",
+      "pull_request": 526,
+      "published_at": "2026-12-27T05:56:55Z",
+      "release_body_sha256": "dbba59cc10f42a64a61a541b4106ddf554b16d82dec1405fceec64b25c7493a5",
+      "original_note_status": "generic",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Refined observed public Store readiness relationships."
+    },
+    {
+      "version": "0.1.0-alpha.315",
+      "source": "573466f295ed5c06f82669c1f207e72b5658a0ad",
+      "pull_request": 530,
+      "published_at": "2026-12-27T06:10:57Z",
+      "release_body_sha256": "95e9aa6c5c7613e81e202bacb6dcccc54d02fb18a695ab0e5d2dbf3b65d43662",
+      "original_note_status": "generic",
+      "scope": "Google Play distribution",
+      "reviewed_summary": "Bound cumulative Play notes to the actually observed provider predecessor."
+    },
+    {
+      "version": "0.1.0-alpha.316",
+      "source": "715a944cc0a285794cc02df4e5e02d1e64041b9d",
+      "pull_request": 531,
+      "published_at": "2026-12-27T06:10:49Z",
+      "release_body_sha256": "5d4c8eb331f2008cbfc1b0c8cf8c35b47c3920b82293cd254a0c7bd3406fe85b",
+      "original_note_status": "specific",
+      "scope": "App",
+      "reviewed_summary": "Focus journey recording words and pacing, correct narration classification/REBAL, default editable Focus 10 bed, and restored scroll position."
+    },
+    {
+      "version": "0.1.0-alpha.317",
+      "source": "1e447e2bb8e98f9b34e63195d70bde1e5f4bdff3",
+      "pull_request": 523,
+      "published_at": "2026-12-27T06:11:19Z",
+      "release_body_sha256": "7b854f10794065aed3aa25313d48bf53d1d3830bb5aa60f299e0e8d8720865cd",
+      "original_note_status": "repeated prior published-range note",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Added native-device localized listing screenshot capture. Frozen notes repeat the .316 Focus journey changes from the preceding published range; no additional Focus journey feature claimed."
+    },
+    {
+      "version": "0.1.0-alpha.318",
+      "source": "2c5319be0e70acd1de740a129069c76684df7f7a",
+      "pull_request": 532,
+      "published_at": "2026-12-27T06:20:47Z",
+      "release_body_sha256": "499850e7b7a9bcba6311ba6c346ce541dd383318e8007297e1e8eca31486c61b",
+      "original_note_status": "specific",
+      "scope": "App",
+      "reviewed_summary": "Direct audition of saved Focus beds with pause/resume/stop and exact cached-recording selection; picker exit stops sample."
+    },
+    {
+      "version": "0.1.0-alpha.319",
+      "source": "679ce47e18c449c6bc3e0eee71182bf76dc25bf2",
+      "pull_request": 528,
+      "published_at": "2026-12-27T06:21:25Z",
+      "release_body_sha256": "062fe24227bf7489492cc3cede412fce9a49f109cc2980630d6f06dc726f7a76",
+      "original_note_status": "repeated prior published-range note",
+      "scope": "Apple TV source preparation",
+      "reviewed_summary": "Offline native guided practice and remote rehearsal (not a released Apple TV installer). Frozen notes repeat .318 audition changes."
+    },
+    {
+      "version": "0.1.0-alpha.320",
+      "source": "31d448f37bd7fd00c0eaf15d9ab9b7600ef7be68",
+      "pull_request": 533,
+      "published_at": "2026-12-27T06:24:13Z",
+      "release_body_sha256": "422c3bcf250f9e90e96633a6c618c67a8eb86bed3fa0cab4179cfc9facfa5720",
+      "original_note_status": "repeated prior published-range note",
+      "scope": "Android Preview distribution",
+      "reviewed_summary": "Automated exact paired hosted Preview preparation and local signing. Frozen notes repeat .318 audition changes."
+    },
+    {
+      "version": "0.1.0-alpha.321",
+      "source": "64920cd66a32473d829285663ccfe1f45f999348",
+      "pull_request": 534,
+      "published_at": "2026-12-27T06:25:55Z",
+      "release_body_sha256": "4df0a28c4176bf6cbe39ed86d96cbe173c6073d79d841b18f5042839340054f3",
+      "original_note_status": "repeated prior published-range note",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Planned App Asset Library placements using exact admitted native images. Frozen notes repeat .318 audition changes."
+    },
+    {
+      "version": "0.1.0-alpha.322",
+      "source": "955d1c2f79f303af5e049d28ed281a000ae9ed8a",
+      "pull_request": 535,
+      "published_at": "2026-12-27T07:14:52Z",
+      "release_body_sha256": "472304bc1fd1ad97e6005cc7089fa0f2be8b1455ebddb7534cb2487b532ba833",
+      "original_note_status": "generic",
+      "scope": "Mac packaging",
+      "reviewed_summary": "Set native macOS app category to healthcare/fitness and prepared corrected payload permissions and fresh candidate validation."
+    },
+    {
+      "version": "0.1.0-alpha.323",
+      "source": "6b5c4ecb2b0fe4fc0ca872c642813ba0e7a8640a",
+      "pull_request": 537,
+      "published_at": "2026-12-27T07:41:25Z",
+      "release_body_sha256": "d0fa68b3963577ac8e54c91cc3856b5857ab49ff9be16cf9c8b0e722df401fca",
+      "original_note_status": "generic",
+      "scope": "Google Play distribution",
+      "reviewed_summary": "Fixed exact-main CI and immutable ordered release-history admission."
+    },
+    {
+      "version": "0.1.0-alpha.326",
+      "source": "730eeaf0934a5d93b845f9dcaf319403f422e4b4",
+      "pull_request": 539,
+      "published_at": "2026-12-27T08:06:16Z",
+      "release_body_sha256": "6e3dff34b9f20a2454708fa358797c471fff6f3c10feabb4ccfa7365e7850427",
+      "original_note_status": "generic",
+      "scope": "Google Play distribution",
+      "reviewed_summary": "Admitted reviewed cumulative compact notes with complete claim coverage, rather than silent omission."
+    },
+    {
+      "version": "0.1.0-alpha.329",
+      "source": "754dafaf077607460b30ebfcf5ee31a6c7514d5b",
+      "pull_request": 541,
+      "published_at": "2026-12-27T08:31:48Z",
+      "release_body_sha256": "177a13155fee77824a307a8bfcb42a1b2a1f08cf17adf01d108eb006a757b6fa",
+      "original_note_status": "generic",
+      "scope": "Mac Store preparation",
+      "reviewed_summary": "Added bounded retries for the exact historical Mac detail GET on HTTP 500; no new upload."
+    },
+    {
+      "version": "0.1.0-alpha.332",
+      "source": "800f73d48ff3be768101eaf7ee4e6844f18db5e8",
+      "pull_request": 545,
+      "published_at": "2026-12-27T14:56:59Z",
+      "release_body_sha256": "7ce3c084a3b85c697808ce319d7bb1232b775dfc33f7efed97057683e07defc7",
+      "original_note_status": "generic",
+      "scope": "Apple TV source preparation",
+      "reviewed_summary": "Added offline native function-guide catalog and remote reading; not a released Apple TV installer."
+    },
+    {
+      "version": "0.1.0-alpha.333",
+      "source": "610c3bff41af9a802ff9e6db917be87709d02c39",
+      "pull_request": 549,
+      "published_at": "2026-12-27T15:20:15Z",
+      "release_body_sha256": "c2890eb5b1f818487c641a77efc787ebe4b6a21da715bfd8dd7a2293edf374f6",
+      "original_note_status": "generic",
+      "scope": "Apple listing preparation",
+      "reviewed_summary": "Added pinned protected-main schema-2 native screenshot proof without Store action."
+    },
+    {
+      "version": "0.1.0-alpha.334",
+      "source": "11a240c0994d9b3c6c71b413f1822b5011bb47e3",
+      "pull_request": 547,
+      "published_at": "2026-12-27T15:51:20Z",
+      "release_body_sha256": "722f331ad24ae613e111456111ab5a4b10bc6b42e71d84d3b4fd50fc246c2ea5",
+      "original_note_status": "generic",
+      "scope": "Apple TV source preparation",
+      "reviewed_summary": "Added independent silent visual practice with public manual guides; not a released Apple TV installer."
+    },
+    {
+      "version": "0.1.0-alpha.335",
+      "source": "69453b004c6d743fbc383b4047e0327d9bfba657",
+      "pull_request": 550,
+      "published_at": "2026-12-27T16:45:59Z",
+      "release_body_sha256": "02b75d7133cb2f3be55b25cc1743c57d41876a4a494fac376a6e1a00258b8e18",
+      "original_note_status": "generic",
+      "scope": "Apple TV source preparation",
+      "reviewed_summary": "Staged unsigned production-identity archive proof; no signed delivery."
+    },
+    {
+      "version": "0.1.0-alpha.336",
+      "source": "c54780c0886c963f5e4d51cfc190a8fcdd1d8515",
+      "pull_request": 551,
+      "published_at": "2026-12-27T16:55:04Z",
+      "release_body_sha256": "6ead36a63132744aeb5ea4e232a5f1b99c74a34c4678aa93c75b1e552edec936",
+      "original_note_status": "generic",
+      "scope": "Apple metadata preparation",
+      "reviewed_summary": "Guarded required review metadata for existing iOS/Mac/TV drafts; not app approval."
+    },
+    {
+      "version": "0.1.0-alpha.337",
+      "source": "1504f8a1a0e31d4c2dd0a8a9d0b5cda0e8633ea9",
+      "pull_request": 554,
+      "published_at": "2026-12-27T17:31:46Z",
+      "release_body_sha256": "52b408f79aa8e98ec143a377077366d6f2a0c21172b39d7bf14271c54d7972e6",
+      "original_note_status": "generic",
+      "scope": "Google Play distribution",
+      "reviewed_summary": "Reconciled accepted Play commit with bounded fresh lifecycle reads."
+    },
+    {
+      "version": "0.1.0-alpha.338",
+      "source": "5c1c0b5e692dbac556899a7cc2426b496dbb90de",
+      "pull_request": 555,
+      "published_at": "2026-12-27T17:56:06Z",
+      "release_body_sha256": "6d0d0c2dc6b7a099bbe2d2f1631c4be54e86e20fefdff8a413813378399c08f8",
+      "original_note_status": "generic",
+      "scope": "Apple metadata preparation",
+      "reviewed_summary": "Bound metadata readback after exact accepted PATCH; not a new user-facing app feature."
+    }
+  ]
+}

@@ -65,6 +65,42 @@ def conventional_lines(repo, previous, source):
         yield entry["kind"], entry["commit"], entry["text"]
 
 
+def reviewed_at(repo, source):
+    """Activation is source-bound: historical tagged renderers stay unchanged."""
+    import reviewed_release_fragments as review
+    record = git(repo, "ls-tree", source, "--", review.REVIEW_PATH)
+    if not record:
+        return None
+    if not record.startswith(b"100644 blob "):
+        raise ValueError("Release review manifest must be an ordinary file")
+    def read(relative):
+        if not git(repo, "ls-tree", source, "--", relative).startswith(b"100644 blob "):
+            raise ValueError("Missing or unsafe reviewed release fragment: " + relative)
+        return git(repo, "cat-file", "blob", f"{source}:{relative}")
+    return review.check_bytes(review.parse(read(review.REVIEW_PATH)), read)
+
+
+def validate_review_change(repo, before, after):
+    """Fail closed for an actual candidate; exact changelog reconciliation is exempt."""
+    from importlib import import_module
+    import reviewed_release_fragments as review
+    current = reviewed_at(repo, after)
+    if current is None:
+        return False
+    if import_module("sync-repository-changelog").is_reconciliation(
+            lambda *args: git(repo, *args), before, after):
+        return False
+    prior = reviewed_at(repo, before) or {}
+    raw = git(repo, "diff", "--no-ext-diff", "--no-renames", "--name-status", "-z",
+              before, after, "--", FRAGMENTS)
+    fields = raw[:-1].split(b"\0") if raw.endswith(b"\0") else []
+    if raw and (not fields or len(fields) % 2):
+        raise ValueError("Invalid reviewed fragment change list")
+    review.validate_delta(prior, current,
+        [(status.decode(), path.decode()) for status, path in zip(fields[::2], fields[1::2])])
+    return True
+
+
 def render(repo, previous, source, version, *, bundled=False, private=False):
     """Render reviewed fragments and optional filtered first-parent subjects."""
     if not all(SHA.fullmatch(sha) for sha in (previous, source)) or not VERSION.fullmatch(version):
@@ -91,7 +127,20 @@ def render(repo, previous, source, version, *, bundled=False, private=False):
                 raise ValueError("release fragments must be ordinary non-executable files")
             data = git(repo, "cat-file", "blob", f"{source}:{path}")
             grouped[match[1]].append((name, read_line(data, github=not bundled)))
-        if not private and os.environ.get("OCF_CONVENTIONAL_NOTES") == "1":
+        reviewed = None
+        # Only new candidate source activates the strict contract. Legacy
+        # source objects still render byte-for-byte for frozen replay.
+        if not private and git(repo, "ls-tree", source, "--", "release-notes/localized-fragments.json"):
+            reviewed = reviewed_at(repo, source)
+            commits = git(repo, "rev-list", "--first-parent", f"{previous}..{source}").decode().splitlines()
+            for commit in reversed(commits):
+                if not git(repo, "ls-tree", commit, "--", "release-notes/localized-fragments.json"):
+                    continue
+                parent = git(repo, "rev-parse", commit + "^1").decode().strip()
+                validate_review_change(repo, parent, commit)
+            if not any(grouped.values()):
+                raise ValueError("No specific reviewed release notes for ordinary candidate")
+        if not private and reviewed is None and os.environ.get("OCF_CONVENTIONAL_NOTES") == "1":
             for kind, commit, subject in conventional_lines(repo, previous, source):
                 safe = read_line(subject.encode("utf-8"), github=not bundled)
                 if not any(existing == safe for _, existing in grouped[kind]):
