@@ -26,14 +26,17 @@ jobs:
           git -C "$src" submodule update --init --recursive
           python3 native/tests/ios_projectm_probe/prepare-pinned-source.py "$src"
           git -C "$src/vendor/projectm-eval" ls-files --error-unmatch projectm-eval/Scanner.c projectm-eval/Scanner.h projectm-eval/Compiler.c projectm-eval/Compiler.h
-          cmake -S native/tests/ios_projectm_probe -B "$build" -G Xcode \
+          # Xcode's CMake object-library aggregation loses its disambiguated
+          # Factory.cpp object paths. Ninja preserves the two original paths.
+          command -v ninja
+          cmake -S native/tests/ios_projectm_probe -B "$build" -G Ninja \
             -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE \
             -DPROJECTM_SOURCE="$src"
-          cmake --build "$build" --config Release --parallel 3
+          cmake --build "$build" --parallel 3
           git -C "$src/vendor/projectm-eval" diff --exit-code
       - name: Verify live rendered frame changes on disposable iPhone Simulator
         shell: bash
