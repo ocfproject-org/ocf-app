@@ -1,0 +1,61 @@
+# Inactive template: install on protected main only after source review.
+# No signing, provider, environment, credential or delivery access.
+name: Exact protected-main Apple TV native candidate proof (unsigned)
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_product_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: apple-tvos-protected-candidate-proof
+  cancel-in-progress: false
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  REVIEWED_HEAD: ${{ inputs.reviewed_product_sha }}
+jobs:
+  unsigned-archive:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_product_sha == github.sha
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Archive exact native device payload and compile actual layered assets (no signing)
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          bash packaging/apple/tvos-distribution-archive-proof.sh "$REVIEWED_HEAD" 0.0.2 2 "$RUNNER_TEMP/ocf-tvos-archive-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-distribution-unsigned-archive-evidence
+          path: ${{ runner.temp }}/ocf-tvos-archive-proof/evidence
+          if-no-files-found: error
+          retention-days: 14
+  product-native:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_product_sha == github.sha
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build actual native tvOS product and run real Simulator remote tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          test "$(xcodebuild -version)" = $'Xcode 26.5\nBuild version 17F42'
+          bash packaging/apple/tvos-product-rehearsal.sh "$RUNNER_TEMP/ocf-tvos-product"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-native-product-evidence
+          path: ${{ runner.temp }}/ocf-tvos-product/evidence
+          if-no-files-found: error
+          retention-days: 14

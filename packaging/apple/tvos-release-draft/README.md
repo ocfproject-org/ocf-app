@@ -56,9 +56,9 @@ an authorized TestFlight flow for the physical device gate later.
 
 ## Proposed stages, all fail closed
 
-1. First, verify immutable exact native proof from #550 (or rerun if any
-   playback/source/assets/privacy inputs change). Actual GitHub run/job,
-   artifact checksum, receipt checksum and reviewed native source hashes
+1. First, verify immutable exact native archive proof from #550 and actual
+   native product Simulator proof from #547 (or rerun if any playback/source/assets/privacy inputs change). The separate inactive `apple-tvos-protected-candidate-proof.yml.in` template enables future protected-main, credential-free rehearsal of **both** gates against the same exact reviewed product commit; it leaves the original branch-scoped workflows untouched. Actual GitHub run/job,
+   both artifact checksums, unsigned receipt checksum and reviewed native source hashes
    must agree. Signed candidate source and control commit must be protected
    main ancestors. The actual main-only environment and existing protected
    tag ruleset 30564774 are checked, never modified.

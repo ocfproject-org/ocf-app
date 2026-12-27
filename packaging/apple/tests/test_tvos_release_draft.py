@@ -25,7 +25,7 @@ NOW=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
 
 def admitted():
     d=a.read_policy();d.update(admitted=True,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
-        candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H},
+        candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H,'native_product_head':S,'native_product_run':7,'native_product_job':8,'native_product_artifact':9,'native_product_artifact_sha256':H},
         profile_admission={'type':'TVOS_APP_STORE','state':'ACTIVE','uuid':'11111111-1111-1111-1111-111111111111','cms_sha256':H,'certificate_sha256':hashlib.sha256(b'fixture cert not valid').hexdigest(),'provider_receipt_sha256':H},
         signed_proof={'source':S,'build':'17','workflow':W,'run':4,'job':5,'receipt_sha256':H,'artifact':6,'artifact_sha256':H});return d
 
@@ -59,7 +59,7 @@ def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfB
 class TVSource(unittest.TestCase):
     def test_default_policy_dormant(self):
         with self.assertRaises(ValueError):a.context(environment(),a.read_policy(),True)
-        self.assertFalse((ROOT/a.WORKFLOW).exists())
+        self.assertFalse((ROOT/a.WORKFLOW).exists());self.assertFalse((ROOT/a.CANDIDATE_PROOF).exists())
         self.assertFalse(a.read_policy()['admitted']);self.assertFalse(a.read_policy()['upload_admitted'])
     def test_exact_context_and_proof(self):
         self.assertEqual(a.context(environment(),admitted(),True)['build'],'17')
@@ -123,5 +123,7 @@ class TVSource(unittest.TestCase):
         self.assertEqual(sign.count('altool --upload-app'),1);self.assertIn('admission.py" reserved',sign);self.assertNotIn('-allowProvisioningUpdates',sign)
         self.assertNotIn('upload-artifact',sign);self.assertIn('signed-receipt.json',text)
         self.assertIn('if: always()',text);self.assertIn('Destroy private signing state',text)
+        proof=(DRAFT/'apple-tvos-protected-candidate-proof.yml.in').read_text()
+        self.assertNotIn('secrets.',proof);self.assertNotIn('environment:',proof);self.assertIn('github.ref_protected',proof);self.assertIn('tvos-product-rehearsal.sh',proof);self.assertIn('tvos-distribution-archive-proof.sh',proof)
 
 if __name__=='__main__':unittest.main()

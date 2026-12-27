@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 REPO = 'ocfproject-org/ocf-app'
 WORKFLOW = '.github/workflows/apple-tvos-store-autonomous.yml'
+CANDIDATE_PROOF = '.github/workflows/apple-tvos-protected-candidate-proof.yml'
 APP, PLATFORM, BUNDLE, TEAM, VERSION = '6852250373', 'TV_OS', 'org.ocfproject.ocf', 'B4N594FPL6', '1.0'
 ENV = 'apple-tvos-store-autonomous'
 AUDIENCE = 'APP_STORE_ELIGIBLE'
@@ -51,6 +52,9 @@ def check_policy(p, upload=False):
             type(c.get('unsigned_job')) is int and c['unsigned_job']>0 and
             hexvalue(c.get('unsigned_head'),40) and type(c.get('unsigned_artifact')) is int and c['unsigned_artifact']>0 and
             hexvalue(c.get('unsigned_receipt_sha256'),64), 'Missing immutable native archive proof/candidate')
+    require(hexvalue(c.get('native_product_head'),40) and type(c.get('native_product_run')) is int and c['native_product_run']>0 and
+            type(c.get('native_product_job')) is int and c['native_product_job']>0 and type(c.get('native_product_artifact')) is int and c['native_product_artifact']>0 and
+            hexvalue(c.get('native_product_artifact_sha256'),64), 'Missing actual native simulator product proof')
     require(hexvalue(p.get('final_privacy_review_sha256'),64), 'Final privacy review not pinned')
     prof=p.get('profile_admission')
     require(isinstance(prof,dict) and prof.get('type')=='TVOS_APP_STORE' and prof.get('state')=='ACTIVE' and
@@ -132,16 +136,26 @@ def metadata(p,c,env,upload=False,read=api):
             rules['branch_policies'][0].get('id')==p['environment_branch_policy_id'] and rules['branch_policies'][0].get('name')=='main' and
             rules['branch_policies'][0].get('type')=='branch','Environment accepts another branch')
     run=read('actions/runs/'+str(c['unsigned_run']));job=read('actions/jobs/'+str(c['unsigned_job']))
-    require(run.get('head_sha')==c['unsigned_head'] and run.get('path')=='.github/workflows/apple-tvos-distribution-archive-proof.yml' and
+    require(run.get('head_sha')==c['unsigned_head'] and run.get('path') in ('.github/workflows/apple-tvos-distribution-archive-proof.yml',CANDIDATE_PROOF) and
             run.get('conclusion')=='success' and run.get('status')=='completed' and run.get('run_attempt')==1 and
             job.get('run_id')==c['unsigned_run'] and job.get('name')=='unsigned-archive' and job.get('conclusion')=='success' and
             any(s.get('name')=='Archive exact native device payload and compile actual layered assets (no signing)' and s.get('conclusion')=='success' for s in job.get('steps',[])), 'Native unsigned run not verified')
+    if run['path']==CANDIDATE_PROOF:require(run.get('head_branch')=='main' and run.get('event')=='workflow_dispatch','New native proof not from protected-main dispatch')
     a=read('actions/artifacts/'+str(c['unsigned_artifact']))
     require(a.get('digest')=='sha256:'+c['unsigned_artifact_sha256'] and a.get('name')=='tvos-distribution-unsigned-archive-evidence' and
             a.get('expired') is False and a.get('workflow_run',{}).get('id')==c['unsigned_run'],'Unsigned artifact mismatch/expired')
     receipt=artifact_receipt(c['unsigned_artifact'],c['unsigned_artifact_sha256'],'archive-proof.json',c['unsigned_receipt_sha256'])
     require(receipt.get('source')==c['unsigned_head'] and receipt.get('review_only') is True and receipt.get('store_upload_allowed') is False and
             receipt.get('product',{}).get('CFBundleIdentifier')==BUNDLE and receipt.get('product',{}).get('CFBundleSupportedPlatforms')==['AppleTVOS'], 'Unsigned receipt identity mismatch')
+    nr=read('actions/runs/'+str(c['native_product_run']));nj=read('actions/jobs/'+str(c['native_product_job']))
+    require(nr.get('head_sha')==c['native_product_head'] and nr.get('path') in ('.github/workflows/apple-tvos-product-rehearsal.yml',CANDIDATE_PROOF) and
+            nr.get('run_attempt')==1 and nr.get('conclusion')=='success' and nr.get('status')=='completed' and nj.get('run_id')==c['native_product_run'] and
+            nj.get('name')=='product-native' and nj.get('conclusion')=='success' and
+            any(step.get('name')=='Build actual native tvOS product and run real Simulator remote tests' and step.get('conclusion')=='success' for step in nj.get('steps',[])), 'Actual native Simulator product gates not verified')
+    if nr['path']==CANDIDATE_PROOF:require(nr.get('head_branch')=='main' and nr.get('event')=='workflow_dispatch','New Simulator proof not from protected-main dispatch')
+    na=read('actions/artifacts/'+str(c['native_product_artifact']))
+    require(na.get('name')=='tvos-native-product-evidence' and na.get('digest')=='sha256:'+c['native_product_artifact_sha256'] and na.get('expired') is False and
+            na.get('workflow_run',{}).get('id')==c['native_product_run'],'Native Simulator proof artifact missing/changed')
     if upload:
         proof=p['signed_proof']; sr=read('actions/runs/'+str(proof['run'])); sj=read('actions/jobs/'+str(proof['job']))
         require(sr.get('path')==WORKFLOW and sr.get('head_sha')==proof['workflow'] and sr.get('head_branch')=='main' and sr.get('run_attempt')==1 and sr.get('conclusion')=='success' and sr.get('status')=='completed' and
@@ -155,6 +169,9 @@ def metadata(p,c,env,upload=False,read=api):
     require(git('rev-parse','HEAD').stdout.decode().strip()==control,'Control checkout mismatch')
     git('merge-base','--is-ancestor',c['source'],control)
     git('merge-base','--is-ancestor',c['unsigned_head'],c['source'])
+    git('merge-base','--is-ancestor',c['native_product_head'],c['source'])
+    for path in ('tvos/product','native','assets/ambience/rain.flac','assets/starter/stereo-check-left.wav','assets/starter/stereo-check-right.wav','assets/branding/ocf-app-icon-full-1024.png','packaging/apple/tvos-product-rehearsal.sh'):
+        require(git('rev-parse',c['native_product_head']+':'+path).stdout==git('rev-parse',c['source']+':'+path).stdout,'Native Simulator product inputs changed; rerun real native proof')
     # No changes in reviewed playback/product or unsigned verification inputs between proof and candidate.
     for path in ('tvos/product','tvos/distribution/Assets.xcassets','tvos/distribution/PrivacyInfo.xcprivacy','tvos/distribution/Info.plist','tvos/distribution/Release.xcconfig','native','assets/ambience/rain.flac','assets/starter/stereo-check-left.wav','assets/starter/stereo-check-right.wav','assets/branding/ocf-app-icon-full-1024.png'):
         require(git('rev-parse',c['unsigned_head']+':'+path).stdout==git('rev-parse',c['source']+':'+path).stdout,'Reviewed native input changed; repeat exact unsigned proof')
