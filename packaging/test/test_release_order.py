@@ -224,5 +224,85 @@ class ReleaseOrderTests(unittest.TestCase):
         self.assertLess(publish.index("wait_first_publication(args.source"), publish.index('gh("--method", "PATCH"'))
 
 
+class GitHubOutputStreamTest(unittest.TestCase):
+    def test_wait_and_fetch_diagnostics_never_enter_github_outputs(self):
+        """Reproduce an older-release wait with the real stdout receipt path."""
+        import contextlib
+        import hashlib
+        import io
+        import json
+        import os
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import sys
+        import release_order
+        import reserve_release_plan as plan
+
+        candidate_tag = TAG(318)
+        candidate_source, previous_source = SOURCES[318], SOURCES[317]
+        version = candidate_tag[1:]
+        ordered = SimpleNamespace(releases={}, older_public=lambda: [])
+        expected_bundled = f"## {version} — public prerelease\n\nTest release.\n\nFixes\n\n- Verified fix.\n"
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "ocfproject-org/ocf-app",
+               "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "push",
+               "GITHUB_SHA": candidate_source, "GITHUB_RUN_ATTEMPT": "1"}
+        stdout, stderr = io.StringIO(), io.StringIO()
+
+        def wait(source, tag, attempt):
+            return release_order.wait_before_freeze(source, tag, attempt,
+                                                    monotonic=lambda: 0,
+                                                    sleep=lambda _: None)
+
+        def gh(*args):
+            if args[0] == "api" and args[1] == "--method":
+                self.assertEqual(args[2], "POST")
+                body = next(arg.removeprefix("body=") for arg in args if arg.startswith("body="))
+                return json.dumps(dict(id=926, tag_name=candidate_tag, prerelease=True, body=body,
+                                       draft=True, assets=[]))
+            return json.dumps({"object": {"type": "commit", "sha": candidate_source}})
+
+        def fetch(args, *, check, stdout=None):
+            self.assertEqual(args, ["git", "fetch", "--tags", "origin"])
+            self.assertTrue(check)
+            # Even if a fetch implementation emits a diagnostic on stdout,
+            # the wrapper must redirect it to human-readable stderr.
+            print("fetch diagnostic", file=stdout)
+
+        def render_notes(_repo, _previous, _source, _version, *, bundled=False):
+            return expected_bundled if bundled else "Reviewed public notes\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "bundled.md"
+            argv = ["reserve_release_plan.py", "--source", candidate_source, "--version", version,
+                    "--previous", previous_source, "--github-outputs", "--bundled-output", str(output)]
+            with patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", argv), \
+                 patch.object(plan, "wait_before_freeze", side_effect=wait), \
+                 patch.object(release_order, "snapshot", return_value=ordered), \
+                 patch.object(release_order, "freeze_admission", side_effect=(False, True)), \
+                 patch.object(plan, "gh", side_effect=gh), \
+                 patch.object(plan.notes, "render", side_effect=render_notes), \
+                 patch.object(plan.planner, "published_baseline", return_value=previous_source), \
+                 patch.object(plan.subprocess, "run", side_effect=fetch), \
+                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                plan.main()
+            self.assertEqual(output.read_text(), expected_bundled)
+
+        fields = {}
+        for line in stdout.getvalue().splitlines():
+            self.assertIn("=", line, "GitHub output parser requires a key=value receipt")
+            name, value = line.split("=", 1)
+            self.assertNotIn(name, fields)
+            fields[name] = value
+        self.assertEqual(set(fields), {"previous", "release-id", "body-sha256",
+                                       "bundled-sha256", "bundled-plan", "bundled-snapshot"})
+        self.assertEqual(fields["previous"], previous_source)
+        self.assertEqual(fields["release-id"], "926")
+        self.assertEqual(fields["bundled-sha256"], hashlib.sha256(expected_bundled.encode()).hexdigest())
+        self.assertIn("Waiting for exact older release publication or terminal gap", stderr.getvalue())
+        self.assertIn("fetch diagnostic", stderr.getvalue())
+        self.assertNotIn("Waiting for", stdout.getvalue())
+        self.assertNotIn("fetch diagnostic", stdout.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
