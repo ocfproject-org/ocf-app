@@ -21,6 +21,7 @@ EXPECTED = {
 REQUIRED_FLAGS = [
     "OCF_WINDOWS_PROJECTM_PROOF=true",
     "OCF_WINDOWS_PROJECTM_ANALYSIS_PROOF=true",
+    "OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF=true",
     "OCF_LABS_ORIGINAL_MOTION=true",
     "OCF_EXPERIMENTAL_VISUAL_SOURCES=true",
 ]
@@ -39,9 +40,10 @@ def manifest_files(root):
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(path)):
             raise ValueError("Native prefix link/reparse point forbidden")
-        if path.is_file() and path.name != "receipt.json":
+        if path.is_file():
             relative = path.relative_to(root).as_posix()
-            files[relative] = identity(path)
+            if relative != "receipt.json":
+                files[relative] = identity(path)
         elif not path.is_file() and not path.is_dir():
             raise ValueError("Unexpected native prefix member")
     return files
@@ -54,7 +56,7 @@ def verify(root, defines):
     if receipt_file.is_symlink() or receipt_file.stat().st_size > 1 << 20:
         raise ValueError("Native receipt invalid")
     receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
-    if {key: receipt.get(key) for key in EXPECTED} != EXPECTED:
+    if set(receipt) != set(EXPECTED) | {"portability_diff_sha256", "files"} or {key: receipt.get(key) for key in EXPECTED} != EXPECTED:
         raise ValueError("Native source identity mismatch")
     patch = receipt.get("portability_diff_sha256", "")
     if len(patch) != 64 or any(c not in "0123456789abcdef" for c in patch):
