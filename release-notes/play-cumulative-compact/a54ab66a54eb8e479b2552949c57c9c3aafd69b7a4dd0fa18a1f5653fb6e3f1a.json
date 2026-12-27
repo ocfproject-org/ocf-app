@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "fix-stereo-busy-explanation.txt",
+    "source_sha256": "3c5043979be39a13e54e442d32f924c9936c2d60bc3d17dfcfdc90835ef38f75"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Stereo check explains why unavailable during prep, playback or paused sessions (Play, Settings, Listening help).",
+        "es": "• Prueba estéreo explica indisponibilidad en preparación, reproducción o pausa (Escuchar, Ajustes, ayuda de escucha).",
+        "fr": "• Test stéréo explique indisponibilité en préparation, lecture ou pause (Lecture, Réglages, aide d’écoute).",
+        "pt-BR": "• Teste estéreo explica indisponibilidade na preparação, reprodução ou pausa (Ouvir, Configurações, ajuda).",
+        "zh-Hans": "• 立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。"
+      },
+      "id": "stereo-busy-explanation-prep-playing-paused-all-three-screens",
+      "source": {
+        "en-US": "• Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help.",
+        "es": "• La prueba de estéreo ahora explica por qué no está disponible durante la preparación, la reproducción o una sesión pausada en Escuchar, Ajustes y la ayuda.",
+        "fr": "• La vérification stéréo explique désormais pourquoi elle est indisponible pendant la préparation, la lecture ou une session en pause, dans Lecture, Réglages et l’aide.",
+        "pt-BR": "• O teste de som estéreo agora explica por que está indisponível durante a preparação, reprodução ou sessão pausada em Ouvir, Configurações e na ajuda.",
+        "zh-Hans": "• 立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Stop current session to test; app never stops/resumes it for you.",
+        "es": " Detén sesión actual para probar; app nunca la detiene ni reanuda por ti.",
+        "fr": " Arrêtez la session actuelle pour tester ; app ne l’arrête ni ne la reprend pour vous.",
+        "pt-BR": " Pare sessão atual para testar; app não interrompe/retoma por você.",
+        "zh-Hans": "请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
+      },
+      "id": "stop-current-session-no-automatic-stop-or-resume",
+      "source": {
+        "en-US": " Stop the current session to test stereo; the app never stops or resumes it for you.",
+        "es": " Detén la sesión actual para probar estéreo; la app no la detiene ni reanuda por ti.",
+        "fr": " Arrêtez la session en cours pour la tester ; l’application ne l’arrête ni ne la reprend à votre place.",
+        "pt-BR": " Pare a sessão atual para testar o estéreo; o app não a interrompe nem retoma por você.",
+        "zh-Hans": "请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "021f3e69112be6b5c31e5525ef8048a52430c11ce16830004c28c1f7a1e147e4",
+    "es": "174bcc4d6a0c27840aef5768395855ee39d72ddb8705992272c61a56588193f5",
+    "fr": "50a837a4e276f64690c744311952bb7e55c60923042f96f3dde69f834a75aab6",
+    "pt-BR": "9e83bf05c022bd901cdf7e093da5378e6fb50cb34359341a0ea446fda1601d1f",
+    "zh-Hans": "3d48913458a434a4566ab30a0d7b3f16f66f73086c55d479420e813a32af793a"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

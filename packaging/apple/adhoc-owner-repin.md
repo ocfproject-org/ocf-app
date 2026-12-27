@@ -4,7 +4,7 @@ The owner-private workflow is intentionally **not** a generic signing service.
 Its exact product source, build, original candidate run and each required check
 ID are checked in both jobs, including before credentials. Use this offline
 helper to prepare replacement pins for a newer **already published ordinary**
-candidate, not to run (or approve) the private workflow. The existing Alpha.340
+candidate, not to run (or approve) the private workflow. The currently pinned
 lane stays unchanged until a separately reviewed pin update merges.
 
 Collect independently verified public evidence into a private local JSON file:

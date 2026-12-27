@@ -3,12 +3,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
+import 'stereo_check_access.dart';
 
 enum StereoChannel {
   left('assets/starter/stereo-check-left.wav'),
@@ -107,11 +109,13 @@ class StereoCheckPage extends StatefulWidget {
     super.key,
     required this.audio,
     required this.canPlay,
+    this.access,
     this.onToneStarted,
   });
 
   final StereoCheckAudio audio;
   final bool Function() canPlay;
+  final ValueListenable<StereoCheckAccess>? access;
   final ValueChanged<StereoChannel>? onToneStarted;
 
   @override
@@ -130,6 +134,30 @@ class _StereoCheckPageState extends State<StereoCheckPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.access?.addListener(_accessChanged);
+  }
+
+  void _accessChanged() {
+    if (!mounted) return;
+    if (widget.access?.value != StereoCheckAccess.ready && (_loading || _hasStarted)) {
+      _stop(); // Only the independent stereo test, never the main session.
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant StereoCheckPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.access != widget.access) {
+      oldWidget.access?.removeListener(_accessChanged);
+      widget.access?.addListener(_accessChanged);
+      if (widget.access != null &&
+          widget.access!.value != StereoCheckAccess.ready &&
+          (_loading || _hasStarted)) {
+        _stop();
+      }
+    }
   }
 
   bool _canStart() =>
@@ -192,6 +220,7 @@ class _StereoCheckPageState extends State<StereoCheckPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.access?.removeListener(_accessChanged);
     widget.audio.dispose();
     super.dispose();
   }
@@ -255,7 +284,7 @@ class _StereoCheckPageState extends State<StereoCheckPage>
                                           ),
                                         ),
                                       ),
-                                      onPressed: _loading
+                                      onPressed: _loading || (widget.access != null && widget.access!.value != StereoCheckAccess.ready)
                                           ? null
                                           : () => _play(side),
                                       child: Text(switch (side) {
@@ -281,6 +310,7 @@ class _StereoCheckPageState extends State<StereoCheckPage>
                             child: Text(l10n.stereoCheckStop),
                           ),
                         ),
+                      if (widget.access case final access?) StereoCheckAccessNotice(access: access.value),
                       if (_status case final status?)
                         Semantics(liveRegion: true, child: Text(status(l10n))),
                       const SizedBox(height: 20),

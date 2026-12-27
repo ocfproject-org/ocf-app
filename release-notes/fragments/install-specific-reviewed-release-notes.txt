@@ -1,0 +1,1 @@
+Every ordinary release now requires a specific reviewed note and four translations; vague maintenance notes fail release checks.

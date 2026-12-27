@@ -90,9 +90,9 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
             self.assertTrue(set(records).issubset(current - base))
             # The historical next-draft receipt is frozen to the original
             # .295 chapter. Later chapters use version-neutral reviewed
-            # whole-chapter receipts; prove every later fragment has exact
-            # coverage. Alternative baselines may repeat identical reviewed
-            # bullets across chapters, without altering .295 history.
+            # whole-chapter receipts or the exact localized fragment registry.
+            # Alternative baselines may repeat only literally identical
+            # reviewed bullets across chapters, without altering .295 history.
             self._assert_version_neutral_fragments(fragments_root, current - base - set(records))
         else:
             self.assertTrue(set(records).issubset(current - base), "Published fragments are immutable")
@@ -156,6 +156,17 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
     def _assert_version_neutral_fragments(self, fragments_root, unbound):
         sync = import_module("sync-repository-changelog")
         chapters = sync.load_feature_templates(ROOT)
+        # The registry parser verifies schema, locale completeness, exact
+        # English source bytes and canonical SHA. Ensure the new receipt
+        # cannot refer to an old frozen fragment, and an overlapping legacy
+        # whole-chapter receipt agrees literally in every locale.
+        registry = chapters.fragments
+        self.assertTrue(set(registry).issubset(unbound))
+        for name, record in registry.items():
+            raw = (fragments_root / name).read_bytes()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), record["source_sha256"])
+            self.assertEqual(raw.decode("utf-8").strip(), record["text"])
+            self.assertEqual(set(record["locales"]), set(verifier.SUPPORTED))
         groups = {"feature": "New features", "fix": "Fixes",
                   "locale": "Language updates", "install": "Installation and updates"}
         matched = set()
@@ -181,6 +192,12 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                 self.assertNotIn(names[0], chapter_names, "Later fragment must not repeat inside a chapter")
                 chapter_names.add(names[0])
                 matched.add(names[0])
+                if names[0] in registry:
+                    for locale in verifier.SUPPORTED:
+                        index = chapter["blocks"].index(block)
+                        self.assertEqual(chapter["locales"][locale]["blocks"][index],
+                                         "• " + registry[names[0]]["locales"][locale],
+                                         "Overlapping reviewed receipts must agree exactly")
                 by_heading[heading].append(names[0])
             expected = ["Test release."]
             for category, section in groups.items():
@@ -189,7 +206,8 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                     expected.extend("• " + (fragments_root / name).read_text(encoding="utf-8").strip()
                                     for name in sorted(by_heading[section]))
             self.assertEqual(chapter["blocks"], expected, "Reviewed chapter must use exact renderer heading and fragment order")
-        self.assertEqual(matched, unbound, "Every later fragment needs an exact reviewed whole-chapter receipt")
+        self.assertEqual(matched | set(registry), unbound,
+                         "Every later fragment needs an exact reviewed chapter or fragment receipt")
 
     def test_chinese_full_actual_frozen_bundle(self):
         raw = (ROOT / "localization/zh-hans-regular-payload/frozen-alpha288-changelog.md").read_bytes()
