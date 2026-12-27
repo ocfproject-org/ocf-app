@@ -1,0 +1,65 @@
+name: Apple required review draft metadata
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed protected main SHA
+        required: true
+        type: string
+      operation:
+        type: choice
+        options: [plan, apply]
+        default: plan
+      scope:
+        type: choice
+        options: [category, ratings, tv-draft, review-contact, rights]
+        required: true
+      owner_confirmed:
+        description: Explicit owner authorization for contact or content rights
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/apple-store-required-metadata.yml'
+      - 'docs/store-listings/apple-required-review-draft.json'
+      - 'docs/store-listings/apple-initial-draft.json'
+      - 'packaging/apple/store-required-metadata.py'
+      - 'packaging/apple/store-listing-sync.py'
+      - 'packaging/apple/tests/test_store_required_metadata.py'
+permissions:
+  contents: read
+concurrency:
+  group: apple-store-listings-autonomous
+  cancel-in-progress: false
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 packaging/apple/store-required-metadata.py validate
+          python3 -m unittest discover -s packaging/apple/tests -p test_store_required_metadata.py -v
+  metadata:
+    needs: fixtures
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_sha == github.sha
+    environment: apple-store-listings-autonomous
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Existing exact draft metadata only
+        env:
+          OCF_REVIEWED_LISTING_SHA: ${{ inputs.reviewed_sha }}
+          OCF_OPERATION: ${{ inputs.operation }}
+          OCF_SCOPE: ${{ inputs.scope }}
+          OCF_OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
+          APPLE_REVIEW_CONTACT_PHONE: ${{ inputs.scope == 'review-contact' && secrets.APPLE_REVIEW_CONTACT_PHONE || '' }}
+          APPLE_LISTING_API_KEY_ID: ${{ secrets.APPLE_LISTING_API_KEY_ID }}
+          APPLE_LISTING_API_ISSUER_ID: ${{ secrets.APPLE_LISTING_API_ISSUER_ID }}
+          APPLE_LISTING_API_PRIVATE_KEY: ${{ secrets.APPLE_LISTING_API_PRIVATE_KEY }}
+        run: python3 packaging/apple/store-required-metadata.py "$OCF_OPERATION" "$OCF_SCOPE"
