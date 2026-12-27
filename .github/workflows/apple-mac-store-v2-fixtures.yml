@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/apple-mac-store-v2-fixtures.yml'
+      - '.github/workflows/apple-mac-store-autonomous-proof-v2.yml'
+      - 'packaging/apple/mac-store-autonomous-proof-v2-*'
+      - 'packaging/apple/tests/test_mac_store_autonomous_proof_v2.py'
       - '.github/workflows/apple-mac-store-consumed-reconciliation.yml'
       - '.github/workflows/apple-mac-app-store-native-rehearsal-v2.yml'
       - 'macos/Runner/Info.plist'
@@ -25,6 +28,7 @@ jobs:
           set -euo pipefail
           bash -n packaging/apple/mac-app-store-native-rehearsal-v2.sh
           bash -n packaging/apple/mac-app-store-signing-core-v2.sh
+          bash -n packaging/apple/mac-app-store-signed-proof-v2.sh
           bash -n packaging/apple/mac-app-store-package-rehearsal-v2.sh
           python3 -m unittest discover -s packaging/apple/tests -p 'test_mac*.py'
   native-unsigned-fixture:
