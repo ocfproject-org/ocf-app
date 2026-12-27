@@ -58,7 +58,7 @@ Future<int> sequence() async => (await frame())['sequence']! as int;
 Future<int> pcmFrames() async => (await frame())['acceptedPCMFrames']! as int;
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('actual installed iOS ordinary app visualizer proof', (tester) async {
     expect(Platform.isIOS, isTrue);
     expect(iosProjectMProofEnabled, isTrue);
@@ -95,6 +95,7 @@ void main() {
       expect(await archive.exists(), isTrue);
       await archive.writeAsBytes([0], mode: FileMode.append, flush: true);
       await stage.writeAsString('corrupt', flush: true);
+      binding.reportData = {'stage': 'cold', 'presets': 552, 'textures': 67, 'downloadStarts': 0, 'settingsPreserved': true};
       return;
     }
     if (mode == 'corrupt') {
@@ -104,6 +105,7 @@ void main() {
       expect(invalid['proofDownloadsStarted'], 0);
       expect(await motion.invokeMethod<bool>('accepted'), isTrue);
       print('PASS: altered cached archive rejected, no automatic download and consent remains separate');
+      binding.reportData = {'stage': 'corrupt', 'rejected': true, 'downloadStarts': 0, 'consentRetained': true};
       return;
     }
     expect(mode, 'first');
@@ -265,5 +267,6 @@ void main() {
       await renderer.invokeMethod<void>('close', {'id': id});
     }
     await stage.writeAsString('cold', flush: true);
+    binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5, 'presetsRendered': 552, 'preservedPlayback': true};
   }, timeout: const Timeout(Duration(minutes: 35)));
 }
