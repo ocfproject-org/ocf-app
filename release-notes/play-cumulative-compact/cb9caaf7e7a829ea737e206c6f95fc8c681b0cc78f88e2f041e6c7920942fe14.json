@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded",
+  "original_sha256": {
+    "en-US": "a284ecc4a5bb0b12c5261582da73d3bf919f954401664a0ea4e016ece7d2bfa2",
+    "es": "65c1fa166865cf798f1a5a936ff745d3ee20f727790d55941dbbf7815bf47c30",
+    "pt-BR": "5fb6b05ab3d402cdcf0fabb0fc0dfbf83a89fd888cfcec6cfc44ce79eee1bdb1",
+    "fr": "82f9f4b50873bfd371d64cd32b314ec25fd055bdbc82e8a5b294afaa92ca7150",
+    "zh-Hans": "472d734ec0423455f77edd3359e2e1bec312005e3c61a2d61a0ba6a8cf853404"
+  },
+  "references": [
+    {
+      "version": "0.1.0-alpha.316",
+      "source": "715a944cc0a285794cc02df4e5e02d1e64041b9d",
+      "index": 2,
+      "source_sha256": "b8a1540398976b74013662f03ea7aad95e0aaae6a31cda82a014d669c1217c99"
+    },
+    {
+      "version": "0.1.0-alpha.317",
+      "source": "1e447e2bb8e98f9b34e63195d70bde1e5f4bdff3",
+      "index": 2,
+      "source_sha256": "ba504174d4c500ce04e448663aa33840c77b70b563d3c6d3e79429789a09ab70"
+    }
+  ],
+  "claims": [
+    {
+      "id": "journey-readable-words-pacing-narration-energy-ball-rebal",
+      "source": {
+        "en-US": "• Focus journeys show actual reading words and pacing, save recordings as narration, and distinguish Energy Ball from REBAL. ",
+        "es": "• Las grabaciones locales del recorrido Focus muestran las palabras que hay que leer y las indicaciones de ritmo, se guardan como narración y distinguen la Bola de energía de REBAL. ",
+        "pt-BR": "• As gravações locais da jornada Focus mostram as palavras para ler e orientações de ritmo, são salvas como narração e distinguem a Bola de energia de REBAL. ",
+        "fr": "• Les enregistrements locaux du parcours Focus affichent les mots à lire et des conseils de rythme, sont enregistrés comme narrations et distinguent la Boule d’énergie du REBAL. ",
+        "zh-Hans": "• Focus 旅程本地录音现会显示实际朗读文字与节奏指引，保存为旁白，并区分能量球和 REBAL。"
+      },
+      "compact": {
+        "en-US": "• Focus Journeys: local recording shows real words/pacing; save as narration; Energy Ball≠REBAL. ",
+        "es": "• Rec. Focus: grab. local texto/ritmo→narración; Bola de energía≠REBAL. ",
+        "pt-BR": "• Jornadas Focus: grav. local texto/ritmo→narração; Bola de energia≠REBAL. ",
+        "fr": "• Parcours Focus: enreg. local texte/rythme→narration; Boule d’énergie≠REBAL. ",
+        "zh-Hans": "• Focus 旅程本地录音现会显示实际朗读文字与节奏指引，保存为旁白，并区分能量球和 REBAL。"
+      }
+    },
+    {
+      "id": "new-guided-prep-exact-editable-default-focus10",
+      "source": {
+        "en-US": "New preparation uses an exact editable Focus 10 bed; ",
+        "es": "La preparación guiada nueva usa por defecto una base exacta de Focus 10, que sigue siendo editable. ",
+        "pt-BR": "A nova preparação guiada usa por padrão uma base exata de Focus 10, que continua editável. ",
+        "fr": "La nouvelle préparation guidée présélectionne un fond exact de Focus 10, qui reste modifiable. ",
+        "zh-Hans": "新的引导准备默认选择确切的 Focus 10 底音，仍可编辑。 "
+      },
+      "compact": {
+        "en-US": "New guided prep defaults to exact editable Focus 10 bed; ",
+        "es": "Prep. guiada nueva: base Focus 10 exacta editable por defecto; ",
+        "pt-BR": "Nova prep. guiada: base Focus 10 exata editável por padrão; ",
+        "fr": "Nouv. prép. guidée: fond Focus 10 exact éditable par défaut; ",
+        "zh-Hans": "新的引导准备默认选择确切的 Focus 10 底音，仍可编辑。 "
+      }
+    },
+    {
+      "id": "block-edits-recorder-return-preserve-position",
+      "source": {
+        "en-US": "block edits and recorder return preserve the prior scroll position.",
+        "es": "Al editar un bloque o volver de la grabadora, el editor permanece en el bloque anterior.",
+        "pt-BR": "Ao editar um bloco ou voltar do gravador, o editor permanece no bloco anterior.",
+        "fr": "Après la modification d’un bloc ou le retour de l’enregistreur, l’éditeur reste au bloc précédent.",
+        "zh-Hans": "编辑区块或从录音页返回后，编辑器保留之前的区块位置。"
+      },
+      "compact": {
+        "en-US": "block edits/recorder return retain scroll.",
+        "es": "ed. bloque/ret. grabadora conserva lugar.",
+        "pt-BR": "edição bloco/volta gravador mantém posição.",
+        "fr": "édit. bloc/retour enreg. garde position.",
+        "zh-Hans": "编辑区块或从录音页返回后，编辑器保留之前的区块位置。"
+      }
+    }
+  ]
+}

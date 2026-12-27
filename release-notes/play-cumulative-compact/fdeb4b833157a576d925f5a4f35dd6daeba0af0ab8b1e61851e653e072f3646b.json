@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded",
+  "original_sha256": {
+    "en-US": "4e7bbfd456183134dbea0bba6dfda92255865a0da9bfd05dff3278d5b5f44633",
+    "es": "07ebac6c5e602085e7a0cfd250ff981ad7cbc50ecd757c9d789f0ff1764b5528",
+    "pt-BR": "679658f5fa391d8c973cc4f4e8e121a16038078ce6acd72ce4bfeabbaa883edd",
+    "fr": "83cea4f04ffd8ea46591bf66181bbc3314d4fb0899a8e07f706a4aabc98e810c",
+    "zh-Hans": "231dc409641f4d85fb9e8744bd4b44a42111a9542d00fbb96f87e4a8ba73f491"
+  },
+  "references": [
+    {
+      "version": "0.1.0-alpha.318",
+      "source": "2c5319be0e70acd1de740a129069c76684df7f7a",
+      "index": 2,
+      "source_sha256": "3c85a2725c35ee19187217462ec9b90d43d90fe8aaab274945300300241f7f18"
+    },
+    {
+      "version": "0.1.0-alpha.319",
+      "source": "679ce47e18c449c6bc3e0eee71182bf76dc25bf2",
+      "index": 2,
+      "source_sha256": "708277289ec97fc9f56e94614cc9186d82aa09b693a2cb4f3db856a906d48098"
+    },
+    {
+      "version": "0.1.0-alpha.320",
+      "source": "31d448f37bd7fd00c0eaf15d9ab9b7600ef7be68",
+      "index": 2,
+      "source_sha256": "7d6610d9c2f45e56cb385b2ea0a8e9a6bd883f44cb7528bf9450d31f2af974a1"
+    },
+    {
+      "version": "0.1.0-alpha.321",
+      "source": "64920cd66a32473d829285663ccfe1f45f999348",
+      "index": 2,
+      "source_sha256": "08daaafe903f92a9e0c91f9082a48f725af358e90e544fd18f6121f1562a6fe4"
+    }
+  ],
+  "claims": [
+    {
+      "id": "saved-focus-picker-preview-pause-resume-stop",
+      "source": {
+        "en-US": "• Preview already saved Focus beds directly in the picker with pause, resume and stop. ",
+        "es": "• Escucha los fondos Focus guardados desde el selector, con pausa, reanudación y parada. ",
+        "pt-BR": "• Ouça as bases Focus salvas diretamente no seletor, com pausa, retomada e parada. ",
+        "fr": "• Écoutez les fonds Focus enregistrés directement dans le sélecteur, avec pause, reprise et arrêt. ",
+        "zh-Hans": "• 在选择器中直接试听已保存的 Focus 声底，支持暂停、继续和停止。"
+      },
+      "compact": {
+        "en-US": "• Saved Focus beds: picker preview, pause/resume/stop; ",
+        "es": "• Bases Focus guardadas: preescucha selector, pausa/seguir/parar; ",
+        "pt-BR": "• Ouça bases Focus salvas no seletor: pausa/retoma/para; ",
+        "fr": "• Fonds Focus sauvés: écoute au sélecteur, pause/reprise/arrêt; ",
+        "zh-Hans": "• 在选择器中直接试听已保存的 Focus 声底，支持暂停、继续和停止。"
+      }
+    },
+    {
+      "id": "exact-cached-choice-no-unrelated-library-scan-exit-stops",
+      "source": {
+        "en-US": "Cached selection verifies the exact recording without scanning unrelated Library files, and leaving the picker stops the sample.",
+        "es": "La selección verifica la grabación exacta sin explorar archivos ajenos de la Biblioteca, y al salir del selector se detiene la muestra.",
+        "pt-BR": "A seleção verifica a gravação exata sem examinar arquivos não relacionados da Biblioteca, e sair do seletor interrompe a amostra.",
+        "fr": "La sélection vérifie l’enregistrement exact sans examiner les fichiers non concernés de la Bibliothèque, et quitter le sélecteur arrête l’extrait.",
+        "zh-Hans": "选择时会验证准确的录音，无需扫描媒体库中无关的文件；离开选择器即停止试听。"
+      },
+      "compact": {
+        "en-US": "cached pick checks exact recording, no other Library scan; exit stops sample.",
+        "es": "caché valida grab. exacta sin escanear archivos ajenos Biblioteca; salir la para.",
+        "pt-BR": "cache verifica grav. exata sem scan de arquivos alheios Biblioteca; sair encerra amostra.",
+        "fr": "cache vérifie enreg. exact sans scan autres fich. Bibliothèque; sortie arrête extrait.",
+        "zh-Hans": "选择时会验证准确的录音，无需扫描媒体库中无关的文件；离开选择器即停止试听。"
+      }
+    }
+  ]
+}

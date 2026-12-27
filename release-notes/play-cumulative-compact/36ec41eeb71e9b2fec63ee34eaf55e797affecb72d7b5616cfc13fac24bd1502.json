@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded",
+  "original_sha256": {
+    "en-US": "83b9cf07e36665b3a09404fe24ba022a3e0b253c1d90b7610a0914f0792382da",
+    "es": "ce8d139ded68eeb71d32f64c876897bd1dc481de4ac2e15570b13dc57c9ddfd4",
+    "pt-BR": "7272f500d21ff99c705b4f95a2b82dd146ace42bd08288c1c8eae7f6ee46ea68",
+    "fr": "1bb3d6cd63d72e3bc59aff7652f819fff52c3abdb2982e4dce514220129f30d3",
+    "zh-Hans": "2bb4c8f9291cfcb225dd70f2507fb9aa9385082e6db5da35831b78ef5f7c9316"
+  },
+  "references": [
+    {
+      "version": "0.1.0-alpha.310",
+      "source": "ed9846c0d70243d484edeaaa426b46d9484d3550",
+      "index": 2,
+      "source_sha256": "8df1591689b542c333e7471d8fe68599e8b0233d488be203e0c14eda8ce117ee"
+    }
+  ],
+  "claims": [
+    {
+      "id": "compatible-tv-apps-safe-spacing-remote",
+      "source": {
+        "en-US": "• Compatible Android TV and Google TV builds appear in Apps with TV-safe spacing and remote navigation. ",
+        "es": "• Las versiones compatibles con Android TV/Google TV aparecen en Aplicaciones, con márgenes seguros y navegación por mando. ",
+        "pt-BR": "• Versões compatíveis com Android TV/Google TV aparecem em Apps, com margens seguras e navegação pelo controle. ",
+        "fr": "• Les versions Android TV/Google TV compatibles apparaissent dans Applications, avec marges adaptées et navigation à la télécommande. ",
+        "zh-Hans": "• 兼容 Android TV/Google TV 的版本显示在应用列表中，采用电视安全边距和遥控器导航。"
+      },
+      "compact": {
+        "en-US": "• Compatible Android/Google TV: Apps, safe margins, remote nav; ",
+        "es": "• Android/Google TV compatibles: Apps, márgenes seguros, mando; ",
+        "pt-BR": "• Android/Google TV compatíveis: Apps, margens seguras, controle remoto; ",
+        "fr": "• Android/Google TV compatibles: Apps, marges sûres, téléc.; ",
+        "zh-Hans": "• 兼容 Android TV/Google TV 的版本显示在应用列表中，采用电视安全边距和遥控器导航。"
+      }
+    },
+    {
+      "id": "remote-slider-adjust-and-exit",
+      "source": {
+        "en-US": "Left/Right adjust sliders; Up/Down leave them. ",
+        "es": "Izquierda/Derecha ajustan los deslizadores; Arriba/Abajo salen de ellos. ",
+        "pt-BR": "Esquerda/Direita ajustam os controles deslizantes; Cima/Baixo saem deles. ",
+        "fr": "Gauche/Droite règle les curseurs ; Haut/Bas les quitte. ",
+        "zh-Hans": "左右键调整滑块，上下键离开滑块。"
+      },
+      "compact": {
+        "en-US": "←/→ adjust, ↑/↓ exit sliders; ",
+        "es": "←/→ barras, ↑/↓ salir; ",
+        "pt-BR": "←/→ sliders, ↑/↓ sair; ",
+        "fr": "←/→ curseurs, ↑/↓ sortie; ",
+        "zh-Hans": "左右键调整滑块，上下键离开滑块。"
+      }
+    },
+    {
+      "id": "fullscreen-visualizer-controls",
+      "source": {
+        "en-US": "Arrow or Select reveals fullscreen Visualizer controls. ",
+        "es": "Una flecha o Seleccionar muestra los controles del visualizador a pantalla completa. ",
+        "pt-BR": "Uma seta ou Selecionar revela os controles do visualizador em tela cheia. ",
+        "fr": "Une flèche ou Sélectionner affiche les commandes du visualiseur en plein écran. ",
+        "zh-Hans": "方向键或选择键显示全屏可视化器控件。"
+      },
+      "compact": {
+        "en-US": "arrows/Select show fullscreen Visualizer controls; ",
+        "es": "flechas/OK→controles visualizador pantalla completa; ",
+        "pt-BR": "setas/OK→controles visualizador tela cheia; ",
+        "fr": "flèches/OK→commandes visualiseur plein écran; ",
+        "zh-Hans": "方向键或选择键显示全屏可视化器控件。"
+      }
+    },
+    {
+      "id": "missing-file-picker-clear-notice",
+      "source": {
+        "en-US": "TVs without a file picker show a clear message.",
+        "es": "Los televisores sin selector de archivos muestran un aviso claro.",
+        "pt-BR": "TVs sem seletor de arquivos mostram um aviso claro.",
+        "fr": "Un téléviseur sans sélecteur de fichiers affiche un message clair.",
+        "zh-Hans": "没有文件选择器的电视会显示明确提示。"
+      },
+      "compact": {
+        "en-US": "clear no-file-picker msg.",
+        "es": "aviso claro sin selector archivos.",
+        "pt-BR": "aviso claro sem seletor arquivos.",
+        "fr": "avis clair sans sélecteur fichiers.",
+        "zh-Hans": "没有文件选择器的电视会显示明确提示。"
+      }
+    }
+  ]
+}
