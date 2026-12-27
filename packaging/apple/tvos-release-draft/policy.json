@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "admitted": false,
+  "upload_admitted": false,
+  "app_record": "6852250373",
+  "platform": "TV_OS",
+  "bundle": "org.ocfproject.ocf",
+  "team": "B4N594FPL6",
+  "version": "1.0",
+  "version_record_id": null,
+  "environment": "apple-tvos-store-autonomous",
+  "audience": "APP_STORE_ELIGIBLE",
+  "environment_id": null,
+  "environment_branch_policy_id": null,
+  "immutable_rule": 30564774,
+  "candidate": null,
+  "profile_admission": null,
+  "signed_proof": null,
+  "final_privacy_review_sha256": null
+}

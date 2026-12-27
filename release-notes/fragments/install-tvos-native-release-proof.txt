@@ -1,0 +1,1 @@
+Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery. No Apple TV installer is available yet.

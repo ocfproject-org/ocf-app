@@ -1,0 +1,54 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		54AE00000000000000000001 /* OCFTVProduct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../product/OCFTVProduct.swift"; sourceTree = "<group>";};
+		54AE00000000000000000041 /* OCFTVProduct.swift build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000001;};
+		54AE00000000000000000002 /* TVContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../product/TVContent.swift"; sourceTree = "<group>";};
+		54AE00000000000000000042 /* TVContent.swift build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000002;};
+		54AE00000000000000000003 /* TVPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../product/TVPlayback.swift"; sourceTree = "<group>";};
+		54AE00000000000000000043 /* TVPlayback.swift build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000003;};
+		54AE00000000000000000004 /* TVVisualClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../product/TVVisualClock.swift"; sourceTree = "<group>";};
+		54AE00000000000000000044 /* TVVisualClock.swift build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000004;};
+		54AE00000000000000000005 /* TVVisualPracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../product/TVVisualPracticeView.swift"; sourceTree = "<group>";};
+		54AE00000000000000000045 /* TVVisualPracticeView.swift build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000005;};
+		54AE00000000000000000010 /* Copy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "../product/Resources/Copy.json"; sourceTree = "<group>";};
+		54AE00000000000000000050 /* Copy.json build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000010;};
+		54AE00000000000000000011 /* Guide.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "../product/Resources/Guide.json"; sourceTree = "<group>";};
+		54AE00000000000000000051 /* Guide.json build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000011;};
+		54AE00000000000000000012 /* Catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "../product/Resources/Catalog.json"; sourceTree = "<group>";};
+		54AE00000000000000000052 /* Catalog.json build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000012;};
+		54AE00000000000000000013 /* SettleCue.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "../product/Resources/SettleCue.wav"; sourceTree = "<group>";};
+		54AE00000000000000000053 /* SettleCue.wav build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000013;};
+		54AE00000000000000000014 /* rain.flac */ = {isa = PBXFileReference; lastKnownFileType = file; path = "../../assets/ambience/rain.flac"; sourceTree = "<group>";};
+		54AE00000000000000000054 /* rain.flac build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000014;};
+		54AE00000000000000000015 /* ocf-app-icon-full-1024.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "../../assets/branding/ocf-app-icon-full-1024.png"; sourceTree = "<group>";};
+		54AE00000000000000000055 /* ocf-app-icon-full-1024.png build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000015;};
+		54AE00000000000000000016 /* stereo-check-left.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "../../assets/starter/stereo-check-left.wav"; sourceTree = "<group>";};
+		54AE00000000000000000056 /* stereo-check-left.wav build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000016;};
+		54AE00000000000000000017 /* stereo-check-right.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "../../assets/starter/stereo-check-right.wav"; sourceTree = "<group>";};
+		54AE00000000000000000057 /* stereo-check-right.wav build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000017;};
+		54AE00000000000000000018 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>";};
+		54AE00000000000000000058 /* Assets.xcassets build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000018;};
+		54AE00000000000000000019 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>";};
+		54AE00000000000000000059 /* PrivacyInfo.xcprivacy build */ = {isa = PBXBuildFile; fileRef = 54AE00000000000000000019;};
+		54AE00000000000000000020 /* SignedRelease.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SignedRelease.xcconfig; sourceTree = "<group>";};
+		54AE00000000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
+		54AE00000000000000000022 /* App product */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OCFTVDistribution.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		54AE00000000000000000023 /* Products */ = {isa = PBXGroup; children = (54AE00000000000000000022,); name = Products; sourceTree = "<group>";};
+		54AE00000000000000000024 /* Root group */ = {isa = PBXGroup; children = (54AE00000000000000000001, 54AE00000000000000000002, 54AE00000000000000000003, 54AE00000000000000000004, 54AE00000000000000000005, 54AE00000000000000000010, 54AE00000000000000000011, 54AE00000000000000000012, 54AE00000000000000000013, 54AE00000000000000000014, 54AE00000000000000000015, 54AE00000000000000000016, 54AE00000000000000000017, 54AE00000000000000000018, 54AE00000000000000000019, 54AE00000000000000000020, 54AE00000000000000000021, 54AE00000000000000000023,); sourceTree = "<group>";};
+		54AE00000000000000000025 /* Shared sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (54AE00000000000000000041, 54AE00000000000000000042, 54AE00000000000000000043, 54AE00000000000000000044, 54AE00000000000000000045,); runOnlyForDeploymentPostprocessing = 0;};
+		54AE00000000000000000026 /* Shared and production resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (54AE00000000000000000050, 54AE00000000000000000051, 54AE00000000000000000052, 54AE00000000000000000053, 54AE00000000000000000054, 54AE00000000000000000055, 54AE00000000000000000056, 54AE00000000000000000057, 54AE00000000000000000058, 54AE00000000000000000059,); runOnlyForDeploymentPostprocessing = 0;};
+		54AE00000000000000000027 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		54AE00000000000000000028 /* Require protected signed archive context */ = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); outputPaths = (); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/bash; shellScript = "set -euo pipefail\nexec /bin/bash \"$SRCROOT/check-signed-context.sh\"\n";};
+		54AE00000000000000000029 /* Project Release */ = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = appletvos; SUPPORTED_PLATFORMS = appletvos; TARGETED_DEVICE_FAMILY = 3; TVOS_DEPLOYMENT_TARGET = 17.0; CODE_SIGNING_ALLOWED = YES; }; name = Release;};
+		54AE0000000000000000002A /* Project config list */ = {isa = XCConfigurationList; buildConfigurations = (54AE00000000000000000029,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		54AE0000000000000000002B /* Target Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = 54AE00000000000000000020; buildSettings = {}; name = Release;};
+		54AE0000000000000000002C /* Target config list */ = {isa = XCConfigurationList; buildConfigurations = (54AE0000000000000000002B,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		54AE00000000000000000030 /* Production identity signed archive target */ = {isa = PBXNativeTarget; buildConfigurationList = 54AE0000000000000000002C; buildPhases = (54AE00000000000000000028, 54AE00000000000000000025, 54AE00000000000000000027, 54AE00000000000000000026,); buildRules = (); dependencies = (); name = OCFTVSigned; productName = OCFTVSigned; productReference = 54AE00000000000000000022; productType = "com.apple.product-type.application";};
+		54AE00000000000000000031 /* Project */ = {isa = PBXProject; attributes = { LastSwiftUpdateCheck = 2650; LastUpgradeCheck = 2650; TargetAttributes = {54AE00000000000000000030 = { CreatedOnToolsVersion = 26.5; }; }; }; buildConfigurationList = 54AE0000000000000000002A; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, es, "pt-BR", fr, "zh-Hans"); mainGroup = 54AE00000000000000000024; productRefGroup = 54AE00000000000000000023; projectDirPath = ""; projectRoot = ""; targets = (54AE00000000000000000030,);};
+	};
+	rootObject = 54AE00000000000000000031;
+}
