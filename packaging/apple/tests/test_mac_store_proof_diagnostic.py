@@ -53,6 +53,19 @@ class TestMacStoreProofDiagnostic(unittest.TestCase):
             for private in (NAME, DIGEST, 'cd'*32, work, 'private-app-identity'):
                 self.assertNotIn(private, result.stdout + result.stderr)
 
+    def test_proof_installs_only_pinned_intermediate_without_trust_override(self):
+        shell = (P / 'mac-app-store-signed-proof.sh').read_text()
+        self.assertIn('AppleWWDRCAG3.cer', shell)
+        self.assertIn('dcf21878c77f4198e4b4614f03d696d89c66c66008d4244e1b99161aac91601f', shell)
+        self.assertIn('openssl verify -CAfile', shell)
+        self.assertIn('security import "$chain/g3.cer" -k "$keychain"', shell)
+        self.assertNotIn('security import "$chain/root.cer"', shell)
+        self.assertNotIn('add-trusted-cert', shell)
+        self.assertNotIn('trustRoot', shell)
+        self.assertLess(shell.index('    proof_installer_chain\n'), shell.index('    proof_installer_preflight\n'))
+        self.assertTrue(diag.predicates(signature(status='signed by an untrusted certificate'), NAME, DIGEST)['status_untrusted'])
+        self.assertFalse(diag.predicates(signature(status='signed by an untrusted certificate'), NAME, DIGEST)['original_verifier_pass'])
+
     def test_proof_runs_original_check_before_archive(self):
         shell = (P / 'mac-app-store-signed-proof.sh').read_text()
         self.assertIn('package-signature "$fixture/signature.log"', shell)
