@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: Apache-2.0
+import Flutter
+import UIKit
+
+/// A versioned device-local decision, never inferred from an installed pack,
+/// preset history, or backup. No download begins until both Dart disclosure
+/// and this persisted decision have been explicitly confirmed.
+private struct OcfOriginalMotionChoice {
+  let directory: URL
+  private var marker: URL { directory.appendingPathComponent("original-motion-v1") }
+  func accepted() -> Bool {
+    do {
+      let parent = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+      let item = try marker.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+      return parent.isDirectory == true && parent.isSymbolicLink == false &&
+        item.isRegularFile == true && item.isSymbolicLink == false &&
+        item.fileSize == 12 && (try Data(contentsOf: marker)) == Data("accepted-v1\n".utf8)
+    } catch { return false }
+  }
+  func accept() -> Bool {
+    do {
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let values = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+      guard values.isDirectory == true && values.isSymbolicLink == false else { return false }
+      var excluded = directory
+      var backup = URLResourceValues()
+      backup.isExcludedFromBackup = true
+      try excluded.setResourceValues(backup)
+      try Data("accepted-v1\n".utf8).write(to: marker, options: .atomic)
+      return accepted()
+    } catch { return false }
+  }
+}
+
+final class OcfProjectMBridge {
+  private final class Session {
+    let id: Int64
+    let texture: OcfProjectMTexture
+    // Native renderer is exclusively accessed on the bridge's serial worker.
+    var renderer: OcfProjectMRenderer?
+    // Other fields are platform (main) thread only.
+    var animate = false, busy = false, failed = false, opening = true
+    init(id: Int64, texture: OcfProjectMTexture) {
+      self.id = id; self.texture = texture
+    }
+  }
+  private let registry: FlutterTextureRegistry
+  private let rendererChannel: FlutterMethodChannel
+  private let packChannel: FlutterMethodChannel
+  private let consentChannel: FlutterMethodChannel
+  private let pack: OcfOriginalPack
+  private let consent: OcfOriginalMotionChoice
+  private let worker = DispatchQueue(label: "org.ocfproject.visualizer-render", qos: .userInitiated)
+  private var active: Session?
+  private var foreground = true
+  private var previousIdleTimer: Bool?
+  private var observers = [NSObjectProtocol]()
+
+  // Only link-admitted native simulator candidates install these actual
+  // channels. Unmarked ordinary packages never advertise the capability.
+  static func attach(registrar: FlutterApplicationRegistrar) -> OcfProjectMBridge? {
+    guard OcfProjectMRenderer.backendLinked(),
+          let directory = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                   in: .userDomainMask).first else { return nil }
+    return OcfProjectMBridge(registrar: registrar, directory: directory)
+  }
+
+  private init(registrar: FlutterApplicationRegistrar, directory: URL) {
+    registry = registrar.textures()
+    let messenger = registrar.messenger()
+    rendererChannel = FlutterMethodChannel(name: "org.ocfproject.ocf.labs/visualizer", binaryMessenger: messenger)
+    packChannel = FlutterMethodChannel(name: "org.ocfproject.ocf.labs/milkdrop", binaryMessenger: messenger)
+    consentChannel = FlutterMethodChannel(name: "org.ocfproject.ocf.labs/original-motion", binaryMessenger: messenger)
+    pack = OcfOriginalPack(root: directory.appendingPathComponent("ocf-visualizer-pack", isDirectory: true))
+    consent = OcfOriginalMotionChoice(directory: directory.appendingPathComponent("ocf-visualizer-consent", isDirectory: true))
+    foreground = UIApplication.shared.applicationState != .background
+    rendererChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterMethodNotImplemented); return }
+      self.handleRenderer(call, result: result)
+    }
+    packChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterMethodNotImplemented); return }
+      self.handlePack(call, result: result)
+    }
+    consentChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterMethodNotImplemented); return }
+      switch call.method {
+      case "accepted": result(self.consent.accepted())
+      case "accept":
+        if self.consent.accept() { result(nil) }
+        else { result(FlutterError(code: "motion-choice-not-saved", message: nil, details: nil)) }
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+    let center = NotificationCenter.default
+    // Stop accepting new GL work, join all already posted work before
+    // backgrounding, and restore only the screen-idle lease we own.
+    observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification,
+      object: nil, queue: .main) { [weak self] _ in self?.resignActive() })
+    observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+      object: nil, queue: .main) { [weak self] _ in self?.resignActive() })
+    observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification,
+      object: nil, queue: .main) { [weak self] _ in self?.foreground = true })
+  }
+
+  deinit {
+    for observer in observers { NotificationCenter.default.removeObserver(observer) }
+    // AppDelegate owns the bridge on the main/application thread.
+    rendererChannel.setMethodCallHandler(nil)
+    packChannel.setMethodCallHandler(nil)
+    consentChannel.setMethodCallHandler(nil)
+    close()
+  }
+
+  private func screen(_ requested: Bool) {
+    if requested && foreground && active != nil {
+      if previousIdleTimer == nil { previousIdleTimer = UIApplication.shared.isIdleTimerDisabled }
+      UIApplication.shared.isIdleTimerDisabled = true
+    } else if let previous = previousIdleTimer {
+      UIApplication.shared.isIdleTimerDisabled = previous
+      previousIdleTimer = nil
+    }
+  }
+
+  private func resignActive() {
+    foreground = false
+    active?.animate = false
+    screen(false)
+    worker.sync {}
+  }
+
+  private func close() {
+    guard let session = active else { screen(false); return }
+    active = nil
+    session.animate = false
+    screen(false)
+    registry.unregisterTexture(session.id)
+    worker.async {
+      session.renderer?.close()
+      session.renderer = nil
+      session.texture.clear()
+    }
+  }
+
+  private func handlePack(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any]
+    switch call.method {
+    case "status": result(pack.status(canRemove: active == nil))
+    case "downloadOriginal": result(pack.download(accepted: consent.accepted()))
+    case "removeOriginal": result(pack.remove(canRemove: active == nil))
+    case "lastOriginal": result(pack.lastOriginal())
+    case "originalRotation": result(pack.rotation())
+    case "rememberOriginal":
+      if let name = args?["name"] as? String { pack.remember(name) }
+      result(nil)
+    case "rememberOriginalRotation":
+      if let seconds = args?["seconds"] as? Int { pack.remember(seconds) }
+      result(nil)
+    default: result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func error(_ result: FlutterResult, _ code: String) {
+    result(FlutterError(code: code, message: nil, details: nil))
+  }
+  private func reportFailure(_ session: Session) {
+    guard active === session, !session.failed else { return }
+    session.failed = true
+    session.animate = false
+    screen(false)
+    rendererChannel.invokeMethod("surfaceFailed", arguments: session.id)
+  }
+
+  private func handleRenderer(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    if call.method == "available" {
+      result(OcfProjectMRenderer.backendLinked())
+      return
+    }
+    guard let args = call.arguments as? [String: Any] else { error(result, "invalid_visual_arguments"); return }
+    if call.method == "open" {
+      guard foreground, active == nil, consent.accepted(),
+            let width = args["width"] as? Int, let height = args["height"] as? Int,
+            (1...1080).contains(width), (1...1080).contains(height),
+            let preset = args["preset"] as? String, ["square", "orbit", "ribbons"].contains(preset)
+      else { error(result, "visualizer_unavailable"); return }
+      let texture = OcfProjectMTexture()
+      let id = registry.register(texture)
+      guard id != 0 else { error(result, "visualizer_unavailable"); return }
+      let session = Session(id: id, texture: texture)
+      active = session
+      worker.async { [weak self] in
+        session.renderer = OcfProjectMRenderer(width: width, height: height, preset: preset, texture: texture)
+        let ready = session.renderer != nil
+        DispatchQueue.main.async {
+          guard let self else { result(FlutterError(code: "visualizer_closed", message: nil, details: nil)); return }
+          guard self.active === session else { self.error(result, "visualizer_closed"); return }
+          session.opening = false
+          if !ready {
+            self.close()
+            self.error(result, "visualizer_unavailable")
+            return
+          }
+          self.registry.textureFrameAvailable(id)
+          result(id)
+        }
+      }
+      return
+    }
+    let id = (args["id"] ?? args["textureId"]) as? Int64
+    guard let session = active, id == session.id else {
+      if call.method == "close" { result(nil) }
+      else { error(result, "visualizer_closed") }
+      return
+    }
+    if call.method == "close" { close(); result(nil); return }
+    guard !session.opening && !session.failed else { error(result, "visualizer_unavailable"); return }
+    if call.method == "state" {
+      session.animate = foreground && (args["animate"] as? Bool == true)
+      screen(args["keepScreenOn"] as? Bool == true)
+      result(nil)
+      return
+    }
+    if call.method == "pcm" {
+      guard foreground && session.animate && !session.busy else { result(nil); return }
+      guard let typed = args["samples"] as? FlutterStandardTypedData,
+            !typed.data.isEmpty && typed.data.count <= 4096 && typed.data.count.isMultiple(of: 8)
+      else { error(result, "invalid_visual_samples"); return }
+      session.busy = true
+      let samples = typed.data
+      worker.async { [weak self] in
+        let frame = session.renderer?.render(pcm: samples) ?? -1
+        DispatchQueue.main.async {
+          session.busy = false
+          guard let self else { result(nil); return }
+          if self.active === session && self.foreground && session.animate {
+            if frame == 1 { self.registry.textureFrameAvailable(session.id) }
+            else if frame < 0 { self.reportFailure(session) }
+          }
+          result(nil)
+        }
+      }
+      return
+    }
+    if call.method == "setPreset" || call.method == "setPackPreset" {
+      guard foreground && !session.busy else { result(false); return }
+      let choice: (String, String?)?
+      if call.method == "setPreset", let preset = args["preset"] as? String,
+         ["square", "orbit", "ribbons"].contains(preset) {
+        choice = (preset, nil)
+      } else if call.method == "setPackPreset", consent.accepted(),
+                let name = args["name"] as? String, let resolved = pack.resolve(name) {
+        choice = (resolved.0, resolved.1)
+      } else { choice = nil }
+      guard let choice else { result(false); return }
+      session.busy = true
+      worker.async { [weak self] in
+        var selected = false
+        if let renderer = session.renderer {
+          selected = choice.1.map { renderer.select(file: choice.0, textures: $0) } ??
+            renderer.select(preset: choice.0)
+        }
+        let frame = selected ? (session.renderer?.render(pcm: nil) ?? -1) : 0
+        DispatchQueue.main.async {
+          session.busy = false
+          guard let self, self.active === session else { result(false); return }
+          if frame == 1 && self.foreground { self.registry.textureFrameAvailable(session.id) }
+          if frame < 0 { self.reportFailure(session) }
+          result(selected && frame >= 0)
+        }
+      }
+      return
+    }
+    result(FlutterMethodNotImplemented)
+  }
+}
