@@ -3,11 +3,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:flutter/foundation.dart'
+    show SynchronousFuture, ValueNotifier, ValueListenable;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/stereo_check.dart';
+import 'package:ocf_preview/stereo_check_access.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/app_localizations_en.dart';
 
@@ -69,6 +71,7 @@ Future<void> _open(
   ValueChanged<StereoChannel>? onToneStarted,
   TextDirection direction = TextDirection.ltr,
   _FixtureDelegate? fixture,
+  ValueListenable<StereoCheckAccess>? access,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -95,6 +98,7 @@ Future<void> _open(
                 builder: (_) => StereoCheckPage(
                   audio: audio,
                   canPlay: canPlay,
+                  access: access,
                   onToneStarted: onToneStarted,
                 ),
               ),
@@ -280,6 +284,48 @@ void main() {
     }
     expect(audio.started, [StereoChannel.right, StereoChannel.left]);
   });
+
+  testWidgets(
+    'primary becomes busy while test route open: disable tones and stop only the independent test',
+    (tester) async {
+      final audio = _Audio();
+      final access = ValueNotifier(StereoCheckAccess.ready);
+      addTearDown(access.dispose);
+      await _open(
+        tester,
+        audio,
+        canPlay: () => access.value == StereoCheckAccess.ready,
+        access: access,
+      );
+      final left = find.widgetWithText(OutlinedButton, 'Play left tone');
+      await tester.ensureVisible(left);
+      await tester.tap(left);
+      await tester.pumpAndSettle();
+      expect(audio.started, [StereoChannel.left]);
+      access.value = StereoCheckAccess.busy;
+      await tester.pumpAndSettle();
+      expect(audio.stopped, isTrue);
+      expect(tester.widget<OutlinedButton>(left).onPressed, isNull);
+      expect(
+        find.text('Stop the current session before testing stereo.'),
+        findsOneWidget,
+      );
+      await tester.tap(left);
+      await tester.pump();
+      expect(audio.started, [StereoChannel.left]);
+      access.value = StereoCheckAccess.ready;
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(left).onPressed, isNotNull);
+      expect(
+        find.text('Stop the current session before testing stereo.'),
+        findsNothing,
+      );
+      expect(audio.started, [StereoChannel.left]); // No automatic tone restart.
+      await tester.tap(find.byTooltip('Back from stereo check'));
+      await tester.pumpAndSettle();
+      expect(audio.disposed, isTrue);
+    },
+  );
 
   testWidgets('does not replace an active session or play after Back', (
     tester,
