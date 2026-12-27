@@ -111,6 +111,43 @@ class Reconcile(unittest.TestCase):
         fallback=mock.Mock()
         with self.assertRaises(ValueError):m.get_exact(None,'file',F,open_request=denied,scoped=lambda *_:'scoped',unscoped=fallback)
         fallback.assert_not_called()
+    def test_stage_and_schema_diagnostics_remain_closed(self):
+        rows=fixture()
+        rows['upload']['data']['attributes']['createdDate']='unreviewed-private-value'
+        report,_=self.run_fixture(rows)
+        self.assertEqual(report['stage'],'UPLOAD_DETAIL_IDENTITY')
+        self.assertEqual(report['hold_reason'],'SCHEMA_OR_WITNESS_HELD')
+        self.assertTrue(report['detail_identity_match'])
+        self.assertTrue(report['detail_build_match'])
+        self.assertFalse(report['detail_created_date_match'])
+        self.assertFalse(report['old_record_reconciled'])
+        rows=fixture()
+        rows['upload']['data']['type']='unreviewed-private-type'
+        report,_=self.run_fixture(rows)
+        self.assertEqual(report['stage'],'UPLOAD_DETAIL_SCHEMA')
+        self.assertFalse(report['detail_identity_match'])
+        self.assertFalse(report['old_record_reconciled'])
+    def test_http_hold_diagnostics_are_allowlisted(self):
+        rows=fixture();out=[]
+        def read(key,kind,uid=None):
+            if kind=='upload':
+                raise m.ReadFailure('HTTP_REJECTED',403,['FORBIDDEN','private-value'],'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
+            return rows[kind]
+        report=m.reconcile(None,read=read,ledger=lambda:None,emit=out.append)
+        self.assertFalse(report['old_record_reconciled'])
+        self.assertEqual(report['stage'],'UPLOAD_DETAIL_GET')
+        self.assertEqual(report['http_status'],403)
+        self.assertEqual(report['http_codes'],['FORBIDDEN'])
+        self.assertEqual(report['http_auth'],'UNSCOPED_AFTER_EXACT_SCOPE_REJECTION')
+        self.assertNotIn('private',out[0])
+        def fail(req,timeout):
+            raise urllib.error.HTTPError(req.full_url,400,'private',{},io.BytesIO(b'{"errors":[{"code":"PARAMETER_ERROR.INVALID","detail":"private"},{"code":"private-value"}]}'))
+        with self.assertRaises(m.ReadFailure) as caught:
+            m.get_exact(None,'upload',U,open_request=fail,scoped=lambda *_:'scoped')
+        self.assertEqual(caught.exception.status,400)
+        self.assertEqual(caught.exception.codes,['PARAMETER_ERROR.INVALID'])
+        self.assertEqual(caught.exception.auth,'SCOPED')
+        self.assertNotIn('private',str(caught.exception))
     def test_workflow_has_no_writer_or_signing(self):
         w=(P.parents[1]/m.WORKFLOW).read_text()
         for x in ('contents: write','--upload-app','altool','APPLE_DISTRIBUTION_P12','APPLE_MAC_INSTALLER'):
