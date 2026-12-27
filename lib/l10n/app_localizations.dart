@@ -8586,7 +8586,7 @@ abstract class AppLocalizations {
   /// No description provided for @labsVisualFailed.
   ///
   /// In en, this message translates to:
-  /// **'Eyes Open could not start. Your audio was not changed.'**
+  /// **'Visualizer could not start. Your audio was not changed.'**
   String get labsVisualFailed;
 
   /// No description provided for @labsShowVisualControls.
@@ -8604,7 +8604,7 @@ abstract class AppLocalizations {
   /// No description provided for @labsCloseVisual.
   ///
   /// In en, this message translates to:
-  /// **'Close Eyes Open'**
+  /// **'Close Visualizer'**
   String get labsCloseVisual;
 
   /// No description provided for @labsSelectPreset.
