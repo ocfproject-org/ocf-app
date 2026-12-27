@@ -149,7 +149,15 @@ def inspect(root, entitlement_file, fields, now):
 
 def package_signature(raw, expected_name, expected_sha256):
     require(re.fullmatch(r"[0-9A-Fa-f]{64}", expected_sha256), "Unexpected installer cert fingerprint")
-    require("Status: signed by a certificate trusted by macOS" in raw and
+    # Native pkgutil has a distinct positive classification for an Apple
+    # developer certificate used for Mac App Store submission. The caller
+    # must also have obtained exit 0 from pkgutil --check-signature. Never
+    # accept generic developer text, multiple status lines or failures.
+    status = re.findall(r"(?m)^[ \t]*Status:[ \t]*([^\r\n]+?)[ \t]*$", raw)
+    require(len(status) == 1 and status[0] in {
+                "signed by a certificate trusted by macOS",
+                "signed by a developer certificate issued by Apple (Development)",
+            } and
             re.search(r"(?m)^\s*1\.\s+" + re.escape(expected_name) + r"\s*$", raw) and
             expected_name.startswith(INSTALLER_PREFIXES), "Missing trusted Mac Installer Distribution signature")
     first = re.search(r"(?ms)^\s*1\.\s+" + re.escape(expected_name) + r"\s*$"

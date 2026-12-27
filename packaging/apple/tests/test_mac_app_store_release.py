@@ -157,7 +157,13 @@ class MacStoreTests(unittest.TestCase):
 
     def test_signature_fingerprint_and_wrong_installer(self):
         mac.package_signature(signature(), PKG_NAME, "ab" * 32)
-        for bad in (signature().replace("signed by a certificate trusted by macOS", "no signature"),
+        native = signature().replace("signed by a certificate trusted by macOS",
+                                     "signed by a developer certificate issued by Apple (Development)")
+        mac.package_signature(native, PKG_NAME, "ab" * 32)
+        for bad in (native.replace("(Development)", "for distribution"),
+                    native.replace("(Development)", "(Development) untrusted"),
+                    native.replace("Certificate Chain:", "Status: unsigned\n   Certificate Chain:"),
+                    signature().replace("signed by a certificate trusted by macOS", "no signature"),
                     signature(name=PKG_NAME.replace("3rd Party Mac Developer Installer:", "Developer ID Installer:")),
                     signature(fingerprint="cd" * 32)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
