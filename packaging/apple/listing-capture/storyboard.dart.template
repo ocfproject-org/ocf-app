@@ -61,6 +61,16 @@ Future<void> click(WidgetTester tester, Finder target) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
+Future<void> selectTab(WidgetTester tester, String label, int index) async {
+  final rail = find.byType(NavigationRail);
+  final bar = find.byType(NavigationBar);
+  final nav = rail.evaluate().isNotEmpty ? rail : bar;
+  await click(tester, find.descendant(of: nav, matching: find.text(label)));
+  final shell = find.byType(AdaptiveShell);
+  await waitFor(tester, shell);
+  expect(tester.widget<AdaptiveShell>(shell).selectedIndex, index);
+}
+
 Future<void> popPage(WidgetTester tester, Finder page) async {
   Navigator.of(tester.element(page.first)).pop();
   await tester.pump(const Duration(milliseconds: 550));
@@ -130,7 +140,8 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       }
       expect(tester.widget<FilledButton>(browse.first).onPressed, isNotNull);
-      await shot(entry.key, '01-play', shell);
+      expect(tester.widget<AdaptiveShell>(shell).selectedIndex, 0);
+      await shot(entry.key, '01-play', browse);
       await click(tester, browse);
       final official = find.byType(OfficialPage);
       await waitFor(tester, find.descendant(of: official, matching: find.byType(ListTile)));
@@ -140,7 +151,7 @@ void main() {
       final quick = find.byType(QuickPlayPage);
       await shot(entry.key, '03-quick-play', quick);
       await popPage(tester, quick);
-      await click(tester, find.text(copy.tabLibrary).last);
+      await selectTab(tester, copy.tabLibrary, 1);
       if (entry.key == 'en-US') {
         await click(tester, find.widgetWithText(OutlinedButton, copy.addSyntheticReference));
         for (var i=0; i<80; i++) {
@@ -151,13 +162,16 @@ void main() {
         expect((await tester.runAsync(lib.list))!.length, 1);
         await click(tester, find.byTooltip(copy.backToDestination(copy.tabLibrary)));
       }
-      final list = find.text((await tester.runAsync(lib.list))!.single.title);
+      final list = find.widgetWithText(ListTile, (await tester.runAsync(lib.list))!.single.title);
+      await waitFor(tester, find.widgetWithText(OutlinedButton, copy.addSyntheticReference));
+      expect(tester.widget<AdaptiveShell>(shell).selectedIndex, 1);
+      expect(find.byType(AlertDialog), findsNothing);
       if (list.evaluate().isEmpty) {
         await tester.scrollUntilVisible(list, 150, scrollable: contentScroll());
       }
       await tester.ensureVisible(list.first);
       await shot(entry.key, '04-library', list);
-      await click(tester, find.text(copy.tabCreate).last);
+      await selectTab(tester, copy.tabCreate, 2);
       await click(tester, find.widgetWithText(OutlinedButton, copy.buildTimeline));
       final timeline = find.byType(TimelinePage);
       await shot(entry.key, '05-timeline', timeline);
@@ -178,7 +192,7 @@ void main() {
       await shot(entry.key, '07-custom-function', author);
       await popPage(tester, author);
       await popPage(tester, functions);
-      await click(tester, find.text(copy.tabSettings).last);
+      await selectTab(tester, copy.tabSettings, 3);
       final language = find.text(copy.languageLabel);
       if (language.evaluate().isEmpty) {
         await tester.scrollUntilVisible(language, 150, scrollable: contentScroll());
