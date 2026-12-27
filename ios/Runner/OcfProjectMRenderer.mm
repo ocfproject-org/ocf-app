@@ -10,6 +10,7 @@
 @implementation OcfProjectMTexture {
   NSLock *_lock;
   CVPixelBufferRef _latest;
+  uint64_t _sequence;
 }
 - (instancetype)init {
   if ((self = [super init])) _lock = [NSLock new];
@@ -19,6 +20,7 @@
   [_lock lock];
   CVPixelBufferRef previous = _latest;
   _latest = CVPixelBufferRetain(buffer);
+  ++_sequence;
   [_lock unlock];
   if (previous) CVPixelBufferRelease(previous);
 }
@@ -27,6 +29,38 @@
   CVPixelBufferRef result = _latest ? CVPixelBufferRetain(_latest) : nullptr;
   [_lock unlock];
   return result;
+}
+- (NSDictionary<NSString *, id> *)proofFrame {
+  [_lock lock];
+  CVPixelBufferRef buffer = _latest ? CVPixelBufferRetain(_latest) : nullptr;
+  uint64_t sequence = _sequence;
+  [_lock unlock];
+  if (!buffer) return @{};
+  if (CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
+    CVPixelBufferRelease(buffer);
+    return @{};
+  }
+  const auto* bytes = (const uint8_t*)CVPixelBufferGetBaseAddress(buffer);
+  const size_t width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer);
+  const size_t stride = CVPixelBufferGetBytesPerRow(buffer);
+  uint64_t hash = 1469598103934665603ull;
+  size_t varying = 0, lit = 0;
+  if (bytes && stride >= width * 4) {
+    for (size_t y = 0; y < height; ++y) {
+      const auto* row = bytes + y * stride;
+      for (size_t x = 0; x < width; ++x) {
+        const auto* pixel = row + x * 4;
+        if (pixel[0] || pixel[1] || pixel[2]) ++lit;
+        if (pixel[0] != bytes[0] || pixel[1] != bytes[1] || pixel[2] != bytes[2]) ++varying;
+        for (unsigned c = 0; c < 3; ++c) hash = (hash ^ pixel[c]) * 1099511628211ull;
+      }
+    }
+  }
+  CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+  CVPixelBufferRelease(buffer);
+  return @{@"sequence": @(sequence), @"width": @(width), @"height": @(height),
+           @"hash": [NSString stringWithFormat:@"%016llx", (unsigned long long)hash],
+           @"lit": @(lit), @"varying": @(varying)};
 }
 - (void)clear {
   [_lock lock];
@@ -293,6 +327,7 @@ NSData *OcfDecodeVerifiedZipEntry(NSData *compressed, NSUInteger size, NSInteger
 @implementation OcfProjectMTexture
 - (CVPixelBufferRef)copyPixelBuffer { return nullptr; }
 - (void)clear {}
+- (NSDictionary<NSString *, id> *)proofFrame { return @{}; }
 @end
 @implementation OcfProjectMRenderer
 + (BOOL)backendLinked { return NO; }
