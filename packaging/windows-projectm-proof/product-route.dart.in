@@ -61,9 +61,13 @@ Future<int> pcmFrames() async => (await frame())['acceptedPCMFrames']! as int;
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('actual installed Windows ordinary app visualizer proof', (tester) async {
-    expect(Platform.isWINDOWS, isTrue);
+    expect(Platform.isWindows, isTrue);
+    expect(Platform.environment['CI'], 'true');
+    final native = DynamicLibrary.open('${File(Platform.resolvedExecutable).parent.path}/ocf_engine.dll');
+    expect(native.providesSymbol('ocf_test_resume_output'), isTrue,
+        reason: 'Only the existing explicitly paced-null native test endpoint is allowed.');
     expect(windowsProjectMProofEnabled, isTrue);
-    expect(await detectWINDOWSProjectMProof(), isTrue);
+    expect(await detectWindowsProjectMProof(), isTrue);
     final library = await ManagedLibrary.open();
     final stage = File('${library.root.path}/.ocf-windows-projectm-proof-stage');
     final mode = await stage.exists() ? await stage.readAsString() : 'first';
