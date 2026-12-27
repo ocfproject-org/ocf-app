@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "install-play-authored-compact-receipts.txt",
+    "source_sha256": "596559a8fe3ec2c564245b68fbc582e45edd662a552d33db17c4ae9d7ef4f759"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Play binds immutable reviewed fragments without future commit IDs; exact historical Apple-only scope.",
+        "es": "• Play liga fragmentos inmutables revisados sin SHA futuro; alcance histórico exacto solo Apple.",
+        "fr": "• Play lie fragments immuables revus sans SHA futur ; portée historique exacte Apple seule.",
+        "pt-BR": "• Play vincula fragmentos imutáveis revisados sem SHA futuro; escopo histórico exato só Apple.",
+        "zh-Hans": "• Play 说明绑定已审核不可变片段，不猜未来提交 ID；精确历史 Apple 专属范围。"
+      },
+      "id": "immutable-reviewed-fragment-and-exact-historical-apple-scope",
+      "source": {
+        "en-US": "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope.",
+        "es": "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple.",
+        "fr": "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple.",
+        "pt-BR": "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple.",
+        "zh-Hans": "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Full localized app history/all applicable Play changes kept; unreviewed/oversize hold.",
+        "es": " Historial app localizado íntegro/todo cambio Play intacto; sin revisión/exceso bloqueado.",
+        "fr": " Historique app localisé complet/tous changements Play ; hors limite/non revus bloqués.",
+        "pt-BR": " Histórico app localizado completo/todas mudanças Play intactas; excesso/não revisadas bloqueadas.",
+        "zh-Hans": "应用完整本地化历史及所有适用 Play 改动保留；超长或未审说明阻止。"
+      },
+      "id": "complete-localized-app-history-and-applicable-changes",
+      "source": {
+        "en-US": " Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.",
+        "es": " Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean.",
+        "fr": " L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées.",
+        "pt-BR": " O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas.",
+        "zh-Hans": "应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "d382aa2d61ebb7223cb005e01f0eda28976736a2f7d5a18aa1fd30067fe21e33",
+    "es": "9d328d54f341fe3670a0b5286d10609f6858d8e4566ad098b0305e9d9feb3338",
+    "fr": "6b5d40a35de9c1de53582bcc6ded6ee1accca51cfe49e6bd3396031fdc677e05",
+    "pt-BR": "f496015e765f189e7548531c19fc8a8b10c92dd1c134e556a0700f9333a96f16",
+    "zh-Hans": "c362acfa8dde0f9c9bceab036719dc2ebd266f418fe3d1959798ef877654f9b3"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

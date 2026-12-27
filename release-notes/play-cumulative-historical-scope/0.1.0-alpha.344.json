@@ -1,0 +1,25 @@
+{
+  "excluded": [
+    {
+      "index": 2,
+      "original_sha256": {
+        "en-US": "b2999c4a0e53079a33bb1738b47f1ac40c6681f803ceb59cea77b1fa038d65d8",
+        "es": "dd1abcd8fc2422fbcab9ba9b46ee66cad88baeb45ba04f62ef236376ac47ca7e",
+        "fr": "6fdc145a8e82b15216f5838fa67373040ec5a30c5f5d3b1794e7ff485934dc81",
+        "pt-BR": "e9ed0e0be65b78c2c764c93e88d8122d4b9a40a4b90ff346f88dcacc92b159ee",
+        "zh-Hans": "1bfa34b040c1972e21a44c9407154be2c5efedec27b0fb3b61e3112aa555f4b6"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-ios-private-device-testing.txt",
+        "source_sha256": "fb2e669ef9c23de7b8b47babf541699c4dc502272b011f57cb9cc640bd1091a5"
+      }
+    }
+  ],
+  "previous": "9da7d3935740ab7c114cf2e04c76d42944b5376e",
+  "schema": 1,
+  "scope": "reviewed-historical-apple-only-play-not-embedded",
+  "source": "e737ad34ccc8a4cdd7b7362c6fa64d861f8a9dbd",
+  "source_sha256": "e069ffa9bc19ff59b8e5dcd820c209b54fb55c617777a082ccd3235a98547d63",
+  "version": "0.1.0-alpha.344"
+}
