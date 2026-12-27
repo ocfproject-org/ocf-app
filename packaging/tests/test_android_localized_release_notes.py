@@ -87,7 +87,12 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         records = manifest["fragments"]
         self.assertTrue(base.issubset(current))
         if next_draft:
-            self.assertEqual(current - base, set(records), "Every new fragment needs an exact translated draft")
+            self.assertTrue(set(records).issubset(current - base))
+            # The historical next-draft receipt is frozen to the original
+            # .295 chapter. Later chapters use version-neutral reviewed
+            # whole-chapter receipts; prove every later fragment is covered
+            # by exactly one such chapter, without altering .295 history.
+            self._assert_version_neutral_fragments(fragments_root, current - base - set(records))
         else:
             self.assertTrue(set(records).issubset(current - base), "Published fragments are immutable")
         groups = {"feature": "New features", "fix": "Fixes",
@@ -146,6 +151,40 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                 raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
                 self.assertEqual(hashlib.sha256(raw_pack[raw_pack.index(marker):]).hexdigest(),
                                  manifest["prior_archive_suffix_sha256"][locale])
+
+    def _assert_version_neutral_fragments(self, fragments_root, unbound):
+        sync = import_module("sync-repository-changelog")
+        chapters = sync.load_feature_templates(ROOT)
+        groups = {"feature": "New features", "fix": "Fixes",
+                  "locale": "Language updates", "install": "Installation and updates"}
+        matched = set()
+        for chapter in chapters.values():
+            by_heading = {heading: [] for heading in groups.values()}
+            heading = None
+            self.assertEqual(chapter["blocks"][0], "Test release.")
+            for block in chapter["blocks"][1:]:
+                if block in by_heading:
+                    heading = block
+                    continue
+                self.assertIsNotNone(heading)
+                self.assertTrue(block.startswith("• "))
+                names = [
+                    name for name in unbound
+                    if groups.get(name.split("-", 1)[0]) == heading
+                    and "• " + (fragments_root / name).read_text(encoding="utf-8").strip() == block
+                ]
+                self.assertEqual(len(names), 1, "Reviewed chapter bullet must bind one later fragment")
+                self.assertNotIn(names[0], matched, "Later fragment must not appear in several reviewed chapters")
+                matched.add(names[0])
+                by_heading[heading].append(names[0])
+            expected = ["Test release."]
+            for category, section in groups.items():
+                if by_heading[section]:
+                    expected.append(section)
+                    expected.extend("• " + (fragments_root / name).read_text(encoding="utf-8").strip()
+                                    for name in sorted(by_heading[section]))
+            self.assertEqual(chapter["blocks"], expected, "Reviewed chapter must use exact renderer heading and fragment order")
+        self.assertEqual(matched, unbound, "Every later fragment needs one exact reviewed whole-chapter receipt")
 
     def test_chinese_full_actual_frozen_bundle(self):
         raw = (ROOT / "localization/zh-hans-regular-payload/frozen-alpha288-changelog.md").read_bytes()
