@@ -165,6 +165,13 @@ current public written function guides and 73 canonical cue procedures
 remote-browsable in five source-pinned locales, with category/page navigation
 and persisted local favorites. It deliberately does not label written guides
 as recordings or pull private/remote audio into the TV application.
+The next visual-practice stage adds a silent procedural horizon with
+manual public Focus/Relax/Reset guide steps, 5/10/20/30-minute monotonic timer,
+repeat, static/fullscreen modes and persisted options. It can overlay the
+existing native audio player without changing its position, transport or gain;
+no official cue timestamps or recordings are asserted. The prerequisite
+catalog native acceptance passed; this reviewed source stage still requires
+its own successful real Simulator verification.
 Only after installed Simulator and physical Apple TV acceptance should a
 separate signed TestFlight/App Store tvOS path be considered.
 

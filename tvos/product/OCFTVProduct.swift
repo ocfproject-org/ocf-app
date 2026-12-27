@@ -15,6 +15,8 @@ struct TVProductView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.resetFocus) private var resetFocus
     @Namespace private var settingsFocus
+    @State private var visualPresented = false
+    @State private var visualMotionActive = false
     @State private var page: Page = .library
     @State private var guideIndex = 0
     @State private var catalogCategory = "all"
@@ -30,7 +32,7 @@ struct TVProductView: View {
         case volumeDown, volumeUp, motion, rainDown, rainUp, cueDown, cueUp
         case languageBack, languageNext, guideBack, guideNext, left, right
         case catalog, categoryBack, categoryNext, catalogBack, catalogNext, favoriteFilter, favoriteToggle, related
-        case function(String), detailBack, detailNext
+        case function(String), detailBack, detailNext, visual
     }
 
     private var copy: TVContent { TVContent(locale: TVContent.language(language)) }
@@ -48,17 +50,26 @@ struct TVProductView: View {
                                     Color(red: 0.03, green: 0.09, blue: 0.15)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             Group {
-                switch page {
+                if visualPresented {
+                    TVVisualPracticeView(copy: copy, pack: catalogPack,
+                        audioStatus: page == .lesson ? status : nil,
+                        appReduceMotion: reducedMotion, motionActive: $visualMotionActive) {
+                            visualPresented = false
+                            visualMotionActive = false
+                            focus = page == .lesson ? .transport : .open
+                            updateDisplayPolicy()
+                        }
+                } else { switch page {
                 case .library: library
                 case .lesson: lesson.onExitCommand { go(.library) }
                 case .guide: guide.onExitCommand { go(.library) }
                 case .settings: settings.onExitCommand { go(.library) }
                 case .catalog: catalog.onExitCommand { go(.library) }
                 case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
-                }
+                } }
             }
-            .padding(.horizontal, 90)
-            .padding(.vertical, 42)
+            .padding(.horizontal, visualPresented ? 0 : 90)
+            .padding(.vertical, visualPresented ? 0 : 42)
         }
         .preferredColorScheme(.dark)
         .task {
@@ -86,8 +97,8 @@ struct TVProductView: View {
     }
 
     private func updateDisplayPolicy() {
-        UIApplication.shared.isIdleTimerDisabled = page == .lesson && scenePhase == .active &&
-            motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
+        let audioWake = page == .lesson && motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
+        UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
     }
 
     private func go(_ target: Page) {
@@ -150,6 +161,7 @@ struct TVProductView: View {
                 button(copy["guide"], .guide, identifier: "openGuide") { go(.guide) }
                 button(copy["settings"], .settings, identifier: "openSettings") { go(.settings) }
                 button(copy["browseFunctions"], .catalog, identifier: "openCatalog") { enterCatalog() }
+                button(copy["visualTitle"], .visual, identifier: "openVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .open)
             Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
             Spacer(minLength: 0)
@@ -417,6 +429,7 @@ struct TVProductView: View {
                     .disabled(!player.lessonActive)
                 button(copy["stop"], .stop, identifier: "stop") { player.stop(); updateDisplayPolicy(); focus = .transport }
                     .disabled(!player.lessonActive)
+                button(copy["visualTitle"], .visual, identifier: "lessonVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .transport)
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
                 .frame(maxWidth: 780, alignment: .leading)

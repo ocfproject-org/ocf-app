@@ -33,7 +33,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/ocf-tv-native-offline" --target ocf_engine --parallel 2
           python3 packaging/apple/tvos-product-offline-audio.py "$RUNNER_TEMP/ocf-tv-native-offline/libocf_engine.so"
   product-native:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'supervisor/tvos-native-product-20261227' || github.head_ref == 'supervisor/tvos-offline-catalog-20261227')
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'supervisor/tvos-native-product-20261227' || github.head_ref == 'supervisor/tvos-offline-catalog-20261227' || (github.head_ref == 'supervisor/tvos-visual-practice-20261227' && github.base_ref == 'main'))
     needs: product-source
     runs-on: macos-26
     timeout-minutes: 40
