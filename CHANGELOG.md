@@ -4,6 +4,8 @@ This changelog lists user-facing changes in the native OCF app. **Private
 preview** means a home-network build, not Google Play or F-Droid publication.
 Phone-specific verification is called out when it is still pending.
 
+The [supplemental source review of releases .294–.338](release-notes/historical-294-338-review.md) explains specific changes previously summarized as generic maintenance; published release chapters remain unchanged.
+
 ## Unreleased
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
