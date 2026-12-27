@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Enable the actual pinned GLES rendering branch with Windows ANGLE."""
+import pathlib
+import subprocess
+import sys
+
+root = pathlib.Path(sys.argv[1]).resolve()
+def git(*args, path=root):
+    return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
+assert git("rev-parse", "HEAD") == "4967dc003e5206d7df3ff447287f7609c47d2343"
+assert git("rev-parse", "HEAD:vendor/projectm-eval") == "e8c311e86f4d8c082e96e02b6a33525034eee6d4"
+assert git("rev-parse", "HEAD", path=root / "vendor/projectm-eval") == "e8c311e86f4d8c082e96e02b6a33525034eee6d4"
+assert not git("status", "--porcelain")
+
+def replace(name, before, after):
+    path = root / name
+    raw = path.read_bytes()
+    newline = b"\r\n" if b"\r\n" in raw else b"\n"
+    old = before.encode().replace(b"\n", newline)
+    new = after.encode().replace(b"\n", newline)
+    if raw.count(old) != 1:
+        raise RuntimeError(f"Unexpected exact upstream anchor: {name}")
+    path.write_bytes(raw.replace(old, new))
+
+replace("CMakeLists.txt",
+        "if(ENABLE_GLES)\n        message(STATUS",
+        "if(ENABLE_GLES AND CMAKE_SYSTEM_NAME STREQUAL Windows)\n"
+        "        find_package(unofficial-angle CONFIG REQUIRED)\n"
+        "        set(PROJECTM_OPENGL_LIBRARIES unofficial::angle::libGLESv2 unofficial::angle::libEGL)\n"
+        "        set(USE_GLES ON)\n"
+        "    elseif(ENABLE_GLES)\n        message(STATUS")
+replace("src/libprojectM/projectM-opengl.h",
+        "#elif defined(_WIN32)\n# define GLM_FORCE_CXX03",
+        "#elif defined(_WIN32) && defined(USE_GLES)\n"
+        "# include <GLES3/gl3.h>\n"
+        "#elif defined(_WIN32)\n# define GLM_FORCE_CXX03")
+# Windows GLES3 already includes Khronos headers above; avoid desktop WGL branch.
+replace("vendor/SOIL2/SOIL2.c",
+        "#if defined( SOIL_GLES2 )\n\t#ifdef SOIL_PLATFORM_IOS",
+        "#if defined(SOIL_GLES3) && defined(_WIN32)\n"
+        "    /* Use GLES3 headers already included above. */\n"
+        "#elif defined( SOIL_GLES2 )\n\t#ifdef SOIL_PLATFORM_IOS")
+subprocess.run(["git", "-C", str(root), "diff", "--check"], check=True)
+subprocess.run(["git", "-C", str(root), "diff"], check=True)
