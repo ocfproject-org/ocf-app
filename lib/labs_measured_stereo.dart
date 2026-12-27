@@ -18,6 +18,7 @@ const regularLinuxMeasuredAnalysisEnabled =
 const windowsMeasuredAnalysisProofEnabled =
     bool.fromEnvironment('OCF_WINDOWS_PROJECTM_PROOF') &&
     bool.fromEnvironment('OCF_WINDOWS_PROJECTM_ANALYSIS_PROOF') &&
+    bool.fromEnvironment('OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF') &&
     bool.fromEnvironment('OCF_EXPERIMENTAL_VISUAL_SOURCES') &&
     bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
 
