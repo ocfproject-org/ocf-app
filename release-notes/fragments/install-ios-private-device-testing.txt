@@ -1,0 +1,1 @@
+Private iPhone testing preparation adds a single registered-device signing path with encrypted delivery. It does not upload to the App Store or TestFlight.
