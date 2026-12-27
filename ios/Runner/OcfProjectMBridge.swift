@@ -257,13 +257,13 @@ final class OcfProjectMBridge {
       }
       return
     }
-    if call.method == "setPreset" || call.method == "setPackPreset" {
+    if call.method == "setPreset" || call.method == "setPackPreset" || call.method == "proofSetPackPreset" {
       guard foreground && !session.selecting else { result(false); return }
       let choice: (String, String?)?
       if call.method == "setPreset", let preset = args["preset"] as? String,
          ["square", "orbit", "ribbons"].contains(preset) {
         choice = (preset, nil)
-      } else if call.method == "setPackPreset", consent.accepted(),
+      } else if (call.method == "setPackPreset" || call.method == "proofSetPackPreset"), consent.accepted(),
                 let name = args["name"] as? String, let resolved = pack.resolve(name) {
         choice = (resolved.0, resolved.1)
       } else { choice = nil }
@@ -272,7 +272,7 @@ final class OcfProjectMBridge {
       worker.async { [weak self] in
         var selected = false
         if let renderer = session.renderer {
-          selected = choice.1.map { renderer.select(file: choice.0, textures: $0) } ??
+          selected = choice.1.map { renderer.select(file: choice.0, textures: $0, animate: call.method != "proofSetPackPreset") } ??
             renderer.select(preset: choice.0)
         }
         var frame = selected ? (session.renderer?.render(pcm: nil) ?? -1) : 0
