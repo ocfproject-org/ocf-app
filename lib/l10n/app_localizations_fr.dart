@@ -7836,4 +7836,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fjRecordRoleConflict =>
       'Cet audio exact a déjà un autre rôle dans votre Bibliothèque. Le brouillon est conservé. Enregistrez une nouvelle prise sans modifier l’extrait existant.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'L’historique complet de la mise à jour est indisponible ; seules les notes disponibles sont affichées.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notes de maintenance et répétées';
+
+  @override
+  String get clRecentChanges => 'Modifications récentes pour les utilisateurs';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Modifications depuis $version';
+  }
 }

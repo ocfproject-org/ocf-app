@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'direct_update_notes.dart';
+
 /// This is a distribution identity, not an operating-system guess. Future app
 /// wiring must supply a marker from the official verified packaging job.
 enum DesktopPackaging {
@@ -106,6 +108,8 @@ final class DesktopUpdateCandidate {
     required this.checksumBytes,
     required this.checksumDigest,
     required this.exactNotes,
+    required this.changelog,
+    required this.installedVersion,
   });
 
   final DesktopPackaging packaging;
@@ -118,6 +122,8 @@ final class DesktopUpdateCandidate {
   final int checksumBytes;
   final String checksumDigest;
   final String exactNotes;
+  final String? changelog;
+  final String installedVersion;
 }
 
 final class DesktopUpdateNotice {
@@ -131,6 +137,8 @@ final class DesktopUpdateNotice {
   int get packageBytes => _candidate.bytes;
   String get sha256 => _candidate.sha256;
   String get exactNotes => _candidate.exactNotes;
+  String? get changelog => _candidate.changelog;
+  String get installedVersion => _candidate.installedVersion;
   Uri get releasePage => Uri.parse('$_root/tag/$tag');
 }
 
@@ -308,6 +316,8 @@ List<DesktopUpdateCandidate> parseDesktopPreviewReleases(
         checksumBytes: receipt.bytes,
         checksumDigest: receipt.digest,
         exactNotes: notes,
+        changelog: verifiedPublishedReleaseHistory(tag, body),
+        installedVersion: "0.1.0-alpha.${installed.build}",
       ),
     );
   }

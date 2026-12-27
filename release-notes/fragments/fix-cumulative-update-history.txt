@@ -1,0 +1,1 @@
+Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes.

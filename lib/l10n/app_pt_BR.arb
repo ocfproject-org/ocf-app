@@ -269,5 +269,9 @@
   "libraryTelevisionPickerUnavailable": "Esta TV não tem um seletor de arquivos do sistema. Use um item salvo na biblioteca ou áudio OCF baixado.",
   "helpTelevisionTitle": "Android TV e Google TV",
   "helpTelevisionNavigation": "Em um dispositivo Android TV ou Google TV compatível, use as setas do controle remoto para destacar os controles e o botão central ou de seleção para ativá-los. Para cima e para baixo mudam de controle; para a esquerda e para a direita ajustam o controle de volume ou posição em foco. Voltar retorna à tela anterior. Se o Visualizador opcional ocultar os controles em tela cheia, pressione uma seta ou Selecionar para mostrá-los.",
-  "helpTelevisionStorage": "Use Ouvir para gravações oficiais e Reprodução rápida, e Biblioteca para itens salvos. Baixe as gravações ou bases Focus desejadas enquanto estiver conectado e use o áudio salvo offline. Algumas TVs não têm seletor de arquivos do sistema nem microfone. A importação, a escolha de arquivos de backup e a gravação dependem desses recursos; o áudio salvo ou baixado continua disponível. Use fones de ouvido estéreo se a TV oferecer suporte e faça o Teste estéreo antes da prática. Uma instalação para iPhone ou iPad não é um app para Apple TV."
+  "helpTelevisionStorage": "Use Ouvir para gravações oficiais e Reprodução rápida, e Biblioteca para itens salvos. Baixe as gravações ou bases Focus desejadas enquanto estiver conectado e use o áudio salvo offline. Algumas TVs não têm seletor de arquivos do sistema nem microfone. A importação, a escolha de arquivos de backup e a gravação dependem desses recursos; o áudio salvo ou baixado continua disponível. Use fones de ouvido estéreo se a TV oferecer suporte e faça o Teste estéreo antes da prática. Uma instalação para iPhone ou iPad não é um app para Apple TV.",
+  "directUpdateHistoryIncomplete": "O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.",
+  "directUpdateOtherNotes": "Notas de manutenção e repetidas",
+  "clRecentChanges": "Alterações recentes para usuários",
+  "directUpdateChangesSince": "Alterações desde {version}"
 }

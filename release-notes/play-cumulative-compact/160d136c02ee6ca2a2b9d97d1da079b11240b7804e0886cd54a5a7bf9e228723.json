@@ -1,0 +1,55 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Update offers: available history since installed version; substantive changes first, clear warning if full history unavailable.",
+        "es": "• Oferta de actualización: historial disponible desde versión instalada; cambios importantes primero, aviso claro si incompleto.",
+        "fr": "• MAJ proposées : historique disponible depuis version installée ; changements importants d’abord, alerte claire si incomplet.",
+        "pt-BR": "• Ofertas de atualização: histórico disponível desde versão instalada; mudanças importantes primeiro, aviso claro se incompleto.",
+        "zh-Hans": "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。"
+      },
+      "id": "available-history-substantive-first-incomplete-warning",
+      "source": {
+        "en-US": "• Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable.",
+        "es": "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo.",
+        "fr": "• Les propositions de mise à jour affichent l’historique disponible depuis la version installée, avec les modifications importantes en premier et un avertissement clair si l’historique complet manque.",
+        "pt-BR": "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível.",
+        "zh-Hans": "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " In-app changelog highlights recent user-facing changes.",
+        "es": " Registro app destaca cambios recientes para usuarios.",
+        "fr": " Journal app souligne changements utilisateur récents.",
+        "pt-BR": " Registro do app destaca mudanças recentes para usuários.",
+        "zh-Hans": "应用内更新日志突出近期面向用户的变更。"
+      },
+      "id": "in-app-recent-user-facing-highlights",
+      "source": {
+        "en-US": " The in-app changelog highlights recent user-facing changes.",
+        "es": " El registro de la aplicación destaca los cambios recientes para usuarios.",
+        "fr": " Le journal de l’application souligne les changements récents pour les utilisateurs.",
+        "pt-BR": " O registro do aplicativo destaca alterações recentes para usuários.",
+        "zh-Hans": "应用内更新日志突出近期面向用户的变更。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "9ca5df1a563a487bd23d6c7fd209defc0c41ac80d0d0b8785ca63b77a9edde83",
+    "es": "c88bf5c74f2db32ec8e60eb6f76ef0c194a259d8c46ed9c856e0ad2a8e9c4d95",
+    "fr": "4251e24ae89e93b23b60e2eb9319292b3c6cccbd57b8b25ac283a0553065df55",
+    "pt-BR": "d1c432815e089136f2059a35729a5199310dddbeb5e1516daf1f887b1b072031",
+    "zh-Hans": "b641f9efb88f7832ca4262c99392ae4d63540b81dd999549b0ef3c984fd636bd"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "a756e7deae2216b6fb645d8d06f04adfd671a731",
+      "source_sha256": "e16204d5e9ac23a9a15bd0af7d351a4126a8a83084da32da3cdad8515753bb8c",
+      "version": "0.1.0-alpha.346"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

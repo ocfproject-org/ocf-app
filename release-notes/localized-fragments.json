@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "fragments": {
+    "install-specific-reviewed-release-notes.txt": {
+      "source_sha256": "2332875f4f48f4e65ff49ac0fdba41dd69fc5ff35dd0208b9461d203882a1738",
+      "text": "Every ordinary release now requires a specific reviewed note and four translations; vague maintenance notes fail release checks.",
+      "locales": {
+        "es": "Cada versión normal exige una nota específica revisada y cuatro traducciones; las notas vagas de mantenimiento no pasan los controles.",
+        "pt-BR": "Cada versão normal exige uma nota específica revisada e quatro traduções; notas vagas de manutenção não passam nos controles.",
+        "fr": "Chaque version ordinaire exige une note précise revue et quatre traductions ; les notes de maintenance vagues échouent aux contrôles.",
+        "zh-Hans": "每个普通版本须有经过审核的具体说明和四种译文；含糊的维护说明不通过发布检查。"
+      }
+    },
+    "install-recent-focus-and-tv-history.txt": {
+      "source_sha256": "1f5b3d5ff8028006a377ca7420ef2308a5bf6fa7cae70852315f574eae1402e8",
+      "text": "Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker. Separate Apple TV preparation is recorded in the history audit.",
+      "locales": {
+        "es": "Cambios recientes: navegación por mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en el selector. La auditoría detalla la preparación de Apple TV por separado.",
+        "pt-BR": "Mudanças recentes: navegação por controle no Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor. A auditoria detalha a preparação do Apple TV separadamente.",
+        "fr": "Modifications récentes : navigation à la télécommande Android TV ; enregistrement, rythme et retour au bloc du parcours Focus ; écoute des fonds Focus enregistrés dans le sélecteur. L’audit détaille séparément la préparation Apple TV.",
+        "zh-Hans": "近期改动：Android TV 遥控导航；Focus 旅程录音、节奏、返回原区块；在选择器内试听已保存的 Focus 声底。历史审查单独记录 Apple TV 发布准备。"
+      }
+    },
+    "fix-stereo-busy-explanation.txt": {
+      "source_sha256": "3c5043979be39a13e54e442d32f924c9936c2d60bc3d17dfcfdc90835ef38f75",
+      "text": "Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help. Stop the current session to test stereo; the app never stops or resumes it for you.",
+      "locales": {
+        "es": "La prueba de estéreo ahora explica por qué no está disponible durante la preparación, la reproducción o una sesión pausada en Escuchar, Ajustes y la ayuda. Detén la sesión actual para probar estéreo; la app no la detiene ni reanuda por ti.",
+        "pt-BR": "O teste de som estéreo agora explica por que está indisponível durante a preparação, reprodução ou sessão pausada em Ouvir, Configurações e na ajuda. Pare a sessão atual para testar o estéreo; o app não a interrompe nem retoma por você.",
+        "fr": "La vérification stéréo explique désormais pourquoi elle est indisponible pendant la préparation, la lecture ou une session en pause, dans Lecture, Réglages et l’aide. Arrêtez la session en cours pour la tester ; l’application ne l’arrête ni ne la reprend à votre place.",
+        "zh-Hans": "立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
+      }
+    },
+    "fix-visualizer-display-name-consistency.txt": {
+      "source_sha256": "c54b37261b31a72d1fec58cabca21d497ef097ffba0716fd88fd2fe0103222a5",
+      "text": "The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation. It is a visual display while listening, not a separate practice mode; audio is unchanged.",
+      "locales": {
+        "es": "El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación. Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia.",
+        "pt-BR": "O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação. É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda.",
+        "fr": "Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation. C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas.",
+        "zh-Hans": "可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+      }
+    }
+  }
+}

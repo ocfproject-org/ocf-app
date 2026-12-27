@@ -489,6 +489,288 @@
       }
     },
     {
+      "source_sha256": "816e8fbcbbc82d33abece3f93edd8bda56f4b354f5123aec994532f6096f6a94",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "eb2e51013cc82757ec45637dfe4ee8595721bb5d029895e0f879b31e55790461",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.",
+        "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean.",
+            "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas.",
+            "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées.",
+            "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。",
+            "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "401d96b2f720414c511f7fb29f7cd239ee5297e756ff7766b77dcec76f4c651b",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Private iPhone testing preparation adds a single registered-device signing path with encrypted delivery. It does not upload to the App Store or TestFlight.",
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• La preparación de pruebas privadas en iPhone añade una vía de firma para un único dispositivo registrado con entrega cifrada. No realiza cargas en App Store ni TestFlight.",
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• A preparação de testes privados no iPhone adiciona uma via de assinatura para um único dispositivo registrado com entrega criptografada. Não envia à App Store ou ao TestFlight.",
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• La préparation des tests privés sur iPhone ajoute une procédure de signature pour un seul appareil enregistré, avec livraison chiffrée. Aucun envoi vers l’App Store ou TestFlight.",
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• iPhone 私有测试准备新增仅限一台已注册设备的签名流程，并采用加密交付。不上传至 App Store 或 TestFlight。",
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "c247d1ee7419482a5746fcd6e3d4c51e366f271326f5ff9174940f270cf690fa",
+      "blocks": [
+        "Test release.",
+        "Fixes",
+        "• Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Correcciones",
+            "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo. El registro de la aplicación destaca los cambios recientes para usuarios."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Correções",
+            "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível. O registro do aplicativo destaca alterações recentes para usuários."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Corrections",
+            "• Les propositions de mise à jour affichent l’historique disponible depuis la version installée, avec les modifications importantes en premier et un avertissement clair si l’historique complet manque. Le journal de l’application souligne les changements récents pour les utilisateurs."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "修复",
+            "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。应用内更新日志突出近期面向用户的变更。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "fa7bd173110221c3c6ca20adc4d58429a092670fc31dcbeacbd15bbf9dcacf07",
+      "blocks": [
+        "Test release.",
+        "Fixes",
+        "• Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes.",
+        "Installation and updates",
+        "• Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Correcciones",
+            "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo. El registro de la aplicación destaca los cambios recientes para usuarios.",
+            "Instalación y actualizaciones",
+            "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Correções",
+            "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível. O registro do aplicativo destaca alterações recentes para usuários.",
+            "Instalação e atualizações",
+            "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Corrections",
+            "• Les propositions de mise à jour affichent l’historique disponible depuis la version installée, avec les modifications importantes en premier et un avertissement clair si l’historique complet manque. Le journal de l’application souligne les changements récents pour les utilisateurs.",
+            "Installation et mises à jour",
+            "• Google Play reconnaît désormais les modifications vérifiées du seul historique et ignore leurs envois ; les versions ordinaires exigent toujours tous les contrôles."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "修复",
+            "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。应用内更新日志突出近期面向用户的变更。",
+            "安装和更新",
+            "• Google Play 现在能识别仅更新变更日志且已验证的改动，不会为其上传；普通构建仍须通过全部发布检查。"
+          ]
+        }
+      }
+    },
+    {
+      "source_sha256": "e8ee4c04b4facac9df298b6be68b04709ea3d1b6daaa5010ae32d87e41eccd55",
+      "blocks": [
+        "Test release.",
+        "Fixes",
+        "• Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes.",
+        "Installation and updates",
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Correcciones",
+            "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo. El registro de la aplicación destaca los cambios recientes para usuarios.",
+            "Instalación y actualizaciones",
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Correções",
+            "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível. O registro do aplicativo destaca alterações recentes para usuários.",
+            "Instalação e atualizações",
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Corrections",
+            "• Les propositions de mise à jour affichent l’historique disponible depuis la version installée, avec les modifications importantes en premier et un avertissement clair si l’historique complet manque. Le journal de l’application souligne les changements récents pour les utilisateurs.",
+            "Installation et mises à jour",
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "修复",
+            "• 更新提示显示自已安装版本以来的可用发布历史，优先展示实质性变更，并在完整历史不可用时明确提示。应用内更新日志突出近期面向用户的变更。",
+            "安装和更新",
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。"
+          ]
+        }
+      }
+    },
+    {
       "source_sha256": "5845b2992a7180ff6c16e1d763964284d2263ad50b2bed1c96d432108784d809",
       "blocks": [
         "Test release.",

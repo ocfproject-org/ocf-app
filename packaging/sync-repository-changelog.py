@@ -15,6 +15,7 @@ import sys
 from bundled_history_snapshot import replay_bundled_changelog
 from public_release_history import verified_entry
 from release_plan_receipt import PREFIX
+import reviewed_release_fragments as review
 
 notes=import_module('check-localized-release-notes')
 MAINTENANCE=['Test release.','Installation and updates','• Maintenance release. No user-facing app changes.']
@@ -129,15 +130,33 @@ def parse_feature_templates(raw):
     return templates
 
 
+class ReviewedTemplates(dict):
+    def __init__(self, chapters, fragments):
+        super().__init__(chapters)
+        self.fragments = fragments
+        # Exact legacy whole-chapter replay and composed fragment replay
+        # must remain equivalent for any shared literal. Reject conflicts
+        # here too, including when the exact legacy chapter would otherwise
+        # take precedence over the fragment composition path.
+        reviewed = {"• " + record["text"]: record for record in fragments.values()}
+        for chapter in chapters.values():
+            for index, block in enumerate(chapter["blocks"]):
+                record = reviewed.get(block)
+                if record is not None and any(
+                        chapter["locales"][locale]["blocks"][index] !=
+                        "• " + record["locales"][locale] for locale in notes.SUPPORTED):
+                    raise ValueError("Reviewed fragment and legacy chapter translations disagree")
+
+
 def load_feature_templates(root):
     path=root/FEATURE_TEMPLATE_PATH
     if path.is_symlink() or path.parent.is_symlink():
         raise ValueError('Refusing symlinked localized chapter review manifest')
     if not path.exists():
-        return {}
+        return ReviewedTemplates({}, review.load(root))
     if not path.is_file() or path.stat().st_size>4*1024*1024:
         raise ValueError('Invalid localized chapter review manifest file')
-    return parse_feature_templates(path.read_bytes())
+    return ReviewedTemplates(parse_feature_templates(path.read_bytes()), review.load(root))
 
 
 def reconcile_pack(markdown, raw, locale, features=None):
@@ -159,10 +178,12 @@ def reconcile_pack(markdown, raw, locale, features=None):
             localized_blocks=template['blocks']
         else:
             reviewed=(features or {}).get(notes.fingerprint('public prerelease',original['blocks']))
-            if (original['title']!=version+' — public prerelease' or not reviewed or
-                    reviewed['blocks']!=original['blocks']):
+            if original['title']!=version+' — public prerelease':
+                raise ValueError(f'{version}: missing reviewed {locale} public release translation')
+            entry = (reviewed['locales'][locale] if reviewed and reviewed['blocks']==original['blocks']
+                     else review.translate(original['blocks'], getattr(features, 'fragments', {}), locale, (features or {}).values()))
+            if entry is None:
                 raise ValueError(f'{version}: missing reviewed {locale} feature translation')
-            entry=reviewed['locales'][locale]
             localized_title=version+' '+entry['title_suffix']
             localized_blocks=entry['blocks']
         additions[version]={'title':localized_title,
@@ -187,7 +208,13 @@ def is_reconciliation(git,before,after):
             raw=git('show',before+':'+FEATURE_TEMPLATE_PATH)
         except (subprocess.CalledProcessError,KeyError):
             raw=None # Optional manifest may not exist in historical source.
-        features=parse_feature_templates(raw) if raw is not None else {}
+        chapters=parse_feature_templates(raw) if raw is not None else {}
+        try:
+            fragments=review.check_bytes(review.parse(git('show',before+':'+review.REVIEW_PATH)),
+                                         lambda path: git('show',before+':'+path))
+        except (subprocess.CalledProcessError,KeyError):
+            fragments={}
+        features=ReviewedTemplates(chapters, fragments)
         for locale,path in PACK_PATHS.items():
             prior=git('show',before+':'+path)
             if reconcile_pack(current,prior,locale,features)!=git('show',after+':'+path):return False

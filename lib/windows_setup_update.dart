@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
+import 'direct_update_notes.dart';
+
 const _attachment = MethodChannel('ocf/windows-setup-update');
 
 Future<bool> openVerifiedWindowsSetup(File file) async {
@@ -208,7 +210,7 @@ WindowsSetupOffer? selectWindowsSetup(Object? inventory, String installed) {
       url: url,
       receipt: receipt,
       size: size,
-      notes: body is String ? windowsSetupNotesExcerpt(body, version) : '',
+      notes: verifiedPublishedReleaseHistory(tag, body) ?? (body is String ? windowsSetupNotesExcerpt(body, version) : ''),
       inventoryDigest: digest is String ? digest.substring(7) : null,
     );
   }
