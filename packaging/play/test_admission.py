@@ -4,6 +4,8 @@ import copy
 import json
 import os
 import tempfile
+from zipfile import ZipFile
+import warnings
 import unittest
 from unittest.mock import patch
 import subprocess
@@ -297,6 +299,163 @@ class NotesTests(unittest.TestCase):
             pack["notes"].pop(version)
         with self.assertRaises(Hold):
             a.maintenance_projection(chapter, missing, version)
+
+
+class StagedNotesAdmissionTests(unittest.TestCase):
+    PREFIX = "base/assets/flutter_assets/"
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.product = Path(self.temp.name) / "product"
+        self.product.mkdir()
+        for path in (*a.STAGED_NOTE_TOOLS, "packaging/regular-locale-pins.json"):
+            self.write(path, (a.ROOT / path).read_bytes())
+        self.template_version = a.staged_notes.sync.TEMPLATE_VERSION
+        self.paths = {lang: f"assets/help/release-notes-{lang}.json" for lang in list(a.LOCALES)[1:]}
+        for lang, path in self.paths.items():
+            prior = json.loads((a.ROOT/path).read_text())["notes"][self.template_version]
+            self.write(path, canonical({"schema": 1, "locale": lang,
+                                        "notes": {self.template_version: prior}}))
+
+    def write(self, path, raw):
+        dest = self.product/path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+
+    def chapter(self, version, blocks=a.MAINTENANCE_BLOCKS):
+        return ("## "+version+" — public prerelease\n\n"+"\n\n".join(
+            b.replace("• ", "- ", 1) if b.startswith("• ") else b for b in blocks)+"\n").encode()
+
+    def candidate(self, build=305, blocks=a.MAINTENANCE_BLOCKS, scope="ordinary"):
+        version=f"0.1.0-alpha.{build}"
+        raw=self.chapter(version, blocks)+b"\n"+self.chapter(self.template_version)
+        return {"build": build, "version": version, "delivery_scope": scope,
+                "bundled_notes_sha256": sha(raw)}, raw
+
+    def staged(self, c, raw):
+        return a.staged_notes.expected_packs(self.product, raw, c["version"],
+                                            c["bundled_notes_sha256"])
+
+    def read_packaged(self, c, raw, files, duplicate=None):
+        archive=Path(self.temp.name)/"fixture.aab"
+        with ZipFile(archive,"w") as z:
+            for path, content in files.items():
+                z.writestr(self.PREFIX + path, content)
+            if duplicate:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    z.writestr(self.PREFIX + duplicate, files[duplicate])
+        with ZipFile(archive) as z:
+            return a.packaged_locale_packs(c, self.product, z, raw)
+
+    def test_activation_ordinary_and_bootstrap_no_downgrade(self):
+        for number, staged in ((289,False),(304,False),(305,True),(99999,True)):
+            c, _ = self.candidate(number)
+            self.assertIs(a.requires_staged_notes(c), staged)
+        c, _ = self.candidate(289,scope="bootstrap-289")
+        self.assertFalse(a.requires_staged_notes(c))
+        for changed in (dict(c,build=305,version="0.1.0-alpha.305"),
+                        dict(c,delivery_scope="unknown"),dict(c,version="0.1.0-alpha.305")):
+            with self.assertRaises(Hold):
+                a.requires_staged_notes(changed)
+
+    def test_actual_template_staged_maintenance_exact_old_record_and_five_notes(self):
+        c,raw=self.candidate()
+        files=self.staged(c,raw)
+        packs=self.read_packaged(c,raw,files)
+        for lang,path in self.paths.items():
+            prior=json.loads((self.product/path).read_bytes())["notes"]
+            self.assertEqual({v:packs[lang]["notes"][v] for v in prior},prior)
+            self.assertEqual(set(packs[lang]["notes"])-set(prior),{c["version"]})
+        notes,selected,omitted=a.play_notes(raw,packs,c["version"],compact_product=self.product)
+        self.assertEqual(selected,[2])
+        self.assertFalse(omitted)
+        self.assertEqual(len(notes),5)
+        self.assertTrue(all(0<len(row["text"])<=500 for row in notes))
+        self.assertEqual(a.maintenance_projection(raw,packs,c["version"]),(packs,None))
+
+    def test_new_staged_input_rejects_raw_missing_duplicate_and_changed_history(self):
+        c,raw=self.candidate()
+        files=self.staged(c,raw)
+        path=self.paths["es"]
+        for bad in ({p:(self.product/p).read_bytes() for p in files},
+                    {p:b for p,b in files.items() if p!=path}):
+            with self.assertRaises(ValueError):
+                self.read_packaged(c,raw,bad)
+        with self.assertRaises(ValueError):
+            self.read_packaged(c,raw,files,duplicate=path)
+        changed=json.loads(files[path])
+        changed["notes"][self.template_version]["blocks"][2]+=" Changed previous translation."
+        with self.assertRaises(ValueError):
+            self.read_packaged(c,raw,{**files,path:canonical(changed)})
+        with self.assertRaises(ValueError):
+            self.read_packaged(dict(c,bundled_notes_sha256="0"*64),raw,files)
+        # The post-activation source may never remove/replace the staged verifier and
+        # silently re-admit unchanged raw notes via the legacy path.
+        tool=self.product/a.STAGED_NOTE_TOOLS[0]
+        tool.write_bytes(b"modified")
+        with self.assertRaisesRegex(Hold,"verifier differs"):
+            self.read_packaged(c,raw,files)
+        tool.unlink()
+        with self.assertRaises(ValueError):
+            self.read_packaged(c,raw,files)
+
+    def test_legacy_pre_activation_and_bootstrap_keep_exact_raw_gate(self):
+        files={path:(self.product/path).read_bytes() for path in self.paths.values()}
+        for build,scope in ((304,"ordinary"),(289,"bootstrap-289")):
+            c,raw=self.candidate(build,scope=scope)
+            self.assertEqual(self.read_packaged(c,raw,files),
+                             {lang:json.loads(files[path]) for lang,path in self.paths.items()})
+            path=self.paths["fr"]
+            modified=json.loads(files[path])
+            modified["notes"][self.template_version]["blocks"][2]+=" Changed."
+            with self.assertRaisesRegex(Hold,"exact product source"):
+                self.read_packaged(c,raw,{**files,path:canonical(modified)})
+
+    def test_new_staged_compact_source_only_and_whole_bullet_limit(self):
+        raw,packs,version=NotesTests().synthetic(long=True)
+        original=a.localized.parse_release_notes(raw.decode())[version]
+        receipt={"schema":1,"source_sha256":a.localized.fingerprint(original["title"],original["blocks"]),
+                 "notes":{lang:"Exact product compact "+lang for lang in a.LOCALES}}
+        relative=f"release-notes/play-compact/{version}.json"
+        # The staged product has none; a newer control-only file is not admissible.
+        control=Path(self.temp.name)/"control"
+        path=control/relative; path.parent.mkdir(parents=True); path.write_bytes(canonical(receipt))
+        with patch.object(a,"ROOT",control):
+            notes,selection,omitted=a.play_notes(raw,packs,version,compact_product=self.product)
+            self.assertTrue(selection and omitted)
+            self.assertTrue(all(len(item["text"])<=500 for item in notes))
+            self.assertTrue(all(item["text"].splitlines()[-1] in a.FOOTER.values() for item in notes))
+        self.write(relative,canonical(receipt))
+        notes,selection,omitted=a.play_notes(raw,packs,version,compact_product=self.product)
+        self.assertFalse(selection)
+        self.assertTrue(all(item["text"].startswith("Exact product compact") for item in notes))
+        (self.product/relative).unlink()
+        (self.product/relative).symlink_to(path)
+        with self.assertRaisesRegex(Hold,"Unsafe exact product compact"):
+            a.play_notes(raw,packs,version,compact_product=self.product)
+
+    def test_actual_tv_feature_receipt_and_limits_without_guessed_version(self):
+        raw_manifest=(a.ROOT/"release-notes/localized-chapters.json").read_bytes()
+        manifest=json.loads(raw_manifest)
+        actual=next(row for row in manifest["chapters"]
+                    if row["source_sha256"]=="f39634d079ee8218220aa883f3a76f8f30831e9bde8e0bada5ada8124e5409aa")
+        self.write("release-notes/localized-chapters.json",raw_manifest)
+        c,raw=self.candidate(99999,actual["blocks"])
+        files=self.staged(c,raw)
+        packs=self.read_packaged(c,raw,files)
+        notes,selected,omitted=a.play_notes(raw,packs,c["version"],compact_product=self.product)
+        self.assertEqual(selected,[2])
+        self.assertFalse(omitted)
+        self.assertEqual(
+            notes,[{"language":a.LOCALES[lang],"text":actual["blocks"][2] if lang=="en-US"
+                    else actual["locales"][lang]["blocks"][2]} for lang in a.LOCALES])
+        self.assertTrue(all(0<len(row["text"])<=500 for row in notes))
+        extra=actual["blocks"]+["Fixes","• Unknown unreviewed change."]
+        bad,unknown=self.candidate(99999,extra)
+        with self.assertRaisesRegex(ValueError,"feature translation"):
+            self.read_packaged(bad,unknown,files)
 
 
 class PolicyLedgerTests(unittest.TestCase):

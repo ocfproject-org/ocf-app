@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packaging"))
 history = importlib.import_module("public_release_history")
 localized = importlib.import_module("check-localized-release-notes")
+staged_notes = importlib.import_module("stage-localized-release-notes")
 receipt = importlib.import_module("release_plan_receipt")
 REPO = "ocfproject-org/ocf-app"
 REPO_ID = 1481042039
@@ -63,6 +64,16 @@ PLAY_CHANNEL_MAINTENANCE = {
     "zh-Hans": "• 维护版本。Google Play 应用没有面向用户的更改。",
 }
 PLAY_CHANNEL_EXCLUSION_REASONS = {"apple-only", "github-preview-only"}
+# First protected-main product with required source-bound build-time materialization.
+# Never downgrade later ordinary releases to the old source-copy or Play-only projection.
+STAGED_NOTES_FIRST_BUILD = 305
+STAGED_NOTES_FIRST_SOURCE = "13bcee90f621c73879d25f3e86388e05e267c689"
+STAGED_NOTE_TOOLS = (
+    "packaging/stage-localized-release-notes.py",
+    "packaging/sync-repository-changelog.py",
+    "packaging/check-localized-release-notes.py",
+    "packaging/bundled_changelog.py",
+)
 MAX_ZIP = 300 * 1024 ** 2
 V2_PROOF_SHA = "91afe7f9573e3b132f0853f94dca076755932daffa2ef39f544c35ba6f640fb2"
 
@@ -317,6 +328,12 @@ def candidate(run_id, cfg):
               "bundled_notes_sha256": bundled_sha, "artifact_id": art["id"],
               "artifact_sha256": art["digest"][7:], "ci": ci_source(source)}
     verify_bootstrap_candidate(result, cfg)
+    if requires_staged_notes(result):
+        require(subprocess.run(["git", "--no-replace-objects", "-C", str(ROOT), "merge-base",
+                                "--is-ancestor", STAGED_NOTES_FIRST_SOURCE, source],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               check=False).returncode == 0,
+                "Ordinary source is not descended from the staged localized-note activation")
     return result
 
 
@@ -333,6 +350,54 @@ def product_snapshot(c, stage):
         producer.stdout.close()
     require(producer.wait() == 0 and status.returncode == 0, "Exact public product source extraction failed")
     return product
+
+
+def requires_staged_notes(c):
+    require(c["delivery_scope"] in ("ordinary", "bootstrap-289")
+            and type(c["build"]) is int and c["version"] == f"0.1.0-alpha.{c['build']}",
+            "Invalid candidate localized-note scope")
+    if c["delivery_scope"] == "bootstrap-289":
+        require(c["build"] == 289, "Only the exact historical bootstrap has legacy scope")
+    return c["delivery_scope"] == "ordinary" and c["build"] >= STAGED_NOTES_FIRST_BUILD
+
+
+def packaged_locale_packs(c, product, archive, changelog):
+    """Verify the only admissible localized bytes before creating Play notes.
+
+    Staged candidates must reproduce all four complete packs from the exact
+    immutable product source and frozen chapter. The verifier's implementation
+    is itself checked against that product: ordinary admission already requires
+    identical protected source/control. The old source-copy gate applies only
+    to pre-activation products and the separately pinned .289 bootstrap.
+    """
+    prefix = "base/assets/flutter_assets/"
+    pins = decode((product / "packaging/regular-locale-pins.json").read_bytes())
+    require(pins.get("locale_order") == list(LOCALES)[1:],
+            "Admitted locales changed; update Play language mapping")
+    paths = {lang: f"assets/help/release-notes-{lang}.json" for lang in list(LOCALES)[1:]}
+    staged = requires_staged_notes(c)
+    if staged:
+        for path in STAGED_NOTE_TOOLS:
+            require(staged_notes.regular_read(product, path, 1024 * 1024) ==
+                    staged_notes.regular_read(ROOT, path, 1024 * 1024),
+                    "Staged note verifier differs from the exact product source")
+        expected = staged_notes.expected_packs(product, changelog, c["version"],
+                                               c["bundled_notes_sha256"])
+        require(set(expected) == set(paths.values()), "Staged localized notes do not cover the admitted locales")
+        staged_notes.verify_members(
+            prefix,
+            ((item.filename, item, not item.is_dir() and
+              ((item.external_attr >> 16) & 0o170000) in (0, 0o100000), item.file_size)
+             for item in archive.infolist()),
+            lambda item, limit: archive.read(item), expected)
+    else:
+        expected = {path: (product / path).read_bytes() for path in paths.values()}
+    packs = {}
+    for lang, path in paths.items():
+        raw = archive.read(prefix + path)
+        require(raw == expected[path], "Packaged localized notes differ from exact product source")
+        packs[lang] = decode(raw)
+    return packs
 
 
 def download(c, stage):
@@ -379,19 +444,19 @@ def download(c, stage):
         for abi in ("arm64-v8a", "x86_64"):
             for library in ("app", "flutter", "ocf_engine", "ocf_labs_projectm", "projectM-4", "c++_shared"):
                 require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
-        packs = {}
-        pins = decode((product / "packaging/regular-locale-pins.json").read_bytes())
-        require(pins.get("locale_order") == list(LOCALES)[1:], "Admitted locales changed; update Play language mapping")
-        for lang in list(LOCALES)[1:]:
-            asset = f"assets/help/release-notes-{lang}.json"
-            raw = z.read(prefix + asset)
-            require(raw == (product / asset).read_bytes(), "Packaged localized notes differ from exact product source")
-            packs[lang] = decode(raw)
-    projected, projection = maintenance_projection(changelog, packs, c["version"])
+        packs = packaged_locale_packs(c, product, z, changelog)
+    if requires_staged_notes(c):
+        # Staged products already include the complete exact target chapter.
+        # Never silently fall back to the pre-activation Play-only projection.
+        projected, projection = packs, None
+    else:
+        projected, projection = maintenance_projection(changelog, packs, c["version"])
     # Read channel scopes from the exact product tree, never a newer control
     # checkout. A later change cannot silently rewrite a historical release.
     channel_scope = play_channel_scope(changelog, c["version"], product)
-    notes, selected, omitted = play_notes(changelog, projected, c["version"], channel_scope=channel_scope)
+    notes, selected, omitted = play_notes(
+        changelog, projected, c["version"], channel_scope=channel_scope,
+        compact_product=product if requires_staged_notes(c) else None)
     c.update(unsigned_sha256=unsigned_sha, localized_release_notes_sha256=sha(canonical(notes)),
              note_indices=selected, omitted_note_indices=omitted,
              play_notes_kind="source-bound-compact" if not selected else ("aligned-excerpt" if omitted else "complete"))
@@ -497,7 +562,7 @@ def play_channel_scope(changelog, version, product=ROOT):
             "excluded": sorted(scope["excluded"], key=lambda row: row["index"])}
 
 
-def play_notes(changelog, packs, version, *, channel_scope=None):
+def play_notes(changelog, packs, version, *, channel_scope=None, compact_product=None):
     source = localized.parse_release_notes(changelog.decode("utf-8"))
     require(version in source and set(packs) == set(LOCALES) - {"en-US"},
             "Missing exact complete locale release-note set")
@@ -538,7 +603,16 @@ def play_notes(changelog, packs, version, *, channel_scope=None):
         # A matching compact source translation can be supplied in a version-bound pack,
         # but ordinary notes need no manual copy/paste. Otherwise keep the largest possible
         # aligned set of whole approved bullets, seeking each heading's coverage first.
-        short_path = ROOT / "release-notes" / "play-compact" / f"{version}.json"
+        # New staged candidates read any reviewed compact pack only from
+        # their immutable product tree. Keep the existing historic control
+        # compact receipt used by the exact .289 bootstrap.
+        short_path = (compact_product or ROOT) / "release-notes" / "play-compact" / f"{version}.json"
+        if compact_product is not None:
+            require(not short_path.parent.parent.is_symlink() and
+                    not short_path.parent.is_symlink() and not short_path.is_symlink()
+                    and (not short_path.exists() or
+                         (short_path.is_file() and short_path.stat().st_size <= 16384)),
+                    "Unsafe exact product compact Play note pack")
         if short_path.is_file():
             require(channel_scope is None, "Compact note pack may not override explicit channel scope")
             short = decode(short_path.read_bytes())

@@ -224,6 +224,17 @@ replacement is permitted.
    and rehashed. The app's packaged changelog, locale receipt/native ABI
    libraries, translations and source pins must match the source/release
    receipt. No independent source rebuild can silently change the payload.
+   Beginning with ordinary Alpha.305 (protected main
+   `13bcee90f621c73879d25f3e86388e05e267c689`), all four in-app note
+   packs are materialized from the exact frozen English history and the
+   immutable product's reviewed source packs. The Play admission gate
+   independently re-derives every byte using the same product-bound
+   staging verifier, rejecting raw, stale, missing, duplicate or changed
+   localized packs before signing. A missing feature translation may
+   only be supplied by an exact whole reviewed chapter receipt in
+   `release-notes/localized-chapters.json`. Previous releases and the
+   separately pinned .289 bootstrap keep their original source-copy gate;
+   a later ordinary product cannot downgrade to it.
 3. Release notes use the exact frozen English chapter and matching localized
    notes. Current Play codes are en-US, es-419, pt-BR, fr-FR, zh-CN. If the
    complete per-language bullets fit 500 Unicode characters, all are sent.
@@ -233,8 +244,10 @@ replacement is permitted.
    exists, the algorithm keeps an aligned selection of whole already-reviewed
    bullets, marks that the complete notes are in the app, and records indices
    omitted. No mid-sentence truncation, automatic translation service,
-   fabricated note or English fallback. The sole deterministic missing-version
-   projection is the exact canonical maintenance-only English chapter: use the
+   fabricated note or English fallback. For staged products any optional
+   compact pack is read only from the immutable product source. The legacy
+   pre-Alpha.305 missing-version Play-metadata projection (not available for
+   staged products) is the exact canonical maintenance-only English chapter: use the
    already vetted .280 maintenance translation records in the exact packaged
    history, verify each of four record hashes and the frozen English source
    fingerprint, then substitute only the new version identity in a memory-only
