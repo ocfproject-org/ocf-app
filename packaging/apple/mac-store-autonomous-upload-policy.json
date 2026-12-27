@@ -1,0 +1,98 @@
+{
+  "app_record": "6852250373",
+  "audience": "APP_STORE_ELIGIBLE",
+  "build": 295,
+  "environment": "apple-mac-store-autonomous",
+  "immutable_rule": 30564774,
+  "owner_authority": "Michael explicitly approved automated verified Mac uploads; separate dedicated main-only lane; real signed-package proof required",
+  "product": "9018df3f1065520885e96a1d0026b493d4daf676",
+  "proof_job": {
+    "conclusion": "success",
+    "head_sha": "009bdfb2ba35a250969d792dfdd416fba3f3e12b",
+    "id": 160949166569,
+    "labels": [
+      "macos-26-intel"
+    ],
+    "name": "signed-proof",
+    "run_id": 52053187564,
+    "runner_name": "GitHub Actions 1000016672",
+    "status": "completed",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job",
+        "number": 1,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "number": 2,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+        "number": 3,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Recheck exact source, existing owner-reviewed admission and pinned toolchain",
+        "number": 4,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Import only approved app and installer signing material for private proof",
+        "number": 5,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Build and verify signed universal Mac application and signed installer solely for proof",
+        "number": 6,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Require actual private signed package terminal witness, no delivery artifact",
+        "number": 7,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Remove all private signing state and signed package",
+        "number": 8,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "number": 16,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job",
+        "number": 17,
+        "status": "completed"
+      }
+    ]
+  },
+  "proof_job_sha256": "af43b31526348bf4f121efe1de654135fdf29e0e904dbb84033d9acff25958bf",
+  "proof_run": {
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "009bdfb2ba35a250969d792dfdd416fba3f3e12b",
+    "id": 52053187564,
+    "path": ".github/workflows/apple-mac-store-autonomous-proof.yml",
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "proof_run_sha256": "e2dd45fafebc2b2fcb4f6007a3df118ee140cb11e13453a236cccd4b47ee1653",
+  "purpose": "one exact Mac App Store eligible upload; no store submission, release, or tester assignment",
+  "schema": 1,
+  "version": "0.1.0"
+}
