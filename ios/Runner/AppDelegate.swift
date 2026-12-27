@@ -12,6 +12,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
+  private var projectMBridge: OcfProjectMBridge?
   private var pendingAudioPicker: FlutterResult?
   private var portableKind: ApplePortableKind?
   private var pendingPortableExport: FlutterResult?
@@ -41,6 +42,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    projectMBridge = OcfProjectMBridge.attach(registrar: engineBridge.applicationRegistrar)
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
     clearStaleRecipeExports()
