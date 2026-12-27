@@ -1,5 +1,9 @@
 """Exact one-shot Mac upload fixtures: no credentials or network."""
 import contextlib
+import base64
+import json
+import urllib.error
+import urllib.parse
 import importlib.util
 import io
 import os
@@ -83,11 +87,58 @@ class Provider(unittest.TestCase):
         for path,rows in [('/v1/builds',[build()]),('/v1/apps/'+a.APP+'/buildUploads',[upload()])]:
             def read(key,p,params):return rows if p==path else history(key,p,params)
             with self.assertRaises(ValueError):a.preflight(None,read)
-    def test_both_scope_failures_not_empty(self):
+    def test_both_scope_failures_require_genuine_authoritative_response(self):
         def read(key,path,params):
             if path.endswith('/buildUploads'):raise a.asc.ScopeMismatch('rejected')
             return history(key,path,params)
-        with self.assertRaises(a.asc.ScopeMismatch):a.preflight(None,read)
+        with self.assertRaises(ValueError):a.preflight(None,read,authoritative=lambda _:(_ for _ in ()).throw(ValueError('unavailable')))
+        with contextlib.redirect_stdout(io.StringIO()):a.preflight(None,read,authoritative=lambda _:[])
+        with self.assertRaises(ValueError):a.preflight(None,read,authoritative=lambda _:[upload()])
+    def test_documented_scope_code_is_narrow(self):
+        exact={'errors':[{'status':'403','code':'FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE'}]}
+        self.assertTrue(a.asc.exact_scope_error(403,exact))
+        for status,body in [(401,exact),(403,{'errors':[{'status':'403','code':'FORBIDDEN'}]}),(403,{'errors':[{'status':'403','code':'FORBIDDEN.REQUEST_DOES_NOT_MATCH_SCOPE'},{'status':'403','code':'FORBIDDEN'}]})]:
+            self.assertFalse(a.asc.exact_scope_error(status,body))
+    def test_non_scope_failure_on_either_path_never_falls_back(self):
+        for initial_scope in (False,True):
+            def read(key,path,params):
+                if path.endswith('/relationships/buildUploads'):raise ValueError('unrelated auth rejection')
+                if path.endswith('/buildUploads'):
+                    if initial_scope:raise a.asc.ScopeMismatch('specific scope rejection')
+                    raise ValueError('unrelated auth rejection')
+                return history(key,path,params)
+            fallback=mock.Mock()
+            with self.assertRaises(ValueError):a.preflight(None,read,authoritative=fallback)
+            fallback.assert_not_called()
+    def test_short_unscoped_token_is_exact_and_never_logged(self):
+        der=b'0\x06\x02\x01\x01\x02\x01\x02'
+        sign=mock.Mock(return_value=mock.Mock(stdout=der))
+        token=a.unscoped_token(Path('synthetic-key'),now=1000,sign=sign,env={'OCF_APPLE_API_KEY_ID':'AAAAAAAAAA','OCF_APPLE_API_ISSUER':'11111111-1111-1111-1111-111111111111'})
+        decode=lambda s:json.loads(base64.urlsafe_b64decode(s+'='*((-len(s))%4)))
+        header,claims,_=token.split('.')
+        self.assertEqual(decode(header),{'typ':'JWT','alg':'ES256','kid':'AAAAAAAAAA'})
+        self.assertEqual(decode(claims),{'iss':'11111111-1111-1111-1111-111111111111','iat':1000,'exp':1060,'aud':'appstoreconnect-v1'})
+    def test_authoritative_exact_request_and_complete_json(self):
+        class Response(io.BytesIO):
+            status=200
+        def read(request,timeout):
+            self.assertEqual(timeout,25);self.assertEqual(request.get_method(),'GET')
+            url=urllib.parse.urlsplit(request.full_url)
+            self.assertEqual((url.scheme,url.netloc,url.path),('https','api.appstoreconnect.apple.com',f'/v1/apps/{a.APP}/buildUploads'))
+            self.assertEqual(urllib.parse.parse_qs(url.query),{'filter[platform]':['MAC_OS'],'fields[buildUploads]':[a.FIELDS],'limit':['100']})
+            self.assertEqual(request.headers['Authorization'],'Bearer synthetic')
+            return Response(json.dumps({'data':[],'links':{},'meta':{'paging':{'total':0}}}).encode())
+        self.assertEqual(a.authoritative_pending(None,open_request=read,token=lambda _:'synthetic'),[])
+        for payload in ({'data':[]},{'data':[],'links':{'next':'https://example.invalid'},'meta':{'paging':{'total':0}}},{'data':[],'links':{},'meta':{'paging':{'total':1}}}):
+            with self.assertRaises(ValueError):a.authoritative_pending(None,open_request=lambda *_args,**_kw:Response(json.dumps(payload).encode()),token=lambda _:'synthetic')
+    def test_authoritative_denial_and_redirect_fail_closed(self):
+        def denied(request,timeout):
+            raise urllib.error.HTTPError(request.full_url,403,'denied',{},None)
+        with self.assertRaises(ValueError):a.authoritative_pending(None,open_request=denied,token=lambda _:'synthetic')
+        with self.assertRaises(ValueError):a.asc.NoRedirect().redirect_request(None,None,302,None,{},'https://example.invalid')
+        def redirect(request,timeout):
+            return a.asc.NoRedirect().redirect_request(request,None,302,None,{},'https://example.invalid')
+        with self.assertRaises(ValueError):a.authoritative_pending(None,open_request=redirect,token=lambda _:'synthetic')
     def test_relationship_fallback_distinguishes_platform(self):
         def read(key,path,params):
             if path.endswith('/relationships/buildUploads'):return [{'type':'buildUploads','id':'upload-1'}]

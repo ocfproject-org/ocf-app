@@ -18,7 +18,11 @@ a public submission, release, TestFlight assignment, or installer delivery.
   Before consuming build 295, check authoritative provider MAC_OS completed and
   pending/upload history and absence of automatic/public tester assignment. A
   rejected scope must not imply absence; use the documented relationship path
-  only when the exact collection scope rejects, then stop if it also fails.
+  only when the exact collection scope rejects. If and only if both documented
+  scoped queries return the precise scope rejection, make the same fixed
+  read-only collection GET with a fresh 60-second JWT without a scope (Apple
+  documents this role-limited token). Require HTTP 200, explicit complete
+  JSON paging count, no next page or redirects; all unrelated denials stop.
 - A one-shot immutable direct blob reference under the already independently
   verified no-update/no-delete tag ruleset records exact workflow run and
   consumes the candidate. This writer has no Apple credentials. The Apple
