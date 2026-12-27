@@ -6,9 +6,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [[ $# -eq 4 ]] || { echo "Usage: $0 SOURCE_SHA VERSION BUILD EMPTY_OUTPUT" >&2; exit 2; }
 source_sha="$1"; version="$2"; build_number="$3"; out="$4"
-[[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ "$build_number" =~ ^[1-9][0-9]{0,17}$ ]]
+[[ "$source_sha" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
+[[ "$build_number" =~ ^[1-9][0-9]{0,17}$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
 test "$(git -C "$root" rev-parse HEAD)" = "$source_sha"
 test -z "$(git -C "$root" status --porcelain)"
 test "$(uname -s)" = Darwin
@@ -36,7 +36,7 @@ python3 "$root/tvos/product/project_catalog.py" --check
 python3 -m unittest discover -s "$root/packaging/apple/tests" -p test_tvos_distribution.py -v
 sdk="$(xcrun --sdk appletvos --show-sdk-path)"
 sdk_version="$(xcrun --sdk appletvos --show-sdk-version)"
-[[ "$sdk_version" =~ ^26\.[0-9]+$ ]]
+[[ "$sdk_version" =~ ^26\.[0-9]+$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
 printf '%s\n' "$sdk_version" > "$evidence/sdk-version.txt"
 native="$out/native"
 cmake -S "$root/native" -B "$native" -G 'Unix Makefiles' \

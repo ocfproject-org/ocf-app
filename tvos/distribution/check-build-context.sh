@@ -12,8 +12,9 @@ test "${CODE_SIGNING_REQUIRED:-}" = NO
 test -z "${DEVELOPMENT_TEAM:-}"
 test -z "${PROVISIONING_PROFILE_SPECIFIER:-}"
 test -z "${CODE_SIGN_IDENTITY:-}"
-[[ "${OCF_TVOS_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ "${OCF_TVOS_BUILD:-}" =~ ^[1-9][0-9]{0,17}$ ]]
-[[ "${OCF_TVOS_SOURCE_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
+[[ "${OCF_TVOS_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
+[[ "${OCF_TVOS_BUILD:-}" =~ ^[1-9][0-9]{0,17}$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
+[[ "${OCF_TVOS_SOURCE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
 test "$(/usr/bin/git -C "$SRCROOT" rev-parse HEAD)" = "$OCF_TVOS_SOURCE_SHA"
-test -f "$OCF_ENGINE_LIB" && test -f "$OCF_FLAC_LIB"
+test -f "$OCF_ENGINE_LIB"
+test -f "$OCF_FLAC_LIB"
