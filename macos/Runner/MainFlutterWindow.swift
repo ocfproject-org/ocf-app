@@ -19,6 +19,10 @@ class MainFlutterWindow: NSWindow {
   private var selectedAudio: URL?
   private var selectedAudioScope = false
 
+  #if DEBUG
+  private lazy var systemTransport = OcfSystemTransport()
+  #endif
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -27,14 +31,27 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
+    #if DEBUG
+    systemTransport.register(messenger: flutterViewController.engine.binaryMessenger)
+    #endif
     registerRegularLocaleChannel(messenger: flutterViewController.engine.binaryMessenger)
     OcfReminderChannel.shared.register(messenger: flutterViewController.engine.binaryMessenger)
 
     registerAudioImportChannel(messenger: flutterViewController.engine.binaryMessenger)
     registerRecipeChannel(messenger: flutterViewController.engine.binaryMessenger)
 
+    #if DEBUG
+    NotificationCenter.default.addObserver(self, selector: #selector(clearSystemTransport(_:)),
+      name: NSApplication.willTerminateNotification, object: nil)
+    #endif
     super.awakeFromNib()
   }
+
+  #if DEBUG
+  @objc private func clearSystemTransport(_ notification: Notification) {
+    systemTransport.invalidate()
+  }
+  #endif
 
   private func registerRegularLocaleChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(

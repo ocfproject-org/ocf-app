@@ -1,0 +1,1 @@
+Prepared credential-free Apple system transport tests. Lock-screen and headset controls remain disabled in distributed builds until the native proof is verified.
