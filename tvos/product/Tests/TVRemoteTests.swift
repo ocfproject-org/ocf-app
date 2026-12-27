@@ -15,7 +15,7 @@ final class TVRemoteTests: XCTestCase {
 
     // Native focus after navigation may follow the previous spatial position.
     // Move using the simulated Siri Remote, not a test-only app route or tap.
-    private func focusViaRemote(_ target: XCUIElement) {
+    private func focusViaRemote(_ target: XCUIElement, preferVertical: Bool = false) {
         XCTAssertTrue(target.waitForExistence(timeout: 8))
         for _ in 0..<12 {
             if target.hasFocus { return }
@@ -29,9 +29,20 @@ final class TVRemoteTests: XCTestCase {
             print("OCF native focus route: \(current.identifier) -> \(target.identifier)")
             // Align columns first when the target is far to one side. Then
             // navigate vertically with the remote through the real layout.
-            if abs(dx) > 110 { remote.press(dx > 0 ? .right : .left) }
-            else if abs(dy) > 20 { remote.press(dy > 0 ? .down : .up) }
-            else { remote.press(dx >= 0 ? .right : .left) }
+            // The catalog header and pager have different horizontal centers.
+            // Traverse the intervening card rows first for that real route;
+            // horizontal-only alignment otherwise oscillates between the two
+            // header arrows, as observed in native attempt 4.
+            if preferVertical && abs(dy) > 20 {
+                remote.press(dy > 0 ? .down : .up)
+                if current.hasFocus && abs(dx) > 20 { remote.press(dx > 0 ? .right : .left) }
+            } else if abs(dx) > 110 {
+                remote.press(dx > 0 ? .right : .left)
+                if current.hasFocus && abs(dy) > 20 { remote.press(dy > 0 ? .down : .up) }
+            } else if abs(dy) > 20 {
+                remote.press(dy > 0 ? .down : .up)
+                if current.hasFocus && abs(dx) > 20 { remote.press(dx > 0 ? .right : .left) }
+            } else { remote.press(dx >= 0 ? .right : .left) }
         }
         waitFocus(target)
     }
@@ -175,14 +186,89 @@ final class TVRemoteTests: XCTestCase {
         }
     }
 
+    private func openCatalogViaRemote() {
+        waitFocus(app.buttons["openLesson"])
+        remote.press(.right)
+        waitFocus(app.buttons["openGuide"])
+        remote.press(.right)
+        waitFocus(app.buttons["openSettings"])
+        remote.press(.right)
+        waitFocus(app.buttons["openCatalog"])
+        remote.press(.select)
+    }
+
+    func testOfflineCatalogReadingFilteringAndFavorites() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US", "-ocftv.language", "en-US"]
+        app.launch()
+        openCatalogViaRemote()
+        waitLabel(app.staticTexts["catalogHeading"], "OCF function guides")
+        waitLabel(app.staticTexts["catalogPageValue"], "Page 1 / 10")
+        waitLabel(app.staticTexts["catalogCount"], "59")
+        let first = app.buttons["function-OCF-AUT-001"]
+        focusViaRemote(first)
+        screenshot("catalog-all-en-US")
+        remote.press(.select)
+        waitLabel(app.staticTexts["functionHeading"], "Automatic Action")
+        waitLabel(app.staticTexts["functionSection"], "Overview")
+        let next = app.buttons["functionNext"]
+        focusViaRemote(next)
+        remote.press(.select)
+        waitLabel(app.staticTexts["functionSection"], "Cue instructions · Plus Automate")
+        XCTAssertTrue(app.staticTexts["1. Choose the activity you want to perform."].exists)
+        screenshot("catalog-cue-en-US")
+        let favorite = app.buttons["favoriteFunction"]
+        focusViaRemote(favorite)
+        waitLabel(favorite, "Add favorite")
+        remote.press(.select)
+        waitLabel(favorite, "Remove favorite")
+        remote.press(.menu)
+        waitLabel(app.staticTexts["catalogHeading"], "OCF function guides")
+        let filter = app.buttons["favoriteFilter"]
+        focusViaRemote(filter)
+        remote.press(.select)
+        waitLabel(app.staticTexts["catalogCount"], "1")
+        XCTAssertTrue(first.exists)
+        screenshot("catalog-favorites-en-US")
+        focusViaRemote(filter)
+        remote.press(.select)
+        waitLabel(app.staticTexts["catalogCount"], "59")
+        let categoryNext = app.buttons["categoryNext"]
+        focusViaRemote(categoryNext)
+        remote.press(.select)
+        waitLabel(app.staticTexts["categoryValue"], "Automation")
+        waitLabel(app.staticTexts["catalogCount"], "1")
+        focusViaRemote(app.buttons["categoryPrevious"])
+        remote.press(.select)
+        waitLabel(app.staticTexts["categoryValue"], "All categories")
+        focusViaRemote(app.buttons["catalogNext"], preferVertical: true)
+        remote.press(.select)
+        waitLabel(app.staticTexts["catalogPageValue"], "Page 2 / 10")
+        XCTAssertFalse(first.exists)
+        screenshot("catalog-page2-en-US")
+        app.terminate()
+        app.launch()
+        openCatalogViaRemote()
+        focusViaRemote(filter)
+        remote.press(.select)
+        waitLabel(app.staticTexts["catalogCount"], "1")
+        focusViaRemote(first)
+        remote.press(.select)
+        waitLabel(favorite, "Remove favorite")
+        // Restore the clean state through the real UI, not test injection.
+        focusViaRemote(favorite)
+        remote.press(.select)
+        waitLabel(favorite, "Add favorite")
+    }
+
     func testFiveLocaleLibraryAndGuide() {
         continueAfterFailure = false
-        let locales = [("en-US", "en_US", "Library", "Guide", "Choose one practice"),
-                       ("es", "es_ES", "Biblioteca", "Guía", "Elige una práctica"),
-                       ("pt-BR", "pt_BR", "Biblioteca", "Guia", "Escolha uma prática"),
-                       ("fr", "fr_FR", "Bibliothèque", "Guide", "Choisir une pratique"),
-                       ("zh-Hans", "zh_CN", "资料库", "指南", "选择一项练习")]
-        for (language, locale, library, guide, section) in locales {
+        let locales = [("en-US", "en_US", "Library", "Guide", "Choose one practice", "OCF function guides", "Automatic Action", "Overview"),
+                       ("es", "es_ES", "Biblioteca", "Guía", "Elige una práctica", "Guías de funciones OCF", "Acción automática", "Descripción general"),
+                       ("pt-BR", "pt_BR", "Biblioteca", "Guia", "Escolha uma prática", "Guias de funções do OCF", "Ação automática", "Visão geral"),
+                       ("fr", "fr_FR", "Bibliothèque", "Guide", "Choisir une pratique", "Guides des fonctions OCF", "Action automatique", "Présentation"),
+                       ("zh-Hans", "zh_CN", "资料库", "指南", "选择一项练习", "OCF 功能指南", "动作自动化", "概述")]
+        for (language, locale, library, guide, section, catalog, functionTitle, overview) in locales {
             if app.state != .notRunning { app.terminate() }
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale,
                                    "-ocftv.language", language]
@@ -198,6 +284,16 @@ final class TVRemoteTests: XCTestCase {
             waitLabel(app.staticTexts["guideHeading"], guide)
             waitLabel(app.staticTexts["guideSection"], section)
             screenshot("guide-\(language)")
+            remote.press(.menu)
+            openCatalogViaRemote()
+            waitLabel(app.staticTexts["catalogHeading"], catalog)
+            let card = app.buttons["function-OCF-AUT-001"]
+            focusViaRemote(card)
+            screenshot("catalog-\(language)")
+            remote.press(.select)
+            waitLabel(app.staticTexts["functionHeading"], functionTitle)
+            waitLabel(app.staticTexts["functionSection"], overview)
+            screenshot("function-\(language)")
         }
     }
 }

@@ -9,11 +9,11 @@ release workflow, account, signing certificate or profile is created by this
 lane. The tvOS 17+ deployment target is a source target, not a verified minimum
 device compatibility claim; hosted Xcode tests must establish actual runtime.
 
-## A small real offline product slice
+## Native offline product milestones
 
 - **Library:** a single explicitly labeled one-minute *Settle and return*
   caption-guided practice. It is not an official Focus recording, spoken
-  narration, Energy Ball/REBAL implementation, or the full OCF catalog.
+  narration or Energy Ball/REBAL implementation.
 - **Player:** the existing native `ocf_play_timeline_v2` engine assembles an
   original quiet rain bed and three simple timing markers at 20, 40 and 55
   seconds. The caption and slow decorative visual use the native consumed-frame
@@ -28,11 +28,23 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
   lane changes. Full narration and Focus-bed mixing remain future native TV
   features. Left/right stereo check uses the existing ordinary OCF files; this
   does not certify physical headphone routing, HDMI or Bluetooth.
+- **Browse functions:** all 59 current public written function guides and 73
+  canonical documented cue procedures, grouped in 12 categories, in five
+  exact source-pinned languages (non-English text retains its provisional
+  status). The remote-friendly grid has category, page and local-favorite
+  filtering. Detail pages show preparation, purpose, current cue steps, usage,
+  explanations, tips, duration and related functions. The native display
+  preserves original English recorded-cue identity and the reviewed native
+  display cues; none of the written translations is presented as localized
+  audio. No recording URLs, raw audio assets, transcript downloads, old
+  procedures, private Labs kits or catalog network access are included.
+  Favorites are locally saved stable public function IDs; this is not
+  cross-device sync or an audio-library favorite.
 - **Guide:** exact selected sections from the repository's OCF listening help,
   explicitly labeled as general reference excerpts. The native local guide
   and all controls/lesson captions are available in en-US, Spanish, pt-BR,
   French, and Simplified Chinese, with automatic OS locale and saved manual
-  selection. No online link or catalog completeness is implied.
+  selection. No online link or official recording availability is implied.
 - **Settings:** native UserDefaults retain app volume, independent next-session
   rain/cue gains, language and reduced motion across process launches. Respect
   the system accessibility Reduce Motion preference. The screen wake override
@@ -40,7 +52,8 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
   static presentation and background. No account, cloud service, recording,
   third-party analytics, network or microphone access.
 
-The lesson's `Copy.json`, current source-bound `Guide.json`, original rain loop,
+The lesson's `Copy.json`, current source-bound `Guide.json`, reviewed public
+`Catalog.json`, original rain loop,
 original short nonmusical cue, OCF launcher art and stereo checks are bundled
 resources, not purgeable media caches. The user can repeat this single lesson
 without internet or previously downloaded catalog files. The quiet marker is
@@ -51,11 +64,16 @@ production layered tvOS icon or Top Shelf submission asset. The synthetic rain
 provenance is in [`assets/ambience/README.md`](../../assets/ambience/README.md),
 and the branding provenance in [`assets/branding/README.md`](../../assets/branding/README.md).
 The added copy, cue and code are Apache-2.0. Regenerate and validate the guide
-and cue without modifying the canonical help source:
+and cue without modifying the canonical help source. `project_catalog.py`
+verifies the same eighteen exact English/localized guide/index/browse/prose
+input SHA-256 pins as the admitted ordinary app; it generates only current
+written guide fields and never rewrites English or generates a translation:
 
 ```sh
 python3 tvos/product/generate_resources.py --check
+python3 tvos/product/project_catalog.py --check
 python3 tvos/product/generate_resources.py  # when intentionally updating guide/source
+python3 tvos/product/project_catalog.py      # when intentionally updating reviewed guide pins
 python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos*.py' -v
 ```
 
@@ -89,15 +107,19 @@ creates an owned Simulator. The
 actual XCUI tests drive the native library and remote focus, read the actual
 player clock/status derived from the C engine and check pause, paused seek,
 resume, Stop, return to library/guide, reduced-motion and independent gain
-persistence across a process restart and five localized library/guide routes. Native real
+persistence across a process restart and five localized library/guide routes. The catalog tests additionally drive
+source-bound guide selection, category/page changes, cue instructions, favorite
+filtering and cold-restart retention, and localized catalog/detail routes.
+Native real
 screenshots and sanitized test evidence only are uploaded, never a device
 package, signed binary, test runner or Store installer. Failure or missing SDK,
 runtime, tests or screenshots fails the lane, rather than admitting a compile
 only result. Xcode native/remote results are pending until actual CI returns.
 
-The actual product work after this slice includes a full source-bound catalog,
-full local/download integrity and purgeable-cache handling, all applicable guide
-and custom session data contracts, true independent Focus+narration+ambience
+The actual product work after this slice includes verified official recording
+downloads, full local/download integrity and purgeable-cache handling,
+complete preparation/transcript/learning histories, all applicable custom
+session data contracts, true independent Focus+narration+ambience
 controls, guided scenes with captions and aphantasia options, physical remote
 and stereo headphone routing/audio interruption/HDMI acceptance, accessibility
 and full locale review, and proper native layered app icon/Top Shelf assets.
