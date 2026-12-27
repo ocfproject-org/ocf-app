@@ -35,10 +35,7 @@ replace("src/libprojectM/projectM-opengl.h",
         "# include <OpenGLES/ES3/gl.h>\n"
         "# include <OpenGLES/ES3/glext.h>\n"
         "#elif defined(__APPLE__)\n# include <OpenGL/gl3.h>")
-# SOIL2 otherwise adds GLES2 headers automatically on iOS, even in GLES3.
-replace("vendor/SOIL2/SOIL2.c",
-        "!defined( SOIL_GLES1 ) && !defined( SOIL_GLES2 )",
-        "!defined( SOIL_GLES1 ) && !defined( SOIL_GLES2 ) && !defined( SOIL_GLES3 )")
+# Keep SOIL2's automatic mobile header branch but use ES3 consistently.
 replace("vendor/SOIL2/SOIL2.c",
         "#if defined( SOIL_GLES3 )\n    #include <GLES3/gl3.h>",
         "#if defined( SOIL_GLES3 )\n"
@@ -48,6 +45,20 @@ replace("vendor/SOIL2/SOIL2.c",
         "    #else\n"
         "        #include <GLES3/gl3.h>\n"
         "    #endif")
+replace("vendor/SOIL2/SOIL2.c", "<OpenGLES/ES2/gl.h>", "<OpenGLES/ES3/gl.h>")
+replace("vendor/SOIL2/SOIL2.c", "<OpenGLES/ES2/glext.h>", "<OpenGLES/ES3/glext.h>")
+# EAGL needs an explicit framebuffer; framebuffer zero is not drawable.
+replace("src/libprojectM/ProjectM.cpp",
+        "void ProjectM::RenderFrame()\n{",
+        "void ProjectM::RenderFrame()\n{\n"
+        "    GLint ocfHostFramebuffer = 0;\n"
+        "    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &ocfHostFramebuffer);")
+replace("src/libprojectM/ProjectM.cpp",
+        "glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);",
+        "glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(ocfHostFramebuffer));")
+replace("src/libprojectM/ProjectM.cpp",
+        "GLenum backBuf = GL_BACK;",
+        "GLenum backBuf = ocfHostFramebuffer ? GL_COLOR_ATTACHMENT0 : GL_BACK;")
 # Keep the exact upstream patches visible in hosted proof logs.
 subprocess.run(["git", "-C", str(root), "diff", "--check"], check=True)
 subprocess.run(["git", "-C", str(root), "diff"], check=True)
