@@ -41,6 +41,35 @@ replace("vendor/SOIL2/SOIL2.c",
         "#if defined(SOIL_GLES3) && defined(_WIN32)\n"
         "    /* Use GLES3 headers already included above. */\n"
         "#elif defined( SOIL_GLES2 )\n\t#ifdef SOIL_PLATFORM_IOS")
+# This independent Windows qualification adds UTF-8 cache-root support.
+# The exact file scanner otherwise constructs a narrow Windows path and the
+# image decoder would silently return a placeholder for CJK profile paths.
+replace("src/libprojectM/Renderer/FileScanner.cpp",
+        "path basePath(currentPath);",
+        "auto basePath = u8path(currentPath);")
+replace("src/libprojectM/Renderer/FileScanner.cpp",
+        "entry.path().extension().string()",
+        "entry.path().extension().u8string()")
+replace("src/libprojectM/Renderer/FileScanner.cpp",
+        "callback(entry.path().string(), entry.path().stem().string());",
+        "callback(entry.path().u8string(), entry.path().stem().u8string());")
+replace("src/libprojectM/Renderer/TextureManager.cpp",
+        "#include <algorithm>",
+        "#include <algorithm>\n#include <filesystem>\n#include <fstream>")
+replace("src/libprojectM/Renderer/TextureManager.cpp",
+        "unsigned int const tex = SOIL_load_OGL_texture(\n"
+        "        file.filePath.c_str(),",
+        "const auto sourcePath = std::filesystem::u8path(file.filePath);\n"
+        "    std::error_code fileError;\n"
+        "    if (std::filesystem::symlink_status(sourcePath, fileError).type() != std::filesystem::file_type::regular || fileError) return {};\n"
+        "    const auto bytes = std::filesystem::file_size(sourcePath, fileError);\n"
+        "    if (fileError || bytes == 0 || bytes > (4u << 20)) return {};\n"
+        "    std::vector<unsigned char> input(static_cast<size_t>(bytes));\n"
+        "    std::ifstream stream(sourcePath, std::ios::binary);\n"
+        "    if (!stream.read(reinterpret_cast<char*>(input.data()), static_cast<std::streamsize>(bytes)) ||\n"
+        "        stream.peek() != std::ifstream::traits_type::eof()) return {};\n"
+        "    unsigned int const tex = SOIL_load_OGL_texture_from_memory(\n"
+        "        input.data(), static_cast<int>(input.size()),")
 # The pinned projectM-opengl.h is CRLF. Preserve that existing line ending
 # while still checking whitespace and patch correctness.
 subprocess.run(["git", "-C", str(root), "-c",

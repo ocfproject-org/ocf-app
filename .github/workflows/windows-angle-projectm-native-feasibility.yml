@@ -65,6 +65,7 @@ jobs:
           $env:Path = "$bin;$env:Path"
           $output = & $exe
           $output | Write-Host
-          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'PASS: actual ProjectM ANGLE WARP rendered changing nonuniform pixels') {
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'PASS: actual ProjectM ANGLE WARP rendered changing nonuniform pixels' -or
+              $output -notcontains 'PASS: actual Unicode-root texture and missing-texture differential') {
             throw 'Native ANGLE WARP renderer proof failed'
           }

@@ -11,7 +11,11 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <vector>
 #include <set>
+#include <optional>
 #include <string>
 #include <thread>
 
@@ -80,6 +84,76 @@ struct Context {
     projectm_load_preset_data(engine, ocf::labs::kSquare, false);
     return !rejected;
   }
+  bool unicodeTextureProof() {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        (std::wstring(L"OCF-\u9a8c\u8bc1-\u00e9-") +
+         std::to_wstring(std::chrono::steady_clock::now().time_since_epoch().count()));
+    if (!fs::create_directory(root)) return false;
+    struct OwnedRoot { fs::path path; ~OwnedRoot() { std::error_code ec; fs::remove_all(path, ec); } } owned{root};
+    // A new, synthetic 4x4 solid-red 24-bit BMP. No third-party asset.
+    std::array<uint8_t, 102> bmp{};
+    auto put16 = [&](size_t at, uint16_t value) {
+      bmp[at] = uint8_t(value); bmp[at+1] = uint8_t(value >> 8);
+    };
+    auto put32 = [&](size_t at, uint32_t value) {
+      for (unsigned i = 0; i < 4; ++i) bmp[at+i] = uint8_t(value >> (8*i));
+    };
+    bmp[0] = 'B'; bmp[1] = 'M';
+    put32(2, static_cast<uint32_t>(bmp.size())); put32(10, 54); put32(14, 40);
+    put32(18, 4); put32(22, 4); put16(26, 1); put16(28, 24); put32(34, 48);
+    for (size_t i = 54; i < bmp.size(); i += 3) bmp[i+2] = 255;
+    const auto file = root / L"ocfproof.bmp";
+    {
+      std::ofstream stream(file, std::ios::binary);
+      stream.write(reinterpret_cast<const char*>(bmp.data()), bmp.size());
+      stream.close();
+      if (!stream.good()) return false;
+    }
+    const std::string utf8 = root.u8string();
+    const char* paths[] = {utf8.c_str()};
+    static const char* preset = R"ocf([preset00]
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=0
+PSVERSION_COMP=3
+fDecay=0
+warp=0
+wave_a=0
+comp_1=`shader_body
+comp_2=`{
+comp_3=`ret = tex2D(sampler_ocfproof, uv).rgb;
+comp_4=`}
+)ocf";
+    auto render = [&]() -> std::optional<unsigned> {
+      rejected = false;
+      projectm_load_preset_data(engine, preset, false);
+      if (rejected) return std::nullopt;
+      for (int step = 0; step < 3; ++step) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        projectm_opengl_render_frame(engine);
+      }
+      std::array<uint8_t, width * height * 4> pixels{};
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+      glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+      if (rejected || glGetError() != GL_NO_ERROR) return std::nullopt;
+      unsigned red = 0;
+      for (size_t i = 0; i < pixels.size(); i += 4)
+        if (pixels[i] > 225 && pixels[i+1] < 30 && pixels[i+2] < 30) ++red;
+      return red;
+    };
+    projectm_set_texture_search_paths(engine, paths, 1);
+    const auto withTexture = render();
+    if (!withTexture || *withTexture < (width * height * 9) / 10) {
+      std::cerr << "Verified Unicode-root BMP did not reach shader pixels" << std::endl;
+      return false;
+    }
+    if (!fs::remove(file)) return false;
+    projectm_reset_textures(engine);
+    const auto missingTexture = render();
+    std::cout << "Unicode-root known texture red pixels " << *withTexture
+              << " missing texture red pixels " << missingTexture.value_or(width * height) << std::endl;
+    return missingTexture && *missingTexture < (width * height) / 10;
+  }
   bool frame(unsigned index, uint64_t& hash) {
     std::array<float, 1024> pcm{};
     for (unsigned i = 0; i != 512; ++i) {
@@ -125,6 +199,8 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(45));
   }
   if (distinct.size() <= 3) return 3;
+  if (!context.unicodeTextureProof()) return 4;
+  std::cout << "PASS: actual Unicode-root texture and missing-texture differential" << std::endl;
   std::cout << "PASS: actual ProjectM ANGLE WARP rendered changing nonuniform pixels" << std::endl;
   return 0;
 }
