@@ -1,0 +1,38 @@
+name: Repository changelog reconciliation
+on:
+  workflow_run:
+    workflows: ["App release candidates"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ocf-repository-changelog-reconciliation
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconcile verified published notes against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-repository-changelog"
+          mkdir "$out"
+          python3 packaging/sync-repository-changelog.py --output "$out/CHANGELOG.md" --receipt "$out/receipt.json" --locale-output-dir "$out/locales"
+          cat "$out/receipt.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-repository-changelog
+          path: ${{ runner.temp }}/ocf-repository-changelog
+          if-no-files-found: error
+          retention-days: 7

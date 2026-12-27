@@ -8,6 +8,1340 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.299 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.298 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.297 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.296 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.295 — public prerelease
+
+Test release.
+
+Fixes
+
+- Updated offline Listening help, Quick Tour, and Play/Create descriptions to explain Focus journey timing and count-up prompts, Quick Play favorites, and Preview update permission checks. Added current installed-app examples to the English illustrated guide.
+
+## 0.1.0-alpha.294 — public prerelease
+
+Test release.
+
+Fixes
+
+- On iPhone, iPad and Mac, About now opens the adopted Apple privacy policy and support information, with matching web links. Simplified Chinese shows the approved English documents until Chinese legal translations are adopted.
+
+Installation and updates
+
+- Direct GitHub Android Preview checks install-source permission before downloading an update. If missing, open Android install settings or save the verified APK to Downloads for manual installation. Android still requires confirmation; Google Play updates are unchanged.
+
+## 0.1.0-alpha.293 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.292 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.291 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.290 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.289 — public prerelease
+
+Test release.
+
+New features
+
+- Optional count-up before ascending Focus transitions: record or select narration for “Please count slowly from the current level to the next”, then set quiet counting time. The bed continues; any chosen sweep follows. Adds time, off by default; no audio generated or included.
+
+Fixes
+
+- Help clarifies bedtime tone Library, Presets and Choose file options and eligible short sounds. Timeline Help explains editing duration and the voice-fit tail while measured bed guidance updates without losing keyboard focus or the cursor.
+- Guided preparation with automatic timing fits verified narration and authored pauses. The duration field shows the fitted time; Fit duration to voice restores automatic timing. Explicitly entered and legacy saved fixed durations are retained when changing narration.
+- First long audio imports can take time. OCF shows processing stages and decoded MiB, checks output storage, and allows cancellation. Identical original bytes and role reuse a verified Library copy without decoding again. Cancellation or failure keeps the prior selection.
+- The saved-session confirmation now dismisses automatically even with its Saved sessions action: after 6 seconds normally, or 12 seconds with accessible navigation. The saved session remains available, and the action can be used before the notice expires.
+
+Language updates
+
+- Simplified Chinese is available as a provisional app language with translated interface, text cues, complete guides, affirmations, Help and release notes. Official recordings remain unchanged; localized official audio is not included.
+- Device language can match explicit Simplified Chinese (zh-Hans) or scriptless Chinese from China or Singapore. Traditional or ambiguous Chinese continues through the existing supported-language fallback. Manual language choices remain available.
+
+## 0.1.0-alpha.288 — public prerelease
+
+Test release.
+
+New features
+
+- Android bedtime cues offer Library, Presets and Choose file for compatible short sounds (up to 8 seconds). Preview uses a gentle local copy; Library originals remain unchanged. Apple/Linux use bundled tones; Windows uses its system notification sound.
+- Supported native builds add opt-in local practice reminders for affirmations, My Morning, reality checks, bedtime and one-time dream cues on iOS/iPadOS, macOS, installed Linux and Windows Setup. New schedules start off; save to enable. Reminders never start audio.
+- Linux reminders require the standard same-user notification bus and running systemd user manager; no lingering or global environment changes. Windows Setup has a finite 18-day queue, plus a dream up to 30 days. Reopen OCF to refresh dated queues; OS settings control delivery.
+
+Fixes
+
+- Timeline block duration and voice-fit tail fields keep keyboard focus and the cursor while the measured bed-length guidance updates, so users can continue typing without tapping the field again.
+
+## 0.1.0-alpha.287 — public prerelease
+
+Test release.
+
+New features
+
+- Consistent Library, Presets and Choose file controls where eligible in timeline and journey editors, mixes, affirmation tracks, audio replacement and Local playback. Durable choices keep managed Library copies; direct Local playback files remain temporary.
+- Timelines and Focus journeys accept one continuous custom background from Library or a selected file, preserving its exact audio in saved sessions and portable ZIPs. It loops through timed source-free blocks; built-in background choices remain available.
+- Optional interval reminders play a gentle gong, chime, or short (up to 8 seconds) Library/file sound every 1–60 minutes of actual playback on bed-backed blocks, Focus holds and Quick Play. They are off by default; pause and seek respect the playback clock.
+- Save named Quick Play favorites in setup or Now playing, retaining audio, independent levels, looping and timer. Review before playback. Directly opened files copy into Library only on explicit save; saved-session backups include available favorite audio.
+
+Fixes
+
+- Audio file pickers accept compatible M4A, plus OGG on Android and Linux. Files decode locally; temporary playback stays separate from saved Library audio.
+- Editable Focus journey audio references are protected from deletion and silent global substitution. The older experimental Focus 11 preparation preset requires explicit acknowledgement and never claims a verified Focus level.
+- Audio selection shows the chosen file immediately. Each Focus bed and background level control follows its own source picker; canceling or failing a new selection keeps the previous audio. Independent live levels still adjust without restarting playback.
+- Quick Play and Personal/Custom Function setup use the same Library, Presets and Choose file actions where eligible. Direct Quick Play files remain temporary; durable function sources retain exact managed audio references.
+
+## 0.1.0-alpha.286 — public prerelease
+
+Test release.
+
+Fixes
+
+- Focus journey, Personal and Custom Function audio menus show eligible narration or signal beds instead of unrelated recordings and ambience. Existing selections remain visible with clear replacement and removal options.
+- Timeline block editors show signal beds and ambience for sound beds, and narration or affirmations for voice clips. Exact accepted scripted takes and mixed recordings are not offered as unrelated choices; existing references remain visible.
+- Custom Focus journeys and timelines can use stereo motion with any selected bed. Review identifies matching downloaded catalog audio by content, preserves existing choices, and explains insufficient transition time without requiring a different bed.
+
+## 0.1.0-alpha.285 — public prerelease
+
+Test release.
+
+New features
+
+- Quick Play supports your own background audio from Library or the system file picker, with independent source and background levels and optional background looping. Directly selected audio remains temporary, and built-in background choices remain available.
+- Quick Play with a background now has separate Focus bed or source audio and background levels, in setup and Now playing; the source starts at 100%, and lowering it preserves stereo balance without boosting the background.
+
+Fixes
+
+- Guided Focus journey preparation supports optional beds with verified catalog levels, keeping voices and timing when saved as a session. Choose narration and beds from Library or directly from a file; selected files are copied into Library for durable playback.
+- Launcher icons on Android, iOS, macOS, Linux and Windows use the consistent Cosmic Path artwork with a prominent, readable OCF wordmark. The original emblem and palette are preserved.
+
+## 0.1.0-alpha.284 — public prerelease
+
+Test release.
+
+New features
+
+- Choose slow stereo-sweeping pink noise or new credited field recordings of stereo rain, stereo ocean and mono sea wherever background sounds are available. Existing rain and ocean choices stay unchanged. Backgrounds work offline and carry into timeline exports.
+- Open Favorites directly from Play to review favorite official recordings and saved custom timelines. Add or remove favorites using the heart action. Favorites never start playback automatically and stay with the relevant backup categories.
+- Create a custom OCF function from reusable standard blocks. Enter its name, opener, body, closer and cues; record the exact wording, customize guided preparation for the assembled session, and export or import the editable text recipe.
+- Build editable Focus journeys with full customizable guided preparation and ordered unguided Focus holds. Choose exact available beds or your own for unsupported levels, save, export or import recipes, and choose backgrounds and an optional end fade.
+- Eligible verified language packages include provisional French menus, complete guides, personal recording scripts, Preparation Learning, cues, affirmations and My Morning. Supported Android notifications follow the app language; original recordings keep their own language.
+- Reuse shared timeline blocks with independent lengths and per-join fades, transition cues and Focus sweeps. Add an optional natural end fade; new bed-backed blocks loop by default and show available source duration. Existing saved choices stay unchanged.
+
+Fixes
+
+- Guided recording read-along exposes the known script language to assistive technology while preserving the app controls and original personal wording.
+- Screen readers use the known language of guides, cue wording, transcripts and recording scripts without changing on-screen text or choosing a different-language recording.
+- Fix Windows Setup update checks against compressed GitHub release responses. Verified installer and checksum bytes remain exact, and Windows still controls installation approval.
+
+## 0.1.0-alpha.283 — public prerelease
+
+Test release.
+
+Fixes
+
+- Restore translation feedback actions for the Function Guide index and Listening Help directory in admitted Spanish and Brazilian Portuguese. The Help action stays hidden when its translation cannot be loaded. Reports remain explicit, local drafts.
+
+## 0.1.0-alpha.282 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.281 — public prerelease
+
+Test release.
+
+New features
+
+- Choose offline rain or ocean surf in local playback, custom and saved mixes, and timeline backgrounds, as well as Quick Play. Mixes retain independent levels and mute. Timelines retain continuous sound across blocks, in FLAC export, and when saved or restored.
+
+## 0.1.0-alpha.280 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.279 — public prerelease
+
+Test release.
+
+Fixes
+
+- Diagnostics are off by default and require explicit opt-in. Android 11+ reviewed reports can include recent OCF abnormal exits since opt-in, with reason, approximate age and signal only. Nothing is sent automatically.
+- Updated the Linux Visualizer guide and current feature screenshot to reflect the five visual sources already available in verified GitHub DEBs.
+- Measured stereo now lets you select a distinct measured layer on layered Focus beds, and keeps visuals moving with an explicitly labeled independent fallback when the selected signal is uncertain or unavailable. Audio playback is unchanged.
+
+## 0.1.0-alpha.278 — public prerelease
+
+Test release.
+
+Fixes
+
+- Updated feature descriptions, Quick Tour, offline Help and screenshots for current localized releases, the verified Android updater, timeline controls, backup notifications and visualizer source choices.
+- Fixed Smooth flow freezing and the independent visual signal staying at a fixed phase during untimed mixed or looped playback; visuals now use an active-render fallback clock without changing playback.
+
+## 0.1.0-alpha.277 — public prerelease
+
+Test release.
+
+New features
+
+- Marked Android Preview and Play packages with verified native notification locale resources support Spanish and Brazilian Portuguese built-in playback and reminder messages using the app’s language choice. English fallback and personal text are preserved.
+
+Fixes
+
+- Fixed opening the saved backup details from an Android completion notification after the app has restarted.
+
+Language updates
+
+- Linux and Windows Preview include provisional Spanish and Brazilian Portuguese text and cues for personal practice. Official recordings remain in their original language.
+
+## 0.1.0-alpha.276 — public prerelease
+
+Test release.
+
+Fixes
+
+- Fixed opening the saved backup details from an Android completion notification after the app has restarted.
+
+Language updates
+
+- Linux and Windows Preview include provisional Spanish and Brazilian Portuguese text and cues for personal practice. Official recordings remain in their original language.
+
+## 0.1.0-alpha.275 — public prerelease
+
+Test release.
+
+Language updates
+
+- Linux and Windows Preview include provisional Spanish and Brazilian Portuguese text and cues for personal practice. Official recordings remain in their original language.
+
+## 0.1.0-alpha.274 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.273 — public prerelease
+
+Test release.
+
+Fixes
+
+- Quick Tour and copied About build details now follow the app language. Working mix errors update when the language changes, and local audio selectors use the same translated labels as the mix editor.
+- If Android does not authorize Preview to install updates, save the verified APK to Downloads and open Downloads to install it manually. Android still controls installation and confirmation.
+
+Installation and updates
+
+- GitHub Preview and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text and optional experimental Visualizer sources. Normal Linux candidates include the optional measured Visualizer.
+
+## 0.1.0-alpha.272 — public prerelease
+
+Test release.
+
+Fixes
+
+- If Android does not authorize Preview to install updates, save the verified APK to Downloads and open Downloads to install it manually. Android still controls installation and confirmation.
+
+Installation and updates
+
+- GitHub Preview and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text and optional experimental Visualizer sources. Normal Linux candidates include the optional measured Visualizer.
+
+## 0.1.0-alpha.271 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- GitHub Preview and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text and optional experimental Visualizer sources. Normal Linux candidates include the optional measured Visualizer.
+
+## 0.1.0-alpha.270 — public prerelease
+
+Test release.
+
+Fixes
+
+- Previously shipped behavior, documented here as a changelog correction: Keyboard navigation now reaches Language, Appearance, and official recording format in small Settings windows.
+
+## 0.1.0-alpha.269 — public prerelease
+
+Test release.
+
+Fixes
+
+- Active Android download progress now follows the selected app language without restarting or losing progress on Quick Play presets, individual recordings, or whole editions.
+- New Personal Function and Shared Voice recording names follow the admitted script’s language, while official playback retains the localized function title and clearly identifies English recordings.
+
+Language updates
+
+- In builds offering Spanish and Brazilian Portuguese, the Quick Tour, offline Listening help, searchable reference guides, app information, privacy policy, and bundled release history now use the selected language. Official recordings remain in English.
+- Session import/export, saved mix management, and layer controls now follow Spanish or Brazilian Portuguese while preserving existing session titles, media identities, and portable audio data.
+
+## 0.1.0-alpha.268 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.267 — public prerelease
+
+Test release.
+
+Fixes
+
+- Android backup restore checks available space before staging and publishing; free space and retry the same verified review without reopening the backup.
+
+## 0.1.0-alpha.266 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.265 — public prerelease
+
+Test release.
+
+Fixes
+
+- Keep the final queued audio and fade from being cut short when a relative sleep timer or recording finishes. Playback still ends at the requested time, and Stop remains immediate.
+
+## 0.1.0-alpha.264 — public prerelease
+
+Test release.
+
+Language updates
+
+- Startup storage and native audio notices, Quick Tour choice errors, and failed writes of learned progress now follow Spanish or Brazilian Portuguese when selected in builds that offer those languages.
+- Localized the custom Reality Check editor, its validation messages and navigation accessibility labels in Spanish and Brazilian Portuguese, preserving existing English and personal wording.
+- Translate affirmation category labels, practice and routine validation, and saved-but-not-pinned recording feedback in Spanish and Brazilian Portuguese. Personal wording and saved IDs remain unchanged.
+- Timeline forms, saved block choices, level controls and validation messages follow Spanish or Brazilian Portuguese, while preserving existing session names and audio references.
+
+## 0.1.0-alpha.263 — public prerelease
+
+Test release.
+
+Language updates
+
+- Startup storage and native audio notices, Quick Tour choice errors, and failed writes of learned progress now follow Spanish or Brazilian Portuguese when selected in builds that offer those languages.
+- Translate affirmation category labels, practice and routine validation, and saved-but-not-pinned recording feedback in Spanish and Brazilian Portuguese. Personal wording and saved IDs remain unchanged.
+- Timeline forms, saved block choices, level controls and validation messages follow Spanish or Brazilian Portuguese, while preserving existing session names and audio references.
+
+## 0.1.0-alpha.262 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.261 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.260 — public prerelease
+
+Test release.
+
+Language updates
+
+- Spanish and Brazilian Portuguese now cover saved website backup preferences, diagnostic report headings and drafts, and storage error feedback. Existing English messages, technical event identifiers, and backup data are unchanged.
+
+## 0.1.0-alpha.259 — public prerelease
+
+Test release.
+
+Language updates
+
+- Native backup review errors now display in Spanish and Brazilian Portuguese, including corrupt archives and retained restore preparation. Existing English messages and backup data are unchanged.
+
+## 0.1.0-alpha.258 — public prerelease
+
+Test release.
+
+Fixes
+
+- Play a single file at its original decoded volume when the app slider is at 100%. Quick Play, custom mixes and timeline exports now reserve only the headroom needed for their configured sources, preserve chosen track levels and avoid clipping.
+
+## 0.1.0-alpha.257 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.256 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.255 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.254 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.253 — public prerelease
+
+Test release.
+
+Language updates
+
+- Translate Local Playback timer and noise choices, volume help and accessibility, and playback controls in Spanish and Brazilian Portuguese. Timer values and English wording are unchanged.
+- Translate Smart Play controls and status, Quick Play preset labels, and playback details when Spanish or Brazilian Portuguese is enabled. The original audio and existing English text are unchanged.
+
+## 0.1.0-alpha.252 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.251 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.250 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.249 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.248 — public prerelease
+
+Test release.
+
+New features
+
+- Experimental Visualizer builds can opt in to silent independent visual input and smooth flow driven by playback position. The default Audio source and audible playback are unchanged.
+- Android builds with the verified locale package offer provisional Spanish and Brazilian Portuguese guides, Preparation Learning, cues, affirmations, and Personal Function scripts. My Morning retains personal text and original historical cues; official audio is unchanged.
+- Add explicitly opt-in experimental Visualizer build support for regular Android Preview and Play; standard release behavior remains unchanged.
+- Prepare opt-in, release-bound provisional Spanish and Brazilian Portuguese text packs for macOS and iOS previews. Native and installed acceptance remains pending; existing public Apple behavior is unchanged.
+- Add release-bound provisional Spanish and Brazilian Portuguese text packs to eligible Linux and Windows builds; untranslated recording audio remains English.
+- Add explicit experimental Visualizer source admission for Linux builds with the pinned ProjectM renderer; ordinary release defaults remain unchanged.
+- Add continuous background noise or a gentle chime or gong between timeline blocks. Create timed silent blocks and see each block’s In, Out and duration. Playback and FLAC exports use the same mix.
+- Provisional Spanish and Brazilian Portuguese guides, reading scripts and App language Help now offer a reviewable translation-correction template for email, Discord or copying. Nothing is sent automatically.
+- Windows direct setup installs can check for an update and explicitly open a verified download, with a dismissible dialog while Windows responds.
+
+Fixes
+
+- Android Preview update dialogs now display maintenance-only release notes instead of reporting that release notes are unavailable.
+- Before starting playback, OCF warns only when the operating system reports an active spatial or mono audio effect; unknown states and resume remain uninterrupted.
+- Linux keeps audio playing if optional Visualizer setup encounters a recoverable native error instead of unexpectedly closing the app.
+- Completes the Spanish and Brazilian Portuguese Help screenshot description for the Android Preview update dialog.
+- Choosing an official numbered MSS bed now retains its Focus level and an eligible, previously enabled stereo sweep instead of clearing the Focus setting.
+
+Installation and updates
+
+- If Android blocks an OCF Preview update, open the system install settings directly, return to OCF, and retry the verified download when ready. Android still asks you to confirm installation.
+
+## 0.1.0-alpha.247 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.246 — public prerelease
+
+Test release.
+
+New features
+
+- On Android Preview, check GitHub for a compatible build in Settings. The app shows only the offered version's changes and opens its release; it does not download or install the update.
+- Android Preview can check for new releases when you open or return to the app. Automatic checks and in-app update notices are separate opt-in settings.
+
+## 0.1.0-alpha.245 — public prerelease
+
+Test release.
+
+New features
+
+- Set the fade between neighboring background beds in Create → Timeline. Save the choice with the session and hear the same transition in playback and FLAC exports.
+
+Fixes
+
+- After changing audio devices on Android, Resume opens a fresh output. If it cannot start, the session stays paused at the same point so you can retry.
+- Choose where your backup goes before preparation starts. OCF saves it there and shows its location. Preparation avoids redundant work and still verifies the saved file.
+- Download completion messages disappear automatically when you switch screens. Downloads and their background progress are unchanged.
+- A paused offline edition remembers its original Focus-bed and Smart Play choices. Restoring those choices does not start a transfer, and Retry respects your current mobile-data setting.
+- Leave a new timeline block unnamed and OCF assigns the next available Block number. You can still enter your own name.
+- New timeline blocks can choose the Focus 10, 12, 15, and 21 MSS beds alongside the standard Focus beds.
+- Timeline sweep help now lists eligible Focus levels and explains how the sweep differs from the fade between beds.
+
+## 0.1.0-alpha.238 — public prerelease
+
+Test release.
+
+New features
+
+- Queue more editions while a download is running. Waiting requests stay queued while the app is open; after a restart, resume the edition saved on this device.
+- Quick Play can open WAV, FLAC, and MP3 files without importing them on Android, Linux, and Windows. Saved Library tracks are still available.
+
+Fixes
+
+- Ordinary Android notifications no longer stop an active session when Android allows playback to continue. The volume may briefly lower instead. Calls that take audio focus are handled separately.
+- Android resumes the same meditation where it paused after a temporary audio interruption. It stays stopped if you stopped it, your headphones disconnected, or the sleep timer ended.
+- Choose what to back up before preparation starts. OCF shows progress, avoids an extra copy of the audio, and lists the settings that were actually included before you save. Suggested filenames include the local date and time.
+- Completed-listen counts are on by default in new local libraries. You can still turn them off in Settings. Updates keep existing choices, and the counts stay on your device unless you export a backup.
+- Whole-edition downloads now show a silent confirmation when verification finishes, even if you leave the download screen.
+- On iPhone and iPad, OCF asks iOS not to interrupt playback for call banners. If iOS must interrupt, OCF resumes from the same spot when allowed. Disconnecting headphones, stopping or pausing the session, or reaching the sleep deadline prevents automatic resume.
+- Keep offline can queue multiple official recordings. When a queued download finishes, open the recording and choose Copy to folder explicitly.
+- Quick Play keeps browsing, saved presets, and Back available during preset downloads. A brief in-app message shows when preset or individual recording downloads finish, without interrupting playback.
+- Quick Play groups numbered Focus beds with their MSS and other variants, so the different versions of a Focus level are easy to find together.
+- Queue more Focus presets while a download is running. Quick Play names the waiting presets, saves them in order, and keeps cached presets available to play.
+- Selecting everything for backup or restore keeps My Morning pins from a full backup. In Record affirmations, you can reuse a Library voice recording or import an existing audio file and pin it without recording again.
+- Eyes Open tells you quietly when the Original preset pack is ready, even if you leave while it downloads. Cached presets do not trigger another notice.
+
+## 0.1.0-alpha.236 — public prerelease
+
+Test release.
+
+Fixes
+
+- Now Playing shows the Volume slider directly below transport controls and calls the optional button Visualizer. Quick Play no longer shows visualizer setup hints.
+
+## 0.1.0-alpha.235 — public prerelease
+
+Test release.
+
+Fixes
+
+- retry release builds on Maven Central rate limits
+
+## 0.1.0-alpha.234 — public prerelease
+
+Test release.
+
+Fixes
+
+- keep renderer build scratch out of Debian packages (#209)
+
+## 0.1.0-alpha.233 — public prerelease
+
+Test release.
+
+Fixes
+
+- resolve the saved language before startup interaction
+
+## 0.1.0-alpha.232 — public prerelease
+
+Test release.
+
+Fixes
+
+- preserve exact release notes in Preview builds
+
+## 0.1.0-alpha.231 — public prerelease
+
+Test release.
+
+Fixes
+
+- package the pinned projectM scanner without regeneration
+
+## 0.1.0-alpha.230 — public prerelease
+
+Test release.
+
+Fixes
+
+- preserve the Linux renderer path in GitHub Actions
+
+## 0.1.0-alpha.229 — public prerelease
+
+Test release.
+
+New features
+
+- Linux Preview builds that opt into Eyes Open can open an animated MilkDrop visualizer from Now Playing. Verified presets download once and work offline; closing the visualizer leaves audio playing.
+
+## 0.1.0-alpha.228 — public prerelease
+
+Test release.
+
+Fixes
+
+- Eyes Open asks before the first Original MilkDrop animation. Choosing Not now leaves playback alone; starting keeps the original motion and shuffle.
+
+## 0.1.0-alpha.227 — public prerelease
+
+Test release.
+
+New features
+
+- Android Preview with Eyes Open: optionally visualize any OCF audio from Now Playing. Open it inline or full screen while audio keeps playing. Original MilkDrop presets retain their motion, and some flash rapidly.
+
+Fixes
+
+- Eyes Open downloads the verified Original MilkDrop pack once from projectM on GitHub. Use all 552 presets offline after setup, choose one by name, or shuffle through the full catalog.
+
+## 0.1.0-alpha.226 — public prerelease
+
+Test release.
+
+Language updates
+
+- Fixes English titles in Spanish and Brazilian Portuguese Personal Function recording and newly assembled timelines. Existing saved sessions and available languages are unchanged.
+
+## 0.1.0-alpha.225 — public prerelease
+
+Test release.
+
+Fixes
+
+- Android keeps the native download notification active when another download starts. Expand it to see each active download; canceling one leaves the others running.
+- See what is downloading in recording details, Smart Play, transcripts and Offline editions. Saved recordings and editions can continue while you browse. If interrupted, retry without fetching verified files again.
+
+## 0.1.0-alpha.224 — public prerelease
+
+Test release.
+
+Fixes
+
+- Quick Play now shows the selected background, such as Rain, Ocean surf or Pink noise, during playback instead of showing only the audio source.
+
+## 0.1.0-alpha.223 — public prerelease
+
+Test release.
+
+Fixes
+
+- fetch the exact base for feature docs checks
+
+## 0.1.0-alpha.222 — public prerelease
+
+Test release.
+
+Fixes
+
+- Focus and Farfield preset downloads show the current file and continue when you leave the picker. Android shows the download in your notifications. Quick Play can download missing presets without downloading the saved ones again.
+
+## 0.1.0-alpha.221 — public prerelease
+
+Test release.
+
+Fixes
+
+- Fixes Quick Play downloads for all 12 named Farfield presets, including the four MSS variants. Existing Focus downloads keep their checksum and resume checks.
+
+## 0.1.0-alpha.220 — public prerelease
+
+Test release.
+
+Fixes
+
+- Added an offline Quick Play guide, with setup and timer instructions and an example screenshot, directly from the player and Settings help.
+
+## 0.1.0-alpha.219 — public prerelease
+
+Test release.
+
+Fixes
+
+- Made the selected language, theme, and recording format easier to spot in dark Settings menus, with a checkmark and a popup that stands apart from the page.
+
+## 0.1.0-alpha.218 — public prerelease
+
+Test release.
+
+New features
+
+- Added Quick Play for a Focus bed or audio file, with looping, optional background sound, and a duration or fixed end time. No timeline is required. You can also loop without a timer until you stop playback.
+
+## 0.1.0-alpha.217 — public prerelease
+
+Test release.
+
+New features
+
+- Added four affirmations to the offline library: abundance, cellular well-being, digestion, and immune defenses.
+
+## 0.1.0-alpha.215 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.214 — public prerelease
+
+Test release.
+
+Fixes
+
+- Finishing a complete saved Personal Function can now mark it learned without marking the official recording. Session edits, audio replacement, and backups retain that link.
+
+## 0.1.0-alpha.213 — public prerelease
+
+Test release.
+
+New features
+
+- localize active playback notification copy (#128)
+
+## 0.1.0-alpha.212 — public prerelease
+
+Test release.
+
+New features
+
+- stage Android notification locale selection (#127)
+
+## 0.1.0-alpha.211 — public prerelease
+
+Test release.
+
+New features
+
+- translate Shared Voice Setup controls (#139)
+
+## 0.1.0-alpha.210 — public prerelease
+
+Test release.
+
+New features
+
+- verify localized Personal Function timing before editing (#123)
+
+## 0.1.0-alpha.209 — public prerelease
+
+Test release.
+
+New features
+
+- localize Practice Reader and Morning editor controls
+
+## 0.1.0-alpha.208 — public prerelease
+
+Test release.
+
+New features
+
+- project affirmations by stable catalog ID
+
+## 0.1.0-alpha.207 — public prerelease
+
+Test release.
+
+Fixes
+
+- preserve paused Focus-bed downloads during cleanup
+
+## 0.1.0-alpha.206 — public prerelease
+
+Test release.
+
+Fixes
+
+- show verified desktop folder-copy progress
+
+## 0.1.0-alpha.205 — public prerelease
+
+Test release.
+
+Fixes
+
+- count and clear managed FLAC recordings
+
+## 0.1.0-alpha.204 — public prerelease
+
+Test release.
+
+Fixes
+
+- avoid rereading every recording before folder export
+
+## 0.1.0-alpha.203 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.202 — public prerelease
+
+Test release.
+
+Fixes
+
+- resume interrupted Focus bed downloads (#134)
+
+## 0.1.0-alpha.201 — public prerelease
+
+Test release.
+
+Fixes
+
+- verify editions and keep verified recordings ready (#132)
+
+## 0.1.0-alpha.200 — public prerelease
+
+Test release.
+
+Fixes
+
+- keep cleanup feedback visible on compact screens (#125)
+
+## 0.1.0-alpha.199 — public prerelease
+
+Test release.
+
+New features
+
+- localize the My Morning cue picker (#120)
+
+## 0.1.0-alpha.198 — public prerelease
+
+Test release.
+
+Fixes
+
+- Offline Editions explains when an existing Library recording is categorized in a way that prevents it from being used as a Focus bed. It leaves the recording unchanged.
+
+## 0.1.0-alpha.197 — public prerelease
+
+Test release.
+
+New features
+
+- Offline editions include shared Focus beds for customizing sessions without internet. Saved beds are reused across editions, and you can turn them off for a smaller playback-only download.
+
+## 0.1.0-alpha.196 — public prerelease
+
+Test release.
+
+New features
+
+- localize document viewer controls (#117)
+
+## 0.1.0-alpha.195 — public prerelease
+
+Test release.
+
+Fixes
+
+- Clarified that narration-free Focus beds are separate downloads for custom sessions and are not needed to play offline editions.
+
+## 0.1.0-alpha.194 — public prerelease
+
+Test release.
+
+Fixes
+
+- Official recording filenames now include the catalog function ID where available, plus the title, language, voice, and edition, so recordings with the same title are easier to tell apart.
+
+## 0.1.0-alpha.193 — public prerelease
+
+Test release.
+
+Fixes
+
+- The offline edition screen now recognizes verified recordings you already downloaded, even if an optional transcript or Smart Play download is missing. You can add only those extras or select another audio format.
+
+## 0.1.0-alpha.192 — public prerelease
+
+Test release.
+
+Fixes
+
+- Browse opens an Offline editions menu without implying another download. Saved official recordings show verified offline status instead of offering another download of the same format.
+
+## 0.1.0-alpha.191 — public prerelease
+
+Test release.
+
+New features
+
+- Save your Smart Play choices as the app default for future supported sessions. Individual recording choices still take priority, and you can review or clear the default in Settings.
+
+## 0.1.0-alpha.190 — public prerelease
+
+Test release.
+
+Fixes
+
+- Function cues use the same high-contrast highlight in Browse, recording details, function guides, stacks, and My Morning in both light and dark mode.
+
+## 0.1.0-alpha.189 — public prerelease
+
+Test release.
+
+Fixes
+
+- Copying a verified FLAC edition to a folder now uses its saved FLAC files, without looking for MP3 copies.
+
+## 0.1.0-alpha.188 — public prerelease
+
+Test release.
+
+Fixes
+
+- OCF can reopen after an interruption while cleaning up an audio replacement that already finished or rolled back. It still blocks recovery if a required saved-session copy is missing or a target has changed unexpectedly.
+- From the recording delete warning, replace editable audio uses in one review, including both mixes, timeline blocks, reusable blocks and saved sessions. When a protected or incompatible reference remains, the original recording is kept.
+
+## 0.1.0-alpha.186 — public prerelease
+
+Test release.
+
+Fixes
+
+- The Android backup review now shows when a one-time reminder will run locally, or marks it expired without changing its saved on/off setting.
+
+## 0.1.0-alpha.185 — public prerelease
+
+Test release.
+
+New features
+
+- Android portable backups can include reminder schedules, on/off settings and the chosen custom bedtime sound. Review and confirm the restored reminder setup before it can send alerts on the new install.
+
+## 0.1.0-alpha.184 — public prerelease
+
+Test release.
+
+Language updates
+
+- Moves Android playback notification labels to translatable resources. The English labels, playback controls, notification settings, and available languages are unchanged.
+
+## 0.1.0-alpha.183 — public prerelease
+
+Test release.
+
+Fixes
+
+- Replace a background bed across the working timeline from Library instead of editing each block. Reset the working timeline separately without deleting saved sessions, reusable blocks, or recordings.
+
+## 0.1.0-alpha.182 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.181 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.180 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for mini-player and Now Playing controls, timing and accessibility. Playback, session metadata and available languages are unchanged.
+
+## 0.1.0-alpha.179 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for Settings privacy, practice history, audio-format preferences, and build information. Saved choices and available languages are unchanged.
+
+## 0.1.0-alpha.178 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for trimming and creating audio excerpts, including preview, timing, and save or export feedback. Original audio, saved data, and available languages are unchanged.
+
+## 0.1.0-alpha.177 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for editing a timeline building block, including audio, timing, voice clips, and validation. Existing timeline behavior, saved audio, and available languages are unchanged.
+
+## 0.1.0-alpha.176 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for choosing, downloading, and reusing official Focus beds. Existing downloads, saved audio, and available languages are unchanged.
+
+## 0.1.0-alpha.175 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds draft Spanish and Brazilian Portuguese text for the Personal Function chooser, session setup and script editor. Saved recordings, session data and available languages are unchanged.
+
+## 0.1.0-alpha.174 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for the recorder and guided script controls, including audition and draft recovery messages. Recording behavior, saved takes, and available languages are unchanged.
+
+## 0.1.0-alpha.173 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for Diagnostics and issue review. Reports are still reviewed on-device, and nothing is sent automatically. Available languages are unchanged.
+
+## 0.1.0-alpha.172 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for Audio Library controls, recording rename and delete, and the list of items using a recording. Available languages and recording protections are unchanged.
+- Checks that script previews in the same language agree on shared prompts before they’re packaged. No languages or recordings are enabled by this change.
+
+## 0.1.0-alpha.171 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for Audio Library controls, recording rename and delete, and the list of items using a recording. Available languages and recording protections are unchanged.
+
+## 0.1.0-alpha.170 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft messages to the read-only Personal Function script preview, including why a script is unavailable. Recording, playback and available languages are unchanged.
+
+## 0.1.0-alpha.169 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for Local Storage. At large text sizes, storage confirmation dialogs can now scroll without hiding the actions. Available languages and what cleanup removes are unchanged.
+
+## 0.1.0-alpha.168 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft text for Local Storage. At large text sizes, storage confirmation dialogs can now scroll without hiding the actions. Available languages and what cleanup removes are unchanged.
+
+## 0.1.0-alpha.167 — public prerelease
+
+Test release.
+
+Language updates
+
+- Adds Spanish and Brazilian Portuguese draft translations for the native Backup screen, including category selection, review, progress, and recovery. English wording, backup behavior, and selectable languages stay the same.
+
+## 0.1.0-alpha.166 — public prerelease
+
+Test release.
+
+Language updates
+
+- Reuses existing translations for six labels in Backup, Practice, Sessions, and Shared Voice. English wording and available languages are unchanged.
+
+## 0.1.0-alpha.165 — public prerelease
+
+Test release.
+
+Language updates
+
+- Completes Brazilian Portuguese translations for currently registered app text. This prepares a future Brazilian Portuguese interface; it is not yet selectable.
+
+## 0.1.0-alpha.164 — public prerelease
+
+Test release.
+
+Language updates
+
+- Prepares verified localized text previews for Personal Functions. The normal English recording flow is unchanged, and Spanish is not yet selectable.
+
+## 0.1.0-alpha.163 — public prerelease
+
+Test release.
+
+Language updates
+
+- Completes Spanish translations for the app text currently registered in its language files. This prepares a future Spanish interface; Spanish is not yet selectable.
+
+## 0.1.0-alpha.162 — public prerelease
+
+Test release.
+
+Fixes
+
+- Official Focus pickers now reuse the exact verified file already in Library as Ambience or Signal bed, without redownloading it or changing its label. Recordings saved in voice roles are clearly marked unavailable as beds.
+
+## 0.1.0-alpha.161 — public prerelease
+
+Test release.
+
+New features
+
+- From a recording-in-use warning, replace a background bed across matching blocks in one saved session. Review what will change before saving; voices, other sessions, and Library audio stay unchanged.
+
+## 0.1.0-alpha.160 — public prerelease
+
+Test release.
+
+Fixes
+
+- Reuse downloaded official Focus beds from Library across templates and timelines, including offline, without showing a download action for the saved copy.
+
+## 0.1.0-alpha.159 — public prerelease
+
+Test release.
+
+New features
+
+- Choose what to export or restore from an app backup. Review additions before applying them; conflicting items stay unchanged. On Android, optionally get a notification when a backup prepared in the background is ready to review.
+
+Fixes
+
+- Saved Sessions now recovers an interrupted imported-copy removal on restart. An uncommitted removal restores the copy; a committed removal finishes without touching the original file.
+
+## 0.1.0-alpha.158 — public prerelease
+
+Test release.
+
+New features
+
+- Choose what to export or restore from an app backup. Review additions before applying them; conflicting items stay unchanged. On Android, optionally get a notification when a backup prepared in the background is ready to review.
+
+## 0.1.0-alpha.157 — public prerelease
+
+Test release.
+
+New features
+
+- Remove an imported copy from Saved Sessions without touching the original file. If other sessions, templates, or the mixer still need its audio, OCF lists what to fix first.
+
+## 0.1.0-alpha.156 — public prerelease
+
+Test release.
+
+New features
+
+- Edit a custom mix from Saved Sessions or from a file-in-use warning. Change the mix without touching your working draft, your Library audio, or its place in My Morning.
+
+## 0.1.0-alpha.155 — public prerelease
+
+Test release.
+
+New features
+
+- Use the up and down arrows in My Morning to reorder pinned sessions without changing your cues, affirmations, or saved audio.
+
+## 0.1.0-alpha.154 — public prerelease
+
+Test release.
+
+New features
+
+- Clear a Personal Function learned mark from its details without changing learned official recordings, imported marks, listening history, or saved sessions.
+- Choose a short local sound for Android bedtime cues, preview it without scheduling, or go back to a built-in tone.
+
+Fixes
+
+- Manage accepted voice takes from Shared Voice Setup. Unassign a take from its prompt without deleting the Library recording or changing saved sessions.
+
+## 0.1.0-alpha.153 — public prerelease
+
+Test release.
+
+New features
+
+- Choose a short local sound for Android bedtime cues, preview it without scheduling, or go back to a built-in tone.
+
+Fixes
+
+- Manage accepted voice takes from Shared Voice Setup. Unassign a take from its prompt without deleting the Library recording or changing saved sessions.
+
+## 0.1.0-alpha.152 — public prerelease
+
+Test release.
+
+New features
+
+- Choose a short local sound for Android bedtime cues, preview it without scheduling, or go back to a built-in tone.
+
+## 0.1.0-alpha.150 — public prerelease
+
+Test release.
+
+Fixes
+
+- Show the exact working timeline and saved building blocks that use a recording, with direct links to edit them.
+- Edit a named timeline or delete a local saved session from Saved Sessions without deleting its Library audio.
+
+## 0.1.0-alpha.149 — public prerelease
+
+Test release.
+
+Fixes
+
+- Show the exact working timeline and saved building blocks that use a recording, with direct links to edit them.
+
+## 0.1.0-alpha.148 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.147 — public prerelease
+
+Test release.
+
+Fixes
+
+- Finishing playback of a Personal Function built from a recording template now marks that function learned without marking the official recording played.
+- When a recording cannot be removed, the app names the sessions that use it and lets you edit supported saved timelines without losing their pins.
+
+## 0.1.0-alpha.146 — public prerelease
+
+Test release.
+
+Fixes
+
+- Finishing playback of a Personal Function built from a recording template now marks that function learned without marking the official recording played.
+
+## 0.1.0-alpha.145 — public prerelease
+
+Test release.
+
+Fixes
+
+- verify the actual unsigned preview build identity (#66)
+
+## 0.1.0-alpha.144 — public prerelease
+
+Test release.
+
+Fixes
+
+- preserve published changelog history across retries
+
+## 0.1.0-alpha.143 — public prerelease
+
+Test release.
+
+Fixes
+
+- keep Apple Simulator test code out of release builds
+
+## 0.1.0-alpha.142 — public prerelease
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+## 0.1.0-alpha.141 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Tested Linux and Windows installers now publish automatically with checksums and release notes.
+
 ## 0.1.0-alpha.139 — public prerelease
 Test release.
 
@@ -202,7 +1536,6 @@ Fixes
   still use the notification channel and its settings. If media audio is
   muted, the chooser tells you. Physical phone audibility remains to test.
 
-
 ## 0.1.0-alpha.94 — private preview · 2026-12-06
 
 - **Finish an official listen to mark its edition learned.** Original
@@ -210,7 +1543,6 @@ Fixes
   Marking stays local and works with optional listen counts off.
 - Starting, stopping early, or skipping unheard audio does not count.
   The exact edition updates immediately; manual mark and unmark remain.
-
 
 ## 0.1.0-alpha.93 — private preview · 2026-12-06
 

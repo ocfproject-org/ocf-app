@@ -134,7 +134,13 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                     expected.extend("• " + records[n]["translations"][locale] for n in names)
                 self.assertEqual(entry["blocks"], expected)
                 if next_draft:
-                    self.assertEqual(list(data["notes"])[0], version)
+                    # Published entries may have been reconciled after this frozen draft.
+                    checked_in = verifier.parse_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+                    preceding = list(data["notes"])[:list(data["notes"]).index(version)]
+                    for published in preceding:
+                        self.assertIn(published, checked_in)
+                        self.assertGreater(int(published.rsplit(".", 1)[1]), int(version.rsplit(".", 1)[1]))
+                        verifier.validate(checked_in, data, locale, [published])
                 offset = list(data["notes"]).index(version)
                 self.assertEqual(len(data["notes"]) - offset - 1, manifest["prior_entry_count"])
                 raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
@@ -170,7 +176,9 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         self.assertEqual(conditional["previous_bundled_sha256"], hashlib.sha256(raw294).hexdigest())
         for locale in verifier.SUPPORTED:
             data = pack(locale)
-            self.assertEqual(set(data["notes"]) - {next_version}, set(source294))
+            tracked = verifier.parse_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+            self.assertEqual(set(data["notes"]), set(source294) | {next_version} | set(tracked))
+            verifier.validate(tracked, data, locale)
             verifier.validate(source293, data, locale)
             verifier.validate(source294, data, locale)
             # Every backfilled maintenance chapter retains the exact reviewed
