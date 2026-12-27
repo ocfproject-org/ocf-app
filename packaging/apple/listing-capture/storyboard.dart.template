@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: Apache-2.0
+// Hosted review harness only. The product route tree and native storage are real.
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/adaptive_shell.dart';
+import 'package:ocf_preview/appearance.dart';
+import 'package:ocf_preview/custom_function_authoring_page.dart';
+import 'package:ocf_preview/custom_function_library.dart';
+import 'package:ocf_preview/focus_journey_library.dart';
+import 'package:ocf_preview/focus_journey_setup.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/l10n/strings.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/official_page.dart';
+import 'package:ocf_preview/quick_play.dart';
+import 'package:ocf_preview/regular_locale_admission.dart';
+import 'package:ocf_preview/timeline_page.dart';
+import 'package:ocf_preview/welcome.dart';
+
+final locales = <String, OcfLanguage>{
+  'en-US': OcfLanguage.english,
+  'es-ES': OcfLanguage.spanish,
+  'pt-BR': OcfLanguage.brazilianPortuguese,
+  'fr-FR': OcfLanguage.french,
+  'zh-Hans': OcfLanguage.simplifiedChinese,
+};
+
+Future<void> waitFor(WidgetTester tester, Finder target) async {
+  for (var tick = 0; tick < 160; tick++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (target.evaluate().isNotEmpty) return;
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  }
+  throw StateError('Expected route/control unavailable: $target');
+}
+
+Future<void> click(WidgetTester tester, Finder target) async {
+  await tester.pump(const Duration(milliseconds: 250));
+  if (target.evaluate().isEmpty && find.byType(Scrollable).evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(target.first, 180, scrollable: find.byType(Scrollable).first, maxScrolls: 12);
+  }
+  await waitFor(tester, target);
+  for (var i = 0; i < 80; i++) {
+    final widget = tester.widget(target.first);
+    if (widget is! ButtonStyleButton || widget.onPressed != null) break;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  }
+  await tester.ensureVisible(target.first);
+  await tester.pump(const Duration(milliseconds: 250));
+  await tester.tap(target.first);
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> popPage(WidgetTester tester, Finder page) async {
+  Navigator.of(tester.element(page.first)).pop();
+  await tester.pump(const Duration(milliseconds: 550));
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  testWidgets('Genuine Apple product screenshot storyboard (review only)', (tester) async {
+    expect(Platform.isIOS || Platform.isMacOS, isTrue);
+    expect(const bool.fromEnvironment('OCF_LISTING_CAPTURE'), isTrue);
+    expect(const bool.fromEnvironment('OCF_APPLE_PRODUCTION'), isTrue);
+    final channel = Platform.isIOS ? 'apple-ios-production' : 'apple-macos-production';
+    final admitted = await tester.runAsync(() => resolveInstalledRegularLocales(
+      enabled: true, platform: defaultTargetPlatform, isWeb: kIsWeb,
+      expectedChannel: channel,
+    ));
+    expect(admitted, isNotNull, reason: 'Actual native locale marker/asset receipt required');
+    final lib = (await tester.runAsync(ManagedLibrary.open))!;
+    final signal = Directory('${lib.root.path}/.ocf-listing-capture');
+    await tester.runAsync(() async {
+      expect(await signal.exists(), isFalse);
+      expect(await lib.list(), isEmpty, reason:'Synthetic profile must be fresh');
+      await signal.create();
+      await const LocalAppearanceStore().save(ThemeMode.dark);
+      await const LocalWelcomeStore().dismiss();
+    });
+    var sequence = 0;
+    Future<void> shot(String locale, String route, Finder witness) async {
+      await waitFor(tester, witness);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(tester.takeException(), isNull);
+      final actual = Localizations.localeOf(tester.element(witness.first));
+      expect(actual, locales[locale]!.locale);
+      final name = '${(++sequence).toString().padLeft(3, '0')}-$locale-$route';
+      // The host captures the native compositor, not widget pixels. Wait for
+      // acknowledgement while the current route remains visible and settled.
+      await tester.runAsync(() async {
+        final ready = File('${signal.path}/$name.ready');
+        await ready.writeAsString('$name\n', flush:true);
+        final ack = File('${signal.path}/$name.ack');
+        final end = DateTime.now().add(const Duration(seconds: 45));
+        while (DateTime.now().isBefore(end)) {
+          if (await ack.exists()) return;
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
+        throw StateError('Host native capture did not acknowledge $name');
+      });
+      debugPrint('OCF_LISTING_CAPTURED $name');
+    }
+    for (final entry in locales.entries) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.runAsync(() => const LocalLanguageStore().save(entry.value));
+      await tester.pumpWidget(app.OcfPreview(
+        key: ValueKey(entry.key), languageChoices: admitted!.languageChoices,
+        personalDraftLoader: admitted.personal, regularLocales: admitted,
+      ));
+      final shell = find.byType(AdaptiveShell);
+      await waitFor(tester, shell);
+      final copy = ocfStrings(tester.element(shell.first));
+      final browse = find.widgetWithText(FilledButton, copy.browseOfficial);
+      await waitFor(tester, browse);
+      // A fresh native engine/catalog is required, not a disabled/loading shell.
+      for (var i=0; i<80 && tester.widget<FilledButton>(browse.first).onPressed == null; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      }
+      expect(tester.widget<FilledButton>(browse.first).onPressed, isNotNull);
+      await shot(entry.key, '01-play', shell);
+      await click(tester, browse);
+      final official = find.byType(OfficialPage);
+      await shot(entry.key, '02-browse', official);
+      await popPage(tester, official);
+      await click(tester, find.widgetWithText(OutlinedButton, copy.quickPlay));
+      final quick = find.byType(QuickPlayPage);
+      await shot(entry.key, '03-quick-play', quick);
+      await popPage(tester, quick);
+      await click(tester, find.text(copy.tabLibrary).last);
+      if (entry.key == 'en-US') {
+        await click(tester, find.widgetWithText(OutlinedButton, copy.addSyntheticReference));
+        for (var i=0; i<80; i++) {
+          if ((await tester.runAsync(lib.list))!.isNotEmpty) break;
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        }
+        expect((await tester.runAsync(lib.list))!.length, 1);
+        await click(tester, find.text(copy.tabLibrary).last);
+      }
+      final list = find.text((await tester.runAsync(lib.list))!.single.title);
+      if (list.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(list.first, 150, scrollable: find.byType(Scrollable).first);
+      }
+      await tester.ensureVisible(list.first);
+      await shot(entry.key, '04-library', list);
+      await click(tester, find.text(copy.tabCreate).last);
+      await click(tester, find.widgetWithText(OutlinedButton, copy.buildTimeline));
+      final timeline = find.byType(TimelinePage);
+      await shot(entry.key, '05-timeline', timeline);
+      await popPage(tester, timeline);
+      await click(tester, find.widgetWithText(OutlinedButton, copy.fjTitle));
+      final journeys = find.byType(FocusJourneyLibraryPage);
+      await waitFor(tester, journeys);
+      await click(tester, find.widgetWithText(FilledButton, copy.fjNewJourney));
+      final journey = find.byType(FocusJourneySetupPage);
+      await shot(entry.key, '06-journey', journey);
+      await popPage(tester, journey);
+      await popPage(tester, journeys);
+      await click(tester, find.widgetWithText(OutlinedButton, copy.cfTitle));
+      final functions = find.byType(CustomFunctionLibraryPage);
+      await waitFor(tester, functions);
+      await click(tester, find.widgetWithText(FilledButton, copy.cfNew));
+      final author = find.byType(CustomFunctionAuthoringPage);
+      await shot(entry.key, '07-custom-function', author);
+      await popPage(tester, author);
+      await popPage(tester, functions);
+      await click(tester, find.text(copy.tabSettings).last);
+      final language = find.text(copy.languageLabel);
+      if (language.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(language.first, 150, scrollable: find.byType(Scrollable).first);
+      }
+      await tester.ensureVisible(language.first);
+      await shot(entry.key, '08-settings', language);
+    }
+    binding.reportData = {'nativeCaptureCount': sequence, 'productionLocaleMarkerVerified': true, 'reviewOnly': true};
+    expect(sequence, 40);
+  });
+}
