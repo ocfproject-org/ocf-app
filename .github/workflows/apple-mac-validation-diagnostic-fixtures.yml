@@ -1,0 +1,22 @@
+name: Apple Mac validation diagnostic credential-free checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-mac-store-validation-diagnostic.yml'
+      - '.github/workflows/apple-mac-validation-diagnostic-fixtures.yml'
+      - 'packaging/apple/mac-store-validation-*'
+      - 'packaging/apple/tests/test_mac_store_validation_diagnostic.py'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          bash -n packaging/apple/mac-store-validation-signing.sh
+          python3 -m unittest discover -s packaging/apple/tests -p 'test_mac*.py'
