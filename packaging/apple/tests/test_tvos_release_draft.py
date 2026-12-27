@@ -70,6 +70,31 @@ class TVSource(unittest.TestCase):
         for k,v in [('candidate',None),('signed_proof',None),('upload_admitted',False),('admitted',False),('version','0.1.0'),('team','other'),('platform','IOS'),('final_privacy_review_sha256',None),('profile_admission',None)]:
             d=admitted();d[k]=v
             with self.subTest(k=k),self.assertRaises(ValueError):a.context(environment(),d,True)
+    def test_actual_metadata_roles_and_evidence_fixture(self):
+        d=admitted();c=d['candidate'];e=environment()
+        table={
+            'environments/'+a.ENV:{'id':111,'name':a.ENV,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]},
+            'environments/'+a.ENV+'/deployment-branch-policies':{'total_count':1,'branch_policies':[{'id':222,'name':'main','type':'branch'}]},
+            'actions/runs/1':{'head_sha':S,'path':a.CANDIDATE_PROOF,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
+            'actions/jobs/2':{'run_id':1,'name':'unsigned-archive','conclusion':'success','steps':[{'name':'Archive exact native device payload and compile actual layered assets (no signing)','conclusion':'success'}]},
+            'actions/artifacts/3':{'digest':'sha256:'+H,'name':'tvos-distribution-unsigned-archive-evidence','expired':False,'workflow_run':{'id':1}},
+            'actions/runs/7':{'head_sha':S,'path':a.CANDIDATE_PROOF,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'conclusion':'success','status':'completed'},
+            'actions/jobs/8':{'run_id':7,'name':'product-native','conclusion':'success','steps':[{'name':'Build actual native tvOS product and run real Simulator remote tests','conclusion':'success'}]},
+            'actions/artifacts/9':{'digest':'sha256:'+H,'name':'tvos-native-product-evidence','expired':False,'workflow_run':{'id':7}},
+            'actions/runs/4':{'head_sha':W,'path':a.WORKFLOW,'head_branch':'main','run_attempt':1,'conclusion':'success','status':'completed'},
+            'actions/jobs/5':{'run_id':4,'name':'signed-candidate','conclusion':'success','steps':[{'name':n,'conclusion':'success'} for n in ('Build and verify private signed tvOS candidate','Require signed proof witness without uploading','Destroy private signing state')]},
+            'actions/artifacts/6':{'name':'tvos-private-signed-proof-receipt','digest':'sha256:'+H,'expired':False,'workflow_run':{'id':4}},
+        }
+        unsigned={'source':S,'review_only':True,'store_upload_allowed':False,'product':{'CFBundleIdentifier':a.BUNDLE,'CFBundleSupportedPlatforms':['AppleTVOS']}}
+        signed={'source':S,'workflow':W,'run':4,'mode':'proof','app':a.APP,'platform':a.PLATFORM,'version':a.VERSION,'build':'17','signed_archive_verified':True,'signed_payload_verified':True,'provider_upload_verified':False,'ipa_sha256':H}
+        def fixture_git(*args):
+            raw=(W if args==('rev-parse','HEAD') else 'https://github.com/'+a.REPO if args==('remote','get-url','origin') else S).encode()
+            return subprocess.CompletedProcess([],0,stdout=raw)
+        with patch.object(a,'policy_receipts'),patch.object(a,'artifact_receipt',side_effect=lambda i,*_:unsigned if i==3 else signed),patch.object(a,'git',side_effect=fixture_git):
+            a.metadata(d,c,e,True,read=table.__getitem__)
+            for path,key,bad in [('environments/'+a.ENV,'id',999),('actions/runs/1','head_branch','other'),('actions/jobs/2','conclusion','failure'),('actions/artifacts/3','expired',True),('actions/jobs/8','steps',[]),('actions/artifacts/9','digest','sha256:bad'),('actions/runs/4','run_attempt',2),('actions/jobs/5','steps',[]),('actions/artifacts/6','expired',True)]:
+                fake=copy.deepcopy(table);fake[path][key]=bad
+                with self.subTest(path=path,key=key),self.assertRaises(ValueError):a.metadata(d,c,e,True,read=fake.__getitem__)
     def test_ledger_exact_platform_and_version(self):
         row=a.row(environment(),admitted());self.assertEqual(a.ref(row),'refs/tags/ocf-apple-ledger/v1/tv-upload-app-6852250373-1.0-17')
         self.assertEqual(row['platform'],'TV_OS');self.assertEqual(row['source'],S)
