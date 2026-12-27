@@ -6,6 +6,7 @@ normal protected-branch PR; never edit a release or a draft.
 """
 import argparse
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import re
@@ -15,6 +16,10 @@ from bundled_history_snapshot import replay_bundled_changelog
 from public_release_history import verified_entry
 from release_plan_receipt import PREFIX
 
+notes=import_module('check-localized-release-notes')
+MAINTENANCE=['Test release.','Installation and updates','• Maintenance release. No user-facing app changes.']
+TEMPLATE_VERSION='0.1.0-alpha.293'
+PACK_PATHS={locale:f'assets/help/release-notes-{locale}.json' for locale in notes.SUPPORTED}
 REPO='ocfproject-org/ocf-app'
 TAG=re.compile(r'v0\.1\.0-alpha\.([1-9][0-9]{0,8})')
 HEADING=re.compile(r'(?m)^## (0\.1\.0-alpha\.([1-9][0-9]{0,8}))(?=\s|$)[^\n]*\n')
@@ -71,9 +76,56 @@ def reconcile(tracked,releases,tag_commits,first_parents):
     return result,newest,entry.source,hashlib.sha256(snapshot).hexdigest(),len(additions)
 
 
+def reconcile_pack(markdown, raw, locale):
+    """Add only exact maintenance entries using an already bound locale template."""
+    source=notes.parse_release_notes(markdown)
+    pack=json.loads(raw,object_pairs_hook=notes._unique_object)
+    missing=[v for v in source if v not in pack['notes']]
+    if not missing:
+        notes.validate(source,pack,locale)
+        return raw
+    template=pack['notes'][TEMPLATE_VERSION]
+    original_template={'title':TEMPLATE_VERSION+' — public prerelease','blocks':MAINTENANCE}
+    notes.validate({TEMPLATE_VERSION:original_template},pack,locale)
+    additions={}
+    for version in missing:
+        original=source[version]
+        if original != {'title':version+' — public prerelease','blocks':MAINTENANCE}:
+            raise ValueError(f'{version}: missing reviewed {locale} feature translation')
+        additions[version]={'title':template['title'].replace(TEMPLATE_VERSION,version,1),
+                            'source_sha256':notes.fingerprint(original['title'],original['blocks']),
+                            'blocks':template['blocks']}
+    pack['notes']={**additions,**pack['notes']}
+    notes.validate(source,pack,locale)
+    return (json.dumps(pack,ensure_ascii=False,indent=2)+'\n').encode()
+
+
+def is_reconciliation(git,before,after):
+    """Suppress a release only for root history and exact additive locale sync."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        changed=set(git('diff','--name-only',before,after).decode().splitlines())
+        if 'CHANGELOG.md' not in changed or not changed<= {'CHANGELOG.md',*PACK_PATHS.values()}:return False
+        previous=git('show',before+':CHANGELOG.md').decode()
+        current=git('show',after+':CHANGELOG.md').decode()
+        i,u,old=sections(previous);j,v,new=sections(current)
+        if (i,u)!=(j,v) or not old.keys()<new.keys() or any(new[n]!=b for n,b in old.items()):return False
+        for locale,path in PACK_PATHS.items():
+            prior=git('show',before+':'+path)
+            if reconcile_pack(current,prior,locale)!=git('show',after+':'+path):return False
+        return True
+    except (ValueError,KeyError,OSError,subprocess.CalledProcessError):
+        return False
+
+
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path,required=True);cli.add_argument('--receipt',type=Path,required=True);a=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
     git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],text=True)
+    if a.is_reconciliation:
+        raw_git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args])
+        print('true' if is_reconciliation(raw_git,*a.is_reconciliation) else 'false')
+        return
+    if not a.output or not a.receipt:cli.error('--output and --receipt required')
     try:
         base=git('rev-parse','HEAD').strip();parents=git('rev-list','--first-parent',base).splitlines()
         # Fetch current public lightweight tag identities, not potentially stale local tags.
@@ -81,7 +133,12 @@ def main():
         tags={tag.removeprefix('refs/tags/'):sha for sha,tag in (r.split() for r in refs) if TAG.fullmatch(tag.removeprefix('refs/tags/')) and re.fullmatch(r'[0-9a-f]{40}',sha)}
         records=subprocess.check_output(['gh','api','--paginate',f'repos/{REPO}/releases?per_page=100','--jq','.[]'],text=True)
         tracked=(a.repo/'CHANGELOG.md').read_text(encoding='utf-8');result,latest,source,snapshot,n=reconcile(tracked,[json.loads(l) for l in records.splitlines()],tags,parents)
-        a.output.write_bytes(result.encode('utf-8'));a.receipt.write_text(json.dumps({'base':base,'latest_published':f'v0.1.0-alpha.{latest}','release_source':source,'frozen_sha256':snapshot,'changelog_sha256':hashlib.sha256(result.encode()).hexdigest(),'inserted':n},sort_keys=True)+'\n')
+        generated={}
+        if a.locale_output_dir:
+            generated={Path(path).name:reconcile_pack(result,(a.repo/path).read_bytes(),locale) for locale,path in PACK_PATHS.items()}
+            a.locale_output_dir.mkdir(parents=True,exist_ok=True)
+            for name,raw in generated.items():(a.locale_output_dir/name).write_bytes(raw)
+        a.output.write_bytes(result.encode('utf-8'));a.receipt.write_text(json.dumps({'base':base,'latest_published':f'v0.1.0-alpha.{latest}','release_source':source,'frozen_sha256':snapshot,'changelog_sha256':hashlib.sha256(result.encode()).hexdigest(),'inserted':n,'locale_sha256':{name:hashlib.sha256(raw).hexdigest() for name,raw in generated.items()}},sort_keys=True)+'\n')
         print(f'SYNC_REPOSITORY_CHANGELOG_VERIFIED latest={latest} inserted={n}')
     except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as e:cli.error(str(e))
 

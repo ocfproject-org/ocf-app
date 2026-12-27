@@ -1,6 +1,7 @@
 from pathlib import Path
 from importlib import import_module
 import hashlib
+import json
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -48,3 +49,41 @@ class SyncRepositoryChangelogTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         workflow=(root/'.github/workflows/app-release-candidates.yml').read_text();self.assertIn('paths-ignore: ["CHANGELOG.md"]',workflow);self.assertIn('workflow_dispatch:',workflow)
         sync_workflow=(root/'.github/workflows/repository-changelog-sync.yml').read_text();self.assertIn('workflow_run:',sync_workflow);self.assertIn('workflows: ["App release candidates"]',sync_workflow);self.assertNotIn('contents: write',sync_workflow)
+
+
+    def test_locale_reconciliation_copies_only_exact_maintenance(self):
+        root=Path(__file__).resolve().parents[2]
+        md=(root/'CHANGELOG.md').read_text()
+        future='0.1.0-alpha.999'
+        extra=f"\n## {future} — public prerelease\n\nTest release.\n\nInstallation and updates\n\n- Maintenance release. No user-facing app changes.\n"
+        for locale,path in sync.PACK_PATHS.items():
+            raw=(root/path).read_bytes()
+            generated=sync.reconcile_pack(md+extra,raw,locale)
+            before=json.loads(raw)['notes'];after=json.loads(generated)['notes']
+            self.assertEqual({v:after[v] for v in before},before)
+            self.assertEqual(after[future]['blocks'],before[sync.TEMPLATE_VERSION]['blocks'])
+            self.assertEqual(sync.reconcile_pack(md+extra,generated,locale),generated)
+            with self.assertRaisesRegex(ValueError,'feature translation'):
+                sync.reconcile_pack(md+extra.replace('Maintenance release. No user-facing app changes.','New functionality.'),raw,locale)
+
+    def test_release_guard_exact_additions_and_unrelated_changes(self):
+        root=Path(__file__).resolve().parents[2]
+        md=(root/'CHANGELOG.md').read_text()
+        extra="\n## 0.1.0-alpha.999 — public prerelease\n\nTest release.\n\nInstallation and updates\n\n- Maintenance release. No user-facing app changes.\n"
+        a,b='a'*40,'b'*40
+        old={'CHANGELOG.md':md.encode()};new={'CHANGELOG.md':(md+extra).encode()}
+        for locale,path in sync.PACK_PATHS.items():
+            old[path]=(root/path).read_bytes()
+            new[path]=sync.reconcile_pack(md+extra,old[path],locale)
+        paths=list(new)
+        def git(*args):
+            if args[0]=='diff':return "\n".join(paths).encode()
+            ref,path=args[1].split(':',1)
+            return (old if ref==a else new)[path]
+        self.assertTrue(sync.is_reconciliation(git,a,b))
+        paths.append('lib/app.dart')
+        self.assertFalse(sync.is_reconciliation(git,a,b))
+        paths.pop()
+        path=next(iter(sync.PACK_PATHS.values()))
+        new[path]=new[path].replace(b'0.1.0-alpha.295',b'0.1.0-alpha.294',1)
+        self.assertFalse(sync.is_reconciliation(git,a,b))

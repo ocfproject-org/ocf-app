@@ -72,10 +72,14 @@ publication. It generates the verified Markdown and source/digest receipt;
 existing chapters and the separate Unreleased section are preserved. The
 repository's authorized release supervisor reconciles that receipt against
 current main and submits a normal changelog-only pull request with required
-checks intact. GitHub's default token is read-only here and does not create
+checks intact. The workflow also produces the four verified locale packs; missing
+maintenance entries reuse an existing exact translated template, while missing
+feature translations fail closed for authoring. GitHub's default token is read-only here and does not create
 PRs; no branch protection bypass is needed. A changelog-only main change does
 not trigger another app release, avoiding a feedback loop; a change with any
-other file still triggers normal release automation. Alpha allocation remains
+other file still triggers normal release automation except the exact additive
+maintenance translations accompanying the root changelog. Existing translation
+edits and unrelated source changes still trigger normal builds. Alpha allocation remains
 first-parent based, so a documentation-only synchronization may leave an
 unused number. Manual release dispatch is unchanged.
 

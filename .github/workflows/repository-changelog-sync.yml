@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/ocf-repository-changelog"
           mkdir "$out"
-          python3 packaging/sync-repository-changelog.py --output "$out/CHANGELOG.md" --receipt "$out/receipt.json"
+          python3 packaging/sync-repository-changelog.py --output "$out/CHANGELOG.md" --receipt "$out/receipt.json" --locale-output-dir "$out/locales"
           cat "$out/receipt.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
