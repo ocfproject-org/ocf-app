@@ -66,6 +66,24 @@ class SyncRepositoryChangelogTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'feature translation'):
                 sync.reconcile_pack(md+extra.replace('Maintenance release. No user-facing app changes.','New functionality.'),raw,locale)
 
+    def test_alternative_whole_chapters_require_identical_reviewed_bullets(self):
+        def receipt(bullets):
+            blocks=['Test release.','Installation and updates',*bullets]
+            return {'source_sha256':sync.notes.fingerprint('public prerelease',blocks),
+                    'blocks':blocks,'locales':{locale:{'title_suffix':'— public prerelease',
+                    'blocks':['Test release.','Installation and updates',*bullets]}
+                    for locale in sync.notes.SUPPORTED}}
+        first,second='• Exact change A.','• Exact change B.'
+        single_a,single_b,aggregate=receipt([first]),receipt([second]),receipt([first,second])
+        manifest={'schema':1,'chapters':[single_a,single_b,aggregate]}
+        self.assertEqual(len(sync.parse_feature_templates(json.dumps(manifest))),3)
+        aggregate['locales']['fr']['blocks'][-1]='• Inconsistent translation.'
+        with self.assertRaisesRegex(ValueError,'Overlapping reviewed chapter bullet translations disagree'):
+            sync.parse_feature_templates(json.dumps(manifest))
+        manifest['chapters'][-1]=receipt([first,first])
+        with self.assertRaisesRegex(ValueError,'Duplicate reviewed bullet in one chapter'):
+            sync.parse_feature_templates(json.dumps(manifest))
+
     def test_release_guard_exact_additions_and_unrelated_changes(self):
         root=Path(__file__).resolve().parents[2]
         md=(root/'CHANGELOG.md').read_text()
