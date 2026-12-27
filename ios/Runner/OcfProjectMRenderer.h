@@ -20,7 +20,7 @@ NS_ASSUME_NONNULL_BEGIN
                                preset:(NSString *)preset
                               texture:(OcfProjectMTexture *)texture NS_SWIFT_NAME(init(width:height:preset:texture:));
 - (BOOL)selectPreset:(NSString *)preset NS_SWIFT_NAME(select(preset:));
-- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures NS_SWIFT_NAME(select(file:textures:));
+- (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures animate:(BOOL)animate NS_SWIFT_NAME(select(file:textures:animate:));
 // Returns 1 = new actual frame, 0 = bounded buffer pool busy, -1 = backend failure.
 - (NSInteger)renderPCM:(nullable NSData *)samples NS_SWIFT_NAME(render(pcm:));
 - (void)close;
