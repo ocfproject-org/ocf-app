@@ -4,7 +4,7 @@ add_subdirectory(third_party/libflac EXCLUDE_FROM_ALL)
 if(APPLE AND OCF_APPLE_STATIC_ENGINE)
   add_library(ocf_engine STATIC engine.cpp recorder.cpp clip.cpp timeline_flac.cpp normalize_audio.cpp)
   # The vendored CoreAudio mobile implementation uses AVAudioSession.
-  if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR CMAKE_SYSTEM_NAME STREQUAL "tvOS")
     enable_language(OBJCXX)
     set_source_files_properties(engine.cpp PROPERTIES LANGUAGE OBJCXX)
     set_target_properties(ocf_engine PROPERTIES OBJCXX_STANDARD 17

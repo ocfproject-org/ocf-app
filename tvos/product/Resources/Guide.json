@@ -1,0 +1,87 @@
+{
+  "en-US": [
+    {
+      "id": "choose-one-practice",
+      "title": "Choose one practice",
+      "text": "Choose a function that fits what you want to explore. Read its guide, then listen somewhere you can give the session your attention. Do not listen while driving, operating machinery, or doing anything else that requires your attention."
+    },
+    {
+      "id": "why-should-i-use-stereo-headphones-or-earbuds",
+      "title": "Why should I use stereo headphones or earbuds?",
+      "text": "They keep the left and right tones separate. That separation is how the binaural beat is presented. Use Test Audio to hear each side on its own, or read What the stereo audio does for the explanation."
+    },
+    {
+      "id": "do-i-need-to-see-a-mental-picture",
+      "title": "Do I need to see a mental picture?",
+      "text": "No. OCF’s guidance is intentionally worded with aphantasia in mind, so you can follow it without seeing a mental picture. Use vivid images if you like them, or work with the idea, a feeling, or a mix of both. See the Energy Ball example for a few ways to try it. Follow the words in the track in whatever way makes sense to you. OCF Energy Ball guide"
+    }
+  ],
+  "es": [
+    {
+      "id": "choose-one-practice",
+      "title": "Elige una práctica",
+      "text": "Elige una función apropiada para lo que quieras explorar. Lee su guía y escucha en un lugar donde puedas prestar atención a la sesión. No escuches mientras conduces, manejas maquinaria o haces otra actividad que requiera tu atención."
+    },
+    {
+      "id": "why-should-i-use-stereo-headphones-or-earbuds",
+      "title": "¿Por qué usar auriculares estéreo?",
+      "text": "Mantienen separados los tonos izquierdo y derecho. Esa separación es la forma en que se presenta el pulso binaural. Usa la prueba de audio para oír cada lado por separado o consulta Qué hace el audio estéreo para ver la explicación."
+    },
+    {
+      "id": "do-i-need-to-see-a-mental-picture",
+      "title": "¿Necesito ver una imagen mental?",
+      "text": "No. La guía de OCF está formulada pensando en la afantasía, así que puedes seguirla sin ver imágenes mentales. Si te sirven las imágenes vívidas, úsalas; también puedes trabajar con una idea, una sensación o una combinación. El ejemplo de la Esfera de energía ofrece varias formas de intentarlo. Sigue las palabras de la pista como te resulte más natural."
+    }
+  ],
+  "pt-BR": [
+    {
+      "id": "choose-one-practice",
+      "title": "Escolha uma prática",
+      "text": "Escolha uma função que corresponda ao que você quer explorar. Leia o guia e ouça em um lugar onde possa dar atenção à sessão. Não ouça enquanto dirige, opera máquinas ou faz outra atividade que exija atenção."
+    },
+    {
+      "id": "why-should-i-use-stereo-headphones-or-earbuds",
+      "title": "Por que usar fones de ouvido estéreo?",
+      "text": "Eles mantêm separados os tons esquerdo e direito. A separação é a forma como a batida binaural é apresentada. Use o teste de áudio para ouvir cada lado separadamente ou leia O que o áudio estéreo faz para entender."
+    },
+    {
+      "id": "do-i-need-to-see-a-mental-picture",
+      "title": "Preciso ver uma imagem mental?",
+      "text": "Não. As orientações do OCF foram escritas pensando na afantasia, então é possível acompanhá-las sem ver imagens mentais. Use imagens vívidas se gostar ou trabalhe com a ideia, com uma sensação ou com essas duas coisas. O exemplo da Esfera de energia mostra algumas maneiras de experimentar. Siga as palavras da faixa do jeito que fizer sentido para você."
+    }
+  ],
+  "fr": [
+    {
+      "id": "choose-one-practice",
+      "title": "Choisir une pratique",
+      "text": "Choisissez une fonction qui correspond à ce que vous souhaitez explorer. Lisez son guide, puis écoutez dans un lieu où vous pouvez consacrer votre attention à la session. N’écoutez pas en conduisant, en utilisant des machines ou en faisant quoi que ce soit d’autre qui nécessite votre attention."
+    },
+    {
+      "id": "why-should-i-use-stereo-headphones-or-earbuds",
+      "title": "Pourquoi utiliser un casque ou des écouteurs stéréo ?",
+      "text": "Ils maintiennent les tonalités gauche et droite séparées. C’est de cette façon que le battement binaural est présenté. Utilisez Test audio pour entendre chaque côté séparément, ou lisez Ce que fait l’audio stéréo pour l’explication."
+    },
+    {
+      "id": "do-i-need-to-see-a-mental-picture",
+      "title": "Dois-je voir une image mentale ?",
+      "text": "Non. Les instructions d’OCF sont délibérément formulées en tenant compte de l’aphantasie, afin que vous puissiez les suivre sans voir d’image mentale. Utilisez des images vives si vous les aimez, ou travaillez avec l’idée, une sensation ou un mélange des deux. Consultez l’exemple de la Boule d’énergie pour quelques façons d’essayer. Suivez les mots de la piste de la manière qui vous convient. Guide OCF de la Boule d’énergie"
+    }
+  ],
+  "zh-Hans": [
+    {
+      "id": "choose-one-practice",
+      "title": "选择一项练习",
+      "text": "选择符合您想探索的目的的功能。先阅读指南，然后在能够专心进行会话的地方收听。请勿在驾驶、操作机器或进行任何其他需要注意力的活动时收听。"
+    },
+    {
+      "id": "why-should-i-use-stereo-headphones-or-earbuds",
+      "title": "为什么应该使用立体声耳机？",
+      "text": "立体声耳机能使左右音调分离。这种分离是双耳节拍的呈现方式。使用测试音频单独收听每一侧，或阅读立体声音频的作用以了解说明。"
+    },
+    {
+      "id": "do-i-need-to-see-a-mental-picture",
+      "title": "需要看到脑海中的图像吗？",
+      "text": "不需要。OCF 的引导措辞有意考虑了心盲症，因此无需看到脑海中的图像即可跟随。如果喜欢鲜明的图像，就使用图像；也可使用想法、感觉，或两者结合。请参阅能量球示例，了解几种尝试方法。按照对自己有意义的方式跟随音轨中的文字。OCF 能量球指南"
+    }
+  ]
+}
