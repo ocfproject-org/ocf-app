@@ -2130,5 +2130,9 @@
   "fjRecordCountPacing": "Guía de grabación (no leer): Di cada número despacio, con una pausa cómoda.",
   "fjRecordTuningPacing": "Guía de grabación (no leer): Deja tiempo para respirar o tararear cómodamente entre la apertura y el cierre.",
   "fjRecordNoSource": "No hay un texto de autor disponible para este idioma y opción. Graba tu propia narración; no se atribuye ningún texto fuente.",
-  "fjRecordRoleConflict": "Este audio exacto ya tiene otra función en tu Biblioteca. Se conserva el borrador. Graba otra toma sin cambiar el fragmento existente."
+  "fjRecordRoleConflict": "Este audio exacto ya tiene otra función en tu Biblioteca. Se conserva el borrador. Graba otra toma sin cambiar el fragmento existente.",
+  "directUpdateHistoryIncomplete": "El historial completo de la actualización no está disponible; solo se muestran las notas disponibles.",
+  "directUpdateOtherNotes": "Notas de mantenimiento y repetidas",
+  "clRecentChanges": "Cambios recientes para usuarios",
+  "directUpdateChangesSince": "Cambios desde {version}"
 }

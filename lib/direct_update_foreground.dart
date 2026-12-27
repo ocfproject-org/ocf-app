@@ -18,6 +18,7 @@ final class ForegroundDirectUpdates extends ChangeNotifier
     implements DirectUpdatePreferenceStore {
   ForegroundDirectUpdates({
     required this.installed,
+    this.installedVersion,
     required this.preferences,
     required this.history,
     required this.check,
@@ -26,6 +27,7 @@ final class ForegroundDirectUpdates extends ChangeNotifier
 
   static const interval = Duration(hours: 24);
   final InstalledDirectChannel installed;
+  final String? installedVersion;
   final DirectUpdatePreferenceStore preferences;
   final DirectUpdateHistoryStore history;
   final CheckDirectOffer check;

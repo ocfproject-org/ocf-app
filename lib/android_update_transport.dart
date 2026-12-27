@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'android_update_inventory.dart';
 import 'direct_release_selection.dart';
+import 'direct_update_notes.dart';
 
 enum DirectUpdateCheckProblem { offline, rateLimited, unavailable, cancelled }
 
@@ -208,7 +209,8 @@ final class AndroidPreviewUpdateChecker {
       if (asset == null) return null;
       return (
         asset: asset,
-        changelog: _notes(asset.tag, metadata[asset.tag]?['body']),
+        changelog: verifiedPublishedReleaseHistory(asset.tag, metadata[asset.tag]?['body']) ??
+            _notes(asset.tag, metadata[asset.tag]?['body']),
       );
     } on SocketException {
       throw const DirectUpdateCheckException(DirectUpdateCheckProblem.offline);

@@ -7168,6 +7168,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fjRecordRoleConflict => '此音频在您的资料库中已有其他用途。草稿已保留。请重新录制，不要更改现有片段。';
+
+  @override
+  String get directUpdateHistoryIncomplete => '完整更新历史不可用；仅显示可用的发布说明。';
+
+  @override
+  String get directUpdateOtherNotes => '维护和重复的发布说明';
+
+  @override
+  String get clRecentChanges => '近期面向用户的变更';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return '自 $version 以来的变更';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -14314,5 +14328,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String fjCountPrompt(int from, int to) {
     return '请从 $from 慢慢数到 $to。';
+  }
+
+  @override
+  String get directUpdateHistoryIncomplete => '完整更新历史不可用；仅显示可用的发布说明。';
+
+  @override
+  String get directUpdateOtherNotes => '维护和重复的发布说明';
+
+  @override
+  String get clRecentChanges => '近期面向用户的变更';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return '自 $version 以来的变更';
   }
 }

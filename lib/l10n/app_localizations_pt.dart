@@ -7772,6 +7772,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get fjRecordRoleConflict =>
       'Este áudio exato já tem outra função na sua Biblioteca. Seu rascunho foi mantido. Grave outra tomada sem alterar o trecho existente.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notas de manutenção e repetidas';
+
+  @override
+  String get clRecentChanges => 'Alterações recentes para usuários';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Alterações desde $version';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8713,5 +8728,20 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String segUserSweepNextInvalid(String block) {
     return 'Para o movimento estéreo após “$block”, adicione um bloco seguinte ou desative o movimento estéreo.';
+  }
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notas de manutenção e repetidas';
+
+  @override
+  String get clRecentChanges => 'Alterações recentes para usuários';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Alterações desde $version';
   }
 }

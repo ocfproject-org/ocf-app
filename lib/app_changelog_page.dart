@@ -18,7 +18,7 @@ class AppChangelogPage extends StatefulWidget {
 }
 
 class _AppChangelogPageState extends State<AppChangelogPage> {
-  Future<List<_ReleaseNote>>? _notes;
+  Future<List<ReleaseNote>>? _notes;
   String? _tag;
 
   @override
@@ -39,33 +39,11 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     }
   }
 
-  Future<List<_ReleaseNote>> _load(String? tag) async {
-    final source = _parseReleaseNotes(
+  Future<List<ReleaseNote>> _load(String? tag) async {
+    final source = parseReleaseNotes(
       await rootBundle.loadString('CHANGELOG.md', cache: false),
     );
-    if (tag == null) return source;
-    try {
-      final data = jsonDecode(
-        await rootBundle.loadString(
-          'assets/help/release-notes-$tag.json',
-          cache: false,
-        ),
-      );
-      if (data is Map<String, dynamic> &&
-          data['schema'] == 1 &&
-          data['locale'] == tag &&
-          data['notes'] is Map<String, dynamic>) {
-        final entries = data['notes'] as Map<String, dynamic>;
-        return [
-          for (final note in source) note.translated(entries[note.version]),
-        ];
-      }
-    } on FormatException {
-      // Never associate an invalid translation with a published release.
-    } on FlutterError {
-      // Packs are optional for development builds. Keep exact English visible.
-    }
-    return source;
+    return localizedReleaseNotes(source, tag);
   }
 
   @override
@@ -76,7 +54,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     return Scaffold(
       appBar: AppBar(title: Text(copy.settingsCopyChangelog)),
       body: SafeArea(
-        child: FutureBuilder<List<_ReleaseNote>>(
+        child: FutureBuilder<List<ReleaseNote>>(
           future: _notes,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -88,7 +66,8 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
               );
             }
             final notes = snapshot.data;
-            if (notes == null || snapshot.connectionState != ConnectionState.done) {
+            if (notes == null ||
+                snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: copy.clOpening,
@@ -101,6 +80,9 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 : notes
                       .where((note) => note.version == installedVersion)
                       .firstOrNull;
+            final recent = notes.isNotEmpty && notes.first.isMaintenance
+                ? notes.skip(1).where((note) => !note.isMaintenance).firstOrNull
+                : null;
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
@@ -124,9 +106,19 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                         initiallyExpanded: true,
                       ),
                     ],
+                    if (recent != null) ...[
+                      _heading(context, copy.clRecentChanges),
+                      _release(
+                        context,
+                        recent,
+                        installed: recent == installed,
+                        initiallyExpanded: true,
+                      ),
+                    ],
                     if (notes.length > 1) ...[
                       _heading(context, copy.clOlder),
-                      for (final note in notes.skip(1))
+                      for (final note
+                          in notes.skip(1).where((note) => note != recent))
                         _release(
                           context,
                           note,
@@ -154,7 +146,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
 
   Widget _release(
     BuildContext context,
-    _ReleaseNote note, {
+    ReleaseNote note, {
     required bool installed,
     required bool initiallyExpanded,
   }) => ExpansionTile(
@@ -193,14 +185,25 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
   }
 }
 
-class _ReleaseNote {
-  const _ReleaseNote(this.title, this.blocks, {this.hasTranslation = false});
+class ReleaseNote {
+  const ReleaseNote(
+    this.title,
+    this.blocks, {
+    this.hasTranslation = false,
+    this.sourceMaintenance = false,
+  });
 
   final String title;
   final List<String> blocks;
   final bool hasTranslation;
+  final bool sourceMaintenance;
+  bool get isMaintenance =>
+      sourceMaintenance ||
+      (blocks.lastOrNull ==
+              "• Maintenance release. No user-facing app changes." &&
+          blocks.where((block) => block.startsWith("• ")).length == 1);
 
-  _ReleaseNote translated(Object? entry) {
+  ReleaseNote translated(Object? entry) {
     if (entry is! Map<String, dynamic>) return this;
     final title = entry['title'];
     final blocks = entry['blocks'];
@@ -217,10 +220,11 @@ class _ReleaseNote {
         .convert(utf8.encode(jsonEncode([this.title, ...this.blocks])))
         .toString();
     if (entry['source_sha256'] != sourceSha256) return this;
-    return _ReleaseNote(
+    return ReleaseNote(
       title,
       List<String>.unmodifiable(blocks.cast<String>()),
       hasTranslation: true,
+      sourceMaintenance: isMaintenance,
     );
   }
 
@@ -229,8 +233,8 @@ class _ReleaseNote {
 
 /// Read the changelog's release headings, paragraphs and hyphen bullets.
 /// Introductory text and Unreleased notes are not release entries.
-List<_ReleaseNote> _parseReleaseNotes(String markdown) {
-  final notes = <_ReleaseNote>[];
+List<ReleaseNote> parseReleaseNotes(String markdown) {
+  final notes = <ReleaseNote>[];
   String? title;
   var blocks = <String>[];
   var buffer = <String>[];
@@ -244,7 +248,7 @@ List<_ReleaseNote> _parseReleaseNotes(String markdown) {
   void finishRelease() {
     finishBlock();
     if (title != null && blocks.isNotEmpty) {
-      notes.add(_ReleaseNote(title, blocks));
+      notes.add(ReleaseNote(title, blocks));
     }
     blocks = [];
   }
@@ -268,4 +272,33 @@ List<_ReleaseNote> _parseReleaseNotes(String markdown) {
   }
   finishRelease();
   return notes;
+}
+
+Future<List<ReleaseNote>> localizedReleaseNotes(
+  List<ReleaseNote> source,
+  String? tag,
+) async {
+  if (tag == null) return source;
+  try {
+    final data = jsonDecode(
+      await rootBundle.loadString(
+        'assets/help/release-notes-$tag.json',
+        cache: false,
+      ),
+    );
+    if (data is Map<String, dynamic> &&
+        data['schema'] == 1 &&
+        data['locale'] == tag &&
+        data['notes'] is Map<String, dynamic>) {
+      final entries = data['notes'] as Map<String, dynamic>;
+      return [
+        for (final note in source) note.translated(entries[note.version]),
+      ];
+    }
+  } on FormatException {
+    // Never associate an invalid translation with a published release.
+  } on FlutterError {
+    // Packs are optional for development builds. Keep exact English visible.
+  }
+  return source;
 }

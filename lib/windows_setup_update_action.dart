@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/strings.dart';
 import 'windows_setup_update.dart';
+import 'update_notes_view.dart';
 
 class WindowsSetupUpdateAction extends StatelessWidget {
   const WindowsSetupUpdateAction({
@@ -253,7 +254,10 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
       ),
       content: busy
           ? const LinearProgressIndicator()
-          : SingleChildScrollView(child: Text(body)),
+          : SingleChildScrollView(child: phase == _UpdatePhase.offer
+              ? UpdateNotesView(targetTag: 'v${offer!.version}', installedVersion: widget.action.version,
+                  changelog: offer.notes, fallbackTargetNotes: offer.notes.startsWith('# OCF app changelog') || offer.notes.isEmpty ? null : offer.notes)
+              : Text(body)),
       actions: [
         if (phase == _UpdatePhase.offer)
           TextButton(
@@ -264,6 +268,9 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
             ),
             child: Text(copy.winUpdateOpenNotes),
           ),
+        if (phase == _UpdatePhase.offer)
+          TextButton(onPressed: () => widget.action.openNotes(Uri.https('github.com', '/ocfproject-org/ocf-app/releases')),
+            child: Text(copy.directUpdateReleaseHistory)),
         if (phase == _UpdatePhase.failure)
           TextButton(
             onPressed: widget.action.openReleasePage,
