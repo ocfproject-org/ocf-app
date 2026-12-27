@@ -1,0 +1,135 @@
+name: iOS ProjectM ordinary route proof (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'ios/Runner/OcfProjectM*'
+      - 'ios/Runner/OcfOriginalPack.swift'
+      - 'ios/Runner/AppDelegate.swift'
+      - 'ios/Runner.xcodeproj/project.pbxproj'
+      - 'lib/labs_projectm_session.dart'
+      - 'lib/labs_projectm_viewer.dart'
+      - 'lib/labs_measured_stereo.dart'
+      - 'lib/main.dart'
+      - 'packaging/ios-projectm-proof/**'
+      - 'packaging/build-ios-projectm-proof.sh'
+      - 'packaging/build-apple-audio.sh'
+      - '.github/workflows/ios-projectm-product-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ocf-ios-projectm-product-proof-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  simulator-proof:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/ios-projectm-product-bridge' &&
+      contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-product-proof: queue -->')
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and pinned toolchain
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          src="$RUNNER_TEMP/projectm-proof-source"
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
+          git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$src" submodule update --init --recursive
+          test "$(git -C "$src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+      - name: Ordinary unmarked iOS build rejects visualizer capability
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          flutter analyze --no-pub
+          flutter build ios --debug --simulator --no-codesign --no-pub
+          app=build/ios/iphonesimulator/Runner.app
+          test -f "$app/Runner"
+          test ! -e "$app/Frameworks/projectM.framework"
+          xcrun dyld_info -exports "$app/Runner" > "$RUNNER_TEMP/ordinary-exports.txt"
+          if grep -Eq '_ocf_labs_(visual|analysis)_' "$RUNNER_TEMP/ordinary-exports.txt"; then
+            echo 'Unmarked ordinary iOS exported optional renderer tap' >&2
+            exit 1
+          fi
+      - name: Actual ordinary-app route, exact native pixels and complete original catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+          python3 packaging/ios-projectm-proof/prepare-simulator.py "$PWD" "$RUNNER_TEMP/projectm-proof-source"
+          mkdir -p integration_test
+          cp packaging/ios-projectm-proof/product-route.dart.in integration_test/ios_projectm_product_test.dart
+          cp packaging/apple/apple_official_offline_driver.dart.template integration_test/ios_projectm_driver.dart
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/ocf-runtimes.json"
+          runtime="$(python3 -c 'import json,sys; rows=[r for r in json.load(open(sys.argv[1]))["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS 26")]; print(rows[-1]["identifier"])' "$RUNNER_TEMP/ocf-runtimes.json")"
+          xcrun simctl list devicetypes -j > "$RUNNER_TEMP/ocf-models.json"
+          model="$(python3 -c 'import json,sys; print(next(r["identifier"] for r in json.load(open(sys.argv[1]))["devicetypes"] if r["name"] == "iPhone 17"))' "$RUNNER_TEMP/ocf-models.json")"
+          udid="$(xcrun simctl create OCF-ProjectM-Product-Disposable "$model" "$runtime")"
+          trap 'xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid" || true' EXIT
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          for phase in first cold corrupt; do
+            export OCF_PARITY_RECEIPT="$RUNNER_TEMP/projectm-$phase.json"
+            flutter drive --debug --no-pub -d "$udid" \
+              --driver=integration_test/ios_projectm_driver.dart \
+              --target=integration_test/ios_projectm_product_test.dart \
+              --dart-define=OCF_IOS_PROJECTM_PROOF=true \
+              --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
+              --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+              --dart-define=OCF_LABS_ORIGINAL_MOTION=true
+            cat "$OCF_PARITY_RECEIPT"
+            python3 - "$phase" "$OCF_PARITY_RECEIPT" <<'PY'
+          import json,sys
+          expected = {
+              "first": {"stage":"first","nativeUI":True,"consent":True,"sources":5,"presetsRendered":552,"preservedPlayback":True},
+              "cold": {"stage":"cold","presets":552,"textures":67,"downloadStarts":0,"settingsPreserved":True},
+              "corrupt": {"stage":"corrupt","rejected":True,"downloadStarts":0,"consentRetained":True},
+          }
+          assert json.load(open(sys.argv[2])) == expected[sys.argv[1]]
+          print("Exact", sys.argv[1], "Simulator route receipt passed.")
+          PY
+          done
+          app=build/ios/iphonesimulator/Runner.app
+          test -f "$app/Frameworks/projectM.framework/projectM"
+          otool -L "$app/Runner"
+          otool -L "$app/Runner" | grep -F '@rpath/projectM.framework/projectM'
+          xcrun dyld_info -exports "$app/Runner" > "$RUNNER_TEMP/proof-exports.txt"
+          python3 - "$RUNNER_TEMP/ordinary-exports.txt" "$RUNNER_TEMP/proof-exports.txt" <<'PY'
+          import re,sys
+          def symbols(path): return set(re.findall(r'\b_ocf_[A-Za-z0-9_]+\b',open(path).read()))
+          original,proof = map(symbols,sys.argv[1:])
+          expected = {"_ocf_labs_visual_enable","_ocf_labs_visual_read","_ocf_labs_analysis_enable","_ocf_labs_analysis_latest","_ocf_labs_analysis_spectrum"}
+          assert original and proof == original | expected
+          print("Exact ordinary native export set retained; exactly five optional real native tap/analysis exports added.")
+          PY
+          shasum -a 256 "$app/Frameworks/projectM.framework/projectM"
+          git apply --reverse packaging/apple/integration-test-dependencies.patch
+          git restore -- ios/Flutter/Debug.xcconfig
+          git diff --exit-code -- pubspec.yaml pubspec.lock ios/Flutter/Debug.xcconfig
