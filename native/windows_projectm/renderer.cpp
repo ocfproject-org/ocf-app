@@ -16,6 +16,8 @@
 
 namespace ocf::windows_visualizer {
 struct Renderer::Impl {
+  HWND window = nullptr;
+  HDC dc = nullptr;
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLContext context = EGL_NO_CONTEXT;
   EGLSurface surface = EGL_NO_SURFACE;
@@ -27,11 +29,14 @@ struct Renderer::Impl {
   std::vector<uint8_t> raw;
   ~Impl() {
     if (engine) projectm_destroy(engine);
-    if (display == EGL_NO_DISPLAY) return;
-    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
-    if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
-    eglTerminate(display);
+    if (display != EGL_NO_DISPLAY) {
+      eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+      if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
+      if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
+      eglTerminate(display);
+    }
+    if (dc && window) ReleaseDC(window, dc);
+    if (window) DestroyWindow(window);
   }
   void Textures(const std::string& path) {
     const char* paths[] = {path.c_str()};
@@ -56,15 +61,17 @@ bool Renderer::Open(uint32_t width, uint32_t height, const std::string& preset) 
     if (!get_platform) return false;
     // The candidate explicitly uses the proven WARP backend. A future
     // physical hardware path must be tested separately before admission.
-    // Choose an independent display key, never terminate Flutter's context.
-    const char* extensions = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
-    if (!extensions || !std::strstr(extensions, "EGL_ANGLE_platform_angle_display_key")) return false;
+    // The exact ANGLE display map keys by nativeDisplay. Use an owned
+    // hidden HWND/HDC only as its private key, not a visible window surface.
+    // Passing EGL_DEFAULT_DISPLAY could alias Flutter's already-owned ANGLE.
+    state->window = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 1, 1,
+        nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!state->window || !(state->dc = GetDC(state->window))) return false;
     const EGLint display_attributes[] = {
       EGL_PLATFORM_ANGLE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE,
       EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE,
-      EGL_PLATFORM_ANGLE_DISPLAY_KEY_ANGLE, 0x4f4346,
       EGL_NONE};
-    state->display = get_platform(EGL_PLATFORM_ANGLE_ANGLE, EGL_DEFAULT_DISPLAY, display_attributes);
+    state->display = get_platform(EGL_PLATFORM_ANGLE_ANGLE, state->dc, display_attributes);
     EGLConfig config;
     EGLint count = 0;
     const EGLint attributes[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
