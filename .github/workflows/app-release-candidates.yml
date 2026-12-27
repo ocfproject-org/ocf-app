@@ -456,6 +456,7 @@ jobs:
       TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
       OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
       OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
     steps:
@@ -601,6 +602,14 @@ jobs:
             echo 'Ordinary Android release is missing exact locale and renderer staging.' >&2
             exit 1
           fi
+          localized_notes=false
+          if [[ "$joint" == true && "$FORMAT" != preview-apk && "$OCF_REQUIRE_BUNDLED_SNAPSHOT" == true ]]; then
+            # Ordinary Play/direct Preview: freeze first, then materialize only
+            # reviewed translations in the disposable source. Old manual replay
+            # retains its historical archive bytes.
+            python3 packaging/stage-localized-release-notes.py stage "$work" "$VERSION" "$OCF_BUNDLED_SHA256"
+            localized_notes=true
+          fi
           # Evidence is retained beside the frozen notes; it is not a signature.
           retain_renderer() {
             cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
@@ -659,6 +668,10 @@ jobs:
             *) exit 2 ;;
           esac
           unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
+          if [[ "$localized_notes" == true ]]; then
+            python3 packaging/stage-localized-release-notes.py verify-zip "$PWD" "$file" "$member" "$VERSION" \
+              "$out/bundled-changelog.md" "$OCF_BUNDLED_SHA256"
+          fi
           if [[ "$FORMAT" == preview-* ]]; then
             name="ocf-preview_${VERSION}_android_${abi}_unsigned.apk"
           else
