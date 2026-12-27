@@ -4,7 +4,6 @@ from importlib import import_module
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,13 +41,28 @@ class LocalizedStageTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "archive"
-        for path in sync.PACK_PATHS.values():
-            dest = self.root / path
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / path, dest)
-        self.original = {path: (self.root / path).read_bytes() for path in sync.PACK_PATHS.values()}
-        self.frozen = ((ROOT / "CHANGELOG.md").read_text() + chapter("0.1.0-alpha.300")
-                       + chapter(VERSION)).encode()
+        self.source = Path(self.temp.name) / "immutable-source"
+        # Retain the real reviewed .293 translation template but use an
+        # isolated English history fixture. Never depend on .300 or .302
+        # remaining unpublished/missing when this PR is merged into later main.
+        old_version = "0.1.0-alpha.123"
+        self.base = ("# Changelog\n\n## Unreleased\n\n- Keep.\n" +
+                     chapter(sync.TEMPLATE_VERSION) + chapter(old_version))
+        for locale, path in sync.PACK_PATHS.items():
+            actual = json.loads((ROOT / path).read_bytes())["notes"][sync.TEMPLATE_VERSION]
+            prior = {"title": actual["title"].replace(sync.TEMPLATE_VERSION, old_version, 1),
+                     "source_sha256": notes.fingerprint(old_version + " — public prerelease",
+                                                       sync.MAINTENANCE),
+                     "blocks": actual["blocks"]}
+            raw = json.dumps({"schema": 1, "locale": locale,
+                              "notes": {sync.TEMPLATE_VERSION: actual, old_version: prior}},
+                             ensure_ascii=False, indent=2).encode() + b"\n"
+            for directory in (self.root, self.source):
+                dest = directory / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(raw)
+        self.original = self.current()
+        self.frozen = (self.base + chapter("0.1.0-alpha.300") + chapter(VERSION)).encode()
         (self.root / "CHANGELOG.md").write_bytes(self.frozen)
 
     def current(self):
@@ -80,7 +94,8 @@ class LocalizedStageTests(unittest.TestCase):
             self.run_stage()
         self.assertEqual(self.current(), before)
         (self.root / path).write_bytes(self.original[path])
-        self.frozen = self.frozen.replace(MAINTENANCE.encode(), b"- A different feature.\n", 1)
+        self.frozen = self.frozen.replace(chapter(VERSION).encode(),
+                                          chapter(VERSION, "- A different feature.\n").encode())
         (self.root / "CHANGELOG.md").write_bytes(self.frozen)
         with self.assertRaises(ValueError):
             self.run_stage()
@@ -95,7 +110,7 @@ class LocalizedStageTests(unittest.TestCase):
         self.assertEqual(self.current(), self.original)
 
     def test_reviewed_feature_whole_shape_versionless_and_no_historical_rewrite(self):
-        self.frozen = ((ROOT / "CHANGELOG.md").read_text() +
+        self.frozen = (self.base +
                        f"\n## {VERSION} — public prerelease\n\nTest release.\n\nNew features\n\n- A reviewed feature.\n").encode()
         (self.root / "CHANGELOG.md").write_bytes(self.frozen)
         manifest = self.root / sync.FEATURE_TEMPLATE_PATH
@@ -127,9 +142,9 @@ class LocalizedStageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source receipt"):
             sync.parse_feature_templates(json.dumps(bad))
         raw = json.dumps(review(), ensure_ascii=False).encode()
-        markdown = (ROOT / "CHANGELOG.md").read_text() + (
+        markdown = self.base + (
             f"\n## {VERSION} — public prerelease\n\nTest release.\n\nNew features\n\n- A reviewed feature.\n")
-        old = {"CHANGELOG.md": (ROOT / "CHANGELOG.md").read_bytes(), sync.FEATURE_TEMPLATE_PATH: raw,
+        old = {"CHANGELOG.md": self.base.encode(), sync.FEATURE_TEMPLATE_PATH: raw,
                **self.original}
         new = {"CHANGELOG.md": markdown.encode(), sync.FEATURE_TEMPLATE_PATH: raw,
                **{path: sync.reconcile_pack(markdown, old[path], locale, sync.parse_feature_templates(raw))
@@ -160,7 +175,7 @@ class LocalizedStageTests(unittest.TestCase):
                             warnings.simplefilter("ignore")
                             out.writestr(duplicate, items[duplicate])
             def check():
-                stage.verify_zip(ROOT, archive, prefix + "CHANGELOG.md",
+                stage.verify_zip(self.source, archive, prefix + "CHANGELOG.md",
                                  VERSION, self.frozen, digest(self.frozen))
             write(members)
             check()
@@ -178,10 +193,10 @@ class LocalizedStageTests(unittest.TestCase):
         rows = [(prefix + path, raw, True, len(raw)) for path, raw in result.items()]
         with patch.dict(os.environ, {"OCF_BUNDLED_SHA256": digest(self.frozen)}):
             verifier.verify_desktop_localized_notes(prefix, rows, lambda raw, limit: raw[:limit],
-                                                    self.frozen, VERSION)
+                                                    self.frozen, VERSION, source_root=self.source)
             with self.assertRaises(ValueError):
                 verifier.verify_desktop_localized_notes(prefix, rows[:-1], lambda raw, limit: raw[:limit],
-                                                        self.frozen, VERSION)
+                                                        self.frozen, VERSION, source_root=self.source)
 
     def test_workflow_ordinary_only_after_frozen_notes_and_readback_before_upload(self):
         text = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()

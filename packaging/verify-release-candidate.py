@@ -89,9 +89,9 @@ def verify_desktop_locale_members(root_prefix, rows, read, expected):
                 "Desktop locale member differs from reviewed bytes: " + path)
 
 
-def verify_desktop_localized_notes(prefix, rows, read, frozen, version):
+def verify_desktop_localized_notes(prefix, rows, read, frozen, version, *, source_root=None):
     materializer = import_module("stage-localized-release-notes")
-    expected = materializer.expected_packs(Path(__file__).resolve().parents[1],
+    expected = materializer.expected_packs(source_root or Path(__file__).resolve().parents[1],
                                            frozen, version,
                                            os.getenv("OCF_BUNDLED_SHA256", ""))
     materializer.verify_members(prefix, rows, read, expected)
