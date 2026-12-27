@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,10 +103,14 @@ void main() {
       final installed = find.text(
         '0.1.0-alpha.96 — private preview · 2026-12-06',
       );
+      // Real bundled history grows after every published release. Budget
+      // enough small drags to traverse all historical rows at 200% text.
+      final releaseCount = RegExp(r'^## 0\.1\.0-alpha\.', multiLine: true)
+          .allMatches(File('CHANGELOG.md').readAsStringSync()).length;
       Future<void> scrollTo(Finder target) async {
         for (
           var i = 0;
-          i < 160 && target.hitTestable().evaluate().isEmpty;
+          i < releaseCount * 5 + 50 && target.hitTestable().evaluate().isEmpty;
           i++
         ) {
           await tester.drag(find.byType(ListView), const Offset(0, -100));

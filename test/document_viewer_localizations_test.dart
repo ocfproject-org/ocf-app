@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,16 +58,23 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(copy.clNoInstalledNotes), findsOneWidget);
+        // The newest public chapter is data, not a fixed alpha number.
+        // Verify that the actual latest heading is present in the selected
+        // language, and that the note isn't falling back to English.
+        final latest = RegExp(
+          r'^## (0\.1\.0-alpha\.\d+) — public prerelease$',
+          multiLine: true,
+        ).firstMatch(File('CHANGELOG.md').readAsStringSync())!.group(1)!;
         final (release, intro) = switch (locale.languageCode) {
           'es' => (
-            '0.1.0-alpha.139 — prelanzamiento público',
+            '$latest — prelanzamiento público',
             'Versión de prueba.',
           ),
           'pt' => (
-            '0.1.0-alpha.139 — pré-lançamento público',
+            '$latest — pré-lançamento público',
             'Versão de teste.',
           ),
-          _ => ('0.1.0-alpha.139 — public prerelease', 'Test release.'),
+          _ => ('$latest — public prerelease', 'Test release.'),
         };
         expect(find.text(release), findsOneWidget);
         expect(find.text(intro), findsOneWidget);
