@@ -107,6 +107,22 @@ final class TVRemoteTests: XCTestCase {
         waitUntil { motion.label != before }
         let saved = motion.label
         XCTAssertTrue(saved == "On" || saved == "Off")
+        // All three independent gains persist, without touching the disabled
+        // timeline channels or relying on test-only preferences injection.
+        var levels: [String: String] = [:]
+        for lane in ["volume", "rain", "cue"] {
+            let minus = app.buttons[lane + "Down"]
+            let plus = app.buttons[lane + "Up"]
+            let value = app.staticTexts[lane + "Value"]
+            let before = value.label
+            remote.press(.down)
+            waitUntil { minus.hasFocus || plus.hasFocus }
+            if minus.hasFocus { remote.press(.right) }
+            waitFocus(plus)
+            remote.press(.select)
+            waitUntil { value.label != before }
+            levels[lane] = value.label
+        }
         screenshot("05-settings-en-US")
         app.terminate()
         app.launch()
@@ -118,6 +134,9 @@ final class TVRemoteTests: XCTestCase {
         remote.press(.select)
         waitFocus(motion)
         XCTAssertEqual(motion.label, saved, "Reduced-motion choice must survive process restart")
+        for (lane, value) in levels {
+            XCTAssertEqual(app.staticTexts[lane + "Value"].label, value, "\(lane) gain must survive process restart")
+        }
         remote.press(.menu)
         waitFocus(open)
         remote.press(.select)

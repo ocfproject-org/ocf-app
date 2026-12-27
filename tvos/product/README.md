@@ -83,11 +83,13 @@ bash packaging/apple/tvos-product-rehearsal.sh "$RUNNER_TEMP/ocf-tvos-product"
 The isolated credential-free draft PR workflow checks exact reviewed source,
 compiles the existing engine and actual native Xcode product for both Apple TV
 device and Simulator SDKs, validates Mach-O platforms, exported native symbols,
-bundle identity and byte-identical assets, then creates an owned Simulator. The
+bundle identity and byte-identical assets (the native development target disables Xcode PNG
+compression and text stripping to preserve the original brand bytes), then
+creates an owned Simulator. The
 actual XCUI tests drive the native library and remote focus, read the actual
 player clock/status derived from the C engine and check pause, paused seek,
-resume, Stop, return to library/guide, reduced-motion persistence across a
-process restart and five localized library/guide routes. Native real
+resume, Stop, return to library/guide, reduced-motion and independent gain
+persistence across a process restart and five localized library/guide routes. Native real
 screenshots and sanitized test evidence only are uploaded, never a device
 package, signed binary, test runner or Store installer. Failure or missing SDK,
 runtime, tests or screenshots fails the lane, rather than admitting a compile

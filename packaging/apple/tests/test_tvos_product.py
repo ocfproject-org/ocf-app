@@ -58,6 +58,7 @@ class TVProductTests(unittest.TestCase):
         self.assertIn("CODE_SIGNING_ALLOWED = NO;", project)
         self.assertNotIn("DEVELOPMENT_TEAM", project)
         self.assertNotIn("PROVISIONING_PROFILE", project)
+        self.assertEqual(project.count("COMPRESS_PNG_FILES = NO; STRIP_PNG_TEXT = NO;"), 2)
         self.assertNotIn("org.ocfproject.ocf;", project)
         # Every checked-in project file reference resolves; no stale asset path.
         for path in re.findall(r'lastKnownFileType = [^;]+; path = "([^"]+)";', project):

@@ -40,7 +40,8 @@ for sdk_name in appletvos appletvsimulator; do
   xcodebuild -project "$project" -target OCFTVProduct -sdk "$sdk_name" \
     -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
     "OCF_ENGINE_LIB=$build/libocf_engine.a" "OCF_FLAC_LIB=$build/third_party/libflac/libocf_flac.a" \
-    "CONFIGURATION_BUILD_DIR=$out/product-$sdk_name" build \
+    "CONFIGURATION_BUILD_DIR=$out/product-$sdk_name" "OBJROOT=$out/intermediates-$sdk_name" \
+    "SYMROOT=$out/build-$sdk_name" build \
     > "$evidence/xcode-build-$sdk_name.txt" 2>&1
   app="$out/product-$sdk_name/OCFTVProduct.app"
   executable="$app/OCFTVProduct"
