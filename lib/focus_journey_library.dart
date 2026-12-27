@@ -363,6 +363,7 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
           catalog: catalog,
           library: sources.library,
           bedAudition: widget.bedAudition,
+          canAuditionBed: widget.library.isStandalone,
           resolveBedAudition: (key, origin, {required signalOnly}) {
             final pinned = origin == JourneyBedOrigin.catalog
                 ? catalog.availableLevels.expand(catalog.choicesFor)

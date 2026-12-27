@@ -110,6 +110,14 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
                     .where(_accepts)
                     .map(managedSourceChoice)
                     .toList(),
+                auditionSettings: widget.library != null && isReplacementBed(widget.original)
+                    ? widget.focusDownloads?.bedAudition : null,
+                canAudition: (choice) => switch (_choices[choice.value]) {
+                  final item? when _accepts(item) && (widget.library?.isStandalone(item) ?? false) => true,
+                  _ => false,
+                },
+                resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                    widget.library!, choice.value, signalOnly: widget.original.role == MediaRole.signalBed),
                 presetPicker:
                     widget.library != null && isReplacementBed(widget.original)
                     ? (choose) => ManagedSourcePresets(

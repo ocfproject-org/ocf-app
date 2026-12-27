@@ -703,6 +703,12 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   AudioSourceKind.library,
                 ),
             ],
+            auditionSettings: widget.auditionSettings,
+            canAudition: (choice) => choice.value is LocalAudio &&
+                isGenericBed(choice.value as LocalAudio) &&
+                (widget.auditionLibrary?.isStandalone(choice.value as LocalAudio) ?? false),
+            resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                widget.auditionLibrary!, (choice.value as LocalAudio).key),
             presetChoices: [
               for (final preset in QuickBackground.values)
                 if (preset != QuickBackground.none &&

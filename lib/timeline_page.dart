@@ -988,6 +988,13 @@ class _TimelinePageState extends State<TimelinePage> {
                     if (_backgroundEligible(item))
                       AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
                 ],
+                auditionSettings: widget.focusDownloads?.bedAudition,
+                canAudition: (choice) => switch (_media[choice.value]) {
+                  final item? when _backgroundEligible(item) && widget.library.isStandalone(item) => true,
+                  _ => false,
+                },
+                resolveAudition: (choice) => verifyStandaloneBedForAudition(
+                    widget.library, choice.value as String),
                 presetChoices: [
                   for (final preset in TimelineBackground.values)
                     AudioSourceChoice(preset, _backgroundName(preset, transitionCopy), AudioSourceKind.preset),

@@ -219,6 +219,7 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
         catalog: catalog,
         library: initial.media,
         bedAudition: bedAudition,
+        canAuditionBed: library.isStandalone,
         resolveBedAudition: (key, origin, {required signalOnly}) {
           final pinned = origin == JourneyBedOrigin.catalog
               ? catalog.availableLevels.expand(catalog.choicesFor)

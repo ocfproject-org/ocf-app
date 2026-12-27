@@ -60,6 +60,7 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.onContinuePreparation,
     this.bedAudition,
     this.resolveBedAudition,
+    this.canAuditionBed,
   });
 
   final FocusJourneyDraft initial;
@@ -86,6 +87,7 @@ class FocusJourneySetupPage extends StatefulWidget {
   verifyPreparation;
   final ValueChanged<PreparationPlan>? onContinuePreparation;
   final BedAuditionSettings? bedAudition;
+  final bool Function(LocalAudio)? canAuditionBed;
   final Future<String> Function(String key, JourneyBedOrigin origin, {required bool signalOnly})? resolveBedAudition;
 
   @override
@@ -487,7 +489,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     final split = choice.value.indexOf(':');
     if (split < 0) return false;
     final audio = _library[choice.value.substring(split + 1)];
-    if (audio == null) return false;
+    if (audio == null || widget.canAuditionBed?.call(audio) == false) return false;
     return signalOnly && choice.kind == AudioSourceKind.library
         ? _signalBed(audio) : _genericBed(audio);
   }
@@ -1534,6 +1536,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 AudioSourceKind.library,
               ),
         ],
+        auditionSettings: widget.bedAudition,
+        canAudition: (choice) => widget.resolveBedAudition != null &&
+            switch (_library[choice.value]) {
+              final audio? => _genericBed(audio) && widget.canAuditionBed?.call(audio) != false,
+              _ => false,
+            },
+        resolveAudition: (choice) => widget.resolveBedAudition!(
+            choice.value as String, JourneyBedOrigin.local, signalOnly: false),
         presetChoices: [
           for (final preset in TimelineBackground.values)
             AudioSourceChoice(

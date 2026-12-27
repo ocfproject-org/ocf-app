@@ -164,6 +164,10 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
                     ? null
                     : managedSourceChoice(proposed, _kind),
                 libraryChoices: choices.map(managedSourceChoice).toList(),
+                auditionSettings: widget.focusDownloads?.bedAudition,
+                canAudition: (choice) => choices.any((item) => item.key == choice.value &&
+                    widget.library.isStandalone(item)),
+                resolveAudition: (choice) => verifyStandaloneBedForAudition(widget.library, choice.value),
                 presetPicker: (choose) => ManagedSourcePresets(
                   library: widget.library,
                   focus: true,

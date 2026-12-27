@@ -360,6 +360,10 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
               label: copy.atBackground,
               selection: _selection(_bed, _bedKind),
               libraryChoices: beds.map(managedSourceChoice).toList(),
+              auditionSettings: widget.focusDownloads?.bedAudition,
+              canAudition: (choice) => beds.any((item) => item.key == choice.value &&
+                  (widget.library?.isStandalone(item) ?? false)),
+              resolveAudition: (choice) => verifyStandaloneBedForAudition(widget.library!, choice.value),
               presetPicker: widget.library == null
                   ? null
                   : (choose) => ManagedSourcePresets(
