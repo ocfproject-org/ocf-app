@@ -400,11 +400,11 @@
       }
     },
     {
-      "source_sha256": "5f1a37c230eae16f1a2660a55a7d1e6661c816ee102828fca4b78f4c0c0ff860",
+      "source_sha256": "816e8fbcbbc82d33abece3f93edd8bda56f4b354f5123aec994532f6096f6a94",
       "blocks": [
         "Test release.",
         "Installation and updates",
-        "• Google Play compact notes can now bind a new release fragment to its immutable source and all five exact locale bullets without guessing its future commit ID. Existing historical checks still apply; oversized or unreviewed notes remain blocked."
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold."
       ],
       "locales": {
         "es": {
@@ -412,7 +412,7 @@
           "blocks": [
             "Versión de prueba.",
             "Instalación y actualizaciones",
-            "• Las notas compactas de Google Play ahora pueden vincular un nuevo fragmento a su fuente inmutable y a los cinco puntos exactos de idioma sin adivinar el identificador del futuro commit. Se mantienen los controles históricos; las notas excesivas o sin revisar siguen bloqueadas."
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean."
           ]
         },
         "pt-BR": {
@@ -420,7 +420,7 @@
           "blocks": [
             "Versão de teste.",
             "Instalação e atualizações",
-            "• As notas compactas do Google Play agora podem vincular um novo fragmento à fonte imutável e aos cinco tópicos exatos dos idiomas sem adivinhar o ID do futuro commit. As verificações históricas permanecem; notas excessivas ou não revisadas continuam bloqueadas."
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas."
           ]
         },
         "fr": {
@@ -428,7 +428,7 @@
           "blocks": [
             "Version de test.",
             "Installation et mises à jour",
-            "• Les notes compactes de Google Play peuvent désormais lier un nouveau fragment à sa source immuable et aux cinq puces linguistiques exactes sans deviner l’identifiant du futur commit. Les contrôles historiques restent en place ; les notes trop longues ou non revues restent bloquées."
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées."
           ]
         },
         "zh-Hans": {
@@ -436,17 +436,17 @@
           "blocks": [
             "测试版本。",
             "安装和更新",
-            "• Google Play 精简说明现可将新发布片段绑定至不可变来源和五种语言的精确列表项，无需猜测未来提交 ID。历史校验仍有效；超长或未经审核的说明仍被阻止。"
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。"
           ]
         }
       }
     },
     {
-      "source_sha256": "2b281848a63c8a392f8aba24ae340e6bc4975be40ee38aa92fc660257ef3df5e",
+      "source_sha256": "eb2e51013cc82757ec45637dfe4ee8595721bb5d029895e0f879b31e55790461",
       "blocks": [
         "Test release.",
         "Installation and updates",
-        "• Google Play compact notes can now bind a new release fragment to its immutable source and all five exact locale bullets without guessing its future commit ID. Existing historical checks still apply; oversized or unreviewed notes remain blocked.",
+        "• Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.",
         "• Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks."
       ],
       "locales": {
@@ -455,7 +455,7 @@
           "blocks": [
             "Versión de prueba.",
             "Instalación y actualizaciones",
-            "• Las notas compactas de Google Play ahora pueden vincular un nuevo fragmento a su fuente inmutable y a los cinco puntos exactos de idioma sin adivinar el identificador del futuro commit. Se mantienen los controles históricos; las notas excesivas o sin revisar siguen bloqueadas.",
+            "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean.",
             "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
           ]
         },
@@ -464,7 +464,7 @@
           "blocks": [
             "Versão de teste.",
             "Instalação e atualizações",
-            "• As notas compactas do Google Play agora podem vincular um novo fragmento à fonte imutável e aos cinco tópicos exatos dos idiomas sem adivinhar o ID do futuro commit. As verificações históricas permanecem; notas excessivas ou não revisadas continuam bloqueadas.",
+            "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas.",
             "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
           ]
         },
@@ -473,7 +473,7 @@
           "blocks": [
             "Version de test.",
             "Installation et mises à jour",
-            "• Les notes compactes de Google Play peuvent désormais lier un nouveau fragment à sa source immuable et aux cinq puces linguistiques exactes sans deviner l’identifiant du futur commit. Les contrôles historiques restent en place ; les notes trop longues ou non revues restent bloquées.",
+            "• Les notes Google Play peuvent lier des fragments immuables revus sans deviner les futurs ID de commit et appliquer une portée historique exacte réservée à Apple. L’historique localisé complet de l’application et tous les changements applicables à Play sont préservés ; les notes non revues ou trop longues restent bloquées.",
             "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles."
           ]
         },
@@ -482,7 +482,7 @@
           "blocks": [
             "测试版本。",
             "安装和更新",
-            "• Google Play 精简说明现可将新发布片段绑定至不可变来源和五种语言的精确列表项，无需猜测未来提交 ID。历史校验仍有效；超长或未经审核的说明仍被阻止。",
+            "• Google Play 说明可绑定经过审核的不可变片段，无需猜测未来提交 ID，并应用精确的历史 Apple 专属范围。应用完整的本地化历史及所有适用 Play 改动均保留；未经审核或超长说明仍被阻止。",
             "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本；后续构建仍须通过匹配的提供方基线和全部发布检查。"
           ]
         }

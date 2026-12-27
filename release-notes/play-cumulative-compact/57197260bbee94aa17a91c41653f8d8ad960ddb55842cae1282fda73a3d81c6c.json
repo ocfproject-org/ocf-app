@@ -2,10 +2,10 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Verified changelog-only changes skip Play uploads",
-        "es": "• Cambios verificados solo del historial no suben a Play",
-        "fr": "• Play omet l’envoi des changements vérifiés du seul journal",
-        "pt-BR": "• Mudanças verificadas só no histórico pulam envios ao Play",
+        "en-US": "• Verified changelog-only changes skip uploads",
+        "es": "• Cambios verificados solo del historial: sin subidas",
+        "fr": "• Changements vérifiés du seul journal : pas d’envoi",
+        "pt-BR": "• Mudanças verificadas só no histórico: sem envio",
         "zh-Hans": "• 经验证仅改日志的更新不上传 Play"
       },
       "id": "verified-changelog-only-skip",
@@ -19,10 +19,10 @@
     },
     {
       "compact": {
-        "en-US": "; normal builds require all release checks.",
-        "es": "; builds normales: todos los controles.",
+        "en-US": "; normal builds: all release checks.",
+        "es": "; builds normales, todos controles.",
         "fr": " ; builds normaux, tous contrôles.",
-        "pt-BR": "; builds normais: todas verificações.",
+        "pt-BR": "; builds normais, todas verificações.",
         "zh-Hans": "；正常构建仍需全部检查。"
       },
       "id": "ordinary-release-checks",

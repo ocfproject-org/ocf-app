@@ -1,1 +1,1 @@
-Google Play compact notes can now bind a new release fragment to its immutable source and all five exact locale bullets without guessing its future commit ID. Existing historical checks still apply; oversized or unreviewed notes remain blocked.
+Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.

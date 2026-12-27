@@ -99,7 +99,12 @@ class AuthoredSourceProof:
             return None
         return sha(raw), "legacy-whole-chapter" if any(matches) else "legacy-composed-literal"
 
-    def __call__(self, selector, ref, values, raw_manifest):
+    def verify_fragment(self, selector, ref, values):
+        """Exact immutable fragment addition and all-locale authored review.
+
+        This proves literal source identity, never a semantic channel choice.
+        Compact admission additionally requires the historical compact blob.
+        """
         matches = [row for row in self.entries if row.version == ref["version"]]
         require(len(matches) == 1 and matches[0].source == ref["source"],
                 "Authored compact occurrence is not the exact verified public entry")
@@ -130,9 +135,6 @@ class AuthoredSourceProof:
         fragment = self.blob(source, path, 4096)
         require(fragment is not None and sha(fragment) == selector["source_sha256"]
                 and fragment == (text + "\n").encode(), "Immutable authored compact fragment differs from frozen bullet")
-        historical_manifest = self.blob(source, manifest_path(values), MAX_MANIFEST)
-        require(historical_manifest == raw_manifest,
-                "Authored compact receipt was not byte-identical in the immutable occurrence source")
         registry_digest, registry_present = self.registry_review(source, selector, text, values)
         legacy = self.legacy_review(source, blocks, heading, values, registry_present=registry_present)
         require(registry_digest is not None or legacy is not None,
@@ -140,4 +142,11 @@ class AuthoredSourceProof:
         review_kind, review_digest = ("fragment-registry", registry_digest) if registry_digest is not None else (legacy[1], legacy[0])
         return {"reference": ref, "previous": previous, "fragment": name,
                 "fragment_sha256": selector["source_sha256"], "review_kind": review_kind,
-                "review_manifest_sha256": review_digest, "occurrence_manifest_sha256": sha(raw_manifest)}
+                "review_manifest_sha256": review_digest}
+
+    def __call__(self, selector, ref, values, raw_manifest):
+        proof = self.verify_fragment(selector, ref, values)
+        historical_manifest = self.blob(ref["source"], manifest_path(values), MAX_MANIFEST)
+        require(historical_manifest == raw_manifest,
+                "Authored compact receipt was not byte-identical in the immutable occurrence source")
+        return {**proof, "occurrence_manifest_sha256": sha(raw_manifest)}

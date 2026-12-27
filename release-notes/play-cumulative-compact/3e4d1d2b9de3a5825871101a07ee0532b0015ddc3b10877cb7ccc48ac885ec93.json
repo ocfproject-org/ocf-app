@@ -2,10 +2,10 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Play keeps verified unsent reservations without reusing versions",
-        "es": "• Play guarda reservas verificadas no enviadas sin reusar versión",
-        "fr": "• Play garde les réservations non envoyées prouvées, version non réutilisée",
-        "pt-BR": "• Play mantém reservas provadas não enviadas, sem reusar versão",
+        "en-US": "• Retain verified unsent reservations, no version reuse",
+        "es": "• Reservas verificadas no enviadas: guardar sin reusar versión",
+        "fr": "• Réservations non envoyées prouvées gardées, version non réutilisée",
+        "pt-BR": "• Reservas provadas não enviadas: manter sem reusar versão",
         "zh-Hans": "• Play 保留已验证未发送的预留，不重用版本"
       },
       "id": "verified-unsent-reservations-not-reused",
@@ -19,10 +19,10 @@
     },
     {
       "compact": {
-        "en-US": "; future builds need matching provider baseline and all checks.",
-        "es": "; futuros builds: base de proveedor igual, todos los controles.",
-        "fr": " ; futurs builds : état fournisseur égal, tous contrôles.",
-        "pt-BR": "; futuros builds: base do provedor igual, todos controles.",
+        "en-US": "; future builds: matching provider base/all checks.",
+        "es": "; futuros builds: base proveedor igual, todos controles.",
+        "fr": " ; futurs builds : base fournisseur égale, tous contrôles.",
+        "pt-BR": "; builds futuros: base provedor igual, todas checagens.",
         "zh-Hans": "；后续构建须匹配提供方基线并通过全部检查。"
       },
       "id": "future-build-provider-and-release-checks",
