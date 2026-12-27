@@ -41,5 +41,9 @@ replace("vendor/SOIL2/SOIL2.c",
         "#if defined(SOIL_GLES3) && defined(_WIN32)\n"
         "    /* Use GLES3 headers already included above. */\n"
         "#elif defined( SOIL_GLES2 )\n\t#ifdef SOIL_PLATFORM_IOS")
-subprocess.run(["git", "-C", str(root), "diff", "--check"], check=True)
+# The pinned projectM-opengl.h is CRLF. Preserve that existing line ending
+# while still checking whitespace and patch correctness.
+subprocess.run(["git", "-C", str(root), "-c",
+                "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol",
+                "diff", "--check"], check=True)
 subprocess.run(["git", "-C", str(root), "diff"], check=True)
