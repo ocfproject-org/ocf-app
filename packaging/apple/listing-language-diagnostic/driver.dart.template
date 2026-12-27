@@ -2,8 +2,35 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:integration_test/integration_test_driver.dart';
-Future<void> main() => integrationDriver(responseDataCallback: (data) async {
+
+Future<void> main() async {
   final path = Platform.environment['OCF_LANGUAGE_DIAGNOSTIC_RECEIPT'];
-  if (path == null || data == null) throw StateError('Missing diagnostic receipt');
-  await File(path).writeAsString(jsonEncode(data), flush: true);
-});
+  final progress = Platform.environment['OCF_LANGUAGE_DIAGNOSTIC_DRIVER_PROGRESS'];
+  final trial = Platform.environment['OCF_LANGUAGE_DIAGNOSTIC_TRIAL'];
+  if (path == null || progress == null ||
+      !const {'01-english', '02-english', '03-english'}.contains(trial)) {
+    throw StateError('Missing diagnostic receipt context');
+  }
+  Future<void> mark(String state) async {
+    final pending = File('$progress.tmp');
+    await pending.writeAsString(jsonEncode({
+      'schema': 1,
+      'diagnostic_only': true,
+      'store_upload_allowed': false,
+      'capture_count': 0,
+      'trial': trial,
+      'state': state,
+    }), flush: true);
+    await pending.rename(progress);
+  }
+
+  // Host-only transport witness. It cannot replace the original strict UI
+  // receipt or count as a successful diagnostic.
+  await mark('driver_entered');
+  await integrationDriver(responseDataCallback: (data) async {
+    await mark('response_received');
+    if (data == null) throw StateError('Missing diagnostic receipt');
+    await File(path).writeAsString(jsonEncode(data), flush: true);
+    await mark('receipt_written');
+  });
+}

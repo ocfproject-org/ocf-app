@@ -168,6 +168,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "dff9eee78c63dd741dfd151dcb0c1b9a557e6d7d14d05a5200956bfc8660bc39",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Apple listing verification now bounds iPad diagnostic commands and records stage and driver responses to identify stalls before screenshots. The app’s language behavior and screenshot eligibility are unchanged."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• La verificación de la ficha de Apple ahora limita la duración de los comandos de diagnóstico del iPad y registra las etapas y respuestas del controlador para detectar bloqueos antes de capturar imágenes. No cambian el comportamiento lingüístico de la aplicación ni los requisitos de las capturas."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• A verificação da ficha da Apple agora limita o tempo dos comandos de diagnóstico do iPad e registra as etapas e respostas do controlador para identificar travamentos antes das capturas de tela. O comportamento de idioma do aplicativo e os requisitos das capturas não mudaram."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• La vérification de la fiche Apple limite désormais la durée des commandes de diagnostic iPad et consigne les étapes et réponses du pilote pour repérer les blocages avant les captures. Le comportement linguistique de l’application et l’admissibilité des captures ne changent pas."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• Apple 商店页面验证现在限制 iPad 诊断命令的耗时，并记录阶段和驱动程序响应，以便在截图前定位卡顿。应用的语言行为与截图资格要求均未改变。"
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,1 @@
+Apple listing verification now bounds iPad diagnostic commands and records stage and driver responses to identify stalls before screenshots. The app’s language behavior and screenshot eligibility are unchanged.

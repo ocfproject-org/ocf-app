@@ -1,6 +1,8 @@
 import copy
 import importlib.util
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 spec=importlib.util.spec_from_file_location('diagnostic',Path(__file__).with_name('diagnostic.py'))
@@ -58,6 +60,48 @@ class DiagnosticTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Invalid capture_count'):m.classify(t)
         t=good();t['unexpected_contents']='private'
         with self.assertRaisesRegex(ValueError,'Unexpected observation fields'):m.classify(t)
+
+    def test_summarize_requires_every_progress_receipt_and_strict_ui_trial(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result = Path(temporary)
+            control = '1' * 40
+            digest = '2' * 64
+            identity = dict(schema=1, diagnostic_only=True, store_upload_allowed=False,
+                            capture_count=0, source=m.gate.SOURCE, control=control,
+                            helper_commit=m.gate.CANDIDATE, build=int(m.gate.BUILD),
+                            version='0.1.0-alpha.329', slot='ipad-13',
+                            bundle_id='org.ocfproject.ocf', device='iPad Pro 13-inch (M5)',
+                            runtime='com.apple.CoreSimulator.SimRuntime.iOS-26-5',
+                            native_binary_sha256=digest, app_info_sha256=digest,
+                            locale_receipt_sha256=digest,
+                            xcode='Xcode 26.5\nBuild version 17F42\n')
+            (result / 'identity.json').write_text(json.dumps(identity))
+            for trial in m.TRIALS:
+                (result / f'{trial}.json').write_text(json.dumps(good()))
+                (result / f'driver-{trial}.json').write_text(json.dumps(dict(
+                    m.progress.SAFE_FIELDS, trial=trial, state='receipt_written')))
+            for label, seconds in m.progress.STAGE_SECONDS.items():
+                if label in m.progress.RECOVERY_SECONDS:
+                    continue
+                (result / f'step-{label}.json').write_text(json.dumps(dict(
+                    m.progress.SAFE_FIELDS, step=label, state='success',
+                    timeout_ms=seconds*1000, elapsed_ms=1, returncode=0)))
+            self.assertTrue(m.summarize(result, control))
+            outcome = json.loads((result / 'outcome.json').read_text())
+            self.assertTrue(outcome['all_strict_witnesses_passed'])
+            self.assertEqual(len(outcome['trials']), 3)
+            self.assertGreater(len(outcome['command_progress']), 3)
+            (result / 'outcome.json').unlink()
+            failing = failure()
+            failing['initial_load'] = obs('pending',2001,None)
+            failing['final_load'] = obs(ms=3040)
+            (result / '02-english.json').write_text(json.dumps(failing))
+            self.assertFalse(m.summarize(result, control))
+            (result / 'outcome.json').unlink()
+            (result / 'step-03-english-drive.json').unlink()
+            with self.assertRaisesRegex(ValueError,'Missing bounded'):
+                m.summarize(result, control)
+            self.assertFalse((result / 'outcome.json').exists())
 
     def test_protected_main_context_and_pinned_source(self):
         env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':m.gate.REPOSITORY,'GITHUB_EVENT_NAME':'workflow_dispatch',
