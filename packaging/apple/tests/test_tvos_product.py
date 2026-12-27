@@ -87,7 +87,7 @@ class TVProductTests(unittest.TestCase):
         self.assertIn("vtool -show-build", script)
         self.assertIn("-destination \"platform=tvOS Simulator,id=$device\"", script)
         self.assertIn("simctl delete", script)
-        self.assertIn('r["passedTests"] == 3', script)
+        self.assertIn('r["passedTests"] == 4', script)
         self.assertIn("/ocf-tvos-product/evidence", workflow)
         self.assertIn("github.event.pull_request.head.sha", workflow)
         self.assertIn("contents: read", workflow)

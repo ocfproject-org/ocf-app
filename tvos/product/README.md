@@ -40,6 +40,26 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
   procedures, private Labs kits or catalog network access are included.
   Favorites are locally saved stable public function IDs; this is not
   cross-device sync or an audio-library favorite.
+- **Visual practice:** an optional silent, original procedural horizon scene
+  opens from Library or over the existing audio lesson. The native public
+  Focus, Relax and Reset guide command IDs resolve to their exact source-pinned
+  current written steps in the selected locale, one manually advanced step at
+  a time. Missing source data falls back to a silent timer, not invented or
+  automatically timed instructions. A monotonic timer offers 5, 10, 20 and
+  30 minutes, pause/resume, ±30-second seek, stop and optional repeat. Neither
+  timer progress nor repeating advances the authored steps. Never hold the
+  breath for this timer; follow the manual instructions only as comfortable.
+  Fullscreen scene mode retains visible couch controls and source text;
+  static mode, system and saved app Reduce Motion settings are honored.
+  Duration, repeat, motion, fullscreen mode and stable guide selection are
+  independently retained locally. The overlay adds **no audio** and does not
+  stop, seek, pause, restart or adjust the underlying native audio lesson on
+  entry or exit. It can coexist with running or paused lesson audio; remote
+  Play/Pause within the overlay controls only the visual timer, and returning
+  restores the original audio controls. Backgrounding retains existing app
+  audio safety behavior and pauses the visual timer. There is no official
+  recording narration, cue timestamp synchronization, private Labs scene,
+  breathing metronome or claim of a complete Focus visualization library.
 - **Guide:** exact selected sections from the repository's OCF listening help,
   explicitly labeled as general reference excerpts. The native local guide
   and all controls/lesson captions are available in en-US, Spanish, pt-BR,
@@ -110,6 +130,14 @@ resume, Stop, return to library/guide, reduced-motion and independent gain
 persistence across a process restart and five localized library/guide routes. The catalog tests additionally drive
 source-bound guide selection, category/page changes, cue instructions, favorite
 filtering and cold-restart retention, and localized catalog/detail routes.
+The visual stage adds an executable production Swift timer/selection acceptance
+harness (strict on the authorized native host), plus real remote tests for
+20/30-minute setup, repeat, manual cue selection, static/fullscreen display,
+paused seek, cold persistence and unchanged running/paused native audio.
+No new macOS rehearsal is dispatched from this stacked branch until the
+prerequisite catalog native gate passes. Linux source checks do not establish
+native UI behavior; an absent Swift compiler is reported as a skipped local
+model test, never as a completed runtime test.
 Native real
 screenshots and sanitized test evidence only are uploaded, never a device
 package, signed binary, test runner or Store installer. Failure or missing SDK,
@@ -120,7 +148,7 @@ The actual product work after this slice includes verified official recording
 downloads, full local/download integrity and purgeable-cache handling,
 complete preparation/transcript/learning histories, all applicable custom
 session data contracts, true independent Focus+narration+ambience
-controls, guided scenes with captions and aphantasia options, physical remote
+controls, broader authored guided scenes with captions and aphantasia options, physical remote
 and stereo headphone routing/audio interruption/HDMI acceptance, accessibility
 and full locale review, and proper native layered app icon/Top Shelf assets.
 No Store submission until the actual native device product and separate Apple

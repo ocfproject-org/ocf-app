@@ -254,6 +254,88 @@ final class TVRemoteTests: XCTestCase {
         waitLabel(favorite, "Add favorite")
     }
 
+    func testAVisualPracticeTimerAndIndependentAudio() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US", "-ocftv.language", "en-US"]
+        app.launch()
+        waitFocus(app.buttons["openLesson"])
+        for id in ["openGuide", "openSettings", "openCatalog", "openVisualPractice"] {
+            remote.press(.right); waitFocus(app.buttons[id])
+        }
+        remote.press(.select)
+        waitLabel(app.staticTexts["visualHeading"], "Visual practice")
+        waitLabel(app.staticTexts["visualStatus"], "Ready")
+        waitLabel(app.staticTexts["visualProcedure"], "Focus · Plus Focus")
+        let duration = app.buttons["visualDuration"]
+        focusViaRemote(duration)
+        for value in ["Timer: 10 min", "Timer: 20 min", "Timer: 30 min"] {
+            remote.press(.select); waitLabel(duration, value)
+        }
+        let loop = app.buttons["visualRepeat"]
+        focusViaRemote(loop); remote.press(.select); waitLabel(loop, "Repeat timer: On")
+        let visualMotion = app.buttons["visualMotion"]
+        focusViaRemote(visualMotion); remote.press(.select); waitLabel(visualMotion, "Motion: Off")
+        XCTAssertTrue(app.staticTexts["visualStaticStatus"].exists)
+        let expand = app.buttons["visualExpand"]
+        focusViaRemote(expand); remote.press(.select); waitLabel(expand, "Windowed view")
+        let choose = app.buttons["visualChooseGuide"]
+        focusViaRemote(choose); remote.press(.select); waitLabel(app.staticTexts["visualProcedure"], "Relax · Plus Relax")
+        remote.press(.select); waitLabel(app.staticTexts["visualProcedure"], "Reset · Plus Reset")
+        remote.press(.select); waitLabel(app.staticTexts["visualProcedure"], "Focus · Plus Focus")
+        waitLabel(app.staticTexts["visualStepText"], "Inhale.")
+        focusViaRemote(app.buttons["visualNextStep"]); remote.press(.select)
+        waitLabel(app.staticTexts["visualStepText"], "Hold your breath.")
+        screenshot("visual-practice-manual-en-US")
+        let timer = app.buttons["visualTransport"]
+        focusViaRemote(timer); remote.press(.select)
+        waitLabel(app.staticTexts["visualStatus"], "Playing")
+        waitUntil { self.app.staticTexts["visualClock"].label != "00:00 / 30:00" }
+        remote.press(.playPause); waitLabel(app.staticTexts["visualStatus"], "Paused")
+        let before = app.staticTexts["visualClock"].label
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertEqual(app.staticTexts["visualClock"].label, before)
+        focusViaRemote(app.buttons["visualSeekForward"]); remote.press(.select)
+        waitUntil { self.app.staticTexts["visualClock"].label != before }
+        waitLabel(app.staticTexts["visualStatus"], "Paused")
+        // The written step never automatically follows the visual timer.
+        waitLabel(app.staticTexts["visualStepText"], "Hold your breath.")
+        screenshot("visual-practice-fullscreen-en-US")
+        focusViaRemote(app.buttons["visualStop"]); remote.press(.select)
+        waitLabel(app.staticTexts["visualStatus"], "Stopped")
+        waitLabel(app.staticTexts["visualClock"], "00:00 / 30:00")
+        remote.press(.menu); waitFocus(app.buttons["openLesson"])
+        app.terminate(); app.launch()
+        // Test actual UserDefaults restoration after process exit.
+        focusViaRemote(app.buttons["openVisualPractice"]); remote.press(.select)
+        waitLabel(duration, "Timer: 30 min"); waitLabel(loop, "Repeat timer: On")
+        waitLabel(expand, "Windowed view"); waitLabel(visualMotion, "Motion: Off")
+        XCTAssertTrue(app.staticTexts["visualStaticStatus"].exists)
+        remote.press(.menu); waitFocus(app.buttons["openLesson"])
+        // Enter from a running native audio lesson. The silent overlay neither
+        // stops nor seeks the audio, and returning preserves its real clock.
+        remote.press(.select); waitFocus(app.buttons["transport"])
+        remote.press(.select); waitLabel(app.staticTexts["transportStatus"], "Playing")
+        waitUntil { self.elapsed() >= 1 }; let audioBefore = elapsed()
+        focusViaRemote(app.buttons["lessonVisualPractice"]); remote.press(.select)
+        waitLabel(app.staticTexts["visualAudioStatus"], "Independent audio lesson: Playing")
+        focusViaRemote(timer); remote.press(.select)
+        waitLabel(app.staticTexts["visualStatus"], "Playing")
+        remote.press(.playPause); waitLabel(app.staticTexts["visualStatus"], "Paused")
+        waitLabel(app.staticTexts["visualAudioStatus"], "Independent audio lesson: Playing")
+        screenshot("visual-practice-audio-independent-en-US")
+        remote.press(.menu); waitLabel(app.staticTexts["transportStatus"], "Playing")
+        XCTAssertGreaterThan(elapsed(), audioBefore)
+        remote.press(.playPause); waitLabel(app.staticTexts["transportStatus"], "Paused")
+        let audioPaused = elapsed()
+        focusViaRemote(app.buttons["lessonVisualPractice"]); remote.press(.select)
+        waitLabel(app.staticTexts["visualAudioStatus"], "Independent audio lesson: Paused")
+        remote.press(.menu); waitLabel(app.staticTexts["transportStatus"], "Paused")
+        XCTAssertEqual(elapsed(), audioPaused)
+        waitFocus(app.buttons["transport"])
+        focusViaRemote(app.buttons["stop"]); remote.press(.select)
+        waitLabel(app.staticTexts["transportStatus"], "Stopped")
+    }
+
     func testFiveLocaleLibraryAndGuide() {
         continueAfterFailure = false
         let locales = [("en-US", "en_US", "Library", "Guide", "Choose one practice", "OCF function guides", "Automatic Action", "Overview"),

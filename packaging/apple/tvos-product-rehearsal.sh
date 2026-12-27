@@ -22,6 +22,10 @@ cmake --version > "$evidence/cmake.txt"
 git -C "$root" rev-parse HEAD > "$evidence/source.txt"
 python3 "$root/tvos/product/generate_resources.py" --check
 python3 "$root/tvos/product/project_catalog.py" --check
+# Compile and run the same production timer/selection model without UIKit.
+xcrun --sdk macosx swiftc "$root/tvos/product/TVContent.swift" "$root/tvos/product/TVVisualClock.swift" \
+  "$root/tvos/product/Tests/Clock/main.swift" -o "$out/visual-clock-test"
+"$out/visual-clock-test" "$root/tvos/product/Resources/Catalog.json" > "$evidence/visual-clock-test.txt"
 project="$root/tvos/product/OCFTVProduct.xcodeproj"
 for sdk_name in appletvos appletvsimulator; do
   sdk="$(xcrun --sdk "$sdk_name" --show-sdk-path)"
@@ -127,17 +131,18 @@ test -s "$evidence/test-summary.json"
 python3 - "$evidence/test-summary.json" <<'PY'
 import json,sys
 r=json.load(open(sys.argv[1]));print(r)
-assert r["passedTests"] == 3 and r["failedTests"] == 0 and r["skippedTests"] == 0
+assert r["passedTests"] == 4 and r["failedTests"] == 0 and r["skippedTests"] == 0
 PY
 test -d "$evidence/screenshots"
-# Require each named screenshot from the three real passing tests, not arbitrary
+# Require each named screenshot from the four real passing tests, not arbitrary
 # snapshots or failure frames. Validate actual native 16:9 geometry and SHA.
 python3 - "$evidence" <<'PYSCREEN'
 import hashlib, json, pathlib, struct, sys
 root = pathlib.Path(sys.argv[1])
 manifest = json.loads((root / "attachment-manifest.json").read_text())
 expected = {"01-library-en-US", "02-playing-en-US", "03-paused-seek-en-US", "04-guide-en-US",
-            "05-settings-arrival-en-US", "05-settings-en-US", "catalog-all-en-US", "catalog-cue-en-US", "catalog-favorites-en-US", "catalog-page2-en-US"}
+            "05-settings-arrival-en-US", "05-settings-en-US", "catalog-all-en-US", "catalog-cue-en-US", "catalog-favorites-en-US", "catalog-page2-en-US",
+            "visual-practice-manual-en-US", "visual-practice-fullscreen-en-US", "visual-practice-audio-independent-en-US"}
 expected |= {f"{page}-{locale}" for page in ("library", "guide", "catalog", "function") for locale in ("en-US", "es", "pt-BR", "fr", "zh-Hans")}
 seen = set()
 receipts = []
@@ -158,5 +163,5 @@ for test in manifest:
 assert seen == expected, f"Missing required native screenshot routes: {expected-seen}"
 (root / "screenshot-receipts.txt").write_text("\n".join(sorted(receipts)) + "\n")
 PYSCREEN
-printf 'PASS native device SDK, actual Simulator remote focus/clock/transport/persistence, source-bound catalog routes and five locales\n' > "$evidence/product-receipt.txt"
+printf 'PASS native device SDK, actual Simulator remote focus/clock/transport/persistence, source-bound catalog routes, independent visual timer and five locales\n' > "$evidence/product-receipt.txt"
 echo OCF_TVOS_PRODUCT_REHEARSAL_PASS
