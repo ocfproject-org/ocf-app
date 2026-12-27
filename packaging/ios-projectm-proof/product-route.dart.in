@@ -266,7 +266,39 @@ void main() {
     } finally {
       await renderer.invokeMethod<void>('close', {'id': id});
     }
+    // Actual inline gallery removal must first retire its live renderer,
+    // not delete textures from a working native surface or stop listening.
+    await tap(quick);
+    await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
+        matching: find.text('Library')));
+    await tap(find.text(selected.title).last);
+    await tap(find.text('Until stopped'));
+    await tap(find.text('Start playback'));
+    await waitFor(() async => find.byTooltip('Pause').evaluate().isNotEmpty, 'second actual playback');
+    await tap(find.text('Visualizer'));
+    await waitFor(() async => (await status())['state'] == 'ready' &&
+        find.byType(Texture).evaluate().length == 1, 'verified cache reuse');
+    expect((await status())['proofDownloadsStarted'], 1);
+    await tap(find.byTooltip('Original MilkDrop presets'));
+    await tap(find.text('Remove downloaded pack'));
+    expect(find.textContaining('Your audio keeps playing.'), findsOneWidget);
+    await tap(find.widgetWithText(FilledButton, 'Remove downloaded pack'));
+    await waitFor(() async => (await status())['state'] == 'missing', 'actual leased cache removed');
+    expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
+    expect(await motion.invokeMethod<bool>('accepted'), isTrue);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    await tap(find.text('Visualizer'));
+    await waitFor(() async => (await status())['state'] == 'ready' &&
+        find.byType(Texture).evaluate().length == 1, 'actual redownload after removal', seconds: 180);
+    expect((await status())['proofDownloadsStarted'], 2);
+    await tap(find.byTooltip(words.labsCloseVisual));
+    await tap(find.byTooltip('Stop'));
+    print('PASS: confirmed close releases reader before cache removal, playback and consent preserved, explicit redownload succeeds');
+
     await stage.writeAsString('cold', flush: true);
-    binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5, 'presetsRendered': 552, 'preservedPlayback': true};
+    binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5,
+      'presetsRendered': 552, 'preservedPlayback': true, 'removeRedownload': true};
   }, timeout: const Timeout(Duration(minutes: 35)));
 }
