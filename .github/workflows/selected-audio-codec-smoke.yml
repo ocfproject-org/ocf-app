@@ -4,6 +4,15 @@ on:
   pull_request:
     paths:
       - 'native/normalize_audio.cpp'
+      - 'native/engine.h'
+      - 'native/third_party/selected_ogg/**'
+      - 'native/tests/selected_ogg_safety_smoke.cpp'
+      - 'packaging/build-apple-audio.sh'
+      - 'lib/media.dart'
+      - 'lib/engine.dart'
+      - 'ios/Runner/AppDelegate.swift'
+      - 'macos/Runner/MainFlutterWindow.swift'
+      - 'windows/CMakeLists.txt'
       - 'native/tests/selected_audio_smoke.cpp'
       - 'native/tests/make_selected_audio_fixtures.py'
       - 'native/CMakeLists.txt'
@@ -28,6 +37,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
+          python3 native/third_party/selected_ogg/verify_sources.py
           python3 native/tests/make_selected_audio_fixtures.py "$RUNNER_TEMP/codec-fixtures"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -46,15 +56,16 @@ jobs:
         with:
           name: selected-audio-fixtures
           path: ${{ runner.temp }}/codec-fixtures
-      - name: Actual AudioToolbox AAC and ALAC, native-rate stereo seek
+      - name: Actual AudioToolbox and gated portable Vorbis/Opus
         run: |
           set -euo pipefail
-          cmake -S native -B "$RUNNER_TEMP/native" -DCMAKE_BUILD_TYPE=Release -DOCF_TEST_SELECTED_AUDIO=ON
-          cmake --build "$RUNNER_TEMP/native" --target ocf_selected_audio_smoke --parallel 2
-          for codec in aac alac; do
-            "$RUNNER_TEMP/native/ocf_selected_audio_smoke" "$RUNNER_TEMP/codec-fixtures/$codec.m4a" \
+          cmake -S native -B "$RUNNER_TEMP/native" -DCMAKE_BUILD_TYPE=Release -DOCF_TEST_SELECTED_AUDIO=ON -DOCF_SELECTED_OGG_CODECS=ON
+          cmake --build "$RUNNER_TEMP/native" --target ocf_selected_audio_smoke ocf_selected_ogg_safety_smoke --parallel 2
+          for codec in aac.m4a alac.m4a vorbis.ogg opus.ogg; do
+            "$RUNNER_TEMP/native/ocf_selected_audio_smoke" "$RUNNER_TEMP/codec-fixtures/$codec" \
               "$RUNNER_TEMP/$codec.wav" "$RUNNER_TEMP/$codec-excerpt.wav" required
           done
+          "$RUNNER_TEMP/native/ocf_selected_ogg_safety_smoke" "$RUNNER_TEMP/codec-fixtures"
   ios-simulator:
     runs-on: macos-26
     needs: fixtures
@@ -67,7 +78,7 @@ jobs:
         with:
           name: selected-audio-fixtures
           path: ${{ runner.temp }}/codec-fixtures
-      - name: Native iOS simulator AudioToolbox AAC and ALAC
+      - name: Native iOS simulator AudioToolbox and gated portable Vorbis/Opus
         run: |
           set -euo pipefail
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
@@ -75,8 +86,8 @@ jobs:
           cmake -S native -B "$RUNNER_TEMP/ios-native" -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-            -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_TEST_SELECTED_AUDIO=ON
-          cmake --build "$RUNNER_TEMP/ios-native" --target ocf_selected_audio_smoke --parallel 2
+            -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_TEST_SELECTED_AUDIO=ON -DOCF_SELECTED_OGG_CODECS=ON
+          cmake --build "$RUNNER_TEMP/ios-native" --target ocf_selected_audio_smoke ocf_selected_ogg_safety_smoke --parallel 2
           xcrun simctl boot "$udid"
           trap 'xcrun simctl shutdown "$udid" || true' EXIT
           xcrun simctl bootstatus "$udid" -b
@@ -85,11 +96,14 @@ jobs:
           mkdir -p "$directory"
           cp "$RUNNER_TEMP/ios-native/ocf_selected_audio_smoke.app/ocf_selected_audio_smoke" "$directory/"
           codesign --force --sign - "$directory/ocf_selected_audio_smoke"
-          cp "$RUNNER_TEMP/codec-fixtures/"*.m4a "$directory/"
-          for codec in aac alac; do
-            xcrun simctl spawn "$udid" "$directory/ocf_selected_audio_smoke" "$directory/$codec.m4a" \
+          cp "$RUNNER_TEMP/ios-native/ocf_selected_ogg_safety_smoke.app/ocf_selected_ogg_safety_smoke" "$directory/"
+          codesign --force --sign - "$directory/ocf_selected_ogg_safety_smoke"
+          cp "$RUNNER_TEMP/codec-fixtures/"* "$directory/"
+          for codec in aac.m4a alac.m4a vorbis.ogg opus.ogg; do
+            xcrun simctl spawn "$udid" "$directory/ocf_selected_audio_smoke" "$directory/$codec" \
               "$directory/$codec.wav" "$directory/$codec-excerpt.wav" required
           done
+          xcrun simctl spawn "$udid" "$directory/ocf_selected_ogg_safety_smoke" "$directory"
   windows:
     runs-on: windows-2025
     needs: fixtures
@@ -102,18 +116,24 @@ jobs:
         with:
           name: selected-audio-fixtures
           path: ${{ runner.temp }}/codec-fixtures
-      - name: Actual optional Media Foundation backend
+      - name: Actual Media Foundation and gated portable Vorbis/Opus
         shell: pwsh
         run: |
-          cmake -S native -B "$env:RUNNER_TEMP/native" -A x64 -DOCF_TEST_SELECTED_AUDIO=ON
+          cmake -S native -B "$env:RUNNER_TEMP/native" -A x64 -DOCF_TEST_SELECTED_AUDIO=ON -DOCF_SELECTED_OGG_CODECS=ON
           if ($LASTEXITCODE) { throw 'Native CMake configure failed' }
-          cmake --build "$env:RUNNER_TEMP/native" --target ocf_selected_audio_smoke --config Release --parallel 2
+          cmake --build "$env:RUNNER_TEMP/native" --target ocf_selected_audio_smoke ocf_selected_ogg_safety_smoke --config Release --parallel 2
           if ($LASTEXITCODE) { throw 'Native build failed' }
           $exe = "$env:RUNNER_TEMP/native/Release/ocf_selected_audio_smoke.exe"
           & $exe "$env:RUNNER_TEMP/codec-fixtures/aac.m4a" "$env:RUNNER_TEMP/aac.wav" "$env:RUNNER_TEMP/aac-excerpt.wav" required
           if ($LASTEXITCODE) { throw 'Windows AAC decode failed' }
           & $exe "$env:RUNNER_TEMP/codec-fixtures/alac.m4a" "$env:RUNNER_TEMP/alac.wav" "$env:RUNNER_TEMP/alac-excerpt.wav" optional
           if ($LASTEXITCODE) { throw 'Windows ALAC stereo decode failed' }
+          foreach ($codec in @('vorbis','opus')) {
+            & $exe "$env:RUNNER_TEMP/codec-fixtures/$codec.ogg" "$env:RUNNER_TEMP/$codec.wav" "$env:RUNNER_TEMP/$codec-excerpt.wav" required
+            if ($LASTEXITCODE) { throw "Windows $codec decode failed" }
+          }
+          & "$env:RUNNER_TEMP/native/Release/ocf_selected_ogg_safety_smoke.exe" "$env:RUNNER_TEMP/codec-fixtures"
+          if ($LASTEXITCODE) { throw 'Windows portable Ogg safety checks failed' }
   android:
     runs-on: ubuntu-24.04
     needs: fixtures

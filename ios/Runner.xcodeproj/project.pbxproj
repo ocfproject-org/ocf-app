@@ -316,7 +316,7 @@
 			files = ();
 			name = "Build OCF native audio";
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/ocf-native/libocf_engine.a",
+				"$(DERIVED_FILE_DIR)/ocf-native/libocf_engine_xcode.a",
 				"$(DERIVED_FILE_DIR)/ocf-native/third_party/libflac/libocf_flac.a",
 			);
 			runOnlyForDeploymentPostprocessing = 0;

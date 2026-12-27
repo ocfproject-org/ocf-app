@@ -21,4 +21,21 @@ for codec, name in (("aac", "aac.m4a"), ("alac", "alac.m4a"),
                     ("libvorbis", "vorbis.ogg"), ("libopus", "opus.ogg")):
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source),
                     "-c:a", codec, str(folder / name)], check=True)
+# Extra synthetic fixtures for the gated portable backend safety proof.
+for codec, name, channels, hz in (
+    ("libvorbis", "mono-vorbis.ogg", 1, 44100),
+    ("libopus", "mono-opus.ogg", 1, 48000),
+    ("libvorbis", "surround-vorbis.ogg", 6, 48000),
+    ("libopus", "surround-opus.ogg", 6, 48000),
+):
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source),
+                    "-ac", str(channels), "-ar", str(hz), "-c:a", codec,
+                    str(folder / name)], check=True)
+for name in ("vorbis", "opus"):
+    original = (folder / f"{name}.ogg").read_bytes()
+    damaged = bytearray(original)
+    damaged[len(damaged)//2] ^= 1  # invalid CRC on an otherwise real file
+    (folder / f"bad-{name}.ogg").write_bytes(damaged)
+    (folder / f"cut-{name}.ogg").write_bytes(original[:-1])
+    (folder / f"chain-{name}.ogg").write_bytes(original + original)
 source.unlink()

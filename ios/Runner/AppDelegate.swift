@@ -3,6 +3,21 @@ import AVFoundation
 import Flutter
 import UIKit
 import UniformTypeIdentifiers
+import Darwin
+
+// Only advertise a codec exported by this exact app binary.
+private var selectedAudioExtensions: [String] {
+  var extensions = ["wav", "flac", "mp3", "m4a"]
+  if let handle = dlopen(nil, RTLD_LAZY) {
+    defer { dlclose(handle) }
+    typealias Capability = @convention(c) () -> Int32
+    if let symbol = dlsym(handle, "ocf_selected_ogg_capability"),
+       unsafeBitCast(symbol, to: Capability.self)() == 1 {
+      extensions.append("ogg")
+    }
+  }
+  return extensions
+}
 
 // Replaced only by the verified payload builder in a disposable source archive.
 // Ordinary builds have no locale capability. This is a native build binding,
@@ -96,7 +111,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
       return
     }
-    let extensions = kind?.extensions ?? ["wav", "flac", "mp3", "m4a"]
+    let extensions = kind?.extensions ?? selectedAudioExtensions
     let types = extensions.compactMap { UTType(filenameExtension: $0) }
     guard types.count == extensions.count else {
       result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
@@ -409,7 +424,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   private func stageSelectedAudio(_ url: URL) throws -> [String: String] {
     let invalid = CocoaError(.fileReadUnknown)
     let ext = url.pathExtension.lowercased()
-    guard ["wav", "flac", "mp3", "m4a"].contains(ext) else { throw invalid }
+    guard selectedAudioExtensions.contains(ext) else { throw invalid }
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
     let manager = FileManager.default

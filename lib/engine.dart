@@ -243,6 +243,17 @@ final class NativeEngine {
     return DynamicLibrary.open(_libraryName());
   }
 
+  /// Explicitly compiled native Ogg capability, false for older engines.
+  static bool hasPortableOggDecoder() {
+    try {
+      return _openLibrary().lookupFunction<Int32 Function(), int Function()>(
+        'ocf_selected_ogg_capability',
+      )() == 1;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static String _libraryName() {
     if (Platform.isAndroid || Platform.isLinux) return 'libocf_engine.so';
     if (Platform.isWindows) {

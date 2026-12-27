@@ -156,6 +156,14 @@ Future<void> main() async {
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
+  LicenseRegistry.addLicense(() async* {
+    for (final package in ['ogg', 'vorbis', 'opus', 'opusfile']) {
+      final notice = await rootBundle.loadString(
+        'native/third_party/selected_ogg/$package/COPYING',
+      );
+      yield LicenseEntryWithLineBreaks([package], notice);
+    }
+  });
   LicenseRegistry.addLicense(fieldRecordingCredits);
   final television = Platform.isAndroid && await detectAndroidTelevision();
   if (television) {

@@ -1,6 +1,18 @@
 cmake_minimum_required(VERSION 3.18)
 project(ocf_engine LANGUAGES CXX)
 add_subdirectory(third_party/libflac EXCLUDE_FROM_ALL)
+# A source-only qualification lane. Ordinary packages stay unchanged until
+# their actual platform-native proof and package activation are reviewed.
+option(OCF_SELECTED_OGG_CODECS "Build the pinned local-only Ogg decoder backend" OFF)
+option(OCF_TEST_SELECTED_AUDIO "Build a standalone test of the installed platform codec" OFF)
+if(OCF_SELECTED_OGG_CODECS)
+  if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "tvOS" OR
+      (NOT APPLE AND NOT WIN32 AND NOT OCF_TEST_SELECTED_AUDIO))
+    message(FATAL_ERROR "Selected Ogg backend is for Apple/Windows qualification, or a local codec smoke")
+  endif()
+  add_subdirectory(third_party/selected_ogg EXCLUDE_FROM_ALL)
+endif()
+
 if(APPLE AND OCF_APPLE_STATIC_ENGINE)
   add_library(ocf_engine STATIC engine.cpp recorder.cpp clip.cpp timeline_flac.cpp normalize_audio.cpp)
   # The vendored CoreAudio mobile implementation uses AVAudioSession.
@@ -20,6 +32,11 @@ target_compile_features(ocf_engine PRIVATE cxx_std_17)
 set_target_properties(ocf_engine PROPERTIES CXX_VISIBILITY_PRESET hidden OBJCXX_VISIBILITY_PRESET hidden)
 find_package(Threads REQUIRED)
 target_link_libraries(ocf_engine PRIVATE Threads::Threads ocf_flac ${CMAKE_DL_LIBS})
+if(OCF_SELECTED_OGG_CODECS)
+  target_compile_definitions(ocf_engine PRIVATE OCF_SELECTED_OGG_CODECS)
+  target_link_libraries(ocf_engine PRIVATE ocf_selected_ogg)
+endif()
+
 if(WIN32)
   target_compile_definitions(ocf_engine PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_link_libraries(ocf_engine PRIVATE mfuuid ole32)
@@ -60,13 +77,22 @@ if(OCF_LABS_PROJECTM_SOURCE)
   target_link_options(ocf_labs_projectm PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 endif()
 
-option(OCF_TEST_SELECTED_AUDIO "Build a standalone test of the installed platform codec" OFF)
 if(OCF_TEST_SELECTED_AUDIO)
   add_executable(ocf_selected_audio_smoke tests/selected_audio_smoke.cpp)
   target_compile_features(ocf_selected_audio_smoke PRIVATE cxx_std_17)
   target_link_libraries(ocf_selected_audio_smoke PRIVATE ocf_engine)
   if(APPLE)
     target_link_libraries(ocf_selected_audio_smoke PRIVATE
+      "-framework CoreAudio" "-framework AVFoundation" "-framework Foundation")
+  endif()
+endif()
+
+if(OCF_TEST_SELECTED_AUDIO AND OCF_SELECTED_OGG_CODECS)
+  add_executable(ocf_selected_ogg_safety_smoke tests/selected_ogg_safety_smoke.cpp)
+  target_compile_features(ocf_selected_ogg_safety_smoke PRIVATE cxx_std_17)
+  target_link_libraries(ocf_selected_ogg_safety_smoke PRIVATE ocf_engine)
+  if(APPLE)
+    target_link_libraries(ocf_selected_ogg_safety_smoke PRIVATE
       "-framework CoreAudio" "-framework AVFoundation" "-framework Foundation")
   endif()
 endif()

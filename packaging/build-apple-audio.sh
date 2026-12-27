@@ -25,6 +25,11 @@ done
 test -n "$architectures"
 sdk=$(xcrun --sdk "$PLATFORM_NAME" --show-sdk-path)
 build="${DERIVED_FILE_DIR:?}/ocf-native"
+case "${OCF_ENABLE_PORTABLE_OGG:-0}" in
+  0) selected_ogg=OFF ;;
+  1) selected_ogg=ON ;;
+  *) echo 'error: invalid OCF_ENABLE_PORTABLE_OGG.' >&2; exit 1 ;;
+esac
 # Do not let Xcode's inherited simulator SDKROOT leak into a cross-target;
 # the exact selected SDK and deployment target are passed explicitly.
 unset SDKROOT
@@ -34,5 +39,16 @@ cmake -S "${SRCROOT:?}/../native" -B "$build" -G "Unix Makefiles" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$minimum" \
   -DCMAKE_OSX_ARCHITECTURES="$architectures" \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-  -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON
+  -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_SELECTED_OGG_CODECS="$selected_ogg"
 cmake --build "$build" --target ocf_engine --parallel 4
+
+# Xcode receives one engine archive regardless of qualification state.
+if [[ "$selected_ogg" == ON ]]; then
+  xcrun libtool -static -o "$build/libocf_engine_xcode.a.tmp" \
+    "$build/libocf_engine.a" \
+    "$build/third_party/selected_ogg/libocf_selected_ogg.a" \
+    "$build/third_party/selected_ogg/opus/libopus.a"
+else
+  cp "$build/libocf_engine.a" "$build/libocf_engine_xcode.a.tmp"
+fi
+mv -f "$build/libocf_engine_xcode.a.tmp" "$build/libocf_engine_xcode.a"

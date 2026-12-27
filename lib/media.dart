@@ -526,7 +526,7 @@ class ManagedLibrary {
   }
 
   static final _iosIntakeName = RegExp(
-    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3|m4a)$',
+    r'^ocf-[0-9a-fA-F-]{36}\.(wav|flac|mp3|m4a|ogg)$',
   );
 
   Directory get _iosIntake => Directory('${root.path}/apple-intake');
@@ -555,6 +555,7 @@ class ManagedLibrary {
     if (await FileSystemEntity.type(staged.path, followLinks: false) !=
         FileSystemEntityType.file) throw invalid;
     try {
+      if (!pickerFormats.contains(_sourceExtension(title))) throw invalid;
       final bytes = await staged.length();
       if (bytes <= 0 || bytes > maxBytes) throw invalid;
       return await use(staged, title);

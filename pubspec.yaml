@@ -73,3 +73,7 @@ flutter:
     - assets/ambience/sea-field-v1.flac
     - assets/ambience/FIELD_RECORDINGS.md
     - native/third_party/libflac/COPYING.Xiph
+    - native/third_party/selected_ogg/ogg/COPYING
+    - native/third_party/selected_ogg/vorbis/COPYING
+    - native/third_party/selected_ogg/opus/COPYING
+    - native/third_party/selected_ogg/opusfile/COPYING

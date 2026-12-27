@@ -769,6 +769,48 @@
           ]
         }
       }
+    },
+    {
+      "source_sha256": "6dcd7c5097f76b6b59540995fd3a019960a9fba636f844e37c6a8ac144051867",
+      "blocks": [
+        "Test release.",
+        "Installation and updates",
+        "• Prepared local Ogg Vorbis and Opus qualification for iOS, macOS and Windows. Ordinary file pickers remain unchanged until native and package checks pass."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Instalación y actualizaciones",
+            "• Se prepararon las pruebas de compatibilidad local con Ogg Vorbis y Opus en iOS, macOS y Windows. Los selectores de archivos habituales no cambian hasta que se superen las comprobaciones nativas y de los paquetes."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Instalação e atualizações",
+            "• Preparamos os testes de compatibilidade local com Ogg Vorbis e Opus no iOS, macOS e Windows. Os seletores de arquivos comuns permanecem inalterados até que as verificações nativas e dos pacotes sejam aprovadas."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Installation et mises à jour",
+            "• Préparation des tests de compatibilité locale avec Ogg Vorbis et Opus sur iOS, macOS et Windows. Les sélecteurs de fichiers habituels restent inchangés jusqu’à la réussite des vérifications natives et des paquets."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "安装和更新",
+            "• 已为 iOS、macOS 和 Windows 准备本地 Ogg Vorbis 和 Opus 兼容性测试。在原生和安装包检查通过之前，常规文件选择器保持不变。"
+          ]
+        }
+      }
     }
   ]
 }
