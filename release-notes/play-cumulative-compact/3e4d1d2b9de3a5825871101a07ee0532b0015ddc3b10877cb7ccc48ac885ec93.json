@@ -1,0 +1,55 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Play keeps verified unsent reservations without reusing versions",
+        "es": "• Play guarda reservas verificadas no enviadas sin reusar versión",
+        "fr": "• Play garde les réservations non envoyées prouvées, version non réutilisée",
+        "pt-BR": "• Play mantém reservas provadas não enviadas, sem reusar versão",
+        "zh-Hans": "• Play 保留已验证未发送的预留，不重用版本"
+      },
+      "id": "verified-unsent-reservations-not-reused",
+      "source": {
+        "en-US": "• Google Play automation now retains verified unsent reservations without retrying their version",
+        "es": "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión",
+        "fr": "• Google Play conserve les réservations dont l’absence d’envoi a été vérifiée sans réutiliser leur version",
+        "pt-BR": "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão",
+        "zh-Hans": "• Google Play 自动化现会保留已验证未发送的版本预留，不会重试其版本"
+      }
+    },
+    {
+      "compact": {
+        "en-US": "; future builds need matching provider baseline and all checks.",
+        "es": "; futuros builds: base de proveedor igual, todos los controles.",
+        "fr": " ; futurs builds : état fournisseur égal, tous contrôles.",
+        "pt-BR": "; futuros builds: base do provedor igual, todos controles.",
+        "zh-Hans": "；后续构建须匹配提供方基线并通过全部检查。"
+      },
+      "id": "future-build-provider-and-release-checks",
+      "source": {
+        "en-US": "; future builds still require a matching provider baseline and all release checks.",
+        "es": "; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles.",
+        "fr": " ; les compilations suivantes exigent toujours un état fournisseur correspondant et tous les contrôles.",
+        "pt-BR": "; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações.",
+        "zh-Hans": "；后续构建仍须通过匹配的提供方基线和全部发布检查。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "fa49c6f54665816e2b7b461f5397b0df4a38d76dbeeb35c7e517166a2d376b0f",
+    "es": "ca8e546929e2599a1294107ca4980e6fb9a7ec8ec13ac8802a86d9129bb4e732",
+    "fr": "13f4f267eeaaec425c223d44abc47d5c5754ea370d9223fc57a1d60f790bb6e0",
+    "pt-BR": "e0c4d1cd02aab56ca0b413a899d7b8f3929cadebe64b37cad0176d6e336f456d",
+    "zh-Hans": "4a04915231b0a5889714d2067359fad79978eb90f84eec9bc2873c8b1de38c73"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "9da7d3935740ab7c114cf2e04c76d42944b5376e",
+      "source_sha256": "250733599e8ff804d716810a8827c8ab1ac8fcc9612df1645a14fc21bacc5a40",
+      "version": "0.1.0-alpha.343"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
