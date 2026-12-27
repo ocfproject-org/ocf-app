@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 
 from bundled_history_snapshot import replay_bundled_changelog
@@ -274,7 +275,9 @@ def wait_before_freeze(source, tag, attempt, *, monotonic=time.monotonic, sleep=
                 return state
         except (Pending, subprocess.CalledProcessError):
             pass
-        print("Waiting for exact older release publication or terminal gap", flush=True)
+        # The freeze caller redirects stdout into GitHub's key=value output file.
+        print("Waiting for exact older release publication or terminal gap",
+              file=sys.stderr, flush=True)
         remaining = deadline - monotonic()
         if remaining > 0:
             sleep(min(POLL_SECONDS, remaining))

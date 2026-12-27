@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX, freeze_bundled_changelog, replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
@@ -124,7 +125,8 @@ def main():
         # published. Only a new freeze may refresh the baseline from the same
         # ordered public inventory; existing frozen notes remain immutable.
         def choose_previous():
-            subprocess.run(["git", "fetch", "--tags", "origin"], check=True)
+            # Keep human fetch diagnostics out of the stdout machine receipt.
+            subprocess.run(["git", "fetch", "--tags", "origin"], check=True, stdout=sys.stderr)
             return planner.published_baseline(args.source, list(ordered.releases.values()))
 
         authoritative = []
