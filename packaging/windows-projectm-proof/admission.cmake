@@ -55,7 +55,9 @@ function(ocf_attach_windows_projectm_proof target)
   target_compile_options(ocf_windows_projectm_bridge PRIVATE /W4 /EHsc /utf-8)
   target_compile_definitions(ocf_windows_projectm_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_include_directories(ocf_windows_projectm_bridge SYSTEM PRIVATE "${OCF_WINDOWS_PROJECTM_PREFIX}/include")
-  target_link_libraries(ocf_windows_projectm_bridge PRIVATE flutter flutter_wrapper_app
+  # PluginRegistrar's implementation belongs to the plugin wrapper, while
+  # the ordinary runner already links its app wrapper/FlutterEngine.
+  target_link_libraries(ocf_windows_projectm_bridge PRIVATE flutter flutter_wrapper_plugin
     "${OCF_WINDOWS_PROJECTM_PREFIX}/lib/projectM-4.lib"
     "${OCF_WINDOWS_PROJECTM_PREFIX}/lib/libEGL.lib"
     "${OCF_WINDOWS_PROJECTM_PREFIX}/lib/libGLESv2.lib"
