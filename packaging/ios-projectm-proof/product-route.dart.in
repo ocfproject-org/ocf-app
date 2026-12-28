@@ -236,6 +236,7 @@ void main() {
     final texture = find.byKey(const ValueKey('labs-projectm-texture'));
     late final int textureId;
     var revealed = false;
+    var visualPhase = 'texture-and-pcm';
     try {
       await waitFor(() async {
         if (texture.evaluate().length != 1) return false;
@@ -246,10 +247,12 @@ void main() {
         }
         return (await pcmFrames()) > 512;
       }, 'actual Flutter texture and passive engine PCM', seconds: 45);
+      visualPhase = 'initial-frame';
       final first = await frame();
       textureId = tester.widget<Texture>(texture).textureId;
       expect(first['textureId'], textureId);
       expect(first['failed'], false);
+      visualPhase = 'changing-pixels';
       await waitFor(() async => (await frame())['hash'] != first['hash'], 'real changing presented native pixels');
     } catch (_) {
       // Integration tests report failure text even when simulator stdout
@@ -261,11 +264,23 @@ void main() {
       final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
       final selectionWitness = {for (final key in ['state', 'requests', 'foreground', 'hasSession', 'selecting', 'failed']) key: selection?[key]};
       final frameWitness = {for (final key in ['textureId', 'sequence', 'acceptedPCMFrames', 'animate', 'failed', 'width', 'height', 'lit', 'varying']) key: current?[key]};
-      fail('Visual texture/PCM terminal witness: open=$openWitness; selection=$selectionWitness; '
-          'frame=$frameWitness; textureWidgets=${texture.evaluate().length}; revealed=$revealed; '
-          'inlineWidgets=${inline.evaluate().length}; audioPlaying=${inline.evaluate().length == 1 && tester.widget<LabsProjectMInline>(inline).audioPlaying}; '
-          'failureShown=${find.text(words.labsVisualFailed).evaluate().isNotEmpty}; '
-          'reducedMotionShown=${find.text(words.labsReduceMotion).evaluate().isNotEmpty}');
+      final fields = <String, Object?>{
+        'phase': visualPhase,
+        for (final field in openWitness.entries) 'open.${field.key}': field.value,
+        for (final field in selectionWitness.entries) 'selection.${field.key}': field.value,
+        for (final field in frameWitness.entries) 'frame.${field.key}': field.value,
+        'textureWidgets': texture.evaluate().length,
+        'revealed': revealed,
+        'inlineWidgets': inline.evaluate().length,
+        'audioPlaying': inline.evaluate().length == 1 && tester.widget<LabsProjectMInline>(inline).audioPlaying,
+        'failureShown': find.text(words.labsVisualFailed).evaluate().isNotEmpty,
+        'reducedMotionShown': find.text(words.labsReduceMotion).evaluate().isNotEmpty,
+      };
+      // Flutter formats long exception messages into separate log lines.
+      // Every individual bounded field has its own short searchable marker.
+      fail(['Visual texture/PCM terminal witness:',
+        for (final field in fields.entries) 'OCF visual witness ${field.key}=${field.value}',
+      ].join('\n'));
     }
 
     print('OCF proof stage: native changing pixels and PCM observed');

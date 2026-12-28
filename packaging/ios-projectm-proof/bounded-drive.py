@@ -33,7 +33,7 @@ def run(command, startup_seconds, total_seconds, log):
         'VMServiceFlutterDriver:', 'Failure Details:', 'Failure in method:',
         'EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK', 'TestFailure',
         'Timed out:', 'Gallery terminal witness:', 'Original pack terminal witness:',
-        'Visual texture/PCM terminal witness:',
+        'Visual texture/PCM terminal witness:', 'OCF visual witness ',
         'Ordinary Play startup witness:', 'Expected:', 'Actual:', 'Which:',
         'ios_projectm_product_test.dart:', 'Unhandled exception:',
         'OCF proof stage:', 'PASS: actual', 'PASS: cold', 'PASS: altered',
