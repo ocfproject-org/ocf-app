@@ -2,7 +2,21 @@
 import Foundation
 import CryptoKit
 
-private enum OcfPackError: Error { case invalid, unavailable }
+private enum OcfPackError: String, Error {
+  case invalid, unavailable, redirect, response, length, digest, network
+}
+private struct OcfPackStageError: Error {
+  let phase: String
+  let reason: String
+}
+private func packStage<T>(_ phase: String, _ work: () throws -> T) throws -> T {
+  do { return try work() }
+  catch let error as OcfPackStageError { throw error }
+  catch {
+    let reason = (error as? OcfPackError)?.rawValue ?? "filesystem-or-parser"
+    throw OcfPackStageError(phase: phase, reason: reason)
+  }
+}
 private func requirePack(_ condition: Bool) throws {
   if !condition { throw OcfPackError.invalid }
 }
@@ -146,6 +160,7 @@ private final class OcfPackDownload: NSObject, URLSessionDataDelegate {
   private var result: Result<Data, Error> = .failure(OcfPackError.unavailable)
   private let finished = DispatchSemaphore(value: 0)
   private var admitted = false
+  private var rejection: OcfPackError?
   init(source: OcfOriginalSource, progress: @escaping (Int) -> Void) {
     self.source = source; self.progress = progress
   }
@@ -174,6 +189,7 @@ private final class OcfPackDownload: NSObject, URLSessionDataDelegate {
   func urlSession(_ session: URLSession, task: URLSessionTask,
                   willPerformHTTPRedirection response: HTTPURLResponse,
                   newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    rejection = .redirect
     completionHandler(nil)
   }
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
@@ -182,13 +198,14 @@ private final class OcfPackDownload: NSObject, URLSessionDataDelegate {
     guard let response = response as? HTTPURLResponse, response.statusCode == 200,
           response.url == source.url,
           response.expectedContentLength == -1 || response.expectedContentLength == Int64(source.bytes)
-    else { completionHandler(.cancel); return }
+    else { rejection = .response; completionHandler(.cancel); return }
     admitted = true
     completionHandler(.allow)
   }
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive piece: Data) {
     guard admitted && piece.count <= source.bytes - data.count else {
       admitted = false
+      rejection = .length
       dataTask.cancel()
       return
     }
@@ -196,11 +213,12 @@ private final class OcfPackDownload: NSObject, URLSessionDataDelegate {
     progress(data.count)
   }
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    if error == nil, admitted, data.count == source.bytes, packSHA(data) == source.digest {
-      result = .success(data)
-    } else {
-      result = .failure(OcfPackError.invalid)
-    }
+    if let rejection { result = .failure(rejection) }
+    else if error != nil { result = .failure(OcfPackError.network) }
+    else if !admitted { result = .failure(OcfPackError.response) }
+    else if data.count != source.bytes { result = .failure(OcfPackError.length) }
+    else if packSHA(data) != source.digest { result = .failure(OcfPackError.digest) }
+    else { result = .success(data) }
     finished.signal()
   }
 }
@@ -270,8 +288,12 @@ private struct OcfPackFiles {
     var base = 0
     for source in [OcfOriginalSource.presets, .textures] {
       let offset = base
-      let archive = try OcfPackDownload(source: source, progress: { progress(offset + $0) }).read()
-      let entries = try OcfPinnedZip(archive, source: source).extract()
+      let archive = try packStage(source.folder + "-download") {
+        try OcfPackDownload(source: source, progress: { progress(offset + $0) }).read()
+      }
+      let entries = try packStage(source.folder + "-extract") {
+        try OcfPinnedZip(archive, source: source).extract()
+      }
       let folder = stage.appendingPathComponent(source.folder, isDirectory: true)
       try fm.createDirectory(at: folder, withIntermediateDirectories: false)
       for (name, data) in entries {
@@ -282,7 +304,7 @@ private struct OcfPackFiles {
       try archive.write(to: stage.appendingPathComponent(source.archiveName), options: .withoutOverwriting)
       base += source.bytes
     }
-    let names = try verify(stage)
+    let names = try packStage("expanded-cache-verify") { try verify(stage) }
     let old = root.appendingPathComponent(".milkdrop-old." + UUID().uuidString, isDirectory: true)
     let hadOld = fm.fileExists(atPath: active.path)
     if hadOld { try fm.moveItem(at: active, to: old) }
@@ -319,6 +341,7 @@ final class OcfOriginalPack {
   private var state = "working"
   private var progress = 0
   private var proofDownloadsStarted = 0
+  private var proofFailure = "none"
   private var last: String?
   private var seconds: Int?
   private let rotations = [0, 30, 60, 120]
@@ -340,21 +363,27 @@ final class OcfOriginalPack {
   private func finish(_ result: Result<[String], Error>) {
     switch result {
     case .success(let values):
+      proofFailure = "none"
       names = values
       state = values.isEmpty ? "missing" : "ready"
       progress = values.isEmpty ? 0 : OcfOriginalSource.total
-    case .failure:
+    case .failure(let error):
+      if let staged = error as? OcfPackStageError {
+        proofFailure = staged.phase + ":" + staged.reason
+      } else {
+        proofFailure = "cache-operation:" + ((error as? OcfPackError)?.rawValue ?? "filesystem-or-parser")
+      }
       names = []; state = "error"; progress = 0
     }
   }
   func status(canRemove: Bool) -> [String: Any] {
     ["state": state, "names": names, "completedBytes": progress,
      "totalBytes": OcfOriginalSource.total, "canRemove": canRemove && state == "ready",
-     "proofDownloadsStarted": proofDownloadsStarted]
+     "proofDownloadsStarted": proofDownloadsStarted, "proofFailure": proofFailure]
   }
   func download(accepted: Bool) -> Bool {
     guard accepted && state != "working" && state != "ready" else { return false }
-    state = "working"; progress = 0
+    state = "working"; progress = 0; proofFailure = "none"
     proofDownloadsStarted += 1
     worker.async { [weak self] in
       guard let self else { return }

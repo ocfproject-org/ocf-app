@@ -161,7 +161,22 @@ void main() {
     expect(find.byTooltip('Pause'), findsOneWidget);
     await tap(find.text('Visualizer'));
     await tap(find.text('Start visuals'));
-    await waitFor(() async => (await status())['state'] == 'ready', 'whole verified original pack', seconds: 180);
+    // Preserve exact content and deadline gates. A native failure is a
+    // terminal result, not a generic three-minute timeout. Only fixed proof
+    // status fields are reported: no local paths, URLs or raw exceptions.
+    Map<Object?, Object?> packWitness = {};
+    try {
+      await waitFor(() async {
+        final current = await status();
+        packWitness = {for (final key in ['state', 'completedBytes', 'totalBytes',
+            'proofDownloadsStarted', 'proofFailure']) key: current[key]};
+        if (current['state'] == 'error') fail('Original pack failed: $packWitness');
+        return current['state'] == 'ready';
+      }, 'whole verified original pack', seconds: 180);
+    } catch (_) {
+      print('Original pack terminal witness: $packWitness');
+      rethrow;
+    }
     final names = List<String>.from((await status())['names']! as List);
     expect(names, hasLength(552));
     expect((await status())['proofDownloadsStarted'], 1);
