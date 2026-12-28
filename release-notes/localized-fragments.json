@@ -70,6 +70,16 @@
         "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
         "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
       }
+    },
+    "install-portable-ogg-qualification.txt": {
+      "source_sha256": "ee813a48bb5bebe3a1daaadc8c4dc648d8b16addb690b8597c49f14b3e5414a7",
+      "text": "Prepared local Ogg Vorbis and Opus qualification for iOS, macOS and Windows. Ordinary file pickers remain unchanged until native and package checks pass.",
+      "locales": {
+        "es": "Se prepararon las pruebas de compatibilidad local con Ogg Vorbis y Opus en iOS, macOS y Windows. Los selectores de archivos habituales no cambian hasta que se superen las comprobaciones nativas y de los paquetes.",
+        "pt-BR": "Preparamos os testes de compatibilidade local com Ogg Vorbis e Opus no iOS, macOS e Windows. Os seletores de arquivos comuns permanecem inalterados até que as verificações nativas e dos pacotes sejam aprovadas.",
+        "fr": "Préparation des tests de compatibilité locale avec Ogg Vorbis et Opus sur iOS, macOS et Windows. Les sélecteurs de fichiers habituels restent inchangés jusqu’à la réussite des vérifications natives et des paquets.",
+        "zh-Hans": "已为 iOS、macOS 和 Windows 准备本地 Ogg Vorbis 和 Opus 兼容性测试。在原生和安装包检查通过之前，常规文件选择器保持不变。"
+      }
     }
   }
 }
