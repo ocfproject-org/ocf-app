@@ -14,6 +14,8 @@ import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/main.dart' as app;
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/now_playing.dart';
+import 'package:ocf_preview/quick_play.dart';
 import 'package:ocf_preview/stereo_prompt.dart';
 import 'package:ocf_preview/visual_focus_reference.dart';
 import 'package:ocf_preview/welcome.dart';
@@ -193,8 +195,56 @@ void main() {
     await tap(find.text(selected.title).last);
     await tap(find.text('Until stopped'));
     await tap(find.text('Start playback'));
-    await waitFor(() async => find.text('Now playing').evaluate().length == 1 &&
-        find.byTooltip('Pause').evaluate().isNotEmpty, 'actual native Quick Play');
+    final panel = find.byType(NowPlayingPanel);
+    final pause = find.descendant(of: panel, matching: find.byTooltip(words.clipPause));
+    final effects = find.widgetWithText(AlertDialog, words.playbackEffectsTitle);
+    final picker = find.byType(QuickPlayPage);
+    var handledSyntheticEffect = false;
+    NowPlayingPanel? currentPanel() => panel.evaluate().length == 1
+        ? tester.widget<NowPlayingPanel>(panel) : null;
+    try {
+      await waitFor(() async {
+        // This is a disposable simulator with synthetic tones, not a human
+        // listening check. Exercise the actual explicit warning action if
+        // a runner's simulated output reports mono/spatial effects; never
+        // suppress, mock, or change the product's warning or device settings.
+        if (effects.evaluate().length == 1 && !handledSyntheticEffect) {
+          await tap(find.descendant(of: effects,
+              matching: find.widgetWithText(TextButton, words.playbackEffectsContinue)));
+          handledSyntheticEffect = true;
+        }
+        final current = currentPanel();
+        return current != null && current.title == selected.title &&
+            !current.preparing && !current.paused && current.onToggle != null &&
+            current.onStop != null && find.text(words.nowPlaying).evaluate().isNotEmpty &&
+            pause.evaluate().length == 1;
+      }, 'actual native Quick Play');
+      await tester.ensureVisible(pause);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(pause.hitTestable(), findsOneWidget);
+    } catch (_) {
+      final current = currentPanel();
+      final fields = <String, Object?>{
+        'picker': picker.evaluate().length,
+        'panel': panel.evaluate().length,
+        'titleMatches': current?.title == selected.title,
+        'preparing': current?.preparing,
+        'paused': current?.paused,
+        'toggleEnabled': current?.onToggle != null,
+        'stopEnabled': current?.onStop != null,
+        'elapsed': current?.elapsed,
+        'panelError': current?.error != null,
+        'nowPlaying': find.text(words.nowPlaying).evaluate().length,
+        'pauseControls': pause.evaluate().length,
+        'warning': effects.evaluate().length,
+        'warningHandled': handledSyntheticEffect,
+        'startFailed': find.text(words.quickStartFailed).evaluate().isNotEmpty,
+        'nativeUnavailable': nativeUnavailable.evaluate().isNotEmpty,
+      };
+      fail(['Quick Play terminal witness:',
+        for (final field in fields.entries) 'OCF quick witness ${field.key}=${field.value}',
+      ].join('\n'));
+    }
     await tap(find.text('Visualizer'));
     expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
     await tap(find.text('Not now'));
