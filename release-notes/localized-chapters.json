@@ -771,6 +771,48 @@
       }
     },
     {
+      "source_sha256": "5845b2992a7180ff6c16e1d763964284d2263ad50b2bed1c96d432108784d809",
+      "blocks": [
+        "Test release.",
+        "Fixes",
+        "• The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation. It is a visual display while listening, not a separate practice mode; audio is unchanged."
+      ],
+      "locales": {
+        "es": {
+          "title_suffix": "— prelanzamiento público",
+          "blocks": [
+            "Versión de prueba.",
+            "Correcciones",
+            "• El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación. Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia."
+          ]
+        },
+        "pt-BR": {
+          "title_suffix": "— pré-lançamento público",
+          "blocks": [
+            "Versão de teste.",
+            "Correções",
+            "• O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação. É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda."
+          ]
+        },
+        "fr": {
+          "title_suffix": "— préversion publique",
+          "blocks": [
+            "Version de test.",
+            "Corrections",
+            "• Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation. C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas."
+          ]
+        },
+        "zh-Hans": {
+          "title_suffix": "— 公开预发行版",
+          "blocks": [
+            "测试版本。",
+            "修复",
+            "• 可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+          ]
+        }
+      }
+    },
+    {
       "source_sha256": "6dcd7c5097f76b6b59540995fd3a019960a9fba636f844e37c6a8ac144051867",
       "blocks": [
         "Test release.",

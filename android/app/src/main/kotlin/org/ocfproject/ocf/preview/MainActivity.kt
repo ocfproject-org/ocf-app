@@ -1076,8 +1076,11 @@ class MainActivity : FlutterActivity() {
                 if (importingArtwork && extension !in setOf("png", "jpg", "jpeg")) throw IOException("Choose a PNG or JPEG image.")
                 if (!importingSession && !importingArtwork && extension !in allowed) throw IOException("Choose a WAV, FLAC, MP3, M4A or OGG file.")
                 val limit = if (importingArtwork) 8L * 1024 * 1024 else if (extension == "json") 131072L else if (importingSession) 2L * 1024 * 1024 * 1024 else maxBytes
-                val base = File(filesDir, "intake")
-                if (!base.isDirectory && !base.mkdirs()) throw IOException("Could not prepare audio storage.")
+                val base = File(filesDir.canonicalFile, "intake")
+                if (base.canonicalFile != base ||
+                    (!base.isDirectory && !base.mkdirs() && !base.isDirectory)) {
+                    throw IOException("Could not prepare private intake storage.")
+                }
                 val temp = File.createTempFile("ocf-", ".$extension", base)
                 staged = temp
                 val input = contentResolver.openInputStream(uri)
@@ -1097,10 +1100,14 @@ class MainActivity : FlutterActivity() {
                         if (total == 0L) throw IOException("The selected file is empty.")
                     }
                 }
+                val canonical = temp.canonicalFile
+                if (canonical != temp || canonical.parentFile != base || !canonical.isFile) {
+                    throw IOException("The private intake file is unavailable.")
+                }
                 runOnUiThread {
                     if (destroyed.get()) temp.delete() else {
                         selection = null
-                        result.success(mapOf("path" to temp.absolutePath, "name" to name))
+                        result.success(mapOf("path" to canonical.path, "name" to name))
                     }
                 }
             } catch (e: Exception) {

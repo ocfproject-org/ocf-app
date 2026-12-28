@@ -4,9 +4,116 @@ This changelog lists user-facing changes in the native OCF app. **Private
 preview** means a home-network build, not Google Play or F-Droid publication.
 Phone-specific verification is called out when it is still pending.
 
+The [supplemental source review of releases .294–.338](release-notes/historical-294-338-review.md) explains specific changes previously summarized as generic maintenance; published release chapters remain unchanged.
+
 ## Unreleased
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
+
+## 0.1.0-alpha.353 — public prerelease
+
+Test release.
+
+Fixes
+
+- Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.
+
+## 0.1.0-alpha.351 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- The private iPhone test workflow now pins the verified Alpha.350 ordinary candidate, superseding Alpha.348 whose private signing jobs never started. Device, signing, downgrade and encrypted-delivery checks are unchanged. No installation or Store submission is performed.
+
+## 0.1.0-alpha.350 — public prerelease
+
+Test release.
+
+Fixes
+
+- The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation. It is a visual display while listening, not a separate practice mode; audio is unchanged.
+
+## 0.1.0-alpha.349 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins. Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.
+
+## 0.1.0-alpha.348 — public prerelease
+
+Test release.
+
+Fixes
+
+- Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help. Stop the current session to test stereo; the app never stops or resumes it for you.
+
+## 0.1.0-alpha.347 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker. Separate Apple TV preparation is recorded in the history audit.
+- Every ordinary release now requires a specific reviewed note and four translations; vague maintenance notes fail release checks.
+
+## 0.1.0-alpha.346 — public prerelease
+
+Test release.
+
+Fixes
+
+- Update offers show the available release history since the installed version, with substantive changes first and a clear warning when the full history is unavailable. The in-app changelog highlights recent user-facing changes.
+
+## 0.1.0-alpha.345 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Google Play notes can bind immutable reviewed fragments without guessing future commit IDs and apply exact historical Apple-only scope. Complete localized app history and all applicable Play changes are preserved; unreviewed or oversized notes hold.
+
+## 0.1.0-alpha.344 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Private iPhone testing preparation adds a single registered-device signing path with encrypted delivery. It does not upload to the App Store or TestFlight.
+
+## 0.1.0-alpha.343 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Google Play automation now retains verified unsent reservations without retrying their version; future builds still require a matching provider baseline and all release checks.
+
+## 0.1.0-alpha.342 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Google Play delivery now recognizes verified changelog-only changes and skips uploads for them; ordinary builds still require all release checks.
+
+## 0.1.0-alpha.341 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Apple TV release preparation: added protected unsigned archive and native simulator checks before signing or Store delivery. No Apple TV installer is available yet.
+
+## 0.1.0-alpha.340 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Maintenance release. No user-facing app changes.
 
 ## 0.1.0-alpha.338 — public prerelease
 

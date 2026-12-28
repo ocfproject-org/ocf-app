@@ -5182,7 +5182,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labsVisualFailed =>
-      'Não foi possível iniciar Eyes Open. O áudio não foi alterado.';
+      'Não foi possível iniciar o visualizador. O áudio não foi alterado.';
 
   @override
   String get labsShowVisualControls => 'Mostrar controles visuais';
@@ -5191,7 +5191,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get labsEnterFullScreen => 'Abrir em tela cheia';
 
   @override
-  String get labsCloseVisual => 'Fechar Eyes Open';
+  String get labsCloseVisual => 'Fechar visualizador';
 
   @override
   String get labsSelectPreset => 'Escolher um estilo visual';

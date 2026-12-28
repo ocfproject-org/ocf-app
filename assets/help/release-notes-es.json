@@ -2,6 +2,124 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.353": {
+      "title": "0.1.0-alpha.353 — prelanzamiento público",
+      "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada."
+      ]
+    },
+    "0.1.0-alpha.351": {
+      "title": "0.1.0-alpha.351 — prelanzamiento público",
+      "source_sha256": "04ce8b1c42a9e202afc87cbeed263fb0946b1143b156c14300d73bb3889899d6",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• El flujo privado de pruebas de iPhone fija ahora el candidato normal Alpha.350 verificado y sustituye a Alpha.348, cuyas tareas de firma privada nunca comenzaron. No cambian las comprobaciones del dispositivo, firma, retroceso de versión y entrega cifrada. No se instala ni envía a la tienda."
+      ]
+    },
+    "0.1.0-alpha.350": {
+      "title": "0.1.0-alpha.350 — prelanzamiento público",
+      "source_sha256": "db7482f3a3e8dae58803cbf3ce0f1af26b701303d3b7c78b1f411227d1ccb791",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación. Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia."
+      ]
+    },
+    "0.1.0-alpha.349": {
+      "title": "0.1.0-alpha.349 — prelanzamiento público",
+      "source_sha256": "7ab93fccf9653f807752b14514501c0e68bb8856b635c781b8038c6292493159",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• El flujo privado de iPhone para el propietario fija ahora el candidato normal Alpha.348 verificado y permite preparar sin conexión futuras referencias exactas. Las comprobaciones de firma del dispositivo registrado y entrega cifrada no cambian; este cambio no instala la app ni la envía a la tienda."
+      ]
+    },
+    "0.1.0-alpha.348": {
+      "title": "0.1.0-alpha.348 — prelanzamiento público",
+      "source_sha256": "6066e25fe85b8d36220685b8f59f8c2db8d9595257d361c911991a53d6a2d760",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• La prueba de estéreo ahora explica por qué no está disponible durante la preparación, la reproducción o una sesión pausada en Escuchar, Ajustes y la ayuda. Detén la sesión actual para probar estéreo; la app no la detiene ni reanuda por ti."
+      ]
+    },
+    "0.1.0-alpha.347": {
+      "title": "0.1.0-alpha.347 — prelanzamiento público",
+      "source_sha256": "33301d00c3b10d3a42f18ebbe55f1811dd81c3fd087c5a0ae586c407522431ed",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Cambios recientes: navegación por mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en el selector. La auditoría detalla la preparación de Apple TV por separado.",
+        "• Cada versión normal exige una nota específica revisada y cuatro traducciones; las notas vagas de mantenimiento no pasan los controles."
+      ]
+    },
+    "0.1.0-alpha.346": {
+      "title": "0.1.0-alpha.346 — prelanzamiento público",
+      "source_sha256": "e16204d5e9ac23a9a15bd0af7d351a4126a8a83084da32da3cdad8515753bb8c",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Las ofertas de actualización muestran el historial disponible desde la versión instalada, con los cambios importantes primero y un aviso claro cuando falta el historial completo. El registro de la aplicación destaca los cambios recientes para usuarios."
+      ]
+    },
+    "0.1.0-alpha.345": {
+      "title": "0.1.0-alpha.345 — prelanzamiento público",
+      "source_sha256": "5e47f5da53682d1a562e620dcf716f2773e2683575cc6372ab37e947c87dedc8",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Las notas de Google Play pueden vincular fragmentos inmutables revisados sin adivinar futuros ID de commit y aplicar un alcance histórico exacto exclusivo de Apple. Se conservan el historial localizado completo de la aplicación y todos los cambios aplicables a Play; las notas sin revisar o demasiado largas se bloquean."
+      ]
+    },
+    "0.1.0-alpha.344": {
+      "title": "0.1.0-alpha.344 — prelanzamiento público",
+      "source_sha256": "e069ffa9bc19ff59b8e5dcd820c209b54fb55c617777a082ccd3235a98547d63",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• La preparación de pruebas privadas en iPhone añade una vía de firma para un único dispositivo registrado con entrega cifrada. No realiza cargas en App Store ni TestFlight."
+      ]
+    },
+    "0.1.0-alpha.343": {
+      "title": "0.1.0-alpha.343 — prelanzamiento público",
+      "source_sha256": "250733599e8ff804d716810a8827c8ab1ac8fcc9612df1645a14fc21bacc5a40",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Google Play conserva las reservas que se verifica que no se enviaron sin volver a usar su versión; las compilaciones futuras siguen exigiendo un estado coincidente del proveedor y todos los controles."
+      ]
+    },
+    "0.1.0-alpha.342": {
+      "title": "0.1.0-alpha.342 — prelanzamiento público",
+      "source_sha256": "7699f9e31a5d01075e5deedd9145dd76af22b2b22c03fd9d7512854cebff431e",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Google Play ahora reconoce los cambios verificados que solo actualizan el historial y omite sus subidas; las compilaciones normales siguen exigiendo todas las comprobaciones."
+      ]
+    },
+    "0.1.0-alpha.341": {
+      "title": "0.1.0-alpha.341 — prelanzamiento público",
+      "source_sha256": "23c1165a1786b4cf58308ba9e797a283c4fb82aa31bfe2a4ec2b76ae03d561c8",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Preparación de Apple TV: se añadieron comprobaciones protegidas del archivo sin firmar y del simulador nativo antes de firmar o distribuir en la tienda. Aún no hay instalador para Apple TV."
+      ]
+    },
+    "0.1.0-alpha.340": {
+      "title": "0.1.0-alpha.340 — prelanzamiento público",
+      "source_sha256": "888bef86ba224d4c1b7e2edb26ef1d456072af34e02fed95b4269e08de6896fb",
+      "blocks": [
+        "Versión de prueba.",
+        "Instalación y actualizaciones",
+        "• Versión de mantenimiento. No hay cambios en la aplicación perceptibles para el usuario."
+      ]
+    },
     "0.1.0-alpha.338": {
       "title": "0.1.0-alpha.338 — prelanzamiento público",
       "source_sha256": "71e77de779045620bc01be15e3f828fd93dce0e912392bf08d24cb5f113f4567",

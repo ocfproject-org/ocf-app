@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "install-ios-owner-private-candidate-repin.txt",
+    "source_sha256": "4e823ba08a69391e92b971acb6770724056aa930345b5ec7177d2fae83f932c5"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Owner-private iPhone workflow pins verified ordinary Alpha.348; offline exact future pin preparation.",
+        "es": "• Flujo iPhone privado del propietario fija Alpha.348 normal verificado; futuras referencias exactas sin conexión.",
+        "fr": "• Flux iPhone privé du propriétaire fixe Alpha.348 ordinaire vérifié ; futures références exactes hors ligne.",
+        "pt-BR": "• Fluxo iPhone privado do proprietário fixa Alpha.348 normal verificado; futuras referências exatas offline.",
+        "zh-Hans": "• 所有者专用 iPhone 私有工作流现固定已验证的普通 Alpha.348 候选版本，并支持离线准备未来精确的固定引用。"
+      },
+      "id": "owner-private-verified-alpha348-offline-future-pin-prep",
+      "source": {
+        "en-US": "• The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins.",
+        "es": "• El flujo privado de iPhone para el propietario fija ahora el candidato normal Alpha.348 verificado y permite preparar sin conexión futuras referencias exactas.",
+        "fr": "• Le flux iPhone privé du propriétaire fixe désormais le candidat ordinaire Alpha.348 vérifié et permet de préparer hors ligne les futures références exactes.",
+        "pt-BR": "• O fluxo privado do iPhone para o proprietário agora fixa o candidato normal Alpha.348 verificado e permite preparar futuras referências exatas offline.",
+        "zh-Hans": "• 所有者专用 iPhone 私有工作流现固定已验证的普通 Alpha.348 候选版本，并支持离线准备未来精确的固定引用。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Registered-device signing/encrypted-delivery checks unchanged; no install or Store submission.",
+        "es": " Firma de dispositivo registrado/entrega cifrada: controles intactos; sin instalación ni envío a tienda.",
+        "fr": " Contrôles signature appareil enregistré/livraison chiffrée inchangés ; ni installation ni soumission Store.",
+        "pt-BR": " Assinatura de dispositivo registrado/entrega criptografada: verificações intactas; sem instalação/envio à loja.",
+        "zh-Hans": "现有注册设备签名和加密交付检查保持不变；此变更不安装应用，也不提交至应用商店。"
+      },
+      "id": "registered-device-encrypted-delivery-checks-no-install-store",
+      "source": {
+        "en-US": " Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.",
+        "es": " Las comprobaciones de firma del dispositivo registrado y entrega cifrada no cambian; este cambio no instala la app ni la envía a la tienda.",
+        "fr": " Les contrôles de signature de l’appareil enregistré et de livraison chiffrée restent inchangés ; cette modification n’installe pas l’app ni ne la soumet au Store.",
+        "pt-BR": " As verificações de assinatura do dispositivo registrado e entrega criptografada não mudam; esta mudança não instala o app nem o envia à loja.",
+        "zh-Hans": "现有注册设备签名和加密交付检查保持不变；此变更不安装应用，也不提交至应用商店。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "8c4fe48f70054007d4cba91f9931cd5528ae8ccfa3d2b71cfd55d5705aef657b",
+    "es": "a26fbff0ed69045bea31faf4c81f3a47e55de383bf6f34c379ea8117257d5779",
+    "fr": "916b2c04c9254674b4d3f2f2eae5825e82296cb42d3a4d1cb5a7ca64ffc78b6b",
+    "pt-BR": "6a7050441a79b856e3742bb90adec13250893499bf7d8572ad095b0b8847067f",
+    "zh-Hans": "e5a6d319e52db372d7046f16af90ea5fecba22063c314ce9da0a7b88855e8e5a"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

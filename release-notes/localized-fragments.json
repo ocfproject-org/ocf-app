@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "fragments": {
+    "install-specific-reviewed-release-notes.txt": {
+      "source_sha256": "2332875f4f48f4e65ff49ac0fdba41dd69fc5ff35dd0208b9461d203882a1738",
+      "text": "Every ordinary release now requires a specific reviewed note and four translations; vague maintenance notes fail release checks.",
+      "locales": {
+        "es": "Cada versión normal exige una nota específica revisada y cuatro traducciones; las notas vagas de mantenimiento no pasan los controles.",
+        "pt-BR": "Cada versão normal exige uma nota específica revisada e quatro traduções; notas vagas de manutenção não passam nos controles.",
+        "fr": "Chaque version ordinaire exige une note précise revue et quatre traductions ; les notes de maintenance vagues échouent aux contrôles.",
+        "zh-Hans": "每个普通版本须有经过审核的具体说明和四种译文；含糊的维护说明不通过发布检查。"
+      }
+    },
+    "install-recent-focus-and-tv-history.txt": {
+      "source_sha256": "1f5b3d5ff8028006a377ca7420ef2308a5bf6fa7cae70852315f574eae1402e8",
+      "text": "Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker. Separate Apple TV preparation is recorded in the history audit.",
+      "locales": {
+        "es": "Cambios recientes: navegación por mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en el selector. La auditoría detalla la preparación de Apple TV por separado.",
+        "pt-BR": "Mudanças recentes: navegação por controle no Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor. A auditoria detalha a preparação do Apple TV separadamente.",
+        "fr": "Modifications récentes : navigation à la télécommande Android TV ; enregistrement, rythme et retour au bloc du parcours Focus ; écoute des fonds Focus enregistrés dans le sélecteur. L’audit détaille séparément la préparation Apple TV.",
+        "zh-Hans": "近期改动：Android TV 遥控导航；Focus 旅程录音、节奏、返回原区块；在选择器内试听已保存的 Focus 声底。历史审查单独记录 Apple TV 发布准备。"
+      }
+    },
+    "fix-stereo-busy-explanation.txt": {
+      "source_sha256": "3c5043979be39a13e54e442d32f924c9936c2d60bc3d17dfcfdc90835ef38f75",
+      "text": "Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help. Stop the current session to test stereo; the app never stops or resumes it for you.",
+      "locales": {
+        "es": "La prueba de estéreo ahora explica por qué no está disponible durante la preparación, la reproducción o una sesión pausada en Escuchar, Ajustes y la ayuda. Detén la sesión actual para probar estéreo; la app no la detiene ni reanuda por ti.",
+        "pt-BR": "O teste de som estéreo agora explica por que está indisponível durante a preparação, reprodução ou sessão pausada em Ouvir, Configurações e na ajuda. Pare a sessão atual para testar o estéreo; o app não a interrompe nem retoma por você.",
+        "fr": "La vérification stéréo explique désormais pourquoi elle est indisponible pendant la préparation, la lecture ou une session en pause, dans Lecture, Réglages et l’aide. Arrêtez la session en cours pour la tester ; l’application ne l’arrête ni ne la reprend à votre place.",
+        "zh-Hans": "立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
+      }
+    },
+    "install-ios-owner-private-candidate-repin.txt": {
+      "text": "The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins. Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.",
+      "source_sha256": "4e823ba08a69391e92b971acb6770724056aa930345b5ec7177d2fae83f932c5",
+      "locales": {
+        "es": "El flujo privado de iPhone para el propietario fija ahora el candidato normal Alpha.348 verificado y permite preparar sin conexión futuras referencias exactas. Las comprobaciones de firma del dispositivo registrado y entrega cifrada no cambian; este cambio no instala la app ni la envía a la tienda.",
+        "pt-BR": "O fluxo privado do iPhone para o proprietário agora fixa o candidato normal Alpha.348 verificado e permite preparar futuras referências exatas offline. As verificações de assinatura do dispositivo registrado e entrega criptografada não mudam; esta mudança não instala o app nem o envia à loja.",
+        "fr": "Le flux iPhone privé du propriétaire fixe désormais le candidat ordinaire Alpha.348 vérifié et permet de préparer hors ligne les futures références exactes. Les contrôles de signature de l’appareil enregistré et de livraison chiffrée restent inchangés ; cette modification n’installe pas l’app ni ne la soumet au Store.",
+        "zh-Hans": "所有者专用 iPhone 私有工作流现固定已验证的普通 Alpha.348 候选版本，并支持离线准备未来精确的固定引用。现有注册设备签名和加密交付检查保持不变；此变更不安装应用，也不提交至应用商店。"
+      }
+    },
+    "fix-visualizer-display-name-consistency.txt": {
+      "source_sha256": "c54b37261b31a72d1fec58cabca21d497ef097ffba0716fd88fd2fe0103222a5",
+      "text": "The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation. It is a visual display while listening, not a separate practice mode; audio is unchanged.",
+      "locales": {
+        "es": "El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación. Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia.",
+        "pt-BR": "O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação. É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda.",
+        "fr": "Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation. C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas.",
+        "zh-Hans": "可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+      }
+    },
+    "install-ios-owner-private-candidate-supersession.txt": {
+      "source_sha256": "c2224b09152830e3da7da87e3c0daef4558f19502247564d43c234efd9ad2232",
+      "text": "The private iPhone test workflow now pins the verified Alpha.350 ordinary candidate, superseding Alpha.348 whose private signing jobs never started. Device, signing, downgrade and encrypted-delivery checks are unchanged. No installation or Store submission is performed.",
+      "locales": {
+        "es": "El flujo privado de pruebas de iPhone fija ahora el candidato normal Alpha.350 verificado y sustituye a Alpha.348, cuyas tareas de firma privada nunca comenzaron. No cambian las comprobaciones del dispositivo, firma, retroceso de versión y entrega cifrada. No se instala ni envía a la tienda.",
+        "pt-BR": "O fluxo privado de testes do iPhone agora fixa o candidato normal Alpha.350 verificado e substitui Alpha.348, cujas tarefas de assinatura privada nunca começaram. As verificações de dispositivo, assinatura, regressão de versão e entrega criptografada não mudam. Não instala nem envia à loja.",
+        "fr": "Le flux privé de test iPhone fixe désormais le candidat ordinaire Alpha.350 vérifié et remplace Alpha.348, dont les tâches de signature privée n’ont jamais démarré. Les contrôles d’appareil, de signature, de non-rétrogradation et de livraison chiffrée restent inchangés. Aucune installation ni soumission au Store.",
+        "zh-Hans": "私有 iPhone 测试工作流现固定已验证的普通 Alpha.350 候选版本，取代从未启动私有签名任务的 Alpha.348。设备、签名、防降级及加密交付检查均保持不变。此变更不执行安装，也不提交至应用商店。"
+      }
+    },
+    "fix-android-private-document-picker-alias.txt": {
+      "source_sha256": "e450e709048ed36f79cc4e95e08799aa156cf971dc4926075911f64dbc417532",
+      "text": "Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.",
+      "locales": {
+        "es": "Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada.",
+        "pt-BR": "As importações de documentos no Android agora reconhecem arquivos válidos escolhidos pelo seletor do sistema: sessões ZIP e JSON, receitas da Jornada Focus e de funções personalizadas e imagens de capa. Usa-se apenas uma cópia temporária privada validada.",
+        "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
+        "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
+      }
+    }
+  }
+}
