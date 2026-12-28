@@ -36,10 +36,25 @@ class StageCodegenWheelsTest(unittest.TestCase):
     def test_exact_inputs_survive_crlf_checkout(self):
         repo = Path(__file__).resolve().parents[2]
         sources = [M.LOCK.relative_to(repo), M.GRAPH.relative_to(repo)]
+        # The ordinary package rehearsal runs this suite from a git archive,
+        # so use a real disposable index populated from the exact source bytes.
+        attributes = sources[0].parent / '.gitattributes'
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            subprocess.run(['git', '-C', str(repo), '-c', 'core.autocrlf=true',
-                            'checkout-index', '--prefix=' + root.as_posix() + '/',
-                            '--', *map(str, sources)], check=True)
+            fixture = root / 'index'
+            output = root / 'checkout'
+            fixture.mkdir()
+            output.mkdir()
+            subprocess.run(['git', '-C', str(fixture), 'init', '--quiet'], check=True)
+            for source in [attributes, *sources]:
+                target = fixture / source
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((repo / source).read_bytes())
+            subprocess.run(['git', '-C', str(fixture), '-c', 'core.autocrlf=false',
+                            'add', '--', *[source.as_posix() for source in [attributes, *sources]]],
+                           check=True)
+            subprocess.run(['git', '-C', str(fixture), '-c', 'core.autocrlf=true',
+                            'checkout-index', '--prefix=' + output.as_posix() + '/',
+                            '--', *[source.as_posix() for source in sources]], check=True)
             for source, expected in ((sources[0], M.LOCK_SHA256), (sources[1], M.GRAPH_SHA256)):
-                self.assertEqual(M.checked_source(root / source, expected), (repo / source).read_bytes())
+                self.assertEqual(M.checked_source(output / source, expected), (repo / source).read_bytes())
