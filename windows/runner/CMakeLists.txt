@@ -48,3 +48,7 @@ add_dependencies(${BINARY_NAME} flutter_assemble)
 
 include("${CMAKE_SOURCE_DIR}/../native/desktop_locale_evidence.cmake")
 ocf_desktop_locale_evidence(${BINARY_NAME} "github-windows-preview" "ocf_preview.exe")
+
+if(OCF_WINDOWS_PROJECTM_PROOF)
+  ocf_attach_windows_projectm_proof(${BINARY_NAME})
+endif()

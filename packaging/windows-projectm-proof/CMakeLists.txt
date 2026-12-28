@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+cmake_minimum_required(VERSION 3.21)
+project(ocf_windows_projectm_framework VERSION 4.1.8 LANGUAGES C CXX)
+if(NOT WIN32 OR NOT IS_DIRECTORY "${PROJECTM_SOURCE}")
+  message(FATAL_ERROR "Windows and exact verified renderer source required")
+endif()
+set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
+set(ENABLE_GLES ON CACHE BOOL "" FORCE)
+set(ENABLE_SYSTEM_PROJECTM_EVAL OFF CACHE BOOL "" FORCE)
+set(ENABLE_PLAYLIST OFF CACHE BOOL "" FORCE)
+set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+find_package(unofficial-angle CONFIG REQUIRED)
+find_package(LibArchive REQUIRED)
+# Exact registry headers are not propagated by ANGLE's vcpkg exports.
+set(OCF_ANGLE_INCLUDE "${CMAKE_BINARY_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/include")
+foreach(header GLES3/gl3.h EGL/egl.h EGL/eglext.h EGL/eglext_angle.h archive.h archive_entry.h)
+  if(NOT EXISTS "${OCF_ANGLE_INCLUDE}/${header}")
+    message(FATAL_ERROR "Pinned native header missing: ${header}")
+  endif()
+endforeach()
+include_directories(SYSTEM "${OCF_ANGLE_INCLUDE}")
+add_subdirectory("${PROJECTM_SOURCE}" projectm EXCLUDE_FROM_ALL)
+# MSBuild resolves root targets by project filename. Keep the qualification
+# entry point in this root project and let CMake resolve nested dependencies.
+add_custom_target(ocf_projectm_qualification DEPENDS projectM)
