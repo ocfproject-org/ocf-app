@@ -183,3 +183,24 @@ exact hashes and offline rebuilding remain separate gates.
 An unchanged previous functional package proof is not interchangeable
 with this new source/rebuild proof. No corresponding-source distribution
 or ordinary release activation is authorized by the local checker.
+
+### Captured codegen graph and wheel lock (held; offline build pending)
+
+Native graph run 52280275345 at source
+`205bfc12226a57292637d315e034d4dbcf760fe2` completed on Windows x64.
+Artifact 18042679855 has SHA-256
+`436d1167b9c8009e0bb40fe932e8d907c0f1487c3ad2892be2aaaf7213f43852`.
+The sanitized graph and independently checked exact wheel lock are stored in
+`codegen-lock/`. All ten exact package identities, versions, wheel hashes and
+declared dependencies match, with no conflicting versions. The staging helper
+downloads only those exact public wheels, checks provider and artifact
+metadata/bytes, and invokes the independent resolution verifier. It does not
+install or execute packages. Raw inspections, runner paths and wheel binaries
+are not checked into this repository.
+
+The wheel staging entry point and actual independent graph comparison have
+passed; the resolution receipt is
+`a78507000c8c161fe4af587d95a58a54b2ebc1f2f2e45290a95bc6535d24f58a`.
+A subsequent clean held Windows native build using a hash-locked, no-index
+bootstrap/codegen wheelhouse and exact graph comparison is still required.
+No corresponding-source distribution or ordinary activation is admitted.
