@@ -75,7 +75,7 @@ class PrefixInstallTest(unittest.TestCase):
         self.assertIn(self.env["OCF_TEST_PREFIX"], rule)
         result = self.install()
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Invalid character escape", result.stdout + result.stderr)
+        self.assertRegex(result.stdout + result.stderr, r"Invalid (?:character escape|escape sequence)")
         self.assertFalse((self.dest / "licenses/OCF-ProjectM/receipt.json").exists())
 
     def test_prefix_list_is_rejected(self):
