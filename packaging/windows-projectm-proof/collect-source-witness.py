@@ -14,6 +14,8 @@ DOWNLOADS = {
     "angle-source.tar.gz": "483f29b6eaac5c657a3aeb238e5da48b9dd92aaa0b5eb3b4f95ebd771360cea84249ef6870dac9e1fc3b6f6c8686fa46a7a45a89a912f9b4fc258575065a28c7",
     "libarchive-source.tar.gz": "de485dbca636803fce6720dede7d0a6c3315cb209489c94167dd9388ebe56ba8819d3118045308f05b935c954950202d0adb0485bc074bc04ca8c47877f1fe60",
     "zlib-source.tar.gz": "16fea4df307a68cf0035858abe2fd550250618a97590e202037acd18a666f57afc10f8836cbbd472d54a0e76539d0e558cb26f059d53de52ff90634bbf4f47d4",
+    "egl-registry-source.tar.gz": "c7b09ded4964fa427546bd345a29325105b79079b59642214dc8f04de113f42de2bc4272dbbbd4a801d92afc20297442fdfa12043a0900cf1e2b1cd83f260883",
+    "opengl-registry-source.tar.gz": "148e1bfe4cc199bcc2c23b22d0b3e4988a29389d7f510ba4a6340672dbb7ab99bb836d2c08587499484df704d51a1adf4f0dc3a30d5ad8977ee0ad339163b17e",
     "gni-to-cmake.py": "cf9dab1b59cd44b9ce05a2dc4636115e770dfe7d5cfbd90c3fef659628ac8155c57b866480f7cfe9a0afeb31ff5ce5eed74473f386120a7fc5910e8b032bd61d",
     "include_CMakeLists.txt": "a7ddf3c6df7565e232f87ec651cc4fd84240b8866609e23e3e6e41d22532fd34c70e0f3b06120fd3d6d930ca29c1d0d470d4c8cb7003a66f8c1a840a42f32949",
 }
@@ -43,7 +45,8 @@ def collect(source, registry, chromium, prefix, app, output):
     archive(chromium, CHROMIUM_ZLIB, output / "angle-chromium-zlib.tar")
     archive(registry, EXPECTED["registry"], output / "registry-ports-and-build-scripts.tar",
             "ports/angle", "ports/libarchive", "ports/zlib", "ports/vcpkg-cmake",
-            "ports/vcpkg-cmake-config", "scripts", "triplets", "versions/baseline.json", "LICENSE.txt")
+            "ports/vcpkg-cmake-config", "ports/vcpkg-get-python-packages", "ports/egl-registry",
+            "ports/opengl-registry", "scripts", "triplets", "versions/baseline.json", "LICENSE.txt")
     patch = git(source, "diff", "--binary")
     if patch != (prefix / "licenses/projectM-portability.patch").read_bytes():
         raise ValueError("Reviewed portability patch changed")

@@ -29,14 +29,18 @@ retains ordinary default-off behavior. All three modes are explicit:
   tree. Ordinary release workflows do not supply this mode or prefix.
 
 The new workflow is marker-held and does not automatically request a
-native Windows runner. Its lightweight source fixture job checks malformed
+native Windows runner. Its source fixture job verifies the pinned Flutter
+analyzer and targeted ordinary-default capability test separately from the
+ordinary release-note gate, and checks malformed
 or mixed flags, opaque receipt tampering, exact runtime payload and
 replacement ABI fixtures. Only after the supervisor confirms actual public
 .350 completion may the exact draft receive
 `<!-- ocf-windows-projectm-package-proof: queue -->`. No upload-assets,
 artifact publication, release reservation, signing, provider or Apple job.
 
-The run first validates exact public .350 release 500190359, tag/source and
+The native job builds the ordinary unmarked baseline from a fresh exact Git
+archive, so Flutter-generated files cannot dirty the source checkout needed
+by the actual staged builder. It validates exact public .350 release 500190359, tag/source and
 frozen bundled history SHA-256
 `b6e1690854233d3f57aaa75b381b22867653e8cfd53bfaca8c50cf4a56715006`
 and public notes SHA-256
@@ -50,7 +54,8 @@ source `a29743d3ffa6a02cae03bf0342fb0bf8d485142e`, 37,992,314 bytes,
 SHA-256 `9e502834dd7c0224d0a9e029ac9d381434cffa949b1fe0b958a9eb3ce1e4f699`.
 
 The real Windows standard-account test installs baseline Setup, launches
-actual app, writes synthetic app-data/cache/consent markers, runs actual
+actual app, writes synthetic app-data/cache/consent markers and the exact
+saved Simplified Chinese choice, runs actual
 candidate Setup, proves medium integrity/no admin, checks the installed
 program and each exact portable payload byte, loads adjacent native DLLs
 in the installed process, independently rebuilds the ProjectM shared
@@ -87,7 +92,8 @@ notices, exact Chromium zlib license, conservative original ANGLE
 third-party notice inventory and patch/provenance receipts. The separate
 corresponding-source **witness** gathers original ProjectM and evaluator
 Git archives, vendored sources, exact registry ports/build scripts,
-SHA-512 checked ANGLE/libarchive/zlib original source archives, actual
+SHA-512 checked ANGLE/libarchive/zlib/EGL/OpenGL registry original source archives,
+all eight dependency port recipes, actual
 Chromium zlib source and WebKit helpers, exact portability patch and
 build recipe; no music or downloaded user recordings. All are bound to
 the exact app/prefix and source identities. Receipts explicitly set
@@ -96,7 +102,9 @@ the exact app/prefix and source identities. Receipts explicitly set
 **Before release:** a human/adopted project legal review must confirm
 complete obligations (including every actually linked ANGLE third-party
 component, precise SOIL2/GLM attribution, and original user-downloaded
-preset/texture terms), appropriate written source delivery and retention,
+preset/texture terms), appropriate written source delivery and retention, pinned code-generation
+  toolchain/wheel inputs (vcpkg's upstream PLY bootstrap is not yet an exact
+  standalone wheel receipt),
 no restrictions on user modification or debugging, and distribution-channel
 terms compatible with LGPL. Publish the reproducible corresponding source
 beside the exact binary, not merely a hash or external moving branch.

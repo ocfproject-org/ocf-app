@@ -91,6 +91,10 @@ try {
         foreach ($path in @($visualCache,$visualConsent)) {
             $null = New-Item -ItemType Directory -Path $path
         }
+        # Exact LocalLanguageStore saved choice, in the disposable QA account.
+        $languageFixture = Join-Path $data 'app-language-v1.txt'
+        [IO.File]::WriteAllBytes($languageFixture,[Text.Encoding]::UTF8.GetBytes("simplifiedChinese`n"))
+        $languageHash = (Get-FileHash -LiteralPath $languageFixture).Hash
         # Synthetic prior preference only, no protected media or network fetch.
         $cacheFixture = Join-Path $visualCache 'qa-synthetic-cache-sentinel.txt'
         $consentFixture = Join-Path $visualConsent 'original-motion-v1'
@@ -106,6 +110,9 @@ try {
     $expectedMarker = '{"schema":1,"channel":"github-install","platform":"windows","scope":"user","app_id":"OCFProject.OCF.Windows.User"}'
     if ((Get-Content -Raw -LiteralPath $marker) -cne $expectedMarker) { throw 'Installer ownership marker mismatch.' }
     if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $original) { throw 'Upgrade changed synthetic data.' }
+    if ($ProjectMRehearsal -and (Get-FileHash -LiteralPath $languageFixture).Hash -ne $languageHash) {
+        throw 'Upgrade changed exact saved Simplified Chinese selection.'
+    }
     Expand-Archive -LiteralPath $CandidateZip -DestinationPath $extract
     if (Test-Path -LiteralPath (Join-Path $extract 'ocf-install-channel.json')) { throw 'Portable ZIP is incorrectly marked.' }
     $count = 0
@@ -137,27 +144,13 @@ try {
     }
     if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $original) { throw 'Uninstall changed synthetic data.' }
     if ($ProjectMRehearsal) {
-        if ((Get-FileHash -LiteralPath $cacheFixture).Hash -ne $cacheHash -or
+        if ((Get-FileHash -LiteralPath $languageFixture).Hash -ne $languageHash -or
+            (Get-FileHash -LiteralPath $cacheFixture).Hash -ne $cacheHash -or
             (Get-FileHash -LiteralPath $consentFixture).Hash -ne $consentHash) {
-            throw 'Upgrade/uninstall changed separate synthetic visualizer data or consent.'
+            throw 'Upgrade/uninstall changed saved language, synthetic visualizer data or consent.'
         }
         $prefixReceipt = Get-Content -Raw -LiteralPath (Join-Path $extract 'licenses/OCF-ProjectM/receipt.json') | ConvertFrom-Json
-        $optional = @($prefixReceipt.files.PSObject.Properties.Name | Where-Object { $_ -cmatch '^bin/[A-Za-z0-9_.-]+[.]dll
-        if (Test-Path -LiteralPath (Join-Path $visualCache '.milkdrop-active-v1')) {
-            throw 'Setup or app startup silently downloaded the original pack.'
-        }
-        Write-Host 'Optional runtime removed, prior app/cache/consent bytes unchanged, no implicit original pack download.'
-    }
-    Write-Host 'Upgrade and uninstall retained the synthetic app-data SHA-256.'
-} finally {
-    if (Test-Path -LiteralPath $uninstaller) { Run-Setup $uninstaller @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') }
-    $cleanup = @($data, $extract)
-    if ($ProjectMRehearsal) { $cleanup += @($visualCache, $visualConsent) }
-    foreach ($path in $cleanup) {
-        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
-    }
-}
- })
+        $optional = @($prefixReceipt.files.PSObject.Properties.Name | Where-Object { $_ -cmatch '^bin/[A-Za-z0-9_.-]+[.]dll$' })
         if ($optional.Count -lt 4) { throw 'Expected actual optional runtime inventory.' }
         foreach ($member in $optional) {
             $name = $member.Substring(4)
@@ -167,7 +160,7 @@ try {
         if (Test-Path -LiteralPath (Join-Path $visualCache '.milkdrop-active-v1')) {
             throw 'Setup or app startup silently downloaded the original pack.'
         }
-        Write-Host 'Optional runtime removed, prior app/cache/consent bytes unchanged, no implicit original pack download.'
+        Write-Host 'Optional runtime removed, prior app/language/cache/consent bytes unchanged, no implicit original pack download.'
     }
     Write-Host 'Upgrade and uninstall retained the synthetic app-data SHA-256.'
 } finally {

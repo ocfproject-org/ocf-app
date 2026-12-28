@@ -29,13 +29,34 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/windows-projectm-production-rehearsal'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - run: python3 -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
+      - name: Parse exact PowerShell package and Setup scripts without executing them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @('packaging/build-windows-preview.ps1', 'packaging/test-windows-setup-standard-host.ps1', 'packaging/test-windows-setup.ps1')) {
+            $tokens = $null; $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $path).Path, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -ne 0) { $errors | Write-Host; throw "PowerShell syntax invalid: $path" }
+          }
+      - name: Pinned Flutter analyzer and targeted ordinary-default capability regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$sdk/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          flutter analyze --no-pub
+          flutter test --no-pub test/windows_projectm_proof_capability_test.dart
   windows-package-proof:
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
@@ -68,12 +89,23 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          flutter pub get --enforce-lockfile
-          git diff --exit-code -- pubspec.lock
-          flutter analyze --no-pub
-          python -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
-          flutter build windows --release --no-pub
-          $bundle = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Release'
+          # Keep the exact source checkout pristine for the real staged
+          # locale builder, even if Flutter regenerates tracked plugin files.
+          $plain = Join-Path $env:RUNNER_TEMP 'ocf-unmarked-source'
+          $tar = Join-Path $env:RUNNER_TEMP 'ocf-unmarked-source.tar'
+          New-Item -ItemType Directory -Path $plain | Out-Null
+          git archive --format=tar "--output=$tar" HEAD
+          tar -xf $tar -C $plain
+          Push-Location $plain
+          try {
+            $lock = (Get-FileHash -LiteralPath pubspec.lock).Hash
+            flutter pub get --enforce-lockfile
+            if ((Get-FileHash -LiteralPath pubspec.lock).Hash -ne $lock) { throw 'Unmarked dependency lock changed' }
+            flutter analyze --no-pub
+            python -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
+            flutter build windows --release --no-pub
+          } finally { Pop-Location }
+          $bundle = Join-Path $plain 'build/windows/x64/runner/Release'
           if (-not (Test-Path "$bundle/ocf_preview.exe") -or -not (Test-Path "$bundle/ocf_engine.dll")) { throw 'Ordinary package absent' }
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -205,6 +237,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ((git rev-parse HEAD) -ne $env:EXPECTED_HEAD) { throw 'Wrong exact held source' }
+          if (git status --porcelain --untracked-files=all) { throw 'Exact staged source checkout is dirty' }
           $out = Join-Path $env:RUNNER_TEMP 'ocf-held-windows-350-60001'
           python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:EXPECTED_HEAD --channel github-windows-preview --version 0.1.0-alpha.350 --build 60001 --notes $env:OCF_HELD_HISTORY --notes-sha b6e1690854233d3f57aaa75b381b22867653e8cfd53bfaca8c50cf4a56715006 -- pwsh -NoProfile -NonInteractive -File packaging/build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion '0.1.0-alpha.350+60001' -SmokeLaunch -SmokeNativeAudio -StagedLocaleSource -ProjectMPackageRehearsal
           $zip = Join-Path $out 'ocf-preview_0.1.0-alpha.350_windows-x64.zip'
