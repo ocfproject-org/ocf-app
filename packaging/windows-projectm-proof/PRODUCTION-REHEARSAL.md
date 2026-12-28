@@ -303,3 +303,35 @@ Windows playback and rollback remain required.
 Exact native input witness [run 52399351204](https://github.com/ocfproject-org/ocf-app/actions/runs/52399351204/job/162083652452) at `d89ff82a66f8684425f80d38d46fa25a3b67d3a1` passed. Artifact 18094182161 SHA-256 `32039f23c7f10ad5e2b133fdcbf2e33a70971592037cbf4a9bc00d687d7541ac`; witness SHA-256 `ee13a4a8db544d06ac6ec1f6cd09ac16a60b93fb1ee92f8706aec8f51f5aee4f`. Both actual targets retain 429/428 reachable object and 1182/1180 identified source records, zero missing/stale compiler dependencies and zero unclassified inputs within this scoped witness. The four external files are the exact installed zlib 1.3.2 `z.lib`, `zconf.h`, `zlib.h`, and OpenGL Registry `GL/wglext.h` under the locked actual port ownership records. The Khronos header matches upstream `0b449b97cdf1043eef5e1f0e235cbbab6ec10c86` SHA-256 `f6830dd670574c46dd58b119a21d857edc1dd161cba23e8644dffb6920999f68`, independently checked. It is SPDX MIT; require exact source header and full standard grant alongside EGL/OpenGL registry notices and existing zlib notice.
 
 The strengthened notice inventory changes package contents, so verify a new held package with these exact required files; do not treat earlier 154-file successful package as evidence of the new inventory. This is not a complete link map, legal approval, public binary release, or physical Windows qualification. The actual source archives and corresponding source delivery, remaining license review, native physical playback and rollback gates still apply.
+
+### Strengthened notice and standard-account package evidence
+
+Exact [run 52405851061/job 162106175226](https://github.com/ocfproject-org/ocf-app/actions/runs/52405851061/job/162106175226) at
+`d979d072d1fa02dfcc37d9d2ca266078584bbddc` completed successfully.
+The actual no-index codegen rebuild, 91-file source witness
+`29fbc2c156b1c64c62e0a3517809343dc6a53b3ad3ac26d2f9ba39c00c939592`,
+and actual `.355+60002` package all passed. The 156-file package included
+both registry notices, the exact `wglext.h`, and `wglext-MIT.txt` in Setup.
+The offline codegen receipt is
+`5ab9fcafd8113d4cb875736646ef815be53d8904cfe0ee8b1fbafde707ffb92a`;
+package ZIP SHA-256
+`6e1e3195cd4739ffe0a90fcaf054e082831cf3c43131669e0e47b40b684dac1a`;
+Setup SHA-256
+`2e9d2a165284f0fae1d57975850496a41fd504b080c9f373b314deb5c35ea3e0`.
+The actual standard-account `.353` to `.355+60002` upgrade preserved all
+156 portable file bytes, the independently modified renderer loaded in
+process with all original exports retained, the original renderer was
+restored without admin, and uninstall preserved synthetic app data. This
+is a held, unmarked-baseline and package/replaceability result, not a
+physical playback or in-place rollback result. The job emitted no binary
+or source-distribution artifact; its receipt states
+`distribution_authorized:false`.
+
+Next admission work is distinct from repeating this passed rehearsal:
+retain a reviewable exact corresponding-source inventory and reproducible
+recipient rebuild/retention path, complete the remaining attribution and
+channel review, and qualify actual playback and rollback on authorized
+hardware. A virtualized Windows guest can provide separate standard-user
+runtime evidence once a candidate may be delivered, not replace a physical
+GPU/audio test. Never transfer the held binary or enable production simply
+because this installer rehearsal succeeded.
