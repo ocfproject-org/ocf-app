@@ -14,6 +14,14 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#if defined(OCF_SELECTED_OGG_CODECS)
+#include <cstdio>
+#include <climits>
+#include <ogg/ogg.h>
+#define OV_EXCLUDE_STATIC_CALLBACKS
+#include <vorbis/vorbisfile.h>
+#include <opusfile.h>
+#endif
 
 namespace {
 int64_t available_bytes(const char* destination) {
@@ -102,6 +110,407 @@ class Writer {
   bool ready_ = false;
 };
 }  // namespace
+
+#if defined(OCF_SELECTED_OGG_CODECS)
+namespace {
+// The selected input is a private snapshot. No provider URL, filesystem
+// resolver, external reference, network callbacks or decoder installation.
+class LocalOggInput {
+ public:
+  LocalOggInput(const char* path, DecodeControl& control)
+      : control_(control), started_(std::chrono::steady_clock::now()) {
+    auto filePath = std::filesystem::u8path(path);
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(filePath, error)) || error) return;
+    size_ = std::filesystem::file_size(filePath, error);
+    if (error || !size_ || size_ > 4ULL*1024*1024*1024) return;
+#if defined(_WIN32)
+    file_ = _wfopen(filePath.c_str(), L"rb");
+#else
+    file_ = std::fopen(path, "rb");
+#endif
+  }
+  ~LocalOggInput() { if (file_) std::fclose(file_); }
+  LocalOggInput(const LocalOggInput&) = delete;
+  LocalOggInput& operator=(const LocalOggInput&) = delete;
+  int status() {
+    if (control_.cancelled()) return MA_CANCELLED;
+    if (!file_ || failed_ || std::chrono::steady_clock::now()-started_ >= std::chrono::hours(2))
+      return MA_INVALID_FILE;
+    return MA_SUCCESS;
+  }
+  uint64_t size() const { return size_; }
+  size_t read(void* data, size_t item, size_t count) {
+    if (status() != MA_SUCCESS || !item || !count) return 0;
+    // Neither library requires arbitrary allocations or unbounded reads.
+    if (item > 1024*1024 || count > (1024*1024)/item) {
+      failed_ = true;
+      return 0;
+    }
+    auto n = std::fread(data, item, count, file_);
+    if (std::ferror(file_)) failed_ = true;
+    return n;
+  }
+  int seek(int64_t offset, int whence) {
+    if (status() != MA_SUCCESS || (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END)) return -1;
+#if defined(_WIN32)
+    int result = _fseeki64(file_, offset, whence);
+#else
+    int result = fseeko(file_, static_cast<off_t>(offset), whence);
+#endif
+    if (result) failed_ = true;
+    return result;
+  }
+  int64_t tell() {
+    if (status() != MA_SUCCESS) return -1;
+#if defined(_WIN32)
+    auto result = _ftelli64(file_);
+#else
+    auto result = ftello(file_);
+#endif
+    if (result < 0) failed_ = true;
+    return result;
+  }
+ private:
+  DecodeControl& control_;
+  std::chrono::steady_clock::time_point started_;
+  std::FILE* file_ = nullptr;
+  uint64_t size_ = 0;
+  bool failed_ = false;
+};
+
+int input_error(LocalOggInput& input, int fallback = MA_INVALID_FILE) {
+  const auto status = input.status();
+  return status == MA_SUCCESS ? fallback : status;
+}
+
+enum class OggCodec { unknown, vorbis, opus };
+
+// Inspect the setup-codebook prefix before libvorbis allocates decoder data.
+// This deliberately admits ordinary mono/stereo sources, not arbitrary
+// high-dimensional/custom codebooks. It bounds aggregate resource use and
+// rejects the zero-dimension path in upstream issue #124 before synthesis.
+class VorbisBits {
+ public:
+  VorbisBits(const unsigned char* p,size_t bytes):p_(p),bits_(bytes*8){}
+  bool read(unsigned n,uint32_t& result) {
+    if(n>32 || n>bits_-at_)return false;
+    result=0;
+    for(unsigned i=0;i<n;++i,++at_)
+      result|=uint32_t((p_[at_/8]>>(at_%8))&1u)<<i;
+    return true;
+  }
+  bool skip(size_t n){if(n>bits_-at_)return false;at_+=n;return true;}
+ private:
+  const unsigned char* p_;
+  size_t bits_,at_=0;
+};
+uint32_t vorbis_u32(const unsigned char* p) {
+  return uint32_t(p[0])|(uint32_t(p[1])<<8)|(uint32_t(p[2])<<16)|(uint32_t(p[3])<<24);
+}
+unsigned vorbis_ilog(uint32_t value){unsigned n=0;while(value){++n;value>>=1;}return n;}
+uint32_t vorbis_lookup1_values(uint32_t entries,uint32_t dim) {
+  // Integer root without float rounding or power overflow.
+  uint32_t lo=1,hi=entries,best=1;
+  while(lo<=hi){
+    uint32_t mid=lo+(hi-lo)/2,power=1;
+    bool fits=true;
+    for(uint32_t i=0;i<dim;++i){
+      if(mid>entries/power){fits=false;break;}
+      power*=mid;
+    }
+    if(fits){best=mid;lo=mid+1;}else{hi=mid-1;}
+  }
+  return best;
+}
+bool valid_vorbis_ident(const ogg_packet& packet) {
+  if(packet.bytes!=30||packet.packet[0]!=1||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  const auto* p=packet.packet;
+  const uint32_t rate=vorbis_u32(p+12);
+  const unsigned shortBlock=p[28]&15u,longBlock=p[28]>>4;
+  return vorbis_u32(p+7)==0 && p[11]>=1 && p[11]<=2 &&
+         rate>=8000&&rate<=384000&&shortBlock>=6&&shortBlock<=longBlock&&
+         longBlock<=13&&p[29]==1;
+}
+bool valid_vorbis_comments(const ogg_packet& packet) {
+  if(packet.bytes<16||packet.bytes>4*1024*1024||
+     packet.packet[0]!=3||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  const auto* p=packet.packet;
+  size_t at=7,end=static_cast<size_t>(packet.bytes);
+  auto skip_field=[&](){
+    if(end-at<4)return false;
+    const auto n=vorbis_u32(p+at);at+=4;
+    if(n>1024*1024||n>end-at)return false;
+    at+=n;return true;
+  };
+  if(!skip_field()||end-at<4)return false;
+  const auto count=vorbis_u32(p+at);at+=4;
+  if(count>4096)return false;
+  for(uint32_t i=0;i<count;++i)if(!skip_field())return false;
+  return end-at==1&&p[at]==1;
+}
+bool valid_vorbis_setup(const ogg_packet& packet) {
+  if(packet.bytes<9||packet.bytes>2*1024*1024||
+     packet.packet[0]!=5||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  VorbisBits bits(packet.packet+7,static_cast<size_t>(packet.bytes)-7);
+  uint32_t count=0;
+  if(!bits.read(8,count))return false;
+  ++count;
+  uint64_t allEntries=0,allMappedValues=0;
+  for(uint32_t book=0;book<count;++book){
+    uint32_t magic=0,dim=0,entries=0,ordered=0;
+    if(!bits.read(24,magic)||magic!=0x564342||!bits.read(16,dim)||
+       !bits.read(24,entries)||!bits.read(1,ordered))return false;
+    if(!dim||dim>127||!entries||entries>65536||uint64_t(dim)*entries>1048576)return false;
+    allEntries+=entries;allMappedValues+=uint64_t(dim)*entries;
+    if(allEntries>262144||allMappedValues>4194304)return false;
+    if(ordered){
+      uint32_t length=0,current=0;
+      if(!bits.read(5,length))return false;
+      ++length;
+      while(current<entries){
+        uint32_t n=0;
+        if(length>32||!bits.read(vorbis_ilog(entries-current),n)||n>entries-current)return false;
+        current+=n;++length;
+      }
+    }else{
+      uint32_t sparse=0,used=0;
+      if(!bits.read(1,sparse))return false;
+      for(uint32_t i=0;i<entries;++i){
+        uint32_t present=1;
+        if(sparse&&!bits.read(1,present))return false;
+        if(present){if(!bits.skip(5))return false;++used;}
+      }
+      if(!used)return false;
+    }
+    uint32_t lookup=0;
+    if(!bits.read(4,lookup)||lookup>2)return false;
+    if(lookup){
+      uint32_t width=0;
+      if(!bits.skip(64)||!bits.read(4,width)||!bits.skip(1))return false;
+      ++width;
+      const uint32_t values=lookup==1?vorbis_lookup1_values(entries,dim):entries*dim;
+      if(!bits.skip(size_t(values)*width))return false;
+    }
+  }
+  // Remaining floor, residue, mapping and mode syntax is still parsed by
+  // libvorbis; the prefix preflight is not an independent complete decoder.
+  return true;
+}
+
+// Native validation supplements the existing Dart Ogg CRC/length guard. Reject
+// a chained/multiplexed, holey, truncated, or non-Vorbis/Opus input before any
+// decoder or Writer opens. libogg checks page CRC; only one small first-page
+// identification packet is ever passed to its stream assembler here.
+int validate_ogg(LocalOggInput& input, OggCodec& codec, int64_t& end_granule) {
+  if (input.status() != MA_SUCCESS) return input.status();
+  ogg_sync_state sync{};
+  if (ogg_sync_init(&sync) != 0) return MA_ERROR;
+  struct SyncGuard { ogg_sync_state* state; ~SyncGuard(){ogg_sync_clear(state);} } guard{&sync};
+  uint64_t bytes = 0, pages = 0, packet_bytes = 0;
+  bool continued = false;
+  int serial = 0;
+  bool ended = false;
+  ogg_stream_state headerStream{};
+  bool headerStreamReady=false;
+  unsigned vorbisHeaders=0;
+  struct HeaderGuard { ogg_stream_state* state; bool* ready;
+    ~HeaderGuard(){if(*ready)ogg_stream_clear(state);} } headerGuard{&headerStream,&headerStreamReady};
+  for (;;) {
+    if (input.status() != MA_SUCCESS) return input.status();
+    ogg_page page{};
+    int got = ogg_sync_pageout(&sync, &page);
+    if (got < 0) return MA_INVALID_FILE;
+    if (!got) {
+      constexpr long chunk = 65536;
+      auto data = ogg_sync_buffer(&sync, chunk);
+      if (!data) return MA_OUT_OF_MEMORY;
+      size_t n = input.read(data, 1, chunk);
+      if (input.status() != MA_SUCCESS) return input.status();
+      if (!n) break;
+      bytes += n;
+      if (bytes > input.size() || ogg_sync_wrote(&sync, static_cast<long>(n)) != 0)
+        return MA_INVALID_FILE;
+      continue;
+    }
+    if (ended || pages >= 1000000 || ogg_page_version(&page) != 0 ||
+        ogg_page_pageno(&page) != static_cast<long>(pages) || (page.header[5] & ~7u))
+      return MA_INVALID_FILE;
+    // Bound even continued header/comment packets before third-party
+    // decoders allocate them. A source with huge metadata is unsupported.
+    if ((ogg_page_continued(&page) != 0) != continued || page.header_len < 27 ||
+        page.header_len != 27 + page.header[26]) return MA_INVALID_FILE;
+    for (unsigned i=0; i<page.header[26]; ++i) {
+      packet_bytes += page.header[27+i];
+      if (packet_bytes > 16ULL*1024*1024) return MA_OUT_OF_RANGE;
+      continued = page.header[27+i] == 255;
+      if (!continued) packet_bytes = 0;
+    }
+    if (ogg_page_eos(&page) && continued) return MA_INVALID_FILE;
+    if (!pages) {
+      if (!ogg_page_bos(&page) || ogg_page_continued(&page) || ogg_page_eos(&page))
+        return MA_INVALID_FILE;
+      serial = ogg_page_serialno(&page);
+      if (ogg_stream_init(&headerStream, serial) != 0) return MA_ERROR;
+      headerStreamReady=true;
+      ogg_packet packet{};
+      if (ogg_stream_pagein(&headerStream, &page) != 0 || ogg_stream_packetout(&headerStream, &packet) != 1)
+        return MA_INVALID_FILE;
+      if (valid_vorbis_ident(packet)){
+        codec = OggCodec::vorbis;
+        vorbisHeaders=1;
+        ogg_packet extra{};
+        if(ogg_stream_packetout(&headerStream,&extra)!=0)return MA_INVALID_FILE;
+      }
+      // Mono/stereo normal Opus mapping family 0 only, as the existing
+      // importer does not downmix multichannel or ambisonic streams.
+      else if (packet.bytes == 19 && !std::memcmp(packet.packet,"OpusHead",8)
+               && packet.packet[9] >= 1 && packet.packet[9] <= 2 && packet.packet[18] == 0)
+        codec = OggCodec::opus;
+      else return MA_FORMAT_NOT_SUPPORTED;
+    } else if (ogg_page_bos(&page) || ogg_page_serialno(&page) != serial) {
+      return MA_FORMAT_NOT_SUPPORTED;
+    } else if(codec==OggCodec::vorbis && vorbisHeaders<3){
+      if(ogg_stream_pagein(&headerStream,&page)!=0)return MA_INVALID_FILE;
+      while(vorbisHeaders<3){
+        ogg_packet packet{};
+        const int got=ogg_stream_packetout(&headerStream,&packet);
+        if(got<0)return MA_INVALID_FILE;
+        if(!got)break;
+        if(vorbisHeaders==1&&!valid_vorbis_comments(packet))return MA_INVALID_FILE;
+        if(vorbisHeaders==2&&!valid_vorbis_setup(packet))return MA_INVALID_FILE;
+        ++vorbisHeaders;
+      }
+      if(vorbisHeaders==3){ogg_stream_clear(&headerStream);headerStreamReady=false;}
+    }
+    ++pages;
+    ended = ogg_page_eos(&page) != 0;
+    if (ended) end_granule = ogg_page_granulepos(&page);
+  }
+  // libogg returns zero at an incomplete/trailing capture pattern too.
+  // Require exact bytes, consumed buffer, complete end page and sane granule.
+  if (bytes != input.size() || sync.fill != sync.returned || !ended ||
+      pages < 2 || end_granule <= 0 || (codec==OggCodec::vorbis&&vorbisHeaders!=3) || input.seek(0, SEEK_SET) != 0)
+    return input_error(input);
+  return MA_SUCCESS;
+}
+
+size_t vorbis_read(void* data, size_t size, size_t count, void* context) {
+  return static_cast<LocalOggInput*>(context)->read(data, size, count);
+}
+int vorbis_seek(void* context, ogg_int64_t offset, int whence) {
+  return static_cast<LocalOggInput*>(context)->seek(offset, whence);
+}
+long vorbis_tell(void* context) {
+  int64_t pos = static_cast<LocalOggInput*>(context)->tell();
+  return pos >= 0 && pos <= LONG_MAX ? static_cast<long>(pos) : -1;
+}
+int decode_vorbis(LocalOggInput& input, const char* destination, int64_t end_granule) {
+  // Vorbisfile's legacy tell callback is C long (32-bit on Windows).
+  // Above LONG_MAX use its supported streaming mode, with the already
+  // verified complete single logical stream; never truncate a file offset.
+  const bool seekable = input.size() <= static_cast<uint64_t>(LONG_MAX);
+  const ov_callbacks callbacks{vorbis_read, seekable ? vorbis_seek : nullptr, nullptr,
+                               seekable ? vorbis_tell : nullptr};
+  OggVorbis_File file{};
+  if (ov_open_callbacks(&input, &file, nullptr, 0, callbacks) != 0)
+    return input_error(input, MA_FORMAT_NOT_SUPPORTED);
+  struct Guard { OggVorbis_File* file; ~Guard(){ov_clear(file);} } guard{&file};
+  auto* info = ov_info(&file, -1);
+  if (!info || info->channels < 1 || info->channels > 2 || info->rate < 8000 || info->rate > 384000 ||
+      (seekable && (!ov_seekable(&file) || ov_streams(&file) != 1)))
+    return MA_FORMAT_NOT_SUPPORTED;
+  const unsigned channels = info->channels, rate = static_cast<unsigned>(info->rate);
+  const auto expected = seekable ? ov_pcm_total(&file, -1) : -1;
+  const auto bound = seekable ? expected : end_granule;
+  if (bound <= 0) return input_error(input);
+  if (static_cast<uint64_t>(bound) > (0xffffffffULL-65536)/(4*channels)) return MA_OUT_OF_RANGE;
+  if (!can_fit(destination, static_cast<uint64_t>(bound)*channels*4+65536)) return MA_NO_SPACE;
+  Writer writer;
+  if (input.status() != MA_SUCCESS) return input.status();
+  if (!writer.open(destination, channels, rate)) return writer.error();
+  std::array<float,8192> samples{};
+  for (;;) {
+    if (input.status() != MA_SUCCESS) return input.status();
+    float** planar = nullptr;
+    int link = -1;
+    const long frames = ov_read_float(&file, &planar, static_cast<int>(samples.size()/channels), &link);
+    if (input.status() != MA_SUCCESS) return input.status();
+    if (frames < 0 || static_cast<size_t>(frames) > samples.size()/channels ||
+        (frames && (!planar || link != 0))) return MA_INVALID_FILE;
+    if (!frames) break;
+    for (unsigned channel = 0; channel < channels; ++channel) {
+      if (!planar[channel]) return MA_INVALID_FILE;
+      for (long i = 0; i < frames; ++i) samples[static_cast<size_t>(i)*channels+channel] = planar[channel][i];
+    }
+    if (!writer.append(samples.data(), static_cast<ma_uint64>(frames))) return writer.error();
+  }
+  // The seekable API gives the exact duration including codec end trim.
+  // Streaming uses the complete verified EOS and a nonnegative granule upper
+  // bound, since a valid stream may start at a nonzero granule.
+  if (!writer.frames() || (seekable && writer.frames() != static_cast<ma_uint64>(expected)) ||
+      (!seekable && writer.frames() > static_cast<ma_uint64>(bound))) return MA_INVALID_FILE;
+  return writer.finish() ? MA_SUCCESS : writer.error();
+}
+int opus_read(void* context, unsigned char* data, int bytes) {
+  auto& input = *static_cast<LocalOggInput*>(context);
+  if (bytes <= 0) return 0;
+  auto n = input.read(data, 1, static_cast<size_t>(bytes));
+  return input.status() == MA_SUCCESS ? static_cast<int>(n) : -1;
+}
+int opus_seek(void* context, opus_int64 offset, int whence) {
+  return static_cast<LocalOggInput*>(context)->seek(offset, whence);
+}
+opus_int64 opus_tell(void* context) {
+  return static_cast<LocalOggInput*>(context)->tell();
+}
+int decode_opus(LocalOggInput& input, const char* destination) {
+  const OpusFileCallbacks callbacks{opus_read, opus_seek, opus_tell, nullptr};
+  int error = 0;
+  std::unique_ptr<OggOpusFile, decltype(&op_free)>
+      file(op_open_callbacks(&input, &callbacks, nullptr, 0, &error), &op_free);
+  if (!file) return input_error(input, MA_FORMAT_NOT_SUPPORTED);
+  const auto* head = op_head(file.get(), 0);
+  if (!op_seekable(file.get()) || op_link_count(file.get()) != 1 || !head ||
+      head->mapping_family != 0 || head->channel_count < 1 || head->channel_count > 2)
+    return MA_FORMAT_NOT_SUPPORTED;
+  const unsigned channels = head->channel_count;
+  // Ogg Opus decoding is natively 48 kHz; keep its decoder clock and codec
+  // preskip/end trim, without resampling or artificial restoration.
+  constexpr unsigned rate = 48000;
+  const auto expected = op_pcm_total(file.get(), -1);
+  if (expected <= 0) return input_error(input);
+  if (static_cast<uint64_t>(expected) > (0xffffffffULL-65536)/(4*channels)) return MA_OUT_OF_RANGE;
+  if (!can_fit(destination, static_cast<uint64_t>(expected)*channels*4+65536)) return MA_NO_SPACE;
+  Writer writer;
+  if (input.status() != MA_SUCCESS) return input.status();
+  if (!writer.open(destination, channels, rate)) return writer.error();
+  std::array<float,8192> samples{};
+  for (;;) {
+    if (input.status() != MA_SUCCESS) return input.status();
+    int link = -1;
+    int frames = op_read_float(file.get(), samples.data(), static_cast<int>(samples.size()), &link);
+    if (input.status() != MA_SUCCESS) return input.status();
+    if (frames < 0 || static_cast<size_t>(frames) > samples.size()/channels ||
+        (frames && link != 0)) return MA_INVALID_FILE;
+    if (!frames) break;
+    if (!writer.append(samples.data(), static_cast<ma_uint64>(frames))) return writer.error();
+  }
+  if (writer.frames() != static_cast<ma_uint64>(expected)) return MA_INVALID_FILE;
+  return writer.finish() ? MA_SUCCESS : writer.error();
+}
+int decode_portable_ogg(const char* source, const char* destination, DecodeControl& control) {
+  LocalOggInput input(source, control);
+  auto codec = OggCodec::unknown;
+  int64_t end_granule = -1;
+  const int verified = validate_ogg(input, codec, end_granule);
+  if (verified != MA_SUCCESS) return verified;
+  if (codec == OggCodec::vorbis) return decode_vorbis(input, destination, end_granule);
+  if (codec == OggCodec::opus) return decode_opus(input, destination);
+  return MA_FORMAT_NOT_SUPPORTED;
+}
+} // namespace
+#endif
 
 #if defined(__APPLE__)
 #include <AudioToolbox/AudioToolbox.h>
@@ -441,8 +850,20 @@ int ocf_normalize_selected_audio_v2(const char* source, const char* destination,
     return MA_INVALID_ARGS;
   try { DecodeControl control(cancel_path);
     if (control.cancelled()) return MA_CANCELLED;
+#if defined(OCF_SELECTED_OGG_CODECS)
+    if (ogg) return decode_portable_ogg(source,destination,control);
+#endif
     return decode(source,destination,ogg != 0,control); }
   catch (...) { return MA_ERROR; }
+}
+
+// This reflects the backend compiled into this specific binary, not the OS.
+int ocf_selected_ogg_capability() {
+#if defined(OCF_SELECTED_OGG_CODECS)
+  return 1;
+#else
+  return 0;
+#endif
 }
 
 int64_t ocf_audio_storage_available(const char* path) {

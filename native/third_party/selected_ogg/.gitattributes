@@ -1,0 +1,7 @@
+# Exact upstream archive bytes, including native newline and whitespace style.
+ogg/** -text -whitespace
+vorbis/** -text -whitespace
+opus/** -text -whitespace
+opusfile/** -text -whitespace
+security/** -text -whitespace
+qualification/** -text -whitespace

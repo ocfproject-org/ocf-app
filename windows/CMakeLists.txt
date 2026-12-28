@@ -51,6 +51,13 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
+if("$ENV{OCF_ENABLE_PORTABLE_OGG}" STREQUAL "1")
+  set(OCF_SELECTED_OGG_CODECS ON CACHE BOOL "" FORCE)
+elseif("$ENV{OCF_ENABLE_PORTABLE_OGG}" STREQUAL "" OR "$ENV{OCF_ENABLE_PORTABLE_OGG}" STREQUAL "0")
+  set(OCF_SELECTED_OGG_CODECS OFF CACHE BOOL "" FORCE)
+else()
+  message(FATAL_ERROR "Invalid OCF_ENABLE_PORTABLE_OGG")
+endif()
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
 add_dependencies(${BINARY_NAME} ocf_engine)
 

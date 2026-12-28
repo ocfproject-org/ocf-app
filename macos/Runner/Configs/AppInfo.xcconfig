@@ -14,4 +14,4 @@ PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview
 PRODUCT_COPYRIGHT = Copyright © 2026 org.ocfproject. All rights reserved.
 
 // Vendored engine and codec linked into the Runner executable for Dart FFI.
-OCF_APPLE_AUDIO_LDFLAGS = -Wl,-export_dynamic -force_load "$(DERIVED_FILE_DIR)/ocf-native/libocf_engine.a" "$(DERIVED_FILE_DIR)/ocf-native/third_party/libflac/libocf_flac.a" -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation
+OCF_APPLE_AUDIO_LDFLAGS = -Wl,-export_dynamic -force_load "$(DERIVED_FILE_DIR)/ocf-native/libocf_engine_xcode.a" "$(DERIVED_FILE_DIR)/ocf-native/third_party/libflac/libocf_flac.a" -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation

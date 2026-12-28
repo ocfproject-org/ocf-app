@@ -1,0 +1,1 @@
+Prepared local Ogg Vorbis and Opus qualification for iOS, macOS and Windows. Ordinary file pickers remain unchanged until native and package checks pass.

@@ -2,6 +2,21 @@ import Cocoa
 import AVFoundation
 import FlutterMacOS
 import UniformTypeIdentifiers
+import Darwin
+
+// Only advertise a codec exported by this exact app binary.
+private var selectedAudioExtensions: [String] {
+  var extensions = ["wav", "flac", "mp3", "m4a"]
+  if let handle = dlopen(nil, RTLD_LAZY) {
+    defer { dlclose(handle) }
+    typealias Capability = @convention(c) () -> Int32
+    if let symbol = dlsym(handle, "ocf_selected_ogg_capability"),
+       unsafeBitCast(symbol, to: Capability.self)() == 1 {
+      extensions.append("ogg")
+    }
+  }
+  return extensions
+}
 
 // Replaced only by the verified payload builder in a disposable source archive.
 // Ordinary builds have no locale capability. This is a native build binding,
@@ -93,7 +108,7 @@ class MainFlutterWindow: NSWindow {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.resolvesAliases = false
-        panel.allowedContentTypes = ["wav", "flac", "mp3", "m4a"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = selectedAudioExtensions.compactMap { UTType(filenameExtension: $0) }
         self.audioPickerOpen = true
         panel.beginSheetModal(for: self) { response in
           self.audioPickerOpen = false

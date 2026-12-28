@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "patches": [
+    {
+      "source": "opusfile/src/opusfile.c",
+      "source_sha256": "b75f36104b255e2d4ebf5173205fef49c3978da5da6d0782657beb094eeaba8b",
+      "patch": "security/opusfile-0a4cd79.patch",
+      "patch_sha256": "ab20a4912937b503e5fff0ad8a8f8ba2b2cadd6d1a663a47377254781892efdc",
+      "patched": "security/opusfile.c",
+      "patched_sha256": "8e0e4653af41b664b47820dd01465f5c4c5b7e5f3fa57bb4e62baa3388addee2",
+      "upstream_commit": "https://github.com/xiph/opusfile/commit/0a4cd796df5b030cb866f3f4a5e41a4b92caddf5"
+    },
+    {
+      "source": "vorbis/lib/sharedbook.c",
+      "source_sha256": "a883767bf16552f5cf8686b58b86e55819dcb63487c5307fee5d45820b836a40",
+      "patch": "security/vorbis-28965ed.patch",
+      "patch_sha256": "654f7822cc421342ad061c2aa8eb912aeaff59a277ffbc49b4959d168ac24082",
+      "patched": "security/sharedbook.c",
+      "patched_sha256": "8655ee1d54f12ad24d5147703726f9dcf481f4bea92ed672d499e4fa63d80daf",
+      "upstream_commit": "https://github.com/xiph/vorbis/commit/28965ede851bb9c1ce5cc0ed733fdf4ebd3d4241"
+    }
+  ]
+}

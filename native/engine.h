@@ -285,6 +285,8 @@ OCF_API int ocf_extract_timeline_window(const char* source, const char* destinat
 OCF_API int ocf_normalize_selected_audio(const char* source, const char* destination, int ogg);
 // Cancellation token is an owned private path; its creation requests a bounded decode stop.
 OCF_API int ocf_normalize_selected_audio_v2(const char* source, const char* destination, int ogg, const char* cancel_path);
+// 1 only when this binary includes the qualified portable local Ogg backend.
+OCF_API int ocf_selected_ogg_capability(void);
 OCF_API int64_t ocf_audio_storage_available(const char* path);
 OCF_API double ocf_file_duration(const char* path);
 OCF_API double ocf_inspect_file(const char* path);

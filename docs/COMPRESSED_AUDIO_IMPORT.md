@@ -17,8 +17,8 @@ unsupported encoding, unusual channel layouts (>2 channels), multiple audio
 tracks, and unavailable codecs are not silently converted to a different
 channel count. On Windows N editions, missing Media Foundation does not stop
 ordinary playback. OGG isn't part of the vendored miniaudio build: an optional
-Vorbis integration would require another audited dependency; there is no
-bundled Ogg/Vorbis/Opus decoder for Apple/Windows.
+Vorbis integration requires another audited dependency. Ordinary Apple/Windows
+builds still have this optional decoder disabled pending qualification.
 
 Selected M4A/OGG is decoded locally and streamed to an app-owned float PCM
 WAV at the decoded sample rate, preserving mono/stereo and the distinct stereo
@@ -54,3 +54,35 @@ notices. See [FFmpeg legal information](https://ffmpeg.org/legal.html),
 [Apple AudioToolbox](https://developer.apple.com/documentation/audiotoolbox/extended-audio-file-services),
 [Android supported media formats](https://developer.android.com/media/platform/supported-formats),
 and [Windows Media Foundation supported formats](https://learn.microsoft.com/en-us/windows/win32/medfound/supported-media-formats-in-media-foundation).
+
+## Source-only portable Ogg qualification (Apple and Windows)
+
+Ordinary iOS, macOS and Windows packages **cannot** enable this capability
+while the decoder security review is open: CMake permits only standalone
+qualification test builds. The two pinned upstream security backports and
+remaining issues are documented in the source inventory.
+The explicitly opted-in native build uses pinned local Xiph libogg 1.3.6,
+libvorbis 1.3.7, libopus 1.6.1 and opusfile 0.12 sources. The source-lock
+verifier checks the exact upstream release digests and included files.
+See [selected Ogg source inventory](../native/third_party/selected_ogg/README.md).
+All four upstream notices are included unchanged; Opus also provides its
+patent notice in COPYING. This documents upstream terms, not an assurance
+about third-party patent claims.
+
+The qualification backend accepts one complete local Ogg stream, mono or
+stereo Vorbis (native rate) or Opus (48 kHz). No URL decoder, HTTP, DNS,
+downloading, optional neural-model code, service, plugin, or extra OS
+installation is used. It validates CRC, sequence, codec header, duration,
+EOS and input bounds before decoding; cancellation checks run in scans,
+read/seek callbacks and output writing. Existing private input snapshots,
+progress, WAV capacity, dedup, role and reuse path remain unchanged.
+The native capability symbol gates the exact Apple/Windows picker and Dart
+intake; older or non-qualified binaries fail closed.
+
+Native smoke qualification is not proof of the app picker, physical device
+behavior or release package. The no-secret hosted matrix requires both
+codecs on iOS simulator, macOS and Windows with distinct stereo correlation,
+native mono rate, Unicode paths, cancellation, source preservation and
+malformed/unsupported inputs. Activation requires separate actual native
+and package/UI evidence for each target. Android/Linux existing import
+backends and tvOS remain unchanged.

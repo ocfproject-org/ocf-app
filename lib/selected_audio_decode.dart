@@ -16,7 +16,9 @@ import 'library_action_issue.dart';
 abstract final class SelectedAudioDecode {
   static final formats = <String>{
     'm4a',
-    if (Platform.isAndroid || Platform.isLinux) 'ogg',
+    if (Platform.isAndroid || Platform.isLinux ||
+        ((Platform.isIOS || Platform.isMacOS || Platform.isWindows) &&
+            NativeEngine.hasPortableOggDecoder())) 'ogg',
   };
   static const _storage=LibraryActionException(LibraryActionIssue.insufficientAudioStorage,
     'Not enough storage for the decoded audio. Free space and try again.');
