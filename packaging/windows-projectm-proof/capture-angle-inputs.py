@@ -116,10 +116,38 @@ def classify_system_header(path, sdk_root, vs_root):
     return None
 
 
-def unknown_input_shape(raw, path, sdk_root, vs_root, staged_root):
+def installed_zlib_inputs(install_root, registry_root):
+    """Exact pinned package ownership, not filename-based inference."""
+    root = install_root.resolve(strict=True)
+    port = json.loads((registry_root / 'ports/zlib/vcpkg.json').read_text(encoding='utf-8'))
+    versions = [port[k] for k in ('version', 'version-string', 'version-semver', 'version-date') if k in port]
+    if port.get('name') != 'zlib' or len(versions) != 1 or versions[0] != '1.3.2':
+        raise ValueError('Wrong pinned zlib port identity')
+    lists = list((root / 'vcpkg/info').glob('zlib_*_' + TRIPLET + '.list'))
+    if len(lists) != 1 or not lists[0].is_file() or not lists[0].resolve().is_relative_to(root):
+        raise ValueError('Expected one actual installed zlib ownership record')
+    if not re.fullmatch(r'zlib_1\.3\.2(?:#[0-9]+)?_' + re.escape(TRIPLET) + r'\.list', lists[0].name):
+        raise ValueError('Wrong zlib installed ownership version')
+    owned = {}
+    for row in lists[0].read_text(encoding='utf-8').splitlines():
+        pattern = re.escape(TRIPLET) + r'/(?:include/[A-Za-z0-9_.+/-]+\.(?:h|hpp)|lib/[A-Za-z0-9_.+-]+\.lib)'
+        if not re.fullmatch(pattern, row, re.IGNORECASE):
+            continue
+        if any(part in {'', '.', '..'} for part in row.split('/')):
+            raise ValueError('Noncanonical installed ownership record')
+        absolute = (root / row).resolve(strict=True)
+        if not absolute.is_relative_to(root) or not absolute.is_file() or absolute in owned:
+            raise ValueError('Invalid or duplicate installed zlib input')
+        owned[absolute] = row
+    if not owned:
+        raise ValueError('No actual owned zlib header or library files')
+    return owned
+
+
+def unknown_input_shape(raw, path, sdk_root, vs_root, staged_root, native_install_root=None):
     """Bounded categories only; never reveal arbitrary external basenames or paths."""
     scope = 'outside-known-roots'
-    for root, name in ((sdk_root, 'sdk'), (vs_root, 'vs'), (staged_root, 'staged-prefix')):
+    for root, name in ((sdk_root, 'sdk'), (vs_root, 'vs'), (staged_root, 'staged-prefix'), (native_install_root, 'native-install')):
         if root is not None and path.is_relative_to(root):
             scope = name
             break
@@ -132,11 +160,12 @@ def unknown_input_shape(raw, path, sdk_root, vs_root, staged_root):
 
 
 def capture(ninja, build, source_root, registry_root, installed, target_names=TARGETS,
-            *, sdk_root=None, vs_root=None):
+            *, sdk_root=None, vs_root=None, native_install_root=None):
     build, source_root, registry_root, installed = (
         p.resolve(strict=True) for p in (build, source_root, registry_root, installed))
     sdk_root = sdk_root.resolve(strict=True) if sdk_root is not None else None
     vs_root = vs_root.resolve(strict=True) if vs_root is not None else None
+    owned_zlib = installed_zlib_inputs(native_install_root, registry_root) if native_install_root is not None else {}
     target_rows = query(ninja, build, 'targets', 'all')
     deps = dependency_groups(query(ninja, build, 'deps'))
     results = {}
@@ -163,6 +192,7 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
         system_libraries = {}
         system_headers = {}
         unknown_shapes = {}
+        installed_dependency_hashes = {}
         for raw in sorted(inputs):
             path = Path(raw)
             if not path.is_absolute():
@@ -177,6 +207,9 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
                 group = ('/'.join(relative.split('/')[:2]) if relative.startswith('third_party/')
                          else relative.split('/')[0])
                 categories[group] = categories.get(group, 0) + 1
+            elif path in owned_zlib:
+                installed_dependency_hashes['zlib/' + owned_zlib[path]] = digest(path)
+                categories['installed-zlib-input'] = categories.get('installed-zlib-input', 0) + 1
             elif path.is_relative_to(build):
                 categories['build-or-generated'] = categories.get('build-or-generated', 0) + 1
             elif path.is_relative_to(registry_root):
@@ -186,7 +219,7 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
                 header = classify_system_header(path, sdk_root, vs_root) if system is None else None
                 if system is None and header is None:
                     categories['external-unclassified'] = categories.get('external-unclassified', 0) + 1
-                    shape = unknown_input_shape(raw, path, sdk_root, vs_root, installed.parent)
+                    shape = unknown_input_shape(raw, path, sdk_root, vs_root, installed.parent, native_install_root)
                     unknown_shapes[shape] = unknown_shapes.get(shape, 0) + 1
                 else:
                     family, relative, sha = system or header
@@ -200,7 +233,8 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
                          'categorized_input_counts': categories, 'source_files': identities,
                          'external_system_library_hashes': system_libraries,
                          'external_system_header_hashes': system_headers,
-                         'external_unclassified_shapes': unknown_shapes}
+                         'external_unclassified_shapes': unknown_shapes,
+                         'installed_dependency_hashes': installed_dependency_hashes}
     return {'schema': 1, 'status': 'held-ninja-input-witness-only',
             'distribution_authorized': False, 'targets': results}
 
@@ -209,6 +243,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vcpkg', required=True, type=Path)
     parser.add_argument('--prefix', required=True, type=Path)
+    parser.add_argument('--native-build', required=True, type=Path)
     parser.add_argument('--sdk-root', required=True, type=Path)
     parser.add_argument('--vs-root', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
@@ -216,8 +251,8 @@ def main():
     if os.name != 'nt' or os.environ.get('RUNNER_OS') != 'Windows' or os.environ.get('RUNNER_ARCH') != 'X64':
         raise ValueError('Expected disposable hosted Windows x64')
     scratch = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
-    vcpkg, prefix = (p.resolve(strict=True) for p in (args.vcpkg, args.prefix))
-    if not all(p.is_relative_to(scratch) for p in (vcpkg, prefix, args.output.resolve())):
+    vcpkg, prefix, native_build = (p.resolve(strict=True) for p in (args.vcpkg, args.prefix, args.native_build))
+    if not all(p.is_relative_to(scratch) for p in (vcpkg, prefix, native_build, args.output.resolve())):
         raise ValueError('Expected isolated runner scratch')
     if subprocess.check_output(['git', '-C', str(vcpkg), 'rev-parse', 'HEAD'],
                                text=True, timeout=30).strip() != REGISTRY:
@@ -238,8 +273,14 @@ def main():
     sdk, vs = (p.resolve(strict=True) for p in (args.sdk_root, args.vs_root))
     if not (sdk / 'Lib').is_dir() or not (vs / 'VC' / 'Tools' / 'MSVC').is_dir():
         raise ValueError('Expected installed Windows SDK and verified VS toolchain roots')
+    native_install = (native_build / 'vcpkg_installed').resolve(strict=True)
+    if not native_install.is_relative_to(native_build):
+        raise ValueError('Unexpected actual native install root')
+    for name in TARGETS:
+        if digest(native_install / TRIPLET / 'bin' / name) != digest(prefix / 'bin' / name):
+            raise ValueError('Actual native install and staged target bytes differ')
     result = capture(ninja, build, source, vcpkg, prefix / 'bin',
-                     sdk_root=sdk, vs_root=vs)
+                     sdk_root=sdk, vs_root=vs, native_install_root=native_install)
     result['registry'] = REGISTRY
     result['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'],
                                                text=True, timeout=30).strip()

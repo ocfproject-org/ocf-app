@@ -74,6 +74,28 @@ class CaptureAngleInputsTest(unittest.TestCase):
             self.assertNotIn('secretish', shape)
             self.assertNotIn(str(root), shape)
 
+    def test_installed_zlib_ownership_requires_exact_port_and_file_list(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            registry, installed = root / 'registry', root / 'native/vcpkg_installed'
+            port = registry / 'ports/zlib/vcpkg.json'
+            port.parent.mkdir(parents=True)
+            port.write_text(json.dumps({'name': 'zlib', 'version': '1.3.2'}))
+            info = installed / 'vcpkg/info' / ('zlib_1.3.2_' + M.TRIPLET + '.list')
+            info.parent.mkdir(parents=True)
+            relative = M.TRIPLET + '/include/zlib.h'
+            h = installed / relative
+            h.parent.mkdir(parents=True)
+            h.write_bytes(b'fixture')
+            unknown = h.parent / 'unlisted.h'
+            unknown.write_bytes(b'fixture')
+            info.write_text(relative + '\n')
+            self.assertEqual(M.installed_zlib_inputs(installed, registry), {h.resolve(): relative})
+            self.assertNotIn(unknown.resolve(), M.installed_zlib_inputs(installed, registry))
+            info.write_text(relative + '\n' + relative + '\n')
+            with self.assertRaisesRegex(ValueError, 'duplicate'):
+                M.installed_zlib_inputs(installed, registry)
+
     @unittest.skipUnless(os.name != 'nt' and all(shutil.which(x) for x in ('cmake', 'ninja', 'cc')),
                          'Actual disposable Ninja fixture requires POSIX C compiler')
     def test_actual_transitive_source_and_header_with_staged_binary(self):

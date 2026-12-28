@@ -112,7 +112,7 @@ jobs:
           python "$proof/stage_prefix.py" $src $build $vcpkg $prefix
           $sdkRoot = Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10
           if (!$sdkRoot -or !(Test-Path (Join-Path $sdkRoot 'Lib') -PathType Container)) { throw 'Expected installed Windows SDK' }
-          python "$proof/capture-angle-inputs.py" --vcpkg $vcpkg --prefix $prefix --sdk-root $sdkRoot --vs-root $vs --output "$evidence/angle-input-witness.json"
+          python "$proof/capture-angle-inputs.py" --vcpkg $vcpkg --prefix $prefix --native-build $build --sdk-root $sdkRoot --vs-root $vs --output "$evidence/angle-input-witness.json"
           $witness = Get-Content "$evidence/angle-input-witness.json" -Raw | ConvertFrom-Json
           if ($witness.source -ne $env:EXPECTED_HEAD -or $witness.distribution_authorized -ne $false) { throw 'Wrong held input witness identity' }
           Write-Host 'Actual ANGLE Ninja declared input and compiler-dependency witness captured; this is not legal or distribution admission.'
