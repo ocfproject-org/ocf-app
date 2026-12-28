@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 MAGIC = b"OCF-OWNER-IPA-1\n"
 MAX_IPA = 512 * 1024 * 1024
 MAX_HEADER = 4096
-CANDIDATE = "669af630b4fb030962267f5b3f3a356ef574cbcf"
+CANDIDATE = "c008519a9584f3058fd708069f704cee77870458"
 
 def require(ok, message):
     if not ok:
@@ -32,7 +32,7 @@ def recipient(key):
 
 def binding(workflow, run):
     require(re.fullmatch(r"[0-9a-f]{40}", workflow) and re.fullmatch(r"[1-9][0-9]*", run), "Invalid run identity")
-    return {"source": CANDIDATE, "version": "0.1.0", "build": "348", "workflow": workflow,
+    return {"source": CANDIDATE, "version": "0.1.0", "build": "350", "workflow": workflow,
             "run": run, "attempt": 1, "purpose": "owner-registered-device-ios"}
 
 def oaep():

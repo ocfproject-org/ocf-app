@@ -60,7 +60,7 @@ def main():
     root = a.root
     fields = release.config(os.environ)
     bundle, team, _, _ = fields
-    require(fields == ("org.ocfproject.ocf", "B4N594FPL6", "0.1.0", "348"), "Wrong product")
+    require(fields == ("org.ocfproject.ocf", "B4N594FPL6", "0.1.0", "350"), "Wrong product")
     pins = (root / "profile-pins").read_text().splitlines()
     require(len(pins) == 3 and all(re.fullmatch(r"[0-9a-f]{64}", p) for p in pins), "Malformed pins")
     profile_sha, device_hash, cert_hash = pins

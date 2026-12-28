@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Owner-requested exact protected Alpha.348 candidate; never a store writer."""
+"""Owner-requested exact protected Alpha.350 candidate; never a store writer."""
 import json
 import os
 import re
 import subprocess
 import sys
 
-SOURCE = "669af630b4fb030962267f5b3f3a356ef574cbcf"
+SOURCE = "c008519a9584f3058fd708069f704cee77870458"
 REPO = "ocfproject-org/ocf-app"
-RUN = 52184691106
+RUN = 52198897162
 CHECKS = {
-    "Flutter analysis and Linux widget regression": 161370137711,
-    "Measured Visualizer regressions": 161370137959,
-    "Check feature documentation and screenshot links": 161370137914,
+    "Flutter analysis and Linux widget regression": 161415862500,
+    "Measured Visualizer regressions": 161415862873,
+    "Check feature documentation and screenshot links": 161415862310,
 }
 
 def require(ok, message):
@@ -25,7 +25,7 @@ def validate(env):
         "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
         "GITHUB_REF_PROTECTED": "true", "OCF_ADHOC_ENABLED": "true",
         "OCF_ADHOC_SCOPE": "owner-registered-device", "OCF_REVIEWED_SHA": SOURCE,
-        "OCF_APPLE_BUILD_NUMBER": "348", "OCF_APPLE_VERSION": "0.1.0",
+        "OCF_APPLE_BUILD_NUMBER": "350", "OCF_APPLE_VERSION": "0.1.0",
         "OCF_APPLE_BUNDLE_ID": "org.ocfproject.ocf", "OCF_APPLE_TEAM_ID": "B4N594FPL6",
         "GITHUB_RUN_ATTEMPT": "1",
     }
@@ -72,6 +72,6 @@ if __name__ == "__main__":
         verify_git(validate(os.environ))
         if sys.argv[1:] == ["--actual"]:
             verify_actual()
-        print("OWNER_PRIVATE_ADHOC_ALPHA348_ADMITTED")
+        print("OWNER_PRIVATE_ADHOC_ALPHA350_ADMITTED")
     except (ValueError, OSError, TypeError, KeyError, subprocess.CalledProcessError):
         sys.exit("Owner-private iOS admission failed; no credentials permitted")

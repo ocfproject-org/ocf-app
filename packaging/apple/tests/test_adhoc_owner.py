@@ -22,7 +22,7 @@ except ModuleNotFoundError as exc:
 
 BUNDLE = "org.ocfproject.ocf"
 TEAM = "B4N594FPL6"
-FIELDS = (BUNDLE, TEAM, "0.1.0", "348")
+FIELDS = (BUNDLE, TEAM, "0.1.0", "350")
 DEVICE = "ABCD0123-0123456789ABCDEF"
 CERT = b"fixture certificate"
 NOW = dt.datetime(2026, 12, 27)
@@ -32,7 +32,7 @@ PROFILE = {"UUID": "3e22e45b-2bcc-4ded-a764-570267274651",
            "ApplicationIdentifierPrefix": [TEAM], "TeamIdentifier": [TEAM],
            "Platform": ["iOS"], "ExpirationDate": dt.datetime(2027, 12, 27),
            "Entitlements": ENT, "DeveloperCertificates": [CERT], "ProvisionedDevices": [DEVICE]}
-INFO = {"CFBundleIdentifier": BUNDLE, "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "348",
+INFO = {"CFBundleIdentifier": BUNDLE, "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "350",
         "CFBundleSupportedPlatforms": ["iPhoneOS"], "DTSDKName": "iphoneos26.5", "DTXcodeBuild": "17F42",
         "MinimumOSVersion": "15.0", "CFBundleDisplayName": "OCF", "CFBundleName": "OCF"}
 
@@ -66,7 +66,7 @@ class ProfileTests(unittest.TestCase):
             return rel.validate_signed(info, profile, PROFILE, ent, leaf, FIELDS, NOW,
                                        rel.sha(DEVICE.lower().encode()), rel.sha(CERT))
         check()
-        for modifications in ({"CFBundleVersion": "347"}, {"TFInternalTestingOnly": True},
+        for modifications in ({"CFBundleVersion": "349"}, {"TFInternalTestingOnly": True},
                              {"CFBundleIdentifier": BUNDLE + "Preview"}, {"CFBundleSupportedPlatforms": ["iPhoneSimulator"]},
                              {"DTXcodeBuild": "bad"}, {"CFBundleName": "Other"}):
             with self.subTest(modifications=modifications), self.assertRaises(ValueError):
@@ -85,7 +85,7 @@ class AdmissionTests(unittest.TestCase):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": ad.REPO, "GITHUB_EVENT_NAME": "workflow_dispatch",
                "GITHUB_REF": "refs/heads/main", "GITHUB_REF_PROTECTED": "true", "GITHUB_RUN_ATTEMPT": "1",
                "GITHUB_RUN_ID": "12345", "OCF_ADHOC_ENABLED": "true", "OCF_ADHOC_SCOPE": "owner-registered-device",
-               "OCF_REVIEWED_SHA": ad.SOURCE, "OCF_APPLE_BUILD_NUMBER": "348", "OCF_APPLE_VERSION": "0.1.0",
+               "OCF_REVIEWED_SHA": ad.SOURCE, "OCF_APPLE_BUILD_NUMBER": "350", "OCF_APPLE_VERSION": "0.1.0",
                "OCF_APPLE_BUNDLE_ID": BUNDLE, "OCF_APPLE_TEAM_ID": TEAM, "OCF_APPROVED_WORKFLOW_SHA": "a"*40,
                "GITHUB_SHA": "a"*40}
         self.assertEqual(ad.validate(env), "a"*40)

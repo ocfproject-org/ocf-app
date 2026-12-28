@@ -60,6 +60,7 @@ class RepinTests(unittest.TestCase):
         changes = [
             lambda e: e.update(build=self.build-1),
             lambda e: e.update(installed_build_floor=self.build),
+            lambda e: e.update(installed_build_floor=self.build-2),
             lambda e: e.update(source="bad"),
             lambda e: e["tag"]["object"].update(type="tag"),
             lambda e: e["release"].update(draft=True),
