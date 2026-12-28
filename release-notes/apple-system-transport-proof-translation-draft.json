@@ -1,0 +1,12 @@
+{
+  "fragment": "install-apple-system-transport-proof.txt",
+  "status": "unbound reviewed proof fragment; no version reserved; do not advertise shipped controls until activation proof",
+  "translations": {
+    "es": "Se prepararon pruebas de los controles multimedia de Apple sin credenciales. Los controles de la pantalla bloqueada y los auriculares siguen desactivados en las versiones distribuidas hasta verificar la prueba nativa.",
+    "pt-BR": "Foram preparados testes dos controles de mídia da Apple sem credenciais. Os controles da tela bloqueada e dos fones de ouvido permanecem desativados nas versões distribuídas até a verificação do teste nativo.",
+    "fr": "Des tests des commandes multimédias Apple sans identifiants ont été préparés. Les commandes de l’écran verrouillé et du casque restent désactivées dans les versions distribuées jusqu’à la validation du test natif.",
+    "zh-Hans": "已准备无需凭据的 Apple 系统媒体控制测试。在原生测试通过验证前，已分发的构建仍会禁用锁屏和耳机控制。",
+    "en": "Prepared credential-free Apple system transport tests. Lock-screen and headset controls remain disabled in distributed builds until the native proof is verified."
+  },
+  "fragment_sha256": "ad96d207a560a12eaeb4b7e12ac42505eefd446b3336cbf465b811e182375529"
+}

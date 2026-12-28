@@ -112,6 +112,7 @@ import 'personal_function_page.dart';
 import 'shared_voice_setup.dart';
 import 'personal_takes.dart';
 import 'session_page.dart';
+import 'apple_system_transport.dart';
 import 'transport_platform.dart';
 import 'tv_presentation.dart';
 import 'timeline.dart';
@@ -404,6 +405,7 @@ class ListeningPage extends StatefulWidget {
     this.openLibrary,
     this.pickLocalAudio,
     this.nativeReminderBridge,
+    this.appleSystemTransport,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -424,6 +426,7 @@ class ListeningPage extends StatefulWidget {
   // The production adapter is the same operation-scoped picker as Quick Play.
   final Future<QuickPlayFileLease?> Function()? pickLocalAudio;
   final NativeReminderPlatform? nativeReminderBridge;
+  final AppleSystemTransport? appleSystemTransport;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -486,6 +489,8 @@ class _ListeningPageState extends State<ListeningPage>
   final _practiceChanges = ValueNotifier<int>(0);
   final _activePlayback = ValueNotifier<bool>(false);
   final _stereoAccess = ValueNotifier<StereoCheckAccess>(StereoCheckAccess.unavailable);
+  late final _appleTransport =
+      widget.appleSystemTransport ?? AppleSystemTransport();
   final _miniChanges = ValueNotifier<({
     String title,
     bool paused,
@@ -515,6 +520,56 @@ class _ListeningPageState extends State<ListeningPage>
           )
         : null;
     _playerChanges.value++;
+    if (_appleTransport.enabled) {
+      final copy = ocfStrings(context);
+      _appleTransport.publish(
+        state: _state,
+        busy: _preparing,
+        // Only the public catalog title may leave the app UI. Private file,
+        // recipe, narration and layer names/artwork are never passed through.
+        safeTitle: _playingOfficial ? _playingTitle : copy.localPlayback,
+        position: _elapsed,
+        duration: _trackDuration,
+        seeking: _seekStatus == 1,
+      );
+    }
+  }
+
+  bool _receiveAppleTransport(AppleTransportAction action, double? position) {
+    final engine = _engine;
+    if (!mounted || _preparing || engine == null) return false;
+    final state = engine.state;
+    if (!_hasPlayback(state) || state != _state) return false;
+
+    bool apply(void Function(NativeEngine) action) {
+      var succeeded = false;
+      _control((engine) {
+        action(engine);
+        succeeded = true;
+      });
+      return succeeded;
+    }
+
+    switch (action) {
+      case AppleTransportAction.play:
+        if (state != PlaybackState.paused) return false;
+        return apply((engine) => engine.resume());
+      case AppleTransportAction.pause:
+        if (state != PlaybackState.playing) return false;
+        return apply((engine) => engine.pause());
+      case AppleTransportAction.toggle:
+        return apply((engine) => state == PlaybackState.playing
+            ? engine.pause()
+            : engine.resume());
+      case AppleTransportAction.seek:
+        final duration = engine.playbackDuration;
+        if (position == null || !position.isFinite || position < 0 ||
+            !duration.isFinite || duration <= 0 || position > duration ||
+            engine.seekStatus == 1) return false;
+        return apply((engine) => engine.seekTo(position));
+      case AppleTransportAction.stop:
+        return apply((engine) => engine.stop());
+    }
   }
 
   void _toggleActive() {
@@ -761,6 +816,7 @@ class _ListeningPageState extends State<ListeningPage>
     int? metadataToken,
     String? localizedTitle,
   }) {
+    _appleTransport.newSession();
     _temporaryOfficialAudio = temporary;
     if (!mounted) return;
     setState(() {
@@ -794,6 +850,7 @@ class _ListeningPageState extends State<ListeningPage>
   @override
   void initState() {
     super.initState();
+    _appleTransport.attach(_receiveAppleTransport);
     if (_reminderAvailable) {
       WidgetsBinding.instance.addObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler((call) async {
@@ -2010,6 +2067,7 @@ class _ListeningPageState extends State<ListeningPage>
         speechGap: 0,
         ambienceCrossfade: 0,
       );
+      _appleTransport.newSession();
       final previousExternal = _quickPlaybackFile;
       final previousBackground = _quickPlaybackBackground;
       _quickPlaybackFile = external;
@@ -2149,6 +2207,7 @@ class _ListeningPageState extends State<ListeningPage>
         joins: plan.joins,
         intervals: plan.intervals,
       );
+      _appleTransport.newSession();
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,
         stopFrames: plan.stop,
@@ -2312,6 +2371,7 @@ class _ListeningPageState extends State<ListeningPage>
         ambiencePath: ambience,
       );
       _playingOfficial = false;
+      _appleTransport.newSession();
       _playingTitle = recipe.title;
       _playingMode = 'Saved custom mix';
       _showSystemCover(token);
@@ -3763,6 +3823,7 @@ class _ListeningPageState extends State<ListeningPage>
           } else {
             engine.playNoise(_noise, _seconds.toDouble(), fade);
           }
+          _appleTransport.newSession();
         }),
       );
       _read();
@@ -3854,6 +3915,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   void dispose() {
+    _appleTransport.dispose();
     if (_reminderAvailable) {
       WidgetsBinding.instance.removeObserver(this);
       NativeReminderPlatform.channel.setMethodCallHandler(null);

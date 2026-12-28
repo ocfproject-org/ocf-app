@@ -38,6 +38,8 @@
 		0CF000000000000000200002 /* ocf_soft_chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100002 /* ocf_soft_chime.wav */; };
 		0CF000000000000000200003 /* ocf_soft_bell.wav in Resources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100003 /* ocf_soft_bell.wav */; };
 		0CF000000000000000200004 /* OcfAppleReminderPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100004 /* OcfAppleReminderPlan.swift */; };
+		0CF000000000000000200005 /* OcfSystemTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100005 /* OcfSystemTransport.swift */; };
+		0CF000000000000000200006 /* OCF system brand PNG in Resources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100006 /* OCF system brand PNG */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -104,6 +106,8 @@
 		0CF000000000000000100002 /* ocf_soft_chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ../../android/app/src/main/res/raw/ocf_soft_chime.wav; sourceTree = "<group>"; };
 		0CF000000000000000100003 /* ocf_soft_bell.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ../../android/app/src/main/res/raw/ocf_soft_bell.wav; sourceTree = "<group>"; };
 		0CF000000000000000100004 /* OcfAppleReminderPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../../native/apple/OcfAppleReminderPlan.swift; sourceTree = "<group>"; };
+		0CF000000000000000100005 /* OcfSystemTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../../native/apple/OcfSystemTransport.swift; sourceTree = "<group>"; };
+		0CF000000000000000100006 /* OCF system brand PNG */ = {isa = PBXFileReference; explicitFileType = file; path = "../../assets/branding/ocf-app-icon-full-1024.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -200,6 +204,8 @@
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				0CF000000000000000100001 /* OcfReminderChannel.swift */,
 				0CF000000000000000100004 /* OcfAppleReminderPlan.swift */,
+				0CF000000000000000100005 /* OcfSystemTransport.swift */,
+				0CF000000000000000100006 /* OCF system brand PNG */,
 				0CF000000000000000100002 /* ocf_soft_chime.wav */,
 				0CF000000000000000100003 /* ocf_soft_bell.wav */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
@@ -337,6 +343,7 @@
 				F185E13A2F27000D00A0B004 /* InfoPlist.strings in Resources */,
 				0CF000000000000000200002 /* ocf_soft_chime.wav in Resources */,
 				0CF000000000000000200003 /* ocf_soft_bell.wav in Resources */,
+				0CF000000000000000200006 /* OCF system brand PNG in Resources */,
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -418,6 +425,7 @@
 				F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */,
 				0CF000000000000000200001 /* OcfReminderChannel.swift in Sources */,
 				0CF000000000000000200004 /* OcfAppleReminderPlan.swift in Sources */,
+				0CF000000000000000200005 /* OcfSystemTransport.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);
