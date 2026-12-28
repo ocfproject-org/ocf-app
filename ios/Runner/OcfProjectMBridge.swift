@@ -12,9 +12,10 @@ private struct OcfOriginalMotionChoice {
     do {
       let parent = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
       let item = try marker.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-      return parent.isDirectory == true && parent.isSymbolicLink == false &&
+      guard parent.isDirectory == true && parent.isSymbolicLink == false &&
         item.isRegularFile == true && item.isSymbolicLink == false &&
-        item.fileSize == 12 && (try Data(contentsOf: marker)) == Data("accepted-v1\n".utf8)
+        item.fileSize == 12 else { return false }
+      return try Data(contentsOf: marker) == Data("accepted-v1\n".utf8)
     } catch { return false }
   }
   func accept() -> Bool {
