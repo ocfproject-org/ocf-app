@@ -60,6 +60,16 @@
         "fr": "Le flux privé de test iPhone fixe désormais le candidat ordinaire Alpha.350 vérifié et remplace Alpha.348, dont les tâches de signature privée n’ont jamais démarré. Les contrôles d’appareil, de signature, de non-rétrogradation et de livraison chiffrée restent inchangés. Aucune installation ni soumission au Store.",
         "zh-Hans": "私有 iPhone 测试工作流现固定已验证的普通 Alpha.350 候选版本，取代从未启动私有签名任务的 Alpha.348。设备、签名、防降级及加密交付检查均保持不变。此变更不执行安装，也不提交至应用商店。"
       }
+    },
+    "fix-android-private-document-picker-alias.txt": {
+      "source_sha256": "e450e709048ed36f79cc4e95e08799aa156cf971dc4926075911f64dbc417532",
+      "text": "Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.",
+      "locales": {
+        "es": "Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada.",
+        "pt-BR": "As importações de documentos no Android agora reconhecem arquivos válidos escolhidos pelo seletor do sistema: sessões ZIP e JSON, receitas da Jornada Focus e de funções personalizadas e imagens de capa. Usa-se apenas uma cópia temporária privada validada.",
+        "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
+        "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
+      }
     }
   }
 }
