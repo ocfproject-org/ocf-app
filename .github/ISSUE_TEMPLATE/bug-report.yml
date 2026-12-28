@@ -1,0 +1,73 @@
+name: Report an app problem
+description: Tell us what went wrong. No technical knowledge or logs required.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve OCF! A clear description is enough to start.
+        Please don't include passwords, personal recordings, private journal entries, or other sensitive information.
+  - type: input
+    id: version
+    attributes:
+      label: OCF app version and build
+      description: Open Settings → About OCF. You can use Copy build details or type the version shown.
+      placeholder: "0.1.0-alpha.353, build 2353"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android phone or tablet
+        - Android TV
+        - iPhone or iPad
+        - Apple TV
+        - macOS
+        - Windows
+        - Linux
+        - Other or not sure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and operating system version
+      description: If you know it, include your phone/computer/TV model and OS version.
+      placeholder: "Pixel 9 Pro XL, Android 16"
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Where did you install OCF?
+      options:
+        - Google Play
+        - GitHub Preview
+        - Experimental Android Labs
+        - TestFlight or App Store
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Tell us what you expected to happen and what happened instead. You can attach a screenshot if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Describe the screens or buttons you used. If it happens randomly, say that.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Notice ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else? (optional)
+      description: Frequency, whether restarting helps, headphones or speakers, and accessibility settings can be useful. Please don't attach private audio or raw diagnostic logs.

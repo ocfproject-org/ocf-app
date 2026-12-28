@@ -1,0 +1,43 @@
+name: Suggest an improvement
+description: Tell us what you would like OCF to do differently.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas from everyday use are welcome. No implementation plan is needed.
+        Please leave out any private recordings or personal journal content.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe the feature or improvement in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would this help you?
+      description: An example of when you would use it is especially helpful.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where would you use it?
+      multiple: true
+      options:
+        - Android
+        - iOS or iPadOS
+        - Android TV
+        - Apple TV
+        - macOS
+        - Windows
+        - Linux
+        - All platforms
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Other ideas or examples (optional)
+      description: Screenshots or descriptions are welcome; no technical details needed.
