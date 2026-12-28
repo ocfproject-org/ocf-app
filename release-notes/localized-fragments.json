@@ -70,6 +70,16 @@
         "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
         "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
       }
+    },
+    "install-windows-renderer-distribution-proof.txt": {
+      "source_sha256": "52cb5931b0fd25bc754828baa2f14c79d92df91e458832008fdc1c101775faba",
+      "text": "Prepared Windows MilkDrop packaging, compatible library replacement and source verification tests. Ordinary Windows builds remain unchanged until native, physical and source-distribution checks pass.",
+      "locales": {
+        "es": "Se prepararon las pruebas de empaquetado de MilkDrop para Windows, sustitución de bibliotecas compatibles y verificación del código fuente. Las compilaciones habituales de Windows no cambian hasta superar las pruebas nativas, físicas y de distribución del código fuente.",
+        "pt-BR": "Foram preparados os testes de empacotamento do MilkDrop para Windows, substituição de bibliotecas compatíveis e verificação do código-fonte. As versões comuns para Windows não mudam até a aprovação dos testes nativos, físicos e de distribuição do código-fonte.",
+        "fr": "Les tests de préparation des paquets MilkDrop pour Windows, de remplacement des bibliothèques compatibles et de vérification du code source ont été préparés. Les versions Windows habituelles restent inchangées jusqu’à la validation des tests natifs, physiques et de distribution du code source.",
+        "zh-Hans": "已准备 Windows MilkDrop 打包、兼容库替换和源代码验证测试。在原生、实体设备及源代码分发检查通过之前，常规 Windows 构建保持不变。"
+      }
     }
   }
 }

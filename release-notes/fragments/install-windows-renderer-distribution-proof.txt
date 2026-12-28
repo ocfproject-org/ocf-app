@@ -1,0 +1,1 @@
+Prepared Windows MilkDrop packaging, compatible library replacement and source verification tests. Ordinary Windows builds remain unchanged until native, physical and source-distribution checks pass.
