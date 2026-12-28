@@ -70,6 +70,16 @@
         "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
         "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
       }
+    },
+    "install-repository-history-admission-check.txt": {
+      "source_sha256": "006ef942a7d95ee05479feb4e87a3d9f2f8383429af4978fd5b8af09727b4303",
+      "text": "Release maintenance adds a read-only check that compares repository history and translated app changelogs with the verified published release before proposing updates.",
+      "locales": {
+        "es": "El mantenimiento de versiones añade una comprobación de solo lectura que compara el historial del repositorio y los registros de cambios traducidos de la app con la versión publicada y verificada antes de proponer actualizaciones.",
+        "pt-BR": "A manutenção de versões adiciona uma verificação somente leitura que compara o histórico do repositório e os registros de mudanças traduzidos do app com a versão publicada e verificada antes de propor atualizações.",
+        "fr": "La maintenance des versions ajoute une vérification en lecture seule qui compare l’historique du dépôt et les journaux des modifications traduits de l’application avec la version publiée et vérifiée avant de proposer des mises à jour.",
+        "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
+      }
     }
   }
 }
