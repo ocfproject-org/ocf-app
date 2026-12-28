@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -42,3 +44,15 @@ class CaptureCodegenGraphTest(unittest.TestCase):
         snapshot["installed"] *= 2
         with self.assertRaises(ValueError):
             MODULE.sanitize(snapshot)
+
+    def test_utf8_metadata_is_discarded_but_invalid_bytes_fail(self):
+        snapshot = self.fixture()
+        snapshot['installed'][0]['metadata']['description'] = 'Crème brûlée'
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'inspect.json'
+            raw = json.dumps(snapshot, ensure_ascii=False)
+            path.write_bytes(raw.encode('utf-8'))
+            self.assertEqual(MODULE.load(path), MODULE.sanitize(snapshot))
+            path.write_bytes(raw.encode('cp1252'))
+            with self.assertRaises(UnicodeDecodeError):
+                MODULE.load(path)

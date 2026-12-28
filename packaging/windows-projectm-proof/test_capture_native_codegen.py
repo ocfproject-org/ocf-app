@@ -84,3 +84,15 @@ class NativeCodegenIdentityTest(unittest.TestCase):
                 (scripts / 'python314.zip').write_bytes(b'tampered')
                 with self.assertRaisesRegex(ValueError, 'byte mismatch'):
                     M.verify_copied_embedded_runtime(vcpkg, root, codegen, bootstrap, actual, base)
+
+    def test_inspection_commands_use_explicit_utf8_in_isolated_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / 'inspection.json'
+            with patch.object(M.subprocess, 'run') as run:
+                M.inspect_environment(Path('exact/python.exe'), out)
+                commands = [call.args[0] for call in run.call_args_list]
+                self.assertEqual(commands, [
+                    [str(Path('exact/python.exe')), '-I', '-X', 'utf8', '-m', 'pip', 'check'],
+                    [str(Path('exact/python.exe')), '-I', '-X', 'utf8', '-m', 'pip', 'inspect', '--local'],
+                ])
+                self.assertTrue(out.is_file())

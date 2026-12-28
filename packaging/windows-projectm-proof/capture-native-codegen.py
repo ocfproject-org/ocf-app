@@ -114,6 +114,15 @@ def validate_identity(codegen, bootstrap, actual, base, *, copied_runtime_proof=
         raise ValueError('Codegen virtual environment identity mismatch: ' + ', '.join(failed))
 
 
+def inspect_environment(executable, output):
+    # Isolated mode ignores PYTHONIOENCODING. Explicit -X utf8 also applies
+    # to Windows redirected stdout containing non-ASCII package descriptions.
+    prefix = [str(executable), '-I', '-X', 'utf8', '-m', 'pip']
+    subprocess.run(prefix + ['check'], check=True, stdout=subprocess.DEVNULL, timeout=60)
+    with output.open('xb') as stream:
+        subprocess.run(prefix + ['inspect', '--local'], stdout=stream, check=True, timeout=60)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vcpkg', required=True, type=Path)
@@ -148,9 +157,7 @@ def main():
         paths = []
         for label, executable in [('bootstrap', bootstrap), ('codegen', codegen)]:
             out = Path(private) / (label + '.json')
-            subprocess.run([str(executable), '-I', '-m', 'pip', 'check'], check=True, stdout=subprocess.DEVNULL, timeout=60)
-            with out.open('xb') as stream:
-                subprocess.run([str(executable), '-I', '-m', 'pip', 'inspect', '--local'], stdout=stream, check=True, timeout=60)
+            inspect_environment(executable, out)
             paths.append(out)
         subprocess.run([sys.executable, str(Path(__file__).with_name('capture-codegen-graph.py')),
                         '--bootstrap', str(paths[0]), '--codegen', str(paths[1]), '--output', str(args.output)], check=True, timeout=60)
