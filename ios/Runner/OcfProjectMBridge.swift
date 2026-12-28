@@ -56,6 +56,7 @@ final class OcfProjectMBridge {
   private var active: Session?
   private var closing = 0
   private var foreground = true
+  private var proofOpenState = "not-requested"
   private var previousIdleTimer: Bool?
   private var observers = [NSObjectProtocol]()
 
@@ -184,6 +185,12 @@ final class OcfProjectMBridge {
       result(OcfProjectMRenderer.backendLinked())
       return
     }
+    if call.method == "proofOpenState" {
+      let witness: [String: Any] = ["state": proofOpenState, "foreground": foreground,
+                                    "consent": consent.accepted(), "hasSession": active != nil]
+      result(witness)
+      return
+    }
     if call.method == "proofFrame" {
       guard let session = active else { result(nil); return }
       var proof = session.texture.proofFrame()
@@ -196,14 +203,18 @@ final class OcfProjectMBridge {
     }
     guard let args = call.arguments as? [String: Any] else { error(result, "invalid_visual_arguments"); return }
     if call.method == "open" {
+      proofOpenState = "requested"
       guard foreground, active == nil, consent.accepted(),
             let width = args["width"] as? Int, let height = args["height"] as? Int,
             (1...1080).contains(width), (1...1080).contains(height),
             let preset = args["preset"] as? String, ["square", "orbit", "ribbons"].contains(preset)
-      else { error(result, "visualizer_unavailable"); return }
+      else { proofOpenState = "precondition-rejected"; error(result, "visualizer_unavailable"); return }
       let texture = OcfProjectMTexture()
       let id = registry.register(texture)
-      guard id != 0 else { error(result, "visualizer_unavailable"); return }
+      // Flutter 3.50.1 iOS uses nextTextureId++ (initially zero). The first
+      // valid registered texture is ID 0; the null session is the sentinel.
+      guard id >= 0 else { proofOpenState = "texture-registration-rejected"; error(result, "visualizer_unavailable"); return }
+      proofOpenState = "texture-registered"
       let session = Session(id: id, texture: texture)
       active = session
       worker.async { [weak self] in
@@ -211,13 +222,15 @@ final class OcfProjectMBridge {
         let ready = session.renderer != nil
         DispatchQueue.main.async {
           guard let self else { result(FlutterError(code: "visualizer_closed", message: nil, details: nil)); return }
-          guard self.active === session else { self.error(result, "visualizer_closed"); return }
+          guard self.active === session else { self.proofOpenState = "session-closed"; self.error(result, "visualizer_closed"); return }
           session.opening = false
           if !ready {
+            self.proofOpenState = "native-renderer-rejected"
             self.close()
             self.error(result, "visualizer_unavailable")
             return
           }
+          self.proofOpenState = "ready"
           if self.foreground { self.registry.textureFrameAvailable(id) }
           result(id)
         }

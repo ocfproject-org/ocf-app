@@ -170,12 +170,17 @@ void main() {
         final current = await status();
         packWitness = {for (final key in ['state', 'completedBytes', 'totalBytes',
             'proofDownloadsStarted', 'proofFailure']) key: current[key]};
-        if (current['state'] == 'error') fail('Original pack failed: $packWitness');
+        final open = await renderer.invokeMapMethod<Object?, Object?>('proofOpenState');
+        if (current['state'] == 'error' || const {
+          'precondition-rejected', 'texture-registration-rejected',
+          'native-renderer-rejected', 'session-closed',
+        }.contains(open?['state'])) fail('Original pack or native open failed');
         return current['state'] == 'ready';
       }, 'whole verified original pack', seconds: 180);
     } catch (_) {
-      print('Original pack terminal witness: $packWitness');
-      rethrow;
+      final open = await renderer.invokeMapMethod<Object?, Object?>('proofOpenState');
+      final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
+      fail('Original pack terminal witness: $packWitness; native open: $openWitness');
     }
     final names = List<String>.from((await status())['names']! as List);
     expect(names, hasLength(552));

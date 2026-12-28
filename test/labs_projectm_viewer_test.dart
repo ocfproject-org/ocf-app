@@ -630,6 +630,24 @@ void main() {
     expect(motionCalls, isEmpty);
   }, skip: originalMotion);
 
+  testWidgets('first iOS texture identifier zero is valid through close', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'open' => 0,
+            'setPreset' || 'setPackPreset' => true,
+            _ => null,
+          };
+        });
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(last('close')?.arguments['id'], 0);
+  });
+
   testWidgets('2x layout reuses one texture and passive audio tap', (
     tester,
   ) async {
