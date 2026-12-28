@@ -57,6 +57,8 @@ final class OcfProjectMBridge {
   private var closing = 0
   private var foreground = true
   private var proofOpenState = "not-requested"
+  private var proofSelectionState = "not-requested"
+  private var proofSelectionRequests = 0
   private var previousIdleTimer: Bool?
   private var observers = [NSObjectProtocol]()
 
@@ -191,6 +193,13 @@ final class OcfProjectMBridge {
       result(witness)
       return
     }
+    if call.method == "proofSelectionState" {
+      let witness: [String: Any] = ["state": proofSelectionState, "requests": proofSelectionRequests,
+                                    "foreground": foreground, "hasSession": active != nil,
+                                    "selecting": active?.selecting ?? false, "failed": active?.failed ?? false]
+      result(witness)
+      return
+    }
     if call.method == "proofFrame" {
       guard let session = active else { result(nil); return }
       var proof = session.texture.proofFrame()
@@ -237,14 +246,23 @@ final class OcfProjectMBridge {
       }
       return
     }
+    let isOriginalSelection = call.method == "setPackPreset" || call.method == "proofSetPackPreset"
+    if isOriginalSelection {
+      proofSelectionRequests += 1
+      proofSelectionState = "requested"
+    }
     let id = (args["id"] ?? args["textureId"]) as? Int64
     guard let session = active, id == session.id else {
+      if isOriginalSelection { proofSelectionState = "session-rejected" }
       if call.method == "close" { result(nil) }
       else { error(result, "visualizer_closed") }
       return
     }
     if call.method == "close" { close { result(nil) }; return }
-    guard !session.opening && !session.failed else { error(result, "visualizer_unavailable"); return }
+    guard !session.opening && !session.failed else {
+      if isOriginalSelection { proofSelectionState = "session-unavailable" }
+      error(result, "visualizer_unavailable"); return
+    }
     if call.method == "state" {
       session.animate = foreground && (args["animate"] as? Bool == true)
       screen(args["keepScreenOn"] as? Bool == true)
@@ -275,7 +293,10 @@ final class OcfProjectMBridge {
       return
     }
     if call.method == "setPreset" || call.method == "setPackPreset" || call.method == "proofSetPackPreset" {
-      guard foreground && !session.selecting else { result(false); return }
+      guard foreground && !session.selecting else {
+        if isOriginalSelection { proofSelectionState = foreground ? "selection-in-flight" : "background-rejected" }
+        result(false); return
+      }
       let choice: (String, String?)?
       if call.method == "setPreset", let preset = args["preset"] as? String,
          ["square", "orbit", "ribbons"].contains(preset) {
@@ -284,7 +305,11 @@ final class OcfProjectMBridge {
                 let name = args["name"] as? String, let resolved = pack.resolve(name) {
         choice = (resolved.0, resolved.1)
       } else { choice = nil }
-      guard let choice else { result(false); return }
+      guard let choice else {
+        if isOriginalSelection { proofSelectionState = "choice-unresolved" }
+        result(false); return
+      }
+      if isOriginalSelection { proofSelectionState = "native-selecting" }
       session.selecting = true
       worker.async { [weak self] in
         var selected = false
@@ -302,6 +327,9 @@ final class OcfProjectMBridge {
         DispatchQueue.main.async {
           session.selecting = false
           guard let self, self.active === session else { result(false); return }
+          if isOriginalSelection {
+            self.proofSelectionState = !selected ? "renderer-rejected" : frame < 0 ? "frame-rejected" : "accepted"
+          }
           if frame == 1 && self.foreground { self.registry.textureFrameAvailable(session.id) }
           if frame < 0 { self.reportFailure(session) }
           result(selected && frame >= 0)

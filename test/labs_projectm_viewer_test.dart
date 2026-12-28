@@ -927,6 +927,63 @@ void main() {
     expect(last('state')?.arguments['animate'], true);
   }, skip: !originalMotion);
 
+  testWidgets('search selects a named gallery row and remembers only accepted loads', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final choices = ['first.milk', 'second.milk', 'third.milk'];
+    String? remembered = choices.first;
+    int? savedRotation;
+    messenger.setMockMethodCallHandler(optionalPack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return {'state': 'ready', 'names': choices};
+        case 'lastOriginal':
+          return remembered;
+        case 'rememberOriginal':
+          remembered = call.arguments['name'] as String;
+          return null;
+        case 'originalRotation':
+          return savedRotation;
+        case 'rememberOriginalRotation':
+          savedRotation = call.arguments['seconds'] as int;
+          return null;
+        default:
+          fail('Cached original gallery must not request another download');
+      }
+    });
+
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Off'));
+    expect(savedRotation, 0);
+    final prior = remembered;
+    expect(choices, contains(prior));
+    final requested = choices.firstWhere((name) => name != prior);
+
+    Future<void> select() async {
+      await tap(tester, find.byTooltip('Original MilkDrop presets'));
+      await tester.enterText(find.byType(TextField), requested);
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(ListTile, requested);
+      expect(row, findsOneWidget);
+      expect(tester.widget<ListTile>(row).onTap, isNotNull);
+      await tap(tester, row);
+      expect(find.byType(TextField), findsNothing);
+      expect(last('setPackPreset')?.arguments['name'], requested);
+    }
+
+    acceptPreset = false;
+    await select();
+    expect(remembered, prior);
+    await tester.pump(const Duration(seconds: 5));
+    acceptPreset = true;
+    await select();
+    expect(remembered, requested);
+  }, skip: !originalMotion);
+
   testWidgets('offline Original rotation choices survive viewer recreation', (
     tester,
   ) async {

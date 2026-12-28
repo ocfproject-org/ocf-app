@@ -238,11 +238,44 @@ void main() {
     await tap(find.byTooltip(words.labsPresetRotation));
     await tap(find.text(words.labsRotationOff));
     expect(await pack.invokeMethod<int>('originalRotation'), 0);
+    final previousOriginal = await pack.invokeMethod<String>('lastOriginal');
+    expect(names, contains(previousOriginal));
+    final requestedOriginal = names.firstWhere((name) => name != previousOriginal);
+    final selectionBefore = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
+    final requestsBefore = selectionBefore!['requests']! as int;
     await tap(find.byTooltip('Original MilkDrop presets'));
-    await tester.enterText(find.byType(TextField), names.first);
+    final search = find.byType(TextField);
+    await waitFor(() async => search.evaluate().length == 1, 'actual gallery search visible');
+    await tester.enterText(search, requestedOriginal);
     await tester.pump(const Duration(milliseconds: 200));
-    await tap(find.text(names.first).last);
-    await waitFor(() async => await pack.invokeMethod<String>('lastOriginal') == names.first, 'actual gallery choice persists');
+    // The editable field itself displays the same text. Only select the
+    // actual named catalog row, not an arbitrary matching text widget.
+    final row = find.widgetWithText(ListTile, requestedOriginal);
+    await waitFor(() async => row.evaluate().length == 1 &&
+        tester.widget<ListTile>(row).onTap != null, 'actual enabled named gallery row');
+    await tap(row);
+    Map<Object?, Object?>? selection;
+    try {
+      await waitFor(() async => search.evaluate().isEmpty, 'gallery returns to actual viewer');
+      await waitFor(() async {
+        selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
+        if ((selection?['requests'] as int? ?? 0) <= requestsBefore) return false;
+        final state = selection?['state'];
+        if (state != 'requested' && state != 'native-selecting' && state != 'accepted') {
+          fail('Native named gallery selection rejected');
+        }
+        return state == 'accepted' &&
+            await pack.invokeMethod<String>('lastOriginal') == requestedOriginal;
+      }, 'actual gallery choice persists', seconds: 30);
+    } catch (_) {
+      selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
+      final remembered = await pack.invokeMethod<String>('lastOriginal');
+      final witness = {for (final key in ['state', 'requests', 'foreground', 'hasSession',
+          'selecting', 'failed']) key: selection?[key]};
+      fail('Gallery terminal witness: $witness; requestsBefore: $requestsBefore; '
+          'galleryStillVisible: ${search.evaluate().isNotEmpty}; '
+          'selectionRemembered: ${remembered == requestedOriginal}');
+    }
 
     await tap(find.byTooltip(words.labsVisualSource));
     await tap(find.text(words.labsVisualSourceIndependent));
