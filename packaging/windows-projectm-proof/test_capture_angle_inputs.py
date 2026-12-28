@@ -96,6 +96,36 @@ class CaptureAngleInputsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'duplicate'):
                 M.installed_zlib_inputs(installed, registry)
 
+    def test_exact_angle_dependency_ownership_includes_registry_headers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            registry, installed = root / 'registry', root / 'native/vcpkg_installed'
+            info = installed / 'vcpkg/info'
+            info.mkdir(parents=True)
+            expected = {'zlib': ('version', '1.3.2', 'zlib.h'),
+                        'egl-registry': ('version-date', '2025-05-27', 'KHR/khrplatform.h'),
+                        'opengl-registry': ('version-date', '2026-01-26', 'GL/glcorearb.h')}
+            paths = {}
+            for name, (key, version, leaf) in expected.items():
+                p = registry / 'ports' / name / 'vcpkg.json'
+                p.parent.mkdir(parents=True)
+                p.write_text(json.dumps({'name': name, key: version}))
+                relative = M.TRIPLET + '/include/' + leaf
+                h = installed / relative
+                h.parent.mkdir(parents=True, exist_ok=True)
+                h.write_bytes(b'fixture')
+                paths[h.resolve()] = (name, relative)
+                (info / (name + '_' + version + '_' + M.TRIPLET + '.list')).write_text(relative + '\n')
+            angle = registry / 'ports/angle/vcpkg.json'
+            angle.parent.mkdir(parents=True)
+            angle.write_text(json.dumps({'name': 'angle', 'version-string': 'chromium_7258', 'port-version': 2,
+                                        'dependencies': list(expected) + [{'name': 'vcpkg-cmake', 'host': True}]}))
+            self.assertEqual(M.installed_angle_dependency_inputs(installed, registry), paths)
+            egl = info / ('egl-registry_2025-05-27_' + M.TRIPLET + '.list')
+            egl.write_text(M.TRIPLET + '/include/zlib.h\n')
+            with self.assertRaisesRegex(ValueError, 'Ambiguous'):
+                M.installed_angle_dependency_inputs(installed, registry)
+
     @unittest.skipUnless(os.name != 'nt' and all(shutil.which(x) for x in ('cmake', 'ninja', 'cc')),
                          'Actual disposable Ninja fixture requires POSIX C compiler')
     def test_actual_transitive_source_and_header_with_staged_binary(self):
