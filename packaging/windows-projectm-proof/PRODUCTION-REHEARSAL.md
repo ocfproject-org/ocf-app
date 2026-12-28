@@ -173,6 +173,13 @@ A fresh disposable Windows runner must perform the full offline dependency
 installation with exact hashes and no index, run the corresponding
 `pip check`, build the actual renderer from corresponding sources and
 verify the resulting package, notices, native output and replaceability.
+`windows-projectm-codegen-graph.yml` is a separate marked, credential-free
+draft-only discovery job. Its native build is the exact previously qualified
+VS 18 / ANGLE build; `capture-native-codegen.py` binds the actual generated
+ANGLE virtual environment to its actual bootstrap interpreter and sanitizes
+both graphs. Only the bounded graph artifact is retained; wheel selection,
+exact hashes and offline rebuilding remain separate gates.
+
 An unchanged previous functional package proof is not interchangeable
 with this new source/rebuild proof. No corresponding-source distribution
 or ordinary release activation is authorized by the local checker.
