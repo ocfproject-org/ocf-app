@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.353": {
+      "title": "0.1.0-alpha.353 — prelanzamiento público",
+      "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada."
+      ]
+    },
     "0.1.0-alpha.351": {
       "title": "0.1.0-alpha.351 — prelanzamiento público",
       "source_sha256": "04ce8b1c42a9e202afc87cbeed263fb0946b1143b156c14300d73bb3889899d6",
