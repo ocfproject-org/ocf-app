@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
 import json
+import subprocess
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -30,3 +32,14 @@ class StageCodegenWheelsTest(unittest.TestCase):
                             {'digests': {'sha256': 'b' * 64}}, {'size': 0}):
             with self.assertRaises(ValueError):
                 M.choose_wheel(row, {'urls': [dict(candidate, **replacement)]})
+
+    def test_exact_inputs_survive_crlf_checkout(self):
+        repo = Path(__file__).resolve().parents[2]
+        sources = [M.LOCK.relative_to(repo), M.GRAPH.relative_to(repo)]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(['git', '-C', str(repo), '-c', 'core.autocrlf=true',
+                            'checkout-index', '--prefix=' + root.as_posix() + '/',
+                            '--', *map(str, sources)], check=True)
+            for source, expected in ((sources[0], M.LOCK_SHA256), (sources[1], M.GRAPH_SHA256)):
+                self.assertEqual(M.checked_source(root / source, expected), (repo / source).read_bytes())
