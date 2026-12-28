@@ -140,9 +140,51 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    final quick = find.widgetWithText(OutlinedButton, 'Quick Play');
-    await waitFor(() async => quick.evaluate().length == 1 &&
-        tester.widget<OutlinedButton>(quick).onPressed != null, 'ordinary Play home');
+    final words = AppLocalizationsEn();
+    final quick = find.widgetWithText(OutlinedButton, words.quickPlay);
+    final browse = find.widgetWithText(FilledButton, words.browseOfficial);
+    final nativeUnavailable = find.text(words.shellNativeAudioUnavailable);
+    final storageUnavailable = find.text(words.shellStorageOpenFailed);
+    final storageBusy = find.text(words.shellStorageInUse);
+    Map<String, Object> startupWitness() => {
+      'root': find.byType(app.OcfPreview).evaluate().length,
+      'listeningPage': find.byType(app.ListeningPage).evaluate().length,
+      'progress': find.byType(CircularProgressIndicator).evaluate().length,
+      'playHeading': find.text(words.listenHeading).evaluate().length,
+      'quickButtons': quick.evaluate().length,
+      'quickEnabled': quick.evaluate().length == 1 &&
+          tester.widget<OutlinedButton>(quick).onPressed != null,
+      'browseButtons': browse.evaluate().length,
+      'browseEnabled': browse.evaluate().length == 1 &&
+          tester.widget<FilledButton>(browse).onPressed != null,
+      'nativeUnavailable': nativeUnavailable.evaluate().isNotEmpty,
+      'storageUnavailable': storageUnavailable.evaluate().isNotEmpty,
+      'storageBusy': storageBusy.evaluate().isNotEmpty,
+    };
+    try {
+      // The Play ListView can lazily build its lower controls. Wait for the
+      // actual home and scroll to the real Quick Play button rather than
+      // treating an offscreen lazy child as a failed audio engine.
+      await waitFor(() async {
+        if (nativeUnavailable.evaluate().isNotEmpty ||
+            storageUnavailable.evaluate().isNotEmpty ||
+            storageBusy.evaluate().isNotEmpty) {
+          fail('Ordinary Play startup surfaced a terminal issue');
+        }
+        return browse.evaluate().length == 1 &&
+            tester.widget<FilledButton>(browse).onPressed != null;
+      }, 'ordinary Play home and native/storage readiness', seconds: 60);
+      if (quick.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(quick, 160,
+            scrollable: find.byType(Scrollable).first, maxScrolls: 15);
+      }
+      await waitFor(() async => quick.evaluate().length == 1 &&
+          tester.widget<OutlinedButton>(quick).onPressed != null,
+          'ordinary Quick Play enabled', seconds: 15);
+    } catch (_) {
+      // Fixed counters/booleans only, never print arbitrary widgets/paths.
+      fail('Ordinary Play startup witness: ${startupWitness()}');
+    }
     await tap(quick);
     await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
         matching: find.text('Library')));
@@ -151,7 +193,6 @@ void main() {
     await tap(find.text('Start playback'));
     await waitFor(() async => find.text('Now playing').evaluate().length == 1 &&
         find.byTooltip('Pause').evaluate().isNotEmpty, 'actual native Quick Play');
-    final words = AppLocalizationsEn();
     await tap(find.text('Visualizer'));
     expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
     await tap(find.text('Not now'));

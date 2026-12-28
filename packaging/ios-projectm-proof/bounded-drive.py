@@ -59,7 +59,11 @@ def run(command, startup_seconds, total_seconds, log):
                     break
                 tail.append(line.rstrip())
                 # Exact trace in pinned Flutter protocol_discovery.dart.
-                if not discovered and 'VM Service URL on device:' in line:
+                # The first install reports protocol discovery. Cold attach
+                # deliberately reuses an already running loopback service, so
+                # require the pinned driver's actual successful connection.
+                if not discovered and ('VM Service URL on device:' in line or
+                                       'VMServiceFlutterDriver: Connected to Flutter application.' in line):
                     discovered = True
                     print('Actual simulator VM service discovery observed.', flush=True)
             if reason:

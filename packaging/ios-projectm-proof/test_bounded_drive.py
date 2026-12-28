@@ -24,6 +24,13 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertIn('discovery observed', output)
 
+    def test_existing_app_requires_actual_connection_not_connecting(self):
+        result, output, _ = self.check("print('VMServiceFlutterDriver: Connected to Flutter application.')")
+        self.assertEqual(result, 0)
+        self.assertIn('discovery observed', output)
+        result, _, _ = self.check("print('VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:1234/')")
+        self.assertEqual(result, 1)
+
     def test_startup_deadline_and_redaction(self):
         result, output, log = self.check("import time; print('debug http://127.0.0.1:1234/private/'); time.sleep(10)", .4, 2)
         self.assertEqual(result, 1)
