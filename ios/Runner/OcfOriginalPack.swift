@@ -408,6 +408,8 @@ final class OcfOriginalPack {
     guard state == "ready", names.contains(name) else { return nil }
     return files.resolve(name)
   }
+  // Simulator diagnostic: index in the verified public catalog, never a path.
+  func proofOrdinal(_ name: String) -> Int? { names.firstIndex(of: name) }
   func lastOriginal() -> String? { last.flatMap { names.contains($0) ? $0 : nil } }
   func rotation() -> Int? { seconds.flatMap { rotations.contains($0) ? $0 : nil } }
   func remember(_ name: String) {

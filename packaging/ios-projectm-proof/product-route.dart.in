@@ -312,8 +312,8 @@ void main() {
       final current = await renderer.invokeMapMethod<Object?, Object?>('proofFrame');
       final inline = find.byType(LabsProjectMInline);
       final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
-      final selectionWitness = {for (final key in ['state', 'requests', 'foreground', 'hasSession', 'selecting', 'failed']) key: selection?[key]};
-      final frameWitness = {for (final key in ['textureId', 'sequence', 'acceptedPCMFrames', 'animate', 'failed', 'width', 'height', 'lit', 'varying']) key: current?[key]};
+      final selectionWitness = {for (final key in ['state', 'requests', 'ordinal', 'foreground', 'hasSession', 'selecting', 'failed']) key: selection?[key]};
+      final frameWitness = {for (final key in ['textureId', 'sequence', 'selectionPhase', 'acceptedPCMFrames', 'animate', 'failed', 'width', 'height', 'lit', 'varying']) key: current?[key]};
       final fields = <String, Object?>{
         'phase': visualPhase,
         for (final field in openWitness.entries) 'open.${field.key}': field.value,

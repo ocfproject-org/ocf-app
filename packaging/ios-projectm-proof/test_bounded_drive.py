@@ -53,6 +53,8 @@ class BoundedDriveTest(unittest.TestCase):
             "print('Visual texture/PCM terminal witness:'); "
             "print('OCF visual witness open.state=ready'); "
             "print('OCF visual witness frame.animate=false'); "
+            "print('OCF visual witness selection.ordinal=317'); "
+            "print('OCF visual witness frame.selectionPhase=load-original'); "
             "print('OCF quick witness warning=1'); "
             "[print('unrelated device log', i) for i in range(300)]; sys.exit(1)"
         )
@@ -63,6 +65,8 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertIn('Visual texture/PCM terminal witness:', output)
         self.assertIn('OCF visual witness open.state=ready', output)
         self.assertIn('OCF visual witness frame.animate=false', output)
+        self.assertIn('OCF visual witness selection.ordinal=317', output)
+        self.assertIn('OCF visual witness frame.selectionPhase=load-original', output)
         self.assertIn('OCF quick witness warning=1', output)
         self.assertNotIn('private/', output)
         self.assertIn('private/', log)

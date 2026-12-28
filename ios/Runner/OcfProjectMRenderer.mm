@@ -5,12 +5,14 @@
 #if defined(OCF_IOS_PROJECTM_PROOF) && OCF_IOS_PROJECTM_PROOF
 @interface OcfProjectMTexture ()
 - (void)publish:(CVPixelBufferRef)buffer;
+- (void)selectionPhase:(NSString *)phase;
 @end
 
 @implementation OcfProjectMTexture {
   NSLock *_lock;
   CVPixelBufferRef _latest;
   uint64_t _sequence;
+  NSString *_selectionPhase;
 }
 - (instancetype)init {
   if ((self = [super init])) _lock = [NSLock new];
@@ -30,10 +32,16 @@
   [_lock unlock];
   return result;
 }
+- (void)selectionPhase:(NSString *)phase {
+  [_lock lock];
+  _selectionPhase = phase;
+  [_lock unlock];
+}
 - (NSDictionary<NSString *, id> *)proofFrame {
   [_lock lock];
   CVPixelBufferRef buffer = _latest ? CVPixelBufferRetain(_latest) : nullptr;
   uint64_t sequence = _sequence;
+  NSString *phase = _selectionPhase ?: @"not-started";
   [_lock unlock];
   if (!buffer) return @{};
   if (CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
@@ -59,6 +67,7 @@
   CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
   CVPixelBufferRelease(buffer);
   return @{@"sequence": @(sequence), @"width": @(width), @"height": @(height),
+           @"selectionPhase": phase,
            @"hash": [NSString stringWithFormat:@"%016llx", (unsigned long long)hash],
            @"lit": @(lit), @"varying": @(varying)};
 }
@@ -202,8 +211,10 @@ class CurrentContext {
   } catch (...) { _rejected = NO; return NO; }
 }
 - (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures animate:(BOOL)animate {
+  [_texture selectionPhase:@"context-entry"];
   CurrentContext current(_context);
   if (!current || !_engine) return NO;
+  [_texture selectionPhase:@"validate-path"];
   try {
     namespace fs = std::filesystem;
     const fs::path path(file.UTF8String), directory(textures.UTF8String);
@@ -217,27 +228,36 @@ class CurrentContext {
     const auto next = directory.string();
     BOOL accepted = NO;
     try {
+      [_texture selectionPhase:@"texture-directory"];
       if (next != previous) [self setTextureDirectory:next];
+      [_texture selectionPhase:@"load-original"];
       _rejected = NO;
       projectm_load_preset_file(_engine, path.string().c_str(), animate);
+      [_texture selectionPhase:@"original-loaded"];
       if (_rejected) {
         using namespace ocf::labs::milkdrop_original;
         auto raw = readPreset(path.string());
         auto patched = raw ? restoreEquationContinuations(*raw) : std::nullopt;
         if (patched) {
+          [_texture selectionPhase:@"load-compatible-equations"];
           _rejected = NO;
           projectm_load_preset_data(_engine, patched->c_str(), animate);
         }
       }
       accepted = !_rejected;
     } catch (...) { accepted = NO; }
-    if (!accepted && _textures != previous) [self setTextureDirectory:previous];
+    if (!accepted && _textures != previous) {
+      [_texture selectionPhase:@"restore-texture-directory"];
+      [self setTextureDirectory:previous];
+    }
+    [_texture selectionPhase:accepted ? @"selected" : @"rejected"];
     _rejected = NO;
     return accepted;
   } catch (...) { return NO; }
 }
 
 - (NSInteger)renderPCM:(NSData *)samples {
+  [_texture selectionPhase:@"render-context-entry"];
   CurrentContext current(_context);
   if (!current || !_engine || !_pool) return -1;
   const NSUInteger length = samples.length;
@@ -246,6 +266,7 @@ class CurrentContext {
   if (length) memcpy(pcm.data(), samples.bytes, length);
   for (size_t i = 0; i < length / sizeof(float); ++i)
     if (!std::isfinite(pcm[i])) return -1;
+  [_texture selectionPhase:@"allocate-pixel-buffer"];
   CVPixelBufferRef buffer = nullptr;
   NSDictionary *aux = @{(__bridge id)kCVPixelBufferPoolAllocationThresholdKey: @3};
   const auto allocated = CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(
@@ -257,9 +278,12 @@ class CurrentContext {
     glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
     if (length) projectm_pcm_add_float(_engine, pcm.data(),
                            (unsigned)(length / (2 * sizeof(float))), PROJECTM_STEREO);
+    [_texture selectionPhase:@"render-frame"];
     projectm_opengl_render_frame(_engine);
+    [_texture selectionPhase:@"read-pixels"];
     glBindFramebuffer(GL_READ_FRAMEBUFFER, _fbo);
     glReadPixels(0, 0, _width, _height, GL_RGBA, GL_UNSIGNED_BYTE, _raw.data());
+    [_texture selectionPhase:@"copy-pixels"];
     if (!_rejected && glGetError() == GL_NO_ERROR &&
         CVPixelBufferLockBaseAddress(buffer, 0) == kCVReturnSuccess) {
       auto* dest = (uint8_t*)CVPixelBufferGetBaseAddress(buffer);
@@ -279,6 +303,7 @@ class CurrentContext {
     }
   } catch (...) {}
   if (ok) [_texture publish:buffer];
+  [_texture selectionPhase:ok ? @"frame-published" : @"frame-rejected"];
   CVPixelBufferRelease(buffer);
   return ok ? 1 : -1;
 }

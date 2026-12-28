@@ -59,6 +59,7 @@ final class OcfProjectMBridge {
   private var proofOpenState = "not-requested"
   private var proofSelectionState = "not-requested"
   private var proofSelectionRequests = 0
+  private var proofSelectionOrdinal = -1
   private var previousIdleTimer: Bool?
   private var observers = [NSObjectProtocol]()
 
@@ -195,6 +196,7 @@ final class OcfProjectMBridge {
     }
     if call.method == "proofSelectionState" {
       let witness: [String: Any] = ["state": proofSelectionState, "requests": proofSelectionRequests,
+                                    "ordinal": proofSelectionOrdinal,
                                     "foreground": foreground, "hasSession": active != nil,
                                     "selecting": active?.selecting ?? false, "failed": active?.failed ?? false]
       result(witness)
@@ -249,6 +251,7 @@ final class OcfProjectMBridge {
     let isOriginalSelection = call.method == "setPackPreset" || call.method == "proofSetPackPreset"
     if isOriginalSelection {
       proofSelectionRequests += 1
+      proofSelectionOrdinal = (args["name"] as? String).flatMap { pack.proofOrdinal($0) } ?? -1
       proofSelectionState = "requested"
     }
     let id = (args["id"] ?? args["textureId"]) as? Int64
