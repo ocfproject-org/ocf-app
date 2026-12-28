@@ -10,6 +10,14 @@ The [supplemental source review of releases .294–.338](release-notes/historica
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.353 — public prerelease
+
+Test release.
+
+Fixes
+
+- Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.
+
 ## 0.1.0-alpha.351 — public prerelease
 
 Test release.
