@@ -6,6 +6,7 @@ Only portable sanitized graph data is exported. A graph is not proof of offline
 rebuild, corresponding-source distribution, product activation, or publication.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,9 +14,12 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 TRIPLET = 'x64-windows-projectm-release'
 REGISTRY = '7147ac1294ef9647e8679e1183ac440a5d0a63b7'
+EMBED_ARCHIVE_SHA512 = ('d72d4f036c4dd563c4ac15c7162bf63406d3fd83a44877300ff87e4168f211d66b82'
+                        '09fdd3ad39ea549b8bc46c092b4ecab3b24b0da2f8950e0e5642828e99f2')
 
 
 def identity(executable):
@@ -33,7 +37,60 @@ def equal_path(first, second):
     return os.path.normcase(os.path.realpath(first)) == os.path.normcase(os.path.realpath(second))
 
 
-def validate_identity(codegen, bootstrap, actual, base):
+def stream_digest(stream, algorithm):
+    digest = hashlib.new(algorithm)
+    for block in iter(lambda: stream.read(1024 * 1024), b''):
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_copied_embedded_runtime(vcpkg, root, codegen, bootstrap, actual, base):
+    """Prove the alternative CPython prefix only for vcpkg's pinned copied stdlib.
+
+    The pinned vcpkg virtualenv helper explicitly copies the embedded stdlib zip
+    into Scripts; CPython 3.14.2 getpath.py prefers a zip beside the loaded DLL
+    when determining base_prefix. Require independent origin and byte witnesses.
+    """
+    expected = vcpkg / 'downloads' / 'tools' / 'python' / 'python-3.14.2-x64-1'
+    archive = vcpkg / 'downloads' / 'python-3.14.2-embed-amd64.zip'
+    config = {}
+    for line in (root / 'pyvenv.cfg').read_text(encoding='utf-8').splitlines():
+        key, delimiter, value = line.partition('=')
+        if delimiter:
+            key = key.strip().lower()
+            if key in config:
+                raise ValueError('Duplicate virtualenv configuration key')
+            config[key] = value.strip()
+    checks = {
+        'pinned-bootstrap-location': equal_path(bootstrap, expected / 'python.exe'),
+        'pinned-bootstrap-prefix': equal_path(base['prefix'], expected),
+        'copied-stdlib-prefix': equal_path(actual['base_prefix'], codegen.parent),
+        'pinned-python-version': actual['python'] == base['python'] == '3.14.2',
+        'config-home': equal_path(config.get('home', ''), expected),
+        'config-base-executable': equal_path(config.get('base-executable', ''), bootstrap),
+        'config-base-prefix': equal_path(config.get('base-prefix', ''), expected),
+        'config-isolation': config.get('include-system-site-packages', '').lower() == 'false',
+    }
+    failed = sorted(name for name, passed in checks.items() if not passed)
+    if failed:
+        raise ValueError('Copied embedded runtime identity mismatch: ' + ', '.join(failed))
+    with archive.open('rb') as stream:
+        if stream_digest(stream, 'sha512') != EMBED_ARCHIVE_SHA512:
+            raise ValueError('Pinned embedded Python archive hash mismatch')
+    with zipfile.ZipFile(archive) as source:
+        for member in ('python.exe', 'python314.dll', 'python314.zip'):
+            digest = hashlib.sha256(source.read(member)).hexdigest()
+            paths = [expected / member]
+            if member != 'python.exe':
+                paths.append(codegen.parent / member)
+            for target in paths:
+                with target.open('rb') as stream:
+                    if stream_digest(stream, 'sha256') != digest:
+                        raise ValueError('Copied embedded Python byte mismatch: ' + member)
+    return True
+
+
+def validate_identity(codegen, bootstrap, actual, base, *, copied_runtime_proof=None):
     for row in (actual, base):
         if (row.get('system') != 'Windows' or str(row.get('machine')).lower() not in {'amd64', 'x86_64'}
                 or not re.fullmatch(r'3\.\d+\.\d+', str(row.get('python')))):
@@ -49,6 +106,9 @@ def validate_identity(codegen, bootstrap, actual, base):
         'python-version-agreement': actual['python'] == base['python'],
     }
     failed = sorted(name for name, passed in checks.items() if not passed)
+    if failed == ['base-prefix-agreement'] and copied_runtime_proof is not None:
+        if copied_runtime_proof() is True:
+            return
     if failed:
         # Fixed constraint names only; never expose raw runner paths or graphs.
         raise ValueError('Codegen virtual environment identity mismatch: ' + ', '.join(failed))
@@ -78,7 +138,8 @@ def main():
     actual = identity(codegen)
     bootstrap = Path(actual['base_executable']).resolve(strict=True)
     base = identity(bootstrap)
-    validate_identity(codegen, bootstrap, actual, base)
+    validate_identity(codegen, bootstrap, actual, base, copied_runtime_proof=
+                      lambda: verify_copied_embedded_runtime(vcpkg, root, codegen, bootstrap, actual, base))
     if not equal_path(actual['prefix'], root):
         raise ValueError('Codegen virtual environment root differs from actual ANGLE build path')
     if args.output.exists():
