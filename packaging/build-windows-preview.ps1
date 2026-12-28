@@ -116,7 +116,7 @@ try {
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter @rendererBuildVerbosity build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @rendererDefines
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @rendererDefines @rendererBuildVerbosity
     if ($LASTEXITCODE -ne 0) {
         if ($ProjectMPackageRehearsal) {
             # Retain exact generated install-rule context from the disposable
