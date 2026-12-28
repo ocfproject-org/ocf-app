@@ -1,0 +1,1 @@
+The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins. Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.

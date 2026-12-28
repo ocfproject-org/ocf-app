@@ -30,6 +30,26 @@
         "fr": "La vérification stéréo explique désormais pourquoi elle est indisponible pendant la préparation, la lecture ou une session en pause, dans Lecture, Réglages et l’aide. Arrêtez la session en cours pour la tester ; l’application ne l’arrête ni ne la reprend à votre place.",
         "zh-Hans": "立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
       }
+    },
+    "install-ios-owner-private-candidate-repin.txt": {
+      "text": "The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins. Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.",
+      "source_sha256": "4e823ba08a69391e92b971acb6770724056aa930345b5ec7177d2fae83f932c5",
+      "locales": {
+        "es": "El flujo privado de iPhone para el propietario fija ahora el candidato normal Alpha.348 verificado y permite preparar sin conexión futuras referencias exactas. Las comprobaciones de firma del dispositivo registrado y entrega cifrada no cambian; este cambio no instala la app ni la envía a la tienda.",
+        "pt-BR": "O fluxo privado do iPhone para o proprietário agora fixa o candidato normal Alpha.348 verificado e permite preparar futuras referências exatas offline. As verificações de assinatura do dispositivo registrado e entrega criptografada não mudam; esta mudança não instala o app nem o envia à loja.",
+        "fr": "Le flux iPhone privé du propriétaire fixe désormais le candidat ordinaire Alpha.348 vérifié et permet de préparer hors ligne les futures références exactes. Les contrôles de signature de l’appareil enregistré et de livraison chiffrée restent inchangés ; cette modification n’installe pas l’app ni ne la soumet au Store.",
+        "zh-Hans": "所有者专用 iPhone 私有工作流现固定已验证的普通 Alpha.348 候选版本，并支持离线准备未来精确的固定引用。现有注册设备签名和加密交付检查保持不变；此变更不安装应用，也不提交至应用商店。"
+      }
+    },
+    "install-tvos-recording-cache-proof.txt": {
+      "source_sha256": "8b97a441f6e2c52e42dbb702020573232b7e595264910cde4a6643819e1bebec",
+      "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; no distributed Apple TV installer is available.",
+      "locales": {
+        "es": "Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo. La prueba nativa de TV sigue pendiente; no hay un instalador distribuido para Apple TV.",
+        "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; não há instalador distribuído para Apple TV.",
+        "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; aucun installateur Apple TV n’est distribué.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；目前没有已分发的 Apple TV 安装包。"
+      }
     }
   }
 }

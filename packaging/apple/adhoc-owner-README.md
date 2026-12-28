@@ -1,11 +1,11 @@
-# Private registered iPhone test: Alpha.340
+# Private registered iPhone test: Alpha.348
 
 This is a standalone, one-candidate Release Testing preparation lane for **one
 registered device only**, separate from public TestFlight/App Store uploads.
-The app source is the immutable ordinary Alpha.340 commit
-`2fa20f6b57a474d6e59ca559c5d3e1fe230496b1`. The protected workflow commit is
+The app source is the immutable ordinary Alpha.348 commit
+`669af630b4fb030962267f5b3f3a356ef574cbcf`. The protected workflow commit is
 reviewed independently. The three exact required CI checks and release run
-52153458848 are read again before admitting credentials. If a gate fails, stop;
+52184691106 are read again before admitting credentials. If a gate fails, stop;
 no fallback signing/upload path is permitted.
 
 Apple's [registered-device distribution instructions](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
@@ -74,7 +74,7 @@ private key (the Linux system Python with cryptography is sufficient):
 umask 077
 python3 packaging/apple/adhoc-owner-transfer.py decrypt \
   /absolute/private/owner.pem /absolute/private/owner-ipa.enc \
-  /absolute/private/OCF-private-340.ipa \
+  /absolute/private/OCF-private-348.ipa \
   --workflow REVIEWED_WORKFLOW_SHA --run EXACT_RUN_ID
 ```
 
@@ -82,7 +82,7 @@ The helper refuses wrong run/recipient, tampering, or overwriting any output.
 Keep the decrypted IPA private. Verify the resulting SHA against the signed
 run witness and inspect actual embedded profile/device/package again before
 authorized installation. Do not read unrelated device data or remove an
-existing app; if the installed build exceeds 340, stop rather than downgrade.
+existing app; if the installed build exceeds 348, stop rather than downgrade.
 Do not claim real iPhone operation until installation/launch and the owner's
 actual audio/playback tests are verified. Disable the one-shot flag and clean
 up dedicated temporary secret/key material after the delivery is verified.
