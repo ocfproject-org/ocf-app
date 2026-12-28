@@ -38,6 +38,10 @@ replacement ABI fixtures. Only after the supervisor confirms actual public
 `<!-- ocf-windows-projectm-package-proof: queue -->`. No upload-assets,
 artifact publication, release reservation, signing, provider or Apple job.
 
+The native prefix is normalized to CMake path separators before generated
+license directory and receipt install rules. The source gate exercises a
+real generated install with synthetic backslash inputs; held Flutter builds
+retain verbose install diagnostics and never silently retry failed installs.
 The native job builds the ordinary unmarked baseline from a fresh exact Git
 archive, so Flutter-generated files cannot dirty the source checkout needed
 by the actual staged builder. It validates exact public .350 release 500190359, tag/source and

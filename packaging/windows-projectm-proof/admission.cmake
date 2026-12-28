@@ -16,10 +16,8 @@ foreach(item IN LISTS OCF_FLUTTER_ENV)
 endforeach()
 if(DEFINED ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX} AND NOT "$ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX}" STREQUAL "")
   set(OCF_WINDOWS_PROJECTM_PROOF ON)
-  set(OCF_WINDOWS_PROJECTM_PREFIX "$ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX}")
-  if(NOT IS_ABSOLUTE "${OCF_WINDOWS_PROJECTM_PREFIX}")
-    message(FATAL_ERROR "Use an exact isolated native proof prefix")
-  endif()
+  include("${CMAKE_CURRENT_LIST_DIR}/normalize-prefix.cmake")
+  ocf_normalize_windows_projectm_prefix("$ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX}" OCF_WINDOWS_PROJECTM_PREFIX)
   if("$ENV{OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL}" STREQUAL "1")
     # Held package lane only. Normal release workflows never admit this mode.
     if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true" OR
