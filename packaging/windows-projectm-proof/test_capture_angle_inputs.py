@@ -51,6 +51,29 @@ class CaptureAngleInputsTest(unittest.TestCase):
             self.assertIsNone(M.classify_system_library(bad, sdk, vs))
             self.assertIsNone(M.classify_system_library(library.with_name('missing.lib'), sdk, vs))
 
+    def test_external_header_and_shape_scope_without_raw_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sdk, vs, staged = root / 'sdk', root / 'vs', root / 'stage'
+            header = sdk / 'Include/10.0.26100.0/um/windows.h'
+            compiler = vs / 'VC/Tools/MSVC/14.50.35717/include/vector.hpp'
+            unknown = staged / 'include/synthetic-not-a-system-header.h'
+            for file in (header, compiler, unknown):
+                file.parent.mkdir(parents=True)
+                file.write_bytes(b'synthetic header fixture')
+            self.assertEqual(M.classify_system_header(header, sdk, vs),
+                             ('windows-sdk-header', 'Include/10.0.26100.0/um/windows.h', M.digest(header)))
+            self.assertEqual(M.classify_system_header(compiler, sdk, vs),
+                             ('msvc-toolchain-header', 'VC/Tools/MSVC/14.50.35717/include/vector.hpp', M.digest(compiler)))
+            self.assertIsNone(M.classify_system_header(unknown, sdk, vs))
+            self.assertEqual(M.unknown_input_shape(str(unknown), unknown, sdk, vs, staged),
+                             'staged-prefix/file/absolute/h')
+            missing = root / 'secretish-name.private'
+            shape = M.unknown_input_shape('secretish-name.private', missing, sdk, vs, staged)
+            self.assertEqual(shape, 'outside-known-roots/missing/relative/other')
+            self.assertNotIn('secretish', shape)
+            self.assertNotIn(str(root), shape)
+
     @unittest.skipUnless(os.name != 'nt' and all(shutil.which(x) for x in ('cmake', 'ninja', 'cc')),
                          'Actual disposable Ninja fixture requires POSIX C compiler')
     def test_actual_transitive_source_and_header_with_staged_binary(self):

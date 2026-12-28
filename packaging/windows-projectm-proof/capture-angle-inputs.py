@@ -96,6 +96,41 @@ def classify_system_library(path, sdk_root, vs_root):
     return None
 
 
+# Only recognize exact standard SDK/compiler header paths below the same
+# independently verified toolchain roots. These are provenance witnesses,
+# not permission to distribute the proprietary headers or libraries.
+def classify_system_header(path, sdk_root, vs_root):
+    if not path.is_file():
+        return None
+    for root, family, pattern in (
+        (sdk_root, 'windows-sdk-header',
+         r'Include/[0-9]+(?:\.[0-9]+){3}/(?:shared|um|ucrt|winrt|cppwinrt)/[A-Za-z0-9_./+-]+\.(?:h|hpp|inl|inc|idl)'),
+        (vs_root, 'msvc-toolchain-header',
+         r'VC/Tools/MSVC/[0-9]+(?:\.[0-9]+){2,3}/include/[A-Za-z0-9_./+-]+\.(?:h|hpp|inl|inc|idl)'),
+    ):
+        if root is None or not path.is_relative_to(root):
+            continue
+        relative = path.relative_to(root).as_posix()
+        if re.fullmatch(pattern, relative, re.IGNORECASE):
+            return family, relative, digest(path)
+    return None
+
+
+def unknown_input_shape(raw, path, sdk_root, vs_root, staged_root):
+    """Bounded categories only; never reveal arbitrary external basenames or paths."""
+    scope = 'outside-known-roots'
+    for root, name in ((sdk_root, 'sdk'), (vs_root, 'vs'), (staged_root, 'staged-prefix')):
+        if root is not None and path.is_relative_to(root):
+            scope = name
+            break
+    suffix = path.suffix.casefold().lstrip('.')
+    if suffix not in {'h', 'hpp', 'inl', 'inc', 'idl', 'lib', 'obj', 'o', 'dll', 'exe', 'cmake', 'txt', 'rsp', 'c', 'cc', 'cpp'}:
+        suffix = 'other'
+    kind = 'file' if path.is_file() else 'directory' if path.is_dir() else 'missing'
+    absolute = 'absolute' if Path(raw).is_absolute() else 'relative'
+    return '/'.join((scope, kind, absolute, suffix))
+
+
 def capture(ninja, build, source_root, registry_root, installed, target_names=TARGETS,
             *, sdk_root=None, vs_root=None):
     build, source_root, registry_root, installed = (
@@ -126,6 +161,8 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
         identities = {}
         categories = {}
         system_libraries = {}
+        system_headers = {}
+        unknown_shapes = {}
         for raw in sorted(inputs):
             path = Path(raw)
             if not path.is_absolute():
@@ -146,19 +183,24 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
                 categories['other-registry-input'] = categories.get('other-registry-input', 0) + 1
             else:
                 system = classify_system_library(path, sdk_root, vs_root)
-                if system is None:
+                header = classify_system_header(path, sdk_root, vs_root) if system is None else None
+                if system is None and header is None:
                     categories['external-unclassified'] = categories.get('external-unclassified', 0) + 1
+                    shape = unknown_input_shape(raw, path, sdk_root, vs_root, installed.parent)
+                    unknown_shapes[shape] = unknown_shapes.get(shape, 0) + 1
                 else:
-                    family, relative, sha = system
+                    family, relative, sha = system or header
                     key = family + '/' + relative
-                    system_libraries[key] = sha
+                    (system_libraries if system is not None else system_headers)[key] = sha
                     categories[family] = categories.get(family, 0) + 1
         if not identities:
             raise ValueError('No identifiable pinned ANGLE source inputs')
         results[name] = {'binary_sha256': binary_sha, 'reachable_objects': len(objects),
                          'missing_compiler_deps': missing, 'stale_compiler_deps': stale,
                          'categorized_input_counts': categories, 'source_files': identities,
-                         'external_system_library_hashes': system_libraries}
+                         'external_system_library_hashes': system_libraries,
+                         'external_system_header_hashes': system_headers,
+                         'external_unclassified_shapes': unknown_shapes}
     return {'schema': 1, 'status': 'held-ninja-input-witness-only',
             'distribution_authorized': False, 'targets': results}
 
