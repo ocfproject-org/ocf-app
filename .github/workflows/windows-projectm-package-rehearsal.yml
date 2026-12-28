@@ -155,6 +155,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          # The actual Windows-2025-vs2026 package host uses VS 18, not
+          # the older VS17 runner used for the independent paced proof.
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs -or -not ($env:OCF_DUMPBIN.StartsWith("$vs\VC\Tools\MSVC\", [StringComparison]::OrdinalIgnoreCase))) { throw 'Expected the same native VS 18 instance as ordinary Release' }
+          $generators = cmake --help | Out-String
+          if (!$generators.Contains('Visual Studio 18 2026')) { throw 'Actual host CMake lacks the required VS 18 generator' }
+          cmake --version
           $src = Join-Path $env:RUNNER_TEMP 'projectm-product-proof-source'
           $vcpkg = Join-Path $env:RUNNER_TEMP 'ocf-projectm-vcpkg'
           $build = Join-Path $env:RUNNER_TEMP 'ocf-projectm-product-native'
@@ -176,7 +184,8 @@ jobs:
           if ((Get-Content "$vcpkg/ports/libarchive/vcpkg.json" | ConvertFrom-Json).version -ne '3.8.7' -or
               -not $archive.Contains('de485dbca636803fce6720dede7d0a6c3315cb209489c94167dd9388ebe56ba8819d3118045308f05b935c954950202d0adb0485bc074bc04ca8c47877f1fe60')) { throw 'Wrong libarchive source' }
           & "$vcpkg/bootstrap-vcpkg.bat" -disableMetrics
-          cmake -G 'Visual Studio 17 2022' -A x64 -S $proof -B $build `
+          cmake -G 'Visual Studio 18 2026' -A x64 -S $proof -B $build `
+            "-DCMAKE_GENERATOR_INSTANCE=$vs" `
             "-DCMAKE_TOOLCHAIN_FILE=$vcpkg/scripts/buildsystems/vcpkg.cmake" `
             "-DVCPKG_OVERLAY_TRIPLETS=$proof/triplets" `
             "-DVCPKG_TARGET_TRIPLET=x64-windows-projectm-release" `
