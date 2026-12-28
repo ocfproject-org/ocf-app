@@ -24,7 +24,8 @@ const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 const motion = MethodChannel('org.ocfproject.ocf.labs/original-motion');
 
 Uint8List stereoWav() {
-  const frames = 48000 * 30;
+  // Keep the source continuous through download, renderer and measured proof.
+  const frames = 48000 * 180;
   const payload = frames * 4;
   final bytes = ByteData(44 + payload);
   void text(int at, String value) {
@@ -201,8 +202,30 @@ void main() {
 
     await tap(find.byTooltip(words.labsVisualSource));
     await tap(find.text(words.labsVisualSourceMeasured));
-    await waitFor(() async => find.textContaining('Candidate: left').evaluate().isNotEmpty,
-        'actual native measured stereo on synthetic 201/205 PCM', seconds: 30);
+    final measuredStatuses = <String>{};
+    await waitFor(() async {
+      for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+        final value = widget.data;
+        if (value == null) continue;
+        if (value == words.labsMeasuredWaiting ||
+            value == words.labsMeasuredUnavailable ||
+            value == words.labsMeasuredAmbiguous ||
+            value == words.labsMeasuredMultiple ||
+            value == words.labsMeasuredNoSignal ||
+            value.startsWith('Candidate: left')) {
+          if (measuredStatuses.add(value)) {
+            print('WINDOWS_MEASURED_STATUS: $value');
+          }
+        }
+      }
+      return find.textContaining('Candidate: left').evaluate().isNotEmpty;
+    }, 'actual native measured stereo on synthetic 201/205 PCM', seconds: 45);
+    final candidate = tester.widget<Text>(find.textContaining('Candidate: left')).data!;
+    final carriers = RegExp(r'Candidate: left ([0-9.]+) Hz, right ([0-9.]+) Hz, difference ([0-9.]+) Hz').firstMatch(candidate);
+    expect(carriers, isNotNull, reason: 'Actual candidate must expose both measured carriers.');
+    expect(double.parse(carriers!.group(1)!), closeTo(201, .25));
+    expect(double.parse(carriers.group(2)!), closeTo(205, .25));
+    expect(double.parse(carriers.group(3)!), closeTo(4, .25));
 
     await tap(find.byTooltip(words.labsVisualSource));
     await tap(find.text(words.labsVisualSourceFlow));
