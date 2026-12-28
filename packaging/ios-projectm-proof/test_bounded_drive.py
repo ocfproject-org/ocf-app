@@ -46,6 +46,19 @@ class BoundedDriveTest(unittest.TestCase):
         result, _, _ = self.check("import sys; print('VM Service URL on device: http://127.0.0.1:1234/'); sys.exit(1)")
         self.assertEqual(result, 1)
 
+    def test_flutter_failure_survives_noisy_simulator_shutdown(self):
+        code = (
+            "import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); "
+            "print('Gallery terminal witness: renderer-rejected http://127.0.0.1:1234/private/'); "
+            "[print('unrelated device log', i) for i in range(300)]; sys.exit(1)"
+        )
+        result, output, log = self.check(code)
+        self.assertEqual(result, 1)
+        self.assertIn('Retained bounded Flutter driver/test diagnostics:', output)
+        self.assertIn('Gallery terminal witness: renderer-rejected [URL omitted]', output)
+        self.assertNotIn('private/', output)
+        self.assertIn('private/', log)
+
     def test_total_deadline_after_debug_discovery(self):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
         self.assertEqual(result, 1)

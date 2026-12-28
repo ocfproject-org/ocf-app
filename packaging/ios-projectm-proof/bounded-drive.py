@@ -25,6 +25,19 @@ def run(command, startup_seconds, total_seconds, log):
     discovered = False
     lines = queue.Queue()
     tail = collections.deque(maxlen=100)
+    # The verbose simulator system log can bury the actual Flutter failure
+    # well before process exit. Retain a separate bounded diagnostic tail;
+    # never publish the raw runner log or ephemeral service URL.
+    diagnostics = collections.deque(maxlen=80)
+    diagnostic_markers = (
+        'VMServiceFlutterDriver:', 'Failure Details:', 'Failure in method:',
+        'EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK', 'TestFailure',
+        'Timed out:', 'Gallery terminal witness:', 'Original pack terminal witness:',
+        'Ordinary Play startup witness:', 'Expected:', 'Actual:', 'Which:',
+        'ios_projectm_product_test.dart:', 'Unhandled exception:',
+        'OCF proof stage:', 'PASS: actual', 'PASS: cold', 'PASS: altered',
+        'All tests passed.', 'Error connecting to the service protocol',
+    )
     with log.open('x', encoding='utf-8') as stream:
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, encoding='utf-8', errors='replace', bufsize=1,
@@ -58,6 +71,8 @@ def run(command, startup_seconds, total_seconds, log):
                 if line is None:
                     break
                 tail.append(line.rstrip())
+                if any(marker in line for marker in diagnostic_markers):
+                    diagnostics.append(line.rstrip())
                 # Exact trace in pinned Flutter protocol_discovery.dart.
                 # The first install reports protocol discovery. Cold attach
                 # deliberately reuses an already running loopback service, so
@@ -80,6 +95,10 @@ def run(command, startup_seconds, total_seconds, log):
                 # auth paths; keep those in private runner scratch only.
                 for line in tail:
                     print(re.sub(r'https?://[^\s]+', '[URL omitted]', line)[:1000])
+                if diagnostics:
+                    print('Retained bounded Flutter driver/test diagnostics:')
+                    for line in diagnostics:
+                        print(re.sub(r'https?://[^\s]+', '[URL omitted]', line)[:1000])
                 return 1
             return 0
         finally:

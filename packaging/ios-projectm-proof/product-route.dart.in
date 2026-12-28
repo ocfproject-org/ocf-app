@@ -109,6 +109,7 @@ void main() {
       return;
     }
     expect(mode, 'first');
+    print('OCF proof stage: first fresh installed data');
     expect((await status())['state'], 'missing');
     expect((await status())['proofDownloadsStarted'], 0);
     expect(await motion.invokeMethod<bool>('accepted'), isFalse);
@@ -185,6 +186,7 @@ void main() {
       // Fixed counters/booleans only, never print arbitrary widgets/paths.
       fail('Ordinary Play startup witness: ${startupWitness()}');
     }
+    print('OCF proof stage: ordinary Play home ready');
     await tap(quick);
     await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
         matching: find.text('Library')));
@@ -223,6 +225,7 @@ void main() {
       final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
       fail('Original pack terminal witness: $packWitness; native open: $openWitness');
     }
+    print('OCF proof stage: original pack ready');
     final names = List<String>.from((await status())['names']! as List);
     expect(names, hasLength(552));
     expect((await status())['proofDownloadsStarted'], 1);
@@ -235,9 +238,11 @@ void main() {
     expect(first['failed'], false);
     await waitFor(() async => (await frame())['hash'] != first['hash'], 'real changing presented native pixels');
 
+    print('OCF proof stage: native changing pixels and PCM observed');
     await tap(find.byTooltip(words.labsPresetRotation));
     await tap(find.text(words.labsRotationOff));
     expect(await pack.invokeMethod<int>('originalRotation'), 0);
+    print('OCF proof stage: gallery selection');
     final previousOriginal = await pack.invokeMethod<String>('lastOriginal');
     expect(names, contains(previousOriginal));
     final requestedOriginal = names.firstWhere((name) => name != previousOriginal);
@@ -278,6 +283,7 @@ void main() {
     }
 
     await tap(find.byTooltip(words.labsVisualSource));
+    print('OCF proof stage: named gallery persistence verified');
     await tap(find.text(words.labsVisualSourceIndependent));
     final independent = await pcmFrames();
     await waitFor(() async => await pcmFrames() > independent, 'independent source actual renderer');
@@ -329,6 +335,7 @@ void main() {
     await tap(find.byTooltip('Stop'));
     print('PASS: actual Now Playing consent, full pack, native texture/PCM, five sources, gallery/rotation, fullscreen, pause/resume and close preserve audio');
 
+    print('OCF proof stage: complete native catalog probe');
     // Distinct exact renderer-catalog probe after ordinary playback stops.
     // Hard cuts ensure every actual selected preset renders its own frames;
     // the real user UI above exercised normal animated transitions.
