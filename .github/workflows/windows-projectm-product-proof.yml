@@ -133,7 +133,9 @@ jobs:
           Copy-Item packaging/apple/apple_official_offline_driver.dart.template integration_test/windows_projectm_driver.dart
           foreach ($phase in @('first','cold','corrupt')) {
             $env:OCF_PARITY_RECEIPT = Join-Path $env:RUNNER_TEMP "windows-projectm-$phase.json"
-            flutter drive --debug --no-pub -d windows `
+            # Profile preserves VM-service integration while compiling the
+            # native FFT with production-like optimization (not MSVC Debug).
+            flutter drive --profile --no-pub -d windows `
               --driver=integration_test/windows_projectm_driver.dart `
               --target=integration_test/windows_projectm_product_test.dart `
               --dart-define=OCF_WINDOWS_PROJECTM_PROOF=true `
@@ -144,7 +146,7 @@ jobs:
             Get-Content $env:OCF_PARITY_RECEIPT
             python packaging/windows-projectm-proof/check_route_receipt.py $phase $env:OCF_PARITY_RECEIPT
           }
-          $bundle = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Debug'
+          $bundle = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Profile'
           $prefix = $env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX
           $receipt = Get-Content "$prefix/receipt.json" -Raw | ConvertFrom-Json
           foreach ($dll in Get-ChildItem "$prefix/bin" -File -Filter '*.dll') {
