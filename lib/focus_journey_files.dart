@@ -36,23 +36,10 @@ class NativeFocusJourneyFiles implements FocusJourneyFiles {
       final selected = await ManagedLibrary.channel
           .invokeMapMethod<String, String>('pickSession');
       if (selected == null) return null;
-      final path = selected['path'] ?? '';
       final name = selected['name'] ?? '';
-      final intake = Directory('${library.root.path}/intake');
-      final file = File(path);
-      if (!path.startsWith('${intake.path}/') ||
-          await FileSystemEntity.type(intake.path, followLinks: false) !=
-              FileSystemEntityType.directory ||
-          !(await intake.resolveSymbolicLinks()).startsWith(
-            '${await library.root.resolveSymbolicLinks()}/',
-          ) ||
-          await FileSystemEntity.type(file.path, followLinks: false) !=
-              FileSystemEntityType.file ||
-          !(await file.resolveSymbolicLinks()).startsWith(
-            '${await intake.resolveSymbolicLinks()}/',
-          )) {
-        throw const FormatException('Choose a Focus journey JSON recipe.');
-      }
+      final file = await library.androidIntakeDocument(
+        selected, artwork: false,
+      );
       try {
         if (!name.toLowerCase().endsWith('.json')) {
           throw const FormatException('Choose a Focus journey JSON recipe.');
