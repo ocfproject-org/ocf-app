@@ -1,0 +1,1 @@
+Release maintenance adds a read-only check that compares repository history and translated app changelogs with the verified published release before proposing updates.
