@@ -235,3 +235,28 @@ held source witness preserves the verified locked wheel bytes, Python
 bootstrap archive, exact build recipes, graph and receipt without making
 a source distribution or licensing claim. Physical audio and actual public
 admission remain separately held.
+
+
+### Current package rehearsal and next source witness
+
+The exact held package run 52309640266 at
+`800398cb636aa3154ba1b4d1815a39e74ae093e2` passed its current
+.355+60002 ordinary-package rehearsal, using the actual .353 Setup baseline,
+including standard-account upgrade, compatible independently modified library
+replacement and uninstall with preserved synthetic user data. Its rendered
+package remained held, with `distribution_authorized:false`; no installer
+artifact was published. Physical playback, rollback and complete license/source
+distribution review remain separate.
+
+The new separate draft-only `windows-projectm-angle-inputs.yml` workflow
+repeats the exact previously verified offline codegen/native rebuild with a
+read-only Ninja evidence collector for the actual ANGLE Release library targets.
+The collector requires exact staged DLL bytes, records the transitive declared
+Ninja inputs and compiler dependency records against existing built targets,
+hashes identifiable source-root files, and counts missing/stale dependency
+records and unclassified inputs instead of dropping them. It does not publish
+raw runner or toolchain paths, binaries, or source archives. The test exercises
+a real transitive static-library build with a compiler-tracked header and
+independent binary mismatch. GitHub native ANGLE graph evidence is still
+required. This is conservative build-input evidence, not a complete link map,
+license finding, corresponding-source approval, or production feature admission.

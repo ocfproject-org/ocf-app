@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Capture source-bound Ninja inputs for held ANGLE DLL review, not license approval."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+TRIPLET = 'x64-windows-projectm-release'
+REGISTRY = '7147ac1294ef9647e8679e1183ac440a5d0a63b7'
+TARGETS = ('libEGL.dll', 'libGLESv2.dll')
+MAX_OUTPUT = 64 << 20
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        h = hashlib.sha256()
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def query(ninja, build, *args):
+    # Ninja tools inspect the existing build graph, never invoke build targets.
+    raw = subprocess.check_output([str(ninja), '-C', str(build), '-t', *args],
+                                  stderr=subprocess.DEVNULL, timeout=180)
+    if len(raw) > MAX_OUTPUT:
+        raise ValueError('Ninja graph exceeded bound')
+    return raw.decode('utf-8', errors='strict').splitlines()
+
+
+def dependency_groups(lines):
+    """Ninja deps reports recorded compiler includes; preserve missing/STALE evidence."""
+    groups = {}
+    key = None
+    for line in lines:
+        if not line.strip():
+            continue
+        header = re.fullmatch(r'(.+): #deps (\d+), deps mtime \d+ \((VALID|STALE)\)', line)
+        if header:
+            key, count, state = header.groups()
+            key = key.replace('\\', '/')
+            if key in groups:
+                raise ValueError('Duplicate compiler dependency group')
+            groups[key] = {'count': int(count), 'state': state, 'paths': []}
+        elif line.startswith('    ') and key is not None:
+            groups[key]['paths'].append(line.strip())
+        else:
+            raise ValueError('Unrecognized compiler dependency record')
+    if any(len(row['paths']) != row['count'] for row in groups.values()):
+        raise ValueError('Incomplete compiler dependency group')
+    return groups
+
+
+def locate_target(build, targets, name):
+    # CMake may provide a phony alias, in addition to the actual DLL output.
+    candidates = []
+    for line in targets:
+        path, sep, rule = line.rpartition(': ')
+        if not sep or rule == 'phony':
+            continue
+        p = Path(path)
+        if p.name.casefold() != name.casefold() or p.is_absolute():
+            continue
+        actual = (build / p).resolve()
+        if actual.is_relative_to(build) and actual.is_file():
+            candidates.append((path, actual))
+    if len(candidates) != 1:
+        raise ValueError('Expected a unique built target: ' + name)
+    return candidates[0]
+
+
+def capture(ninja, build, source_root, registry_root, installed, target_names=TARGETS):
+    build, source_root, registry_root, installed = (
+        p.resolve(strict=True) for p in (build, source_root, registry_root, installed))
+    target_rows = query(ninja, build, 'targets', 'all')
+    deps = dependency_groups(query(ninja, build, 'deps'))
+    results = {}
+    for name in target_names:
+        target, binary = locate_target(build, target_rows, name)
+        binary_sha = digest(binary)
+        if digest(installed / name) != binary_sha:
+            raise ValueError('Built and staged target bytes differ: ' + name)
+        paths = query(ninja, build, 'inputs', target)
+        if not paths:
+            raise ValueError('No actual target inputs')
+        objects = sorted({p.replace('\\', '/') for p in paths
+                          if p.lower().endswith(('.obj', '.o'))})
+        if not objects:
+            raise ValueError('No reachable compiled objects')
+        missing = sum(p not in deps for p in objects)
+        stale = sum(deps[p]['state'] != 'VALID' for p in objects if p in deps)
+        inputs = set(paths)
+        for p in objects:
+            if p in deps:
+                inputs.update(deps[p]['paths'])
+        identities = {}
+        categories = {}
+        for raw in sorted(inputs):
+            path = Path(raw)
+            if not path.is_absolute():
+                path = build / path
+            path = path.resolve()
+            # Do not export raw system/runner paths, toolchain or generated object bytes.
+            if path.is_relative_to(source_root) and path.is_file():
+                relative = path.relative_to(source_root).as_posix()
+                if not re.fullmatch(r'[A-Za-z0-9_.+ /@-]+', relative):
+                    raise ValueError('Unexpected source path characters')
+                identities[relative] = digest(path)
+                group = ('/'.join(relative.split('/')[:2]) if relative.startswith('third_party/')
+                         else relative.split('/')[0])
+                categories[group] = categories.get(group, 0) + 1
+            elif path.is_relative_to(build):
+                categories['build-or-generated'] = categories.get('build-or-generated', 0) + 1
+            elif path.is_relative_to(registry_root):
+                categories['other-registry-input'] = categories.get('other-registry-input', 0) + 1
+            else:
+                categories['external-unclassified'] = categories.get('external-unclassified', 0) + 1
+        if not identities:
+            raise ValueError('No identifiable pinned ANGLE source inputs')
+        results[name] = {'binary_sha256': binary_sha, 'reachable_objects': len(objects),
+                         'missing_compiler_deps': missing, 'stale_compiler_deps': stale,
+                         'categorized_input_counts': categories, 'source_files': identities}
+    return {'schema': 1, 'status': 'held-ninja-input-witness-only',
+            'distribution_authorized': False, 'targets': results}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--vcpkg', required=True, type=Path)
+    parser.add_argument('--prefix', required=True, type=Path)
+    parser.add_argument('--output', required=True, type=Path)
+    args = parser.parse_args()
+    if os.name != 'nt' or os.environ.get('RUNNER_OS') != 'Windows' or os.environ.get('RUNNER_ARCH') != 'X64':
+        raise ValueError('Expected disposable hosted Windows x64')
+    scratch = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+    vcpkg, prefix = (p.resolve(strict=True) for p in (args.vcpkg, args.prefix))
+    if not all(p.is_relative_to(scratch) for p in (vcpkg, prefix, args.output.resolve())):
+        raise ValueError('Expected isolated runner scratch')
+    if subprocess.check_output(['git', '-C', str(vcpkg), 'rev-parse', 'HEAD'],
+                               text=True, timeout=30).strip() != REGISTRY:
+        raise ValueError('Wrong pinned registry')
+    build = vcpkg / 'buildtrees' / 'angle' / (TRIPLET + '-rel')
+    cache = (build / 'CMakeCache.txt').read_text(encoding='utf-8')
+    def entry(key):
+        values = re.findall(r'^' + key + r':[^=]+=(.+)$', cache, re.MULTILINE)
+        if len(values) != 1:
+            raise ValueError('Expected one exact CMake cache entry: ' + key)
+        return Path(values[0].strip()).resolve(strict=True)
+    source = entry('CMAKE_HOME_DIRECTORY')
+    if not source.is_relative_to(vcpkg / 'buildtrees' / 'angle' / 'src'):
+        raise ValueError('Unexpected ANGLE source root')
+    ninja = entry('CMAKE_MAKE_PROGRAM')
+    if ninja.name.casefold() != 'ninja.exe':
+        raise ValueError('Expected the actual configured Ninja executable')
+    result = capture(ninja, build, source, vcpkg, prefix / 'bin')
+    result['registry'] = REGISTRY
+    result['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'],
+                                               text=True, timeout=30).strip()
+    if not re.fullmatch('[a-f0-9]{40}', result['source']):
+        raise ValueError('App source identity invalid')
+    with args.output.open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(result, stream, indent=2, sort_keys=True)
+        stream.write('\n')
+    print('Held actual Ninja input witness:', digest(args.output))
+
+
+if __name__ == '__main__':
+    main()
