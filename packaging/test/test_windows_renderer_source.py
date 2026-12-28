@@ -66,3 +66,51 @@ class WindowsRendererSourceTest(unittest.TestCase):
         with patch("windows_renderer_source.MAX_PROJECTM_FILES", 1):
             with self.assertRaisesRegex(ValueError, "Too many"):
                 audit_projectm_source_archive(self.path)
+
+
+class WindowsRendererWheelhouseTest(unittest.TestCase):
+    def setUp(self):
+        import hashlib,json
+        from zipfile import ZipFile
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.rows=[]
+        for name in ("pip","virtualenv","ply"):
+            path=self.root/f"{name}-1.0-py3-none-any.whl"
+            with ZipFile(path,"w") as wheel:
+                wheel.writestr(f"{name}-1.0.dist-info/METADATA",
+                    f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n")
+            self.rows.append({"name":name,"version":"1.0","file":path.name,
+                              "sha256":hashlib.sha256(path.read_bytes()).hexdigest()})
+        self.write()
+
+    def write(self):
+        import json
+        (self.root/"wheel-lock.json").write_text(json.dumps({"schema":1,"wheels":self.rows}))
+
+    def test_locked_wheels_are_bound_to_bytes_and_metadata(self):
+        from windows_renderer_source import verify_codegen_wheelhouse
+        self.assertEqual(verify_codegen_wheelhouse(self.root)["wheels"],3)
+        (self.root/self.rows[0]["file"]).write_bytes(b"corruption")
+        with self.assertRaisesRegex(ValueError,"digest"):
+            verify_codegen_wheelhouse(self.root)
+
+    def test_unlocked_extra_and_missing_required_wheel_are_rejected(self):
+        from windows_renderer_source import verify_codegen_wheelhouse
+        extra=self.root/"unlocked.whl"
+        extra.write_bytes(b"unlocked")
+        with self.assertRaisesRegex(ValueError,"Unexpected unlocked"):
+            verify_codegen_wheelhouse(self.root)
+        extra.unlink()
+        (self.root/self.rows.pop()["file"]).unlink()
+        self.write()
+        with self.assertRaisesRegex(ValueError,"Required codegen"):
+            verify_codegen_wheelhouse(self.root)
+
+    def test_wrong_package_identity_rejected_even_with_matching_digest(self):
+        from windows_renderer_source import verify_codegen_wheelhouse
+        self.rows[0]["version"]="2.0"
+        self.write()
+        with self.assertRaisesRegex(ValueError,"identity differs"):
+            verify_codegen_wheelhouse(self.root)
