@@ -88,6 +88,23 @@ def verify():
         raise ValueError('Unadmitted URL or model source')
     print('Exact local-only Xiph source/notice inventory verified')
     verify_backports()
+    verify_local_qualification()
+
+
+def verify_local_qualification():
+    root=ROOT/'qualification'
+    original=(ROOT/'security/sharedbook.c').read_bytes()
+    old=b'ogg_uint32_t word=i<<(32-c->dec_firsttablen);'
+    new=b'ogg_uint32_t word=(ogg_uint32_t)i<<(32-c->dec_firsttablen);'
+    if not root.is_dir() or root.is_symlink() or set(p.name for p in root.iterdir())!={'sharedbook.c'}:
+        raise ValueError('Unexpected local qualification inventory')
+    target=root/'sharedbook.c'
+    if (not target.is_file() or target.is_symlink() or original.count(old)!=1
+            or target.read_bytes()!=original.replace(old,new)
+            or hashlib.sha256(target.read_bytes()).hexdigest()!=
+               '528a85788b79c4477b3204c8ea8fefcb833007cb857fffcd7d953a207d747708'):
+        raise ValueError('Unexpected local Vorbis qualification bytes')
+    print('Exact local unsigned-codeword qualification independently replayed')
 
 
 if __name__ == '__main__':

@@ -54,7 +54,7 @@ dimensions and entry counts before synthesis, amid other resource bounds. It
 does not replace the complete upstream decoder. A valid synthetic mono
 Vorbis fixture under strict GCC ASan/UBSan also exposed signed left-shift
 undefined behavior in the codeword table construction. The qualification build
-now deterministically generates and hashes a separate translation unit with an
+now compiles a separately tracked, byte-pinned translation unit with an
 unsigned codeword index before that shift; the exact upstream archive and
 security-backport files remain unchanged and independently replayable.
 
