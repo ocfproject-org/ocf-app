@@ -148,3 +148,28 @@ from the held workflow.
    actual signed/unsigned channel metadata and full installer parity.
    Only then may supervisor authorize an ordinary release capability;
    no default-on or publication in this branch.
+
+### Next source-only codegen qualification (not yet performed)
+
+The held package run did not produce a wheelhouse receipt. Do not infer
+versions from a developer workstation or use dynamically resolved PLY
+bootstrapping in an admitted package. In a subsequent credential-free held
+Windows x64 runner, identify the actual vcpkg bootstrap interpreter and the
+actual codegen virtual environment from build commands. Capture bounded
+`pip inspect --local` graphs for both, then preserve the exact resolved
+wheel files and hash-locked manifest. The independent local
+`verify_codegen_resolution` check matches both graphs to wheel metadata,
+rejects unknown or extra packages, conflicting versions and direct/editable
+requirements, and retains only package identities and declared dependencies,
+not runner paths or metadata. If the environments resolve different
+versions of a common package, separate independently verified wheelhouses
+are required instead of picking one. This check does not prove the graph
+was captured from a real native runner.
+
+A fresh disposable Windows runner must perform the full offline dependency
+installation with exact hashes and no index, run the corresponding
+`pip check`, build the actual renderer from corresponding sources and
+verify the resulting package, notices, native output and replaceability.
+An unchanged previous functional package proof is not interchangeable
+with this new source/rebuild proof. No corresponding-source distribution
+or ordinary release activation is authorized by the local checker.

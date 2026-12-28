@@ -229,3 +229,81 @@ def verify_codegen_wheelhouse(root):
             or {p.name.casefold() for p in actual_files} != files|{"wheel-lock.json"}):
         raise ValueError("Unexpected unlocked wheelhouse member")
     return {"wheels":len(files),"sha256":hashlib.sha256(lock.read_bytes()).hexdigest()}
+
+
+def verify_codegen_resolution(root, snapshots):
+    """Bind the exact wheelhouse to captured runner pip-inspect graphs.
+
+    Supply sanitized, runner-captured JSON from the bootstrap interpreter and
+    the actual codegen virtual environment, not a locally guessed requirement
+    list. This only checks source inputs; a fresh offline install, pip check,
+    and the actual native build remain required. Multiple versions of one
+    package need separately pinned wheelhouses and are rejected here.
+    """
+    import hashlib
+    import json
+    import re
+    from email.parser import BytesParser
+    from zipfile import ZipFile
+
+    root = Path(root)
+    receipt = verify_codegen_wheelhouse(root)
+    if not isinstance(snapshots, dict) or set(snapshots) != {"bootstrap", "codegen"}:
+        raise ValueError("Need both exact runner dependency graphs")
+    lock = json.loads((root / "wheel-lock.json").read_bytes())
+    locked = {row["name"]: row for row in lock["wheels"]}
+    expected_requirements = {}
+    for name, row in locked.items():
+        with ZipFile(root / row["file"]) as wheel:
+            record = [i for i in wheel.infolist()
+                      if re.fullmatch(r"[^/]+\.dist-info/METADATA", i.filename)]
+            headers = BytesParser().parsebytes(wheel.read(record[0]), headersonly=True)
+            expected_requirements[name] = sorted(headers.get_all("Requires-Dist", []))
+    selected = {}
+    observed = set()
+    for label, snapshot in sorted(snapshots.items()):
+        if (not isinstance(snapshot, dict) or snapshot.get("version") != "1"
+                or not isinstance(snapshot.get("installed"), list)
+                or not 1 <= len(snapshot["installed"]) <= 128):
+            raise ValueError("Invalid runner pip-inspect graph")
+        env = snapshot.get("environment")
+        if (not isinstance(env, dict) or env.get("platform_system") != "Windows"
+                or str(env.get("platform_machine", "")).lower() not in {"amd64", "x86_64"}
+                or not re.fullmatch(r"3\.\d+\.\d+", str(env.get("python_full_version", "")))):
+            raise ValueError("Expected actual Windows x64 codegen interpreter")
+        rows = []
+        seen = set()
+        for item in snapshot["installed"]:
+            if not isinstance(item, dict) or "direct_url" in item:
+                raise ValueError("Unpinned direct or editable requirement")
+            metadata = item.get("metadata")
+            if not isinstance(metadata, dict):
+                raise ValueError("Missing installed package metadata")
+            if not isinstance(metadata.get("name"), str) or not isinstance(metadata.get("version"), str):
+                raise ValueError("Invalid installed package identity")
+            name = re.sub(r"[-_.]+", "-", metadata["name"].lower())
+            requirements = metadata.get("requires_dist", [])
+            if (not isinstance(requirements, list) or len(requirements) > 256
+                    or not all(isinstance(x, str) and 0 < len(x) <= 4096 for x in requirements)):
+                raise ValueError("Invalid installed requirement metadata")
+            if (name in seen or name not in locked
+                    or metadata["version"] != locked[name]["version"]
+                    or sorted(requirements) != expected_requirements[name]):
+                raise ValueError("Installed graph differs from exact locked wheel: " + name)
+            seen.add(name)
+            observed.add(name)
+            rows.append({"name":name, "version":metadata["version"],
+                         "requires_dist":sorted(requirements)})
+        if "pip" not in seen or (label == "bootstrap" and "virtualenv" not in seen) or (
+                label == "codegen" and "ply" not in seen):
+            raise ValueError("Required codegen environment component missing")
+        # Only preserve bounded identity/requirement fields. Never publish
+        # pip-inspect paths, installer URLs or arbitrary runner metadata.
+        selected[label] = {"python":env["python_full_version"],
+                           "packages":sorted(rows,key=lambda row:row["name"])}
+    if observed != set(locked):
+        raise ValueError("Wheelhouse contains packages absent from captured graphs")
+    stable = json.dumps(selected,sort_keys=True,separators=(",",":")).encode()
+    return {**receipt,"resolution_sha256":hashlib.sha256(stable).hexdigest(),
+            "contexts":selected,"offline_rebuild_verified":False,
+            "distribution_authorized":False}

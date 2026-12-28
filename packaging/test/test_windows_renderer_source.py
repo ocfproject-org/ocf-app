@@ -182,3 +182,49 @@ class WindowsRendererSourceCollectorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "nonregular"):
                 create_projectm_source_archive(repo, git("rev-parse", "HEAD"), target)
             self.assertFalse(target.exists())
+
+
+class WindowsRendererCodegenResolutionTest(WindowsRendererWheelhouseTest):
+    def snapshots(self):
+        def graph(names):
+            return {"version":"1", "environment":{
+                "platform_system":"Windows","platform_machine":"AMD64",
+                "python_full_version":"3.12.8"},
+                "installed":[{"metadata":{"name":name,"version":"1.0"}}
+                             for name in names]}
+        return {"bootstrap":graph(["pip","virtualenv"]),
+                "codegen":graph(["pip","ply"])}
+
+    def test_exact_runner_graphs_are_bound_to_wheelhouse(self):
+        from windows_renderer_source import verify_codegen_resolution
+        r = verify_codegen_resolution(self.root,self.snapshots())
+        self.assertEqual(r["wheels"],3)
+        self.assertEqual(r["contexts"]["codegen"]["packages"][1]["name"],"ply")
+        self.assertFalse(r["offline_rebuild_verified"])
+        self.assertFalse(r["distribution_authorized"])
+
+    def test_wrong_version_or_dependency_is_rejected(self):
+        from windows_renderer_source import verify_codegen_resolution
+        snapshots = self.snapshots()
+        snapshots["codegen"]["installed"][1]["metadata"]["version"]="1.1"
+        with self.assertRaisesRegex(ValueError,"graph differs"):
+            verify_codegen_resolution(self.root,snapshots)
+        snapshots = self.snapshots()
+        snapshots["codegen"]["installed"][1]["metadata"]["requires_dist"]=["unknown>=1"]
+        with self.assertRaisesRegex(ValueError,"graph differs"):
+            verify_codegen_resolution(self.root,snapshots)
+
+    def test_wrong_interpreter_or_direct_wheel_is_rejected(self):
+        from windows_renderer_source import verify_codegen_resolution
+        snapshots=self.snapshots()
+        snapshots["codegen"]["environment"]["platform_system"]="Linux"
+        with self.assertRaisesRegex(ValueError,"Windows x64"):
+            verify_codegen_resolution(self.root,snapshots)
+        snapshots=self.snapshots()
+        snapshots["bootstrap"]["installed"][0]["direct_url"]={"url":"file:///test"}
+        with self.assertRaisesRegex(ValueError,"direct or editable"):
+            verify_codegen_resolution(self.root,snapshots)
+        snapshots=self.snapshots()
+        snapshots["codegen"]["installed"].pop()
+        with self.assertRaisesRegex(ValueError,"component missing"):
+            verify_codegen_resolution(self.root,snapshots)
