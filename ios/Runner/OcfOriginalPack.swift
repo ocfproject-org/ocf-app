@@ -127,7 +127,8 @@ private struct OcfPinnedZip {
       let range = local..<(start + compressed)
       try requirePack(!occupied.contains(where: { $0.overlaps(range) }))
       occupied.append(range)
-      guard let decoded = OcfDecodeVerifiedZipEntry(try bytes(start, compressed), size, method, UInt32(crc)),
+      guard let decodedSize = UInt(exactly: size),
+            let decoded = OcfDecodeVerifiedZipEntry(try bytes(start, compressed), decodedSize, method, UInt32(crc)),
             decoded.count == size else { throw OcfPackError.invalid }
       output[name] = decoded
       total += size
