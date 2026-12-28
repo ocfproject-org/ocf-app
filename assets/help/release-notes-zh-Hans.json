@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "zh-Hans",
   "notes": {
+    "0.1.0-alpha.353": {
+      "title": "0.1.0-alpha.353 — 公开预发行版",
+      "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
+      "blocks": [
+        "测试版本。",
+        "修复",
+        "• Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
+      ]
+    },
     "0.1.0-alpha.351": {
       "title": "0.1.0-alpha.351 — 公开预发行版",
       "source_sha256": "04ce8b1c42a9e202afc87cbeed263fb0946b1143b156c14300d73bb3889899d6",
