@@ -65,6 +65,7 @@ jobs:
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
           flutter analyze --no-pub
+          python3 -m unittest discover -s packaging/ios-projectm-proof -p 'test_bounded_drive.py'
           flutter build ios --debug --simulator --no-codesign --no-pub
           app=build/ios/iphonesimulator/Runner.app
           test -f "$app/Runner"
@@ -113,7 +114,9 @@ jobs:
           for phase in first cold corrupt; do
             export OCF_PARITY_RECEIPT="$RUNNER_TEMP/projectm-$phase.json"
             test ! -e "$OCF_PARITY_RECEIPT"
-            flutter drive --debug --no-pub -d "$udid" \
+            python3 packaging/ios-projectm-proof/bounded-drive.py \
+              --log "$RUNNER_TEMP/projectm-$phase-drive.log" -- \
+              flutter --verbose drive --debug --no-pub -d "$udid" \
               --use-application-binary="$app" --timeout=900 \
               --driver=integration_test/ios_projectm_driver.dart \
               --target=integration_test/ios_projectm_product_test.dart

@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+import contextlib
+import importlib.util
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+SPEC = importlib.util.spec_from_file_location('bounded_drive', Path(__file__).with_name('bounded-drive.py'))
+M = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(M)
+
+
+class BoundedDriveTest(unittest.TestCase):
+    def check(self, code, startup=2, total=3):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as output:
+            log = Path(temp) / 'drive.log'
+            result = M.run([sys.executable, '-u', '-c', code], startup, total, log)
+            return result, output.getvalue(), log.read_text()
+
+    def test_actual_discovery_and_success(self):
+        result, output, _ = self.check("print('VM Service URL on device: http://127.0.0.1:1234/private/')")
+        self.assertEqual(result, 0)
+        self.assertIn('discovery observed', output)
+
+    def test_startup_deadline_and_redaction(self):
+        result, output, log = self.check("import time; print('debug http://127.0.0.1:1234/private/'); time.sleep(10)", .4, 2)
+        self.assertEqual(result, 1)
+        self.assertIn('discovery timeout', output)
+        self.assertNotIn('private/', output)
+        self.assertIn('private/', log)
+
+    def test_success_without_actual_debug_discovery_is_not_admitted(self):
+        result, _, _ = self.check("print('no debug session')")
+        self.assertEqual(result, 1)
+
+    def test_nonzero_after_discovery_is_not_admitted(self):
+        result, _, _ = self.check("import sys; print('VM Service URL on device: http://127.0.0.1:1234/'); sys.exit(1)")
+        self.assertEqual(result, 1)
+
+    def test_total_deadline_after_debug_discovery(self):
+        result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
+        self.assertEqual(result, 1)
+        self.assertIn('total phase timeout', output)
