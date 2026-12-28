@@ -24,9 +24,54 @@ def exact_file(path, maximum=8*1024*1024):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def validate_assets(release,version):
+    root="https://github.com/ocfproject-org/ocf-app/releases"
+    if release.get("html_url")!=root+"/tag/"+version:
+        raise ValueError("Unexpected public release repository")
+    a=release.get("assets")
+    if not isinstance(a,list) or len(a)!=13:
+        raise ValueError("Require complete ordinary paired public release")
+    expected={"OCF-ANDROID-PREVIEW-UPDATE.json","OCF-ANDROID-UPDATE.json",
+        "SHA256SUMS.txt","SHA256SUMS-linux.txt","SHA256SUMS-windows.txt"}
+    prefix=f"ocf-preview_{version[1:]}"
+    for suffix in ("android_arm64.apk","android_x64.apk","linux_amd64.deb",
+                   "windows-x64.zip","windows-x64-setup.exe"):
+        name=prefix+"_"+suffix
+        expected.add(name)
+        if suffix.endswith((".apk",".exe")):expected.add(name+".sha256")
+    if set(row.get("name") for row in a)!=expected:
+        raise ValueError("Incomplete or unexpected installer inventory")
+    for row in a:
+        if (row.get("browser_download_url")!=root+"/download/"+version+"/"+row["name"]
+                or row.get("state")!="uploaded" or type(row.get("size")) is not int
+                or row["size"]<=0 or not re.fullmatch(r"sha256:[a-f0-9]{64}",row.get("digest") or "")):
+            raise ValueError("Invalid public asset evidence")
+    by={row["name"]:row for row in a}
+    if by["OCF-ANDROID-PREVIEW-UPDATE.json"]["digest"]!=by["OCF-ANDROID-UPDATE.json"]["digest"]:
+        raise ValueError("Updater receipt aliases differ")
+
+
+def validate_chapters(old,candidate,frozen,version,inserted):
+    intro,unreleased,old_chapters=sync.sections(old)
+    new_intro,new_unreleased,new_chapters=sync.sections(candidate)
+    _,_,frozen_chapters=sync.sections(frozen)
+    newest=int(version.rsplit(".",1)[1])
+    additions=new_chapters.keys()-old_chapters.keys()
+    if ((intro,unreleased)!=(new_intro,new_unreleased)
+            or not old_chapters.keys()<new_chapters.keys()
+            or any(new_chapters[k]!=v for k,v in old_chapters.items())
+            or len(additions)!=inserted or newest not in additions
+            or max(new_chapters)!=newest
+            or any(k not in frozen_chapters or new_chapters[k]!=frozen_chapters[k]
+                   for k in additions)):
+        raise ValueError("Not an exact additive published chapter")
+
+
 def check(repo,artifact,release,tag):
     git=lambda *args:subprocess.check_output(
         ["git","--no-replace-objects","-C",str(repo),*args])
+    if git("status","--porcelain","--untracked-files=no"):
+        raise ValueError("Need a clean tracked base checkout")
     receipt=json.loads(exact_file(artifact/"receipt.json",65536))
     required={"base","latest_published","release_source","frozen_sha256",
               "changelog_sha256","inserted","locale_sha256"}
@@ -47,43 +92,12 @@ def check(repo,artifact,release,tag):
         lambda previous:notes.render(repo,previous,source,version[1:]).encode())
     if digest(frozen)!=receipt["frozen_sha256"]:
         raise ValueError("Public frozen changelog differs from receipt")
-    a=release.get("assets")
-    if not isinstance(a,list) or len(a)!=13:
-        raise ValueError("Require complete ordinary paired public release")
-    expected={"OCF-ANDROID-PREVIEW-UPDATE.json","OCF-ANDROID-UPDATE.json",
-        "SHA256SUMS.txt","SHA256SUMS-linux.txt","SHA256SUMS-windows.txt"}
-    prefix=f"ocf-preview_{version[1:]}"
-    for suffix in ("android_arm64.apk","android_x64.apk","linux_amd64.deb",
-                   "windows-x64.zip","windows-x64-setup.exe"):
-        name=prefix+"_"+suffix
-        expected.add(name)
-        if suffix.endswith((".apk",".exe")):expected.add(name+".sha256")
-    if set(row.get("name") for row in a)!=expected:
-        raise ValueError("Incomplete or unexpected installer inventory")
-    for row in a:
-        if (row.get("state")!="uploaded" or type(row.get("size")) is not int
-                or row["size"]<=0 or not re.fullmatch(r"sha256:[a-f0-9]{64}",row.get("digest") or "")):
-            raise ValueError("Invalid public asset evidence")
-    by={row["name"]:row for row in a}
-    if by["OCF-ANDROID-PREVIEW-UPDATE.json"]["digest"]!=by["OCF-ANDROID-UPDATE.json"]["digest"]:
-        raise ValueError("Updater receipt aliases differ")
+    validate_assets(release,version)
     raw=exact_file(artifact/"CHANGELOG.md")
     if digest(raw)!=receipt["changelog_sha256"]:
         raise ValueError("Artifact changelog digest differs")
     old=git("show",base+":CHANGELOG.md").decode()
-    intro,unreleased,old_chapters=sync.sections(old)
-    new_intro,new_unreleased,new_chapters=sync.sections(raw.decode())
-    _,_,frozen_chapters=sync.sections(frozen.decode())
-    newest=int(version.rsplit(".",1)[1])
-    additions=new_chapters.keys()-old_chapters.keys()
-    if ((intro,unreleased)!=(new_intro,new_unreleased)
-            or not old_chapters.keys()<new_chapters.keys()
-            or any(new_chapters[k]!=v for k,v in old_chapters.items())
-            or len(additions)!=receipt["inserted"] or newest not in additions
-            or max(new_chapters)!=newest
-            or any(k not in frozen_chapters or new_chapters[k]!=frozen_chapters[k]
-                   for k in additions)):
-        raise ValueError("Not an exact additive published chapter")
+    validate_chapters(old,raw.decode(),frozen.decode(),version,receipt["inserted"])
     features=sync.load_feature_templates(repo)
     paths=sync.PACK_PATHS
     if set(receipt["locale_sha256"])!={Path(p).name for p in paths.values()}:
