@@ -52,11 +52,32 @@ def stage(source, build, vcpkg, out):
 
     copy(source / "LICENSE.txt", out / "licenses/projectM-LGPL-2.1.txt")
     copy(source / "AUTHORS.txt", out / "licenses/projectM-AUTHORS.txt")
+    copy(source / "COPYING", out / "licenses/projectM-COPYING.txt")
+    copy(source / "vendor/projectm-eval/LICENSE.md", out / "licenses/projectM-eval-MIT.md")
+    copy(source / "vendor/hlslparser/LICENSE", out / "licenses/hlslparser-LICENSE.txt")
     for notice in sorted((installed / "share").glob("*/copyright")):
         copy(notice, out / "licenses" / (notice.parent.name + "-copyright.txt"))
     # Exact source/patch receipts are prepared, not a distribution license
     # assertion. Any future release requires independently complete notices.
     (out / "licenses" / "projectM-portability.patch").write_bytes(diff)
+    # Exact source provenance is audit evidence, not a rights-complete claim.
+    # Preserve the tracked source, evaluator, dependency ports and patch
+    # identities; full corresponding-source archive is an independent gate.
+    provenance = {
+        "schema": 1, "status": "held-source-provenance",
+        "projectm_tree": git(source, "rev-parse", "HEAD^{tree}").decode().strip(),
+        "evaluator_tree": git(source / "vendor/projectm-eval", "rev-parse", "HEAD^{tree}").decode().strip(),
+        "registry_tree": git(vcpkg, "rev-parse", "HEAD^{tree}").decode().strip(),
+        "pins": {key: EXPECTED[key] for key in ("projectm", "evaluator", "angle", "registry", "libarchive")},
+        "portability_diff_sha256": hashlib.sha256(diff).hexdigest(),
+        "ports": {
+            path.relative_to(vcpkg).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for name in ("angle", "libarchive", "zlib")
+            for path in sorted((vcpkg / "ports" / name).rglob("*")) if path.is_file()
+        },
+        "distribution_authorized": False,
+    }
+    (out / "licenses/source-provenance.json").write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     receipt = {**EXPECTED, "portability_diff_sha256": hashlib.sha256(diff).hexdigest(),
                "files": manifest_files(out)}
     if not all(name in receipt["files"] for name in REQUIRED_FILES):

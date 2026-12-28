@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Gather conservative pinned third-party license evidence; legal admission stays held."""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import tarfile
+
+from verify_prefix import manifest_files
+from stage_prefix import git
+collect = __import__("importlib").import_module("collect-source-witness")
+GLM = "fe7c7b5ac15ba8d5c9c45984831dc2e830726b33"
+
+def blobs(root, prefix):
+    rows = git(root, "ls-tree", "-r", "HEAD", "--", prefix).decode().splitlines()
+    return {line.split("\t", 1)[1].removeprefix(prefix + "/"): line.split()[2]
+            for line in rows if line.split()[1] == "blob"}
+
+def augment(source, registry, chromium, glm, prefix):
+    receipt_file = prefix / "receipt.json"
+    receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
+    if receipt.get("files") != manifest_files(prefix):
+        raise ValueError("Native receipt changed before notice gathering")
+    if git(glm, "rev-parse", "HEAD").decode().strip() != GLM:
+        raise ValueError("Wrong GLM notice version")
+    if git(chromium, "rev-parse", "HEAD").decode().strip() != collect.CHROMIUM_ZLIB:
+        raise ValueError("Wrong ANGLE Chromium zlib notice source")
+    vendor, upstream = blobs(source, "vendor/glm"), blobs(glm, "glm")
+    modified = {path for path, sha in vendor.items() if upstream.get(path) != sha}
+    if len(vendor) != 265 or modified != {"CMakeLists.txt"}:
+        raise ValueError("Vendored GLM headers differ from exact notice source")
+    directory = prefix / "licenses"
+    manual = git(glm, "show", "HEAD:manual.md")
+    start = manual.index(b"### The MIT License\n")
+    end = manual.index(b"\n![]", start)
+    (directory / "glm-MIT.txt").write_bytes(manual[start:end])
+    # Preserve exact upstream source license-bearing files as conservative
+    # evidence instead of paraphrasing any grant or dropping an attribution.
+    soil = directory / "SOIL2-source-notices"
+    soil.mkdir()
+    for name in ("SOIL2.c", "SOIL2.h", "image_DXT.c", "image_helper.c",
+                 "stb_image.h", "stb_image_write.h"):
+        (soil / name).write_bytes(git(source, "show", "HEAD:vendor/SOIL2/" + name))
+    (directory / "angle-chromium-zlib-LICENSE").write_bytes(git(chromium, "show", "HEAD:LICENSE"))
+    angle_digest = collect.DOWNLOADS["angle-source.tar.gz"]
+    files = [path for path in (registry / "downloads").iterdir()
+             if path.is_file() and not path.is_symlink() and path.stat().st_size <= 512 << 20
+             and collect.digest(path, "sha512") == angle_digest]
+    if len(files) != 1:
+        raise ValueError("Expected one exact ANGLE original source archive")
+    notices = directory / "ANGLE-source-notices"
+    notices.mkdir()
+    index = {}
+    total = 0
+    with tarfile.open(files[0], "r:gz") as archive:
+        for row in archive:
+            name = PurePosixPath(row.name)
+            if not re.fullmatch(r"(?i)(license|copying|notice|copyright)([-_.].*)?", name.name):
+                continue
+            if not row.isfile():
+                continue
+            if name.is_absolute() or ".." in name.parts or not 0 < row.size <= 1 << 20:
+                raise ValueError("Unexpected source notice archive member")
+            content = archive.extractfile(row).read(row.size + 1)
+            if len(content) != row.size:
+                raise ValueError("Incomplete source notice member")
+            total += len(content)
+            if total > 32 << 20 or len(index) >= 2000:
+                raise ValueError("Unexpected source notice volume")
+            key = hashlib.sha256(row.name.encode()).hexdigest() + ".txt"
+            if key in index:
+                raise ValueError("Duplicate source notice member")
+            (notices / key).write_bytes(content)
+            index[key] = {"source_path": row.name, "sha256": hashlib.sha256(content).hexdigest()}
+    if not index:
+        raise ValueError("ANGLE source notices absent")
+    inventory = {
+        "schema": 1, "status": "held-notice-inventory", "distribution_authorized": False,
+        "glm": GLM, "glm_headers_exact": 264, "glm_only_build_file_differs": True,
+        "chromium_zlib": collect.CHROMIUM_ZLIB, "angle_archive_sha512": angle_digest,
+        "angle_notices": index,
+    }
+    (directory / "notice-inventory.json").write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    receipt["files"] = manifest_files(prefix)
+    receipt_file.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"status": inventory["status"], "angle_notices": len(index),
+                      "prefix_receipt_sha256": collect.digest(receipt_file, "sha256")}))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("source", "registry", "chromium", "glm", "prefix"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    augment(args.source, args.registry, args.chromium, args.glm, args.prefix)

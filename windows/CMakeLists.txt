@@ -55,7 +55,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows-projectm-proof/admissi
 add_subdirectory("runner")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
 add_dependencies(${BINARY_NAME} ocf_engine)
-if(OCF_WINDOWS_PROJECTM_PROOF)
+if(OCF_WINDOWS_PROJECTM_PACED_NULL)
   # This disposable hosted qualification uses the real mixer/callback with
   # the existing explicit clock-paced null endpoint, never normal output.
   target_compile_definitions(ocf_engine PRIVATE OCF_TEST_PACED_NULL_AUDIO)
@@ -97,6 +97,12 @@ if(OCF_WINDOWS_PROJECTM_PROOF)
     endforeach()
   endforeach()
   install(FILES ${OCF_WINDOWS_PROJECTM_DLLS} DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)
+  if(OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL)
+    install(DIRECTORY "${OCF_WINDOWS_PROJECTM_PREFIX}/licenses/"
+      DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/OCF-ProjectM" COMPONENT Runtime)
+    install(FILES "${OCF_WINDOWS_PROJECTM_PREFIX}/receipt.json"
+      DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/OCF-ProjectM" COMPONENT Runtime)
+  endif()
 endif()
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

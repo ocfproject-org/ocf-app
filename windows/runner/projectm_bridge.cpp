@@ -76,7 +76,12 @@ bool VerifyBackend(Module& audio) {
   audio.handle = LoadLibraryExW((directory / L"ocf_engine.dll").c_str(), nullptr,
       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
   if (!audio.handle || !LoadedExact(L"ocf_engine.dll", directory)) return false;
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
   if (!GetProcAddress(audio.handle, "ocf_test_resume_output")) return false;
+#else
+  if (GetProcAddress(audio.handle, "ocf_test_resume_output") ||
+      GetProcAddress(audio.handle, "ocf_temporary_duck")) return false;
+#endif
   for (const char* name : {"ocf_labs_visual_enable", "ocf_labs_visual_read", "ocf_labs_analysis_enable",
                            "ocf_labs_analysis_latest", "ocf_labs_analysis_spectrum"})
     if (!GetProcAddress(audio.handle, name)) return false;
@@ -409,12 +414,15 @@ struct Bridge::Impl {
         const auto status = pack->Status();
         flutter::EncodableList names;
         for (const auto& name : status.names) names.emplace_back(name);
-        result->Success(Value(Map{
+        Map response{
           {Value("state"), Value(status.state)}, {Value("names"), Value(names)},
           {Value("completedBytes"), Value(static_cast<int64_t>(status.completed))},
           {Value("totalBytes"), Value(static_cast<int64_t>(status.total))},
-          {Value("canRemove"), Value(!active && status.state == "ready")},
-          {Value("proofDownloadsStarted"), Value(static_cast<int64_t>(status.downloads))}}));
+          {Value("canRemove"), Value(!active && status.state == "ready")}};
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
+        response.emplace(Value("proofDownloadsStarted"), Value(static_cast<int64_t>(status.downloads)));
+#endif
+        result->Success(Value(response));
       } else if (method == "downloadOriginal") result->Success(Value(pack->Download(OriginalMotionAccepted())));
       else if (method == "removeOriginal") result->Success(Value(!active && pack->Remove()));
       else if (method == "lastOriginal") {
@@ -433,6 +441,7 @@ struct Bridge::Impl {
       } else result->NotImplemented();
     } catch (...) { result->Error("visualizer_pack_unavailable"); }
   }
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
   void ProofFrame(Reply& result) {
     if (!active) { result.Success(); return; }
     auto frame = active->frames->Snapshot();
@@ -458,11 +467,14 @@ struct Bridge::Impl {
       {Value("fullscreen"), Value(fullscreen.Owned())},
       {Value("fullscreenStyle"), Value((GetWindowLongPtrW(window, GWL_STYLE) & WS_OVERLAPPEDWINDOW) == 0)}}));
   }
+#endif
   void HandleRenderer(const Call& call, Result result) {
     const auto& method = call.method_name();
     try {
       if (method == "available") { result->Success(Value(true)); return; }
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
       if (method == "proofFrame") { ProofFrame(*result); return; }
+#endif
       if (method == "open") {
         const auto w = Number(call,"width"), h = Number(call,"height");
         const auto* preset = Arg<std::string>(call,"preset");
@@ -508,7 +520,11 @@ struct Bridge::Impl {
         if (!session.Submit(std::move(job))) { result->Success(); return; }
         session.busy = true; session.pcm_result = std::move(result); return;
       }
-      if (method == "setPreset" || method == "setPackPreset" || method == "proofSetPackPreset") {
+      bool original_preset = method == "setPackPreset";
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
+      original_preset = original_preset || method == "proofSetPackPreset";
+#endif
+      if (method == "setPreset" || original_preset) {
         if (!Foreground() || session.selecting) { result->Success(Value(false)); return; }
         Job job{Kind::Preset};
         if (method == "setPreset") {
@@ -520,7 +536,10 @@ struct Bridge::Impl {
           if (!name || !OriginalMotionAccepted()) { result->Success(Value(false)); return; }
           job.original = pack->Resolve(*name);
           if (!job.original) { result->Success(Value(false)); return; }
-          job.kind = Kind::Original; job.animate = method != "proofSetPackPreset";
+          job.kind = Kind::Original; job.animate = true;
+#if defined(OCF_WINDOWS_PROJECTM_PACED_TEST)
+          job.animate = method != "proofSetPackPreset";
+#endif
         }
         if (!session.Submit(std::move(job))) { result->Success(Value(false)); return; }
         session.selecting = true; session.select_result = std::move(result); return;

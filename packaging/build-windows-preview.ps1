@@ -9,7 +9,8 @@ param(
     [string]$PreviousSource = "",
     [switch]$SmokeLaunch,
     [switch]$SmokeNativeAudio,
-    [switch]$StagedLocaleSource
+    [switch]$StagedLocaleSource,
+    [switch]$ProjectMPackageRehearsal
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,24 @@ try {
     if ($productTuple | Where-Object { $_ -gt 65535 }) {
         throw 'Windows PE version fields must fit in unsigned 16-bit integers.'
     }
+    $rendererDefines = @()
+    if ($ProjectMPackageRehearsal) {
+        if (!$StagedLocaleSource -or $env:OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL -cne '1' -or
+            !$env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX -or $env:GITHUB_ACTIONS -cne 'true' -or
+            $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
+            $env:GITHUB_JOB -cne 'windows-package-proof' -or
+            $env:GITHUB_WORKFLOW_REF -cnotmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -or
+            $versionLine -cne '0.1.0-alpha.350+60001') {
+            throw 'This is a held, non-publishing native package rehearsal only.'
+        }
+        $rendererDefines = @('--dart-define=OCF_WINDOWS_PROJECTM_PROOF=true',
+            '--dart-define=OCF_WINDOWS_PROJECTM_ANALYSIS_PROOF=true',
+            '--dart-define=OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL=true',
+            '--dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true',
+            '--dart-define=OCF_LABS_ORIGINAL_MOTION=true')
+    } elseif ($env:OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL -or $env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX) {
+        throw 'Ordinary Windows package cannot consume a held ProjectM prefix.'
+    }
     $localeDefines = @()
     if ($StagedLocaleSource) {
         $source = $env:OCF_DESKTOP_LOCALE_REVISION
@@ -95,7 +114,7 @@ try {
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @rendererDefines
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',

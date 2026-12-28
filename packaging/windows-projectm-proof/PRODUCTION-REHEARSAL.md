@@ -1,0 +1,138 @@
+# Held Windows ordinary-package qualification
+
+**Not a release, not a production flag, not a physical sound-device result.**
+The existing #577 route proof remains unchanged: exact head
+`6ffdfb4cb5c41e174e5ef3309c0c0069f561a8d8`,
+[run 52195341530/job 161404444729](https://github.com/ocfproject-org/ocf-app/actions/runs/52195341530/job/161404444729).
+It proved actual native ProjectM pixels, all 552 originals and 67 exact
+textures, all five source modes (201.00/205.00 Hz measurement, difference
+4.00 Hz), consent/cache/rotation/fullscreen and playback lifecycle. It used
+the explicit paced-null test engine, not a physical speaker.
+
+## Distinct next proof
+
+The source ancestry preserves that exact head and actual .350 source
+`c008519a9584f3058fd708069f704cee77870458` with no overlapping source
+paths. The branch `supervisor/windows-projectm-production-rehearsal`
+retains ordinary default-off behavior. All three modes are explicit:
+
+- **Off**: ordinary unchanged Flutter/engine/native exports, no renderer
+  DLL or test channel. Ordinary packaging rejects a held prefix.
+- **Paced**: original hosted integration route, existing five passive FFI
+  symbols plus the two explicit test-only exports, test-only frame/readback
+  and hard-cut channels.
+- **Package**: actual regular miniaudio backend, release optimization,
+  exactly the five additional passive native exports, no paced-null native
+  endpoint or integration-only renderer channels. The package-only marker,
+  native prefix and existing renderer/analysis flags must agree. The mode
+  requires the exact credential-free hosted package job and a new build
+  tree. Ordinary release workflows do not supply this mode or prefix.
+
+The new workflow is marker-held and does not automatically request a
+native Windows runner. Its lightweight source fixture job checks malformed
+or mixed flags, opaque receipt tampering, exact runtime payload and
+replacement ABI fixtures. Only after the supervisor confirms actual public
+.350 completion may the exact draft receive
+`<!-- ocf-windows-projectm-package-proof: queue -->`. No upload-assets,
+artifact publication, release reservation, signing, provider or Apple job.
+
+The run first validates exact public .350 release 500190359, tag/source and
+frozen bundled history SHA-256
+`b6e1690854233d3f57aaa75b381b22867653e8cfd53bfaca8c50cf4a56715006`
+and public notes SHA-256
+`7b56f81703477bd0cf06bae7d6fcbd643e61004dde3d9c1fca649772001f0e69`.
+It uses the *actual* ordinary desktop staged source builder, frozen all
+four translated history packs and 33+5 existing locale content/English
+receipts. The disposable build uses **0.1.0-alpha.350+60001**, intentionally
+not the public .350 build or a reserved future release. Its outputs remain
+in job scratch. Baseline is exact public .349 Setup, release 500133549,
+source `a29743d3ffa6a02cae03bf0342fb0bf8d485142e`, 37,992,314 bytes,
+SHA-256 `9e502834dd7c0224d0a9e029ac9d381434cffa949b1fe0b958a9eb3ce1e4f699`.
+
+The real Windows standard-account test installs baseline Setup, launches
+actual app, writes synthetic app-data/cache/consent markers, runs actual
+candidate Setup, proves medium integrity/no admin, checks the installed
+program and each exact portable payload byte, loads adjacent native DLLs
+in the installed process, independently rebuilds the ProjectM shared
+library with one benign witness export (all original exports unchanged),
+replaces it as the standard user, observes actual process load matching
+modified SHA-256, restores original and verifies load, uninstalls, proves
+all optional runtime/notice files removed while separate synthetic
+app-data/consent/cache bytes remain unchanged. Neither startup nor Setup
+may implicitly download the original pack. This is actual package and
+replaceability evidence **if the workflow passes**, not a substitute for
+real-device playback, a full package rollback or graphics performance
+qualification. The held package's native endpoint is ordinary miniaudio;
+a hosted system need not have an audible physical output.
+
+## Source, license and replaceability
+
+Pinned renderer is ProjectM 4.1.8 commit
+`4967dc003e5206d7df3ff447287f7609c47d2343`, evaluator MIT
+`e8c311e86f4d8c082e96e02b6a33525034eee6d4`, exact documented
+portability patch, upstream registry
+`7147ac1294ef9647e8679e1183ac440a5d0a63b7`, ANGLE
+`d9fc4a372074b1079c193c422fc4a180e79b6636`, libarchive 3.8.7 and
+zlib 1.3.2. ANGLE additionally builds Chromium zlib
+`4028ebf8710ee39d2286cb0f847f9b95c59f84d8` and pinned WebKit build
+helpers. The vendored GLM header map was independently checked against
+0.9.9.0 commit `fe7c7b5ac15ba8d5c9c45984831dc2e830726b33`: 264
+identical source blobs, only the vendored CMake build file differs.
+The workflow rechecks this exact map and carries the upstream MIT notice.
+
+The package contains actual ProjectM LGPL 2.1 text/COPYING/authors,
+evaluator MIT, HLSL parser license, GLM MIT, SOIL2 and stb exact
+license-bearing sources, registry-produced ANGLE, libarchive and zlib
+notices, exact Chromium zlib license, conservative original ANGLE
+third-party notice inventory and patch/provenance receipts. The separate
+corresponding-source **witness** gathers original ProjectM and evaluator
+Git archives, vendored sources, exact registry ports/build scripts,
+SHA-512 checked ANGLE/libarchive/zlib original source archives, actual
+Chromium zlib source and WebKit helpers, exact portability patch and
+build recipe; no music or downloaded user recordings. All are bound to
+the exact app/prefix and source identities. Receipts explicitly set
+`distribution_authorized:false`.
+
+**Before release:** a human/adopted project legal review must confirm
+complete obligations (including every actually linked ANGLE third-party
+component, precise SOIL2/GLM attribution, and original user-downloaded
+preset/texture terms), appropriate written source delivery and retention,
+no restrictions on user modification or debugging, and distribution-channel
+terms compatible with LGPL. Publish the reproducible corresponding source
+beside the exact binary, not merely a hash or external moving branch.
+The original visual ZIP acquisition remains separate, pinned, explicit
+consent, not bundled. The no-secret shared-library replacement test proves
+only local Setup replaceability; Microsoft Store packaging/signing may
+have separate constraints and is not admitted. No artifact is uploaded
+from the held workflow.
+
+## Remaining actual acceptance (all required before normal admission)
+
+1. Exact held package workflow passes source, receipt, ordinary unmarked
+   exports, non-paced release package, byte-identical Setup upgrade,
+   compatible DLL replacement and uninstall. Inspect actual public .350
+   baseline and all package receipts; no substituted version.
+2. Actual authorized physical Windows 11 x64 standard-user desktop,
+   real speakers/headphones: use normal audio output and synthetic
+   201/205 Hz source, inspect all five source modes, genuine native
+   pixels and measured carriers, 552 gallery/rotation persistence, close,
+   seek and genuine silence/ambiguous fallback, pause/resume repeated,
+   suspend/resume, minimize/restore, fullscreen exit, display resize and
+   200% scale, and native playback continuity without stutter under
+   software WARP rendering. Record actual device/driver/backend, source
+   hash, exact installed package, real timings and failures. No work GPU
+   or personal media. A hosted no-speaker result cannot satisfy this.
+3. Portable ZIP separate-directory update and actual Setup next-version
+   upgrade/rollback with prior language, library, timelines, reminders
+   and optional cache preserved. Confirm optional DLL cleanup ownership
+   on a future feature-removing rollback (the current Setup proof checks
+   uninstall, not in-place downgrade cleanup), preserve previous user
+   files and safe uninstall/reinstall fallback. Confirm no stale DLLs or
+   privilege prompt beyond the established unsigned publisher warning.
+4. Verify physical non-paced playback with compatible modified library as
+   well as original; adopted complete license/source/relinkability
+   inventory and exact public source availability, approved registry note
+   in all four translations, ordinary CI, release planner/frozen notes,
+   actual signed/unsigned channel metadata and full installer parity.
+   Only then may supervisor authorize an ordinary release capability;
+   no default-on or publication in this branch.

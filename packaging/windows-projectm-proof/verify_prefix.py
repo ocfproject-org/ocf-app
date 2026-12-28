@@ -25,6 +25,19 @@ REQUIRED_FLAGS = [
     "OCF_LABS_ORIGINAL_MOTION=true",
     "OCF_EXPERIMENTAL_VISUAL_SOURCES=true",
 ]
+PACKAGE_FLAGS = [flag for flag in REQUIRED_FLAGS if flag != "OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF=true"] + [
+    "OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL=true",
+]
+PACKAGE_NOTICES = [
+    "licenses/projectM-LGPL-2.1.txt", "licenses/projectM-COPYING.txt", "licenses/projectM-AUTHORS.txt",
+    "licenses/projectM-eval-MIT.md", "licenses/hlslparser-LICENSE.txt",
+    "licenses/angle-copyright.txt", "licenses/libarchive-copyright.txt",
+    "licenses/zlib-copyright.txt", "licenses/projectM-portability.patch",
+    "licenses/source-provenance.json", "licenses/glm-MIT.txt",
+    "licenses/angle-chromium-zlib-LICENSE", "licenses/notice-inventory.json",
+    "licenses/SOIL2-source-notices/SOIL2.c", "licenses/SOIL2-source-notices/image_helper.c",
+    "licenses/SOIL2-source-notices/stb_image.h",
+]
 REQUIRED_FILES = [
     "bin/projectM-4.dll", "bin/libEGL.dll", "bin/libGLESv2.dll", "bin/archive.dll",
     "lib/projectM-4.lib", "lib/libEGL.lib", "lib/libGLESv2.lib", "lib/archive.lib",
@@ -51,7 +64,9 @@ def manifest_files(root):
             raise ValueError("Unexpected native prefix member")
     return files
 
-def verify(root, defines):
+def verify(root, defines, mode="paced"):
+    if mode not in {"paced", "package"}:
+        raise ValueError("Unknown held qualification mode")
     root = Path(root)
     if not root.is_dir() or root.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(root)):
         raise ValueError("Native proof prefix unavailable")
@@ -69,7 +84,47 @@ def verify(root, defines):
     if not all(path in receipt["files"] for path in REQUIRED_FILES):
         raise ValueError("Required native renderer/import/headers absent")
     decoded = [base64.b64decode(x, validate=True).decode() for x in defines.split(",") if x]
-    for flag in REQUIRED_FLAGS:
+    if mode == "package":
+        if not all(path in receipt["files"] for path in PACKAGE_NOTICES):
+            raise ValueError("Package rehearsal source/notice material incomplete")
+        if receipt["files"]["licenses/projectM-portability.patch"]["sha256"] != patch:
+            raise ValueError("Exact portability patch differs")
+        inventory = json.loads((root / "licenses/notice-inventory.json").read_text(encoding="utf-8"))
+        if (inventory.get("status") != "held-notice-inventory"
+                or inventory.get("distribution_authorized") is not False
+                or inventory.get("glm") != "fe7c7b5ac15ba8d5c9c45984831dc2e830726b33"
+                or inventory.get("glm_headers_exact") != 264
+                or inventory.get("glm_only_build_file_differs") is not True
+                or inventory.get("chromium_zlib") != "4028ebf8710ee39d2286cb0f847f9b95c59f84d8"
+                or not inventory.get("angle_notices")):
+            raise ValueError("Expected exact source-bound third-party notice inventory")
+        for name, item in inventory["angle_notices"].items():
+            path = "licenses/ANGLE-source-notices/" + name
+            if (path not in receipt["files"] or receipt["files"][path]["sha256"] != item.get("sha256")):
+                raise ValueError("ANGLE third-party notice inventory differs")
+        provenance = json.loads((root / "licenses/source-provenance.json").read_text(encoding="utf-8"))
+        if (provenance.get("schema") != 1 or provenance.get("status") != "held-source-provenance"
+                or provenance.get("distribution_authorized") is not False
+                or provenance.get("portability_diff_sha256") != patch
+                or provenance.get("pins") != {key: EXPECTED[key] for key in
+                    ("projectm", "evaluator", "angle", "registry", "libarchive")}):
+            raise ValueError("Exact held source provenance missing")
+        for name in ("projectm_tree", "evaluator_tree", "registry_tree"):
+            digest = provenance.get(name, "")
+            if len(digest) != 40 or any(c not in "0123456789abcdef" for c in digest):
+                raise ValueError("Missing source tree identity")
+        ports = provenance.get("ports", {})
+        for port in ("angle", "libarchive", "zlib"):
+            for member in ("portfile.cmake", "vcpkg.json"):
+                digest = ports.get("ports/" + port + "/" + member, "")
+                if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+                    raise ValueError("Missing exact dependency port provenance")
+    opposite = ("OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL" if mode == "paced"
+                else "OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF")
+    if any(flag.split("=")[0] == opposite for flag in decoded):
+        raise ValueError("Mixed or disallowed native qualification mode")
+    required_flags = REQUIRED_FLAGS if mode == "paced" else PACKAGE_FLAGS
+    for flag in required_flags:
         if decoded.count(flag) != 1 or len([x for x in decoded if x.split("=")[0] == flag.split("=")[0]]) != 1:
             raise ValueError("Exact proof Dart flags missing or duplicated")
     if "OCF_STORE_BUILD=true" in decoded or "OCF_APPLE_PRODUCTION=true" in decoded:
@@ -80,5 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("prefix")
     parser.add_argument("--dart-defines", required=True)
+    parser.add_argument("--mode", choices=("paced", "package"), default="paced")
     args = parser.parse_args()
-    print(verify(args.prefix, args.dart_defines))
+    print(verify(args.prefix, args.dart_defines, args.mode))
