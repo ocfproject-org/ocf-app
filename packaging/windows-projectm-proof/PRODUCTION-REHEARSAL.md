@@ -276,3 +276,24 @@ license. No claim of comprehensive linked-source or legal review is made;
 the external inputs and distribution compliance still need review, and a
 new native package rehearsal must verify the strengthened inventory before
 any ordinary admission.
+
+### Strengthened held package and external-library evidence
+
+Native package rehearsal run 52330214427 completed successfully on its
+second attempt at `8104530f7a380dd0ac9b66a8147db56020917b14`.
+It retained the actual 89-file source witness and 154-file held package,
+including the four exact license-bearing source files, verified the
+independent compatible replacement DLL, and passed the standard-user
+upgrade and uninstall with synthetic data preserved. The receipt remains
+`distribution_authorized:false`; no installer was published.
+
+The further Ninja witness now accepts two roots derived from the actual
+host: the installed Windows SDK registry location and the exact VS 18
+instance returned by vswhere. It classifies only existing x64 library
+files whose relative path matches the SDK or MSVC toolchain structure,
+recording a sanitized relative identity and SHA-256, never the host path
+or library bytes. Everything else remains explicitly unclassified.
+This is not a claim that all four prior external inputs are system
+libraries, nor proof of complete linkage or corresponding-source
+obligations. Actual new native evidence, distribution review and physical
+Windows playback and rollback remain required.

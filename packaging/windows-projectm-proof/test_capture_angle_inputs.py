@@ -28,6 +28,29 @@ class CaptureAngleInputsTest(unittest.TestCase):
             M.dependency_groups(['a.obj: #deps 0, deps mtime 124 (VALID)',
                                  'a.obj: #deps 0, deps mtime 124 (VALID)'])
 
+    def test_system_library_classification_requires_verified_root_and_shape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sdk, vs = root / 'sdk', root / 'vs'
+            library = sdk / 'Lib/10.0.26100.0/um/x64/dxgi.lib'
+            compiler = vs / 'VC/Tools/MSVC/14.50.35717/lib/x64/legacy.lib'
+            for file in (library, compiler):
+                file.parent.mkdir(parents=True)
+                file.write_bytes(b'synthetic library fixture')
+            self.assertEqual(M.classify_system_library(library, sdk, vs),
+                            ('windows-sdk-library', 'Lib/10.0.26100.0/um/x64/dxgi.lib', M.digest(library)))
+            self.assertEqual(M.classify_system_library(compiler, sdk, vs),
+                            ('msvc-toolchain-library', 'VC/Tools/MSVC/14.50.35717/lib/x64/legacy.lib', M.digest(compiler)))
+            unknown = root / 'outside/lib/x64/dxgi.lib'
+            unknown.parent.mkdir(parents=True)
+            unknown.write_bytes(b'outside')
+            self.assertIsNone(M.classify_system_library(unknown, sdk, vs))
+            bad = sdk / 'Lib/10.0.26100.0/um/x86/dxgi.lib'
+            bad.parent.mkdir(parents=True)
+            bad.write_bytes(b'wrong architecture')
+            self.assertIsNone(M.classify_system_library(bad, sdk, vs))
+            self.assertIsNone(M.classify_system_library(library.with_name('missing.lib'), sdk, vs))
+
     @unittest.skipUnless(os.name != 'nt' and all(shutil.which(x) for x in ('cmake', 'ninja', 'cc')),
                          'Actual disposable Ninja fixture requires POSIX C compiler')
     def test_actual_transitive_source_and_header_with_staged_binary(self):

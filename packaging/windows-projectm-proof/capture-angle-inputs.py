@@ -73,9 +73,35 @@ def locate_target(build, targets, name):
     return candidates[0]
 
 
-def capture(ninja, build, source_root, registry_root, installed, target_names=TARGETS):
+def classify_system_library(path, sdk_root, vs_root):
+    """Identify only actual SDK/toolchain library bytes under verified roots.
+
+    An unresolved path, header, other executable or unrecognized relative
+    shape is deliberately left unclassified. Never export runner paths,
+    source from outside the verified roots, or proprietary library bytes.
+    """
+    if not path.is_file():
+        return None
+    for root, family, pattern in (
+        (sdk_root, 'windows-sdk-library',
+         r'Lib/[0-9]+(?:\.[0-9]+){3}/(?:um|ucrt)/x64/[A-Za-z0-9_.-]+\.lib'),
+        (vs_root, 'msvc-toolchain-library',
+         r'VC/Tools/MSVC/[0-9]+(?:\.[0-9]+){2,3}/lib/x64/[A-Za-z0-9_.-]+\.lib'),
+    ):
+        if root is None or not path.is_relative_to(root):
+            continue
+        relative = path.relative_to(root).as_posix()
+        if re.fullmatch(pattern, relative, re.IGNORECASE):
+            return family, relative, digest(path)
+    return None
+
+
+def capture(ninja, build, source_root, registry_root, installed, target_names=TARGETS,
+            *, sdk_root=None, vs_root=None):
     build, source_root, registry_root, installed = (
         p.resolve(strict=True) for p in (build, source_root, registry_root, installed))
+    sdk_root = sdk_root.resolve(strict=True) if sdk_root is not None else None
+    vs_root = vs_root.resolve(strict=True) if vs_root is not None else None
     target_rows = query(ninja, build, 'targets', 'all')
     deps = dependency_groups(query(ninja, build, 'deps'))
     results = {}
@@ -99,6 +125,7 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
                 inputs.update(deps[p]['paths'])
         identities = {}
         categories = {}
+        system_libraries = {}
         for raw in sorted(inputs):
             path = Path(raw)
             if not path.is_absolute():
@@ -118,12 +145,20 @@ def capture(ninja, build, source_root, registry_root, installed, target_names=TA
             elif path.is_relative_to(registry_root):
                 categories['other-registry-input'] = categories.get('other-registry-input', 0) + 1
             else:
-                categories['external-unclassified'] = categories.get('external-unclassified', 0) + 1
+                system = classify_system_library(path, sdk_root, vs_root)
+                if system is None:
+                    categories['external-unclassified'] = categories.get('external-unclassified', 0) + 1
+                else:
+                    family, relative, sha = system
+                    key = family + '/' + relative
+                    system_libraries[key] = sha
+                    categories[family] = categories.get(family, 0) + 1
         if not identities:
             raise ValueError('No identifiable pinned ANGLE source inputs')
         results[name] = {'binary_sha256': binary_sha, 'reachable_objects': len(objects),
                          'missing_compiler_deps': missing, 'stale_compiler_deps': stale,
-                         'categorized_input_counts': categories, 'source_files': identities}
+                         'categorized_input_counts': categories, 'source_files': identities,
+                         'external_system_library_hashes': system_libraries}
     return {'schema': 1, 'status': 'held-ninja-input-witness-only',
             'distribution_authorized': False, 'targets': results}
 
@@ -132,6 +167,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vcpkg', required=True, type=Path)
     parser.add_argument('--prefix', required=True, type=Path)
+    parser.add_argument('--sdk-root', required=True, type=Path)
+    parser.add_argument('--vs-root', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     if os.name != 'nt' or os.environ.get('RUNNER_OS') != 'Windows' or os.environ.get('RUNNER_ARCH') != 'X64':
@@ -156,7 +193,11 @@ def main():
     ninja = entry('CMAKE_MAKE_PROGRAM')
     if ninja.name.casefold() != 'ninja.exe':
         raise ValueError('Expected the actual configured Ninja executable')
-    result = capture(ninja, build, source, vcpkg, prefix / 'bin')
+    sdk, vs = (p.resolve(strict=True) for p in (args.sdk_root, args.vs_root))
+    if not (sdk / 'Lib').is_dir() or not (vs / 'VC' / 'Tools' / 'MSVC').is_dir():
+        raise ValueError('Expected installed Windows SDK and verified VS toolchain roots')
+    result = capture(ninja, build, source, vcpkg, prefix / 'bin',
+                     sdk_root=sdk, vs_root=vs)
     result['registry'] = REGISTRY
     result['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'],
                                                text=True, timeout=30).strip()
