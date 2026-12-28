@@ -10,6 +10,14 @@ The [supplemental source review of releases .294–.338](release-notes/historica
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.355 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Release maintenance adds a read-only check that compares repository history and translated app changelogs with the verified published release before proposing updates.
+
 ## 0.1.0-alpha.353 — public prerelease
 
 Test release.
