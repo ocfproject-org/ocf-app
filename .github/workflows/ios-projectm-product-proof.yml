@@ -113,38 +113,38 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           test "$bundle_id" = org.ocfproject.ocfPreview
-          container=''
+          # Install the exact already-built marked bundle once. Flutter's
+          # simulator log-stream VM discovery was intermittent even after
+          # simctl reported a launched PID. Use the same explicit loopback
+          # attachment for first and cold phases; preserve the normal route,
+          # exact installed executable, cache ownership and driver receipts.
+          xcrun simctl install "$udid" "$app"
+          installed="$(xcrun simctl get_app_container "$udid" "$bundle_id" app)"
+          cmp -s "$app/Runner" "$installed/Runner"
+          cmp -s "$app/Frameworks/projectM.framework/projectM" "$installed/Frameworks/projectM.framework/projectM"
+          container="$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
+          test -n "$container"
+          test ! -e "$container/Library/Application Support/$bundle_id/.ocf-ios-projectm-proof-stage"
           for phase in first cold corrupt; do
             export OCF_PARITY_RECEIPT="$RUNNER_TEMP/projectm-$phase.json"
             test ! -e "$OCF_PARITY_RECEIPT"
-            if test "$phase" = first; then
-              attach=(--use-application-binary="$app")
-            else
-              # The pinned Flutter drive defaults to uninstalling its launched
-              # app at completion. Reuse the same disposable container on
-              # cold phases; never install a fresh application as a cold test.
-              test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
-              port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
-              xcrun simctl launch "$udid" "$bundle_id" \
-                --start-paused --enable-checked-mode --verify-entry-points \
-                --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
-              ready=false
-              for _ in {1..90}; do
-                if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
-                sleep 1
-              done
-              test "$ready" = true
-              attach=(--use-existing-app="http://127.0.0.1:$port/")
-            fi
+            test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
+            port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+            xcrun simctl launch "$udid" "$bundle_id" \
+              --start-paused --enable-checked-mode --verify-entry-points \
+              --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+            ready=false
+            for _ in {1..90}; do
+              if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
+              sleep 1
+            done
+            test "$ready" = true
             python3 packaging/ios-projectm-proof/bounded-drive.py \
               --log "$RUNNER_TEMP/projectm-$phase-drive.log" -- \
               flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
-              "${attach[@]}" --timeout=900 \
+              --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
               --driver=integration_test/ios_projectm_driver.dart \
               --target=integration_test/ios_projectm_product_test.dart
-            if test "$phase" = first; then
-              container=$(xcrun simctl get_app_container "$udid" "$bundle_id" data)
-            fi
             test -n "$container"
             test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
             xcrun simctl terminate "$udid" "$bundle_id"
