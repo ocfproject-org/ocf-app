@@ -204,3 +204,17 @@ passed; the resolution receipt is
 A subsequent clean held Windows native build using a hash-locked, no-index
 bootstrap/codegen wheelhouse and exact graph comparison is still required.
 No corresponding-source distribution or ordinary activation is admitted.
+
+The separate held `windows-projectm-codegen-offline.yml` workflow stages the
+hash-pinned wheel files before installation. Its narrowly scoped disposable
+vcpkg helper substitution checks the exact registry and ANGLE recipe,
+acquires the same embedded CPython bytes, installs the distinct bootstrap
+and codegen requirements with `--no-index --no-deps --require-hashes`,
+and creates the virtual environment without seed downloads or periodic
+updates. The locked pip wheel itself provides the initial installer.
+After both independent `pip check` results, the actual native renderer
+build and post-build capture must reproduce the exact original graph and
+lock hash. The proof emits only a sanitized graph and held receipt with the
+native DLL hash. This is offline Python dependency installation, not a claim
+of network-free upstream C/C++ source acquisition or corresponding-source
+distribution authority.
