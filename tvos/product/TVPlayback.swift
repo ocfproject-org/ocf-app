@@ -7,7 +7,12 @@ import Foundation
 @MainActor
 final class TVPlayback: ObservableObject {
     enum Transport: String { case ready, playing, paused, stopped, finished, failed }
-    enum Source: Equatable { case none, lesson, stereo }
+    enum Source: Equatable {
+        case none, lesson, stereo
+        #if OCF_TV_RECORDING_DEV
+        case recording
+        #endif
+    }
     static let duration = 60.0
     static let cueSeconds: [UInt64] = [20, 40, 55]
     static let rate: UInt64 = 48_000
@@ -22,6 +27,25 @@ final class TVPlayback: ObservableObject {
 
     var active: Bool { transport == .playing || transport == .paused }
     var lessonActive: Bool { source == .lesson && active }
+    #if OCF_TV_RECORDING_DEV
+    @Published private(set) var recordingDuration = 0.0
+    var recordingActive: Bool { source == .recording && active }
+
+    func startRecording(_ verified: TVVerifiedRecording, volume: Int) {
+        stop()
+        guard let engine else { fail(); return }
+        ocf_master(engine, gain(volume))
+        let code = verified.url.path.withCString { ocf_play_recording(engine, $0, 0, 0, 0) }
+        guard code == 0 else { fail(); return }
+        // Track metadata may arrive asynchronously from the decoder. Do not
+        // invent duration or fail a valid startup while it is still loading.
+        recordingDuration = 0
+        source = .recording
+        transport = .playing
+        refresh()
+    }
+    #endif
+
     var captionKey: String {
         if elapsed >= 55 { return "caption55" }
         if elapsed >= 40 { return "caption40" }
@@ -94,6 +118,18 @@ final class TVPlayback: ObservableObject {
     }
 
     func seek(by offset: Double) {
+        #if OCF_TV_RECORDING_DEV
+        if recordingActive {
+            guard let engine, !seeking, offset.isFinite, recordingDuration > 0 else { return }
+            let current = ocf_track_elapsed(engine)
+            guard current.isFinite, current >= 0 else { fail(); return }
+            let target = min(max(0, recordingDuration - 0.05), max(0, current + offset))
+            guard ocf_track_seek(engine, target) == 0 else { fail(); return }
+            seeking = true
+            refresh()
+            return
+        }
+        #endif
         guard let engine, lessonActive, !seeking else { return }
         let current = ocf_timeline_elapsed(engine)
         guard current.isFinite, current >= 0 else { fail(); return }
@@ -114,6 +150,29 @@ final class TVPlayback: ObservableObject {
             let actual = ocf_timeline_elapsed(engine)
             if actual.isFinite, actual >= 0 { elapsed = min(Self.duration, actual) }
         }
+        #if OCF_TV_RECORDING_DEV
+        if source == .recording {
+            let duration = ocf_track_duration(engine)
+            if duration.isFinite, duration > 0 { recordingDuration = duration }
+            let actual = ocf_track_elapsed(engine)
+            if actual.isFinite, actual >= 0 { elapsed = min(recordingDuration, actual) }
+            switch ocf_state(engine) {
+            case Int32(OCF_PLAYING): transport = .playing
+            case Int32(OCF_PAUSED): transport = .paused
+            case Int32(OCF_FAILED): fail()
+            case Int32(OCF_IDLE), Int32(OCF_EXPIRED):
+                let natural = (recordingDuration > 0 && elapsed >= recordingDuration - 0.05) ||
+                    ocf_take_whole_track_receipt(engine) == 1
+                _ = ocf_stop(engine)
+                source = .none
+                seeking = false
+                if natural { elapsed = recordingDuration; transport = .finished }
+                else { elapsed = 0; transport = .stopped }
+            default: fail()
+            }
+            return
+        }
+        #endif
         switch ocf_state(engine) {
         case Int32(OCF_PLAYING): transport = .playing
         case Int32(OCF_PAUSED): transport = .paused
@@ -139,6 +198,9 @@ final class TVPlayback: ObservableObject {
         source = .none
         seeking = false
         elapsed = 0
+        #if OCF_TV_RECORDING_DEV
+        recordingDuration = 0
+        #endif
         transport = .stopped
     }
 
