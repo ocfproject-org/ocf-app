@@ -36,6 +36,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+#ifdef OCF_WINDOWS_PROJECTM_PROOF
+  projectm_ = ocf::windows_visualizer::Bridge::Attach(GetHandle(), flutter_controller_->engine());
+#endif
   reminders_->Attach(flutter_controller_->engine()->messenger());
   flutter::MethodChannel<flutter::EncodableValue> locale_channel(
       flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/desktop-locale",
@@ -156,6 +159,9 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+#ifdef OCF_WINDOWS_PROJECTM_PROOF
+  projectm_.reset();  // Stop/join and unregister before the actual Flutter engine.
+#endif
   reminders_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -168,6 +174,16 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+#ifdef OCF_WINDOWS_PROJECTM_PROOF
+  if (projectm_) {
+    if (message == ocf::windows_visualizer::Bridge::kRenderMessage) {
+      projectm_->Drain(wparam);
+      return 0;
+    }
+    if (message == WM_ACTIVATEAPP || message == WM_SIZE)
+      projectm_->WindowState(message, wparam);
+  }
+#endif
   if (message == ocf::windows_reminders::kActivationMessage && reminders_) {
     reminders_->Activate(wparam);
     return 0;
