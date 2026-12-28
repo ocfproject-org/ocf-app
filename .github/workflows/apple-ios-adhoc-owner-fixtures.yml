@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/apple-ios-adhoc-owner*.yml'
       - 'packaging/apple/adhoc-owner-*'
-      - 'packaging/apple/tests/test_adhoc_owner.py'
+      - 'packaging/apple/tests/test_adhoc_owner*.py'
 permissions:
   contents: read
 jobs:
@@ -20,5 +20,5 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ocf-adhoc-fixtures"
           "$RUNNER_TEMP/ocf-adhoc-fixtures/bin/python" -m pip install 'cryptography==46.0.5' 'cffi==2.0.0' 'pycparser==2.23'
           "$RUNNER_TEMP/ocf-adhoc-fixtures/bin/python" -c 'import cryptography'
-          "$RUNNER_TEMP/ocf-adhoc-fixtures/bin/python" -m unittest discover -s packaging/apple/tests -p 'test_adhoc_owner.py' -v
+          "$RUNNER_TEMP/ocf-adhoc-fixtures/bin/python" -m unittest discover -s packaging/apple/tests -p 'test_adhoc_owner*.py' -v
           bash -n packaging/apple/adhoc-owner-signing.sh
