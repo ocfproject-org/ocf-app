@@ -218,3 +218,20 @@ lock hash. The proof emits only a sanitized graph and held receipt with the
 native DLL hash. This is offline Python dependency installation, not a claim
 of network-free upstream C/C++ source acquisition or corresponding-source
 distribution authority.
+
+### Held offline-build package follow-through
+
+After the independently verified offline codegen/native rebuild in run
+52293825796, the next separate held proof is
+`windows-projectm-offline-package-rehearsal.yml`. It remains an explicitly
+marked draft-only native package rehearsal; it does not enable ordinary
+packages or upload an installer. It uses the actual public .355 frozen
+history, exact .353 baseline Setup and distinct disposable candidate
+`0.1.0-alpha.355+60002`. The original standard-account, unmarked-native,
+staged-locale, exact package/notice, compatible replacement, upgrade and
+uninstall gates remain. The new candidate must carry its own successful
+offline native receipt bound to the exact packaged renderer hash. The
+held source witness preserves the verified locked wheel bytes, Python
+bootstrap archive, exact build recipes, graph and receipt without making
+a source distribution or licensing claim. Physical audio and actual public
+admission remain separately held.

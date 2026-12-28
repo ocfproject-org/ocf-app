@@ -20,11 +20,23 @@ if(DEFINED ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX} AND NOT "$ENV{OCF_WINDOWS_PROJ
   ocf_normalize_windows_projectm_prefix("$ENV{OCF_WINDOWS_PROJECTM_PROOF_PREFIX}" OCF_WINDOWS_PROJECTM_PREFIX)
   if("$ENV{OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL}" STREQUAL "1")
     # Held package lane only. Normal release workflows never admit this mode.
+    set(ocf_held_package_lane OFF)
+    if(("$ENV{GITHUB_WORKFLOW_REF}" MATCHES "^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$" AND
+        "$ENV{GITHUB_HEAD_REF}" STREQUAL "supervisor/windows-projectm-production-rehearsal" AND
+        "$ENV{OCF_DESKTOP_LOCALE_VERSION}" STREQUAL "0.1.0-alpha.350" AND
+        "$ENV{OCF_DESKTOP_LOCALE_BUILD}" STREQUAL "60001") OR
+       ("$ENV{GITHUB_WORKFLOW_REF}" MATCHES "^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-offline-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$" AND
+        "$ENV{GITHUB_HEAD_REF}" STREQUAL "supervisor/windows-renderer-distribution-prerequisites" AND
+        "$ENV{OCF_DESKTOP_LOCALE_VERSION}" STREQUAL "0.1.0-alpha.355" AND
+        "$ENV{OCF_DESKTOP_LOCALE_BUILD}" STREQUAL "60002"))
+      set(ocf_held_package_lane ON)
+    endif()
     if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true" OR
        NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted" OR
        NOT "$ENV{GITHUB_REPOSITORY}" STREQUAL "ocfproject-org/ocf-app" OR
+       NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "pull_request" OR
        NOT "$ENV{GITHUB_JOB}" STREQUAL "windows-package-proof" OR
-       NOT "$ENV{GITHUB_WORKFLOW_REF}" MATCHES "^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$")
+       NOT ocf_held_package_lane)
       message(FATAL_ERROR "Non-paced Windows renderer is held to the isolated package job")
     endif()
     set(OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL ON)

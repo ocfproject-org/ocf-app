@@ -3,6 +3,7 @@
 """Collect exact source material in an owned scratch dir. No redistribution claim."""
 import argparse
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import shutil
@@ -34,7 +35,7 @@ def archive(root, rev, output, *paths):
     subprocess.run(["git", "-C", str(root), "archive", "--format=tar",
                     "--output=" + str(output.resolve()), rev, *paths], check=True)
 
-def collect(source, registry, chromium, prefix, app, output):
+def collect(source, registry, chromium, prefix, app, output, *, offline_evidence=None, wheelhouse=None):
     for value in (source, registry, chromium, prefix, app):
         if not value.is_dir() or value.is_symlink():
             raise ValueError("Expected exact owned source/material directories")
@@ -71,6 +72,13 @@ def collect(source, registry, chromium, prefix, app, output):
         if expected not in candidates:
             raise ValueError("Missing exact pinned original: " + name)
         shutil.copyfile(candidates[expected], output / name)
+    if (offline_evidence is None) != (wheelhouse is None):
+        raise ValueError("Require both offline evidence and held wheelhouse")
+    offline_sha = None
+    if offline_evidence is not None:
+        offline_sha = import_module("offline-package-witness").collect_offline(
+            offline_evidence, wheelhouse, registry, prefix,
+            git(app, "rev-parse", "HEAD").decode().strip(), output / "offline-codegen")
     manifest = {
         "schema": 1, "status": "held-source-witness-only", "distribution_authorized": False,
         "app_revision": git(app, "rev-parse", "HEAD").decode().strip(),
@@ -80,6 +88,8 @@ def collect(source, registry, chromium, prefix, app, output):
         "download_sha512": DOWNLOADS,
         "files": manifest_files(output),
     }
+    if offline_sha is not None:
+        manifest["offline_codegen_receipt_sha256"] = offline_sha
     (output / "receipt.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": manifest["status"], "files": len(manifest["files"]),
                       "receipt_sha256": digest(output / "receipt.json", "sha256")}))
@@ -87,5 +97,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "registry", "chromium", "prefix", "app", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--offline-evidence", type=Path)
+    parser.add_argument("--wheelhouse", type=Path)
     args = parser.parse_args()
-    collect(args.source, args.registry, args.chromium, args.prefix, args.app, args.output)
+    collect(args.source, args.registry, args.chromium, args.prefix, args.app, args.output,
+            offline_evidence=args.offline_evidence, wheelhouse=args.wheelhouse)

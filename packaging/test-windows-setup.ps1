@@ -25,8 +25,9 @@ if ($ExpectedStandardSid) {
 } elseif (!$env:GITHUB_ACTIONS -or !$env:RUNNER_TEMP) {
     throw 'Run only on a disposable GitHub-hosted Windows runner.'
 }
-if (($ProjectMRehearsal -and (!$ExpectedStandardSid -or !$ReplacementProjectM -or
-    $CandidateVersion -cne '0.1.0-alpha.350+60001' -or $BaselineVersion -cne '0.1.0-alpha.349+349')) -or
+$heldProjectMPair = ($CandidateVersion -ceq '0.1.0-alpha.350+60001' -and $BaselineVersion -ceq '0.1.0-alpha.349+349') -or
+    ($CandidateVersion -ceq '0.1.0-alpha.355+60002' -and $BaselineVersion -ceq '0.1.0-alpha.353+353')
+if (($ProjectMRehearsal -and (!$ExpectedStandardSid -or !$ReplacementProjectM -or !$heldProjectMPair)) -or
     (!$ProjectMRehearsal -and $ReplacementProjectM)) { throw 'Use the disposable held standard-account qualification only.' }
 $location = Join-Path $env:LOCALAPPDATA 'Programs\OCF'
 $data = Join-Path $env:LOCALAPPDATA 'OCF Preview'

@@ -52,12 +52,12 @@ class HeldPackageTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def verify(self):
+    def verify(self, version="0.1.0-alpha.350+60001"):
         archive = self.root / "held.zip"
         with ZipFile(archive, "w") as output:
             for member, data in self.members.items():
                 output.writestr(member, data)
-        package_verify(archive, self.prefix, self.witness, self.source, self.root / "receipt.json")
+        package_verify(archive, self.prefix, self.witness, self.source, self.root / "receipt.json", version)
 
     def test_held_exact_fixture(self):
         self.verify()
@@ -81,6 +81,41 @@ class HeldPackageTest(unittest.TestCase):
         (self.witness / "source.tar").write_bytes(b"changed")
         with self.assertRaises(ValueError):
             self.verify()
+
+    def test_current_package_requires_its_offline_receipt(self):
+        model = importlib.import_module("offline-package-witness")
+        key = "data/flutter_assets/assets/locale-package/receipt.json"
+        locale = json.loads(self.members[key])
+        locale.update(version_name="0.1.0-alpha.355", version_code=60002)
+        self.members[key] = json.dumps(locale).encode()
+        with self.assertRaisesRegex(ValueError, "offline graph/receipt"):
+            self.verify("0.1.0-alpha.355+60002")
+        evidence = self.witness / "offline-codegen"
+        evidence.mkdir()
+        graph = Path(__file__).with_name("codegen-lock") / "runner-graph.json"
+        (evidence / "ocf-codegen-graph.json").write_bytes(graph.read_bytes())
+        r = {"schema": 1, "source": self.source, "registry": model.REGISTRY,
+             "graph_sha256": model.GRAPH_SHA, "wheel_lock_sha256": model.LOCK_SHA,
+             "renderer_sha256": sha(self.members["projectM-4.dll"]),
+             "offline_codegen_rebuild_verified": True, "distribution_authorized": False}
+        raw = json.dumps(r).encode()
+        (evidence / "receipt.json").write_bytes(raw)
+        receipt_path = self.witness / "receipt.json"
+        receipt = json.loads(receipt_path.read_text())
+        receipt["files"] = manifest_files(self.witness)
+        receipt["offline_codegen_receipt_sha256"] = sha(raw)
+        receipt_path.write_text(json.dumps(receipt))
+        self.verify("0.1.0-alpha.355+60002")
+        self.assertEqual(json.loads((self.root / "receipt.json").read_text())[
+            "offline_codegen_receipt_sha256"], sha(raw))
+        r["renderer_sha256"] = "f" * 64
+        raw = json.dumps(r).encode()
+        (evidence / "receipt.json").write_bytes(raw)
+        receipt["files"] = manifest_files(self.witness)
+        receipt["offline_codegen_receipt_sha256"] = sha(raw)
+        receipt_path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "Offline receipt differs"):
+            self.verify("0.1.0-alpha.355+60002")
 
     def test_abi_witness_must_retain_every_export(self):
         original, modified = self.root / "original.txt", self.root / "modified.txt"

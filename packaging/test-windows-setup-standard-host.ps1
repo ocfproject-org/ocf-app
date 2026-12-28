@@ -21,11 +21,14 @@ $activationRehearsal = $env:GITHUB_REF -ceq 'refs/heads/fix/release-windows-setu
     $env:GITHUB_WORKFLOW_REF -ceq 'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/fix/release-windows-setup-activation-20261224'
 $localeActivationRehearsal = $env:GITHUB_REF -ceq 'refs/heads/fix/release-desktop-locale-activation-20261224' -and $env:GITHUB_JOB -ceq 'windows-setup' -and
     $env:GITHUB_WORKFLOW_REF -ceq 'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/fix/release-desktop-locale-activation-20261224'
-$projectmRehearsal = $ProjectMRehearsal -and $env:GITHUB_EVENT_NAME -ceq 'pull_request' -and
-    $env:GITHUB_HEAD_REF -ceq 'supervisor/windows-projectm-production-rehearsal' -and
-    $env:GITHUB_JOB -ceq 'windows-package-proof' -and
+$oldProjectM = $env:GITHUB_HEAD_REF -ceq 'supervisor/windows-projectm-production-rehearsal' -and
     $env:GITHUB_WORKFLOW_REF -cmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -and
     $CandidateVersion -ceq '0.1.0-alpha.350+60001' -and $BaselineVersion -ceq '0.1.0-alpha.349+349'
+$offlineProjectM = $env:GITHUB_HEAD_REF -ceq 'supervisor/windows-renderer-distribution-prerequisites' -and
+    $env:GITHUB_WORKFLOW_REF -cmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-offline-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -and
+    $CandidateVersion -ceq '0.1.0-alpha.355+60002' -and $BaselineVersion -ceq '0.1.0-alpha.353+353'
+$projectmRehearsal = $ProjectMRehearsal -and $env:GITHUB_EVENT_NAME -ceq 'pull_request' -and
+    $env:GITHUB_JOB -ceq 'windows-package-proof' -and ($oldProjectM -or $offlineProjectM)
 if (($ProjectMRehearsal -and (!$projectmRehearsal -or !(Test-Path -LiteralPath $ReplacementProjectM -PathType Leaf))) -or
     (!$ProjectMRehearsal -and $ReplacementProjectM)) { throw 'Replacement DLL allowed only in held ProjectM rehearsal.' }
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or

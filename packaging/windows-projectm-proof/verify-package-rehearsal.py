@@ -3,6 +3,7 @@
 """Verify the real held portable package and exact renderer payload, not a release."""
 import argparse
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import stat
@@ -14,7 +15,10 @@ from verify_prefix import EXPECTED, PACKAGE_NOTICES, manifest_files
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
-def verify(package, prefix, witness, source, out):
+def verify(package, prefix, witness, source, out, version="0.1.0-alpha.350+60001"):
+    if version not in {"0.1.0-alpha.350+60001", "0.1.0-alpha.355+60002"}:
+        raise ValueError("Unreviewed held package identity")
+    version_name, version_code = version.split("+")
     receipt_bytes = (prefix / "receipt.json").read_bytes()
     receipt = json.loads(receipt_bytes)
     if ({key: receipt.get(key) for key in EXPECTED} != EXPECTED or
@@ -28,6 +32,12 @@ def verify(package, prefix, witness, source, out):
             evidence.get("prefix_receipt_sha256") != sha(receipt_bytes) or
             evidence.get("files") != manifest_files(witness)):
         raise ValueError("Source evidence differs from exact held package")
+    if version == "0.1.0-alpha.355+60002":
+        offline = import_module("offline-package-witness")
+        offline_receipt = offline.verify_receipt(witness / "offline-codegen", source,
+                                                 receipt["files"]["bin/projectM-4.dll"]["sha256"])
+        if evidence.get("offline_codegen_receipt_sha256") != offline_receipt:
+            raise ValueError("Held package missing exact offline native receipt")
     with ZipFile(package) as archive:
         names = {}
         for row in archive.infolist():
@@ -68,20 +78,22 @@ def verify(package, prefix, witness, source, out):
         language_receipt = json.loads(locale)
         if (language_receipt.get("app_revision") != source or
                 language_receipt.get("channel") != "github-windows-preview" or
-                language_receipt.get("version_name") != "0.1.0-alpha.350" or
-                language_receipt.get("version_code") != 60001 or
+                language_receipt.get("version_name") != version_name or
+                language_receipt.get("version_code") != int(version_code) or
                 language_receipt.get("locales") != ["es", "pt-BR", "fr", "zh-Hans"] or
                 language_receipt.get("official_localized_audio_available") is not False):
             raise ValueError("Exact ordinary locale payload fixture missing")
         manifest = {
             "schema": 1, "status": "held-package-rehearsal-only",
             "distribution_authorized": False, "source": source,
-            "version": "0.1.0-alpha.350+60001", "zip_sha256": sha(package.read_bytes()),
+            "version": version, "zip_sha256": sha(package.read_bytes()),
             "prefix_receipt": sha(receipt_bytes), "source_witness": sha(witness_bytes),
             "locale_receipt": sha(locale), "runner_sha256": sha(runner),
             "engine_sha256": sha(member("ocf_engine.dll")),
             "files": sum(not row.is_dir() for row in archive.infolist()),
         }
+    if version == "0.1.0-alpha.355+60002":
+        manifest["offline_codegen_receipt_sha256"] = offline_receipt
     out.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest, sort_keys=True))
 
@@ -91,5 +103,6 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("source")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--version", default="0.1.0-alpha.350+60001")
     args = parser.parse_args()
-    verify(args.package, args.prefix, args.witness, args.source, args.output)
+    verify(args.package, args.prefix, args.witness, args.source, args.output, args.version)

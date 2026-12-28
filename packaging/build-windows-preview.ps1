@@ -61,12 +61,15 @@ try {
     $rendererDefines = @()
     $rendererBuildVerbosity = @()
     if ($ProjectMPackageRehearsal) {
+        $oldHeld = $env:GITHUB_WORKFLOW_REF -cmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -and
+            $env:GITHUB_HEAD_REF -ceq 'supervisor/windows-projectm-production-rehearsal' -and $versionLine -ceq '0.1.0-alpha.350+60001'
+        $offlineHeld = $env:GITHUB_WORKFLOW_REF -cmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-offline-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -and
+            $env:GITHUB_HEAD_REF -ceq 'supervisor/windows-renderer-distribution-prerequisites' -and $versionLine -ceq '0.1.0-alpha.355+60002'
         if (!$StagedLocaleSource -or $env:OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL -cne '1' -or
             !$env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX -or $env:GITHUB_ACTIONS -cne 'true' -or
             $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
             $env:GITHUB_JOB -cne 'windows-package-proof' -or
-            $env:GITHUB_WORKFLOW_REF -cnotmatch '^ocfproject-org/ocf-app/[.]github/workflows/windows-projectm-package-rehearsal[.]yml@refs/pull/[0-9]+/merge$' -or
-            $versionLine -cne '0.1.0-alpha.350+60001') {
+            $env:GITHUB_EVENT_NAME -cne 'pull_request' -or !($oldHeld -or $offlineHeld)) {
             throw 'This is a held, non-publishing native package rehearsal only.'
         }
         $rendererBuildVerbosity = @('--verbose')
