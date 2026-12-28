@@ -47,15 +47,54 @@ def missing_assets(release, tag, source, expected):
     return missing
 
 
-def promote(tag, source, expected, find, upload, publish, check_plan):
+def prerequisite_order(expected, prerequisites):
+    """Return stable dependency-first order or reject a malformed release plan."""
+    if prerequisites is None:
+        prerequisites = {}
+    if not isinstance(prerequisites, dict):
+        raise ValueError("Invalid asset prerequisites")
+    for name, deps in prerequisites.items():
+        if (name not in expected or not isinstance(deps, (tuple, list))
+                or not deps or any(not isinstance(dep, str) or dep not in expected
+                                   for dep in deps)
+                or len(set(deps)) != len(deps)):
+            raise ValueError("Invalid asset prerequisite")
+    visited, visiting, ordered = set(), set(), []
+
+    def visit(name):
+        if name in visiting:
+            raise ValueError("Cyclic asset prerequisites")
+        if name in visited:
+            return
+        visiting.add(name)
+        for dep in sorted(prerequisites.get(name, ())):
+            visit(dep)
+        visiting.remove(name)
+        visited.add(name)
+        ordered.append(name)
+
+    for name in sorted(expected):
+        visit(name)
+    return ordered
+
+
+def promote(tag, source, expected, find, upload, publish, check_plan, *,
+            prerequisites=None):
     """Upload only missing verified files and activate only after digest readback.
 
     An exact owned draft and its frozen plan must exist before any write. A
     public retry checks the same assets but never edits the release again.
     """
+    order = prerequisite_order(expected, prerequisites)
+    prerequisites = prerequisites or {}
+
     def inspect():
         release = find(tag)
-        needed = missing_assets(release, tag, source, expected)
+        missing = set(missing_assets(release, tag, source, expected))
+        for name, deps in prerequisites.items():
+            if name not in missing and missing.intersection(deps):
+                raise ValueError(f"Existing asset {name} lacks verified prerequisites")
+        needed = [name for name in order if name in missing]
         check_plan(release)
         if type(release.get("id")) is not int or release["id"] <= 0:
             raise ValueError("Invalid release ID")
@@ -80,6 +119,8 @@ def promote(tag, source, expected, find, upload, publish, check_plan):
             continue
         if not current["draft"] and current.get("immutable") is not False:
             raise ValueError("Release became immutable during promotion")
+        if set(prerequisites.get(name, ())).intersection(remaining):
+            raise ValueError(f"Missing verified prerequisites for {name}")
         upload(release_id, name)
         if name in same_release()[1]:
             raise ValueError(f"Upload was not confirmed for {name}")
