@@ -50,6 +50,16 @@
         "fr": "Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation. C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas.",
         "zh-Hans": "可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
       }
+    },
+    "install-ios-owner-private-candidate-supersession.txt": {
+      "source_sha256": "c2224b09152830e3da7da87e3c0daef4558f19502247564d43c234efd9ad2232",
+      "text": "The private iPhone test workflow now pins the verified Alpha.350 ordinary candidate, superseding Alpha.348 whose private signing jobs never started. Device, signing, downgrade and encrypted-delivery checks are unchanged. No installation or Store submission is performed.",
+      "locales": {
+        "es": "El flujo privado de pruebas de iPhone fija ahora el candidato normal Alpha.350 verificado y sustituye a Alpha.348, cuyas tareas de firma privada nunca comenzaron. No cambian las comprobaciones del dispositivo, firma, retroceso de versión y entrega cifrada. No se instala ni envía a la tienda.",
+        "pt-BR": "O fluxo privado de testes do iPhone agora fixa o candidato normal Alpha.350 verificado e substitui Alpha.348, cujas tarefas de assinatura privada nunca começaram. As verificações de dispositivo, assinatura, regressão de versão e entrega criptografada não mudam. Não instala nem envia à loja.",
+        "fr": "Le flux privé de test iPhone fixe désormais le candidat ordinaire Alpha.350 vérifié et remplace Alpha.348, dont les tâches de signature privée n’ont jamais démarré. Les contrôles d’appareil, de signature, de non-rétrogradation et de livraison chiffrée restent inchangés. Aucune installation ni soumission au Store.",
+        "zh-Hans": "私有 iPhone 测试工作流现固定已验证的普通 Alpha.350 候选版本，取代从未启动私有签名任务的 Alpha.348。设备、签名、防降级及加密交付检查均保持不变。此变更不执行安装，也不提交至应用商店。"
+      }
     }
   }
 }
