@@ -4,9 +4,10 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch as mock_patch
 from pathlib import Path
 
-from verify_prefix import EXPECTED, REQUIRED_FLAGS, REQUIRED_FILES, PACKAGE_FLAGS, PACKAGE_NOTICES, manifest_files, verify
+from verify_prefix import EMBEDDED_ANGLE_NOTICES, EXPECTED, REQUIRED_FLAGS, REQUIRED_FILES, PACKAGE_FLAGS, PACKAGE_NOTICES, manifest_files, verify
 
 FLAGS = ",".join(base64.b64encode(x.encode()).decode() for x in REQUIRED_FLAGS)
 
@@ -61,6 +62,11 @@ class NativeProofPrefixTest(unittest.TestCase):
             file = self.root / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(("fixture " + name).encode())
+        fixture_notices = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+                           for name in EMBEDDED_ANGLE_NOTICES}
+        mock = mock_patch("verify_prefix.EMBEDDED_ANGLE_NOTICES", fixture_notices)
+        mock.start()
+        self.addCleanup(mock.stop)
         patch = hashlib.sha256((self.root / "licenses/projectM-portability.patch").read_bytes()).hexdigest()
         provenance = {
             "schema": 1, "status": "held-source-provenance", "distribution_authorized": False,
@@ -79,10 +85,27 @@ class NativeProofPrefixTest(unittest.TestCase):
             "glm_headers_exact": 264, "glm_only_build_file_differs": True,
             "chromium_zlib": "4028ebf8710ee39d2286cb0f847f9b95c59f84d8",
             "angle_notices": {"synthetic.txt": {"sha256": hashlib.sha256(notice.read_bytes()).hexdigest()}},
+            "embedded_angle_source_notices": fixture_notices,
         }
         (self.root / "licenses/notice-inventory.json").write_text(json.dumps(inventory), encoding="utf-8")
         self.write_receipt(portability_diff_sha256=patch)
         verify(self.root, package_flags, "package")
+        inventory_path = self.root / "licenses/notice-inventory.json"
+        removed = dict(inventory)
+        removed.pop("embedded_angle_source_notices")
+        inventory_path.write_text(json.dumps(removed), encoding="utf-8")
+        self.write_receipt(portability_diff_sha256=patch)
+        with self.assertRaisesRegex(ValueError, "embedded ANGLE source-license evidence missing"):
+            verify(self.root, package_flags, "package")
+        inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+        member = self.root / next(iter(fixture_notices))
+        original = member.read_bytes()
+        member.write_bytes(b"changed")
+        self.write_receipt(portability_diff_sha256=patch)
+        with self.assertRaisesRegex(ValueError, "Embedded ANGLE source-license bytes differ"):
+            verify(self.root, package_flags, "package")
+        member.write_bytes(original)
+        self.write_receipt(portability_diff_sha256=patch)
         with self.assertRaises(ValueError):
             verify(self.root, FLAGS, "package")
         with self.assertRaises(ValueError):

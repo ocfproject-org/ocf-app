@@ -28,6 +28,18 @@ REQUIRED_FLAGS = [
 PACKAGE_FLAGS = [flag for flag in REQUIRED_FLAGS if flag != "OCF_WINDOWS_PROJECTM_PACED_NULL_PROOF=true"] + [
     "OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL=true",
 ]
+# Exact embedded-license source bytes observed in native ANGLE witness
+# run 52322060780, then independently matched to the pinned upstream revisions.
+EMBEDDED_ANGLE_NOTICES = {
+    "licenses/ANGLE-embedded-source-notices/xxhash.c":
+        "1f272cf1c2b5c5071204714da052b749993d0ba7328dee98694858ddc98e6902",
+    "licenses/ANGLE-embedded-source-notices/xxhash.h":
+        "b9dd4b48cd827d95e0ba1ce6d65b8cb986e2a1ae0fed51dcba59ced12a77c378",
+    "licenses/ANGLE-embedded-source-notices/compression_utils_portable.cc":
+        "5213dd083af3d7099251413e0fe8988ffe998b0dbee68722899910c480aea933",
+    "licenses/ANGLE-embedded-source-notices/compression_utils_portable.h":
+        "ad6e83438a781734e0b8873b846b3cafae5ca31e1bf2c56a3d8c7ea2d9dc0c19",
+}
 PACKAGE_NOTICES = [
     "licenses/projectM-LGPL-2.1.txt", "licenses/projectM-COPYING.txt", "licenses/projectM-AUTHORS.txt",
     "licenses/projectM-eval-MIT.md", "licenses/hlslparser-LICENSE.txt",
@@ -37,6 +49,7 @@ PACKAGE_NOTICES = [
     "licenses/angle-chromium-zlib-LICENSE", "licenses/notice-inventory.json",
     "licenses/SOIL2-source-notices/SOIL2.c", "licenses/SOIL2-source-notices/image_helper.c",
     "licenses/SOIL2-source-notices/stb_image.h",
+    *EMBEDDED_ANGLE_NOTICES,
 ]
 REQUIRED_FILES = [
     "bin/projectM-4.dll", "bin/libEGL.dll", "bin/libGLESv2.dll", "bin/archive.dll",
@@ -102,6 +115,11 @@ def verify(root, defines, mode="paced"):
             path = "licenses/ANGLE-source-notices/" + name
             if (path not in receipt["files"] or receipt["files"][path]["sha256"] != item.get("sha256")):
                 raise ValueError("ANGLE third-party notice inventory differs")
+        if inventory.get("embedded_angle_source_notices") != EMBEDDED_ANGLE_NOTICES:
+            raise ValueError("Exact embedded ANGLE source-license evidence missing")
+        for path, expected in EMBEDDED_ANGLE_NOTICES.items():
+            if receipt["files"].get(path, {}).get("sha256") != expected:
+                raise ValueError("Embedded ANGLE source-license bytes differ")
         provenance = json.loads((root / "licenses/source-provenance.json").read_text(encoding="utf-8"))
         if (provenance.get("schema") != 1 or provenance.get("status") != "held-source-provenance"
                 or provenance.get("distribution_authorized") is not False

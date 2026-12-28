@@ -9,7 +9,7 @@ import re
 import subprocess
 import tarfile
 
-from verify_prefix import manifest_files
+from verify_prefix import EMBEDDED_ANGLE_NOTICES, manifest_files
 from stage_prefix import git
 collect = __import__("importlib").import_module("collect-source-witness")
 GLM = "fe7c7b5ac15ba8d5c9c45984831dc2e830726b33"
@@ -53,11 +53,36 @@ def augment(source, registry, chromium, glm, prefix):
         raise ValueError("Expected one exact ANGLE original source archive")
     notices = directory / "ANGLE-source-notices"
     notices.mkdir()
+    embedded = directory / "ANGLE-embedded-source-notices"
+    embedded.mkdir()
+    embedded_seen = {}
+    upstream_xxhash = {"src/common/third_party/xxhash/" + name: name
+                       for name in ("xxhash.c", "xxhash.h")}
+
+    def retain_embedded(name, content):
+        key = "licenses/ANGLE-embedded-source-notices/" + name
+        digest = hashlib.sha256(content).hexdigest()
+        if key in embedded_seen or EMBEDDED_ANGLE_NOTICES.get(key) != digest:
+            raise ValueError("Unexpected embedded ANGLE source-license bytes")
+        (embedded / name).write_bytes(content)
+        embedded_seen[key] = digest
+
+    for name in ("compression_utils_portable.cc", "compression_utils_portable.h"):
+        retain_embedded(name, git(chromium, "show", "HEAD:google/" + name))
+
     index = {}
     total = 0
     with tarfile.open(files[0], "r:gz") as archive:
         for row in archive:
             name = PurePosixPath(row.name)
+            relative = "/".join(name.parts[1:])
+            if relative in upstream_xxhash:
+                if name.is_absolute() or ".." in name.parts or not row.isfile() or not 0 < row.size <= 1 << 20:
+                    raise ValueError("Unexpected embedded ANGLE source member")
+                content = archive.extractfile(row).read(row.size + 1)
+                if len(content) != row.size:
+                    raise ValueError("Incomplete embedded ANGLE source member")
+                retain_embedded(upstream_xxhash[relative], content)
             if not re.fullmatch(r"(?i)(license|copying|notice|copyright)([-_.].*)?", name.name):
                 continue
             if not row.isfile():
@@ -77,11 +102,14 @@ def augment(source, registry, chromium, glm, prefix):
             index[key] = {"source_path": row.name, "sha256": hashlib.sha256(content).hexdigest()}
     if not index:
         raise ValueError("ANGLE source notices absent")
+    if embedded_seen != EMBEDDED_ANGLE_NOTICES:
+        raise ValueError("Required embedded ANGLE source-license evidence absent")
     inventory = {
         "schema": 1, "status": "held-notice-inventory", "distribution_authorized": False,
         "glm": GLM, "glm_headers_exact": 264, "glm_only_build_file_differs": True,
         "chromium_zlib": collect.CHROMIUM_ZLIB, "angle_archive_sha512": angle_digest,
         "angle_notices": index,
+        "embedded_angle_source_notices": embedded_seen,
     }
     (directory / "notice-inventory.json").write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     receipt["files"] = manifest_files(prefix)

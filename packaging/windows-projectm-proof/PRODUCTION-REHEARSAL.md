@@ -260,3 +260,19 @@ a real transitive static-library build with a compiler-tracked header and
 independent binary mismatch. GitHub native ANGLE graph evidence is still
 required. This is conservative build-input evidence, not a complete link map,
 license finding, corresponding-source approval, or production feature admission.
+
+Native input witness run 52322060780 passed at `448c8deb915dd577df6280e056bd747eeeed0160`;
+artifact 18062950359 SHA-256
+`2935db2aa824c0a933f8682fdaec25477b63f3fa3c2990083ee3bbbf16bfb3a4`.
+The actual libEGL/libGLESv2 graphs contain 429/428 reachable object
+records (overlapping between targets), 1182/1180 identified source files,
+zero missing or stale compiler dependency records, and four unclassified
+external inputs per target. The nested xxHash source/header and Chromium
+zlib compression helper source/header were independently matched by SHA-256
+to their pinned upstream source. The held package notice collector and
+verifier now require those four exact original license-bearing source files
+alongside the existing named notices, source archives and Chromium zlib
+license. No claim of comprehensive linked-source or legal review is made;
+the external inputs and distribution compliance still need review, and a
+new native package rehearsal must verify the strengthened inventory before
+any ordinary admission.
