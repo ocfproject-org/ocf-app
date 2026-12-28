@@ -38,11 +38,20 @@ def validate_identity(codegen, bootstrap, actual, base):
         if (row.get('system') != 'Windows' or str(row.get('machine')).lower() not in {'amd64', 'x86_64'}
                 or not re.fullmatch(r'3\.\d+\.\d+', str(row.get('python')))):
             raise ValueError('Expected genuine Windows x64 Python interpreter')
-    if (not equal_path(actual['executable'], codegen) or not equal_path(actual['base_executable'], bootstrap)
-            or not equal_path(base['executable'], bootstrap) or not equal_path(base['base_executable'], bootstrap)
-            or not equal_path(actual['base_prefix'], base['prefix']) or not equal_path(base['prefix'], base['base_prefix'])
-            or equal_path(actual['prefix'], base['prefix']) or actual['python'] != base['python']):
-        raise ValueError('Codegen virtual environment is not rooted in the actual bootstrap interpreter')
+    checks = {
+        'actual-codegen-executable': equal_path(actual['executable'], codegen),
+        'actual-bootstrap-executable': equal_path(actual['base_executable'], bootstrap),
+        'base-executable': equal_path(base['executable'], bootstrap),
+        'base-self-executable': equal_path(base['base_executable'], bootstrap),
+        'base-prefix-agreement': equal_path(actual['base_prefix'], base['prefix']),
+        'base-self-prefix': equal_path(base['prefix'], base['base_prefix']),
+        'distinct-virtual-prefix': not equal_path(actual['prefix'], base['prefix']),
+        'python-version-agreement': actual['python'] == base['python'],
+    }
+    failed = sorted(name for name, passed in checks.items() if not passed)
+    if failed:
+        # Fixed constraint names only; never expose raw runner paths or graphs.
+        raise ValueError('Codegen virtual environment identity mismatch: ' + ', '.join(failed))
 
 
 def main():

@@ -20,6 +20,13 @@ class NativeCodegenIdentityTest(unittest.TestCase):
         with patch.object(M, 'equal_path', side_effect=lambda first, second: first == second):
             M.validate_identity('venv/Scripts/python.exe', 'base/python.exe', actual, base)
 
+    def test_identity_diagnostic_only_fixed_labels(self):
+        actual, base = self.fixture()
+        actual['base_prefix'] = 'private-host-path'
+        with patch.object(M, 'equal_path', side_effect=lambda first, second: first == second):
+            with self.assertRaisesRegex(ValueError, '^Codegen virtual environment identity mismatch: base-prefix-agreement$'):
+                M.validate_identity('venv/Scripts/python.exe', 'base/python.exe', actual, base)
+
     def test_wrong_cpu_version_or_base_rejected(self):
         for key, bad in [('machine', 'ARM64'), ('python', '3.13.1'), ('base_executable', 'unrelated/python.exe'), ('prefix', 'base')]:
             actual, base = self.fixture()
