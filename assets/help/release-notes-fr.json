@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.353": {
+      "title": "0.1.0-alpha.353 — préversion publique",
+      "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée."
+      ]
+    },
     "0.1.0-alpha.351": {
       "title": "0.1.0-alpha.351 — préversion publique",
       "source_sha256": "04ce8b1c42a9e202afc87cbeed263fb0946b1143b156c14300d73bb3889899d6",
