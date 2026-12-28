@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "zh-Hans",
   "notes": {
+    "0.1.0-alpha.355": {
+      "title": "0.1.0-alpha.355 — 公开预发行版",
+      "source_sha256": "362adfdf452e006fd250fa25f69e44893a22a0a029c3eb8cd2f142397d86fbc4",
+      "blocks": [
+        "测试版本。",
+        "安装与更新",
+        "• 发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
+      ]
+    },
     "0.1.0-alpha.353": {
       "title": "0.1.0-alpha.353 — 公开预发行版",
       "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
