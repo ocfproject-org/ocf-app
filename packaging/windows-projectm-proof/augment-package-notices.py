@@ -14,6 +14,50 @@ from stage_prefix import git
 collect = __import__("importlib").import_module("collect-source-witness")
 GLM = "fe7c7b5ac15ba8d5c9c45984831dc2e830726b33"
 
+# Exact wglext.h is SPDX MIT with the copyright below; carry the complete
+# standard MIT grant as well as the byte-identical source notice.
+WGL_MIT = b"""MIT License
+
+Copyright 2013-2026 The Khronos Group Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+
+def exact_archive_member(archive_path, relative):
+    content = None
+    with tarfile.open(archive_path, "r:gz") as archive:
+        for row in archive:
+            name = PurePosixPath(row.name)
+            if "/".join(name.parts[1:]) != relative:
+                continue
+            if (content is not None or name.is_absolute() or ".." in name.parts
+                    or not row.isfile() or not 0 < row.size <= 1 << 20):
+                raise ValueError("Unexpected or duplicate exact source member")
+            content = archive.extractfile(row).read(row.size + 1)
+            if len(content) != row.size:
+                raise ValueError("Incomplete exact source member")
+    if content is None:
+        raise ValueError("Missing exact source member")
+    return content
+
+
 def blobs(root, prefix):
     rows = git(root, "ls-tree", "-r", "HEAD", "--", prefix).decode().splitlines()
     return {line.split("\t", 1)[1].removeprefix(prefix + "/"): line.split()[2]
@@ -70,6 +114,19 @@ def augment(source, registry, chromium, glm, prefix):
     for name in ("compression_utils_portable.cc", "compression_utils_portable.h"):
         retain_embedded(name, git(chromium, "show", "HEAD:google/" + name))
 
+    opengl_digest = collect.DOWNLOADS["opengl-registry-source.tar.gz"]
+    opengl = [path for path in (registry / "downloads").iterdir()
+              if path.is_file() and not path.is_symlink() and path.stat().st_size <= 512 << 20
+              and collect.digest(path, "sha512") == opengl_digest]
+    if len(opengl) != 1:
+        raise ValueError("Expected one exact OpenGL registry source archive")
+    header = exact_archive_member(opengl[0], "api/GL/wglext.h")
+    if (b"Copyright 2013-2026 The Khronos Group Inc." not in header
+            or b"SPDX-License-Identifier: MIT" not in header):
+        raise ValueError("Unexpected Khronos header copyright or SPDX grant")
+    retain_embedded("wglext.h", header)
+    retain_embedded("wglext-MIT.txt", WGL_MIT)
+
     index = {}
     total = 0
     with tarfile.open(files[0], "r:gz") as archive:
@@ -108,6 +165,7 @@ def augment(source, registry, chromium, glm, prefix):
         "schema": 1, "status": "held-notice-inventory", "distribution_authorized": False,
         "glm": GLM, "glm_headers_exact": 264, "glm_only_build_file_differs": True,
         "chromium_zlib": collect.CHROMIUM_ZLIB, "angle_archive_sha512": angle_digest,
+        "opengl_archive_sha512": opengl_digest,
         "angle_notices": index,
         "embedded_angle_source_notices": embedded_seen,
     }

@@ -297,3 +297,9 @@ This is not a claim that all four prior external inputs are system
 libraries, nor proof of complete linkage or corresponding-source
 obligations. Actual new native evidence, distribution review and physical
 Windows playback and rollback remain required.
+
+### Completed scoped external-input witness
+
+Exact native input witness [run 52399351204](https://github.com/ocfproject-org/ocf-app/actions/runs/52399351204/job/162083652452) at `d89ff82a66f8684425f80d38d46fa25a3b67d3a1` passed. Artifact 18094182161 SHA-256 `32039f23c7f10ad5e2b133fdcbf2e33a70971592037cbf4a9bc00d687d7541ac`; witness SHA-256 `ee13a4a8db544d06ac6ec1f6cd09ac16a60b93fb1ee92f8706aec8f51f5aee4f`. Both actual targets retain 429/428 reachable object and 1182/1180 identified source records, zero missing/stale compiler dependencies and zero unclassified inputs within this scoped witness. The four external files are the exact installed zlib 1.3.2 `z.lib`, `zconf.h`, `zlib.h`, and OpenGL Registry `GL/wglext.h` under the locked actual port ownership records. The Khronos header matches upstream `0b449b97cdf1043eef5e1f0e235cbbab6ec10c86` SHA-256 `f6830dd670574c46dd58b119a21d857edc1dd161cba23e8644dffb6920999f68`, independently checked. It is SPDX MIT; require exact source header and full standard grant alongside EGL/OpenGL registry notices and existing zlib notice.
+
+The strengthened notice inventory changes package contents, so verify a new held package with these exact required files; do not treat earlier 154-file successful package as evidence of the new inventory. This is not a complete link map, legal approval, public binary release, or physical Windows qualification. The actual source archives and corresponding source delivery, remaining license review, native physical playback and rollback gates still apply.

@@ -39,12 +39,17 @@ EMBEDDED_ANGLE_NOTICES = {
         "5213dd083af3d7099251413e0fe8988ffe998b0dbee68722899910c480aea933",
     "licenses/ANGLE-embedded-source-notices/compression_utils_portable.h":
         "ad6e83438a781734e0b8873b846b3cafae5ca31e1bf2c56a3d8c7ea2d9dc0c19",
+    "licenses/ANGLE-embedded-source-notices/wglext.h":
+        "f6830dd670574c46dd58b119a21d857edc1dd161cba23e8644dffb6920999f68",
+    "licenses/ANGLE-embedded-source-notices/wglext-MIT.txt":
+        "1aac46284e9c59ac7118e523d6426a596b68c23047b872b278ef6797d6f610fe",
 }
 PACKAGE_NOTICES = [
     "licenses/projectM-LGPL-2.1.txt", "licenses/projectM-COPYING.txt", "licenses/projectM-AUTHORS.txt",
     "licenses/projectM-eval-MIT.md", "licenses/hlslparser-LICENSE.txt",
     "licenses/angle-copyright.txt", "licenses/libarchive-copyright.txt",
-    "licenses/zlib-copyright.txt", "licenses/projectM-portability.patch",
+    "licenses/zlib-copyright.txt", "licenses/opengl-registry-copyright.txt",
+    "licenses/egl-registry-copyright.txt", "licenses/projectM-portability.patch",
     "licenses/source-provenance.json", "licenses/glm-MIT.txt",
     "licenses/angle-chromium-zlib-LICENSE", "licenses/notice-inventory.json",
     "licenses/SOIL2-source-notices/SOIL2.c", "licenses/SOIL2-source-notices/image_helper.c",
