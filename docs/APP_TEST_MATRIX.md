@@ -69,9 +69,9 @@ The actual custom background route uses `tool/verify-quick-play-custom-backgroun
 
 The offline guide is available from **Play → Quick Play → Help** and from **Settings → Listening help**. The branch check verifies opening help from an active setup, its bundled screenshot and return without changing the timer. See [feature documentation coverage](FEATURE_COVERAGE.md) for the README and screenshot checks.
 
-### Eyes Open preset download
+### Visualizer preset download
 
-On builds with Original presets enabled, consent and start a first download, then leave the gallery or close Eyes Open while audio continues. Expect one silent in-app ready notice only when the verified pack is usable. Confirm neither leaving nor completion starts the visuals, and that reopening uses the cached pack without another download or notice. Decline before fetching and keep ordinary playback available; failed or invalid pack status must not produce a ready notice. Run the focused gallery and viewer widget tests with Original presets enabled and disabled; native acceptance remains platform-specific.
+On builds with Original presets enabled, consent and start a first download, then leave the gallery or close the Visualizer while audio continues. Expect one silent in-app ready notice only when the verified pack is usable. Confirm neither leaving nor completion starts the visuals, and that reopening uses the cached pack without another download or notice. Decline before fetching and keep ordinary playback available; failed or invalid pack status must not produce a ready notice. Run the focused gallery and viewer widget tests with Original presets enabled and disabled; native acceptance remains platform-specific.
 
 ### Visualizer source clocks during mixed playback
 

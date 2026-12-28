@@ -1,0 +1,1 @@
+The private iPhone test workflow now pins the verified Alpha.350 ordinary candidate, superseding Alpha.348 whose private signing jobs never started. Device, signing, downgrade and encrypted-delivery checks are unchanged. No installation or Store submission is performed.

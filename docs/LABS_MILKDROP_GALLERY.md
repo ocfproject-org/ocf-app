@@ -1,13 +1,13 @@
-# Eyes Open: original MilkDrop presets
+# Visualizer: original MilkDrop presets
 
-In an Android Preview or Play build that includes Eyes Open, start any audio in OCF
+In an Android Preview or Play build that includes the Visualizer, start any audio in OCF
 and choose **Visualizer** from **Now Playing**. Listening does not
-require the visualizer. Closing Eyes Open leaves your audio playing. This
+require the visualizer. Closing the Visualizer leaves your audio playing. This
 guide does not announce a Google Play rollout. See the [Linux Preview guide](LINUX_EYES_OPEN.md) for the supported Linux build. The presence of a Visualizer control is the way to tell whether your particular installer includes it.
 
 Before original motion starts the first time, OCF explains that some presets
 flash rapidly. Choose **Not now** to keep listening without visuals or a
-download, or **Start visuals** to enable Eyes Open. OCF remembers the
+download, or **Start visuals** to enable the Visualizer. OCF remembers the
 decision to start on that device, independently of the preset cache.
 
 After you start, OCF downloads about 5 MB directly from projectM on GitHub:
@@ -107,7 +107,7 @@ See the current Android Preview examples: [inline controls](screenshots/visualiz
 ## Private Labs.6: automatic setup and shuffle
 
 The private `OCF_LABS_ORIGINAL_MOTION` build starts in Original MilkDrop when
-the listener opens Eyes Open. That action starts the roughly 5 MB verified
+the listener opens the Visualizer. That action starts the roughly 5 MB verified
 upstream download only when the pack is missing. The installed pack is reused
 offline. If the first open has no connection, retry once connected. The APK
 does not redistribute the separate presets and textures.
@@ -151,5 +151,5 @@ Preview build.
 
 ## Linux Preview (opt-in)
 The Linux Now Playing viewer uses the same upstream pack and existing local
-history semantics. See [the Linux Eyes Open build and packaging guide](LINUX_EYES_OPEN.md)
+history semantics. See [the Linux Visualizer build and packaging guide](LINUX_EYES_OPEN.md)
 for the optional DEB path and its scope.

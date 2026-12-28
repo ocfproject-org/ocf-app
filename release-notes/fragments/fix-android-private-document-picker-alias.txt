@@ -1,0 +1,1 @@
+Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.

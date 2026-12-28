@@ -60,6 +60,7 @@ import 'media.dart';
 import 'local_storage.dart';
 import 'storage_page.dart';
 import 'stereo_check.dart';
+import 'stereo_check_access.dart';
 import 'stereo_prompt.dart';
 import 'mix.dart';
 import 'mix_panel.dart';
@@ -492,6 +493,7 @@ class _ListeningPageState extends State<ListeningPage>
   final _playerChanges = ValueNotifier<int>(0);
   final _practiceChanges = ValueNotifier<int>(0);
   final _activePlayback = ValueNotifier<bool>(false);
+  final _stereoAccess = ValueNotifier<StereoCheckAccess>(StereoCheckAccess.unavailable);
   final _miniChanges = ValueNotifier<({
     String title,
     bool paused,
@@ -509,6 +511,7 @@ class _ListeningPageState extends State<ListeningPage>
     if (!mounted) return;
     final active = _hasPlayback(_state);
     _activePlayback.value = active;
+    _stereoAccess.value = _currentStereoAccess;
     _miniChanges.value = active
         ? (
             title: _playingTitle,
@@ -817,6 +820,7 @@ class _ListeningPageState extends State<ListeningPage>
     try {
       _engine = (widget.createEngine?.call() ?? NativeEngine())
         ..setVolume(_volume);
+      _stereoAccess.value = _currentStereoAccess;
       _refresh = Timer.periodic(
         const Duration(milliseconds: 150),
         (_) => _read(),
@@ -3205,6 +3209,12 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  StereoCheckAccess get _currentStereoAccess => stereoCheckAccessFor(
+    hasEngine: _engine != null,
+    preparing: _preparing,
+    state: _engine?.state,
+  );
+
   bool _canTestStereo() =>
       mounted &&
       _engine != null &&
@@ -3212,7 +3222,20 @@ class _ListeningPageState extends State<ListeningPage>
       !_hasPlayback(_engine?.state);
 
   void _openStereoCheck() {
-    if (!_canTestStereo()) return;
+    // Recheck the actual native state at the point of opening, even if a
+    // visible button was enabled just before playback changed.
+    if (!_canTestStereo()) {
+      if (mounted) {
+        _stereoAccess.value = _currentStereoAccess;
+        final copy = ocfStrings(context);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          _currentStereoAccess == StereoCheckAccess.busy
+              ? copy.stereoCheckBusy
+              : copy.shellNativeAudioUnavailable,
+        )));
+      }
+      return;
+    }
     final audio = NativeStereoCheckAudio(volume: () => _volume);
     unawaited(
       Navigator.of(context).push<void>(
@@ -3220,6 +3243,7 @@ class _ListeningPageState extends State<ListeningPage>
           builder: (_) => StereoCheckPage(
             audio: audio,
             canPlay: _canTestStereo,
+            access: _stereoAccess,
             onToneStarted: (side) => unawaited(_rememberStereoTone(side)),
           ),
         ),
@@ -3242,14 +3266,12 @@ class _ListeningPageState extends State<ListeningPage>
           ),
           const SizedBox(height: 8),
           Text(l10n.listenDescription),
-          if (_stereoPromptDismissed == false)
+          if (_stereoPromptDismissed == false) ...[
             Wrap(
               spacing: 8,
               children: [
                 TextButton.icon(
-                  onPressed: enabled && !active && !_preparing
-                      ? _openStereoCheck
-                      : null,
+                  onPressed: _canTestStereo() ? _openStereoCheck : null,
                   icon: const Icon(Icons.headphones),
                   label: Text(l10n.checkStereo),
                 ),
@@ -3259,6 +3281,8 @@ class _ListeningPageState extends State<ListeningPage>
                 ),
               ],
             ),
+            StereoCheckAccessNotice(access: _currentStereoAccess),
+          ],
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: browsable ? _official : null,
@@ -3466,7 +3490,8 @@ class _ListeningPageState extends State<ListeningPage>
                     openOfficial: browsable
                         ? () => _official(from: l10n.listeningHelp)
                         : null,
-                    openStereo: _canTestStereo() ? _openStereoCheck : null,
+                    openStereo: _openStereoCheck,
+                    stereoAccess: _stereoAccess,
                     openCreate: () {
                       Navigator.of(helpContext)
                           .popUntil((route) => route.isFirst);
@@ -3554,12 +3579,10 @@ class _ListeningPageState extends State<ListeningPage>
               label: Text(l10n.smartDefaultTitle),
             ),
           ],
-          OutlinedButton.icon(
-            onPressed: enabled && !active && !_preparing
-                ? _openStereoCheck
-                : null,
-            icon: const Icon(Icons.headphones),
-            label: Text(l10n.stereoCheck),
+          StereoCheckEntry(
+            label: l10n.stereoCheck,
+            access: _currentStereoAccess,
+            onOpen: _openStereoCheck,
           ),
           if (_reminderAvailable)
             OutlinedButton.icon(
@@ -3853,6 +3876,7 @@ class _ListeningPageState extends State<ListeningPage>
     _practiceChanges.dispose();
     unawaited(_backupPreparation?.close().catchError((Object _) {}));
     _activePlayback.dispose();
+    _stereoAccess.dispose();
     _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
@@ -4061,7 +4085,8 @@ class _ListeningPageState extends State<ListeningPage>
                 0 => AppHelpTopic.listen,
                 1 => AppHelpTopic.library,
                 _ => AppHelpTopic.create,
-              }),
+              }, openStereo: _tab == 0 ? _openStereoCheck : null,
+                stereoAccess: _tab == 0 ? _stereoAccess : null),
           ],
           leading: setup
               ? IconButton(

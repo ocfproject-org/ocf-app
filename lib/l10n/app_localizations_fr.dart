@@ -5238,7 +5238,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get labsVisualFailed =>
-      'Impossible de démarrer Yeux ouverts. Votre audio n’a pas été modifié.';
+      'Impossible de démarrer le visualiseur. Votre audio n’a pas été modifié.';
 
   @override
   String get labsShowVisualControls => 'Afficher les commandes visuelles';
@@ -5247,7 +5247,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get labsEnterFullScreen => 'Ouvrir en plein écran';
 
   @override
-  String get labsCloseVisual => 'Fermer Yeux ouverts';
+  String get labsCloseVisual => 'Fermer le visualiseur';
 
   @override
   String get labsSelectPreset => 'Choisir un préréglage visuel';

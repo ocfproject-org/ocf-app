@@ -61,7 +61,7 @@ void main() {
   late List<MethodCall> calls;
   late List<bool> enabled;
   late int taps, disposals;
-  late bool acceptPreset, motionPreviouslyAccepted;
+  late bool acceptPreset, motionPreviouslyAccepted, rendererAvailable;
   late List<String> motionCalls;
 
   setUp(() {
@@ -69,6 +69,7 @@ void main() {
     enabled = [];
     taps = disposals = 0;
     acceptPreset = true;
+    rendererAvailable = true;
     motionPreviouslyAccepted = true;
     motionCalls = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -85,7 +86,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
           return switch (call.method) {
-            'open' => 71,
+            'open' => rendererAvailable ? 71 : null,
             'setPreset' || 'setPackPreset' => acceptPreset,
             _ => null,
           };
@@ -102,6 +103,7 @@ void main() {
   });
 
   Widget app({
+    Locale locale = const Locale('en'),
     bool playing = true,
     bool reduced = false,
     bool accessible = false,
@@ -127,8 +129,11 @@ void main() {
       },
     );
     return MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
@@ -170,7 +175,7 @@ void main() {
       for (final label in [
         'Open full screen',
         'Visual source',
-        'Close Eyes Open',
+        'Close Visualizer',
       ]) {
         final control = find.byTooltip(label);
         expect(control, findsOneWidget);
@@ -182,12 +187,80 @@ void main() {
           isTrue,
         );
       }
-      await tap(tester, find.byTooltip('Close Eyes Open'));
+      await tap(tester, find.byTooltip('Close Visualizer'));
       expect(find.text('Visualizer'), findsOneWidget);
     } finally {
       semantics.dispose();
     }
   });
+
+  for (final (locale, opener, closer, failure) in const [
+    (
+      Locale('en'),
+      'Visualizer',
+      'Close Visualizer',
+      'Visualizer could not start. Your audio was not changed.',
+    ),
+    (
+      Locale('es'),
+      'Visualizador',
+      'Cerrar visualizador',
+      'No se pudo iniciar el visualizador. El audio no cambió.',
+    ),
+    (
+      Locale('pt', 'BR'),
+      'Visualizador',
+      'Fechar visualizador',
+      'Não foi possível iniciar o visualizador. O áudio não foi alterado.',
+    ),
+    (
+      Locale('fr'),
+      'Visualiseur',
+      'Fermer le visualiseur',
+      'Impossible de démarrer le visualiseur. Votre audio n’a pas été modifié.',
+    ),
+    (
+      Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+      '可视化器',
+      '关闭可视化器',
+      '可视化器无法启动。音频未更改。',
+    ),
+  ]) {
+    testWidgets(
+      'actual Visualizer close and failure use the current name $locale',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(app(locale: locale));
+          await tap(tester, find.text(opener));
+          expect(find.byTooltip(closer), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.bySemanticsLabel(closer))
+                .getSemanticsData()
+                .hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+          await tap(tester, find.byTooltip(closer));
+          expect(find.text(opener), findsOneWidget);
+          expect(taps, 1);
+          rendererAvailable = false;
+          await tap(tester, find.text(opener));
+          expect(find.text(failure), findsOneWidget);
+          expect(find.text(opener), findsOneWidget);
+          expect(
+            taps,
+            1,
+            reason: 'failed visual startup never opens an audio tap',
+          );
+          expect(find.textContaining('Eyes Open'), findsNothing);
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
 
   testWidgets('experimental visual source is off by default', (tester) async {
     await tester.pumpWidget(app());
@@ -491,7 +564,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(requested, 1);
-      await tester.tap(find.byTooltip('Close Eyes Open'));
+      await tester.tap(find.byTooltip('Close Visualizer'));
       await tester.pump();
       phase = 'ready';
       await tester.pump(const Duration(milliseconds: 800));
@@ -586,7 +659,7 @@ void main() {
     expect(last('setPackPreset')?.arguments['name'], 'New.milk');
     expect(last('state')?.arguments['animate'], true);
     expect(taps, 1);
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     expect(disposals, 1);
 
     // Recreate the viewer as on restart; the device choice and cache carry over.
@@ -676,7 +749,7 @@ void main() {
     expect(taps, 1);
     expect(calls.where((c) => c.method == 'open'), hasLength(1));
     expect(last('close'), isNull);
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     expect(last('close')?.arguments, {'id': 71});
     expect(disposals, 1);
     expect(tester.takeException(), isNull);
@@ -834,14 +907,14 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     expect(selections(), hasLength(553));
     final lastPicked = previous;
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     await open(tester);
     expect(downloads, 1); // Native storage cache can reopen with no network.
     expect(selections().last, isNot(lastPicked));
     expect(selections(), hasLength(554));
 
     // An offline first run displays a reachable retry, not an endless spinner.
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     ready = false;
     failInitially = true;
     await open(tester);

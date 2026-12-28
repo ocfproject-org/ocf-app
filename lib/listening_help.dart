@@ -14,6 +14,8 @@ import 'l10n/strings.dart';
 import 'reality_practice.dart';
 import 'translation_report.dart';
 import 'tv_presentation.dart';
+import 'stereo_check_access.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -107,9 +109,13 @@ class AppHelpButton extends StatelessWidget {
     super.key,
     this.enabled = true,
     this.beforeOpen,
+    this.openStereo,
+    this.stereoAccess,
   });
 
   final AppHelpTopic topic;
+  final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final bool enabled;
   final VoidCallback? beforeOpen;
 
@@ -131,7 +137,8 @@ class AppHelpButton extends StatelessWidget {
                         .singleWhere((article) => article.id == topic.id),
                     openOriginal: _external,
                     openLink: (_, _) async {},
-                    openStereo: null,
+                    openStereo: topic == AppHelpTopic.listen ? openStereo : null,
+                    stereoAccess: stereoAccess,
                     openRelated: null,
                     openWebsiteGuide: null,
                   ),
@@ -761,6 +768,7 @@ class ListeningHelpPage extends StatefulWidget {
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.stereoAccess,
     this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
@@ -769,6 +777,7 @@ class ListeningHelpPage extends StatefulWidget {
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final bool regularLocaleAvailable;
 
   @override
@@ -817,6 +826,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
           regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
+          stereoAccess: widget.stereoAccess,
           openRelated: switch (article.id) {
             'app-start' ||
             'app-smart-play' ||
@@ -969,6 +979,7 @@ class _ArticlePage extends StatelessWidget {
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
+    this.stereoAccess,
     required this.openRelated,
     required this.openWebsiteGuide,
   });
@@ -978,6 +989,7 @@ class _ArticlePage extends StatelessWidget {
   final bool localizedReference;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final VoidCallback? openRelated;
   final VoidCallback? openWebsiteGuide;
   final Future<void> Function(BuildContext, Uri) openLink;
@@ -1009,11 +1021,16 @@ class _ArticlePage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (openStereo case final stereo?)
-              OutlinedButton.icon(
-                onPressed: stereo,
-                icon: const Icon(Icons.headphones),
-                label: Text(l10n.helpOpenStereo),
-              ),
+              if (stereoAccess case final access?)
+                ValueListenableBuilder<StereoCheckAccess>(
+                  valueListenable: access,
+                  builder: (_, value, _) => StereoCheckEntry(
+                    label: l10n.helpOpenStereo, access: value, onOpen: stereo,
+                  ),
+                )
+              else
+                StereoCheckEntry(label: l10n.helpOpenStereo,
+                  access: StereoCheckAccess.ready, onOpen: stereo),
             if (openRelated case final action?)
               OutlinedButton(
                 onPressed: action,
