@@ -4814,7 +4814,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get labsReduceMotion => '减少动态效果已开启';
 
   @override
-  String get labsVisualFailed => 'Eyes Open 无法启动。音频未更改。';
+  String get labsVisualFailed => '可视化器无法启动。音频未更改。';
 
   @override
   String get labsShowVisualControls => '显示视觉控件';
@@ -4823,7 +4823,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get labsEnterFullScreen => '打开全屏';
 
   @override
-  String get labsCloseVisual => '关闭 Eyes Open';
+  String get labsCloseVisual => '关闭可视化器';
 
   @override
   String get labsSelectPreset => '选择视觉预设';
@@ -11991,7 +11991,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get labsReduceMotion => '减少动态效果已开启';
 
   @override
-  String get labsVisualFailed => 'Eyes Open 无法启动。音频未更改。';
+  String get labsVisualFailed => '可视化器无法启动。音频未更改。';
 
   @override
   String get labsShowVisualControls => '显示视觉控件';
@@ -12000,7 +12000,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get labsEnterFullScreen => '打开全屏';
 
   @override
-  String get labsCloseVisual => '关闭 Eyes Open';
+  String get labsCloseVisual => '关闭可视化器';
 
   @override
   String get labsSelectPreset => '选择视觉预设';

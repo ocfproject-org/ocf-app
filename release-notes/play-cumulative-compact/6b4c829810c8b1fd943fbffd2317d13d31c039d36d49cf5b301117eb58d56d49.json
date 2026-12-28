@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "fix-visualizer-display-name-consistency.txt",
+    "source_sha256": "c54b37261b31a72d1fec58cabca21d497ef097ffba0716fd88fd2fe0103222a5"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Optional Visualizer now uses its current name consistently in close controls, startup errors and docs.",
+        "es": "• Visualizador opcional ahora usa su nombre actual uniforme en cierre, errores de inicio y documentación.",
+        "fr": "• Visualiseur facultatif : nom actuel désormais cohérent dans commandes de fermeture, erreurs de démarrage et documentation.",
+        "pt-BR": "• Visualizador opcional usa agora nome atual consistente em controles de fechamento, erros de início e documentação.",
+        "zh-Hans": "• 可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。"
+      },
+      "id": "optional-visualizer-name-close-startup-docs-consistency",
+      "source": {
+        "en-US": "• The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation.",
+        "es": "• El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación.",
+        "fr": "• Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation.",
+        "pt-BR": "• O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação.",
+        "zh-Hans": "• 可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Visual display while listening, not separate practice mode; audio unchanged.",
+        "es": " Presentación visual durante escucha, no modo de práctica independiente; audio no cambia.",
+        "fr": " Affichage visuel à l’écoute, pas de mode de pratique distinct ; audio inchangé.",
+        "pt-BR": " Exibição visual durante escuta, não modo de prática separado; áudio não muda.",
+        "zh-Hans": "它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+      },
+      "id": "visual-display-while-listening-not-practice-audio-unchanged",
+      "source": {
+        "en-US": " It is a visual display while listening, not a separate practice mode; audio is unchanged.",
+        "es": " Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia.",
+        "fr": " C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas.",
+        "pt-BR": " É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda.",
+        "zh-Hans": "它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "5c75307e9822420cdf369a5723384fc5290f2ee3897956762ce5b82dc79fe87e",
+    "es": "a1e68692520725bf1495aea17569d1ee06de139be7743b09f91aa9725e64b7aa",
+    "fr": "1e2b122889a7a63e22fc88ca45192781f696c3c5015d49e5f090aed41626504f",
+    "pt-BR": "08998fc5338e0540292af11710450de15e15ef881fefa891d9139cd13bfa48de",
+    "zh-Hans": "54e9a829a00c28805fa78e21478ea96d9549962f8befa7df37df52f9f7e357e7"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
