@@ -43,11 +43,7 @@ def audit_projectm_source_archive(path):
                 if lowered in names:
                     raise ValueError("Duplicate ProjectM source entry")
                 names.add(lowered)
-                folded = [part.casefold() for part in parts]
-                if (folded[0] == "tests" or folded[:2] == ["presets", "tests"]
-                        or any(part == "milkdrop-original" or part.startswith("presets-milkdrop-")
-                               for part in folded)
-                        or PurePosixPath(lowered).suffix in MEDIA_SUFFIXES):
+                if _excluded_projectm_entry(name):
                     raise ValueError("Unexpected preset, test or media source entry")
                 if not (info.isfile() or info.isdir()):
                     raise ValueError("Nonregular ProjectM source entry")
@@ -74,6 +70,87 @@ def audit_projectm_source_archive(path):
     if count == 0 or total == 0:
         raise ValueError("Empty ProjectM source archive")
     return {"entries": count, "file_bytes": total}
+
+
+def _excluded_projectm_entry(name):
+    folded = name.casefold().split("/")
+    return (folded[0] in {"tests", "presets", "textures"}
+            or any(part == "milkdrop-original" or part.startswith("presets-milkdrop-")
+                   for part in folded)
+            or PurePosixPath(name.casefold()).suffix in MEDIA_SUFFIXES)
+
+
+def create_projectm_source_archive(repo, revision, output):
+    """Collect only tracked, bounded source for review; never fetch or publish.
+
+    The exact source revision and complete dependency/rebuild inputs must be
+    validated separately. Reject symlinks and Git submodules from this archive;
+    the pinned evaluator is collected and verified as its own archive.
+    """
+    import hashlib
+    import re
+    import subprocess
+
+    repo, output = Path(repo), Path(output)
+    if (not repo.is_dir() or repo.is_symlink()
+            or not re.fullmatch(r"[a-f0-9]{40}", revision)
+            or output.exists() or output.is_symlink()):
+        raise ValueError("Invalid source archive inputs")
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "--no-replace-objects", "-C", str(repo), *args])
+    if git("rev-parse", "HEAD").decode().strip() != revision:
+        raise ValueError("Wrong ProjectM source revision")
+    tree = git("ls-tree", "-r", "-z", revision)
+    paths, omitted = [], []
+    for record in tree.split(b"\0"):
+        if not record:
+            continue
+        metadata, raw_name = record.split(b"\t", 1)
+        mode, kind, _object = metadata.decode("ascii").split()
+        name = raw_name.decode("utf-8", errors="strict")
+        if _excluded_projectm_entry(name):
+            omitted.append(name)
+            continue
+        if mode == "160000" and kind == "commit" and name == "vendor/projectm-eval":
+            omitted.append(name)
+            continue
+        if mode not in ("100644", "100755") or kind != "blob":
+            raise ValueError("Unexpected nonregular tracked source: " + name)
+        if (any(part in ("", ".", "..") for part in name.split("/"))
+                or any(ord(c) < 32 or ord(c) == 127 for c in name)
+                or "\\" in name or ":" in name):
+            raise ValueError("Unsafe tracked source pathname")
+        paths.append(name)
+    if (not paths or len(paths) > MAX_PROJECTM_FILES
+            or len({p.casefold() for p in paths}) != len(paths)):
+        raise ValueError("Invalid source file inventory")
+    # Git archive only reads the pinned tree, not the working copy or cache.
+    # Explicit top-level pathspec exclusions avoid an unbounded full tar and
+    # do not read files intentionally excluded from review.
+    excludes = [":(exclude,literal)" + name for name in omitted]
+    if sum(len(x.encode()) for x in excludes) > 100_000:
+        raise ValueError("Excluded source inventory too large")
+    try:
+        subprocess.run(["git", "--no-replace-objects", "-C", str(repo),
+                        "archive", "--format=tar", "--output=" + str(output.resolve()),
+                        revision, "--", ".", *excludes], check=True)
+        result = audit_projectm_source_archive(output)
+        with tarfile.open(output, "r:") as archive:
+            actual = {i.name for i in archive if i.isfile()}
+        if actual != set(paths):
+            raise ValueError("ProjectM archive does not match admitted tracked files")
+        digest = hashlib.sha256()
+        with output.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return {**result, "revision":revision, "sha256":digest.hexdigest(),
+                "files":len(paths), "omitted":len(omitted),
+                "distribution_authorized":False}
+    except Exception:
+        if output.is_file() and not output.is_symlink():
+            output.unlink()
+        raise
 
 
 def verify_codegen_wheelhouse(root):

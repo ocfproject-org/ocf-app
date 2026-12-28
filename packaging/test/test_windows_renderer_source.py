@@ -35,7 +35,8 @@ class WindowsRendererSourceTest(unittest.TestCase):
                          {"entries": 3, "file_bytes": 16})
 
     def test_excluded_tests_presets_and_media(self):
-        for name in ("tests/a.cpp", "presets/tests/example", "some/CUE.MiLk",
+        for name in ("tests/a.cpp", "presets/tests/example", "presets/fixture.txt",
+                     "textures/fixture.png", "some/CUE.MiLk",
                      "Milkdrop-Original/foo", "presets-milkdrop-1/a.txt",
                      "assets/sample.wav", "assets/download.zip"):
             self.archive([(name, tarfile.REGTYPE, b"not media")])
@@ -114,3 +115,70 @@ class WindowsRendererWheelhouseTest(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError,"identity differs"):
             verify_codegen_wheelhouse(self.root)
+
+
+class WindowsRendererSourceCollectorTest(unittest.TestCase):
+    def test_exact_tracked_tree_without_test_presets_or_working_copy(self):
+        import subprocess
+        from windows_renderer_source import create_projectm_source_archive
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo = root / "repo"
+            repo.mkdir()
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
+            git("init", "-q")
+            for name, contents in {
+                "LICENSE": "license",
+                "CMakeLists.txt": "source build recipe",
+                "src/Renderer.cpp": "source code",
+                "tests/example.cpp": "test fixture",
+                "presets/tests/dummy.txt": "excluded test path",
+                "textures/fixture.png": "synthetic NOT an image",
+                "assets/fixture.milk": "synthetic NOT a preset",
+                "assets/fixture.wav": "synthetic NOT audio",
+            }.items():
+                path = repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents)
+            git("add", ".")
+            git("-c", "user.name=QA", "-c", "user.email=qa@example.invalid",
+                "commit", "-qm", "synthetic source")
+            rev = git("rev-parse", "HEAD")
+            (repo / "src/Renderer.cpp").write_text("uncommitted")
+            (repo / "untracked.txt").write_text("must not collect")
+            target = root / "exact.tar"
+            receipt = create_projectm_source_archive(repo, rev, target)
+            self.assertEqual(receipt["files"], 3)
+            self.assertEqual(receipt["omitted"], 5)
+            self.assertFalse(receipt["distribution_authorized"])
+            with tarfile.open(target, "r:") as archive:
+                self.assertEqual({i.name for i in archive if i.isfile()},
+                    {"LICENSE", "CMakeLists.txt", "src/Renderer.cpp"})
+                self.assertEqual(archive.extractfile("src/Renderer.cpp").read(), b"source code")
+            with self.assertRaisesRegex(ValueError, "Wrong ProjectM source"):
+                create_projectm_source_archive(repo, "0"*40, root/"other.tar")
+
+    def test_tracked_symlink_is_rejected_without_output(self):
+        import os
+        import subprocess
+        from windows_renderer_source import create_projectm_source_archive
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo = root / "repo"
+            repo.mkdir()
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
+            git("init", "-q")
+            (repo / "LICENSE").write_text("synthetic license")
+            try:
+                os.symlink("LICENSE", repo / "unexpected-link")
+            except OSError:
+                self.skipTest("Host cannot create symlinks")
+            git("add", ".")
+            git("-c", "user.name=QA", "-c", "user.email=qa@example.invalid",
+                "commit", "-qm", "synthetic link")
+            target = root / "rejected.tar"
+            with self.assertRaisesRegex(ValueError, "nonregular"):
+                create_projectm_source_archive(repo, git("rev-parse", "HEAD"), target)
+            self.assertFalse(target.exists())
