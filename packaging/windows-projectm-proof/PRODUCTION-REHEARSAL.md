@@ -156,8 +156,11 @@ versions from a developer workstation or use dynamically resolved PLY
 bootstrapping in an admitted package. In a subsequent credential-free held
 Windows x64 runner, identify the actual vcpkg bootstrap interpreter and the
 actual codegen virtual environment from build commands. Capture bounded
-`pip inspect --local` graphs for both, then preserve the exact resolved
-wheel files and hash-locked manifest. The independent local
+`pip inspect --local` graphs for both. Keep the raw inspections private to
+the disposable runner; use `capture-codegen-graph.py --bootstrap` and
+`--codegen` with their respective raw JSON paths and a new `--output` file
+to retain only bounded portable identity/dependency metadata. Then preserve
+the exact resolved wheel files and hash-locked manifest. The independent local
 `verify_codegen_resolution` check matches both graphs to wheel metadata,
 rejects unknown or extra packages, conflicting versions and direct/editable
 requirements, and retains only package identities and declared dependencies,
