@@ -12,6 +12,9 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
+  #if DEBUG
+  private lazy var systemTransport = OcfSystemTransport()
+  #endif
   private var pendingAudioPicker: FlutterResult?
   private var portableKind: ApplePortableKind?
   private var pendingPortableExport: FlutterResult?
@@ -39,9 +42,19 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  override func applicationWillTerminate(_ application: UIApplication) {
+    #if DEBUG
+    systemTransport.invalidate()
+    #endif
+    super.applicationWillTerminate(application)
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    #if DEBUG
+    systemTransport.register(messenger: engineBridge.applicationRegistrar.messenger())
+    #endif
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
     clearStaleRecipeExports()
     if let root = try? appDataRoot() { AppleOfficialExport.recoverIOSStage(root: root) }
