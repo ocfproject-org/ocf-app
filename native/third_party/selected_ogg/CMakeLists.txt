@@ -44,7 +44,7 @@ add_library(ocf_selected_ogg STATIC
   vorbis/lib/lpc.c vorbis/lib/analysis.c vorbis/lib/synthesis.c
   vorbis/lib/psy.c vorbis/lib/info.c vorbis/lib/floor1.c
   vorbis/lib/floor0.c vorbis/lib/res0.c vorbis/lib/mapping0.c
-  vorbis/lib/registry.c vorbis/lib/codebook.c security/sharedbook.c
+  vorbis/lib/registry.c vorbis/lib/codebook.c "${CMAKE_CURRENT_BINARY_DIR}/qualified-sharedbook.c"
   vorbis/lib/lookup.c vorbis/lib/bitrate.c vorbis/lib/vorbisfile.c
   opusfile/src/info.c opusfile/src/internal.c security/opusfile.c opusfile/src/stream.c)
 # Verify the exact upstream security-backported translation units before
@@ -54,6 +54,18 @@ file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/security/sharedbook.c" vorbis_security_
 if(NOT opusfile_security_sha STREQUAL "8e0e4653af41b664b47820dd01465f5c4c5b7e5f3fa57bb4e62baa3388addee2" OR
    NOT vorbis_security_sha STREQUAL "8655ee1d54f12ad24d5147703726f9dcf481f4bea92ed672d499e4fa63d80daf")
   message(FATAL_ERROR "Selected Ogg security source digest differs")
+endif()
+# Local qualification-only, explicitly unsigned codeword shift.
+# Keep original release and upstream security backport exact and separately
+# audited; a valid Vorbis fixture exposed signed shift UB in the latter.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/security/sharedbook.c" vorbis_qualified)
+string(REPLACE "ogg_uint32_t word=i<<(32-c->dec_firsttablen);"
+  "ogg_uint32_t word=(ogg_uint32_t)i<<(32-c->dec_firsttablen);"
+  vorbis_qualified "${vorbis_qualified}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/qualified-sharedbook.c" "${vorbis_qualified}")
+file(SHA256 "${CMAKE_CURRENT_BINARY_DIR}/qualified-sharedbook.c" vorbis_qualified_sha)
+if(NOT vorbis_qualified_sha STREQUAL "528a85788b79c4477b3204c8ea8fefcb833007cb857fffcd7d953a207d747708")
+  message(FATAL_ERROR "Unexpected local Vorbis qualification source")
 endif()
 target_include_directories(ocf_selected_ogg PRIVATE opusfile/src vorbis/lib)
 target_include_directories(ocf_selected_ogg PUBLIC ogg/include

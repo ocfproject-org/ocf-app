@@ -185,6 +185,119 @@ int input_error(LocalOggInput& input, int fallback = MA_INVALID_FILE) {
 }
 
 enum class OggCodec { unknown, vorbis, opus };
+
+// Inspect the setup-codebook prefix before libvorbis allocates decoder data.
+// This deliberately admits ordinary mono/stereo sources, not arbitrary
+// high-dimensional/custom codebooks. It bounds aggregate resource use and
+// rejects the zero-dimension path in upstream issue #124 before synthesis.
+class VorbisBits {
+ public:
+  VorbisBits(const unsigned char* p,size_t bytes):p_(p),bits_(bytes*8){}
+  bool read(unsigned n,uint32_t& result) {
+    if(n>32 || n>bits_-at_)return false;
+    result=0;
+    for(unsigned i=0;i<n;++i,++at_)
+      result|=uint32_t((p_[at_/8]>>(at_%8))&1u)<<i;
+    return true;
+  }
+  bool skip(size_t n){if(n>bits_-at_)return false;at_+=n;return true;}
+ private:
+  const unsigned char* p_;
+  size_t bits_,at_=0;
+};
+uint32_t vorbis_u32(const unsigned char* p) {
+  return uint32_t(p[0])|(uint32_t(p[1])<<8)|(uint32_t(p[2])<<16)|(uint32_t(p[3])<<24);
+}
+unsigned vorbis_ilog(uint32_t value){unsigned n=0;while(value){++n;value>>=1;}return n;}
+uint32_t vorbis_lookup1_values(uint32_t entries,uint32_t dim) {
+  // Integer root without float rounding or power overflow.
+  uint32_t lo=1,hi=entries,best=1;
+  while(lo<=hi){
+    uint32_t mid=lo+(hi-lo)/2,power=1;
+    bool fits=true;
+    for(uint32_t i=0;i<dim;++i){
+      if(mid>entries/power){fits=false;break;}
+      power*=mid;
+    }
+    if(fits){best=mid;lo=mid+1;}else{hi=mid-1;}
+  }
+  return best;
+}
+bool valid_vorbis_ident(const ogg_packet& packet) {
+  if(packet.bytes!=30||packet.packet[0]!=1||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  const auto* p=packet.packet;
+  const uint32_t rate=vorbis_u32(p+12);
+  const unsigned shortBlock=p[28]&15u,longBlock=p[28]>>4;
+  return vorbis_u32(p+7)==0 && p[11]>=1 && p[11]<=2 &&
+         rate>=8000&&rate<=384000&&shortBlock>=6&&shortBlock<=longBlock&&
+         longBlock<=13&&p[29]==1;
+}
+bool valid_vorbis_comments(const ogg_packet& packet) {
+  if(packet.bytes<16||packet.bytes>4*1024*1024||
+     packet.packet[0]!=3||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  const auto* p=packet.packet;
+  size_t at=7,end=static_cast<size_t>(packet.bytes);
+  auto skip_field=[&](){
+    if(end-at<4)return false;
+    const auto n=vorbis_u32(p+at);at+=4;
+    if(n>1024*1024||n>end-at)return false;
+    at+=n;return true;
+  };
+  if(!skip_field()||end-at<4)return false;
+  const auto count=vorbis_u32(p+at);at+=4;
+  if(count>4096)return false;
+  for(uint32_t i=0;i<count;++i)if(!skip_field())return false;
+  return end-at==1&&p[at]==1;
+}
+bool valid_vorbis_setup(const ogg_packet& packet) {
+  if(packet.bytes<9||packet.bytes>2*1024*1024||
+     packet.packet[0]!=5||std::memcmp(packet.packet+1,"vorbis",6))return false;
+  VorbisBits bits(packet.packet+7,static_cast<size_t>(packet.bytes)-7);
+  uint32_t count=0;
+  if(!bits.read(8,count))return false;
+  ++count;
+  uint64_t allEntries=0,allMappedValues=0;
+  for(uint32_t book=0;book<count;++book){
+    uint32_t magic=0,dim=0,entries=0,ordered=0;
+    if(!bits.read(24,magic)||magic!=0x564342||!bits.read(16,dim)||
+       !bits.read(24,entries)||!bits.read(1,ordered))return false;
+    if(!dim||dim>127||!entries||entries>65536||uint64_t(dim)*entries>1048576)return false;
+    allEntries+=entries;allMappedValues+=uint64_t(dim)*entries;
+    if(allEntries>262144||allMappedValues>4194304)return false;
+    if(ordered){
+      uint32_t length=0,current=0;
+      if(!bits.read(5,length))return false;
+      ++length;
+      while(current<entries){
+        uint32_t n=0;
+        if(length>32||!bits.read(vorbis_ilog(entries-current),n)||n>entries-current)return false;
+        current+=n;++length;
+      }
+    }else{
+      uint32_t sparse=0,used=0;
+      if(!bits.read(1,sparse))return false;
+      for(uint32_t i=0;i<entries;++i){
+        uint32_t present=1;
+        if(sparse&&!bits.read(1,present))return false;
+        if(present){if(!bits.skip(5))return false;++used;}
+      }
+      if(!used)return false;
+    }
+    uint32_t lookup=0;
+    if(!bits.read(4,lookup)||lookup>2)return false;
+    if(lookup){
+      uint32_t width=0;
+      if(!bits.skip(64)||!bits.read(4,width)||!bits.skip(1))return false;
+      ++width;
+      const uint32_t values=lookup==1?vorbis_lookup1_values(entries,dim):entries*dim;
+      if(!bits.skip(size_t(values)*width))return false;
+    }
+  }
+  // Remaining floor, residue, mapping and mode syntax is still parsed by
+  // libvorbis; the prefix preflight is not an independent complete decoder.
+  return true;
+}
+
 // Native validation supplements the existing Dart Ogg CRC/length guard. Reject
 // a chained/multiplexed, holey, truncated, or non-Vorbis/Opus input before any
 // decoder or Writer opens. libogg checks page CRC; only one small first-page
@@ -198,6 +311,11 @@ int validate_ogg(LocalOggInput& input, OggCodec& codec, int64_t& end_granule) {
   bool continued = false;
   int serial = 0;
   bool ended = false;
+  ogg_stream_state headerStream{};
+  bool headerStreamReady=false;
+  unsigned vorbisHeaders=0;
+  struct HeaderGuard { ogg_stream_state* state; bool* ready;
+    ~HeaderGuard(){if(*ready)ogg_stream_clear(state);} } headerGuard{&headerStream,&headerStreamReady};
   for (;;) {
     if (input.status() != MA_SUCCESS) return input.status();
     ogg_page page{};
@@ -233,14 +351,17 @@ int validate_ogg(LocalOggInput& input, OggCodec& codec, int64_t& end_granule) {
       if (!ogg_page_bos(&page) || ogg_page_continued(&page) || ogg_page_eos(&page))
         return MA_INVALID_FILE;
       serial = ogg_page_serialno(&page);
-      ogg_stream_state stream{};
-      if (ogg_stream_init(&stream, serial) != 0) return MA_ERROR;
-      struct StreamGuard { ogg_stream_state* state; ~StreamGuard(){ogg_stream_clear(state);} } streamGuard{&stream};
+      if (ogg_stream_init(&headerStream, serial) != 0) return MA_ERROR;
+      headerStreamReady=true;
       ogg_packet packet{};
-      if (ogg_stream_pagein(&stream, &page) != 0 || ogg_stream_packetout(&stream, &packet) != 1)
+      if (ogg_stream_pagein(&headerStream, &page) != 0 || ogg_stream_packetout(&headerStream, &packet) != 1)
         return MA_INVALID_FILE;
-      if (packet.bytes == 30 && packet.packet[0] == 1 && !std::memcmp(packet.packet+1,"vorbis",6))
+      if (valid_vorbis_ident(packet)){
         codec = OggCodec::vorbis;
+        vorbisHeaders=1;
+        ogg_packet extra{};
+        if(ogg_stream_packetout(&headerStream,&extra)!=0)return MA_INVALID_FILE;
+      }
       // Mono/stereo normal Opus mapping family 0 only, as the existing
       // importer does not downmix multichannel or ambisonic streams.
       else if (packet.bytes == 19 && !std::memcmp(packet.packet,"OpusHead",8)
@@ -249,6 +370,18 @@ int validate_ogg(LocalOggInput& input, OggCodec& codec, int64_t& end_granule) {
       else return MA_FORMAT_NOT_SUPPORTED;
     } else if (ogg_page_bos(&page) || ogg_page_serialno(&page) != serial) {
       return MA_FORMAT_NOT_SUPPORTED;
+    } else if(codec==OggCodec::vorbis && vorbisHeaders<3){
+      if(ogg_stream_pagein(&headerStream,&page)!=0)return MA_INVALID_FILE;
+      while(vorbisHeaders<3){
+        ogg_packet packet{};
+        const int got=ogg_stream_packetout(&headerStream,&packet);
+        if(got<0)return MA_INVALID_FILE;
+        if(!got)break;
+        if(vorbisHeaders==1&&!valid_vorbis_comments(packet))return MA_INVALID_FILE;
+        if(vorbisHeaders==2&&!valid_vorbis_setup(packet))return MA_INVALID_FILE;
+        ++vorbisHeaders;
+      }
+      if(vorbisHeaders==3){ogg_stream_clear(&headerStream);headerStreamReady=false;}
     }
     ++pages;
     ended = ogg_page_eos(&page) != 0;
@@ -257,7 +390,7 @@ int validate_ogg(LocalOggInput& input, OggCodec& codec, int64_t& end_granule) {
   // libogg returns zero at an incomplete/trailing capture pattern too.
   // Require exact bytes, consumed buffer, complete end page and sane granule.
   if (bytes != input.size() || sync.fill != sync.returned || !ended ||
-      pages < 2 || end_granule < 0 || input.seek(0, SEEK_SET) != 0)
+      pages < 2 || end_granule <= 0 || (codec==OggCodec::vorbis&&vorbisHeaders!=3) || input.seek(0, SEEK_SET) != 0)
     return input_error(input);
   return MA_SUCCESS;
 }

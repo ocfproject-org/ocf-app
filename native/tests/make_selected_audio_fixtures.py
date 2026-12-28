@@ -38,6 +38,44 @@ for name in ("vorbis", "opus"):
     (folder / f"bad-{name}.ogg").write_bytes(damaged)
     (folder / f"cut-{name}.ogg").write_bytes(original[:-1])
     (folder / f"chain-{name}.ogg").write_bytes(original + original)
+
+# Structure-valid malformed header fields on the generated Vorbis fixture.
+# Recompute only the affected page CRC using the Ogg polynomial: the native
+# setup guard, not a superficial checksum mismatch, must reject these.
+def restore_ogg_crc(data):
+    at = 0
+    while at < len(data):
+        assert data[at:at+4] == b'OggS'
+        count = data[at+26]
+        end = at+27+count+sum(data[at+27:at+27+count])
+        assert end <= len(data)
+        data[at+22:at+26] = bytes(4)
+        crc = 0
+        for value in data[at:end]:
+            crc ^= value << 24
+            for _ in range(8):
+                crc = ((crc << 1) ^ (0x04C11DB7 if crc & 0x80000000 else 0)) & 0xffffffff
+        data[at+22:at+26] = struct.pack("<I", crc)
+        at = end
+
+vorbis = (folder / "vorbis.ogg").read_bytes()
+setup = vorbis.index(b"\x05vorbis")
+comment = vorbis.index(b"\x03vorbis")
+# First codebook magic follows identification and count, byte-aligned.
+assert vorbis[setup+8:setup+11] == b"BCV"
+vendor_size = struct.unpack_from("<I", vorbis, comment+7)[0]
+for kind, offset, replacement in (
+    ("zero-dim", setup+11, bytes(2)),
+    ("large-dim", setup+11, struct.pack("<H", 1024)),
+    ("zero-entries", setup+13, bytes(3)),
+    ("large-entries", setup+13, b"\xff\xff\xff"),
+    ("large-comments", comment+11+vendor_size, struct.pack("<I", 0xffffffff)),
+):
+    mutant = bytearray(vorbis)
+    mutant[offset:offset+len(replacement)] = replacement
+    restore_ogg_crc(mutant)
+    (folder / f"{kind}-vorbis.ogg").write_bytes(mutant)
+
 source.unlink()
 if len(sys.argv) > 2:
     if sys.argv[2:] != ['--with-long-ogg-cancel']:

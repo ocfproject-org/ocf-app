@@ -96,6 +96,15 @@ int main(int argc, char** argv) {
         rc=ocf_normalize_selected_audio(invalid.u8string().c_str(),output.u8string().c_str(),1);
         if(!rc || fs::exists(output) || read(invalid)!=before) return fail("malformed or unsupported file accepted: "+kind+"-"+codec);
       }
+      if(codec=="vorbis")for(const std::string kind :
+          {"zero-dim","large-dim","zero-entries","large-entries","large-comments"}){
+        const auto invalid=root/(kind+"-vorbis.ogg");
+        const auto before=read(invalid);
+        if(before.empty())return fail("missing structure-valid malformed fixture");
+        fs::remove(output);
+        rc=ocf_normalize_selected_audio(invalid.u8string().c_str(),output.u8string().c_str(),1);
+        if(rc!=MA_INVALID_FILE||fs::exists(output)||read(invalid)!=before)return fail("Vorbis setup guard failed: "+kind);
+      }
       fs::remove(unicode);
       if(in_flight_cancel(root,codec))return 1;
       std::cout<<"Portable "<<codec<<": mono rate, Unicode, cancellation, corruption, truncation, chaining, multichannel and source retention passed\n";

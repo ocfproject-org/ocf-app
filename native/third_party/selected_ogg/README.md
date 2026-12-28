@@ -46,3 +46,20 @@ resource/hostile-input checks remain. The lapped-seek CVE-2026-137079 is not
 called by this importer (seeks use normalized WAV), but is still recorded.
 No package enablement until all applicable decoder security gates are
 resolved with actual platform and package proof.
+
+### Local preliminary qualification, not package admission
+
+The bounded Vorbis header prefix preflight rejects zero or excessive codebook
+dimensions and entry counts before synthesis, amid other resource bounds. It
+does not replace the complete upstream decoder. A valid synthetic mono
+Vorbis fixture under strict GCC ASan/UBSan also exposed signed left-shift
+undefined behavior in the codeword table construction. The qualification build
+now deterministically generates and hashes a separate translation unit with an
+unsigned codeword index before that shift; the exact upstream archive and
+security-backport files remain unchanged and independently replayable.
+
+On isolated Linux, strict ASan and UBSan passed the mono/stereo synthetic
+Vorbis/Opus decode, excerpt, Unicode, malformed-header, truncation, chained
+stream, multichannel, source-retention and in-flight cancellation checks. This
+does not establish fuzz coverage, physical platform safety, or permission to
+enable the codec in a normal package. The standalone-only CMake hold remains.
