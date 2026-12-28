@@ -42,7 +42,17 @@ test -f "$framework/projectM"
 otool -D "$framework/projectM"
 otool -L "$framework/projectM"
 otool -D "$framework/projectM" | grep -Fx '@rpath/projectM.framework/projectM'
-for arch in "${targets[@]}"; do lipo -verify_arch "$arch" "$framework/projectM"; done
+# Query the actual Mach-O slices using the same syntax as the signed
+# Apple package checks; -verify_arch treats following operands as arch names.
+read -ra actual_targets <<<"$(xcrun lipo -archs "$framework/projectM")"
+test "${#actual_targets[@]}" = "${#targets[@]}"
+for arch in "${targets[@]}"; do
+  matches=0
+  for actual in "${actual_targets[@]}"; do
+    if test "$actual" = "$arch"; then matches=$((matches+1)); fi
+  done
+  test "$matches" = 1
+done
 mkdir -p "$stage/output/frameworks" "$stage/output/include"
 cp -R "$framework" "$stage/output/frameworks/projectM.framework"
 cp -R "$stage/source/src/api/include/projectM-4" "$stage/output/include/"

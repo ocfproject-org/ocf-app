@@ -87,6 +87,21 @@ jobs:
           mkdir -p integration_test
           cp packaging/ios-projectm-proof/product-route.dart.in integration_test/ios_projectm_product_test.dart
           cp packaging/apple/apple_official_offline_driver.dart.template integration_test/ios_projectm_driver.dart
+          # A failed marked build must never let flutter drive attach to the
+          # previously built ordinary app. Explicitly build and verify the
+          # test-target bundle before starting any driver phase.
+          app=build/ios/iphonesimulator/Runner.app
+          test -f "$app/Runner"
+          mv "$app" "$RUNNER_TEMP/ocf-unmarked-Runner.app"
+          flutter build ios --debug --simulator --no-codesign --no-pub \
+            --target=integration_test/ios_projectm_product_test.dart \
+            --dart-define=OCF_IOS_PROJECTM_PROOF=true \
+            --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
+            --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_LABS_ORIGINAL_MOTION=true
+          test -f "$app/Runner"
+          test -f "$app/Frameworks/projectM.framework/projectM"
+          otool -L "$app/Runner" | grep -F '@rpath/projectM.framework/projectM'
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/ocf-runtimes.json"
           runtime="$(python3 -c 'import json,sys; rows=[r for r in json.load(open(sys.argv[1]))["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS 26")]; print(rows[-1]["identifier"])' "$RUNNER_TEMP/ocf-runtimes.json")"
           xcrun simctl list devicetypes -j > "$RUNNER_TEMP/ocf-models.json"
@@ -97,13 +112,11 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           for phase in first cold corrupt; do
             export OCF_PARITY_RECEIPT="$RUNNER_TEMP/projectm-$phase.json"
+            test ! -e "$OCF_PARITY_RECEIPT"
             flutter drive --debug --no-pub -d "$udid" \
+              --use-application-binary="$app" --timeout=900 \
               --driver=integration_test/ios_projectm_driver.dart \
-              --target=integration_test/ios_projectm_product_test.dart \
-              --dart-define=OCF_IOS_PROJECTM_PROOF=true \
-              --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
-              --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
-              --dart-define=OCF_LABS_ORIGINAL_MOTION=true
+              --target=integration_test/ios_projectm_product_test.dart
             cat "$OCF_PARITY_RECEIPT"
             python3 - "$phase" "$OCF_PARITY_RECEIPT" <<'PY'
           import json,sys
