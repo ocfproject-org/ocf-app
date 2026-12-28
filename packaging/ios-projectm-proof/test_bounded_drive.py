@@ -50,12 +50,14 @@ class BoundedDriveTest(unittest.TestCase):
         code = (
             "import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); "
             "print('Gallery terminal witness: renderer-rejected http://127.0.0.1:1234/private/'); "
+            "print('Visual texture/PCM terminal witness: animate=false'); "
             "[print('unrelated device log', i) for i in range(300)]; sys.exit(1)"
         )
         result, output, log = self.check(code)
         self.assertEqual(result, 1)
         self.assertIn('Retained bounded Flutter driver/test diagnostics:', output)
         self.assertIn('Gallery terminal witness: renderer-rejected [URL omitted]', output)
+        self.assertIn('Visual texture/PCM terminal witness: animate=false', output)
         self.assertNotIn('private/', output)
         self.assertIn('private/', log)
 
