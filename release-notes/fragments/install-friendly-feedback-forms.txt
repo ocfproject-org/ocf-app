@@ -1,0 +1,1 @@
+Added simple repository forms for reporting app problems and suggesting improvements, with app version, device, reproduction steps and privacy guidance. No logs or technical knowledge are required.

@@ -70,6 +70,16 @@
         "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
         "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
       }
+    },
+    "install-friendly-feedback-forms.txt": {
+      "source_sha256": "92bd0f0e59ef4dd7a95f42eab2dd5fd1dc6c4ef9978faf76359a5ed88a5d4774",
+      "text": "Added simple repository forms for reporting app problems and suggesting improvements, with app version, device, reproduction steps and privacy guidance. No logs or technical knowledge are required.",
+      "locales": {
+        "es": "Se añadieron formularios sencillos al repositorio para informar de problemas y sugerir mejoras, con la versión de la aplicación, el dispositivo, los pasos para reproducirlos y orientación sobre privacidad. No se requieren registros ni conocimientos técnicos.",
+        "pt-BR": "Foram adicionados formulários simples ao repositório para relatar problemas e sugerir melhorias, com versão do aplicativo, dispositivo, passos para reprodução e orientações de privacidade. Não é necessário fornecer registros nem ter conhecimento técnico.",
+        "fr": "Des formulaires simples ont été ajoutés au dépôt pour signaler des problèmes et suggérer des améliorations, avec la version de l’application, l’appareil, les étapes de reproduction et des conseils de confidentialité. Aucun journal ni connaissance technique n’est requis.",
+        "zh-Hans": "仓库新增简明的应用问题报告和改进建议表单，包含应用版本、设备、复现步骤及隐私提示。无需日志或技术知识。"
+      }
     }
   }
 }
