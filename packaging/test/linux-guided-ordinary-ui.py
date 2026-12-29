@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Held ordinary main-app UI proof, only a fresh isolated hosted X display.
+
+No install or distribution. No screen bytes, logs, user data or raw exceptions
+leave the worker. The same compiled real Preview main app owns every action.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+KIND = 'held-linux-main-guided-ui-only'
+SCENES = ('stillwater', 'energy-bar', 'trip', 'box', 'paths')
+ACTIONS = {
+    'stillwater': ('save-appearance', 'hide-show'),
+    'energy-bar': ('play-pause', 'next-restart'),
+    'trip': ('play-pause', 'next-reset'),
+    'box': ('play-pause', 'next-reset'),
+    'paths': ('change-duration', 'play-pause', 'seek-reset', 'camera-reset'),
+}
+PHASES = {'scope', 'start', 'home', *SCENES, 'cold-start', 'cold-appearance', 'cold-paths', 'complete'}
+DETAIL = 'Detailed view. Escape returns to app controls.'
+MAX_RECEIPT = 32768
+SEED = {'pose':'standing','field':'rebal','expansion':1.0,'chakra':'all',
+        'system':'off','labels':True,'overlay':False,'clockwise':False,
+        'speed':1.0,'tint':'gold','quality':'auto','region':'all'}
+CLOCK = re.compile(r'^([0-9]{1,2}:[0-9]{2}) / ([0-9]{1,2}:[0-9]{2})(?: · .+)?$')
+CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool · Focus 10',
+                 'Focus 15 → 21','Energy Conversion Box','Detailed 3D style','Paths · Guided backgrounds',
+                 'Save appearance','Hide imagery','Show imagery','Back','Pause','Next','Restart',
+                 'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
+                 'Restart visuals','Reset camera','pixel-sample','seek-slider'}
+
+class Held(ValueError):
+    pass
+
+def require(ok):
+    if not ok:
+        raise Held('observed-gate-failed')
+
+def unique_pairs(pairs):
+    out={}
+    for k,v in pairs:
+        require(k not in out);out[k]=v
+    return out
+
+def bounded_json(path, limit):
+    require(not path.is_symlink() and path.is_file() and 0 < path.stat().st_size <= limit)
+    return json.loads(path.read_bytes(),object_pairs_hook=unique_pairs)
+
+def pixel_summary(a, b):
+    # Actual sampled X compositor RGB values, not a mock renderer. The unit
+    # test supplies only synthetic samples to exercise rejection thresholds.
+    require(len(a)==len(b)==64*36)
+    return {'samples':len(a),
+            'lit':sum(max(p)>8 for p in b),
+            'varied':sum(p!=b[0] for p in b),
+            'distinct':len(set(tuple(c//16 for c in p) for p in b)),
+            'changed':sum(any(abs(x-y)>4 for x,y in zip(p,q)) for p,q in zip(a,b))}
+
+def valid_pixels(p, moving):
+    return (isinstance(p,dict) and set(p)=={'samples','lit','varied','distinct','changed'}
+            and p['samples']==64*36 and all(type(v) is int and 0<=v<=64*36 for v in p.values())
+            and p['lit']>20 and p['varied']>20 and p['distinct']>=8
+            and (not moving or p['changed']>20))
+
+def isolated_network(raw):
+    return {line.split(':',1)[0].strip() for line in raw.splitlines() if ':' in line}=={'lo'}
+
+def silent_monitor(raw):
+    # Synthetic private null sink only: this is not physical playback and
+    # cannot establish a simultaneous independent audio session.
+    require(9600<=len(raw)<=768000 and len(raw)%2==0)
+    peak=max(abs(i[0]) for i in struct.iter_unpack('<h',raw))
+    require(peak<=8)
+    return {'samples':len(raw)//2,'peak':peak}
+
+def scope(work, bundle, source, out):
+    temp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+    require(sys.platform=='linux' and os.geteuid()!=0 and re.fullmatch(r'[a-f0-9]{40}',source) is not None
+            and work.resolve()==temp/'ocf-guided-ordinary-app'
+            and bundle.resolve()==work.resolve()/'source/build/linux/x64/release/bundle'
+            and out.resolve()==temp/'guided-linux-ordinary-ui-checkpoint.json'
+            and not out.exists() and not out.is_symlink())
+    require(all(os.environ.get(k)==v for k,v in {
+        'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+        'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_RUN_ATTEMPT':'1',
+        'OCF_DESKTOP_GUIDED_HOST_PROOF':'1','OCF_GUIDED_ORDINARY_UI_PROOF':'1',
+        'REVIEWED_SOURCE':source}.items())
+        and not os.environ.get('OCF_DESKTOP_GUIDED_PRODUCTION')
+        and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION')
+        and re.fullmatch(r':[0-9]+(?:\.0)?',os.environ.get('DISPLAY','')) is not None
+        and os.environ.get('DBUS_SESSION_BUS_ADDRESS','').startswith('unix:')
+        and isolated_network(Path('/proc/net/dev').read_text()))
+    for key,leaf in (('HOME','home'),('XDG_CONFIG_HOME','config'),('XDG_DATA_HOME','data'),
+                     ('XDG_CACHE_HOME','cache'),('XDG_RUNTIME_DIR','runtime')):
+        expected=work/'profile'/leaf
+        require(Path(os.environ[key]).resolve()==expected and expected.is_dir()
+                and not expected.is_symlink() and expected.stat().st_uid==os.geteuid())
+    app=bundle/'ocf_preview'
+    require(app.is_file() and not app.is_symlink() and os.access(app,os.X_OK)
+            and 0<app.stat().st_size<=128<<20)
+    require(b'org.ocfproject.ocf/desktop-guided-native' in app.read_bytes())
+    return app
+
+def saved_json(path):
+    value=bounded_json(path,65536)
+    require(isinstance(value,dict))
+    return value,hashlib.sha256(path.read_bytes()).hexdigest()
+
+def empty_receipt(source):
+    return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
+            'terminal':False,'error':None,'lastControl':None,'networkIsolated':False,'scenes':[],
+            'appearanceSaved':False,'pathsOptionsSaved':False,
+            'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
+            'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
+            'independentAudioPlaybackVerified':False,'packageBuilt':False,
+            'productionAdmission':False,'distributionAuthorized':False}
+
+def validate(raw, source, code):
+    require(len(raw)<=MAX_RECEIPT)
+    v=json.loads(raw,object_pairs_hook=unique_pairs)
+    template=empty_receipt(source)
+    require(isinstance(v,dict) and set(v)==set(template)
+            and type(v['schema']) is int and v['schema']==1 and v['source']==source and v['kind']==KIND
+            and v['phase'] in PHASES and v['error'] in (None,'observed-gate-failed','timeout-or-ui-error')
+            and (v['lastControl'] is None or v['lastControl'] in CONTROL_NAMES)
+            and isinstance(v['scenes'],list) and len(v['scenes'])<=5)
+    flags=[k for k,x in template.items() if type(x) is bool]
+    require(all(type(v[k]) is bool for k in flags))
+    require(all(v[x] is False for x in ('independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized')))
+    for i,row in enumerate(v['scenes']):
+        scene=SCENES[i]
+        require(isinstance(row,dict) and set(row)=={'scene','pixels','actions'}
+                and row['scene']==scene and row['actions']==list(ACTIONS[scene])
+                and valid_pixels(row['pixels'],scene!='stillwater'))
+    monitor=v['silentVisualMonitor']
+    if monitor is not None:
+        require(isinstance(monitor,dict) and set(monitor)=={'samples','peak'}
+                and type(monitor['samples']) is int and 4800<=monitor['samples']<=384000
+                and type(monitor['peak']) is int and 0<=monitor['peak']<=8)
+    if v['passed']:
+        require(monitor is not None and v['terminal'] and v['error'] is None and v['phase']=='complete'
+                and len(v['scenes'])==5 and all(v[k] for k in ('networkIsolated',
+                  'appearanceSaved','pathsOptionsSaved','coldAppearanceSaved','coldPathsOptionObserved','privateSyntheticSinkReady')))
+    elif v['terminal']:
+        require(v['error'] is not None)
+    else:
+        require(v['error'] is None)
+    return {'schema':1,'kind':KIND,'source':source,'processExitCode':code,
+            'passed':code==0 and v['terminal'] and v['passed'],'observation':v}
+
+def checked_result(checkpoint, source, raw_code):
+    code=int(raw_code) if re.fullmatch(r'[0-9]{1,3}',raw_code) and int(raw_code)<=255 else None
+    require(re.fullmatch(r'[a-f0-9]{40}',source) is not None)
+    default={'schema':1,'kind':KIND,'source':source,'processExitCode':code,
+             'passed':False,'observation':None}
+    try:
+        require(stat.S_ISREG(checkpoint.lstat().st_mode) and 0<checkpoint.stat().st_size<=MAX_RECEIPT)
+        # Strict closed schema protects the artifact even on native error.
+        return validate(checkpoint.read_bytes(),source,code)
+    except (OSError,ValueError,TypeError,KeyError,RecursionError,OverflowError):
+        return default
+
+class Driver:
+    def __init__(self, work, app, out, report):
+        import pyatspi
+        from gi.repository import GLib
+        from PIL import ImageGrab,features
+        require(features.check_feature('xcb'))
+        self.a,self.g,self.grab=pyatspi,GLib,ImageGrab
+        self.work,self.app,self.out,self.r=work,app,out,report
+        self.proc=None;self.window=None;self.pulse=None
+        self.library=work/'profile/data/ocf-preview'
+    def checkpoint(self,phase=None):
+        if phase is not None:self.r['phase']=phase
+        pending=self.out.with_suffix('.pending')
+        pending.write_text(json.dumps(self.r,sort_keys=True)+'\n')
+        pending.replace(self.out)
+    def until(self,f,seconds=25):
+        end=time.monotonic()+seconds
+        while time.monotonic()<end:
+            if self.proc is not None:require(self.proc.poll() is None)
+            if value:=f():return value
+            time.sleep(.2)
+        raise Held('observed-gate-failed')
+    def elements(self):
+        queue=[self.a.Registry.getDesktop(0)]
+        for _ in range(1200):
+            if not queue:break
+            node=queue.pop()
+            try:
+                if node.getState().contains(self.a.STATE_SHOWING):
+                    yield node,(node.name or '').splitlines()
+                queue.extend(reversed([node.getChildAtIndex(i) for i in range(node.childCount)]))
+            except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+    def extent(self,node):
+        e=node.queryComponent().getExtents(self.a.DESKTOP_COORDS)
+        if e.width>0 and e.height>0:return (int(e.x),int(e.y),int(e.width),int(e.height))
+        return None
+    def match(self,predicate,sensitive=False,role=None):
+        found={}
+        for node,names in self.elements():
+            try:
+                if not predicate(names) or (role is not None and node.getRole()!=role):continue
+                if sensitive and not node.getState().contains(self.a.STATE_SENSITIVE):continue
+                if box:=self.extent(node):found.setdefault(box,node)
+            except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+        if len(found)==1:
+            box,node=next(iter(found.items()));return node,box
+        return None
+    def find(self,caption):
+        return self.until(lambda:self.match(lambda n:caption in n))
+    def x(self,*args):
+        return subprocess.run(['xdotool',*map(str,args)],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
+    def click(self,caption,button=True):
+        require(caption in CONTROL_NAMES)
+        self.r['lastControl']=caption;self.checkpoint()
+        predicate=lambda n:caption in n
+        def target():
+            if button:
+                preferred=self.match(predicate,True,self.a.ROLE_PUSH_BUTTON)
+                if preferred:return preferred
+            return self.match(predicate,True)
+        node,box=self.until(target)
+        # Prefer actual accessible action; only fall back to fresh observed
+        # geometry if an action is unavailable, never replay an action error.
+        try:
+            actions=node.queryAction()
+            idx=next((i for i in range(actions.nActions) if actions.getName(i).lower() in ('click','activate','press','tap')),None)
+        except (NotImplementedError,self.g.Error):idx=None
+        if idx is not None:
+            require(actions.doAction(idx));return
+        _,(x,y,w,h)=self.until(target)
+        self.x('mousemove',x+w//2,y+h//2,'click','1')
+    def clock(self):
+        def get():
+            values={n for _,names in self.elements() for n in names if CLOCK.fullmatch(n)}
+            return next(iter(values)) if len(values)==1 else None
+        return self.until(get)
+    def start_sink(self):
+        # Preexisting product playback engine gets only a disposable synthetic
+        # Unix Pulse endpoint. Never talk to a real user or host audio server.
+        socket=self.work/'profile/runtime/pulse.sock'
+        require(not socket.exists() and not socket.is_symlink())
+        os.environ.update(PULSE_SERVER='unix:'+str(socket),PULSE_SINK='ocf_guided_fixture')
+        self.pulse=subprocess.Popen(['pulseaudio','--daemonize=no','--exit-idle-time=-1',
+            '--use-pid-file=no','--log-target=stderr','-n','-L',
+            'module-native-protocol-unix socket='+str(socket),'-L',
+            'module-null-sink sink_name=ocf_guided_fixture rate=48000 format=s16le'],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        def ready():
+            require(self.pulse.poll() is None)
+            result=subprocess.run(['pactl','list','short','sinks'],capture_output=True,text=True,timeout=3)
+            return socket.exists() and result.returncode==0 and any(
+                'ocf_guided_fixture' in line and '48000Hz' in line for line in result.stdout.splitlines())
+        self.until(ready,20);self.r['privateSyntheticSinkReady']=True;self.checkpoint()
+    def observe_silent_visuals(self):
+        result=subprocess.run(['timeout','2','parec','--raw','--rate=48000','--channels=2',
+            '--format=s16le','--device=ocf_guided_fixture.monitor'],capture_output=True,timeout=4)
+        require(result.returncode==124)
+        self.r['silentVisualMonitor']=silent_monitor(result.stdout);self.checkpoint()
+    def stop_sink(self):
+        if self.pulse is None:return
+        self.pulse.terminate()
+        try:self.pulse.wait(timeout=5)
+        except subprocess.TimeoutExpired:self.pulse.kill();self.pulse.wait(timeout=5)
+        self.pulse=None
+    def app_start(self):
+        env=dict(os.environ)
+        self.proc=subprocess.Popen([str(self.app),'--enable-software-rendering'],
+                                   env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        def mapped():
+            r=subprocess.run(['xdotool','search','--onlyvisible','--all','--pid',str(self.proc.pid),
+                              '--name','^OCF Preview$'],capture_output=True,text=True,timeout=3)
+            rows=r.stdout.splitlines() if r.returncode==0 else []
+            if len(rows)==1 and self.x('getwindowpid',rows[0])==str(self.proc.pid):return rows[0]
+        self.window=self.until(mapped,45)
+        self.x('windowraise',self.window);self.x('windowmove',self.window,0,0)
+        self.x('windowsize',self.window,1280,1500);self.x('windowfocus','--sync',self.window)
+        self.until(lambda:self.x('getwindowfocus')==self.window)
+    def stop(self):
+        if self.proc is None:return
+        self.proc.terminate()
+        try:self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:self.proc.kill();self.proc.wait(timeout=5)
+        self.proc=None;self.window=None
+    def home(self):
+        self.click('Play')
+        self.click('Visual practice')
+        for title in ('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Paths · Guided backgrounds','Energy Conversion Box'):
+            self.find(title)
+    def back(self):
+        self.click('Back')
+    def sample(self):
+        require(self.x('getwindowfocus')==self.window)
+        _,(x,y,w,h)=self.find(DETAIL)
+        require(w>=160 and h>=90 and 0<=x and 0<=y and x+w<=1440 and y+h<=1700)
+        # In-memory center of exact native viewport, not button chrome or
+        # global screen. Explicit isolated X display disables screenshot fallback.
+        l,t=x+w//5,y+h//5; r,b=x+w*4//5,y+h*4//5
+        image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
+        return [image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
+    def witness(self,moving):
+        self.r['lastControl']='pixel-sample';self.checkpoint()
+        first=self.sample()
+        def check():
+            summary=pixel_summary(first,self.sample())
+            return summary if valid_pixels(summary,moving) else None
+        return self.until(check,20)
+    def save_appearance(self,prior):
+        path=self.library/'stillwater-appearance-v1.json'
+        self.click('Save appearance')
+        def observed():
+            if not path.is_file() or path.stat().st_mtime_ns<=prior:return None
+            value,digest=saved_json(path)
+            require(value['pose']==SEED['pose'] and value['tint']==SEED['tint'])
+            return digest
+        return self.until(observed)
+    def add(self,scene,pixels):
+        self.r['scenes'].append({'scene':scene,'pixels':pixels,'actions':list(ACTIONS[scene])})
+        self.checkpoint()
+    def run(self):
+        self.library.mkdir(parents=True,exist_ok=False)
+        appearance=self.library/'stillwater-appearance-v1.json'
+        appearance.write_text(json.dumps(SEED)+'\n')
+        self.checkpoint('start');self.start_sink();self.app_start()
+        self.checkpoint('home');self.home()
+        self.checkpoint('stillwater');self.click('Detailed 3D')
+        self.find(DETAIL);first=self.save_appearance(appearance.stat().st_mtime_ns)
+        self.r['appearanceSaved']=True
+        self.click('Hide imagery');self.find('Show imagery');self.click('Show imagery');self.find('Hide imagery')
+        self.add('stillwater',self.witness(False));self.back()
+        self.checkpoint('energy-bar');self.click('Learn Energy Bar Tool · Focus 10')
+        self.find(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        before=self.clock();self.click('Next');self.until(lambda:self.clock()!=before)
+        self.click('Restart');self.until(lambda:self.clock().startswith('0:00 /'))
+        self.add('energy-bar',p);self.back()
+        self.checkpoint('trip');self.click('Focus 15 → 21');self.find(DETAIL)
+        self.click('Play');p=self.witness(True);self.click('Pause')
+        before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
+        self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
+        self.add('trip',p);self.back()
+        self.checkpoint('box');self.click('Energy Conversion Box');self.click('Detailed 3D style')
+        self.find(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
+        self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
+        self.add('box',p);self.back();self.back()
+        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.find(DETAIL)
+        self.click('Settings');self.click('5 Minutes',False);self.click('Done')
+        path=self.library/'labs-paths-v1.json'
+        def paths_saved():
+            if not path.is_file():return None
+            value,digest=saved_json(path)
+            return digest if value.get('schema')=='ocf-paths-private-v1' and value.get('map',{}).get('duration')==300 else None
+        paths_digest=self.until(paths_saved)
+        self.r['pathsOptionsSaved']=True
+        self.click('Play visuals');p=self.witness(True);self.observe_silent_visuals();self.click('Pause visuals')
+        before=self.clock()
+        self.r['lastControl']='seek-slider';self.checkpoint()
+        def slider():
+            return self.match(lambda _:True,True,self.a.ROLE_SLIDER)
+        _,(x,y,w,h)=self.until(slider)
+        self.x('mousemove',x+w//3,y+h//2,'click','1')
+        self.until(lambda:self.clock()!=before)
+        self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
+        self.click('Reset camera');self.add('paths',p);self.back()
+        self.stop();self.checkpoint('cold-start');self.app_start();self.home()
+        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.find(DETAIL)
+        require(self.save_appearance(appearance.stat().st_mtime_ns)==first)
+        require(valid_pixels(self.witness(False),False));self.r['coldAppearanceSaved']=True;self.back()
+        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.find(DETAIL)
+        self.until(lambda:self.clock()=='0:00 / 5:00')
+        require(paths_saved()==paths_digest);self.r['coldPathsOptionObserved']=True
+        require(valid_pixels(self.witness(False),False));self.back()
+        self.stop();self.r.update(passed=True,terminal=True);self.checkpoint('complete')
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cmd=cli.add_subparsers(dest='mode',required=True)
+    run=cmd.add_parser('run');run.add_argument('work',type=Path);run.add_argument('bundle',type=Path);run.add_argument('out',type=Path);run.add_argument('source')
+    check=cmd.add_parser('check');check.add_argument('checkpoint',type=Path);check.add_argument('out',type=Path);check.add_argument('source');check.add_argument('code')
+    a=cli.parse_args()
+    if a.mode=='check':
+        result=checked_result(a.checkpoint,a.source,a.code)
+        with a.out.open('x') as f:json.dump(result,f,sort_keys=True)
+        return 0 if result['passed'] else 1
+    report=empty_receipt(a.source);driver=None
+    # Guard before creating any profile, opening the display or launching app.
+    app=scope(a.work,a.bundle,a.source,a.out)
+    report['networkIsolated']=True
+    try:
+        driver=Driver(a.work,app,a.out,report);driver.run();return 0
+    except Exception as error:
+        report.update(terminal=True,passed=False,error='observed-gate-failed' if isinstance(error,Held) else 'timeout-or-ui-error')
+        if driver:driver.checkpoint()
+        else:
+            with a.out.open('x') as f:json.dump(report,f,sort_keys=True)
+        return 1
+    finally:
+        if driver:
+            driver.stop();driver.stop_sink()
+
+if __name__=='__main__':
+    raise SystemExit(main())

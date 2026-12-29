@@ -29,11 +29,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
+        for platform in ('ios','macos','linux','linux-app','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','linux-app','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -52,7 +52,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -87,6 +87,19 @@ class NativeProofMarker(unittest.TestCase):
             self.assertFalse(M.live_matches(p,selected))
         p=copy.deepcopy(event()['pull_request']);p['head']['sha']=OLD
         self.assertFalse(M.live_matches(p,selected))
+
+    def test_linux_ordinary_ui_is_separate_exact_exclusive_platform(self):
+        e=event('linux-app')
+        selected=M.route(e,'1')
+        self.assertEqual(selected,{'platform':'linux-app','source':SHA,'webview2_sha256':''})
+        self.assertIn('linux-app',M.ROUTE_LANES['desktop'])
+        for lane in ('apple','android','android-splits'):
+            self.assertNotIn('linux-app',M.ROUTE_LANES[lane])
+        self.assertTrue(M.live_matches(e['pull_request'],selected))
+        revoked=copy.deepcopy(e['pull_request']);revoked['body']=line('linux')
+        self.assertFalse(M.live_matches(revoked,selected))
+        self.assertIsNone(M.route(e,'2'))
+        e['changes']['body']['from']=line('linux-app');self.assertIsNone(M.route(e,'1'))
 
     def test_held_windows_native_pin_is_exact_and_not_production_admission(self):
         pin='ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'

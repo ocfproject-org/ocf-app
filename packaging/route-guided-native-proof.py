@@ -17,7 +17,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|linux-app|windows|android|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
 # Held native qualification ONLY: exact official Microsoft.Web.WebView2
 # 1.0.2903.40 bytes independently reviewed after actual signature-only run
 # 52486333349 / job 162373248038 (source eb63bf1, artifact 18130376575).
@@ -34,7 +34,7 @@ ANDROID_SPLIT_MODES = {
 }
 ROUTE_LANES = {
     'apple': frozenset(('ios', 'macos')),
-    'desktop': frozenset(('linux', 'windows', 'windows-sdk')),
+    'desktop': frozenset(('linux', 'linux-app', 'windows', 'windows-sdk')),
     'android': frozenset(('android',)),
     'android-splits': frozenset(ANDROID_SPLIT_MODES),
 }
@@ -173,7 +173,7 @@ def read_live_bounded():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk',*ANDROID_SPLIT_MODES])
+    mode.add_argument('--expect-platform', choices=['ios','macos','linux','linux-app','windows','android','windows-sdk',*ANDROID_SPLIT_MODES])
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     p.add_argument('--expect-split-mode', choices=ANDROID_SPLIT_MODES['android-splits'])
     args = p.parse_args()
