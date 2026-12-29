@@ -9,6 +9,7 @@ import 'cosmic_art.dart';
 import 'preparation_art.dart';
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
+import 'guided_screen_awake.dart';
 import 'light_box_labs.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel, LocalStillwaterAppearance;
@@ -292,6 +293,19 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   double? _manualOrigin;
   bool _editingBox = false;
   final _chromeActionGate = PracticeChromeActionGate();
+  final _screenAwake = GuidedScreenAwake();
+  bool _routeCurrent = false;
+
+  void _syncScreenAwake() => _screenAwake.set(
+    _visible && _routeCurrent && _transport.active && _transport.playing,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _routeCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    _syncScreenAwake();
+  }
 
   Future<void> _personalizeBox() async {
     if (_editingBox || (_full && !_chromeActionGate.allowsControlActions)) return;
@@ -316,6 +330,8 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _visible = lifecycle == null || !pathsGenuineBackground(lifecycle);
     _read();
     unawaited(_load());
     _poll = Timer.periodic(const Duration(milliseconds: 150), (_) => _read());
@@ -351,6 +367,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
         _manualOrigin = next.seconds;
       }
     });
+    _syncScreenAwake();
   }
 
   @override
@@ -358,12 +375,14 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     if (state != AppLifecycleState.resumed && !pathsGenuineBackground(state)) return;
     _visible = state == AppLifecycleState.resumed;
     if (_visible) _read();
+    _syncScreenAwake();
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _screenAwake.set(false);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
