@@ -211,10 +211,34 @@ class NativeProofMarker(unittest.TestCase):
                 reader.assert_called_once()
                 sleep.assert_not_called()
 
+    def test_unrelated_lanes_never_read_live_or_write_outputs(self):
+        with tempfile.TemporaryDirectory() as d:
+            event_file = Path(d) / 'event.json'
+            output = Path(d) / 'output'
+            event_file.write_text(json.dumps(event('android')))
+            env = {'GITHUB_EVENT_PATH':str(event_file), 'GITHUB_OUTPUT':str(output),
+                   'GITHUB_RUN_ATTEMPT':'1'}
+            with mock.patch.dict(M.os.environ, env, clear=True):
+                for lane in ('apple', 'desktop'):
+                    with mock.patch('sys.argv', ['router', '--route-lane', lane]), mock.patch.object(M, 'read_live_bounded') as reader:
+                        M.main()
+                        reader.assert_not_called()
+                        self.assertFalse(output.exists())
+                with mock.patch('sys.argv', ['router', '--route-lane', 'android']), mock.patch.object(M, 'read_live_bounded', return_value=event('android')['pull_request']) as reader:
+                    M.main()
+                    reader.assert_called_once()
+                    self.assertIn('platform=android\n', output.read_text())
+                output.unlink()
+                with mock.patch('sys.argv', ['router','--route-lane','apple','--expect-platform','android']), mock.patch.object(M,'read_live_bounded') as reader:
+                    with self.assertRaises(SystemExit):
+                        M.main()
+                    reader.assert_not_called()
+                    self.assertFalse(output.exists())
+
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
         files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml']
-        for name in files:
+        for name, lane in zip(files, ('apple','desktop','android')):
             data=(root/'.github/workflows'/name).read_text()
             self.assertIn('types: [edited]',data)
             self.assertNotIn('workflow_dispatch:',data)
@@ -227,6 +251,7 @@ class NativeProofMarker(unittest.TestCase):
             self.assertIn('ocf-guided-native-host-serial-',data)
             self.assertIn('cancel-in-progress: false',data)
             self.assertIn('--expect-platform',data)
+            self.assertIn('--route-lane '+lane,data)
         desktop=(root/'.github/workflows'/files[1]).read_text()
         self.assertIn("needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''",desktop)
         self.assertIn('nuget verify -Signatures',desktop)

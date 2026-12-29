@@ -23,7 +23,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
-      contains(github.event.pull_request.body, 'ocf-guided-native-proof:')
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py
+          python3 packaging/route-guided-native-proof.py --route-lane android
   runtime-qa:
     needs: route
     if: needs.route.outputs.platform == 'android'
