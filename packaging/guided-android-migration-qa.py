@@ -78,6 +78,29 @@ def slider_geometry(rows,pkg,pattern,fraction):
     assert abs((x-left)/(right-left)-before)<=.06,'Slider thumb does not match actual semantic value'
     return x,y,round(left+(right-left)*fraction),before
 
+def level_pattern(name):
+    assert name in ('Volume',*LEVELS)
+    role=re.escape(name)
+    # Flutter Android may expose either label-first or value-first semantics.
+    return rf'(?=(?:{role}[,\n ]+\d+ percent|\d+ percent[,\n ]+{role})$)(?:{role}[,\n ]+)?(\d+) percent(?:[,\n ]+{role})?'
+
+def level_slider_geometry(rows,pkg,pattern,fraction):
+    # Actual continuous sliders may report the whole track instead of the
+    # thumb. The semantic role and post-input readback remain mandatory.
+    hits=[]
+    for n in rows:
+        if n.get('package')!=pkg or n['_web'] or n.get('class')!='android.widget.SeekBar' or n.get('enabled')!='true':continue
+        m=re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip());b=bounds(n);t=bounds({'bounds':n['_parent']})
+        if m and b and t:hits.append((m,b,t))
+    m,b,t=one(hits,'actual native level role and track')
+    before=int(m[1])/100
+    assert 0<=before<=1 and 0<=fraction<=1
+    if b==t:
+        height=b[3]-b[1];width=b[2]-b[0];assert width>2*height,'Invalid continuous slider track'
+        left,right=b[0]+height/2,b[2]-height/2
+        return round(left+(right-left)*before),round((b[1]+b[3])/2),round(left+(right-left)*fraction),before
+    return slider_geometry(rows,pkg,pattern,fraction)
+
 def actual_audio_seconds(rows,pkg):
     matches=[]
     for n in rows:
@@ -263,13 +286,13 @@ class QA:
         else:raise AssertionError('Actual role-specific Library control unavailable: '+heading)
         self.point(n);self.find('Library');self.tap(title);self.wait(lambda rows:selected_role(rows,self.package,heading,title))
     def adjust(self,name,target):
-        self.reset_scroll();pattern=re.escape(name)+r'[,\n ]+(\d+) percent'
+        self.reset_scroll();pattern=level_pattern(name)
         for _ in range(12):
             rows=self.fresh_rows()
             if any(n.get('package')==self.package and n.get('class')=='android.widget.SeekBar' and re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()) and bounds(n) for n in rows):break
             self.swipe()
         else:raise AssertionError('Actual level slider role unavailable: '+name)
-        x,y,tx,_=slider_geometry(rows,self.package,pattern,target);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(slider_geometry(rows,self.package,pattern,target)[3]-target)<=.06)
+        x,y,tx,_=level_slider_geometry(rows,self.package,pattern,target);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(level_slider_geometry(rows,self.package,pattern,target)[3]-target)<=.06)
     def transfer(self):
         self.visual(False);self.point(self.scroll_find('Export visual preferences' if self.package==LABS_PACKAGE else 'Transfer visual preferences'));self.find('Transfer visual preferences')
     def export_prefs(self,filename):
