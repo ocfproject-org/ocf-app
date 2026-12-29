@@ -15,6 +15,7 @@ from pathlib import Path
 RUNTIMES = ('stillwater', 'stillwater-light-box', 'stillwater-paths')
 HOST = 'native/apple/GuidedVisualHost.swift'
 MARK = 'private let guidedAppleQualification = false'
+PROOF_MARK = 'private let guidedAppleHostProof = false'
 ASSET = 'assets/guided-apple/'
 
 def require(condition, message):
@@ -44,22 +45,28 @@ def expected(root):
                 assets[f'{name}/{notice}'] = regular(root, docs+notice, 64*1024)
     return assets
 
-def prepare(root):
+def prepare(root, host_proof=False):
     require(root.is_dir() and not root.is_symlink() and not (root/'.git').exists(), 'Use a disposable source archive, never a checkout')
     require(not (root/ASSET).exists(), 'Refusing previous native guided stage')
     source = regular(root, HOST, 256*1024).decode()
     pubspec = regular(root, 'pubspec.yaml', 256*1024).decode()
-    require(source.count(MARK)==1 and 'guidedAppleQualification = true' not in source, 'Unexpected or already bound native mark')
+    require(source.count(MARK)==1 and source.count(PROOF_MARK)==1 and 'guidedAppleQualification = true' not in source and 'guidedAppleHostProof = true' not in source, 'Unexpected or already bound native mark')
     require(pubspec.count('  assets:\n')==1 and ASSET not in pubspec, 'Unexpected or already bound asset declaration')
     assets = expected(root)
     for name, data in assets.items():
         target = root/ASSET/name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(data)
     lines = ''.join(f'    - {ASSET}{name}\n' for name in sorted(assets))
     (root/'pubspec.yaml').write_text(pubspec.replace('  assets:\n', '  assets:\n'+lines), encoding='utf-8')
-    (root/HOST).write_text(source.replace(MARK, MARK.replace('false','true')), encoding='utf-8')
+    source = source.replace(MARK, MARK.replace('false','true'))
+    if host_proof: source = source.replace(PROOF_MARK, PROOF_MARK.replace('false','true'))
+    (root/HOST).write_text(source, encoding='utf-8')
     return len(assets)
 
-def verify(root, flutter_assets, marked):
+def verify(root, flutter_assets, marked, host_proof=False):
+    require(marked or not host_proof, "Unmarked package cannot be a proof package")
+    native = regular(root, HOST, 256*1024).decode()
+    require(native.count(MARK.replace("false", "true") if marked else MARK)==1, "Incorrect native qualification mark in source archive")
+    require(native.count(PROOF_MARK.replace("false", "true") if host_proof else PROOF_MARK)==1, "Proof-only source must not be admitted as normal package")
     assets = expected(root)
     stage = flutter_assets/ASSET
     if not marked:
@@ -77,9 +84,10 @@ if __name__ == '__main__':
     p.add_argument('source', type=Path)
     p.add_argument('--verify-flutter-assets', type=Path)
     p.add_argument('--unmarked', action='store_true')
+    p.add_argument('--host-proof', action='store_true', help='Additional disposable native pixel witness; never for distribution')
     a=p.parse_args()
     if a.verify_flutter_assets:
-        print(f'GUIDED_APPLE_ASSETS_PASS {verify(a.source,a.verify_flutter_assets,not a.unmarked)} files; execution proof separate')
+        print(f'GUIDED_APPLE_ASSETS_PASS {verify(a.source,a.verify_flutter_assets,not a.unmarked,a.host_proof)} files; {"host-proof-only" if a.host_proof else "normal"}; execution proof separate')
     else:
         require(not a.unmarked, 'Unmarked qualification should not be prepared')
-        print(f'Prepared {prepare(a.source)} exact public assets and native mark; no build/signing/publication')
+        print(f'Prepared {prepare(a.source,a.host_proof)} exact public assets and native mark; no build/signing/publication')

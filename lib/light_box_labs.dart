@@ -903,6 +903,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
           viewType: lightBoxViewType,
           creationParams: {'mode': widget.scene.name, 'locale': Localizations.localeOf(context).languageCode},
           onCreated: _created,
+          onUnavailable: _fail,
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],

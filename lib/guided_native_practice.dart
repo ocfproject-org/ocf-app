@@ -271,6 +271,7 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
             'locale': Localizations.localeOf(context).languageCode,
           },
           onCreated: _created,
+          onUnavailable: _fail,
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],

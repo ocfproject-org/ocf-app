@@ -34,26 +34,37 @@ bool get guidedDetailedPlatformAvailable => Platform.isAndroid || (_apple && _ap
 /// viewport. Native iOS/macOS views use their actual embedded Darwin surfaces.
 class GuidedNativeViewport extends StatefulWidget {
   const GuidedNativeViewport({super.key, required this.viewType,
-    required this.creationParams, required this.onCreated});
+    required this.creationParams, required this.onCreated, this.onUnavailable});
   final String viewType;
   final Map<String, Object> creationParams;
   final ValueChanged<int> onCreated;
+  final VoidCallback? onUnavailable;
   @override
   State<GuidedNativeViewport> createState() => _GuidedNativeViewportState();
 }
 
 class _GuidedNativeViewportState extends State<GuidedNativeViewport> {
   int? _id;
+  Timer? _creationDeadline;
+  @override
+  void initState() {
+    super.initState();
+    if (_apple) _creationDeadline = Timer(const Duration(seconds: 15), () {
+      if (mounted && _id == null) widget.onUnavailable?.call();
+    });
+  }
   void _created(int id) {
     if (!mounted) {
       if (_apple) MethodChannel('${widget.viewType}/$id').invokeMethod<void>('dispose').catchError((Object _) {});
       return;
     }
+    _creationDeadline?.cancel();
     _id = id;
     widget.onCreated(id);
   }
   @override
   void dispose() {
+    _creationDeadline?.cancel();
     if (_apple && _id != null) {
       MethodChannel('${widget.viewType}/$_id').invokeMethod<void>('dispose')
           .catchError((Object _) {});

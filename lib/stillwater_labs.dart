@@ -1233,6 +1233,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                       viewType: _view,
                       creationParams: {'locale': base.language},
                       onCreated: _created,
+                      onUnavailable: () { if (mounted) setState(() => _failed = true); },
                     ),
                     if (_hidden)
                       Center(

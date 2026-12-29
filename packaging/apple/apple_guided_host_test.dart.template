@@ -12,18 +12,21 @@ import 'package:ocf_preview/energy_bar_labs.dart';
 import 'package:ocf_preview/guided_native_viewport.dart';
 import 'package:ocf_preview/paths_model.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
+import 'package:ocf_preview/visual_practice_modules.dart';
 
 const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
+const _proof = bool.fromEnvironment('OCF_APPLE_GUIDED_HOST_PROOF');
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('actual marked Apple platform views load the closed runtime and obey typed transport', (tester) async {
     expect(Platform.isIOS || Platform.isMacOS, isTrue);
     expect(await initializeAppleGuidedViewport(), _marked);
     if (!_marked) return; // Independently verify unmarked package refusal.
+    expect(_proof,isTrue,reason:'Use an explicitly marked disposable host proof, never an installable release.');
     Future<MethodChannel> show(String type, Map<String, Object> recipe) async {
       final id = Completer<int>();
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: GuidedNativeViewport(
-        key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete,
+        key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete, onUnavailable: () => fail('Native platform view did not create'),
       ))));
       for (var i = 0; i < 100 && !id.isCompleted; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       final ch = MethodChannel('$type/${await id.future.timeout(const Duration(seconds: 10))}');
@@ -37,9 +40,24 @@ void main() {
     }
     Future<Object?> request(MethodChannel ch, String method, [Object? args]) => ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
     Future<void> clear() async { await tester.pumpWidget(const SizedBox()); await tester.pump(); }
+    Future<String> pixels(MethodChannel ch, String runtime) async {
+      await tester.pump(const Duration(milliseconds: 350));
+      final raw = await request(ch,'qualificationPixelWitness');
+      expect(raw,isA<Map<Object?,Object?>>(),reason:'Native WKWebView compositor snapshot required; a black/unsupported capture cannot pass.');
+      final m = raw as Map<Object?,Object?>;
+      expect(m['runtime'],runtime);
+      expect(m['width'],greaterThanOrEqualTo(16)); expect(m['height'],greaterThanOrEqualTo(16));
+      expect(m['colors'],greaterThanOrEqualTo(12)); expect(m['nonDark'],greaterThanOrEqualTo(32)); expect(m['opaque'],greaterThanOrEqualTo(128));
+      final hash = m['sha256'] as String; expect(hash,matches(RegExp(r'^[a-f0-9]{64}$')));
+      debugPrint('GUIDED_APPLE_PIXEL $runtime ${m['width']}x${m['height']} colors=${m['colors']} nonDark=${m['nonDark']} sha256=$hash');
+      return hash;
+    }
     final model = await show('org.ocfproject.ocf.labs/stillwater', {'locale':'en'});
     expect(await request(model,'appearance',jsonEncode(const StillwaterAppearance(pose:'standing',field:'sphere').toJson())),true);
     expect(await request(model,'presentationFullscreen',true),true);
+    final modelFirst=await pixels(model,'stillwater');
+    expect(await request(model,'appearance',jsonEncode(const StillwaterAppearance(pose:'supine',field:'rebal',expansion:0.4).toJson())),true);
+    expect(await pixels(model,'stillwater'),isNot(modelFirst));
     expect(await request(model,'snapshot'),isA<String>());
     await expectLater(request(model,'appearance','{"pose":"invalid"}'),throwsA(isA<PlatformException>()));
     await request(model,'suspend'); await request(model,'resume'); await request(model,'pause'); await clear();
@@ -49,6 +67,10 @@ void main() {
     expect(await request(bar,'lessonOptions',jsonEncode({'closeup':true,'hidden':false,'left':false,'reduce':true})),true);
     expect(await request(bar,'lessonPosition',42000.0),true);
     expect(await request(bar,'lessonGuided',true),true);
+    expect(await request(bar,'presentationFullscreen',true),true);
+    final barFirst=await pixels(bar,'stillwater');
+    expect(await request(bar,'lessonPosition',26000.0),true);
+    expect(await pixels(bar,'stillwater'),isNot(barFirst));
     await request(bar,'pause'); await clear();
     final box = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
     expect(await request(box,'duration',80.0),true);
@@ -56,19 +78,57 @@ void main() {
     expect(await request(box,'presentationFullscreen',true),true);
     expect(await request(box,'motion',true),true);
     expect(await request(box,'status'),isA<String>());
-    expect(await request(box,'pause'),true); await clear();
+    final boxFirst=await pixels(box,'stillwater-light-box');
+    expect(await request(box,'position',66.0),true);
+    expect(await pixels(box,'stillwater-light-box'),isNot(boxFirst));
+    expect(await request(box,'pause'),true);
+    final saved=await request(box,'qualificationDesignDigest'); expect(saved,isA<String>());
+    expect(await request(box,'saveDesignAndWait'),true); await clear();
+    final reopened=await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
+    expect(await request(reopened,'restoreDesignAndWait'),true); expect(await request(reopened,'qualificationDesignDigest'),saved);
+    await clear();
     final trip = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'trip'});
     expect(await request(trip,'focus',{'level':18,'progress':0.5}),true);
     expect(await request(trip,'status'),isA<String>());
+    expect(await request(trip,'presentationFullscreen',true),true);
+    final tripFirst=await pixels(trip,'stillwater-light-box');
+    expect(await request(trip,'focus',{'level':21,'progress':0.9}),true);
+    expect(await pixels(trip,'stillwater-light-box'),isNot(tripFirst));
     expect(await request(trip,'pause'),true); await clear();
-    final map = PathsMap();
+    final map = PathsMap(views: {'focus.10': const PathsRecipe(scene: PathsScene.beach), 'focus.21': const PathsRecipe(scene: PathsScene.falls)});
     final paths = await show('org.ocfproject.ocf.labs/paths', {'map':jsonEncode(map.kitJson()),'slot':'focus.10','seconds':0.0});
     expect(await request(paths,'setMap',jsonEncode(map.kitJson())),true);
     expect(await request(paths,'sync',{'slot':'focus.10','seconds':22.0,'running':true}),true);
     expect(await request(paths,'state'),isA<String>());
+    final pathsFirst=await pixels(paths,'stillwater-paths');
+    expect(await request(paths,'sync',{'slot':'focus.21','seconds':10.0,'running':false}),true);
+    expect(await pixels(paths,'stillwater-paths'),isNot(pathsFirst));
     expect(await request(paths,'sync',{'slot':'focus.10','seconds':8.0,'running':false}),true);
     await expectLater(request(paths,'sync',{'slot':'focus.999','seconds':0.0,'running':false}),throwsA(isA<PlatformException>()));
     expect(await request(paths,'pause'),true); await clear();
-    debugPrint('GUIDED_APPLE_NATIVE_HOST_PASS model/energyBar/box/trip/paths typed operations');
+    // Actual ordinary Visual Practice module entry and its real detailed
+    // control surface, with a synthetic independent preference root.
+    final root = await Directory.systemTemp.createTemp('ocf-apple-guided-route-');
+    addTearDown(() => root.delete(recursive:true));
+    final store=LocalStillwaterAppearance(root);
+    await store.save(const StillwaterAppearance(pose:'standing',field:'sphere',tint:'lilac'));
+    await tester.pumpWidget(MaterialApp(home: VisualPracticeModulesHome(root: root)));
+    for (var i=0;i<40 && find.byKey(const Key('stillwater-entry')).evaluate().isEmpty;i++) { await tester.pump(const Duration(milliseconds:150)); }
+    await tester.tap(find.byKey(const Key('stillwater-entry')));
+    final save=find.byTooltip('Save appearance');
+    for (var i=0;i<70 && (save.evaluate().isEmpty || tester.widget<IconButton>(save).onPressed==null);i++) { await tester.pump(const Duration(milliseconds:250)); }
+    expect(tester.widget<IconButton>(save).onPressed,isNotNull);
+    await tester.tap(save); await tester.pump(const Duration(seconds:1));
+    expect((await store.load()).pose,'standing'); expect((await store.load()).tint,'lilac');
+    final toggle=find.byKey(const Key('stillwater-guide-toggle')); await tester.ensureVisible(toggle); await tester.tap(toggle); await tester.pump(const Duration(milliseconds:350));
+    final play=find.byKey(const Key('stillwater-guide-play')); await tester.ensureVisible(play); await tester.tap(play); await tester.pump(const Duration(seconds:1));
+    expect(find.text('Pause visuals'),findsOneWidget); await tester.tap(play); await tester.pump(const Duration(milliseconds:350));
+    final seek=find.byKey(const Key('stillwater-guide-position')); await tester.ensureVisible(seek); await tester.tapAt(tester.getCenter(seek)); await tester.pump(const Duration(milliseconds:350));
+    expect(tester.widget<Slider>(seek).value,greaterThan(0));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused); await tester.pump(const Duration(milliseconds:250));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed); await tester.pump(const Duration(milliseconds:350));
+    expect(find.byType(GuidedNativeViewport),findsOneWidget); await clear();
+    expect((await store.load()).pose,'standing');
+    debugPrint('GUIDED_APPLE_NATIVE_HOST_PASS model/energyBar/box/trip/paths actual pixels, typed operations, private design restore and ordinary module controls');
   });
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import CryptoKit
+import CoreGraphics
 import WebKit
 #if os(iOS)
 import Flutter
@@ -13,6 +14,8 @@ import AppKit
 // Only the disposable, exact-source Apple qualification preparer may replace
 // this binding. Ordinary unmarked packages register no detailed factories.
 private let guidedAppleQualification = false
+// Independent host-proof-only mark: never set for any distributed package.
+private let guidedAppleHostProof = false
 
 private enum GuidedRuntime: String, CaseIterable {
     case model = "stillwater"
@@ -263,6 +266,15 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         if call.method == "dispose" { result(nil); pause { [weak self] _ in self?.cleanup() }; return }
         guard !closed, !failed else { result(FlutterError(code: "guided_unavailable", message: nil, details: nil)); return }
         switch call.method {
+        case "qualificationPixelWitness":
+            guard guidedAppleHostProof, ready, !suspended, !hidden, call.arguments == nil else { result(FlutterMethodNotImplemented); return }
+            pixelWitness(result); return
+        case "qualificationDesignDigest":
+            guard guidedAppleHostProof, kind == .lightBox, mode == "box", ready, !operation, call.arguments == nil else { result(FlutterMethodNotImplemented); return }
+            snapshot { raw in
+                guard let raw = raw, let validated = GuidedVisualDocumentData.design(raw) else { result(nil); return }
+                result(SHA256.hash(data: Data(validated.utf8)).map({String(format:"%02x", $0)}).joined())
+            }; return
         case "ready":
             guard ready else { result(false); return }
             let expr = kind == .model ? "Boolean(window.OCF && window.OCF.status().ready\(mode == "energyBar" ? " && window.OCF.status().energyBar" : ""))" : kind == .paths ? "Boolean(window.OCFPathsHost.ready())" : "Boolean(window.OCFLightBox.status().ready)"
@@ -278,6 +290,39 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         case .paths: pathsCall(call, result)
         }
     }
+    /// Serial qualification only: take an actual WKWebView snapshot of the
+    /// central detailed scene, not a Dart mock or source image. Return only
+    /// bounded pixel evidence, never image bytes. No proof capability exists
+    /// in normal marked or unmarked app builds.
+    private func pixelWitness(_ result: @escaping FlutterResult) {
+        guard guidedAppleHostProof, let web = web, web.bounds.width >= 32, web.bounds.height >= 32 else { result(nil); return }
+        let sample = WKSnapshotConfiguration(); sample.rect = web.bounds.insetBy(dx: web.bounds.width * 0.22, dy: web.bounds.height * 0.22)
+        sample.snapshotWidth = 192; sample.afterScreenUpdates = true
+        web.takeSnapshot(with: sample) { [weak self] image, error in
+            guard let self = self, !self.closed, !self.failed, error == nil, let image = image else { result(nil); return }
+            #if os(iOS)
+            let cg = image.cgImage
+            #else
+            var rect = CGRect(origin: .zero, size: image.size)
+            let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+            #endif
+            guard let cg = cg, cg.width >= 16, cg.height >= 16,
+                  let ctx = CGContext(data: nil, width: 96, height: 96, bitsPerComponent: 8, bytesPerRow: 96*4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { result(nil); return }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 96, height: 96))
+            guard let pointer = ctx.data else { result(nil); return }
+            let data = Data(bytes: pointer, count: 96*96*4); let bytes = [UInt8](data)
+            var colors = Set<Int>(), nonDark = 0, opaque = 0
+            for i in stride(from: 0, to: bytes.count, by: 4) {
+                let r = Int(bytes[i]), g = Int(bytes[i+1]), b = Int(bytes[i+2]), a = Int(bytes[i+3]); if a > 240 { opaque += 1 }
+                if max(r,max(g,b)) > 24 { nonDark += 1 }
+                colors.insert((r/8)*1024 + (g/8)*32 + b/8)
+            }
+            result(["runtime":self.kind.rawValue,"width":cg.width,"height":cg.height,"colors":colors.count,"nonDark":nonDark,"opaque":opaque,
+                    "sha256":SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()])
+        }
+    }
+
     private func modelCall(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
         switch call.method {
         case "appearance", "frame":
@@ -534,6 +579,7 @@ private final class GuidedUIKitPlatformView: NSObject, FlutterPlatformView {
 final class GuidedAppleRegistration {
     private let documents: GuidedVisualDocuments
     private var pathsChannel: FlutterMethodChannel?, capability: FlutterMethodChannel?
+    private var proofRoot: URL?
     #if os(iOS)
     init(presenter: @escaping () -> UIViewController?) { documents = GuidedVisualDocuments(presenter: presenter) }
     #else
@@ -553,7 +599,16 @@ final class GuidedAppleRegistration {
             } else { result(FlutterMethodNotImplemented) }
         }
         guard available else { return }
-        for (kind, raw) in assets { registerFactory(GuidedAppleFactory(kind: kind, raw: raw, messenger: messenger, documents: documents, root: root), kind.type) }
+        let actualRoot: () throws -> URL
+        if guidedAppleHostProof {
+            // A host-proof build cannot read the listener's private box design,
+            // even if somebody launches it with the ordinary bundle identity.
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ocf-guided-host-proof-\(UUID().uuidString)", isDirectory: true)
+            actualRoot = { folder }
+            do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]); proofRoot = folder }
+            catch { capability?.setMethodCallHandler { _, result in result(false) }; return }
+        } else { actualRoot = root }
+        for (kind, raw) in assets { registerFactory(GuidedAppleFactory(kind: kind, raw: raw, messenger: messenger, documents: documents, root: actualRoot), kind.type) }
         pathsChannel = FlutterMethodChannel(name: "org.ocfproject.ocf.labs/paths-files", binaryMessenger: messenger)
         pathsChannel?.setMethodCallHandler { [weak self] call, result in
             guard let self = self else { result(FlutterError(code: "paths_picker_unavailable", message: nil, details: nil)); return }
@@ -564,5 +619,5 @@ final class GuidedAppleRegistration {
             } else { result(FlutterMethodNotImplemented) }
         }
     }
-    deinit { pathsChannel?.setMethodCallHandler(nil); capability?.setMethodCallHandler(nil); documents.cancel() }
+    deinit { pathsChannel?.setMethodCallHandler(nil); capability?.setMethodCallHandler(nil); documents.cancel(); if let proofRoot = proofRoot { try? FileManager.default.removeItem(at: proofRoot) } }
 }

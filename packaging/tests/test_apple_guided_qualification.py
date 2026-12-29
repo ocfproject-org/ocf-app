@@ -32,6 +32,16 @@ class AppleGuidedQualification(unittest.TestCase):
             (root/MODULE.ASSET/'stillwater/index.html').write_bytes(b'not the pinned runtime')
             with self.assertRaises(ValueError): MODULE.verify(root,root,True)
 
+    def test_pixel_proof_mark_is_explicit_and_not_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); self.archive(root); MODULE.prepare(root)
+            self.assertIn(MODULE.PROOF_MARK,(root/MODULE.HOST).read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); self.archive(root); MODULE.prepare(root,host_proof=True)
+            self.assertIn('private let guidedAppleHostProof = true',(root/MODULE.HOST).read_text())
+            self.assertIn('ocf-guided-host-proof-',(root/MODULE.HOST).read_text())
+            with self.assertRaisesRegex(ValueError,'Proof-only source'): MODULE.verify(root,root,True)
+            self.assertEqual(MODULE.verify(root,root,True,host_proof=True),13)
     def test_tampered_source_or_real_checkout_fails_before_modification(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);self.archive(root)
@@ -56,6 +66,8 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertIn('allowsContentJavaScript = true',source)
         self.assertIn('compileContentRuleList',source)
         self.assertIn('webViewWebContentProcessDidTerminate',source)
+        self.assertIn('guard guidedAppleHostProof, ready',source)
+        self.assertIn('takeSnapshot(with:',source)
         self.assertNotIn('loadFileURL(',source)
         self.assertNotIn('addScriptMessageHandler(',source)
         viewport=(ROOT/'lib/guided_native_viewport.dart').read_text()

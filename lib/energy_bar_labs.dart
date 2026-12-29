@@ -909,6 +909,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                       viewType: _view,
                       creationParams: {'locale': base.language, 'mode': 'energyBar'},
                       onCreated: _created,
+                      onUnavailable: () => unawaited(_fallback(true)),
                     ),
                     if (!_ready)
                       const Center(child: CircularProgressIndicator()),

@@ -228,6 +228,7 @@ class _PathsSurfaceState extends State<PathsSurface>
             'seconds': widget.seconds.clamp(0.0, 1e7),
           },
           onCreated: _created,
+          onUnavailable: _fail,
         ),
         if (!_ready)
           IgnorePointer(
