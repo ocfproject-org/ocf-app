@@ -24,7 +24,7 @@ class FakeGuest:
     def __init__(self):
         self.time=0.; self.files={}; self.calls=[]; self.download=False
         self.ready_after=1.; self.user=b'0'; self.bad_probe=False; self.bad_remove=False
-        self.corrupt_fixture=False; self.push_error=None
+        self.corrupt_fixture=False; self.push_error=None; self.started_override=None
 
     def clock(self):return self.time
     def sleep(self, seconds):self.time+=seconds
@@ -36,7 +36,7 @@ class FakeGuest:
         self.calls.append((self.time,'shell',args))
         if args==('getprop','sys.boot_completed'):return b'1\n'
         if args==('am','get-current-user'):return self.user+b'\n'
-        if args==('cmd','user','is-user-unlocked','0'):return b'true\n' if self.time>=self.ready_after else b'false\n'
+        if args==('am','get-started-user-state','0'):return self.started_override or (b'RUNNING_UNLOCKED\n' if self.time>=self.ready_after else b'RUNNING_LOCKED\n')
         if args==('sm','list-volumes','all'):return b'private mounted null\nemulated;0 mounted null\n' if self.time>=self.ready_after else b'private mounted null\nemulated;0 checking null\n'
         if args[0]=='readlink':return (args[-1].replace('/sdcard','/storage/emulated/0').encode()+b'\n')
         if args[0]=='test':
@@ -90,6 +90,19 @@ class StorageReadinessTest(unittest.TestCase):
                 self.assertLessEqual(g.time,2)
                 self.assertFalse(any(kind=='shell' and args[0].startswith(('mkdir','printf')) for _,kind,args in g.calls))
 
+    def test_api35_started_user_state_requires_exact_unlocked_and_waits_on_locked_states(self):
+        for state in (b'BOOTING', b'RUNNING_LOCKED', b'RUNNING_UNLOCKING',
+                      b'STOPPING', b'SHUTDOWN', b'User is not started: 0',
+                      b'true', b'Unknown command', b'RUNNING_UNLOCKED unexpected'):
+            with self.subTest(state=state),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);g=FakeGuest();g.time=2.;g.started_override=state+b'\n'
+                with self.assertRaises((TimeoutError,AssertionError)):self.wait(g, root, seconds=2)
+                self.assertFalse(self.read(root)['state']['user_unlocked'])
+                self.assertFalse(self.read(root)['qualified'])
+                self.assertFalse(any(kind=='shell' and args[0].startswith(('mkdir','printf')) for _,kind,args in g.calls))
+                self.assertTrue(any(kind=='shell' and args==('am','get-started-user-state','0') for _,kind,args in g.calls))
+                self.assertFalse(any(kind=='shell' and args[:2]==('cmd','user') for _,kind,args in g.calls))
+
     def test_bad_probe_or_cleanup_is_terminal_not_qualified(self):
         for attr in ('bad_probe','bad_remove'):
             with self.subTest(attr=attr),tempfile.TemporaryDirectory() as temp:
@@ -116,6 +129,13 @@ class StorageReadinessTest(unittest.TestCase):
             self.assertEqual(receipt['sha256'],sha256(p.read_bytes()).hexdigest())
             self.assertEqual(receipt['bytes'],768044);self.assertTrue(receipt['guest_readback_verified'])
             self.assertEqual(sum(kind=='adb' and args[0]=='push' for _,kind,args in g.calls),1)
+
+    def test_unlock_rechecked_before_each_fixture_push(self):
+        with tempfile.TemporaryDirectory() as temp:
+            p=self.fixture(Path(temp));g=FakeGuest();g.time=2.;g.started_override=b'RUNNING_LOCKED\n'
+            with self.assertRaisesRegex(AssertionError,'no longer unlocked'):
+                storage.push_verified_fixture(p,g.shell,g.adb,g.own)
+            self.assertFalse(any(kind=='adb' and args[0]=='push' for _,kind,args in g.calls))
 
     def test_same_length_corruption_or_failed_push_never_retries(self):
         for transfer_failed in (True,False):
