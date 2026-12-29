@@ -106,7 +106,11 @@ trap cleanup_inputs EXIT
 (cd "$inputs" && sha256sum --strict -c signed-pair.sha256)
 # Live marker was verified in the adjacent dedicated token-only step; exact
 # event/source/run/phase/freshness rechecked above, then guest isolation.
-bash "$root/packaging/guided-hosted-isolated-netns.sh" --run "$root" "$inputs" "$evidence" <<'GUEST'
+# Keep the guest program separate from its stdin. An adb/shell child may
+# consume stdin; a streaming bash -s program can then silently end early.
+guest_program="$inputs/guest-program.sh"
+[[ ! -e $guest_program && ! -L $guest_program ]]
+(set -o noclobber; cat > "$guest_program") <<'GUEST'
 set -euo pipefail
 umask 077
 root=$1; inputs=$2; evidence=$3
@@ -142,3 +146,12 @@ done
 [[ $("$adb" -P 5049 devices | tail -n +2 | sed '/^$/d' | cut -f1,2) == $'emulator-5568\tdevice' && $("$adb" -P 5049 -s emulator-5568 emu avd name | head -1 | tr -d '\r') == ocf_guided_migration_qa ]]
 timeout 35m /usr/bin/python3 "$root/packaging/guided-android-migration-qa.py" "$inputs" "$evidence" "$ns"
 GUEST
+[[ -f $guest_program && ! -L $guest_program && -O $guest_program ]]
+[[ $(/usr/bin/stat -c '%a' -- "$guest_program") == 600 ]]
+/bin/bash -n "$guest_program"
+bash "$root/packaging/guided-hosted-isolated-netns.sh" --run "$root" "$inputs" "$evidence" <<'LAUNCHER'
+exec /bin/bash --noprofile --norc "$2/guest-program.sh" "$1" "$2" "$3" </dev/null
+LAUNCHER
+# Exit status alone never qualifies the guest. Validate bounded actual runtime
+# evidence while the signed inputs/exports still exist, before cleanup.
+timeout 2m /usr/bin/python3 "$root/packaging/guided-android-migration-qa.py" --verify-evidence "$inputs" "$evidence" "$source"

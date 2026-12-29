@@ -5,12 +5,12 @@
 Never a full 22-slot/5-scene/Box admission. No app-private reads/writes, no
 owner data, no media downloads. Only exact user-visible native controls.
 """
-import argparse, hashlib, io, json, os, re, subprocess, time
+import argparse, hashlib, io, json, os, re, stat, subprocess, sys, time
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from PIL import Image, ImageStat
 from guided_android_qa_storage import wait_external_storage, checked_run
-from guided_android_migration_fixture import (fixture, receipt, audit_backup, prefs, LABS_PACKAGE, RECEIVER_PACKAGE)
+from guided_android_migration_fixture import (fixture, receipt, audit_backup, prefs, read_json, LABS_SOURCE, RECEIVER_SOURCE, LABS_PACKAGE, RECEIVER_PACKAGE)
 
 DOCS={'com.android.documentsui','com.google.android.documentsui'}
 HEADINGS=('Focus sound bed','Optional narration','Optional background ambience')
@@ -291,7 +291,146 @@ def audit_scene(src,r):
     item=src[SCENE];assert item.get('schema')==2 and all(item.get(k)==v for k,v in r['selected_keys'].items()),'Wrong actual managed audio identity'
     for key,target in [('bedGain',.42),('narrationGain',.81),('ambienceGain',.34),('masterGain',.72)]:assert type(item.get(key)) in (float,int) and abs(item[key]-target)<=.07,('Actual saved gain mismatch',key,item.get(key))
 
+# This parent-side gate is independent of the guest process exit status.
+# All paths are fixed names in private disposable directories. Verification
+# performs no ADB, runtime work, signing or network access.
+STAGED_SCOPE='staged single Stillwater audio scene, no full migration or release admission'
+WITNESS_NAME='staged-runtime-witness.json'
+MAX_JSON_BYTES=2*1024*1024
+MAX_XML_BYTES=4*1024*1024
+MAX_PNG_BYTES=8*1024*1024
+
+
+def require_evidence(condition,reason):
+    if not condition:raise ValueError(reason)
+
+
+def evidence_file(path,cap,read=True):
+    # Open only an owned regular non-symlink file. Hash big APKs in place;
+    # never copy them or the archive/preference contents to a receipt.
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as stream:
+        info=os.fstat(stream.fileno())
+        require_evidence(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and 0<info.st_size<=cap,'bounded owned file required')
+        if not read:
+            digest=hashlib.file_digest(stream,'sha256').hexdigest()
+            require_evidence(os.fstat(stream.fileno()).st_size==info.st_size,'file size changed')
+            return info.st_size,digest
+        raw=stream.read(cap+1)
+        require_evidence(len(raw)==info.st_size,'file size mismatch')
+        return raw
+
+
+def evidence_json(path):return read_json(evidence_file(path,MAX_JSON_BYTES))
+
+
+def staged_receipt(inputs,evidence,source):
+    require_evidence(re.fullmatch(r'[a-f0-9]{40}',source) is not None and source==RECEIVER_SOURCE,'wrong exact receiver revision')
+    for directory in (inputs,evidence,inputs/'fixtures'):
+        meta=directory.lstat()
+        require_evidence(stat.S_ISDIR(meta.st_mode) and meta.st_uid==os.getuid() and not stat.S_IMODE(meta.st_mode)&0o077,'private owned directory required')
+    require_evidence(inputs.parent==evidence.parent and inputs!=evidence,'distinct disposable directories required')
+    require_evidence(not os.path.lexists(evidence/'failure.json') and not os.path.lexists(evidence/WITNESS_NAME),'failed or previously verified runtime')
+    progress=evidence_json(evidence/'progress.json')
+    require_evidence(isinstance(progress,dict) and set(progress)=={'scope','completed','details'} and progress['scope']==STAGED_SCOPE and progress['completed']=='staged-one-scene-pass','terminal staged status absent')
+    details=progress['details']
+    require_evidence(isinstance(details,dict) and set(details)=={'audio_scene','full_22_slots_and_box','actual_native_archive_union','old_labs_guided_choices_unchanged'} and details['audio_scene']==SCENE and details['full_22_slots_and_box']=='NOT TESTED' and details['actual_native_archive_union'] is True and details['old_labs_guided_choices_unchanged'] is True,'wrong staged witness scope')
+
+    raw_fixture=evidence_file(inputs/'fixtures'/'fixture-receipt.json',MAX_JSON_BYTES)
+    r=receipt(inputs/'fixtures'/'fixture-receipt.json')
+    require_evidence(r==read_json(raw_fixture)==evidence_json(evidence/'fixture-receipt.json') and r['source_revision']==LABS_SOURCE and r['receiver_revision']==source,'fixture/source receipt mismatch')
+    require_evidence(set(r['fixture_sha256'])=={'labs-seed.ocfbackup','ordinary-collision-seed.ocfbackup','qa-box-marker.png'},'unexpected fixture set')
+    for name,digest in r['fixture_sha256'].items():
+        require_evidence(evidence_file(inputs/'fixtures'/name,16*1024*1024,False)[1]==digest,'fixture byte mismatch')
+    # Re-audit the source and destination seed independently before trusting
+    # the existing actual exported backup audits.
+    audit_backup(inputs/'fixtures'/'labs-seed.ocfbackup',r,'labs-seed')
+    audit_backup(inputs/'fixtures'/'ordinary-collision-seed.ocfbackup',r,'ordinary-before')
+
+    manifest=evidence_file(inputs/'signed-pair.sha256',512).decode('ascii').splitlines()
+    expected_hashes={}
+    for line in manifest:
+        matched=re.fullmatch(r'([a-f0-9]{64})  (labs|ordinary)-qa[.]apk',line)
+        require_evidence(matched is not None and matched[2] not in expected_hashes,'wrong signed pair manifest')
+        expected_hashes[matched[2]]=matched[1]
+    require_evidence(len(manifest)==2 and set(expected_hashes)=={'labs','ordinary'},'signed pair incomplete')
+    installed={};readbacks={}
+    for pair,pkg,version,code in [('labs',LABS_PACKAGE,'0.1.0-labs.30',5030),('ordinary',RECEIVER_PACKAGE,'0.1.0-alpha.990022',992022)]:
+        size,digest=evidence_file(inputs/(pair+'-qa.apk'),MAX_QA_APK_BYTES,False)
+        require_evidence(digest==expected_hashes[pair],'signed APK changed after guest')
+        got=evidence_json(evidence/(pair+'-installed-base-readback.json'))
+        require_evidence(isinstance(got,dict) and isinstance(got.get('uid'),str) and re.fullmatch(r'[1-9][0-9]{0,9}',got['uid']) is not None,'installed UID missing')
+        expected={'package':pkg,'version':version,'version_code':code,'primary_abi':'x86_64','guest_abi':'x86_64','uid':got['uid'],'base_apk_count':1,'signed_input_sha256':digest,'installed_base_sha256':digest,'readback_bytes':size,'match':True}
+        require_evidence(got==expected and got['match'] is True and all(type(got[key]) is int for key in ('version_code','base_apk_count','readback_bytes')),'installed readback does not match signed input')
+        installed[pkg]=got['uid'];readbacks[pair]=expected
+    require_evidence(len(set(installed.values()))==2 and evidence_json(evidence/'installed-pair.json')==installed and evidence_json(evidence/'both-packages-preserved.json')==installed,'distinct installed packages not preserved')
+
+    audits={}
+    for phase,name in [('labs-export','labs-export.ocfbackup'),('ordinary-before','ordinary-before.ocfbackup'),('ordinary-post','ordinary-post.ocfbackup')]:
+        evidence_file(inputs/name,16*1024*1024,False)
+        actual=audit_backup(inputs/name,r,phase)
+        emitted=evidence_json(evidence/(phase+'-audit.json'))
+        require_evidence(emitted==actual and emitted['verified'] is True and type(emitted['media_count']) is int and type(emitted['take_count']) is int,'actual backup audit mismatch')
+        audits[phase]=actual
+    preference_hashes={};saved={}
+    for name in ('labs-guided','ordinary-guided','ordinary-cold','labs-post'):
+        raw=evidence_file(inputs/(name+'.json'),128*1024)
+        saved[name]=prefs(inputs/(name+'.json'))
+        preference_hashes[name]=hashlib.sha256(raw).hexdigest()
+    audit_scene(saved['labs-guided'],r)
+    require_evidence(all(value==saved['labs-guided'] for value in saved.values()),'actual preference transfer/cold/Labs readback mismatch')
+
+    # All named actual UI screenshots/hierarchies must be present and bounded;
+    # additionally recheck the critical real UI role/renderer/clock witnesses.
+    names={'labs-seed-review':LABS_PACKAGE,'labs-seed-restore':LABS_PACKAGE,'labs-export-saved':LABS_PACKAGE,'labs-guided-saved':LABS_PACKAGE,
+           'ordinary-collision-seed-review':RECEIVER_PACKAGE,'ordinary-collision-seed-restore':RECEIVER_PACKAGE,'ordinary-before-saved':RECEIVER_PACKAGE,
+           'missing-media-first':RECEIVER_PACKAGE,'labs-export-review':RECEIVER_PACKAGE,'labs-export-restore':RECEIVER_PACKAGE,'ordinary-post-saved':RECEIVER_PACKAGE,
+           're-review-eligible':RECEIVER_PACKAGE,'reviewed-preferences-applied':RECEIVER_PACKAGE,'ordinary-guided-saved':RECEIVER_PACKAGE,
+           'restored-detailed-native':RECEIVER_PACKAGE,'restored-audio-playing':RECEIVER_PACKAGE,'restored-audio-paused-seek':RECEIVER_PACKAGE,
+           'ordinary-cold-saved':RECEIVER_PACKAGE,'labs-post-saved':LABS_PACKAGE}
+    ui={}
+    for name,pkg in names.items():
+        xml=evidence_file(evidence/(name+'.xml'),MAX_XML_BYTES)
+        require_evidence(xml.startswith(b'<?xml') and b'<!DOCTYPE' not in xml.upper() and b'<!ENTITY' not in xml.upper(),'invalid UI hierarchy XML')
+        rows=hierarchy(xml,pkg)
+        require_evidence(any(n.get('package')==pkg and bounds(n) for n in rows),'wrong/empty visible package witness')
+        png=evidence_file(evidence/(name+'.png'),MAX_PNG_BYTES)
+        with Image.open(io.BytesIO(png)) as image:
+            require_evidence(image.format=='PNG' and 0<image.width<=4096 and 0<image.height<=4096,'invalid screenshot dimensions/format')
+            im=image.convert('RGB')
+            require_evidence(max(ImageStat.Stat(im).stddev)>3,'blank actual screenshot')
+        if name in ('missing-media-first','re-review-eligible'):
+            review_row(rows,pkg,MISSING if name=='missing-media-first' else 'New preference',name=='re-review-eligible')
+        if name=='restored-detailed-native':
+            web=[bounds(n) for n in rows if n.get('class')=='android.webkit.WebView' and n.get('package')==pkg and bounds(n)]
+            require_evidence(bool(web),'actual native WebView missing')
+            rect=max(web,key=lambda b:(b[2]-b[0])*(b[3]-b[1]))
+            require_evidence(0<=rect[0]<rect[2]<=im.width and 0<=rect[1]<rect[3]<=im.height,'WebView bounds outside actual screenshot')
+            crop=im.crop(rect)
+            require_evidence(crop.width>=100 and crop.height>=100 and crop.width<=4096 and crop.height<=4096 and max(ImageStat.Stat(crop).stddev)>5,'blank actual WebView')
+        if name in ('restored-audio-playing','restored-audio-paused-seek'):
+            actual_audio_seconds(rows,pkg)
+            if name=='restored-audio-paused-seek':
+                _,_,_,value=slider_geometry(rows,pkg,r'(\d+)%,\s*\d+(?:\.\d+)?\s*s',.55)
+                require_evidence(abs(value-.55)<=.05,'actual paused seek witness mismatch')
+        ui[name]={'xml_sha256':hashlib.sha256(xml).hexdigest(),'png_sha256':hashlib.sha256(png).hexdigest()}
+    return {'schema':1,'scope':STAGED_SCOPE,'completed':'staged-one-scene-pass','details':details,'source_revision':LABS_SOURCE,'receiver_revision':source,'fixture_receipt_sha256':hashlib.sha256(raw_fixture).hexdigest(),'installed_readbacks':readbacks,'distinct_packages_preserved':True,'backup_audits':audits,'preference_sha256':preference_hashes,'ui_witnesses':ui,'full_migration_or_release_admission':False}
+
+
+def verify_evidence_cli(inputs,evidence,source):
+    try:
+        result=staged_receipt(inputs,evidence,source)
+        raw=(json.dumps(result,indent=2)+'\n').encode()
+        require_evidence(len(raw)<=32*1024,'runtime witness receipt too large')
+        with (evidence/WITNESS_NAME).open('xb') as out:out.write(raw)
+    except Exception:
+        # No raw paths, archive contents, package dumps or exception payloads.
+        raise SystemExit('Held: mandatory staged runtime witness absent or invalid') from None
+    print('Mandatory staged one-scene runtime witness verified; no full22/Box/release admission')
+
+
 def main():
+    if len(sys.argv)>1 and sys.argv[1]=='--verify-evidence':
+        p=argparse.ArgumentParser();p.add_argument('--verify-evidence',action='store_true');p.add_argument('inputs',type=Path);p.add_argument('evidence',type=Path);p.add_argument('source');a=p.parse_args();verify_evidence_cli(a.inputs,a.evidence,a.source);return
     p=argparse.ArgumentParser();p.add_argument('inputs',type=Path);p.add_argument('evidence',type=Path);p.add_argument('namespace');a=p.parse_args();q=QA(a)
     try:q.runall()
     except Exception as exc:

@@ -1,9 +1,57 @@
 # SPDX-License-Identifier: Apache-2.0
 """Offline tests for fail-closed staged driver selectors, not runtime proof."""
-import hashlib,importlib.util,json,os,shlex,subprocess,sys,unittest,tempfile
+import hashlib,importlib.util,io,json,os,shlex,struct,subprocess,sys,unittest,tempfile
+import xml.etree.ElementTree as ET
+from PIL import Image, ImageDraw
+import contextlib,shutil
 from pathlib import Path
 P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
 spec=importlib.util.spec_from_file_location('migration_qa',P/'guided-android-migration-qa.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
+
+# Offline evidence contract fixture only. It is not generated or used by the
+# hosted native driver and may never be presented as actual migration proof.
+import guided_android_migration_fixture as F
+
+
+def fake_staged_evidence(root):
+    inputs=root/'inputs';evidence=root/'evidence';inputs.mkdir(mode=0o700);evidence.mkdir(mode=0o700)
+    r=F.fixture(inputs/'fixtures')
+    shutil.copyfile(inputs/'fixtures'/'fixture-receipt.json',evidence/'fixture-receipt.json')
+    def put(path,value):path.write_text(json.dumps(value)+'\n')
+    progress={'scope':M.STAGED_SCOPE,'completed':'staged-one-scene-pass','details':{'audio_scene':M.SCENE,'full_22_slots_and_box':'NOT TESTED','actual_native_archive_union':True,'old_labs_guided_choices_unchanged':True}}
+    put(evidence/'progress.json',progress)
+    pairs={M.LABS_PACKAGE:'10209',M.RECEIVER_PACKAGE:'10210'};put(evidence/'installed-pair.json',pairs);put(evidence/'both-packages-preserved.json',pairs)
+    hashes=[]
+    for pair,pkg,version,code in [('labs',M.LABS_PACKAGE,'0.1.0-labs.30',5030),('ordinary',M.RECEIVER_PACKAGE,'0.1.0-alpha.990022',992022)]:
+        raw=('test-only '+pair+' signed input').encode();digest=hashlib.sha256(raw).hexdigest();(inputs/(pair+'-qa.apk')).write_bytes(raw);hashes.append(digest+'  '+pair+'-qa.apk\n')
+        put(evidence/(pair+'-installed-base-readback.json'),{'package':pkg,'version':version,'version_code':code,'primary_abi':'x86_64','guest_abi':'x86_64','uid':pairs[pkg],**M.verify_base_bytes(len(raw),digest,raw)})
+    (inputs/'signed-pair.sha256').write_text(''.join(hashes))
+    def files(path):
+        raw=path.read_bytes();n=struct.unpack_from('<I',raw,8)[0];index=F.read_json(raw[12:12+n]);cursor=12+n;result={}
+        for row in index['files']:
+            result[row['path']]=raw[cursor:cursor+row['bytes']];cursor+=row['bytes']
+        return result
+    src=inputs/'fixtures'/'labs-seed.ocfbackup';dst=inputs/'fixtures'/'ordinary-collision-seed.ocfbackup'
+    union=files(src)|files(dst);union['personal-accepted-takes.json']=F.js({'schemaVersion':1,'takes':r['destination_after_takes']})
+    for phase,raw in [('labs-export',src.read_bytes()),('ordinary-before',dst.read_bytes()),('ordinary-post',F.archive(union))]:
+        path=inputs/(phase+'.ocfbackup');path.write_bytes(raw);put(evidence/(phase+'-audit.json'),F.audit_backup(path,r,phase))
+    prefs={'format':'ocf-guided-preferences','version':1,'preferences':{M.SCENE:{'schema':2,**r['selected_keys'],'bedGain':.42,'narrationGain':.81,'ambienceGain':.34,'masterGain':.72}}}
+    for name in ('labs-guided','ordinary-guided','ordinary-cold','labs-post'):put(inputs/(name+'.json'),prefs)
+    names={'labs-seed-review':M.LABS_PACKAGE,'labs-seed-restore':M.LABS_PACKAGE,'labs-export-saved':M.LABS_PACKAGE,'labs-guided-saved':M.LABS_PACKAGE,
+           'ordinary-collision-seed-review':M.RECEIVER_PACKAGE,'ordinary-collision-seed-restore':M.RECEIVER_PACKAGE,'ordinary-before-saved':M.RECEIVER_PACKAGE,
+           'missing-media-first':M.RECEIVER_PACKAGE,'labs-export-review':M.RECEIVER_PACKAGE,'labs-export-restore':M.RECEIVER_PACKAGE,'ordinary-post-saved':M.RECEIVER_PACKAGE,
+           're-review-eligible':M.RECEIVER_PACKAGE,'reviewed-preferences-applied':M.RECEIVER_PACKAGE,'ordinary-guided-saved':M.RECEIVER_PACKAGE,
+           'restored-detailed-native':M.RECEIVER_PACKAGE,'restored-audio-playing':M.RECEIVER_PACKAGE,'restored-audio-paused-seek':M.RECEIVER_PACKAGE,
+           'ordinary-cold-saved':M.RECEIVER_PACKAGE,'labs-post-saved':M.LABS_PACKAGE}
+    im=Image.new('RGB',(128,128),'#220000');ImageDraw.Draw(im).rectangle((0,0,63,127),fill='#0099ff');buf=io.BytesIO();im.save(buf,format='PNG');png=buf.getvalue()
+    for name,pkg in names.items():
+        xml=ET.Element('hierarchy');node=ET.SubElement(xml,'node',{'package':pkg,'class':'android.view.View','bounds':'[0,0][128,128]','enabled':'true'})
+        if name=='restored-detailed-native':ET.SubElement(node,'node',{'package':pkg,'class':'android.webkit.WebView','bounds':'[0,0][128,128]','enabled':'true'})
+        if name in ('restored-audio-playing','restored-audio-paused-seek'):ET.SubElement(node,'node',{'package':pkg,'class':'android.widget.SeekBar','bounds':'[65,20][75,45]','enabled':'true','text':'55%, 165.0 s'})
+        if name in ('missing-media-first','re-review-eligible'):
+            eligible=name=='re-review-eligible';ET.SubElement(node,'node',{'package':pkg,'class':'android.widget.CheckBox','bounds':'[10,10][100,100]','enabled':str(eligible).lower(),'checked':str(eligible).lower(),'text':M.ROW+'\n'+('New preference' if eligible else M.MISSING)})
+        (evidence/(name+'.xml')).write_bytes(ET.tostring(xml,encoding='utf-8',xml_declaration=True));(evidence/(name+'.png')).write_bytes(png)
+    return inputs,evidence
 
 def node(pkg,cls,text,b='[10,10][100,100]',**kw):return {'package':pkg,'class':cls,'text':text,'enabled':'true','bounds':b,'_web':False,'_parent':'[0,0][200,100]','_role':None,'_role_bounds':'',**kw}
 class MigrationGuardTests(unittest.TestCase):
@@ -145,4 +193,59 @@ class MigrationGuardTests(unittest.TestCase):
         helper=(P/'guided-hosted-isolated-netns.sh').read_text()
         for forbidden in ('--map-root-user','sysctl','apparmor','--preserve-env'):
             self.assertNotIn(forbidden,helper)
+    def test_guest_file_launch_prevents_silent_stdin_script_truncation(self):
+        # Benign reproduction only: no helper, sudo, namespace, ADB or guest.
+        program='echo START\ncat >/dev/null\necho REQUIRED_FINAL_WITNESS\n'
+        old=subprocess.run(['/bin/bash','--noprofile','--norc','-s'],input=program,text=True,capture_output=True,timeout=5)
+        self.assertEqual(old.returncode,0);self.assertEqual(old.stdout.strip(),'START')
+        runner=(P/'run-android-migration-hosted-qa.sh').read_text()
+        launcher=runner.split("<<'LAUNCHER'\n",1)[1].split('\nLAUNCHER',1)[0]
+        self.assertEqual(launcher,'exec /bin/bash --noprofile --norc "$2/guest-program.sh" "$1" "$2" "$3" </dev/null')
+        self.assertIn('(set -o noclobber; cat > "$guest_program")',runner);self.assertIn('! -L $guest_program && -O $guest_program',runner)
+        self.assertGreater(runner.index('--verify-evidence'),runner.index('\nLAUNCHER\n'))
+        with tempfile.TemporaryDirectory() as d:
+            directory=Path(d);(directory/'guest-program.sh').write_text(program)
+            new=subprocess.run(['/bin/bash','--noprofile','--norc','-s','--',d,d,d],input=launcher+'\n',text=True,capture_output=True,timeout=5)
+            self.assertEqual(new.returncode,0);self.assertEqual(new.stdout.strip().splitlines(),['START','REQUIRED_FINAL_WITNESS'])
+
+    def test_parent_requires_terminal_actual_staged_evidence_and_writes_bounded_receipt(self):
+        with tempfile.TemporaryDirectory() as d:
+            inputs,evidence=fake_staged_evidence(Path(d))
+            result=M.staged_receipt(inputs,evidence,M.RECEIVER_SOURCE)
+            self.assertEqual(result['completed'],'staged-one-scene-pass');self.assertEqual(result['details']['full_22_slots_and_box'],'NOT TESTED');self.assertEqual(len(result['ui_witnesses']),19);self.assertEqual(len(result['installed_readbacks']),2);self.assertIs(result['full_migration_or_release_admission'],False)
+            # Exercise the same standalone token-free CLI used by the parent
+            # runner, with only synthetic offline fixtures and no device.
+            env={**os.environ,'OCF_MIGRATION_RECEIVER_SOURCE':M.RECEIVER_SOURCE,'PYTHONDONTWRITEBYTECODE':'1'}
+            command=['/usr/bin/python3',str(P/'guided-android-migration-qa.py'),'--verify-evidence',str(inputs),str(evidence),M.RECEIVER_SOURCE]
+            cli=subprocess.run(command,env=env,capture_output=True,text=True,timeout=10)
+            self.assertEqual(cli.returncode,0,cli.stderr);self.assertEqual(json.loads((evidence/M.WITNESS_NAME).read_text()),result);self.assertLess((evidence/M.WITNESS_NAME).stat().st_size,32*1024)
+            self.assertNotEqual(subprocess.run(command,env=env,capture_output=True,text=True,timeout=10).returncode,0)
+
+    def test_parent_gate_rejects_missing_corrupt_foreign_and_false_green_receipts(self):
+        with tempfile.TemporaryDirectory() as d:
+            inputs,evidence=fake_staged_evidence(Path(d))
+            def reject(path,changed):
+                original=path.read_bytes();path.unlink()
+                try:
+                    if changed is not None:path.write_bytes(changed)
+                    with self.assertRaises(Exception):M.staged_receipt(inputs,evidence,M.RECEIVER_SOURCE)
+                    self.assertFalse((evidence/M.WITNESS_NAME).exists())
+                finally:
+                    if path.exists():path.unlink()
+                    path.write_bytes(original)
+            progress=evidence/'progress.json';correct=json.loads(progress.read_text())
+            reject(progress,None);reject(progress,b'{broken');reject(progress,json.dumps(correct|{'completed':'side-by-side-installed'}).encode());reject(progress,json.dumps(correct|{'details':correct['details']|{'full_22_slots_and_box':'TESTED'}}).encode());reject(progress,json.dumps(correct|{'details':correct['details']|{'actual_native_archive_union':1}}).encode())
+            witness=evidence/'labs-installed-base-readback.json';got=json.loads(witness.read_text());reject(witness,json.dumps(got|{'installed_base_sha256':'0'*64}).encode());reject(inputs/'labs-qa.apk',b'changed')
+            reject(evidence/'both-packages-preserved.json',json.dumps({M.LABS_PACKAGE:'10209',M.RECEIVER_PACKAGE:'10209'}).encode());reject(evidence/'ordinary-post-audit.json',None);reject(inputs/'ordinary-post.ocfbackup',b'wrong backup')
+            reject(inputs/'ordinary-cold.json',b'{"format":"ocf-guided-preferences","version":1,"preferences":{}}')
+            reject(evidence/'missing-media-first.xml',b'<?xml version="1.0"?><hierarchy><node package="foreign" bounds="[0,0][50,50]"/></hierarchy>');reject(evidence/'restored-detailed-native.png',b'not a png')
+            fixture=evidence/'fixture-receipt.json';r=json.loads(fixture.read_text());reject(fixture,json.dumps(r|{'receiver_revision':'a'*40}).encode())
+            (evidence/'failure.json').write_text('{}')
+            with self.assertRaises(SystemExit) as caught:M.verify_evidence_cli(inputs,evidence,M.RECEIVER_SOURCE)
+            self.assertEqual(str(caught.exception),'Held: mandatory staged runtime witness absent or invalid');self.assertFalse((evidence/M.WITNESS_NAME).exists());(evidence/'failure.json').unlink()
+            original=progress.read_bytes();progress.unlink();(inputs/'prior-progress.json').write_bytes(original);progress.symlink_to(inputs/'prior-progress.json')
+            with self.assertRaises(Exception):M.staged_receipt(inputs,evidence,M.RECEIVER_SOURCE)
+            progress.unlink();progress.write_bytes(original)
+            with self.assertRaises(Exception):M.staged_receipt(inputs,evidence,'a'*40)
+            self.assertEqual(M.staged_receipt(inputs,evidence,M.RECEIVER_SOURCE)['completed'],'staged-one-scene-pass')
 if __name__=='__main__':unittest.main()
