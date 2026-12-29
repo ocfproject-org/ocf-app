@@ -80,6 +80,16 @@
         "fr": "La maintenance des versions ajoute une vérification en lecture seule qui compare l’historique du dépôt et les journaux des modifications traduits de l’application avec la version publiée et vérifiée avant de proposer des mises à jour.",
         "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
       }
+    },
+    "fix-tv-remote-search-focus.txt": {
+      "source_sha256": "67833a37bd746594d4323fe6567acdc9d8251c68968c9ce78d5e8f19e4138515",
+      "text": "Android TV and Google TV search fields now let the remote move Up or Down out of the editor. Search submission moves focus toward the results, and the remote can select individual Focus beds and Farfield presets without touch.",
+      "locales": {
+        "es": "Los campos de búsqueda de Android TV y Google TV permiten salir del editor con las flechas hacia arriba o abajo del mando. Al confirmar la búsqueda, el foco pasa hacia los resultados y se pueden seleccionar fondos Focus y preajustes Farfield individuales sin tocar la pantalla.",
+        "pt-BR": "Os campos de busca do Android TV e Google TV permitem sair do editor com as setas para cima ou para baixo do controle remoto. Ao confirmar a busca, o foco avança para os resultados, e é possível selecionar bases Focus e predefinições Farfield individuais sem tocar na tela.",
+        "fr": "Sur Android TV et Google TV, les champs de recherche permettent de quitter la saisie avec les flèches haut ou bas de la télécommande. La validation de la recherche déplace le focus vers les résultats, et permet de sélectionner chaque fond Focus ou préréglage Farfield sans écran tactile.",
+        "zh-Hans": "Android TV 和 Google TV 的搜索框现可用遥控器的上、下方向键退出编辑。提交搜索后，焦点移向结果，可使用遥控器选择单个 Focus 背景音或 Farfield 预设，无需触屏。"
+      }
     }
   }
 }
