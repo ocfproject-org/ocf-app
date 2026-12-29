@@ -24,3 +24,13 @@ The ordinary Dart marker `OCF_MAIN_GUIDED_VISUALS=true` is explicit. Android req
 | tvOS | Independent native target, not the UIKit/Flutter Android port | Native product integration with equivalent detailed scenes, actual couch layout/remote/Focus controls, playback and source-bound cue timing, actual TV install/build/signing and store gates. |
 
 Source/unit tests and paced-null audio proof are not physical device verification. Keep real GPU/remote/HDMI/Bluetooth/paused audio, saved settings, app upgrade and independent release receipts explicit. Do not mark as ready or publish a smaller equivalent demo. Continue all independent source work while physical tests are pending. This draft is held until the complete agreed feature and distribution scope is qualified.
+
+## Held packaging and source checkpoint
+
+At ordinary draft source `20f97a09b816f167647a574cba9b3d7e72f18d5f`, Pop!_OS produced an unsigned x64 Preview qualification APK (non-direct, non-public), SHA-256 `629fcc858e9dff134e95923d401f5a62754398e6dae8b981e188b9d2a64171cd`, and unsigned dual-ABI ARM64/x64 ordinary Play rehearsal AAB, SHA-256 `dcf0005203a19bc7044c01fe6d544278cf9407a92986832b91691c24c6cd9e25`. Ordinary package identity, exact nine licensed runtime assets, 16 KiB alignment, and synthetic API24/API36 split checks were verified. No public signer, upload, installer, or release admission. ARMv7 belongs to separate architecture qualification; do not infer three-ABI support from this dual-ABI build.
+
+A disposable software Android QA guest reached package manager ready and window service, but not `sys.boot_completed` after a bounded 11-minute attempt. It was disconnected and cleaned without installation. Actual installed detailed Android/WebView evidence is still required. The source widget test separately captured the actual ordinary Play entry, module menu and shared lightweight Energy Ball path from the above draft plus guide/localized metadata follow-up, Flutter 3.50.1, isolated Linux, 490×950, dark theme, pinned local fonts and paced-null native engine. See `test/guided_visual_source_capture_test.dart`, with source image SHA-256 values:
+
+- `guided-visual-play-source.png`: `8b4b6a88188cc0aca32630fea12783c8b1fb3400f9d278b435d945a558a68b0a`
+- `guided-visual-modules-source.png`: `5bdd7608d974b1fb98e78189998ba05e73ee7274be2a0716954c28647040f148`
+- `guided-visual-energy-ball-source.png`: `f2e950e1805a26429c867ebc94c5792c9490140375494cc9091e66a85da60d5f`

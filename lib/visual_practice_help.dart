@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
 
-/// Offline visual-study instructions, shown only in the admitted 3D Labs
+/// Offline visual-study instructions, shown in the admitted guided visual
 /// selector. Reading this guide does not open a renderer or start audio.
 class VisualPracticeGuideButton extends StatelessWidget {
   const VisualPracticeGuideButton({super.key});

@@ -1939,7 +1939,8 @@ class _ListeningPageState extends State<ListeningPage>
         'Learn Energy Bar Tool', 'Aprende la barra de energía',
         'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
       ) };
-      await preparePlayback(title: title, subtitle: scene!=VisualAudioScene.energyBar?'Visual practice':'Focus 10');
+      final visualMode = scene != VisualAudioScene.energyBar ? 'Visual practice' : 'Focus 10';
+      await preparePlayback(title: title, subtitle: PlaybackCopy(ocfStrings(context)).playbackMode(visualMode));
       if (!mounted || _hasPlayback(engine.state)) return false;
       _collectPractice(engine);
       _collectPersonalFunction(engine);
@@ -1958,7 +1959,7 @@ class _ListeningPageState extends State<ListeningPage>
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = title;
-      _playingMode = scene!=VisualAudioScene.energyBar?'Visual practice':'Focus 10';
+      _playingMode = visualMode;
       setState(() => _media = media);
       _read();
       return true;

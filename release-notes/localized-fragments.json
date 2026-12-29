@@ -81,7 +81,7 @@
         "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
       }
     },
-    "install-guided-visual-qualification.txt": {
+    "feature-guided-visual-qualification.txt": {
       "source_sha256": "b577429838094f34cc08995d7e6e9e3a1aebb1bd633bf0d8b6eaa0b66ae5f185",
       "text": "Prepare the ordinary guided visual meditation integration, reviewed cue timing and independent audio mixer; detailed cross-platform, television, and upgrade qualification remains pending.",
       "locales": {
