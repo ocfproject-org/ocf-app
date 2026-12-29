@@ -25,6 +25,11 @@ PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|a
 WINDOWS_WEBVIEW2_SHA256 = None
 URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/591'
 MAX_BODY = 65536
+ROUTE_LANES = {
+    'apple': frozenset(('ios', 'macos')),
+    'desktop': frozenset(('linux', 'windows', 'windows-sdk')),
+    'android': frozenset(('android',)),
+}
 
 class LiveMetadataError(ValueError):
     """Closed diagnostic reasons only; never expose metadata or URLs."""
@@ -150,7 +155,9 @@ def read_live_bounded():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk'])
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk'])
+    mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     args = p.parse_args()
     path = Path(os.environ['GITHUB_EVENT_PATH'])
     if path.stat().st_size > 2 << 20:
@@ -160,6 +167,9 @@ def main():
         if args.expect_platform:
             raise SystemExit('Held: invalid, stale or absent exact platform authorization')
         print('Held: no newly authorized exact platform')
+        return
+    if args.route_lane and selected['platform'] not in ROUTE_LANES[args.route_lane]:
+        print('Held: exact event marker belongs to a different native proof lane')
         return
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact marker')
