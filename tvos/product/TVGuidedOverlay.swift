@@ -25,8 +25,9 @@ struct TVGuidedOverlay: View {
     @State private var relaxationPlate:UIImage?
     @AppStorage("ocftv.guided.ambientChoice") private var ambientChoice="automatic"
     @AppStorage("ocftv.paths.map.private.v1") private var pathsStored=""
+    private var effectiveReduced:Bool{reduceMotion || (pathsMap?.reduced ?? false)}
     private var pathsMap:TVPathsMap?{pathsStored.isEmpty ? TVPathsMap():TVPathsMap.decode(pathsStored)}
-    private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";case .relaxation:return "part.relaxation";default:return nil}}
+    private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";case .relaxation:return "part.relaxation";case .settle:return "part.body-comfort";default:return nil}}
     @State private var cosmicFields:[String:(UIImage,TVGuidedPayload.CosmicField)]=[:]
     private let ambientChoices=["automatic","stars","nebula","lightTunnel"]
     private var choiceIndex:Int{ambientChoices.firstIndex(of:ambientChoice) ?? 0}
@@ -57,7 +58,7 @@ struct TVGuidedOverlay: View {
               player.recordingDuration > 0,
               abs(player.recordingDuration-Double(record.durationMs)/1000) <= 0.1,
               !player.seeking else { return .gap }
-        return .at(record,elapsed:player.elapsed,reducedMotion:reduceMotion)
+        return .at(record,elapsed:player.elapsed,reducedMotion:effectiveReduced)
     }
     private var symbols:[String] { payload.box.selection(boxSelection) }
     private func toggleSymbol(_ id:String) {
@@ -74,7 +75,7 @@ struct TVGuidedOverlay: View {
         switch sample.scene {
         case .gap: return local[2]
         case .unsupported: return local[3]
-        case .body,.relaxation: return local[14]
+        case .body,.relaxation,.settle: return local[14]
         case .conversionBox:
             if sample.phase=="open" { return payload.box.label("open_the_lid",locale:copy.locale) }
             if sample.phase=="close" { return payload.box.label("close_the_lid",locale:copy.locale) }
@@ -121,7 +122,7 @@ struct TVGuidedOverlay: View {
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if let name=cosmicName {
-                if let (plate,field)=cosmicFields[name] {TVGuidedCosmicArtwork(name:name,seconds:reduceMotion ? 0:player.elapsed,plate:plate,field:field).accessibilityIdentifier("guidedCosmicSurface").frame(maxWidth:.infinity,maxHeight:.infinity)}
+                if let (plate,field)=cosmicFields[name] {TVGuidedCosmicArtwork(name:name,seconds:effectiveReduced ? 0:player.elapsed,plate:plate,field:field).accessibilityIdentifier("guidedCosmicSurface").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 else {Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if sample.preparation {
                 if let plate=(sample.scene == .relaxation ? relaxationPlate:preparationPlate) {
@@ -134,7 +135,7 @@ struct TVGuidedOverlay: View {
                     }else{preparationArt(plate,transparent:false).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
             } else if let engine, !renderFailed {
-                TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols, reduced:reduceMotion, onFailure:{renderFailed=true})
+                TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols, reduced:effectiveReduced, onFailure:{renderFailed=true})
                     .accessibilityIdentifier("guidedDetailedSurface")
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
             } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
@@ -179,6 +180,7 @@ private struct TVPreparationArtwork:View {
         Canvas { ctx,size in
             let unit=min(size.width,size.height)/1000
             guard unit>0 else{return}
+            if !transparent {let hue=sample.scene==.settle ? Color(red:1,green:189/255,blue:101/255):sample.scene==.resonantTuning ? Color(red:105/255,green:234/255,blue:1):Color(red:166/255,green:152/255,blue:1);TVPreparationSky.draw(ctx,size:size,hue:hue)}
             var c=ctx;c.translateBy(x:size.width/2,y:size.height/2);c.scaleBy(x:unit,y:unit)
             if transparent {
                 // Exact original preparation painter's legibility wash. Native
@@ -187,8 +189,19 @@ private struct TVPreparationArtwork:View {
                 wash.fill(Path(ellipseIn:CGRect(x:-619,y:-619,width:1238,height:1238)),with:.radialGradient(Gradient(stops:[.init(color:navy.opacity(0.62),location:0),.init(color:navy.opacity(0.52),location:0.61),.init(color:navy.opacity(0),location:1)]),center:.zero,startRadius:0,endRadius:619))
             }
             let stage=PreparationStage(c:c,t:sample.motionSeconds,width:size.width/unit,plate:Image(uiImage:plate))
-            if sample.scene == .resonantTuning {stage.resonate()} else {stage.threshold(TVGuidedBoxState.ease(sample.extent))}
+            if sample.scene == .resonantTuning {stage.resonate()} else if sample.scene == .settle {stage.settle(sample.extent)} else {stage.threshold(TVGuidedBoxState.ease(sample.extent))}
         }.background(transparent ? Color.clear:Color(red:6/255,green:18/255,blue:48/255)).clipped()
+    }
+}
+/// Exact source lightweight_art.dart practiceSky and _mist, drawn only when
+/// the selected source map turns the Paths layer Off. Not an invented sky.
+private enum TVPreparationSky {
+    static func mist(_ c:GraphicsContext,_ p:CGPoint,_ radius:Double,_ hue:Color,_ opacity:Double){if radius<=0 || opacity<=0{return};c.fill(Path(ellipseIn:CGRect(x:p.x-radius,y:p.y-radius,width:2*radius,height:2*radius)),with:.radialGradient(Gradient(stops:[.init(color:hue.opacity(opacity),location:0),.init(color:hue.opacity(opacity*0.36),location:0.42),.init(color:hue.opacity(0),location:1)]),center:p,startRadius:0,endRadius:radius))}
+    static func draw(_ c:GraphicsContext,size:CGSize,hue:Color){
+        let u=min(size.width,size.height),center=CGPoint(x:size.width/2,y:size.height/2)
+        c.fill(Path(CGRect(origin:.zero,size:size)),with:.radialGradient(Gradient(stops:[.init(color:Color(red:32/255,green:52/255,blue:101/255),location:0),.init(color:Color(red:11/255,green:29/255,blue:56/255),location:0.65),.init(color:Color(red:4/255,green:11/255,blue:25/255),location:1)]),center:center,startRadius:0,endRadius:u*0.73))
+        mist(c,CGPoint(x:center.x-u*0.18,y:center.y-u*0.16),u*0.52,hue,0.09);mist(c,CGPoint(x:center.x+u*0.19,y:center.y+u*0.13),u*0.44,Color(red:128/255,green:108/255,blue:242/255),0.105)
+        for i in 0..<86{let x=Double((i*367+71)%997)/997,y=Double((i*i*101+i*53+43)%991)/991,p=CGPoint(x:size.width*x,y:size.height*y),focus=i%13==0,a=focus ? 0.62:0.14+0.035*Double(i%7),r=max(0.38,u*(focus ? 0.002:0.0012)),color=i%4==0 ? Color(red:1,green:214/255,blue:150/255):Color(red:222/255,green:248/255,blue:1);c.fill(Path(ellipseIn:CGRect(x:p.x-r,y:p.y-r,width:2*r,height:2*r)),with:.color(color.opacity(a)));if focus{mist(c,p,u*0.013,hue,0.22)}}
     }
 }
 /// Exact recovered original Labs ring: authored supine runtime plate, original
@@ -201,6 +214,7 @@ private struct TVRelaxationArtwork:View {
             let unit=min(size.width,size.height)/1000
             guard unit>0 else{return}
             let horizontal=size.width>=size.height,long=max(size.width,size.height)/unit,length=min(long*0.87,1810)
+            if !transparent{TVPreparationSky.draw(ctx,size:size,hue:Color(red:112/255,green:1,blue:207/255))}
             var c=ctx;c.translateBy(x:size.width/2,y:size.height/2);c.scaleBy(x:unit,y:unit)
             let navy=Color(red:6/255,green:18/255,blue:48/255),mint=Color(red:112/255,green:1,blue:207/255)
             if transparent {
@@ -241,11 +255,35 @@ private struct PreparationStage {
     }
     func spark(_ x:Double,_ y:Double,_ r:Double,_ color:Color,_ alpha:Double){glow(x,y,r*7,color,0.65*alpha);c.fill(ellipse(x,y,r*3.2,r*3.2),with:.color(color.opacity(0.45*alpha)));c.fill(ellipse(x,y,r*2,r*2),with:.color(ivory.opacity(alpha)))}
     func seated(_ h:Double,_ top:Double,_ hue:Color){
-        glow(0,top+205*h/1000,440*h/1000,hue,0.1);glow(0,top+975*h/1000,535*h/1000,Color(red:103/255,green:205/255,blue:236/255),0.34,aspect:0.12)
+        TVPreparationSky.mist(c,CGPoint(x:0,y:top+205*h/1000),440*h/1000,hue,0.10)
+        var foot=c;foot.translateBy(x:0,y:top+975*h/1000);foot.scaleBy(x:1,y:0.12);TVPreparationSky.mist(foot,.zero,535*h/1000,Color(red:103/255,green:205/255,blue:236/255),0.34)
         c.draw(plate,in:CGRect(x:-h/2,y:top,width:h,height:h))
     }
     func seatRings(_ floor:Double,_ color:Color,_ out:Double){glow(0,floor,446,color,0.31,aspect:0.23);for i in 0..<3{let u=mod(out+Double(i)/3),r=155+310*u;stroke(ellipse(0,floor,r*2,r*0.33),color,0.38*sin(.pi*u),2)}}
-    func motes(_ color:Color,_ ground:Double){for i in 1...48{let u=mod(Double(i)*0.61803+t/Double(16+i%5));let side:Double=i%2==1 ? -1:1;let x=side*(Double(162+i*187%274)+37*sin(u*2*Double.pi+Double(i)));let y=ground-785*u,r=Double(i%4)+1.1;c.fill(ellipse(x,y,r*2,r*2),with:.color((i%3==0 ? ivory:color).opacity(0.82*sin(.pi*u))))}}
+    func motes(_ color:Color,_ ground:Double,descending:Bool=false){for i in 1...48{let u=mod(Double(i)*0.61803+t/Double(16+i%5));let side:Double=i%2==1 ? -1:1;let x=side*(Double(162+i*187%274)+37*sin(u*2*Double.pi+Double(i)));let y=ground-785*(descending ? 1-u:u),r=Double(i%4)+1.1;c.fill(ellipse(x,y,r*2,r*2),with:.color((i%3==0 ? ivory:color).opacity(0.82*sin(.pi*u))))}}
+    /// Actual original source seated lotus/flower arrival: front/back cubic
+    /// petals, warm halo, body plate and breath arcs. No static body substitute.
+    func settle(_ ease:Double){
+        let h=645.0,top = -401+86*ease,floor=318+10*ease,pulse=swell,heart=top+427*h/1000,breath=heart+49*(1-pulse),halo=top+90
+        glow(0,halo,335,honey,0.26+0.13*pulse);glow(0,halo,185,pink,0.2)
+        for i in 0..<2{let r=125+Double(i)*15+19*pulse;stroke(ellipse(0,halo,r*2,r*2),ivory,0.54-Double(i)*0.25,1.55)}
+        seatRings(floor,honey,t/13);petals(floor,ease,front:false);seated(h,top,honey);petals(floor,ease,front:true)
+        glow(0,breath,72+52*pulse,honey,0.53+0.24*pulse);spark(0,breath,5+5*pulse,ivory,0.97)
+        for side in [-1.0,1.0]{for i in 0..<3{let x=side*(48+Double(i)*19+23*pulse);var path=Path();path.move(to:CGPoint(x:side*8,y:breath+33));path.addQuadCurve(to:CGPoint(x:x,y:breath-7),control:CGPoint(x:x,y:breath+31));path.addQuadCurve(to:CGPoint(x:side*10,y:breath-53),control:CGPoint(x:x*0.97,y:breath-45));stroke(path,ivory,(0.6-0.15*Double(i))*(0.6+0.4*pulse),2)}}
+        motes(honey,floor,descending:true)
+    }
+    func petals(_ floor:Double,_ ease:Double,front:Bool){
+        let count=front ? 7:8
+        func point(_ v:SIMD2<Double>)->CGPoint{CGPoint(x:v.x,y:v.y)}
+        for i in 0..<count{let position=i%2==0 ? i/2:count-1-i/2,angle=(Double(position)+0.5)*Double.pi/Double(count),x=cos(angle)*(335+102*ease),d=sin(angle),dy=front ? -74+62*d:-182-106*d+23*ease
+            let at=SIMD2(x,floor+dy),base=SIMD2(0.0,floor+66),delta=at-base,length=sqrt(delta.x*delta.x+delta.y*delta.y),along=delta/length
+            let spread=SIMD2(-along.y,along.x)*(front ? 52+17*d:66+29*d),bend=SIMD2(0.0,front ? 32-24*d:65-27*d),mid=base+delta*0.42+bend,low=base+along*(length*0.25)+bend,high=at-along*(length*0.27)+bend*0.6
+            var path=Path();path.move(to:point(base));path.addCurve(to:point(at),control1:point(low-spread),control2:point(high-spread*0.56));path.addCurve(to:point(base),control1:point(high+spread*0.56),control2:point(low+spread))
+            let shade=front ? honey:Color(red:1,green:(159+(189-159)*0.52)/255,blue:(221+(101-221)*0.52)/255)
+            c.fill(path,with:.linearGradient(Gradient(stops:[.init(color:ivory.opacity(front ? 0.76:0.56),location:0),.init(color:shade.opacity(front ? 0.34:0.25),location:0.47),.init(color:pink.opacity(front ? 0.38:0.17),location:1)]),startPoint:point(at),endPoint:point(base)))
+            stroke(path,ivory,front ? 0.58:0.42,1.7);var vein=Path();vein.move(to:point(at));vein.addQuadCurve(to:point(base),control:point(mid));stroke(vein,honey,0.51,1.3);spark(at.x,at.y,front ? 2.5:3.2,honey,0.76)
+        }
+    }
     func resonate(){
         let h=626.0,top = -280.0,y=top+275*h/1000,heart=top+427*h/1000,source=heart+(y-heart)*TVGuidedBoxState.ease(1-swell)
         glow(0,y,434,violet,0.33)

@@ -582,6 +582,14 @@ def project_relaxation_ring(repo,dart=None):
     motion_start='    // First draw the far arcs behind the body'
     need(a[a.index(motion_start):]==b[b.index(motion_start):],'exact original ring arc/waves/sparks unchanged')
     original_motion_sha=sha(a[a.index(motion_start):].encode())
+    def exact_art(start,end):
+        old=original[original.index(start):original.index(end,original.index(start))];new=restored[restored.index(start):restored.index(end,restored.index(start))];need(old==new,'unchanged approved original preparation art');return sha(old.encode())
+    # Compare exact function range excluding the changed explanatory unwind comment.
+    old_settle=original[original.index('  void settle(double ease)'):original.index('  /// A soft wash travels')]
+    new_settle=restored[restored.index('  void settle(double ease)'):restored.index('  /// Original Labs ring visual')]
+    need(old_settle==new_settle,'original settle petals and motes unchanged');settle_sha=sha(old_settle.encode())
+    resonate_sha=exact_art('  void resonate()', '  /// A portal recedes')
+    threshold_sha=sha(restored[restored.index('  void threshold('):].encode());need(threshold_sha==sha(original[original.index('  void threshold('):].encode()),'original threshold unchanged')
     need(a[a.index('    final reach ='):a.index(motion_start)]==b[b.index('    final reach ='):b.index('    if (depth == null)')],'exact original full-body enclosure unchanged')
     depths={k:float(v) for k,v in re.findall(r"'(relax-[^']+)' => (\d+\.0),",b)}
     need(depths=={'relax-face':70,'relax-jaw-neck':138,'relax-shoulders':190,'relax-arms':363,'relax-chest':238,'relax-abdomen-back':368,'relax-hips-thighs':565,'relax-lower-legs-feet':839},'exact recovered depth grouping')
@@ -627,7 +635,7 @@ void main(){final depths={'relax-face':70.0,'relax-jaw-neck':138.0,'relax-should
         need(len(ovals)==3 and len(arcs)==(0 if row['phase']=='relax-overview' else 10),'actual original arc grouping')
         trace.append({'phase':row['phase'],'time':row['time'],'reach':ovals[0][3]/2,'waveHeights':[x[4] for x in arcs[:5]],'waveDepths':[x[2] for x in arcs[:5]],'spiralSparks':len(sparks)})
     need(len(trace)==36,'complete original ring trace matrix')
-    meta={'trace':trace,'source':RING_SOURCE,'original':ORIGINAL_RING_SOURCE,'painterSHA':sha(restored.encode()),'originalPainterSHA':sha(original.encode()),'clockSHA':sha(clock.encode()),'originalMotionSHA':original_motion_sha,'depths':depths,'plate':{'sha':sha(plate),'bytes':len(plate)}}
+    meta={'trace':trace,'settleSHA':settle_sha,'resonateSHA':resonate_sha,'thresholdSHA':threshold_sha,'source':RING_SOURCE,'original':ORIGINAL_RING_SOURCE,'painterSHA':sha(restored.encode()),'originalPainterSHA':sha(original.encode()),'clockSHA':sha(clock.encode()),'originalMotionSHA':original_motion_sha,'depths':depths,'plate':{'sha':sha(plate),'bytes':len(plate)}}
     return plate,meta
 
 def project(repo, output, dart=None):
@@ -672,7 +680,7 @@ def project(repo, output, dart=None):
     audio.append({'key':sha(rain)+'.flac','title':'Rain','role':'ambience','sha':sha(rain),'bytes':len(rain),'seconds':12,'origin':'bundledRain'})
     for name in ('lib/energy_bar_audio.dart','lib/audio_source_roles.dart','lib/engine.dart'):read_pin(repo,name)
     need(len(audio)==18 and len({r['key'] for r in audio})==18,'exact source visual audio metadata')
-    result={'schema':12,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    result={'schema':13,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)

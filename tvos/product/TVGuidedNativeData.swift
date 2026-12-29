@@ -163,12 +163,12 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "2935b777fbc3110dac72f008ec46f9c2aeea1823208a4238cf033126fde4785b"
+    static let manifestSHA = "1197bb1876690c9720ac08814687d1d564bbcb08f74e8490581772962272c5db"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 12,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 13,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
@@ -234,7 +234,7 @@ struct TVGuidedPayload: Decodable {
 /// The renderer consumes the *selected verified encoding's* real native clock.
 /// An uncovered cue is not replaced with a guessed timed exercise.
 struct TVGuidedSample: Equatable {
-    enum Scene: Equatable { case body, relaxation, energyBall, rebal, conversionBox, focusTen, resonantTuning, unsupported, gap }
+    enum Scene: Equatable { case body, settle, relaxation, energyBall, rebal, conversionBox, focusTen, resonantTuning, unsupported, gap }
     let scene: Scene
     let phase: String
     let extent: Double
@@ -242,7 +242,7 @@ struct TVGuidedSample: Equatable {
     let motionSeconds: Double
     let regions: [String]
     var cueDuration:Double = 0
-    var preparation:Bool { scene == .focusTen || scene == .resonantTuning || scene == .relaxation }
+    var preparation:Bool { scene == .focusTen || scene == .resonantTuning || scene == .relaxation || scene == .settle }
     static let gap = Self(scene: .gap, phase: "", extent: 0, rebalOverlay: false, motionSeconds: 0, regions: [])
     static func at(_ track: TVGuidedPayload.Record, elapsed: Double, reducedMotion: Bool) -> Self {
         guard elapsed.isFinite, elapsed >= 0, elapsed < Double(track.durationMs)/1000 else { return .gap }
@@ -251,7 +251,8 @@ struct TVGuidedSample: Equatable {
         let f = cue.fraction(ms)
         switch cue.scene {
         case "settle":
-            return Self(scene:.body,phase:cue.phase,extent:0,rebalOverlay:false,motionSeconds:0,regions:[])
+            guard cue.phase=="settle" else{return .gap};let duration=Double(cue.endMs-cue.startMs)/1000,time=reducedMotion ? 0:min(duration,max(0,elapsed-Double(cue.startMs)/1000))
+            return Self(scene:.settle,phase:cue.phase,extent:reducedMotion ? 1:TVGuidedBoxState.ease(time/min(duration*0.45,8)),rebalOverlay:false,motionSeconds:time,regions:[],cueDuration:duration)
         case "relaxation":
             // Exact restored source uses cue-local time, not recording-wide
             // motion, with depth fixed to the verified group. Unknown/overview
