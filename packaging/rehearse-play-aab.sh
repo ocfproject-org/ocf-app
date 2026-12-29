@@ -5,13 +5,15 @@
 # This script never reads a key, signs, uploads, or allocates a release version.
 set -euo pipefail
 [[ $# -ge 1 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--guided-qualification] [--include-armv7] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--include-armv7] [--guided-qualification | --guided-release-control EXACT_CHECKOUT] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 source_dir=$1
 shift
 offline=()
 guided=()
+guided_release=()
+guided_control=
 include_armv7=false
 renderer_stage=
 locale_payload=
@@ -24,9 +26,14 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --guided-qualification)
-      [[ ${#guided[@]} == 0 ]]
+      [[ ${#guided[@]} == 0 && -z $guided_control ]]
       guided=(-Pocf-main-guided-visuals=true)
       shift
+      ;;
+    --guided-release-control)
+      [[ $# -ge 2 && ${#guided[@]} == 0 && -z $guided_control ]]
+      guided_control=$(realpath -e -- "$2")
+      shift 2
       ;;
     --include-armv7)
       [[ $include_armv7 == false ]]
@@ -84,12 +91,22 @@ done
 packaging=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 cd "$(realpath -e -- "$source_dir")"
 [[ ! -e .git && ! -e build && ! -L build && ! -e android/local.properties && ! -L android/local.properties ]]
+if [[ -n $guided_control ]]; then
+  [[ -n $renderer_stage && -n $locale_payload && -n $locale_revision && ${#offline[@]} == 0 && ${include_armv7:-false} == true ]]
+  policy_digest=$(python3 "$guided_control/packaging/guided_android_release_policy.py" --source "$locale_revision" --protected-build --prepare-archive "$PWD" --channel play)
+  [[ $policy_digest =~ ^[0-9a-f]{64}$ ]]
+  guided=(-Pocf-main-guided-visuals=true)
+  guided_release=(-Pocf-guided-release-candidate=true "-Pocf-guided-release-policy-sha256=$policy_digest")
+fi
 export SOURCE_DATE_EPOCH ANDROID_HOME CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 unset OCF_ANDROID_SIGNING_DIR OCF_ANDROID_DIRECT_GITHUB_INSTALL OCF_LABS_NATIVE_LIBS OCF_PROJECTM_NOTICES
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_STORE_BUILD=true)"
 if [[ ${#guided[@]} -ne 0 ]]; then
   defines+=",$(encode OCF_MAIN_GUIDED_VISUALS=true)"
+fi
+if [[ ${#guided_release[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true)"
 fi
 renderer=()
 if [[ -n $renderer_stage ]]; then
@@ -127,13 +144,13 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
-      "-Pdart-defines=$defines" "${guided[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
-      "-Pdart-defines=$defines" "${guided[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
@@ -228,3 +245,11 @@ if [[ ${#guided[@]} -ne 0 ]]; then
   python3 "$packaging/check-guided-android-assets.py" "$bundle" --channel aab --marked
 fi
 sha256sum "$bundle"
+
+if [[ ${#guided_release[@]} -ne 0 ]]; then
+  mapfile -t guided_configs < <(find "$PWD/build/app" -type f -name BuildConfig.java -exec grep -lFx 'package org.ocfproject.ocf.preview;' {} +)
+  [[ ${#guided_configs[@]} == 1 ]]
+  grep -F 'OCF_MAIN_GUIDED_VISUALS = true;' "${guided_configs[0]}"
+  grep -F 'OCF_MAIN_GUIDED_RELEASE_CANDIDATE = true;' "${guided_configs[0]}"
+  grep -F "OCF_GUIDED_RELEASE_POLICY_SHA256 = \"$policy_digest\";" "${guided_configs[0]}"
+fi

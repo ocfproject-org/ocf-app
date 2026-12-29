@@ -1,4 +1,6 @@
 import java.util.Base64
+import java.security.MessageDigest
+import groovy.json.JsonSlurper
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -34,6 +36,27 @@ check(mainGuidedVisuals == mainGuidedVisualsDart) { "Guided visual native and Da
 check(!mainGuidedVisuals || (!privateLabs && (storeUnsigned || previewUnsigned))) {
     "Guided visual qualification requires the explicitly selected ordinary unsigned output."
 }
+val mainGuidedRelease = providers.gradleProperty("ocf-guided-release-candidate").orNull == "true"
+val mainGuidedReleaseDart = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true" }
+val guidedReleasePolicyDigest = providers.gradleProperty("ocf-guided-release-policy-sha256").orNull.orEmpty()
+check(mainGuidedRelease == mainGuidedReleaseDart &&
+      (mainGuidedRelease || guidedReleasePolicyDigest.isEmpty())) { "Guided production native/Dart/policy marks must agree." }
+if (mainGuidedRelease) {
+    check(mainGuidedVisuals && !privateLabs && (storeUnsigned || previewUnsigned))
+    val policy = file("../../packaging/guided-android-release-policy.json")
+    val nativePolicy = file("src/guidedRelease/assets/ocf-guided-release-policy.json")
+    check(policy.isFile && nativePolicy.isFile && policy.readBytes().contentEquals(nativePolicy.readBytes()))
+    val digest = MessageDigest.getInstance("SHA-256").digest(policy.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    check(guidedReleasePolicyDigest.matches(Regex("[a-f0-9]{64}")) && digest == guidedReleasePolicyDigest)
+    check((JsonSlurper().parse(policy) as? Map<*, *>)?.get("activation") == "qualified") {
+        "Held guided source cannot be a production signing input."
+    }
+    // Exact source/host/device qualification is independently checked by the
+    // protected candidate route and signer admission; local flags authorize nothing.
+}
 
 
 // Explicit opt-in only for public GitHub Preview; never a generic Preview default.
@@ -42,11 +65,20 @@ val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-instal
 check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
     "The GitHub Preview installer cannot be included in a Play or F-Droid build."
 }
+check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease) {
+    "Guided visual qualification is not a direct installer signing input."
+}
+check(!mainGuidedRelease || storeUnsigned || githubPreviewInstaller) {
+    "Guided release candidate requires the exact ordinary direct or Play identity."
+}
 // Ordinary locale builds must be explicitly staged. Empty properties keep
 // the current English distribution unchanged. A partial marker is invalid.
 val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
 val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-sha256").orNull.orEmpty()
 val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
+check(!mainGuidedRelease || regularLocaleChannel == (if (githubPreviewInstaller) "github-preview" else "play")) {
+    "Guided production candidate requires exact ordinary locale content."
+}
 if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || regularLocaleRevision.isNotEmpty()) {
     check(
         !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
@@ -81,6 +113,9 @@ android {
             }) { "Verified offline guided visual runtime is missing." }
             getByName("main").assets.srcDir(assets)
         }
+        if (mainGuidedRelease) {
+            getByName("main").assets.srcDir(file("src/guidedRelease/assets"))
+        }
         if (regularLocaleChannel.isNotEmpty()) {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
@@ -113,6 +148,8 @@ android {
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("boolean", "OCF_MAIN_GUIDED_VISUALS", mainGuidedVisuals.toString())
+        buildConfigField("boolean", "OCF_MAIN_GUIDED_RELEASE_CANDIDATE", mainGuidedRelease.toString())
+        buildConfigField("String", "OCF_GUIDED_RELEASE_POLICY_SHA256", "\"$guidedReleasePolicyDigest\"")
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")

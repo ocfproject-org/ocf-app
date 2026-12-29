@@ -3,7 +3,7 @@
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
 [[ $# -ge 5 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL armv7|arm64|x64|arm64-x64 [--offline] [--guided-qualification] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL armv7|arm64|x64|arm64-x64 [--offline] [--guided-qualification | --guided-release-control EXACT_CHECKOUT] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -30,6 +30,8 @@ offline=()
 direct=()
 experimental=()
 guided=()
+guided_release=()
+guided_control=
 manifest_channel=preview
 locale_payload=
 locale_revision=
@@ -37,7 +39,11 @@ shift 5
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline) [[ ${#offline[@]} == 0 ]]; offline=(--offline) ;;
-    --guided-qualification) [[ ${#guided[@]} == 0 ]]; guided=(-Pocf-main-guided-visuals=true) ;;
+    --guided-qualification) [[ ${#guided[@]} == 0 && -z $guided_control ]]; guided=(-Pocf-main-guided-visuals=true) ;;
+    --guided-release-control)
+      [[ $# -ge 2 && ${#guided[@]} == 0 && -z $guided_control ]]
+      guided_control=$(realpath -e -- "$2"); shift
+      ;;
     --github-direct-signing-input)
       [[ ( $platform == android-arm || $platform == android-arm64 || $platform == android-x64 ) && ${#direct[@]} == 0 ]] || {
         echo 'GitHub direct updater signing requires a separate single-ABI input.' >&2
@@ -83,6 +89,13 @@ test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf91
 [[ ! -e $root/.git && ! -e $root/build && ! -L $root/build &&
    ! -e $root/android/local.properties && ! -L $root/android/local.properties ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
+if [[ -n $guided_control ]]; then
+  [[ $manifest_channel == github-preview && -n $locale_payload && -n $locale_revision && ${#experimental[@]} -ne 0 && ${#offline[@]} == 0 ]]
+  policy_digest=$(python3 "$guided_control/packaging/guided_android_release_policy.py" --source "$locale_revision" --protected-build --prepare-archive "$root" --channel github-preview)
+  [[ $policy_digest =~ ^[0-9a-f]{64}$ ]]
+  guided=(-Pocf-main-guided-visuals=true)
+  guided_release=(-Pocf-guided-release-candidate=true "-Pocf-guided-release-policy-sha256=$policy_digest")
+fi
 if [[ ${#experimental[@]} -ne 0 ]]; then
   case "$abi" in
     armv7) measured_abis=(armeabi-v7a) ;;
@@ -126,6 +139,9 @@ fi
 if [[ ${#guided[@]} -ne 0 ]]; then
   defines+=",$(encode OCF_MAIN_GUIDED_VISUALS=true)"
 fi
+if [[ ${#guided_release[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true)"
+fi
 if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
@@ -133,7 +149,7 @@ gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
   -Pdisable-abi-filtering=true "-Ptarget-platform=$platform"
-  "-Pdart-defines=$defines" "${guided[@]}" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
+  "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
 )
 (
   cd android
@@ -152,4 +168,12 @@ if [[ -n $locale_payload ]]; then
   bash "$root/packaging/check-regular-android-package.sh" "$root" \
     "$root/build/app/outputs/flutter-apk/app-release.apk" apk github-preview \
     "$locale_revision" "$version" "$build" "$locale_digest"
+fi
+
+if [[ ${#guided_release[@]} -ne 0 ]]; then
+  mapfile -t guided_configs < <(find "$root/build/app" -type f -name BuildConfig.java -exec grep -lFx 'package org.ocfproject.ocf.preview;' {} +)
+  [[ ${#guided_configs[@]} == 1 ]]
+  grep -F 'OCF_MAIN_GUIDED_VISUALS = true;' "${guided_configs[0]}"
+  grep -F 'OCF_MAIN_GUIDED_RELEASE_CANDIDATE = true;' "${guided_configs[0]}"
+  grep -F "OCF_GUIDED_RELEASE_POLICY_SHA256 = \"$policy_digest\";" "${guided_configs[0]}"
 fi

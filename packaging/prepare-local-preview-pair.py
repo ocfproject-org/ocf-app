@@ -208,6 +208,8 @@ def verify_unsigned(product, apk, arch, source, version, build, bundled, public)
     resources=out/'native-resources.txt'
     resources.write_bytes(command(tools/'aapt2','dump','resources',apk,capture=True))
     command(sys.executable,scripts/'check-android-notification-resources.py',product,'apk',resources)
+    guided=importlib.import_module('guided_android_release_policy')
+    guided.verify_package(ROOT,source,product,apk,'github-preview',version,build,bundled,arch)
     return {'unsigned_sha256':digest(apk),'locale_receipt_sha256':hashlib.sha256(locale).hexdigest()}
 
 
@@ -283,6 +285,11 @@ def prepare(args):
     head=gh('git/ref/heads/main')['object']['sha']
     chain=git('rev-list','--first-parent',head).splitlines()
     require(args.source in chain and FIRST_SOURCE in chain[chain.index(args.source):],'Source not on admitted ordinary protected-main ancestry')
+    guided=importlib.import_module('guided_android_release_policy')
+    guided_mode,_,_=guided.selected(ROOT,args.source)
+    if args.sign:
+        require(guided_mode != guided.GUIDED,
+                'Guided unsigned production input only; exact post-candidate reviewed signing/rollback/publication admission is separately held')
     armv7_only=getattr(args,'armv7_only',False)
     arches=ARMV7 if armv7_only else ARCHES
     selected=android_abi.from_git(ROOT,args.source)

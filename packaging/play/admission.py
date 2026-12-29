@@ -24,6 +24,7 @@ import android_release_abi as android_abi
 history = importlib.import_module("public_release_history")
 localized = importlib.import_module("check-localized-release-notes")
 staged_notes = importlib.import_module("stage-localized-release-notes")
+guided_android = importlib.import_module("guided_android_release_policy")
 receipt = importlib.import_module("release_plan_receipt")
 REPO = "ocfproject-org/ocf-app"
 REPO_ID = 1481042039
@@ -630,6 +631,13 @@ def download(c, stage, *, predecessor=None, published_entries=None):
             for library in ("app", "flutter", "ocf_engine", "ocf_labs_projectm", "projectM-4", "c++_shared"):
                 require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
         packs = packaged_locale_packs(c, product, z, changelog)
+    guided_mode = guided_android.verify_package(ROOT,c['source'],product,unsigned,'play',c['version'],c['build'],changelog)
+    if guided_mode == guided_android.GUIDED:
+        # The new protected source route may retain an exact production signing
+        # input, but cannot send it to the existing automatic provider writer.
+        # A final artifact-bound signing/runtime/rollback authorization is
+        # deliberately a separate reviewed future admission, not a source flag.
+        raise Hold('Guided Play production candidate content verified; exact post-candidate delivery admission held')
     if requires_staged_notes(c):
         # Never use the pre-activation Play-only maintenance projection.
         # Reconstruct from the exact prior attested Play predecessor, not merely
