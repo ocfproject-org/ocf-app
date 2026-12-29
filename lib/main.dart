@@ -58,6 +58,7 @@ import 'saved_sessions_page.dart';
 import 'play_favorites_page.dart';
 import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
+import 'foldable_presentation.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
 import 'custom_presentation.dart';
@@ -374,7 +375,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     darkTheme: ocfTheme(Brightness.dark, television: widget.television),
     builder: widget.television
         ? (_, child) => TelevisionPresentation(child: child!)
-        : null,
+        : (_, child) => FoldablePresentation(child: child!),
     themeMode: _themeMode,
     // Do not expose an interactive surface in the device locale before a
     // saved override is known. Keep the initial surface language-neutral.

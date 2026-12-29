@@ -140,6 +140,16 @@
         "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
         "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
       }
+    },
+    "fix-foldable-hinge-layout.txt": {
+      "source_sha256": "7ef3817415f735ad68fd13df21d9ce7bb8c46448ae4ebbcd598641d83e44e0ce",
+      "text": "On foldables, app controls and fullscreen visuals now avoid a separating hinge or half-open fold. Flat unfolded screens keep their existing wide layout, and in-progress navigation and editing stay mounted during layout changes.",
+      "locales": {
+        "es": "En dispositivos plegables, los controles y visuales a pantalla completa evitan la bisagra o el pliegue semiabierto que separa la pantalla. La pantalla plana desplegada conserva su diseño amplio, y la navegación y edición en curso se mantienen al cambiar el diseño.",
+        "pt-BR": "Em dobráveis, os controles e visuais em tela cheia evitam a dobradiça ou dobra semiaberta que divide a tela. A tela plana aberta mantém o layout amplo existente, e a navegação e edição em andamento são mantidas nas mudanças de layout.",
+        "fr": "Sur les appareils pliables, les commandes et visuels plein écran évitent la charnière ou le pli semi-ouvert qui sépare l’écran. L’écran déplié à plat garde sa disposition large ; la navigation et l’édition en cours restent en place lors des changements de disposition.",
+        "zh-Hans": "在折叠设备上，应用控件和全屏可视画面会避开分隔屏幕的铰链或半展开折痕。完全展开的平面屏幕保留原有宽屏布局，布局变化时保留正在进行的导航和编辑界面。"
+      }
     }
   }
 }
