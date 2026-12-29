@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'tv_presentation.dart';
 
@@ -574,7 +575,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
                   });
                 },
               ),
-            TextField(
+            televisionTextField(
               controller: _title,
               decoration: InputDecoration(labelText: copy.pfSessionName),
               maxLength: 120,
@@ -857,7 +858,7 @@ class _PromptEditorState extends State<_PromptEditor> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(copy.pfWordingHelp),
-            TextField(
+            televisionTextField(
               controller: _input,
               minLines: 4,
               maxLines: 12,

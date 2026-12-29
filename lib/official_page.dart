@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'tv_presentation.dart';
 
@@ -1320,7 +1321,7 @@ class _OfficialPageState extends State<OfficialPage> {
                           onChanged: (value) => setState(() => _query = value),
                         )
                       else
-                        TextFormField(
+                        televisionTextFormField(
                           initialValue: _query,
                           decoration: InputDecoration(
                             labelText: l10n.browseSearch,

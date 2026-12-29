@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'engine.dart';
 import 'audio_source_chooser.dart';
@@ -230,7 +231,7 @@ class _MixPanelState extends State<MixPanel> {
 
   Widget _number(String label, double initial, ValueChanged<double> update) {
     final copy = ocfStrings(context);
-    return TextFormField(
+    return televisionTextFormField(
       initialValue: initial.toString(),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       enabled: !widget.active,

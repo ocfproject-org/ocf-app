@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'custom_reality_check.dart';
 import 'l10n/strings.dart';
@@ -64,13 +65,13 @@ class _CustomRealityEditorState extends State<_CustomRealityEditor> {
           children: [
             Text(copy.reminderCustomEditorHelp),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _title,
               maxLength: CustomRealityCheck.titleLimit,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(labelText: copy.reminderCustomNameLabel),
             ),
-            TextField(
+            televisionTextField(
               controller: _prompt,
               maxLength: CustomRealityCheck.promptLimit,
               textInputAction: TextInputAction.done,

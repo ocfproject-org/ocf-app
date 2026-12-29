@@ -211,7 +211,8 @@ void main() {
         expect(below.hasFocus, isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
-        expect(editor.focusNode.hasFocus, isTrue);
+        expect(editor.focusNode.hasFocus, isFalse, reason: 'TV can traverse search without editing');
+        expect(tester.testTextInput.isVisible, isFalse);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
         expect(above.hasFocus, isTrue);

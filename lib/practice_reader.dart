@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'tv_presentation.dart';
 
@@ -1155,7 +1156,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
           children: [
             Text(ocfStrings(context).prPrivateWording),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _text,
               enabled: !_saving,
               minLines: 2,
