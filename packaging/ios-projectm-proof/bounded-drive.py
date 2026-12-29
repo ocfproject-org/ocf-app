@@ -71,10 +71,10 @@ _CATALOG_PHASES = ('before','select','pcm','frame','complete')
 _CHECKPOINT = re.compile(r'^OCF catalog checkpoint ordinal=(-?\d{1,3}) accepted=(\d{1,3}) phase=(before|select|pcm|frame|complete)$')
 _WITNESS = re.compile(r'^OCF catalog witness ([A-Za-z.]+)=([^\s]{1,96})$')
 _CATALOG_NUMBER = {'ordinal','accepted','expectedId','beforeSequence','beforePCM','selectedSequence',
-    'packPresetCount','packTextureCount','selection.requests','selection.ordinal','frame.textureId','frame.sequence','frame.rendererStage',
+    'packPresetCount','packTextureCount','failureElapsedMs','selection.requests','selection.ordinal','frame.textureId','frame.sequence','frame.rendererStage',
     'frame.acceptedPCMFrames','frame.width','frame.height','frame.lit','frame.varying'}
 _CATALOG_BOOLEAN = {'selected','selection.foreground','selection.hasSession','selection.selecting','selection.failed','frame.animate','frame.failed'}
-_CATALOG_ENUM = {'phase':_CATALOG_PHASES,'packState':('working','ready','missing','error'), 'selection.state':('not-requested','requested','session-rejected','session-unavailable','selection-in-flight','background-rejected','choice-unresolved','native-selecting','renderer-rejected','frame-rejected','accepted'),
+_CATALOG_ENUM = {'failureKind':('timeout','platform','assertion','other'), 'phase':_CATALOG_PHASES,'packState':('working','ready','missing','error'), 'selection.state':('not-requested','requested','session-rejected','session-unavailable','selection-in-flight','background-rejected','choice-unresolved','native-selecting','renderer-rejected','frame-rejected','accepted'),
     'frame.selectionPhase':('not-started','context-entry','selection-context-rejected','validate-path','selection-path-rejected','texture-directory','load-original','original-loaded','load-compatible-equations','restore-texture-directory','selected','rejected','selection-original-callback','selection-compatibility-callback','selection-native-exception','selection-path-or-restore-exception','render-context-entry','render-context-rejected','render-samples-rejected','allocate-pixel-buffer','frame-buffer-pool-busy','frame-buffer-allocation-rejected','render-frame','read-pixels','copy-pixels','frame-rejected','frame-preset-callback','frame-buffer-layout','frame-native-exception','frame-published')}
 _CATALOG_HASHES = {'presetPackSha':'4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d', 'texturePackSha':'38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a'}
 
@@ -93,7 +93,8 @@ def catalog_record(line, evidence):
     key, value = row[1], row[2]
     if key not in _CATALOG_NUMBER | _CATALOG_BOOLEAN | set(_CATALOG_ENUM) | set(_CATALOG_HASHES): return
     if value == 'null': parsed = None
-    elif key in _CATALOG_NUMBER and re.fullmatch(r'-?\d{1,18}', value): parsed = int(value)
+    elif key == 'failureElapsedMs' and re.fullmatch(r'\d{1,7}',value) and int(value)<=5520000: parsed=int(value)
+    elif key in _CATALOG_NUMBER-{'failureElapsedMs'} and re.fullmatch(r'-?\d{1,18}', value): parsed = int(value)
     elif key in _CATALOG_BOOLEAN and value in ('true','false'): parsed = value == 'true'
     elif key in _CATALOG_ENUM and (value in _CATALOG_ENUM[key] or key == 'frame.selectionPhase' and re.fullmatch(r'frame-(?:gl-error|buffer-lock)-[+-]?\d{1,10}', value)): parsed = value
     elif key in _CATALOG_HASHES and value == _CATALOG_HASHES[key]: parsed = value

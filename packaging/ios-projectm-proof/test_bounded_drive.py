@@ -152,6 +152,10 @@ class BoundedDriveTest(unittest.TestCase):
                 "print('OCF catalog witness ordinal=23'); "
                 "print('OCF catalog witness accepted=23'); "
                 "print('OCF catalog witness selected=false'); "
+                "print('OCF catalog witness failureKind=timeout'); "
+                "print('OCF catalog witness failureElapsedMs=30005'); "
+                "print('OCF catalog witness failureKind=https://private.example/exception'); "
+                "print('OCF catalog witness failureElapsedMs=999999999'); "
                 "print('OCF catalog witness selection.state=renderer-rejected'); "
                 "print('OCF catalog witness frame.selectionPhase=selection-compatibility-callback'); "
                 "print('OCF catalog witness frame.selectionPhase=https://private.example/value'); "
@@ -164,6 +168,8 @@ class BoundedDriveTest(unittest.TestCase):
             self.assertEqual(row['checkpoint'],{'ordinal':23,'accepted':23,'phase':'select'})
             self.assertEqual(row['terminal']['frame.selectionPhase'],'selection-compatibility-callback')
             self.assertEqual(row['terminal']['selected'],False)
+            self.assertEqual(row['terminal']['failureKind'],'timeout')
+            self.assertEqual(row['terminal']['failureElapsedMs'],30005)
             self.assertFalse(row['driver_success']);self.assertFalse(row['native_catalog_qualified'])
             self.assertNotIn('private',path.read_text())
             self.assertNotIn('private.example',output.getvalue())

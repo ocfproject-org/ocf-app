@@ -489,3 +489,57 @@ error-gate change is claimed. The independently marked real rotation
 supplement is a separate proof, not a replacement for continuous catalog,
 actual cold/corrupt, physical device or release admission. No remote,
 provider, device, signing or publication action was performed here.
+
+## Actual ordinal 487 composite-phase failure (held diagnostic)
+
+Exact continuous Intel source `c3410cb0f1068cd298ac0522781fe3328cc341fb`,
+run `52601551649`, job `162768471809`, artifact `18183568219` (1343 bytes,
+SHA-256 `7ef5ccc7fd41de172971bf45acea6cffeb7f38b1adada0b08441f4ac4882d72a`):
+487 originals completed in one actual native renderer. The terminal
+integration response was observed; this is **not** a wrapper budget,
+provider capacity, or no-progress timeout. At ordinal 487, phase `select`,
+`selected:null`, `selection.state:native-selecting`, `selecting:true`,
+`failed:false`, pack ready 552/67; the last published sequence 4384 and
+PCM count 1994752 were unchanged. Those counters equal the initial frame
+plus all nine rendered frames per prior completed ordinal, and all eight
+512-stereo-frame PCM calls per prior ordinal. Actual frame phase was
+`render-frame`, renderer mark 108, last frame 160×128 and varying pixels.
+The retained actual integration TestFailure is the catalog terminal witness
+from the common catch. The original exception class was not preserved.
+Because the awaited 30s selection call had not assigned its result while
+the actual native worker was still in render, the evidence is consistent
+with that per-call timeout, not an explicit rejection or GL error. Do not
+claim the exact exception, native hang vs slow completion, or particular
+original shader content are established. No preset was fetched or edited.
+
+Prior completed aggregate timing: 487 selection calls total 967.949442s
+(mean 1.987576s), 3896 PCM calls total 1461.951028s (mean .375244s), 1462
+frame observations 1.763557s, 487 selection-state observations .255061s.
+The checkpoint elapsed was 2560.866s (~42m41s) and measured completed call
+sum 2431.919088s. At that aggregate rate projected full 552 plus observed
+non-call remainder is ~2885s (~48m05s), before later real removal/redownload.
+The long budget was adequate at observed throughput; no broader deadline
+change is justified by this terminal failure. Unseen work may differ.
+
+In pinned ProjectM, mark 108 is immediately before
+`m_finalComposite.Draw(m_state,m_perFrameContext)`, followed by optional
+old-school texture flip and then mark 109. This interval includes mesh
+initialization, hue colors, GL buffer upload, shader variable/texture
+binding, draw call or legacy echo/filters, and unbind/flip. A mark is entry,
+not completion; asynchronous GPU work can block at a later API, so even
+a finer stage cannot on its own prove underlying GPU instructions.
+The proof-only fixed lock-free marks now distinguish 120 mesh, 121 hue,
+122 GL setup, 123 buffer upload, 124 variables, 125 draw, 126 legacy echo,
+127 filters, 128 VAO unbind, 129 shader unbind, 130 composite returned,
+131 legacy flip (same offsets +100 for transitioning role). The source
+preparer independently strips only the added numeric marks/declaration
+and requires exact byte-equivalence to both pinned upstream renderer files;
+no render, GL, fallback, audio, shader or preset behavior changed.
+The marked terminal catch also saves a closed exception class
+(`timeout/platform/assertion/other`) and elapsed milliseconds since the
+latest phase checkpoint, before terminal native probes. No raw errors,
+paths, media, payload or unbounded timing fields are retained. The old
+30s selection and PCM per-call deadlines and all other qualifications
+remain unchanged. A future exact allowed native run can determine which
+substage/actual exception blocks the original; do not skip ordinal 487,
+substitute a fallback, or claim a repair from these source diagnostics.

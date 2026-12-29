@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Patch disposable pinned upstream sources only for an iOS GLES3 proof."""
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -146,6 +147,43 @@ for anchor, mark in [
 ]:
     replace("src/libprojectM/MilkdropPreset/MilkdropPreset.cpp", anchor,
             f"    ocfProofRenderMark({mark});\n" + anchor)
+
+# Exact native ordinal 487 reached outer mark 108. Refine the actual
+# composite call without changing any operation or GL synchronization.
+replace("src/libprojectM/MilkdropPreset/FinalComposite.cpp",
+        "namespace libprojectM {\nnamespace MilkdropPreset {",
+        "namespace libprojectM {\nvoid ocfProofRenderMark(int stage) noexcept;\nnamespace MilkdropPreset {")
+for anchor, mark in [
+    ("        InitializeMesh(presetState);", 20),
+    ("        ApplyHueShaderColors(presetState);", 21),
+    ("        glDisable(GL_BLEND);", 22),
+    ("        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(MeshVertex) * vertexCount, m_vertices.data());", 23),
+    ("        m_compositeShader->LoadVariables(presetState, perFrameContext);", 24),
+    ("        glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr);", 25),
+    ("        // Apply old-school filters", 26),
+    ("            m_filters->Draw();", 27),
+    ("    glBindVertexArray(0);\n    Renderer::Shader::Unbind();", 28),
+    ("    Renderer::Shader::Unbind();", 29),
+]:
+    indent=anchor[:len(anchor)-len(anchor.lstrip())]
+    replace("src/libprojectM/MilkdropPreset/FinalComposite.cpp", anchor,
+            f"{indent}ocfProofRenderMark({mark});\n" + anchor)
+replace("src/libprojectM/MilkdropPreset/MilkdropPreset.cpp",
+        "    m_finalComposite.Draw(m_state, m_perFrameContext);",
+        "    m_finalComposite.Draw(m_state, m_perFrameContext);\n    ocfProofRenderMark(30);")
+replace("src/libprojectM/MilkdropPreset/MilkdropPreset.cpp",
+        "        // Flip texture again in \"previous\" framebuffer as old-school effects are still upside down.",
+        "        ocfProofRenderMark(31);\n        // Flip texture again in \"previous\" framebuffer as old-school effects are still upside down.")
+
+# Source-bound invariant: these two renderer source files differ only by
+# diagnostic calls/declarations, not native control, math, GL or preset data.
+for filename in ("src/libprojectM/MilkdropPreset/FinalComposite.cpp",
+                 "src/libprojectM/MilkdropPreset/MilkdropPreset.cpp"):
+    baseline=subprocess.check_output(["git","-C",str(root),"show",f"HEAD:{filename}"])
+    prepared=(root/filename).read_bytes()
+    stripped=re.sub(rb"^[ \t]*(?:void ocfProofRenderMark\(int stage\) noexcept;|ocfProofRenderMark\(\d+\);)\r?\n",b"",prepared,flags=re.M)
+    if stripped!=baseline:
+        raise RuntimeError("Composite diagnostic changed a native operation")
 
 # Keep the exact upstream patches visible in hosted proof logs.
 subprocess.run(["git", "-C", str(root), "-c", "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol", "diff", "--check"], check=True)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copied into a disposable integration_test directory only by the Simulator
 // proof workflow; the ordinary application's locked dependencies stay intact.
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -571,7 +572,9 @@ void main() {
     const presetPackSha = '4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d';
     const texturePackSha = '38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a';
     Map<Object?, Object?>? verifiedPack;
+    final catalogPhaseClock=Stopwatch();
     void checkpoint() {
+      catalogPhaseClock..reset()..start();
       progress.mark('catalog',ordinal:ordinal,accepted:rendered,catalogPhase:catalogPhase);
       print('OCF catalog checkpoint ordinal=$ordinal accepted=$rendered phase=$catalogPhase');
     }
@@ -621,8 +624,10 @@ void main() {
       expect(rendered, 552);
       progress.mark('catalog-complete');
       print('PASS: actual pinned original catalog 552/552 accepted and rendered with exact texture cache');
-    } catch (_) {
+    } catch (error) {
       catalogFailed = true;
+      final failureElapsedMs=catalogPhaseClock.elapsedMilliseconds;
+      final failureKind=error is TimeoutException ? 'timeout' : error is PlatformException ? 'platform' : error is TestFailure ? 'assertion' : 'other';
       Map<Object?, Object?>? selection, current;
       try { selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState')
           .timeout(const Duration(seconds: 2)); } catch (_) {}
@@ -630,6 +635,7 @@ void main() {
           .timeout(const Duration(seconds: 2)); } catch (_) {}
       final fields = <String, Object?>{
         'ordinal': ordinal,'accepted': rendered,'phase':catalogPhase,'expectedId':id,
+        'failureKind':failureKind,'failureElapsedMs':failureElapsedMs,
         'presetPackSha':presetPackSha,'texturePackSha':texturePackSha,'selected':catalogSelected,
         'packPresetCount':verifiedPack?['proofPresetCount'],'packTextureCount':verifiedPack?['proofTextureCount'],
         'packState':verifiedPack?['state'],

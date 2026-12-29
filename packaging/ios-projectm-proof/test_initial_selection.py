@@ -42,6 +42,9 @@ class InitialSelectionPolicyTest(unittest.TestCase):
         self.assertIn('ocfProofRole = 200', upstream)
         self.assertIn('ocfProofRenderMark(400)', upstream)
         self.assertIn('m_transition->Draw(*m_activePreset, *m_transitioningPreset, renderContext, audioData)', upstream)
+        self.assertIn('Composite diagnostic changed a native operation',upstream)
+        for mark in ('InitializeMesh(presetState);','ApplyHueShaderColors(presetState);','glBufferSubData(GL_ARRAY_BUFFER','m_compositeShader->LoadVariables','glDrawElements(GL_TRIANGLES','m_filters->Draw','ocfProofRenderMark(30)','ocfProofRenderMark(31)'):
+            self.assertIn(mark,upstream)
 
 
 if __name__ == '__main__': unittest.main()
