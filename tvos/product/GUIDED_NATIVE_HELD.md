@@ -11,6 +11,20 @@ workflow is changed. The new route requires **both** `OCF_TV_RECORDING_DEV`
 and `OCF_TV_GUIDED_DEV` and a separately staged exact data bundle; absent either,
 ordinary/native distribution behavior remains unchanged.
 
+## Current exact qualification target (supersedes earlier incremental receipts below)
+
+This is still a **held source-only candidate**. Active source baseline is owner-approved sanitized #591 `ba04111c766a362b9075165db6119d0afa85c87f`, previously reviewed #589 `20f97a09b816f167647a574cba9b3d7e72f18d5f` for identical input pins, plus owner-required exact recovered original ring source `0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e` and original pre-.30 source `ef10646b1c5ca598677c5988609e955d74872234`. Exact held TV recording base #574 remains `ff48c9e52e0e8695ffdfa50ae8478fbd5f354748`. Reconcile without copying unrelated drafts; all four source Git objects must be present. Current schema **15** payload SHA **`f561eaa5adfe0dc2648d9492fa5acafc459348ca5ad12ef5ed742967d15305b7`**. Generate with existing approved Dart 3.14.0 and Node toolchain:
+
+```
+PYTHONDONTWRITEBYTECODE=1 python3 tvos/product/project_guided_native.py --repo . --output /tmp/<owned>/GuidedNative --dart /path/to/existing/dart
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tvos/product/Tests/Guided -p 'test_*.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos_*.py'
+```
+
+All eight original detailed Paths scenes, all three original source Cosmos scenes, original four preparation painters (including owner-recovered ring and owner-approved resonant tuning), REBAL/Energy Ball, chakra/body map/Energy Bar, conversion box with actual ten original personal templates, source map/Journey illustration, source independent single-engine mixer and native guided idle ownership have **source adapters**. This is not an Apple TV release, actual native compile, headset/remote/device/pixel quality/performance or audio qualification. Device-managed audio importer/File transfer and private design image/file transfer remain gates; only existing authorized bundled rain is locally present for the separate mix, official Focus/Farfield offers metadata only; 60 verified composites are not split into lanes. Full WebGL↔native light/material/particle/shadow and bitmap/font/transition equivalence, other manual/foreground composition choices, real source media selection/import and device source routes remain explicit. No private user saved designs or raw media accessed; no audio fetched, native build allocated, sign/merge/publish or ordinary distribution target changed.
+
+**Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.
+
 ## Exact admitted runtime inputs and actual implemented increment
 
 - `project_guided_native.py` reads only the exact Git objects for the approved
@@ -57,7 +71,7 @@ ordinary/native distribution behavior remains unchanged.
 
 ## Qualification procedure (held, credential-free, serial Mac capacity only)
 
-1. Reconcile exact #574 and #589 source after previous native route gates.
+1. Historical increment 1 qualification procedure; use current exact target above instead. Reconcile exact #574 and #589 source after previous native route gates.
    Fetch the exact #589 commit object to the isolated working repository (no
    private artifacts). On the development branch run
    `python3 tvos/product/project_guided_native.py --repo . --output /tmp/<owned>/GuidedNative`.
