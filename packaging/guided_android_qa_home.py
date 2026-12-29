@@ -23,8 +23,8 @@ def close_launcher_anr(rows):
         raise AssertionError('Exact system Pixel Launcher ANR Close app control missing or ambiguous')
     return buttons[0]
 
-def actual_home(rows):
-    return any(n.get('package') == PACKAGE and n.get('enabled') == 'true'
+def actual_home(rows, *, package=PACKAGE):
+    return any(n.get('package') == package and n.get('enabled') == 'true'
                and 'Visual practice' in '\n'.join(filter(None, (
                    n.get('text'),n.get('content-desc')))).splitlines()
                for n in rows)

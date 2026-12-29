@@ -16,15 +16,17 @@ from PIL import Image, ImageChops, ImageStat
 from guided_android_qa_storage import checked_run, wait_external_storage, push_verified_fixture
 from guided_android_qa_home import actual_home, close_launcher_anr
 from guided_android_qa_phase import visible_phases, phase_scroll_gesture
+from guided_android_qa_install import arguments, install_play
 
-APK, EVIDENCE = map(Path, sys.argv[1:])
+QA = arguments(sys.argv[1:])
+APK, EVIDENCE = QA.artifact, QA.evidence
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
 assert EVIDENCE.parent == Path(os.environ['RUNNER_TEMP'])
 assert EVIDENCE.name == 'guided-evidence'
 assert os.environ.get('ANDROID_ADB_SERVER_PORT') == '5049'
 ADB = [str(Path(os.environ['ANDROID_HOME']) / 'platform-tools/adb'), '-P', '5049']
 SERIAL = 'emulator-5568'
-PACKAGE = 'org.ocfproject.ocf.preview'
+PACKAGE = QA.package
 
 
 def run(args, timeout=45):
@@ -425,7 +427,7 @@ launcher_anr_recovered = False
 def home():
     global launcher_anr_recovered
     own()
-    launch = shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
+    launch = shell('am','start','-W','-n',QA.activity)
     (EVIDENCE/'ordinary-launch.txt').write_bytes(launch[:4096])
     until = time.monotonic() + 90
     ready = False
@@ -456,10 +458,10 @@ def home():
             remaining=until-time.monotonic()
             if remaining<=0:
                 raise TimeoutError('Ordinary guided home deadline expired')
-            relaunched=shell('am','start','-W','-n',PACKAGE+'/.MainActivity',timeout=min(30,remaining))
+            relaunched=shell('am','start','-W','-n',QA.activity,timeout=min(30,remaining))
             (EVIDENCE/'ordinary-relaunch.txt').write_bytes(relaunched[:4096])
             continue
-        if actual_home(rows):
+        if actual_home(rows, package=PACKAGE):
             ready=True
             break
         time.sleep(.4)
@@ -480,9 +482,12 @@ def main():
     shell('input','keyevent','82')
     wait_external_storage(shell,adb,own,EVIDENCE)
     make_samples()
-    assert b'Success' in adb('install',str(APK),timeout=120)
+    if QA.play:
+        install_play(QA,adb,shell,own)
+    else:
+        assert b'Success' in adb('install',str(APK),timeout=120)
     pkg = shell('dumpsys','package',PACKAGE).decode()
-    assert 'versionCode=992022' in pkg and 'versionName=0.1.0-alpha.990022' in pkg
+    assert f'versionCode={QA.code}' in pkg and 'versionName=0.1.0-alpha.990022' in pkg
     (EVIDENCE/'installed-version.txt').write_text('\n'.join(l for l in pkg.splitlines() if 'versionCode=' in l or 'versionName=' in l))
     home(); capture('ordinary-module-menu')
     tap('Energy Ball / REBAL guided practice')
@@ -538,7 +543,9 @@ def main():
             shell('input','swipe','440','1390','440','1000','380')
         else: raise AssertionError('Saved selection not restored: '+fixture)
     capture('saved-audio-options-restored')
-    (EVIDENCE/'runtime-receipt.txt').write_text(f'Actual installed disposable API35 x64 Android. Native WebView phase pixel delta {delta:.3f}. Self-paced visual phase binding and synthetic three-lane shared audio clock tested; no protected recording, speech alignment, physical audio, TV or release claim.\n')
+    receipt_name='play-runtime-receipt.txt' if QA.play else 'runtime-receipt.txt'
+    scope='Actual installed disposable API35 x64 Android Play-shaped synthetic split set.' if QA.play else 'Actual installed disposable API35 x64 Android.'
+    (EVIDENCE/receipt_name).write_text(f'{scope} Native WebView phase pixel delta {delta:.3f}. Self-paced visual phase binding and synthetic three-lane shared audio clock tested; no protected recording, speech alignment, physical audio, TV or release claim.\n')
 
 
 if __name__ == '__main__':

@@ -27,6 +27,8 @@ class HomeGuard(unittest.TestCase):
     def test_real_app_semantics_required(self):
         row={'package':PACKAGE,'enabled':'true','content-desc':'Visual practice'}
         self.assertTrue(actual_home([row]))
+        self.assertTrue(actual_home([dict(row,package='org.ocfproject.ocf')],package='org.ocfproject.ocf'))
+        self.assertFalse(actual_home([row],package='org.ocfproject.ocf'))
         self.assertFalse(actual_home([dict(row,package='android')]))
         self.assertFalse(actual_home([dict(row,enabled='false')]))
         self.assertFalse(actual_home([dict(row,**{'content-desc':'Open Visual practice later'})]))
@@ -34,7 +36,7 @@ class HomeGuard(unittest.TestCase):
         s=(ROOT/'packaging/guided-android-runtime-qa.py').read_text()
         for token in ('if launcher_anr_recovered:', 'launcher_anr_recovered=True',
                      "capture('owned-guest-pixel-launcher-anr')", 'own()',
-                     'actual_home(rows)','until = time.monotonic() + 90',
+                     'actual_home(rows, package=PACKAGE)','until = time.monotonic() + 90',
                      "tap('Visual practice')", "find('Detailed 3D',timeout=60)",
                      'verify_followed_phase(600', 'verify_followed_phase(300',
                      'Saved selection not restored:', 'runtime-receipt.txt'):
