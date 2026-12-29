@@ -76,7 +76,6 @@ jobs:
         shell: bash
         env:
           SOURCE: 7d3c62bcd6aa36bbaf798eb065b190fceb5d694b
-          BASE: 420b16099bce633a4b83579d0a655e9e1c64fe7f
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$SOURCE" HEAD
@@ -89,7 +88,12 @@ jobs:
           mkdir "$work" "$evidence"
           git archive "$SOURCE" | tar -xf - -C "$work"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
-          python3 packaging/render-github-prerelease-notes.py --previous "$BASE" --source "$SOURCE" --version 0.1.0-alpha.990022 --bundled > "$work/CHANGELOG.md"
+          # Strict reviewed publication history currently rejects this held
+          # intermediate history (run 52449508654). Never bypass that gate for
+          # release. This credential-free native test retains the archived
+          # original CHANGELOG byte-for-byte and generates no release notes.
+          test "$(sha256sum "$work/CHANGELOG.md" | cut -d' ' -f1)" = "$(git show "$SOURCE:CHANGELOG.md" | sha256sum | cut -d' ' -f1)"
+          printf 'Archived CHANGELOG only; non-release runtime QA; reviewed history not admitted.\n' > "$evidence/qualification-scope.txt"
           bash "$work/packaging/stage-android-projectm.sh" "$stage" x64 --fetch
           bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" 0.1.0-alpha.990022 990022 x64 --guided-qualification
           # Reviewed exact-recording cue metadata binding is proven separately;
