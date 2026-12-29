@@ -4,6 +4,7 @@ import hashlib,importlib.util,io,json,os,shlex,struct,subprocess,sys,unittest,te
 import xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw
 import contextlib,shutil
+from unittest import mock
 from pathlib import Path
 P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
 spec=importlib.util.spec_from_file_location('migration_qa',P/'guided-android-migration-qa.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
@@ -248,4 +249,58 @@ class MigrationGuardTests(unittest.TestCase):
             progress.unlink();progress.write_bytes(original)
             with self.assertRaises(Exception):M.staged_receipt(inputs,evidence,'a'*40)
             self.assertEqual(M.staged_receipt(inputs,evidence,M.RECEIVER_SOURCE)['completed'],'staged-one-scene-pass')
+    def test_document_picker_waits_for_fresh_expected_root_after_transient_empty_dump(self):
+        # Exact isolated driver with only own/shell/adb mocked, no actual device.
+        # First empty dump models the observed transition in hosted run 52612912895.
+        def xml(pkg,text,cls='android.widget.TextView'):
+            top=ET.Element('hierarchy');ET.SubElement(top,'node',{'package':pkg,'class':cls,'text':text,'enabled':'true','bounds':'[1,1][100,100]'})
+            return ET.tostring(top,encoding='utf-8',xml_declaration=True)
+        with tempfile.TemporaryDirectory() as d:
+            q=object.__new__(M.QA);q.e=Path(d);q.package=M.LABS_PACKAGE
+            q.own=mock.Mock();q.shell=mock.Mock(return_value=b'')
+            picker='com.google.android.documentsui';old=xml(M.LABS_PACKAGE,'App backup and restore');root=xml(picker,'Show roots','android.widget.ImageButton');downloads=xml(picker,'Downloads')
+            q.adb=mock.Mock(side_effect=[b'',old,root,downloads,downloads]);q.point=mock.Mock()
+            with mock.patch.object(M.time,'sleep'):
+                q.download_root()
+            self.assertEqual(q.point.call_count,2)
+            self.assertEqual([M.label(call.args[0]) for call in q.point.call_args_list],['Show roots','Downloads'])
+            self.assertEqual(q.own.call_count,5)
+            self.assertEqual((q.e/'last-ui.xml').read_bytes(),downloads)
+
+    def test_persistent_invalid_or_foreign_picker_capture_never_taps(self):
+        def xml(pkg,text):
+            top=ET.Element('hierarchy');ET.SubElement(top,'node',{'package':pkg,'class':'android.widget.TextView','text':text,'enabled':'true','bounds':'[1,1][100,100]'})
+            return ET.tostring(top,encoding='utf-8',xml_declaration=True)
+        stale=xml('com.google.android.documentsui','Downloads')
+        for raw in (b'',b'<?xml version="1.0"?><hierarchy><node',xml(M.LABS_PACKAGE,'Downloads'),xml('foreign.package','Show roots')):
+            with self.subTest(raw=raw[:40]),tempfile.TemporaryDirectory() as d:
+                q=object.__new__(M.QA);q.e=Path(d);q.package=M.LABS_PACKAGE;q.own=mock.Mock();q.shell=mock.Mock(return_value=b'');q.adb=mock.Mock(return_value=raw);q.point=mock.Mock()
+                (q.e/'last-ui.xml').write_bytes(stale)
+                with mock.patch.object(M.time,'sleep'),self.assertRaisesRegex(AssertionError,'Bounded fresh UI readiness failed'):
+                    q.download_root()
+                self.assertEqual(q.own.call_count,5);self.assertEqual(q.adb.call_count,5);q.point.assert_not_called()
+                if raw in (b'',b'<?xml version="1.0"?><hierarchy><node'):
+                    self.assertEqual((q.e/'last-ui.xml').read_bytes(),stale)
+                else:self.assertEqual((q.e/'last-ui.xml').read_bytes(),raw)
+
+    def test_picker_capture_command_failure_retries_capture_only_and_already_downloads_never_taps(self):
+        top=ET.Element('hierarchy');ET.SubElement(top,'node',{'package':'com.android.documentsui','class':'android.widget.TextView','text':'Downloads','enabled':'true','bounds':'[1,1][100,100]'})
+        down=ET.tostring(top,encoding='utf-8',xml_declaration=True)
+        with tempfile.TemporaryDirectory() as d:
+            q=object.__new__(M.QA);q.e=Path(d);q.package=M.RECEIVER_PACKAGE;q.own=mock.Mock();q.point=mock.Mock()
+            q.shell=mock.Mock(side_effect=[b'',subprocess.SubprocessError('temporary dump'),b'',b'',b'',b'']);q.adb=mock.Mock(return_value=down)
+            with mock.patch.object(M.time,'sleep'):q.download_root()
+            self.assertEqual(q.own.call_count,3);self.assertEqual(q.adb.call_count,2);q.point.assert_not_called()
+
+    def test_identity_failure_is_never_retried_as_a_ui_capture_and_foreign_scroll_never_swipes(self):
+        with tempfile.TemporaryDirectory() as d:
+            q=object.__new__(M.QA);q.e=Path(d);q.package=M.LABS_PACKAGE;q.own=mock.Mock(side_effect=AssertionError('wrong disposable guest'));q.shell=mock.Mock();q.adb=mock.Mock();q.point=mock.Mock()
+            with self.assertRaisesRegex(AssertionError,'wrong disposable guest'):q.download_root()
+            q.own.assert_called_once();q.shell.assert_not_called();q.adb.assert_not_called();q.point.assert_not_called()
+            top=ET.Element('hierarchy');ET.SubElement(top,'node',{'package':'foreign.package','class':'android.widget.TextView','text':'Wrong page','enabled':'true','bounds':'[1,1][100,100]'})
+            q.own=mock.Mock();q.shell=mock.Mock(return_value=b'');q.adb=mock.Mock(return_value=ET.tostring(top,encoding='utf-8',xml_declaration=True));q.swipe=mock.Mock()
+            with mock.patch.object(M.time,'sleep'),self.assertRaisesRegex(AssertionError,'Bounded fresh UI readiness failed'):
+                q.scroll_find('Target')
+            self.assertEqual(q.own.call_count,5);q.swipe.assert_not_called()
+
 if __name__=='__main__':unittest.main()

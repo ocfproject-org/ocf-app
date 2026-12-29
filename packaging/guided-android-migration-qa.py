@@ -123,6 +123,10 @@ def dropped_identity(uid,gid,euid,egid,groups,status,expected_uid,expected_gid):
     assert fields.get('NoNewPrivs','').strip()=='1','Guest workload can gain privileges'
 
 
+class FreshUiUnavailable(AssertionError):
+    """A capture-only failure; never an ownership or business-action failure."""
+
+
 class QA:
     def __init__(self,args):
         assert os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('OCF_MIGRATION_HOSTED_QA')=='yes'
@@ -142,10 +146,41 @@ class QA:
         assert self.shell('getprop','sys.boot_completed',timeout=timeout).strip()==b'1'
         for service in ('package','activity'):assert self.shell('service','check',service,timeout=timeout).strip()==f'Service {service}: found'.encode()
     def nodes(self):
-        self.own(); path='/sdcard/ocf-migration-qa.xml';self.shell('rm','-f',path);self.shell('uiautomator','dump',path,timeout=35);raw=self.adb('exec-out','cat',path)
-        assert raw.startswith(b'<?xml'),'Fresh actual UI hierarchy unavailable';(self.e/'last-ui.xml').write_bytes(raw);return hierarchy(raw,self.package)
+        # Every capture independently verifies the disposable guest identity.
+        # Do not classify an identity or cleanup failure as a transient dump.
+        self.own();path='/sdcard/ocf-migration-qa.xml';self.shell('rm','-f',path)
+        try:
+            self.shell('uiautomator','dump',path,timeout=35);raw=self.adb('exec-out','cat',path)
+        except subprocess.SubprocessError as exc:
+            raise FreshUiUnavailable('Fresh actual UI hierarchy capture failed') from exc
+        if not raw.startswith(b'<?xml') or len(raw)>MAX_XML_BYTES:
+            raise FreshUiUnavailable('Fresh actual UI hierarchy unavailable')
+        try:rows=hierarchy(raw,self.package)
+        except ET.ParseError as exc:raise FreshUiUnavailable('Fresh actual UI hierarchy malformed') from exc
+        if not rows:raise FreshUiUnavailable('Fresh actual UI hierarchy empty')
+        # Only preserve a newly captured, parsed hierarchy, never reuse an
+        # earlier dump after a picker or other asynchronous transition.
+        (self.e/'last-ui.xml').write_bytes(raw);return rows
+    def fresh(self,ready,*,timeout=30,attempts=5):
+        # Retry only the read-only UI capture/observation, not any tap, swipe,
+        # transfer or other business action. Existing global wait is unchanged.
+        end=time.monotonic()+timeout;last='capture not attempted'
+        for attempt in range(attempts):
+            if time.monotonic()>=end:break
+            try:rows=self.nodes()
+            except FreshUiUnavailable:last='fresh hierarchy unavailable'
+            else:
+                result=ready(rows)
+                if result is not None and result is not False and time.monotonic()<end:return result
+                last='expected visible context unavailable'
+            remaining=end-time.monotonic()
+            if attempt+1<attempts and remaining>0:time.sleep(min(.4,remaining))
+        raise AssertionError('Bounded fresh UI readiness failed: '+last)
+    def fresh_rows(self,packages=None):
+        expected={self.package} if packages is None else packages
+        return self.fresh(lambda rows: rows if any(n.get('package') in expected and bounds(n) for n in rows) else None)
     def snap(self,name):
-        rows=self.nodes();(self.e/(name+'.xml')).write_bytes((self.e/'last-ui.xml').read_bytes());png=self.adb('exec-out','screencap','-p');im=Image.open(io.BytesIO(png)).convert('RGB');assert max(ImageStat.Stat(im).stddev)>3,'Blank synthetic screenshot';(self.e/(name+'.png')).write_bytes(png);return rows,im
+        rows=self.fresh_rows();(self.e/(name+'.xml')).write_bytes((self.e/'last-ui.xml').read_bytes());png=self.adb('exec-out','screencap','-p');im=Image.open(io.BytesIO(png)).convert('RGB');assert max(ImageStat.Stat(im).stddev)>3,'Blank synthetic screenshot';(self.e/(name+'.png')).write_bytes(png);return rows,im
     def mark(self,name,details=None):
         self.stage=name;(self.e/'progress.json').write_text(json.dumps({'scope':'staged single Stillwater audio scene, no full migration or release admission','completed':name,'details':details or {}},indent=2)+'\n');print('STAGE',name,flush=True)
     def wait(self,fn,timeout=90):
@@ -165,7 +200,7 @@ class QA:
     def swipe(self,down=True):self.shell('input','swipe','440','1390' if down else '500','440','1000' if down else '1100','380');time.sleep(.4)
     def scroll_find(self,text,**kwargs):
         for _ in range(12):
-            rows=self.nodes(); hits=exact_nodes(rows,text,kwargs.get('pkgs',{self.package}),kwargs.get('enabled',True),kwargs.get('cls'),kwargs.get('contains',False))
+            rows=self.fresh_rows(kwargs.get('pkgs',{self.package})); hits=exact_nodes(rows,text,kwargs.get('pkgs',{self.package}),kwargs.get('enabled',True),kwargs.get('cls'),kwargs.get('contains',False))
             if hits:return one(hits,text)
             self.swipe()
         raise AssertionError('Actual scroll target unavailable: '+text)
@@ -177,9 +212,18 @@ class QA:
         self.find('OCF Labs' if pkg==LABS_PACKAGE else 'OCF Preview',timeout=120);self.find('Play')
     def download_root(self):
         def at_download(rows):return exact_nodes(rows,'Downloads',DOCS,True,'android.widget.TextView')
-        if not at_download(self.nodes()):
-            self.tap('Show roots',pkgs=DOCS);self.tap('Downloads',pkgs=DOCS,cls='android.widget.TextView')
-        self.wait(lambda rows:bool(at_download(rows)))
+        def picker_ready(rows):
+            if at_download(rows):return ('downloads',None)
+            roots=exact_nodes(rows,'Show roots',DOCS)
+            return ('roots',one(roots,'actual DocumentsUI roots control')) if roots else None
+        # The action launching DocumentsUI is already complete. Wait for a
+        # fresh visible picker hierarchy, not the previous Labs/Preview page.
+        mode,node=self.fresh(picker_ready)
+        if mode=='roots':
+            self.point(node);print('TAP Show roots',flush=True)
+            target=self.fresh(lambda rows:one(at_download(rows),'actual DocumentsUI Downloads') if at_download(rows) else None)
+            self.point(target);print('TAP Downloads',flush=True)
+        self.fresh(lambda rows:bool(at_download(rows)))
     def open_doc(self,filename):
         self.download_root();node=self.wait(lambda rows:document(rows,filename));self.point(node)
     def save_doc(self,filename):
@@ -213,7 +257,7 @@ class QA:
     def choose_role(self,heading,title):
         self.reset_scroll()
         for _ in range(12):
-            n=role_library(self.nodes(),self.package,heading)
+            n=role_library(self.fresh_rows(),self.package,heading)
             if n:break
             self.swipe()
         else:raise AssertionError('Actual role-specific Library control unavailable: '+heading)
@@ -221,7 +265,7 @@ class QA:
     def adjust(self,name,target):
         self.reset_scroll();pattern=re.escape(name)+r'[,\n ]+(\d+) percent'
         for _ in range(12):
-            rows=self.nodes()
+            rows=self.fresh_rows()
             if any(n.get('package')==self.package and n.get('class')=='android.widget.SeekBar' and re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()) and bounds(n) for n in rows):break
             self.swipe()
         else:raise AssertionError('Actual level slider role unavailable: '+name)
@@ -272,7 +316,7 @@ class QA:
         first=self.wait(lambda rows:actual_audio_seconds(rows,self.package));second=self.wait(lambda rows: later_audio_seconds(rows,self.package,first));assert second>first+.5
         self.snap('restored-audio-playing');self.tap('Pause audio and visuals');self.find('Resume audio and visuals')
         paused=self.wait(lambda rows:actual_audio_seconds(rows,self.package));time.sleep(1);assert abs(self.wait(lambda rows:actual_audio_seconds(rows,self.package))-paused)<=.4,'Actual audio did not pause'
-        pattern=r'(\d+)%,\s*\d+(?:\.\d+)?\s*s';x,y,tx,_=slider_geometry(self.nodes(),self.package,pattern,.55);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(slider_geometry(rows,self.package,pattern,.55)[3]-.55)<=.05);self.snap('restored-audio-paused-seek');self.tap('Resume audio and visuals');self.find('Pause audio and visuals');self.tap('Pause audio and visuals');self.tap('Stop audio');self.find('Play optional audio')
+        pattern=r'(\d+)%,\s*\d+(?:\.\d+)?\s*s';x,y,tx,_=slider_geometry(self.fresh_rows(),self.package,pattern,.55);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(slider_geometry(rows,self.package,pattern,.55)[3]-.55)<=.05);self.snap('restored-audio-paused-seek');self.tap('Resume audio and visuals');self.find('Pause audio and visuals');self.tap('Pause audio and visuals');self.tap('Stop audio');self.find('Play optional audio')
     def runall(self):
         self.install();self.mark('side-by-side-installed')
         self.package=LABS_PACKAGE;self.restore('labs-seed.ocfbackup',3);self.export_backup('labs-export.ocfbackup','labs-export');self.mark('actual-labs-native-export-audit')
