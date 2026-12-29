@@ -150,6 +150,16 @@
         "fr": "Ouvre directement les préréglages Focus et Farfield lorsqu’ils constituent la seule destination, tout en conservant les vrais choix et le focus de la télécommande TV.",
         "zh-Hans": "当 Focus 和 Farfield 预设是唯一选择时，直接打开预设列表，同时保留其他实际选项和电视遥控器焦点。"
       }
+    },
+    "fix-tv-initial-menu-focus.txt": {
+      "source_sha256": "02c5c9bbdedaf1ea45e43b65221035e4f4a9b59f7dddc4d70fa7ebc42070fa8f",
+      "text": "Android TV menus now immediately focus the first visible control, preserving explicit focus and Back navigation without opening a text editor.",
+      "locales": {
+        "es": "Los menús de Android TV enfocan de inmediato el primer control visible y conservan el foco explícito y la navegación Atrás sin abrir un editor de texto.",
+        "pt-BR": "Os menus do Android TV agora focam imediatamente o primeiro controle visível, preservando o foco explícito e a navegação Voltar sem abrir um editor de texto.",
+        "fr": "Les menus Android TV placent immédiatement le focus sur le premier contrôle visible, préservant le focus explicite et la navigation Retour sans ouvrir de champ de saisie.",
+        "zh-Hans": "Android TV 菜单现在会立即聚焦第一个可见控件，保留明确设置的焦点与返回导航，不会自动打开文本编辑器。"
+      }
     }
   }
 }

@@ -121,6 +121,7 @@ import 'personal_takes.dart';
 import 'session_page.dart';
 import 'transport_platform.dart';
 import 'tv_presentation.dart';
+import 'tv_route_focus.dart';
 import 'timeline.dart';
 import 'timeline_page.dart';
 import 'welcome.dart';
@@ -246,6 +247,7 @@ class OcfPreview extends StatefulWidget {
 
 class _OcfPreviewState extends State<OcfPreview> {
   final _downloadCompletion = DownloadCompletionNotice();
+  final _televisionRouteFocus = TelevisionRouteFocus();
   static const _languageStartupTimeout = Duration(seconds: 2);
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
@@ -357,8 +359,17 @@ class _OcfPreviewState extends State<OcfPreview> {
   }
 
   @override
+  void dispose() {
+    _televisionRouteFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
-    navigatorObservers: [_downloadCompletion],
+    navigatorObservers: [
+      _downloadCompletion,
+      if (widget.television) _televisionRouteFocus,
+    ],
     title: ocfAppName,
     locale: _language.locale,
     supportedLocales: widget.languageChoices
