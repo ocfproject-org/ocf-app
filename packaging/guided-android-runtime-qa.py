@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Credential-free disposable hosted Android UI proof; never real device/recording proof."""
 import io
+import json
 import os
 import re
 import struct
@@ -12,6 +13,7 @@ import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
+from guided_android_qa_storage import checked_run, wait_external_storage, push_verified_fixture
 
 APK, EVIDENCE = map(Path, sys.argv[1:])
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
@@ -24,7 +26,7 @@ PACKAGE = 'org.ocfproject.ocf.preview'
 
 
 def run(args, timeout=45):
-    return subprocess.run(args, check=True, capture_output=True, timeout=timeout).stdout
+    return checked_run(args, timeout, EVIDENCE)
 
 
 def adb(*args, timeout=45):
@@ -35,11 +37,16 @@ def shell(*args, timeout=45):
     return adb('shell', *args, timeout=timeout)
 
 
-def own():
-    rows = run(ADB + ['devices']).decode().splitlines()[1:]
-    assert [r.split()[0] for r in rows if r.strip()] == [SERIAL], rows
-    assert adb('emu', 'avd', 'name').decode().splitlines()[0] == 'ocf_guided_ordinary_qa'
-    assert shell('getprop', 'sys.boot_completed').strip() == b'1'
+def own(timeout=10):
+    deadline=time.monotonic()+timeout
+    def remaining():
+        left=deadline-time.monotonic()
+        if left<=0: raise TimeoutError('Owned AVD identity check deadline expired')
+        return left
+    rows = run(ADB + ['devices'],timeout=remaining()).decode().splitlines()[1:]
+    assert [r.split()[:2] for r in rows if r.strip()] == [[SERIAL, 'device']], 'Expected only the owned online AVD'
+    assert adb('emu', 'avd', 'name',timeout=remaining()).decode().splitlines()[0] == 'ocf_guided_ordinary_qa'
+    assert shell('getprop', 'sys.boot_completed',timeout=remaining()).strip() == b'1'
 
 
 def nodes():
@@ -238,13 +245,24 @@ def verify_followed_phase(pace_seconds, phase):
 
 def make_samples():
     # Synthetic short independent stereo pulse/test signals, no music or speech.
+    rows=[]
+    receipt=EVIDENCE/'fixture-transfer.json'
+    def observe(complete):
+        receipt.write_text(json.dumps({'schema':1,'fixtures':rows,'complete':complete,'installed_runtime_verified':False},sort_keys=True,indent=2)+'\n')
+    observe(False)
     for k, name in enumerate(['bed','narration','ambience']):
         p = EVIDENCE.parent / ('ocf-qa-'+name+'.wav')
-        with wave.open(str(p),'wb') as w:
-            w.setparams((2,2,48000,0,'NONE','not compressed'))
-            w.writeframes(b''.join(struct.pack('<hh', ((i//(90+k*43))%2*2-1)*400 if i%24000<1000 else 0, ((i//(121+k*57))%2*2-1)*300 if i%24000<1000 else 0) for i in range(48000*4)))
-        adb('push',str(p),'/sdcard/Download/'+p.name)
-        p.unlink()
+        # Exclusive host file creation; never overwrite another input.
+        f=p.open('xb')
+        try:
+            with f, wave.open(f,'wb') as w:
+                w.setparams((2,2,48000,0,'NONE','not compressed'))
+                w.writeframes(b''.join(struct.pack('<hh', ((i//(90+k*43))%2*2-1)*400 if i%24000<1000 else 0, ((i//(121+k*57))%2*2-1)*300 if i%24000<1000 else 0) for i in range(48000*4)))
+            rows.append(push_verified_fixture(p,shell,adb,own))
+            observe(False)
+        finally:
+            p.unlink()
+    observe(True)
 
 
 DOC_PACKAGES = {'com.android.documentsui','com.google.android.documentsui'}
@@ -396,6 +414,7 @@ def main():
     shell('svc','wifi','disable')
     shell('wm','size','900x1600'); shell('wm','density','320')
     shell('input','keyevent','82')
+    wait_external_storage(shell,adb,own,EVIDENCE)
     make_samples()
     assert b'Success' in adb('install',str(APK),timeout=120)
     pkg = shell('dumpsys','package',PACKAGE).decode()
