@@ -196,23 +196,103 @@ def make_samples():
         p.unlink()
 
 
-def pick_fixture(heading, fixture):
-    section = show(heading)
-    y = bounds(section)[1]
-    candidates = [n for n in nodes() if 'Choose file' in label(n).splitlines() and bounds(n)[1] >= y]
-    if not candidates:
-        shell('input','swipe','440','1400','440','1050','300')
-        candidates = [n for n in nodes() if 'Choose file' in label(n).splitlines()]
-    assert candidates, heading
-    point(candidates[0])
-    time.sleep(2)
+DOC_PACKAGES = {'com.android.documentsui','com.google.android.documentsui'}
+AUDIO_SETTINGS = 'Visual practice audio settings'
+SOURCE_HEADINGS = ['Focus sound bed','Optional narration','Optional background ambience']
+
+
+def positive(n):
     try:
-        point(find(fixture, False, timeout=8))
-    except AssertionError:
-        tap('Show roots', False)
-        tap('Downloads')
-        point(find(fixture,False))
-    find(fixture,False,timeout=60)
+        bounds(n); return True
+    except (AssertionError,KeyError):
+        return False
+
+
+def select_document_node(items, filename):
+    # Downloads grid exposes preview-card descriptions as well as the real
+    # filename TextView. Match exact text in DocumentsUI only; never click the
+    # card center / thumbnail which opens a separate media preview.
+    matches=[n for n in items if n.get('package') in DOC_PACKAGES and
+             n.get('class')=='android.widget.TextView' and n.get('text')==filename and
+             n.get('enabled')=='true' and positive(n)]
+    if not matches: return None
+    assert len(matches)==1, ('Ambiguous document filename',filename,matches)
+    return matches[0]
+
+
+def picker_control(items, names):
+    matches=[n for n in items if n.get('package') in DOC_PACKAGES and n.get('enabled')=='true' and
+             positive(n) and any(name in label(n).splitlines() for name in names)]
+    return matches[0] if matches else None
+
+
+def source_button(heading):
+    # Re-evaluate a fresh actual app hierarchy for each scroll. Do not choose
+    # the next audio role's button if the intended section is offscreen.
+    for _ in range(12):
+        items=[n for n in nodes() if n.get('package')==PACKAGE and positive(n)]
+        assert any(AUDIO_SETTINGS in label(n).splitlines() for n in items), 'Audio settings left actual OCF package'
+        headings=[n for n in items if heading in label(n).splitlines()]
+        if headings:
+            h=bounds(headings[0]); after=[bounds(n)[1] for n in items if any(x in label(n).splitlines() for x in SOURCE_HEADINGS if x!=heading) and bounds(n)[1]>h[1]]
+            limit=min(after,default=1600)
+            hits=[n for n in items if 'Choose file' in label(n).splitlines() and n.get('enabled')=='true' and h[3]<=bounds(n)[1]<limit]
+            if hits:
+                return min(hits,key=lambda n:bounds(n)[1])
+        shell('input','swipe','440','1390','440','1110','380');time.sleep(.4)
+    raise AssertionError('No visible actual source section button for '+heading)
+
+
+def wait_doc(filename, timeout=12):
+    until=time.monotonic()+timeout
+    while time.monotonic()<until:
+        items=nodes()
+        assert any(n.get('package') in DOC_PACKAGES for n in items), 'Expected system DocumentsUI, not external preview'
+        match=select_document_node(items,filename)
+        if match:return match
+        time.sleep(.4)
+    return None
+
+
+def verify_app_selection(fixture,timeout=60):
+    until=time.monotonic()+timeout
+    while time.monotonic()<until:
+        items=nodes();app=[n for n in items if n.get('package')==PACKAGE and positive(n)]
+        if any(AUDIO_SETTINGS in label(n).splitlines() for n in app) and any(fixture in label(n) for n in app):
+            capture('ocf-selected-'+fixture)
+            print('VERIFIED actual OCF selected',fixture,flush=True)
+            return
+        if any(n.get('package')=='com.google.android.apps.youtube.music' for n in items):
+            raise AssertionError('DocumentsUI opened preview instead of selecting '+fixture)
+        time.sleep(.5)
+    raise AssertionError('Did not return to actual OCF selection for '+fixture)
+
+
+def pick_fixture(heading, fixture):
+    point(source_button(heading));time.sleep(2)
+    filename=fixture+'.wav'
+    node=wait_doc(filename,timeout=8)
+    if node is None:
+        roots=picker_control(nodes(),{'Show roots'})
+        assert roots, 'DocumentsUI root menu not present'
+        point(roots)
+        until=time.monotonic()+15
+        downloads=None
+        while time.monotonic()<until and downloads is None:
+            downloads=picker_control(nodes(),{'Downloads'})
+            if not downloads:time.sleep(.3)
+        assert downloads,'DocumentsUI Downloads root not present'
+        point(downloads);time.sleep(.5)
+    # Prefer the native list layout when offered, but still select the actual
+    # exact filename text (not a preview content-description) in either layout.
+    listing=picker_control(nodes(),{'List view','Show as list'})
+    if listing:point(listing);time.sleep(.5)
+    node=wait_doc(filename,timeout=25)
+    assert node, 'Exact DocumentsUI title missing: '+filename
+    capture('documents-title-before-'+fixture)
+    print('SELECT document text',filename,node['bounds'],flush=True)
+    point(node)
+    verify_app_selection(fixture)
 
 
 def home():
