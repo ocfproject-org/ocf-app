@@ -310,3 +310,10 @@ jobs:
           Get-Content -LiteralPath $receipt
           Get-FileHash -LiteralPath $setup
           Write-Host 'HELD only: real non-paced Release package and standard-account Setup upgrade/replacement proved. No physical audio/ordinary feature/release authorization.'
+          python packaging/windows-projectm-proof/review-source-inventory.py $env:OCF_HELD_WITNESS $receipt $env:EXPECTED_HEAD "$env:RUNNER_TEMP/ocf-held-source-review-inventory.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-held-source-review-inventory
+          path: ${{ runner.temp }}/ocf-held-source-review-inventory.json
+          retention-days: 7
+          if-no-files-found: error

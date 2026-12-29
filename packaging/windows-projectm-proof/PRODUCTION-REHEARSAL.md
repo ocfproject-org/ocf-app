@@ -335,3 +335,20 @@ hardware. A virtualized Windows guest can provide separate standard-user
 runtime evidence once a candidate may be delivered, not replace a physical
 GPU/audio test. Never transfer the held binary or enable production simply
 because this installer rehearsal succeeded.
+
+### Retain portable source review metadata on the next true package proof
+
+The previous exact 91-file source witness was checked on its native runner,
+but the temporary directory is not an enduring source-delivery archive.
+The subsequent held workflow retains one bounded JSON inventory after the
+actual exact package and Setup checks, not an installer, source archive,
+wheelhouse or interpreter. It verifies the source witness against its actual
+package receipt and on-disk manifest, rejects unknown/missing members and
+separates original source archives, rebuild recipes, license evidence, build
+tool binaries and verification metadata for attribution and delivery review.
+No source contents or runner paths are in the inventory;
+`distribution_authorized:false` remains mandatory. This is an inventory
+retention step, not proof that files remain publicly available. The next real
+recipient source/rebuild review must arrange compatible source delivery and
+retention independently. Do not rerun an unchanged package just to recreate
+historical evidence.
