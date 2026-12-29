@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
+import 'guided_tv_remote.dart';
 import 'energy_bar_audio.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'engine.dart';
@@ -222,6 +223,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     widget.root,
     widget.scene.pacingScene,
   );
+  final _tvRemote = GuidedTvRemoteController();
   MethodChannel? _channel;
   Timer? _timer, _audioTimer;
   final Stopwatch _wall = Stopwatch()..start();
@@ -350,6 +352,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   }
 
   Future<void> _created(int id) async {
+    if (Platform.isAndroid) _tvRemote.bind(id);
     final generation = ++_generation;
     final ch = MethodChannel(lightBoxViewType + '/' + id.toString());
     _channel = ch;
@@ -769,6 +772,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
 
   @override
   void dispose() {
+    _tvRemote.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _generation++;
     _timer?.cancel();
@@ -898,12 +902,17 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     }
     return Stack(
       children: [
-        GuidedNativeViewport(
-          key: const ValueKey('light-box-platform-view'),
-          viewType: lightBoxViewType,
-          creationParams: {'mode': widget.scene.name, 'locale': Localizations.localeOf(context).languageCode},
-          onCreated: _created,
-          onUnavailable: _fail,
+        GuidedTvRemoteSurface(
+          controller: _tvRemote,
+          ready: _ready,
+          enabled: Platform.isAndroid,
+          child: GuidedNativeViewport(
+            key: const ValueKey('light-box-platform-view'),
+            viewType: lightBoxViewType,
+            creationParams: {'mode': widget.scene.name, 'locale': Localizations.localeOf(context).languageCode},
+            onCreated: _created,
+            onUnavailable: _fail,
+          ),
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],
@@ -1115,7 +1124,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     return PopScope(
       canPop: !_full,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && _full) unawaited(_presentation());
+        if (!popped && _full && !_tvRemote.active && !_tvRemote.entering) unawaited(_presentation());
       },
       child: PracticeFullscreenChrome(fullscreen: _full,
         builder: (context, controlsVisible) => Scaffold(

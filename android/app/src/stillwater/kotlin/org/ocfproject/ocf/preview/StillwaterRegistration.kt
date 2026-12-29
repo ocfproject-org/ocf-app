@@ -126,6 +126,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
     private var closed=false
     private var failed=false
     private var loaded=false
+    private val remote=GuidedTvRemote(context,web,id,messenger,locale){loaded&&!closed&&!failed}
     init {
         web.setBackgroundColor(Color.rgb(5,14,24))
         web.settings.apply {
@@ -175,6 +176,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
             }
             override fun onReceivedSslError(view:WebView,handler:SslErrorHandler,error:SslError){handler.cancel();failed=true}
             override fun onRenderProcessGone(view:WebView,detail:RenderProcessGoneDetail):Boolean {
+                remote.suspend()
                 failed=true
                 // View can no longer render. Native status exposes fallback;
                 // remove safely to avoid crashing the audio/activity process.
@@ -274,6 +276,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
                     result.success(null)
                 }
                 "suspend" -> {
+                    remote.suspend()
                     web.evaluateJavascript("window.OCF && window.OCF.set({play:false})",null)
                     web.onPause();result.success(null)
                 }
@@ -301,6 +304,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
     override fun getView():View=web
     override fun dispose(){
         if(closed)return
+        remote.dispose()
         closed=true;channel.setMethodCallHandler(null)
         if(!failed){web.stopLoading();web.onPause()}
         web.destroy()

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
+import 'guided_tv_remote.dart';
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
 import 'practice_fullscreen_chrome.dart';
@@ -99,6 +100,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   GuidedPracticePacing _pacing = const GuidedPracticePacing();
   bool _pacingLoaded = false, _full = false;
   double _silentOrigin = 0;
+  final _tvRemote = GuidedTvRemoteController();
   MethodChannel? _channel;
   Timer? _timer, _audioTimer;
   EnergyBarAudioPreferences _audioSettings = const EnergyBarAudioPreferences();
@@ -439,6 +441,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   }
 
   Future<void> _created(int id) async {
+    if (Platform.isAndroid) _tvRemote.bind(id);
     final channel = MethodChannel('$_view/$id');
     final generation = ++_generation;
     _lastHostFrame = null;
@@ -570,6 +573,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
 
   @override
   void dispose() {
+    _tvRemote.dispose();
     _generation++;
     _stop();
     _audioTimer?.cancel();
@@ -635,7 +639,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     return PopScope(
       canPop: !_full,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && _full) {
+        if (!popped && _full && !_tvRemote.active && !_tvRemote.entering) {
           setState(() => _full = false);
           unawaited(_send('presentationFullscreen', false));
         }
@@ -905,11 +909,16 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                 ))
             : Stack(
                   children: [
-                    GuidedNativeViewport(
-                      viewType: _view,
-                      creationParams: {'locale': base.language, 'mode': 'energyBar'},
-                      onCreated: _created,
-                      onUnavailable: () => unawaited(_fallback(true)),
+                    GuidedTvRemoteSurface(
+                      controller: _tvRemote,
+                      ready: _ready,
+                      enabled: Platform.isAndroid,
+                      child: GuidedNativeViewport(
+                        viewType: _view,
+                        creationParams: {'locale': base.language, 'mode': 'energyBar'},
+                        onCreated: _created,
+                        onUnavailable: () => unawaited(_fallback(true)),
+                      ),
                     ),
                     if (!_ready)
                       const Center(child: CircularProgressIndicator()),

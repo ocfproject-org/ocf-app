@@ -111,6 +111,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
     private var closed=false
     private var failed=false
     private var loaded=false
+    private val remote=GuidedTvRemote(context,web,id,messenger,locale,mode=="box"){loaded&&!closed&&!failed}
     private var suspended=false
     private var operation=false
     private var operationCompletion:MethodChannel.Result?=null
@@ -168,6 +169,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
                 handler.cancel();unavailable()
             }
             override fun onRenderProcessGone(view:WebView,detail:RenderProcessGoneDetail):Boolean{
+                remote.suspend()
                 failed=true;loaded=false;ui.removeCallbacks(poll)
                 completeOperation(false)
                 (view.parent as? ViewGroup)?.removeView(view)
@@ -226,7 +228,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
                 "play"->if(suspended||operation)result.success(false)else command("play","",result)
                 "pause"->command("pause","",result)
                 "resetCamera"->command("resetCamera","",result)
-                "suspend"->{suspended=true;eval("window.OCFLightBox && window.OCFLightBox.pause()"){
+                "suspend"->{remote.suspend();suspended=true;eval("window.OCFLightBox && window.OCFLightBox.pause()"){
                     if(suspended&&!closed&&!failed)web.onPause();result.success(true)
                 }}
                 "resume"->{suspended=false;web.onResume();result.success(true)}
@@ -405,6 +407,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
     override fun getView():View=web
     override fun dispose(){
         if(closed)return
+        remote.dispose()
         closed=true;completeOperation(false);ui.removeCallbacksAndMessages(null);channel.setMethodCallHandler(null)
         io.shutdownNow()
         if(!failed){web.stopLoading();web.onPause()}

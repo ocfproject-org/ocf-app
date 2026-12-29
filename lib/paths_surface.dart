@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
+import 'guided_tv_remote.dart';
 import 'paths_copy.dart';
 import 'paths_model.dart';
 
@@ -48,6 +50,7 @@ class PathsSurfaceController {
 
 class _PathsSurfaceState extends State<PathsSurface>
     with WidgetsBindingObserver {
+  final _tvRemote = GuidedTvRemoteController();
   MethodChannel? _channel;
   Timer? _poll;
   bool _ready = false,
@@ -87,6 +90,7 @@ class _PathsSurfaceState extends State<PathsSurface>
   }
 
   void _created(int id) {
+    if (Platform.isAndroid) _tvRemote.bind(id);
     final ch = MethodChannel('$pathsViewType/$id');
     _channel = ch;
     _generation++;
@@ -198,6 +202,7 @@ class _PathsSurfaceState extends State<PathsSurface>
 
   @override
   void dispose() {
+    _tvRemote.dispose();
     _generation++;
     _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -219,16 +224,21 @@ class _PathsSurfaceState extends State<PathsSurface>
     return Stack(
       fit: StackFit.expand,
       children: [
-        GuidedNativeViewport(
-          key: const Key('paths-live-renderer'),
-          viewType: pathsViewType,
-          creationParams: {
-            'map': jsonEncode(widget.map.changed(reduced: widget.map.reduced || MediaQuery.disableAnimationsOf(context)).kitJson()),
-            'slot': widget.slot,
-            'seconds': widget.seconds.clamp(0.0, 1e7),
-          },
-          onCreated: _created,
-          onUnavailable: _fail,
+        GuidedTvRemoteSurface(
+          controller: _tvRemote,
+          ready: _ready,
+          enabled: Platform.isAndroid,
+          child: GuidedNativeViewport(
+            key: const Key('paths-live-renderer'),
+            viewType: pathsViewType,
+            creationParams: {
+              'map': jsonEncode(widget.map.changed(reduced: widget.map.reduced || MediaQuery.disableAnimationsOf(context)).kitJson()),
+              'slot': widget.slot,
+              'seconds': widget.seconds.clamp(0.0, 1e7),
+            },
+            onCreated: _created,
+            onUnavailable: _fail,
+          ),
         ),
         if (!_ready)
           IgnorePointer(

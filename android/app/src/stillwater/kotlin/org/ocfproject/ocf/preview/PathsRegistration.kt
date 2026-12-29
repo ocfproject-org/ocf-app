@@ -89,17 +89,18 @@ private class PathsFactory(private val messenger:BinaryMessenger):
         val map=PathsProtocol.map(initial["map"])?:throw IllegalArgumentException("Paths creation map")
         val frame=PathsProtocol.frame(mapOf("slot" to initial["slot"],"seconds" to initial["seconds"],"running" to false))
             ?:throw IllegalArgumentException("Paths creation frame")
-        return PathsView(context,id,messenger,map,frame.first,frame.second)
+        return PathsView(context,id,messenger,map,frame.first,frame.second,initial["locale"] as? String ?: "en")
     }
 }
 @SuppressLint("SetJavaScriptEnabled")
 private class PathsView(context:Context,id:Int,messenger:BinaryMessenger,
-    private val initialMap:String,private val initialSlot:String,private val initialSeconds:Double):PlatformView{
+    private val initialMap:String,private val initialSlot:String,private val initialSeconds:Double,locale:String):PlatformView{
     private val web=WebView(context)
     private val channel=MethodChannel(messenger,"$TYPE/$id")
     private var closed=false
     private var failed=false
     private var loaded=false
+    private val remote=GuidedTvRemote(context,web,id,messenger,locale,false){loaded&&!closed&&!failed}
     private var suspended=false
     init{
         web.setBackgroundColor(Color.rgb(7,17,28))
@@ -138,6 +139,7 @@ private class PathsView(context:Context,id:Int,messenger:BinaryMessenger,
             }
             override fun onReceivedSslError(view:WebView,handler:SslErrorHandler,error:SslError){handler.cancel();unavailable()}
             override fun onRenderProcessGone(view:WebView,detail:RenderProcessGoneDetail):Boolean{
+                remote.suspend()
                 (view.parent as? ViewGroup)?.removeView(view);unavailable();return true
             }
         }
@@ -172,7 +174,7 @@ private class PathsView(context:Context,id:Int,messenger:BinaryMessenger,
                 }
                 "pause"->command("pause","",result)
                 "resetCamera"->command("resetCamera","",result)
-                "suspend"->{suspended=true;eval("window.OCFPathsHost && window.OCFPathsHost.pause()"){
+                "suspend"->{remote.suspend();suspended=true;eval("window.OCFPathsHost && window.OCFPathsHost.pause()"){
                     if(suspended&&!closed&&!failed)web.onPause();result.success(true)
                 }}
                 "resume"->{suspended=false;web.onResume();result.success(true)}
@@ -196,6 +198,7 @@ private class PathsView(context:Context,id:Int,messenger:BinaryMessenger,
     override fun getView():View=web
     override fun dispose(){
         if(closed)return
+        remote.dispose()
         closed=true;channel.setMethodCallHandler(null)
         if(!failed){web.stopLoading();web.onPause()}
         web.destroy()

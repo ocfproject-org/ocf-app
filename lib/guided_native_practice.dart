@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
+import 'guided_tv_remote.dart';
 import 'light_box_labs.dart';
 import 'paths_surface.dart';
 import 'portable_store_access.dart';
@@ -72,6 +73,7 @@ class GuidedNativePractice extends StatefulWidget {
 }
 
 class _GuidedNativePracticeState extends State<GuidedNativePractice> with WidgetsBindingObserver {
+  final _tvRemote = GuidedTvRemoteController();
   MethodChannel? _channel;
   VisualCueTrack? _track;
   bool _ready = false, _failed = false, _busy = false, _dirty = true, _visible = true;
@@ -101,6 +103,7 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
   }
 
   Future<void> _created(int id) async {
+    if (Platform.isAndroid) _tvRemote.bind(id);
     final channel = MethodChannel('$_viewType/$id');
     _channel = channel;
     final generation = ++_generation;
@@ -232,6 +235,7 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
 
   @override
   void dispose() {
+    _tvRemote.dispose();
     _generation++;
     WidgetsBinding.instance.removeObserver(this);
     _channel?.setMethodCallHandler(null);
@@ -263,15 +267,20 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
     return Stack(
       fit: StackFit.expand,
       children: [
-        GuidedNativeViewport(
-          key: const Key('guided-native-platform-view'),
-          viewType: _viewType,
-          creationParams: {
-            if (_box) 'mode': 'box',
-            'locale': Localizations.localeOf(context).languageCode,
-          },
-          onCreated: _created,
-          onUnavailable: _fail,
+        GuidedTvRemoteSurface(
+          controller: _tvRemote,
+          ready: _ready,
+          enabled: Platform.isAndroid,
+          child: GuidedNativeViewport(
+            key: const Key('guided-native-platform-view'),
+            viewType: _viewType,
+            creationParams: {
+              if (_box) 'mode': 'box',
+              'locale': Localizations.localeOf(context).languageCode,
+            },
+            onCreated: _created,
+            onUnavailable: _fail,
+          ),
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],

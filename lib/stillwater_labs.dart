@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
+import 'guided_tv_remote.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
@@ -388,6 +389,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   bool get _canUseChrome => !_full || _chromeActionGate.allowsControlActions;
 
   bool get _usingAudioClock => _audioActive && _guided && _followAudioClock;
+  final _tvRemote = GuidedTvRemoteController();
   MethodChannel? _channel;
   bool _ready = false,
       _failed = false,
@@ -750,6 +752,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _created(int id) async {
+    if (Platform.isAndroid) _tvRemote.bind(id);
     final channel = MethodChannel('$_view/$id');
     _channel = channel;
     channel.setMethodCallHandler((call) async {
@@ -1005,6 +1008,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
 
   @override
   void dispose() {
+    _tvRemote.dispose();
     _generation++;
     WidgetsBinding.instance.removeObserver(this);
     _pending = null;
@@ -1229,11 +1233,16 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                 )
               : Stack(
                   children: [
-                    GuidedNativeViewport(
-                      viewType: _view,
-                      creationParams: {'locale': base.language},
-                      onCreated: _created,
-                      onUnavailable: () { if (mounted) setState(() => _failed = true); },
+                    GuidedTvRemoteSurface(
+                      controller: _tvRemote,
+                      ready: _ready,
+                      enabled: Platform.isAndroid,
+                      child: GuidedNativeViewport(
+                        viewType: _view,
+                        creationParams: {'locale': base.language},
+                        onCreated: _created,
+                        onUnavailable: () { if (mounted) setState(() => _failed = true); },
+                      ),
                     ),
                     if (_hidden)
                       Center(
@@ -1413,7 +1422,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     return PopScope(
       canPop: !_full,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && _full) leaveFullscreen();
+        if (!popped && _full && !_tvRemote.active && !_tvRemote.entering) leaveFullscreen();
       },
       child: PracticeFullscreenChrome(
         fullscreen: _full,
