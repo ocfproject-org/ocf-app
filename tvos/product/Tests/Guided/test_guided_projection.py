@@ -17,16 +17,35 @@ spec=importlib.util.spec_from_file_location('projection',MODULE)
 p=importlib.util.module_from_spec(spec);spec.loader.exec_module(p)
 
 class Projection(unittest.TestCase):
+    def test_source_distance_fixed_order_restores_reviewed_supine_bound(self):
+        # Exact farthest reviewed supine vertex and energy-ball center; the
+        # host math.dist result changed by one ULP between 3.9 and 3.12.
+        point=tuple(float.fromhex(x) for x in ('0x1.d528580000000p-1','0x1.9b75260000000p-3','-0x1.f1877e0000000p-3'))
+        center=tuple(float.fromhex(x) for x in ('-0x1.f2a9d627bf61bp-7','0x1.dc8a7a41e57dap-4','0x0.0p+0'))
+        with mock.patch.object(p.math,'dist',side_effect=AssertionError('host norm forbidden')):
+            self.assertEqual(p.source_distance(point,center).hex(),'0x1.eecc8fe27e16dp-1')
+            self.assertEqual(p.source_distance(point,point),0.0)
+            self.assertEqual(p.source_distance((0,3,4),(0,0,0)),5.0)
+
     def test_exact_projection_is_deterministic_and_complete(self):
         with tempfile.TemporaryDirectory() as directory:
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
-            with contextlib.redirect_stdout(io.StringIO()):
+            with contextlib.redirect_stdout(io.StringIO()) as witness:
                 p.project(ROOT,out);p.project(ROOT,other)
             expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
             self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022')
+            fingerprints={f.name:{'bytes':f.stat().st_size,'sha':p.sha(f.read_bytes())} for f in out.iterdir()}
+            receipts=[json.loads(line) for line in witness.getvalue().splitlines()]
+            self.assertEqual(len(receipts),2)
+            for receipt in receipts:
+                self.assertEqual(receipt['members'],fingerprints)
+                self.assertEqual(len(receipt['members']),55)
+                self.assertEqual(receipt['manifestSha'],fingerprints['Manifest.json']['sha'])
+                self.assertEqual((receipt['records'],receipt['phaseCount']),(60,1161))
             m=json.loads((out/'Manifest.json').read_bytes())
+            self.assertEqual({k:v['sphereBound'].hex() for k,v in m['poses'].items()},{'seated':(0.6238925333505536).hex(),'standing':(0.9149806373515476).hex(),'supine':'0x1.eecc8fe27e16dp-1'})
             self.assertEqual(len(m['cueRecords']),60)
             self.assertEqual(m['sourceHashes']['lib/energy_ball_cycle.dart'],'2387ed863352172e14b6d6c6145dd7e8c76a8694cd5326e0971d805fdef84835')
             personal=m['personalBox']

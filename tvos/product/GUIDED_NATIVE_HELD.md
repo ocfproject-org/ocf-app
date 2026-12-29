@@ -23,6 +23,30 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging/apple/tests 
 
 All eight original detailed Paths scenes, all three original source Cosmos scenes, original four preparation painters (including owner-recovered ring and owner-approved resonant tuning), REBAL/Energy Ball, chakra/body map/Energy Bar, conversion box with actual ten original personal templates, source map/Journey illustration, source independent single-engine mixer and native guided idle ownership have **source adapters**. This is not an Apple TV release, actual native compile, headset/remote/device/pixel quality/performance or audio qualification. Device-managed audio importer/File transfer and private design image/file transfer remain gates; only existing authorized bundled rain is locally present for the separate mix, official Focus/Farfield offers metadata only; 60 verified composites are not split into lanes. Full WebGL↔native light/material/particle/shadow and bitmap/font/transition equivalence, other manual/foreground composition choices, real source media selection/import and device source routes remain explicit. No private user saved designs or raw media accessed; no audio fetched, native build allocated, sign/merge/publish or ordinary distribution target changed.
 
+**Hosted source-projection failure and exact portable correction:** #574 head
+`69bd5624ec5cefd9510ddef230af8b5df80ab0de`, run `52463241168`, source job
+`162296962735`: pinned source reconciliation and Node/Dart setup passed;
+portable projection produced schema 16 manifest SHA
+`bba7728abf24bd0a7e00a82be5f6d2b93f7dc8b7d1e72a9e275313cd3b54ab23`, 318104
+bytes. Two source tests failed (manifest and intended plate tamper stopped by
+that earlier manifest gate); native Mac smoke was skipped. No hosted artifact
+was retained; the exact output SHA and length were reproduced on the existing
+Pop!_OS Python 3.12.3 (default local prior review Python 3.9.6), same pinned
+Node 16.14.2 and Dart 3.14.0. All 54 non-manifest members matched byte-for-byte;
+recursive manifest comparison isolated a single leaf,
+`poses.supine.sphereBound`: `0.9664044345836779` became `0.9664044345836778`
+(one binary64 ULP). Python's improved `math.dist` norm caused the difference,
+not source asset, cues, or provenance. Explicit max-scaled distance with
+fixed division/multiplication/addition/sqrt order reproduces the original
+reviewed radius (hex `0x1.eecc8fe27e16dp-1`) without version-sensitive
+`math.dist` or `sum`. The geometric source and all original manifest,
+per-file, tamper and cue gates remain unchanged. The new projector reports
+bounded member names/lengths/SHA-256 and Python version (not source geometry,
+cue text, raw data, or paths) before subsequent gates so future failure can
+be diagnosed without uploading payloads. This correction locally restores
+all 55 exact reviewed members on both Python versions; no native pass or
+new hosted run is implied. The held native route must still be coordinated.
+
 **Held native UI test source:** `Tests/TVRemoteTests.swift` includes `testHeldGuidedOriginalSceneRemoteSmoke` only with explicit `OCF_TV_GUIDED_TEST` test compilation flag. On a fresh unsigned simulator with exact staged payload, use real Siri Remote inputs across all 14 detailed manual body/field/box/Paths modes, require real scene crop pixels rather than missing-renderer labels, preserve pause/focus and independent clock, use synthetic-only personal design editor focus-exit/Save, and test Paths map return. Existing default/recording gate test count unchanged. Real selected recording cue/ring and true physical screen-awake/audio/runtime quality still require their own actual private-device evidence; the held UI smoke does not establish them.
 
 **Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.

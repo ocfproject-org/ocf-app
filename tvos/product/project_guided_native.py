@@ -18,6 +18,7 @@ import tempfile
 import re
 import struct
 import subprocess
+import sys
 
 SOURCE = 'ba04111c766a362b9075165db6119d0afa85c87f'
 PREVIOUS_SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
@@ -64,6 +65,23 @@ def read_pin(repo, path):
     need(sha(raw)==PINS[path], 'source pin mismatch: '+path)
     return raw
 
+def source_distance(a, b):
+    """Fixed binary64 operation order for the reviewed source sphere bounds.
+
+    Python 3.10+ improved math.dist's norm rounding, changing one ULP of
+    the original 3.9-reviewed supine camera radius. Retain the original
+    explicit max-scaled norm for these finite three-dimensional vertices.
+    Avoid sum() (float summation also changed in 3.12), hypot(), and fused
+    operations: each multiply/add/divide below is individually rounded.
+    """
+    x, y, z = abs(a[0]-b[0]), abs(a[1]-b[1]), abs(a[2]-b[2])
+    scale = max(x, y, z)
+    if scale == 0.0:
+        return 0.0
+    x, y, z = x/scale, y/scale, z/scale
+    return scale*math.sqrt((x*x+y*y)+z*z)
+
+
 def project_mesh(raw, pose, sphere_center):
     need(sha(raw)==GLB[pose], 'pose hash')
     magic, version, size = struct.unpack_from('<4sII', raw)
@@ -99,7 +117,7 @@ def project_mesh(raw, pose, sphere_center):
         meshes.append({'name':mesh['name'],'position':pos,'normal':norm,'color':colors,'indices':idx,'material':material})
     lo=[min(x[i] for x in limits) for i in range(3)]; hi=[max(x[i] for x in limits) for i in range(3)]
     center=sphere_center
-    bound=max(math.dist(x,center) for x in limits)
+    bound=max(source_distance(x,center) for x in limits)
     return buf, {'glbSha':sha(raw),'bufferSha':sha(buf),'bufferBytes':len(buf),'meshes':meshes,'boundsMin':lo,'boundsMax':hi,'sphereBound':bound}
 
 BOX_GROUPS = ['Body_shell','Body_lining','Body_gold','Body_shadow','Body_inset','Body_gem',
@@ -753,7 +771,10 @@ def project(repo, output, dart=None):
     for name,data in {**cosmos_files,**falls_files,**sea_files,**woods_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
-    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
+    # Bounded public-safe fingerprints of exact projected runtime members only.
+    # No source geometry, cue text, recording bytes or environment paths.
+    members={p.name:{'bytes':p.stat().st_size,'sha':sha(p.read_bytes())} for p in sorted(output.iterdir())}
+    print(json.dumps({'pythonVersion':'.'.join(str(v) for v in sys.version_info[:3]),'members':members,'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); ap.add_argument('--dart',help='Existing Dart 3.14.0 SDK executable'); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve(),x.dart)
