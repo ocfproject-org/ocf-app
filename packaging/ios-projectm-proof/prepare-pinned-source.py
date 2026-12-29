@@ -75,6 +75,27 @@ replace("src/libprojectM/Renderer/Framebuffer.cpp",
         "glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentType, GL_TEXTURE_2D, 0, 0);\n"
         "    m_attachments.at(framebufferIndex).erase(attachmentType);\n"
         "    UpdateDrawBuffers(framebufferIndex);")
+# BlurTexture::Update must capture the caller's split read/draw ownership
+# BEFORE AllocateTextures, because Framebuffer::SetSize binds its own FBO
+# and explicitly unbinds to 0 on first allocation or resize. Saving afterward
+# restores 0 and subsequent custom shapes/waves draw to the nondrawable EAGL
+# default framebuffer. Preserve the original render and GL-error gate; only
+# move the existing binding snapshot, not the allocation, passes or restore.
+replace("src/libprojectM/MilkdropPreset/BlurTexture.cpp",
+        "    AllocateTextures(sourceTexture);",
+        "    // Remember caller FBOs before allocation may unbind both.\n"
+        "    GLint origReadFramebuffer;\n"
+        "    GLint origDrawFramebuffer;\n"
+        "    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &origReadFramebuffer);\n"
+        "    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &origDrawFramebuffer);\n\n"
+        "    AllocateTextures(sourceTexture);")
+replace("src/libprojectM/MilkdropPreset/BlurTexture.cpp",
+        "    // Remember previously bound framebuffer\n"
+        "    GLint origReadFramebuffer;\n"
+        "    GLint origDrawFramebuffer;\n"
+        "    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &origReadFramebuffer);\n"
+        "    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &origDrawFramebuffer);\n\n",
+        "")
 # A fixed, numeric, lock-free terminal witness from the isolated proof-only
 # framework. No render behavior, callback, preset data or audio is changed.
 # Role 100 = active preset, 200 = transitioning preset. Marks inside the

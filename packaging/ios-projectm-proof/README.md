@@ -173,6 +173,49 @@ source keeps the exact product behavior until a real failing ordinal/reason
 provides evidence to justify a correction. No provider/device/install/signing
 or release action was performed in preparing this held patch.
 
+## First blur allocation ownership correction (held)
+
+Exact Intel diagnostic run `52494315176`, job `162400045443`, source
+`dd856d02f9782c47506b681443f0f534b927d3f9`, retained bounded artifact
+`18134347940` SHA-256
+`80a9cabc5dce1cb891ce9a119511ede9aff3bf684c1b64f7b484983821f20c14`.
+The unmarked guard and actual UI/fullscreen playback reached the catalog probe.
+Ordinal 0 completed; ordinal 1 returned false in `select`, with frame
+`frame-gl-error-1286` (`GL_INVALID_FRAMEBUFFER_OPERATION`), renderer stage 400,
+sequence 10 and accepted PCM 4096 unchanged, actual native texture ID 1,
+ready exact 552/67 pack. Latest pixels were the previous frame. No full
+catalog, cold/corrupt, physical or distribution admission. The exact ordinal
+is known; whether its actual original uses blur is not independently proved
+by this diagnostic (no preset file fetched, edited or inspected).
+
+A concrete ownership bug in pinned ProjectM is consistent with that native
+error: `BlurTexture::Update` previously calls `AllocateTextures` before
+saving the caller's split read and draw FBO bindings. On first blur allocation
+or changed source size, `AllocateTextures` calls `m_blurFramebuffer.SetSize`;
+`Framebuffer::SetSize` deliberately calls `glBindFramebuffer(GL_FRAMEBUFFER,0)`.
+The later save then captures zero for both, and the blur pass restores zero.
+`MilkdropPreset::RenderFrame` immediately proceeds to the real shapes/waves
+and other drawing; EAGL's offscreen default FBO is not drawable. The unchanged
+size early-return concealed the defect on subsequent frames. The correction
+moves only the existing caller binding snapshot before allocation. Existing
+allocation sizes, blur passes, split restore, preset data, all 552 selection
+and actual frame/PCM/pixel gates, native `glGetError` rejection and catalog
+witness are unchanged; no error is swallowed or fallback substituted. Do not
+change `Framebuffer::SetSize` globally because other callers may rely on its
+existing state changes.
+
+The portable `probe-blur-framebuffer.py` verifies exact pinned upstream
+source, checks that all other blur source is byte-equivalent (normalized
+line endings), extracts the actual original and corrected statement order
+and the pinned resize unbind, then compiles a C++14 mock binding-state probe.
+With distinct caller read/draw IDs, the baseline loses both on first/resize
+allocation and the correction preserves both, including unchanged-size case.
+It is a source-bound mock red/green, not an Apple GL test or confirmation that
+ordinal 1 itself used blur. Only the next separately coordinated exact hosted
+native run can determine whether this resolves the observed failure. No
+renderer installation, external media, native build, signer or publication
+is performed by the portable probe.
+
 ## Distribution and relinkability are independent release gates
 
 - [Pinned ProjectM COPYING](https://github.com/projectM-visualizer/projectm/blob/4967dc003e5206d7df3ff447287f7609c47d2343/COPYING)
