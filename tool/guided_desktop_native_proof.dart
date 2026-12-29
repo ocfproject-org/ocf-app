@@ -46,14 +46,32 @@ class _NativeProofState extends State<NativeProof> {
   double width = 640;
   Completer<int>? creation;
   final List<Object> receipts = [];
+  String phase = 'capability';
+  int activeScene = -1;
+  Map<String, int> lastEvidence = {};
+  int? activeId;
+  final checkpointClock = Stopwatch()..start();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(run()));
   }
 
-  Future<Map<String, int>> pixels(int id) async =>
-      (await root.invokeMapMethod<String, int>('proofEvidence', {'id': id}))!;
+  Future<Map<String, int>> pixels(int id) async {
+    final evidence = (await root.invokeMapMethod<String, int>('proofEvidence', {
+      'id': id,
+    }))!;
+    lastEvidence = evidence;
+    if (checkpointClock.elapsedMilliseconds >= 1000) checkpoint();
+    return evidence;
+  }
+
+  void observe(String value) {
+    phase = value;
+    checkpoint();
+  }
+
   Future<Map<String, int>> awaitPixels(
     int id,
     bool Function(Map<String, int>) ok,
@@ -69,25 +87,34 @@ class _NativeProofState extends State<NativeProof> {
 
   Future<void> run() async {
     try {
+      observe('capability');
       require(await initializeDesktopGuidedViewport(), 'native capability');
       for (var i = 0; i < scenes.length; i++) {
         final (scene, args) = scenes[i];
+        activeScene = i;
+        activeId = null;
+        lastEvidence = {};
+        observe('create');
         creation = Completer<int>();
         setState(() {
           stage = i;
           width = 640;
         });
         final id = await creation!.future.timeout(const Duration(seconds: 30));
+        activeId = id;
+        observe('initial-pixels');
         final view = MethodChannel('$prefix$scene/$id');
         final before = await awaitPixels(
           id,
           (p) => p['frames']! >= 3 && p['nonblack']! > 20 && p['varied']! > 20,
         );
+        observe('renderer-ready');
         final deadline = DateTime.now().add(const Duration(seconds: 30));
         while (await view.invokeMethod<bool>('ready') != true) {
           require(DateTime.now().isBefore(deadline), 'renderer ready');
           await Future<void>.delayed(const Duration(milliseconds: 200));
         }
+        observe('offline');
         require(
           await view.invokeMethod<bool>('proofOfflineStart') == true,
           'offline start',
@@ -108,6 +135,7 @@ class _NativeProofState extends State<NativeProof> {
             jsonDecode((await view.invokeMethod<String>(method))!)
                 as Map<String, dynamic>;
         Map<String, dynamic>? cueState;
+        observe('cue');
         if (scene == 'stillwater') {
           require(
             await view.invokeMethod<bool>(
@@ -167,6 +195,7 @@ class _NativeProofState extends State<NativeProof> {
           cueState = await state('state');
           require(cueState['slot'] == 'focus.10', 'paths cue readback');
         }
+        observe('input');
         for (final (kind, x, pressed) in [
           ('down', .45, 1),
           ('move', .65, 1),
@@ -193,10 +222,12 @@ class _NativeProofState extends State<NativeProof> {
             'actual Paths camera responds to pointer',
           );
         }
+        observe('changed-pixels');
         final changed = await awaitPixels(
           id,
           (p) => p['changes']! > before['changes']! && p['inputs']! >= 3,
         );
+        observe('suspend');
         await root.invokeMethod<void>('visibility', {
           'id': id,
           'visible': false,
@@ -205,6 +236,7 @@ class _NativeProofState extends State<NativeProof> {
         final stopped = await pixels(id);
         await Future<void>.delayed(const Duration(milliseconds: 500));
         require((await pixels(id))['frames'] == stopped['frames']!, 'suspend');
+        observe('resume-resize');
         await root.invokeMethod<void>('visibility', {
           'id': id,
           'visible': true,
@@ -217,6 +249,7 @@ class _NativeProofState extends State<NativeProof> {
               p['width']! != changed['width']! &&
               p['varied']! > 20,
         );
+        observe('dispose');
         setState(() => stage = -1);
         await Future<void>.delayed(const Duration(milliseconds: 500));
         bool removed = false;
@@ -237,23 +270,63 @@ class _NativeProofState extends State<NativeProof> {
           'cueReadback': true,
           'pathsCameraReadback': scene == 'paths',
         });
+        activeId = null;
+        observe('scene-complete');
       }
-      write(true);
-    } catch (_) {
-      write(false);
+      observe('complete');
+      checkpoint(terminal: true, passed: true);
+      exit(0);
+    } catch (error) {
+      // Only a fixed error class and last observed numeric counters. Never
+      // save a stack, platform exception message, renderer content or pixels.
+      final id = activeId;
+      if (id != null) {
+        try {
+          final observed = await root
+              .invokeMapMethod<String, int>('proofEvidence', {'id': id})
+              .timeout(const Duration(seconds: 2));
+          if (observed != null) lastEvidence = observed;
+        } catch (_) {}
+      }
+      checkpoint(
+        terminal: true,
+        failure: switch (error) {
+          TimeoutException() => 'timeout',
+          PlatformException() => 'platform',
+          StateError() => 'assertion',
+          _ => 'other',
+        },
+      );
+      exit(1);
     }
   }
 
-  void write(bool pass) {
-    File(Platform.environment['OCF_DESKTOP_PROOF_RECEIPT']!).writeAsStringSync(
+  void checkpoint({
+    bool terminal = false,
+    bool passed = false,
+    String? failure,
+  }) {
+    final file = File(Platform.environment['OCF_DESKTOP_PROOF_RECEIPT']!);
+    // A killed process leaves the last complete checkpoint rather than
+    // partial JSON. The workflow independently bounds and validates it.
+    final pending = File('${file.path}.pending');
+    pending.writeAsStringSync(
       jsonEncode({
-        'passed': pass,
+        'schema': 1,
+        'source': Platform.environment['OCF_DESKTOP_PROOF_SOURCE'] ?? '',
+        'terminal': terminal,
+        'passed': passed,
         'completed': receipts.length,
         'receipts': receipts,
+        'phase': phase,
+        'activeScene': activeScene,
+        'lastEvidence': lastEvidence,
+        'failure': failure,
       }),
       flush: true,
     );
-    exit(pass ? 0 : 1);
+    pending.renameSync(file.path);
+    checkpointClock.reset();
   }
 
   @override

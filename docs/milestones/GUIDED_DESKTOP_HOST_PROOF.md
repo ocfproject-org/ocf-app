@@ -191,7 +191,7 @@ closed. Root queues and clears one target at a time; native jobs share serial
 concurrency with Apple. There is no separate direct dispatch route.
 Checkout credentials are
 not persisted; permissions are read-only, no signing/store secret or publishing
-step, no artifact uploads. Linux runs on ephemeral Ubuntu 24.04 with official
+step; only bounded synthetic proof observations are retained. Linux runs on ephemeral Ubuntu 24.04 with official
 GTK/WebKitGTK development packages, Mesa software rendering and Xvfb, then
 launches the native app in a separate network namespace. Windows 2022 downloads
 the exact pinned official SDK, verifies independent digest and NuGet signature,
@@ -254,3 +254,77 @@ NuGet metadata or unexpected output still fails before the SDK archive is
 fetched. Actual SDK archive signature validation, online revocation, author
 and repository timestamp/chain checks, source pin and native product
 admission remain unchanged and held until a separately reviewed success.
+
+Signature-only run 52478552497 / job 162347232656 at exact 7207e8e1 now
+identified the failure as `metadata-probe-timeout`, not Authenticode: its
+candidate SHA256 was 9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7,
+location `runner-chocolatey-package-payload`, artifact 18127740009.
+It stopped before any SDK fetch and before the actual Windows trust call.
+The earlier 30-second timeout may have been the same legacy subprocess
+startup problem; that is inference, not a verified cause or signer rejection.
+The unchanged diagnostic job specifies windows-2022 and its own working
+`shell: pwsh` PowerShell 7 host, but Python previously spawned Windows
+PowerShell 5.1 instead (even for local version metadata).
+
+The next held diagnostic selects the fixed preinstalled PowerShell 7 MSI
+path, excludes PATH alternatives, disables profiles and explicitly closes
+stdin. Microsoft's [installation documentation](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)
+identifies this path; its [compatibility documentation](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/migrating-from-windows-powershell-51-to-powershell-7)
+explains the separate engines. A ten-second bounded startup marker checks
+PowerShell Core major version 7 without candidate access or trust work; the
+existing 20-second metadata deadline then uses .NET FileVersionInfo directly,
+instead of Get-Item. The same strict Windows-only
+[Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature)
+cmdlet, explicitly qualified to the built-in module, retains its separate
+120-second bound and requires Status=Valid, Microsoft Corporation signer and
+valid SHA256 certificate fingerprint. No alternate trust provider or raised
+metadata/trust timeout, no change to the exact archive SHA256/SHA512,
+NuGet signer/timestamp/online revocation checks, route or held source pin.
+Startup, metadata or trust uncertainty still stops before the package fetch.
+Only a new independently reviewed actual hosted signature receipt can resolve
+this diagnostic; portable synthetic tests do not establish native trust.
+
+### Linux native runtime held failure observation
+
+Run 52478809713 / job 162348061982 at exact 7207e8e1 built the native
+runner with installed WebKitGTK 4.1 (2.52.6) and pinned Flutter. It launched
+under the isolated Xvfb network namespace at 08:10:18 UTC, reported
+AT-SPI/Atk warnings and six "No guided frame" texture warnings
+08:11:09--08:11:24, then exited 1 at 08:11:54. No failure artifact
+was retained. **The warnings alone are not a WebGL initialization result.**
+In this exact host the message is emitted by the Flutter pixel texture
+copy callback if there is not yet any pending or presented frame. It cannot
+distinguish a custom URI load/init failure, suppressed visibility,
+unreturned or errored WebKit snapshot, unallocated GTK surface, or the
+first-frame gap of a subsequent scene. The Dart proof discarded all
+exception stage information, and shell failure prevented reading the
+checkpoint. No conclusion about a specific failed scene can be made.
+
+The next held proof retains a bounded synthetic checkpoint at each
+fixed phase, last numeric native evidence during actual pixel polling,
+completed scenes and closed failure class. No raw exception, stack,
+filesystem path, page content, cue text, screenshot or RGBA bytes leave
+the runner. Linux proof now independently verifies source, process exit,
+terminal success, exact five scene/mode sequence and existing pixel/input/
+cue/offline/disposal evidence; only a validated bounded observation is
+retained even when the native process fails or leaves a partial
+checkpoint. Nonzero/missing exit, incomplete/invalid checkpoint or
+failed assertion still fail CI. The Xvfb/unshare network namespace,
+WebKit security policy, exact assets, snapshot producer and all real
+five-scene assertions remain unchanged.
+
+New numeric native observations distinguish custom origin served,
+last WebKit load event, initialization attempt/result, mapped/realized
+GTK allocation, visibility, requested/returned/pending/failed snapshots,
+last Cairo surface status, consecutive capture errors, zero allocation,
+and actual Flutter texture copy attempts/missing/presented. Failure code
+0 means no recorded host failure, 1 load failure, 2 terminated web process,
+3 rejected/failed bridge initialization, 4 consecutive snapshot error
+threshold, 5 Cairo output allocation failure. These are diagnostic
+observations, not proof of physical pixels or GPU parity. The proof's
+existing pixel thresholds cannot be waived. Because WebKitGTK
+[uses accelerated compositing for actual WebGL](https://www.webkitgtk.org/)
+and upstream has [documented problems with WebGL under disabled compositing](https://bugs.webkit.org/show_bug.cgi?id=307149),
+there is no justified blanket acceleration-disable or fake frame fallback.
+Do not change host rendering until exact stage/evidence supports a
+specific corrective change; the Linux product route remains held.

@@ -30,7 +30,8 @@ using ocf::guided::Scene;
 constexpr int kMaxViews=2;
 constexpr uint32_t kMaxWidth=1920,kMaxHeight=1080;
 struct Frame { uint32_t width,height; std::vector<uint8_t> rgba; };
-struct Buffer { std::mutex mutex; std::unique_ptr<Frame> pending,presented; };
+struct Buffer { std::mutex mutex; std::unique_ptr<Frame> pending,presented;
+  int64_t copy_calls=0,copy_missing=0,copy_presented=0; };
 struct OcfGuidedTexture { FlPixelBufferTexture parent; Buffer* buffer; };
 struct OcfGuidedTextureClass { FlPixelBufferTextureClass parent; };
 G_DEFINE_TYPE(OcfGuidedTexture,ocf_guided_texture,fl_pixel_buffer_texture_get_type())
@@ -44,8 +45,9 @@ void ocf_guided_texture_class_init(OcfGuidedTextureClass* klass){
       FlPixelBufferTexture* t,const uint8_t** bytes,uint32_t* w,uint32_t* h,GError** error)->gboolean{
     auto* b=reinterpret_cast<OcfGuidedTexture*>(t)->buffer;
     std::lock_guard guard(b->mutex);
-    if(b->pending)b->presented=std::move(b->pending);
-    if(!b->presented){g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_FAILED,"No guided frame");return FALSE;}
+    ++b->copy_calls;
+    if(b->pending){b->presented=std::move(b->pending);++b->copy_presented;}
+    if(!b->presented){++b->copy_missing;g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_FAILED,"No guided frame");return FALSE;}
     *bytes=b->presented->rgba.data();*w=b->presented->width;*h=b->presented->height;return TRUE;
   };
 }
@@ -152,6 +154,10 @@ struct View : std::enable_shared_from_this<View> {
   int64_t proof_inputs=0;
 #endif
   unsigned capture_failures=0;
+  // Proof-only bounded observations; no URL, exception text or pixels leave this host.
+  int64_t scheme_served=0,load_event=-1,init_attempts=0,init_result=-1,
+      failure_code=0,snapshot_attempts=0,snapshot_returns=0,snapshot_errors=0,
+      no_allocation=0,last_surface_status=-1;
   int pressed=0;
 
   View(int64_t i,Scene s,std::string t,std::string doc,std::string script,uint32_t w,uint32_t h)
@@ -185,6 +191,7 @@ struct View : std::enable_shared_from_this<View> {
         g_autoptr(GError) err=g_error_new_literal(G_IO_ERROR,G_IO_ERROR_PERMISSION_DENIED,"Guided resource denied");
         webkit_uri_scheme_request_finish_error(r,err);return;
       }
+      ++self->scheme_served;
       g_autoptr(GBytes) bytes=g_bytes_new(self->document.data(),self->document.size());
       g_autoptr(GInputStream) stream=g_memory_input_stream_new_from_bytes(bytes);
       webkit_uri_scheme_request_finish(r,stream,self->document.size(),"text/html");
@@ -237,19 +244,22 @@ struct View : std::enable_shared_from_this<View> {
     g_signal_connect(web,"context-menu",G_CALLBACK(+[](WebKitWebView*,WebKitContextMenu*,GdkEvent*,WebKitHitTestResult*,gpointer)->gboolean{return TRUE;}),nullptr);
     g_signal_connect(web,"enter-fullscreen",G_CALLBACK(+[](WebKitWebView*,gpointer)->gboolean{return TRUE;}),nullptr);
     g_signal_connect(web,"load-failed",G_CALLBACK(+[](WebKitWebView*,WebKitLoadEvent,const gchar*,GError*,gpointer p)->gboolean{
-      Self(p)->Fail();return TRUE;
+      Self(p)->Fail(1);return TRUE;
     }),this);
     g_signal_connect(web,"web-process-terminated",G_CALLBACK(+[](WebKitWebView*,WebKitWebProcessTerminationReason,gpointer p){
-      Self(p)->Fail();
+      Self(p)->Fail(2);
     }),this);
     g_signal_connect(web,"load-changed",G_CALLBACK(+[](WebKitWebView*,WebKitLoadEvent event,gpointer p){
       auto* self=Self(p);
+      self->load_event=static_cast<int64_t>(event);
       if(event!=WEBKIT_LOAD_FINISHED||self->closed||self->failed||self->initialized)return;
+      ++self->init_attempts;
       auto weak=self->weak_from_this();
       self->Eval(self->init,[weak](FlValue* value){
         if(auto view=weak.lock()){
-          if(Bool(value).value_or(false))view->initialized=true;
-          else view->Fail();
+          view->init_result=Bool(value).value_or(false)?1:0;
+          if(view->init_result==1)view->initialized=true;
+          else view->Fail(3);
         }
       });
     }),this);
@@ -259,9 +269,9 @@ struct View : std::enable_shared_from_this<View> {
     tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
     return true;
   }
-  void Fail(){
+  void Fail(int64_t reason){
     if(closed||failed)return;
-    failed=true;initialized=false;visible=false;
+    failure_code=reason;failed=true;initialized=false;visible=false;
     if(window)gtk_widget_hide(window);
     if(web)webkit_web_view_stop_loading(web);
     if(channel)fl_method_channel_invoke_method(channel,"unavailable",nullptr,nullptr,nullptr,nullptr);
@@ -348,18 +358,21 @@ struct View : std::enable_shared_from_this<View> {
   }
   void Snapshot(){
     if(closed||failed||!initialized||!visible||imagery_hidden||snapshot_pending||!web)return;
-    snapshot_pending=true;
+    snapshot_pending=true;++snapshot_attempts;
     auto* weak=new std::weak_ptr<View>(weak_from_this());
     webkit_web_view_get_snapshot(web,WEBKIT_SNAPSHOT_REGION_VISIBLE,WEBKIT_SNAPSHOT_OPTIONS_NONE,cancel,
       [](GObject* object,GAsyncResult* result,gpointer p){
         std::unique_ptr<std::weak_ptr<View>> ctx(static_cast<std::weak_ptr<View>*>(p));
         g_autoptr(GError) error=nullptr;
         cairo_surface_t* surface=webkit_web_view_get_snapshot_finish(WEBKIT_WEB_VIEW(object),result,&error);
-        auto self=ctx->lock();if(self)self->snapshot_pending=false;
+        auto self=ctx->lock();if(self){self->snapshot_pending=false;
+          ++self->snapshot_returns;self->last_surface_status=surface?static_cast<int64_t>(cairo_surface_status(surface)):-1;
+          if(!surface||cairo_surface_status(surface)!=CAIRO_STATUS_SUCCESS)++self->snapshot_errors;
+        }
         if(self&&!self->closed&&!self->failed&&self->visible&&!self->imagery_hidden){
           if(surface&&cairo_surface_status(surface)==CAIRO_STATUS_SUCCESS){
             self->Capture(surface);self->capture_failures=0;
-          } else if(++self->capture_failures>=60)self->Fail();
+          } else if(++self->capture_failures>=60)self->Fail(4);
         }
         if(surface)cairo_surface_destroy(surface);
       },weak);
@@ -373,11 +386,11 @@ struct View : std::enable_shared_from_this<View> {
     // Offscreen snapshot may have a device scale. Resample into the bounded
     // Flutter texture's physical pixel dimensions without painting Flutter UI.
     auto* surface=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,width,height);
-    if(cairo_surface_status(surface)!=CAIRO_STATUS_SUCCESS){cairo_surface_destroy(surface);Fail();return;}
+    if(cairo_surface_status(surface)!=CAIRO_STATUS_SUCCESS){cairo_surface_destroy(surface);Fail(5);return;}
     auto* cr=cairo_create(surface);
     double sw=static_cast<double>(gtk_widget_get_allocated_width(GTK_WIDGET(web))),
            sh=static_cast<double>(gtk_widget_get_allocated_height(GTK_WIDGET(web)));
-    if(sw<1||sh<1){cairo_destroy(cr);cairo_surface_destroy(surface);return;}
+    if(sw<1||sh<1){++no_allocation;cairo_destroy(cr);cairo_surface_destroy(surface);return;}
     cairo_scale(cr,width/sw,height/sh);cairo_set_operator(cr,CAIRO_OPERATOR_SOURCE);
     cairo_set_source_surface(cr,source,0,0);cairo_paint(cr);cairo_destroy(cr);cairo_surface_flush(surface);
     const auto* bytes=cairo_image_surface_get_data(surface);
@@ -519,6 +532,21 @@ struct Host {
       const auto& p=v->proof;
       put("frames",p.frames);put("changes",p.changes);put("width",p.width);put("height",p.height);
       put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
+      put("schemeServed",v->scheme_served);put("loadEvent",v->load_event);
+      put("initAttempts",v->init_attempts);put("initResult",v->init_result);
+      put("failedCode",v->failure_code);put("initialized",v->initialized?1:0);
+      put("visible",v->visible?1:0);put("snapshotPending",v->snapshot_pending?1:0);
+      put("snapshotAttempts",v->snapshot_attempts);put("snapshotReturns",v->snapshot_returns);
+      put("snapshotErrors",v->snapshot_errors);put("consecutiveCaptureErrors",v->capture_failures);
+      put("noAllocation",v->no_allocation);put("surfaceStatus",v->last_surface_status);
+      if(v->web){
+        auto* widget=GTK_WIDGET(v->web);
+        put("mapped",gtk_widget_get_mapped(widget)?1:0);put("realized",gtk_widget_get_realized(widget)?1:0);
+        put("allocatedWidth",gtk_widget_get_allocated_width(widget));put("allocatedHeight",gtk_widget_get_allocated_height(widget));
+      }
+      {auto* b=v->texture->buffer;std::lock_guard guard(b->mutex);
+        put("copyCalls",b->copy_calls);put("copyMissing",b->copy_missing);put("copyPresented",b->copy_presented);}
+
       fl_method_call_respond_success(call,result,nullptr);return;
     }
 #endif

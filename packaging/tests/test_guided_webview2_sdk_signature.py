@@ -91,32 +91,59 @@ class SDKSignatureOnly(unittest.TestCase):
     def test_verifier_metadata_and_authenticode_stages_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'nuget.exe';path.write_bytes(b'synthetic tool')
+            ready={'Ready':True}
             good={'Company':'Microsoft Corporation','Product':'NuGet','Version':'8.0.1.101'}
             auth={'Status':'Valid','MicrosoftSigner':True,'Fingerprint':'c'*64}
-            with mock.patch.dict(M.os.environ,{'SystemRoot':'C:/Windows'},clear=True), mock.patch.object(M,'trusted_candidate',return_value=(path,'runner-chocolatey-package-payload')):
+            with mock.patch.dict(M.os.environ,{'SystemRoot':'C:/Windows'},clear=True), mock.patch.object(M,'trusted_candidate',return_value=(path,'runner-chocolatey-package-payload')), mock.patch.object(M,'hosted_powershell',return_value=(Path('C:/Program Files/PowerShell/7/pwsh.exe'),Path('C:/Program Files/PowerShell/7/Modules'))):
                 for info,status in (({'Company':'Other','Product':'NuGet','Version':'8.0.1.101'},'verifier-product-metadata-mismatch'),
                                     ({'Company':'Microsoft Corporation','Product':'NuGet','Version':'unknown'},'verifier-version-unrecognized')):
                     receipt={}
-                    with mock.patch.object(M,'probe_json',return_value=info) as probe:
+                    with mock.patch.object(M,'probe_json',side_effect=[ready,info]) as probe:
                         with self.assertRaises(ValueError): M.trusted_executable(receipt)
-                        self.assertEqual(probe.call_count,1)
+                        self.assertEqual(probe.call_count,2)
                     self.assertEqual(receipt['verifier_preflight_status'],status)
+                for effects,status,count in (
+                    ([subprocess.TimeoutExpired('startup',10)],'powershell7-startup-timeout',1),
+                    ([{'Ready':False}],'powershell7-startup-failed',1),
+                    ([ready,subprocess.TimeoutExpired('metadata',20)],'metadata-probe-timeout',2)):
+                    receipt={}
+                    with mock.patch.object(M,'probe_json',side_effect=effects) as probe:
+                        with self.assertRaises(ValueError): M.trusted_executable(receipt)
+                        self.assertEqual(probe.call_count,count)
+                    self.assertEqual(receipt['verifier_preflight_status'],status)
+                    self.assertNotIn('verifier_authenticode_status',receipt)
                 receipt={}
-                with mock.patch.object(M,'probe_json',side_effect=[good,subprocess.TimeoutExpired('auth',120)]) as probe:
+                with mock.patch.object(M,'probe_json',side_effect=[ready,good,subprocess.TimeoutExpired('auth',120)]) as probe:
                     with self.assertRaises(ValueError): M.trusted_executable(receipt)
-                    self.assertEqual([c.args[-1] for c in probe.call_args_list],[20,120])
+                    self.assertEqual([c.args[-1] for c in probe.call_args_list],[10,20,120])
                 self.assertEqual(receipt['verifier_preflight_status'],'authenticode-probe-timeout')
                 self.assertNotIn('nuget_authenticode_microsoft_valid',receipt)
                 for change in ({'Status':'NotTrusted'},{'MicrosoftSigner':False},{'Fingerprint':''}):
                     receipt={}
-                    with mock.patch.object(M,'probe_json',side_effect=[good,{**auth,**change}]):
+                    with mock.patch.object(M,'probe_json',side_effect=[ready,good,{**auth,**change}]):
                         with self.assertRaises(ValueError): M.trusted_executable(receipt)
                     self.assertEqual(receipt['verifier_preflight_status'],'authenticode-not-admitted')
                 receipt={}
-                with mock.patch.object(M,'probe_json',side_effect=[good,auth]):
+                with mock.patch.object(M,'probe_json',side_effect=[ready,good,auth]):
                     self.assertEqual(M.trusted_executable(receipt)[1],'8.0.1.101')
                 self.assertEqual(receipt['verifier_preflight_status'],'trusted-preinstalled-verifier-verified')
                 self.assertEqual(receipt['verifier_authenticode_certificate_sha256'],'c'*64)
+
+    def test_fixed_preinstalled_powershell7_and_closed_input(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);ps=root/'PowerShell'/'7'/'pwsh.exe';modules=ps.parent/'Modules'
+            with mock.patch.dict(M.os.environ,{'ProgramFiles':str(root)},clear=True):
+                with self.assertRaisesRegex(ValueError,'preinstalled-powershell7-missing'):
+                    M.hosted_powershell()
+                modules.mkdir(parents=True);ps.write_bytes(b'synthetic shell')
+                self.assertEqual(M.hosted_powershell(),(ps,modules))
+                with mock.patch.object(M.subprocess,'run',return_value=mock.Mock(stdout=b'{"Ready":true}')) as run:
+                    self.assertEqual(M.probe_json(ps,'bounded command',{},10),{'Ready':True})
+                    self.assertEqual(run.call_args.args[0],[str(ps),'-NoLogo','-NoProfile','-NonInteractive','-Command','bounded command'])
+                    self.assertEqual(run.call_args.kwargs['stdin'],subprocess.DEVNULL)
+                    self.assertEqual(run.call_args.kwargs['timeout'],10)
+                with mock.patch.object(M.subprocess,'run',return_value=mock.Mock(stdout=b'x'*8193)):
+                    with self.assertRaises(ValueError): M.probe_json(ps,'bounded command',{},10)
 
     def test_host_scope_and_no_tool_install_or_package_extraction(self):
         with mock.patch.dict(M.os.environ,{},clear=True):

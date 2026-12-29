@@ -75,15 +75,40 @@ jobs:
       - name: Build actual native host only
         run: flutter build linux --release --no-pub --target tool/guided_desktop_native_proof.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
       - name: Run real Linux renderer without network
+        id: native_linux
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
         run: |
           proof="$RUNNER_TEMP/guided-linux-proof.json"
           export OCF_DESKTOP_PROOF_RECEIPT="$proof"
+          export OCF_DESKTOP_PROOF_SOURCE="$REVIEWED_SOURCE"
           export LIBGL_ALWAYS_SOFTWARE=1
           export HOME="$RUNNER_TEMP/guided-proof-home"
           mkdir -p "$HOME"
           # New network namespace only for native test, never a local system change.
-          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); assert r["passed"] and r["completed"]==5' "$proof"
+          # Keep the actual exit, including timeout. The independently
+          # validated failure checkpoint is retained by the next step.
+          set +e
+          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,OCF_DESKTOP_PROOF_SOURCE,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: Validate and retain bounded Linux proof even on native failure
+        if: always() && (steps.native_linux.outcome == 'success' || steps.native_linux.outcome == 'failure')
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          NATIVE_EXIT: ${{ steps.native_linux.outputs.exit_code }}
+        run: |
+          python3 packaging/verify-guided-desktop-proof-receipt.py "$RUNNER_TEMP/guided-linux-proof.json" "$RUNNER_TEMP/guided-linux-proof-result.json" --source "$REVIEWED_SOURCE" --exit-code "$NATIVE_EXIT"
+      - name: Retain only bounded synthetic Linux proof observation
+        if: always() && (steps.native_linux.outcome == 'success' || steps.native_linux.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-linux-native-proof-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/guided-linux-proof-result.json
+          if-no-files-found: error
+          retention-days: 7
   windows:
     needs: route
     if: needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''
