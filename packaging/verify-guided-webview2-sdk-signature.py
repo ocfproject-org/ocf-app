@@ -27,12 +27,34 @@ REPOSITORY = '1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d'
 MAX_LOG = 128 * 1024
 HEX64 = re.compile(r'[a-f0-9]{64}')
 HASH_LINE = re.compile(r'^\s*(?:trace:\s*)?SHA256 hash:\s*([a-fA-F0-9]{64})\s*$', re.M)
-CONFIG = '''<?xml version="1.0" encoding="utf-8"?>
+# Require mode needs an explicit trusted signer allowlist. Both certificate
+# pins were independently reviewed before this diagnostic; the official NuGet
+# schema lists these exact Microsoft and nuget.org signer fingerprints.
+# Clear inherited signers and sources, never trust an untrusted root.
+CONFIG = f'''<?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources><clear /></packageSources>
   <config><add key="signatureValidationMode" value="require" /></config>
+  <trustedSigners>
+    <clear />
+    <author name="microsoft">
+      <certificate fingerprint="{AUTHOR.upper()}" hashAlgorithm="SHA256" allowUntrustedRoot="false" />
+    </author>
+    <repository name="nuget.org" serviceIndex="https://api.nuget.org/v3/index.json">
+      <certificate fingerprint="{REPOSITORY.upper()}" hashAlgorithm="SHA256" allowUntrustedRoot="false" />
+    </repository>
+  </trustedSigners>
 </configuration>
 '''
+
+def verify_config(path):
+    # Only the exact fixed temporary config can reach the trusted verifier.
+    # No user/machine signer settings, extra feed, roots or mutable defaults.
+    expected=CONFIG.encode('utf-8')
+    if (path.is_symlink() or not path.is_file() or path.stat().st_size!=len(expected)
+            or path.read_bytes()!=expected):
+        raise ValueError('fixed trusted signer config differs')
+    return hashlib.sha256(expected).hexdigest()
 
 def verify_archive(path):
     # No zip extraction, assembly loading or post-install scripts.
@@ -288,7 +310,12 @@ def proof(source, out):
                 raise ValueError('unexpected official feed response')
             verify_archive(p)
             receipt.update({'archive_bytes':SIZE,'archive_hashes_verified':True})
-            config=root/'NuGet.Config';config.write_text(CONFIG,encoding='utf-8')
+            stage='fixed-trusted-signer-config'
+            config=root/'NuGet.Config'
+            with config.open('xb') as stream:
+                stream.write(CONFIG.encode('utf-8'))
+            receipt['nuget_config_sha256']=verify_config(config)
+            receipt['nuget_fixed_signer_config_verified']=True
             stage='trusted-nuget-signature-and-timestamps'
             if nuget.is_symlink() or not nuget.is_file() or not 0 < nuget.stat().st_size <= 64 << 20 or hashlib.sha256(nuget.read_bytes()).hexdigest() != digest:
                 raise ValueError('trusted verifier identity changed before use')

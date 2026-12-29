@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import subprocess
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 SPEC=importlib.util.spec_from_file_location('webview2_sdk_signature',
@@ -56,6 +57,44 @@ class SDKSignatureOnly(unittest.TestCase):
         self.assertEqual(M.SHA256,'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74')
         self.assertEqual(M.SHA512,'pDLSrpyma3xyOGXlw3Aowy7XceBdeJbukZzKLVdPCFvyfnn8PrCLylMn6c456ja0TcOOal8IdQCVONDRU2OGkw==')
 
+    def test_exact_closed_required_trusted_signers_config(self):
+        root=ET.fromstring(M.CONFIG)
+        self.assertEqual(root.tag,'configuration')
+        self.assertEqual([x.tag for x in root],['packageSources','config','trustedSigners'])
+        sources,config,signers=list(root)
+        self.assertEqual([(x.tag,x.attrib) for x in sources],[('clear',{})])
+        self.assertEqual([(x.tag,x.attrib) for x in config],
+                         [('add',{'key':'signatureValidationMode','value':'require'})])
+        self.assertEqual([(x.tag,x.attrib) for x in signers],[
+            ('clear',{}),('author',{'name':'microsoft'}),
+            ('repository',{'name':'nuget.org','serviceIndex':'https://api.nuget.org/v3/index.json'})])
+        self.assertEqual([(x.tag,x.attrib) for x in signers[1]],[
+            ('certificate',{'fingerprint':'566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353',
+                            'hashAlgorithm':'SHA256','allowUntrustedRoot':'false'})])
+        self.assertEqual([(x.tag,x.attrib) for x in signers[2]],[
+            ('certificate',{'fingerprint':'1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D',
+                            'hashAlgorithm':'SHA256','allowUntrustedRoot':'false'})])
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'NuGet.Config'
+            raw=M.CONFIG.encode('utf-8')
+            path.write_bytes(raw)
+            self.assertEqual(M.verify_config(path),hashlib.sha256(raw).hexdigest())
+            for bad in (
+                raw.replace(b'<clear />',b'',1),
+                raw.replace(b'    <clear />',b''),
+                raw.replace(M.AUTHOR.upper().encode(),b'C'*64),
+                raw.replace(M.REPOSITORY.upper().encode(),b'C'*64),
+                raw+b' ',
+                raw.replace(b'allowUntrustedRoot="false"',b'allowUntrustedRoot="true"',1),
+                raw.replace(b'value="require"',b'value="accept"'),
+                raw.replace(b'https://api.nuget.org/v3/index.json',b'https://example.invalid/v3/index.json'),
+                raw.split(b'  <trustedSigners>')[0]+b'</configuration>',
+                raw.replace(b'</author>',b'<certificate fingerprint="'+b'C'*64+b'" hashAlgorithm="SHA256" allowUntrustedRoot="false"/></author>')):
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError): M.verify_config(path)
+            path.unlink()
+            with self.assertRaises(ValueError): M.verify_config(path)
+
     def test_both_signers_and_timestamp_chains_required(self):
         v=M.verify_output(log(),0)
         self.assertEqual(v['author']['signer_sha256'],M.AUTHOR)
@@ -71,6 +110,7 @@ class SDKSignatureOnly(unittest.TestCase):
             log().replace(b"Successfully verified package 'Microsoft.Web.WebView2.1.0.2903.40'.",b'other'),
             log()+b'\nWARNING: certificate revocation unknown',
             log()+b'\nNU3018 certificate chain invalid',
+            log()+b'\nNU3034 trusted signer missing',
             log()+b'\nerror: timestamp',
             log()+b'\nrepository signature not trusted',
             log()+b'x'*M.MAX_LOG):
@@ -157,7 +197,8 @@ class SDKSignatureOnly(unittest.TestCase):
         self.assertIn('signatureValidationMode',script)
         self.assertIn("'product_route_enabled':False",script)
         self.assertNotIn('zipfile',script)
-        self.assertNotIn('AllowUntrustedRoot',script)
+        self.assertNotIn('allowUntrustedRoot="true"',script)
+        self.assertIn("'nuget_fixed_signer_config_verified'",script)
         self.assertNotIn('install -',script)
 
 if __name__=='__main__':

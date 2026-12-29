@@ -328,3 +328,33 @@ and upstream has [documented problems with WebGL under disabled compositing](htt
 there is no justified blanket acceleration-disable or fake frame fallback.
 Do not change host rendering until exact stage/evidence supports a
 specific corrective change; the Linux product route remains held.
+
+Signature-only run 52484083394 / job 162365698987 at exact 017cbeb6
+(artifact 18128916504) confirms the prior PowerShell 7 correction advanced
+through startup, actual NuGet 8.0.1.101 preinstalled executable identity
+and Microsoft-valid Authenticode. The official package was downloaded
+without extraction and its independently reviewed 8,769,233-byte SHA256
+and catalog SHA512 matched. The actual NuGet command then exited 1 at
+signature validation with the bounded diagnostic NU3034. No actual
+package verification success, source-pin admission or product proof.
+
+Microsoft's [NU3034 diagnosis](https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu3034)
+identifies a missing or mismatched trusted signer list. The exact prior
+temporary configuration set require mode but provided no trustedSigners.
+The official [NuGet configuration reference](https://learn.microsoft.com/en-us/nuget/reference/nuget-config-file#trustedsigners-section)
+requires an explicit nonempty list in require mode and documents these
+same exact already reviewed Microsoft author and nuget.org repository
+SHA256 certificate fingerprints. The narrow successor keeps require
+mode and clears package sources and trusted signers, supplies only these
+two exact pins, official HTTPS service index and allowUntrustedRoot=false
+for both. It exclusively creates and independently rechecks the fixed
+temporary config bytes and records the config SHA256 in the bounded
+receipt. The documented [NuGet verify command](https://learn.microsoft.com/en-us/nuget/reference/cli-reference/cli-ref-verify)
+still uses that explicit ConfigFile, exact author fingerprint argument,
+forced English output and noninteractive detailed verification. Online
+revocation, all warning rejection, exact author/repository signer and
+timestamp chains, and both official package digests remain mandatory.
+No config synchronization, user/global config or OS trust store edits,
+package install, source pin or native product activation. NU3034 alone
+is not a vendor-signature verdict; only the actual next independently
+reviewed hosted signature receipt can establish package trust.
