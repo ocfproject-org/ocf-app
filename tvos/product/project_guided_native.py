@@ -21,7 +21,8 @@ import subprocess
 
 SOURCE = 'ba04111c766a362b9075165db6119d0afa85c87f'
 PREVIOUS_SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
-RING_SOURCE = '0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e'
+RING_SOURCE = 'e6ab991f6f7e77339f2645d4cd07ebf8e4290fce'
+RECOVERED_RING_SOURCE = '0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e'
 ORIGINAL_RING_SOURCE = 'ef10646b1c5ca598677c5988609e955d74872234'
 PINS = {
     'android/app/src/stillwater/assets/stillwater/index.html': 'bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773',
@@ -626,22 +627,25 @@ def project_relaxation_ring(repo,dart=None):
     def source(commit,path,expected):
         data=subprocess.check_output(['git','-C',str(repo),'show',commit+':'+path]);need(sha(data)==expected,'restored original ring source pin');return data
     restored=source(RING_SOURCE,'lib/preparation_art.dart','fa74ada5aa466278e5b5b0506fb41cf0af44aa128f35adb2cc19585bfd2c695e').decode()
-    original=source(ORIGINAL_RING_SOURCE,'lib/preparation_art.dart','678eef2d1d277220c07d2661ca8a78e1ad2a6fc0d6fa6f1ee31458134c1e107e').decode()
-    clock=source(RING_SOURCE,'lib/guided_playback.dart','8b091bf3fa3db523c68e7184082f5510ed891fdcea3f77b1d73827a6a4882447').decode()
+    original_painter_sha='678eef2d1d277220c07d2661ca8a78e1ad2a6fc0d6fa6f1ee31458134c1e107e'
+    clock=source(RING_SOURCE,'lib/guided_playback.dart','5e641cbe181a97cb2960235b382be198b4251f19bba0e0bc0932682e34c71237').decode()
     need("ValueKey(('guided-prep-$slot', cue!.startFrame))" in clock,'actual per-cue clock reanchor')
     def unwind(s):return s[s.index('  void unwind('):s.index('  /// Concentric sound fronts',s.index('  void unwind('))]
-    a,b=unwind(original),unwind(restored)
+    # Original pre-.30 and local recovered commit objects are not reachable on
+    # the remote. This exact source-only function fixture was verified against
+    # the local original commit before staging. No media or private design.
+    fixture=base64.b64decode((repo/'tvos/product/Tests/Guided/fixtures/original-relaxation-unwind.dart.b64').read_bytes().replace(b'\n',b''),validate=True)
+    need(sha(fixture)=='d86f689fc4de9a53339c3ba014ffab300a9d888f9b18c2d4639eebc4463dc993','verified original source function fixture')
+    a,b=fixture.decode(),unwind(restored)
+    if subprocess.run(['git','-C',str(repo),'cat-file','-e',ORIGINAL_RING_SOURCE+':lib/preparation_art.dart'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        historical=source(ORIGINAL_RING_SOURCE,'lib/preparation_art.dart',original_painter_sha).decode();need(unwind(historical)==a,'original fixture matches locally available exact source')
     motion_start='    // First draw the far arcs behind the body'
     need(a[a.index(motion_start):]==b[b.index(motion_start):],'exact original ring arc/waves/sparks unchanged')
     original_motion_sha=sha(a[a.index(motion_start):].encode())
-    def exact_art(start,end):
-        old=original[original.index(start):original.index(end,original.index(start))];new=restored[restored.index(start):restored.index(end,restored.index(start))];need(old==new,'unchanged approved original preparation art');return sha(old.encode())
-    # Compare exact function range excluding the changed explanatory unwind comment.
-    old_settle=original[original.index('  void settle(double ease)'):original.index('  /// A soft wash travels')]
-    new_settle=restored[restored.index('  void settle(double ease)'):restored.index('  /// Original Labs ring visual')]
-    need(old_settle==new_settle,'original settle petals and motes unchanged');settle_sha=sha(old_settle.encode())
-    resonate_sha=exact_art('  void resonate()', '  /// A portal recedes')
-    threshold_sha=sha(restored[restored.index('  void threshold('):].encode());need(threshold_sha==sha(original[original.index('  void threshold('):].encode()),'original threshold unchanged')
+    settle_sha=sha(restored[restored.index('  void settle(double ease)'):restored.index('  /// Original Labs ring visual')].encode())
+    resonate_sha=sha(restored[restored.index('  void resonate()'):restored.index('  /// A portal recedes')].encode())
+    threshold_sha=sha(restored[restored.index('  void threshold('):].encode())
+    need((settle_sha,resonate_sha,threshold_sha)==('c0a50f1b3a316a4e49a77b6377c5817502cea35bd688eb29d3d35d7a7f2117c9','f6814fbe20a6cd8b3782250dce4e7cb6070d7cb95231b93b2b1744fec20fc4d5','8e6126acbf221026d41f09b080519c5fc645fa2c9116dd3462e406e3110f24df'),'previously verified original preparation method digests unchanged')
     need(a[a.index('    final reach ='):a.index(motion_start)]==b[b.index('    final reach ='):b.index('    if (depth == null)')],'exact original full-body enclosure unchanged')
     depths={k:float(v) for k,v in re.findall(r"'(relax-[^']+)' => (\d+\.0),",b)}
     need(depths=={'relax-face':70,'relax-jaw-neck':138,'relax-shoulders':190,'relax-arms':363,'relax-chest':238,'relax-abdomen-back':368,'relax-hips-thighs':565,'relax-lower-legs-feet':839},'exact recovered depth grouping')
@@ -687,7 +691,7 @@ void main(){final depths={'relax-face':70.0,'relax-jaw-neck':138.0,'relax-should
         need(len(ovals)==3 and len(arcs)==(0 if row['phase']=='relax-overview' else 10),'actual original arc grouping')
         trace.append({'phase':row['phase'],'time':row['time'],'reach':ovals[0][3]/2,'waveHeights':[x[4] for x in arcs[:5]],'waveDepths':[x[2] for x in arcs[:5]],'spiralSparks':len(sparks)})
     need(len(trace)==36,'complete original ring trace matrix')
-    meta={'trace':trace,'settleSHA':settle_sha,'resonateSHA':resonate_sha,'thresholdSHA':threshold_sha,'source':RING_SOURCE,'original':ORIGINAL_RING_SOURCE,'painterSHA':sha(restored.encode()),'originalPainterSHA':sha(original.encode()),'clockSHA':sha(clock.encode()),'originalMotionSHA':original_motion_sha,'depths':depths,'plate':{'sha':sha(plate),'bytes':len(plate)}}
+    meta={'trace':trace,'settleSHA':settle_sha,'resonateSHA':resonate_sha,'thresholdSHA':threshold_sha,'source':RING_SOURCE,'recoveredSource':RECOVERED_RING_SOURCE,'original':ORIGINAL_RING_SOURCE,'originalFixtureSHA':sha(fixture),'painterSHA':sha(restored.encode()),'originalPainterSHA':original_painter_sha,'clockSHA':sha(clock.encode()),'originalMotionSHA':original_motion_sha,'depths':depths,'plate':{'sha':sha(plate),'bytes':len(plate)}}
     return plate,meta
 
 def project(repo, output, dart=None):
@@ -721,6 +725,9 @@ def project(repo, output, dart=None):
     # all the previous held draft source inputs are the same exact bytes.
     for name,digest in PINS.items():
         old=subprocess.check_output(['git','-C',str(repo),'show',PREVIOUS_SOURCE+':'+name]);need(sha(old)==digest,'previous reviewed source mismatch: '+name)
+    current_overrides={'lib/preparation_art.dart':'fa74ada5aa466278e5b5b0506fb41cf0af44aa128f35adb2cc19585bfd2c695e','lib/guided_playback.dart':'5e641cbe181a97cb2960235b382be198b4251f19bba0e0bc0932682e34c71237'}
+    for name,digest in PINS.items():
+        current=subprocess.check_output(['git','-C',str(repo),'show',RING_SOURCE+':'+name]);need(sha(current)==current_overrides.get(name,digest),'current regular source contract mismatch: '+name)
     paths['copy']=project_paths_copy(repo,dart)
     supine,ring=project_relaxation_ring(repo,dart)
     audio=[]
@@ -733,7 +740,7 @@ def project(repo, output, dart=None):
     for name in ('lib/energy_bar_audio.dart','lib/audio_source_roles.dart','lib/engine.dart'):read_pin(repo,name)
     need(len(audio)==18 and len({r['key'] for r in audio})==18,'exact source visual audio metadata')
     personal_box,box_noise,personal_meta=project_personal_box(repo)
-    result={'schema':15,'personalBox':personal_meta,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    result={'schema':16,'currentRegularSource':RING_SOURCE,'personalBox':personal_meta,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)

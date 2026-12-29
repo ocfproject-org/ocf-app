@@ -111,6 +111,7 @@ struct TVGuidedPayload: Decodable {
     let schema: Int
     let source: String
     let previousSource:String
+    let currentRegularSource:String
     let visualAudio:[TVVisualAudioOffer]
     let catalogSha: String
     let poses: [String: Pose]
@@ -129,7 +130,7 @@ struct TVGuidedPayload: Decodable {
     let preparationPlate:ModuleFiles.File
     struct RelaxationRing:Decodable {
         struct Trace:Decodable{let phase:String;let time:Double;let reach:Double;let waveHeights:[Double];let waveDepths:[Double];let spiralSparks:Int}
-        let trace:[Trace];let source:String;let original:String;let painterSHA:String;let originalPainterSHA:String;let clockSHA:String;let originalMotionSHA:String;let depths:[String:Double];let plate:ModuleFiles.File}
+        let trace:[Trace];let source:String;let recoveredSource:String;let original:String;let originalFixtureSHA:String;let painterSHA:String;let originalPainterSHA:String;let clockSHA:String;let originalMotionSHA:String;let depths:[String:Double];let plate:ModuleFiles.File}
     let relaxationRing:RelaxationRing
     struct Paths:Decodable {
         struct Guide:Decodable {
@@ -183,16 +184,16 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "f561eaa5adfe0dc2648d9492fa5acafc459348ca5ad12ef5ed742967d15305b7"
+    static let manifestSHA = "5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 15,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 16,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="e6ab991f6f7e77339f2645d4cd07ebf8e4290fce",payload.currentRegularSource==payload.relaxationRing.source,payload.relaxationRing.recoveredSource=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60,payload.visualAudio.count==18,payload.visualAudio.allSatisfy({$0.valid}), payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil,payload.personalBox.groups.count==10,payload.personalBox.templates.count==10,payload.personalBox.trayCapacity==13,payload.personalBox.personalCapacity==12,payload.personalBuffer(root:root) != nil,payload.boxNoise(root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,

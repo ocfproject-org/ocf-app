@@ -1,0 +1,131 @@
+name: Apple TV held guided native source and remote smoke (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'tvos/product/**'
+      - 'native/**'
+      - 'packaging/apple/tvos-guided-native-rehearsal.sh'
+      - 'packaging/apple/tvos-recording-cache-rehearsal.sh'
+      - 'packaging/apple/tvos-product-rehearsal.sh'
+      - 'packaging/apple/tests/test_tvos*.py'
+      - '.github/workflows/apple-tvos-guided-native-rehearsal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: apple-tvos-guided-native-held-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-projection:
+    # Current exact head, same existing #574 same-repository draft, explicit
+    # coordinator admission only. Never combine with prior independent marker.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/tvos-recording-cache-proof' &&
+      github.base_ref == 'main' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, format('<!-- ocf-tvos-guided-proof: queue {0} -->', github.event.pull_request.head.sha)) &&
+      !contains(github.event.pull_request.body, '<!-- ocf-tvos-recording-proof: queue -->')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '16.14.2'
+      - name: Reconcile only reachable pinned reviewed source objects
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          for source in 20f97a09b816f167647a574cba9b3d7e72f18d5f ba04111c766a362b9075165db6119d0afa85c87f e6ab991f6f7e77339f2645d4cd07ebf8e4290fce; do
+            if ! git cat-file -e "$source^{commit}" 2>/dev/null; then
+              # Read-only same-repo source objects. Use the short-lived default
+              # contents-read GitHub token; no persisted credentials or secrets.
+              auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+              printf '::add-mask::%s\n' "$auth"
+              git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "$source"
+              unset auth
+            fi
+            git cat-file -e "$source^{commit}"
+          done
+      - name: Exact approved Dart SDK and source-only projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter="$RUNNER_TEMP/ocf-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter"
+          test "$(git -C "$flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          "$flutter/bin/dart" --version
+          export OCF_GUIDED_DART="$flutter/bin/cache/dart-sdk/bin/dart"
+          test "$(node --version)" = 'v16.14.2'
+          PYTHONDONTWRITEBYTECODE=1 python3 tvos/product/project_guided_native.py --repo . --output "$RUNNER_TEMP/GuidedNative" --dart "$OCF_GUIDED_DART"
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tvos/product/Tests/Guided -p 'test_*.py'
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos_*.py'
+      - name: Original shared native mixer regression on nonmusical synthetic sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-visual-mix-proof"
+          mkdir "$out"
+          python3 - "$out" <<'PYTHON'
+          import pathlib, struct, sys, wave
+          out=pathlib.Path(sys.argv[1])
+          for name, seconds, left, right in [('visual-bed',1.125,8192,0),('visual-voice',1.75,0,12288),('visual-ambient',.875,4096,4096)]:
+              with wave.open(str(out/(name+'.wav')),'wb') as f:
+                  f.setparams((2,2,48000,0,'NONE',''))
+                  f.writeframes(struct.pack('<hh',left,right)*int(seconds*48000))
+          PYTHON
+          g++ -std=c++17 -O2 -pthread -DOCF_GUIDED_VISUAL_AUDIO -DOCF_LABS_VISUAL_AUDIO -DOCF_TEST_PACED_NULL_AUDIO native/engine.cpp native/tests/labs_visual_mix_test.cpp -ldl -lm -o "$out/visual-mix-test"
+          ulimit -c 0
+          timeout 35 "$out/visual-mix-test" "$out/visual-bed.wav" "$out/visual-voice.wav" "$out/visual-ambient.wav"
+      # One-run transfer of approved source-derived runtime data only: no audio,
+      # private design, raw kit, source media, user files, installer or signature.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tvos-guided-source-payload-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/GuidedNative
+          if-no-files-found: error
+          retention-days: 1
+  native-guided-smoke:
+    needs: source-projection
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tvos-guided-source-payload-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/GuidedNative
+      - name: Prior actual product/recording gates, then source model and native guided smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          bash packaging/apple/tvos-guided-native-rehearsal.sh "$RUNNER_TEMP/GuidedNative" "$RUNNER_TEMP/ocf-tvos-guided-native"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-guided-native-held-evidence
+          path: ${{ runner.temp }}/ocf-tvos-guided-native/evidence
+          if-no-files-found: error
+          retention-days: 7

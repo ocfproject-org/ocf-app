@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 import struct
 import unittest
+from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[4]
 MODULE=ROOT/'tvos/product/project_guided_native.py'
@@ -24,7 +25,7 @@ class Projection(unittest.TestCase):
             expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'f561eaa5adfe0dc2648d9492fa5acafc459348ca5ad12ef5ed742967d15305b7')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
             self.assertEqual(m['sourceHashes']['lib/energy_ball_cycle.dart'],'2387ed863352172e14b6d6c6145dd7e8c76a8694cd5326e0971d805fdef84835')
@@ -51,7 +52,10 @@ class Projection(unittest.TestCase):
             self.assertEqual(ring['settleSHA'],'c0a50f1b3a316a4e49a77b6377c5817502cea35bd688eb29d3d35d7a7f2117c9')
             self.assertEqual(ring['resonateSHA'],'f6814fbe20a6cd8b3782250dce4e7cb6070d7cb95231b93b2b1744fec20fc4d5')
             self.assertEqual(ring['thresholdSHA'],'8e6126acbf221026d41f09b080519c5fc645fa2c9116dd3462e406e3110f24df')
-            self.assertEqual(ring['source'],'0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e')
+            self.assertEqual(ring['source'],'e6ab991f6f7e77339f2645d4cd07ebf8e4290fce')
+            self.assertEqual(ring['recoveredSource'],'0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e')
+            self.assertEqual(ring['originalFixtureSHA'],'d86f689fc4de9a53339c3ba014ffab300a9d888f9b18c2d4639eebc4463dc993')
+            self.assertEqual(m['currentRegularSource'],'e6ab991f6f7e77339f2645d4cd07ebf8e4290fce')
             self.assertEqual(ring['original'],'ef10646b1c5ca598677c5988609e955d74872234')
             self.assertEqual(ring['originalMotionSHA'],'c34abd4688e4973a494c7e86b9bacdc2b3f40012e0c5cb18f20573b026860298')
             self.assertEqual(p.sha((out/'PreparationSupine.webp').read_bytes()),ring['plate']['sha'])
@@ -136,6 +140,18 @@ class Projection(unittest.TestCase):
                 self.assertEqual(len(n['points']),63)
                 self.assertEqual(n['frame']['loopSeconds'],12)
             self.assertEqual([sum(v['indices']['count']//3 for v in m['poses'][pose]['meshes']) for pose in ('seated','standing','supine')],[92112,93864,93936])
+    def test_remote_reachable_original_ring_fixture_equivalence(self):
+        original=p.subprocess.run
+        def no_historical_object(*args,**kwargs):
+            if args and 'cat-file' in args[0] and p.ORIGINAL_RING_SOURCE+':lib/preparation_art.dart' in args[0]:return mock.Mock(returncode=1)
+            return original(*args,**kwargs)
+        with mock.patch.object(p.subprocess,'run',side_effect=no_historical_object):
+            plate,ring=p.project_relaxation_ring(ROOT)
+        self.assertEqual(ring['source'],'e6ab991f6f7e77339f2645d4cd07ebf8e4290fce')
+        self.assertEqual(ring['originalFixtureSHA'],'d86f689fc4de9a53339c3ba014ffab300a9d888f9b18c2d4639eebc4463dc993')
+        self.assertEqual(len(ring['trace']),36)
+        self.assertEqual(p.sha(plate),ring['plate']['sha'])
+
     def test_wrong_identity_never_projects(self):
         raw=p.read_pin(ROOT,'lib/reviewed_preparation_cues.dart')
         catalog=json.loads((ROOT/'tvos/product/Resources/Recordings.json').read_bytes())
