@@ -70,10 +70,28 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -m700 "$RUNNER_TEMP/guided-migration-preflight-evidence"
+          # Package provisioning can change device metadata. Observe all three
+          # phases without guessing why the last runner lost KVM access.
+          kvm_snapshot() {
+            printf 'KVM phase=%s\n' "$1"
+            if [[ -e /dev/kvm ]]; then
+              /usr/bin/stat -Lc 'type=%F mode=%a uid=%u gid=%g device=%t:%T' /dev/kvm || echo 'KVM stat unavailable'
+            else
+              echo 'KVM device absent'
+            fi
+            if [[ -c /dev/kvm ]]; then echo 'KVM character=yes'; else echo 'KVM character=no'; fi
+            if [[ -r /dev/kvm ]]; then echo 'KVM readable=yes'; else echo 'KVM readable=no'; fi
+            if [[ -w /dev/kvm ]]; then echo 'KVM writable=yes'; else echo 'KVM writable=no'; fi
+          }
+          kvm_snapshot before-provision | tee "$RUNNER_TEMP/guided-migration-preflight-evidence/kvm-preflight.log"
           test -c /dev/kvm
-          sudo chmod a+rw /dev/kvm
           sudo apt-get update
           sudo apt-get install -y libpulse0 python3-pil iproute2 util-linux
+          kvm_snapshot after-provision | tee -a "$RUNNER_TEMP/guided-migration-preflight-evidence/kvm-preflight.log"
+          test -c /dev/kvm
+          # Existing disposable-runner permission step, after package provisioning.
+          sudo chmod a+rw /dev/kvm
+          kvm_snapshot after-existing-permission-step | tee -a "$RUNNER_TEMP/guided-migration-preflight-evidence/kvm-preflight.log"
           bash packaging/guided-hosted-isolated-netns.sh --preflight 2>&1 | tee "$RUNNER_TEMP/guided-migration-preflight-evidence/namespace-preflight.log"
       - name: Provision pinned build inputs
         shell: bash
