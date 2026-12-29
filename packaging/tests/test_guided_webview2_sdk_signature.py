@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest import mock
 
@@ -75,6 +76,47 @@ class SDKSignatureOnly(unittest.TestCase):
             log()+b'x'*M.MAX_LOG):
             with self.assertRaises(ValueError): M.verify_output(bad,0)
         with self.assertRaises(ValueError): M.verify_output(log(),1)
+
+    def test_direct_preinstalled_payload_preferred_shim_never_executed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            shim=root/'chocolatey'/'bin'/'nuget.exe';shim.parent.mkdir(parents=True);shim.write_bytes(b'shim')
+            direct=root/'chocolatey'/'lib'/'NuGet.CommandLine'/'tools'/'nuget.exe'
+            with mock.patch.dict(M.os.environ,{'ProgramData':str(root)},clear=True), mock.patch.object(M.shutil,'which',return_value=str(shim)):
+                with self.assertRaisesRegex(ValueError,'shim-without-direct'):
+                    M.trusted_candidate()
+                direct.parent.mkdir(parents=True);direct.write_bytes(b'synthetic not a trusted executable')
+                self.assertEqual(M.trusted_candidate(),(direct,'runner-chocolatey-package-payload'))
+
+    def test_verifier_metadata_and_authenticode_stages_fail_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'nuget.exe';path.write_bytes(b'synthetic tool')
+            good={'Company':'Microsoft Corporation','Product':'NuGet','Version':'8.0.1.101'}
+            auth={'Status':'Valid','MicrosoftSigner':True,'Fingerprint':'c'*64}
+            with mock.patch.dict(M.os.environ,{'SystemRoot':'C:/Windows'},clear=True), mock.patch.object(M,'trusted_candidate',return_value=(path,'runner-chocolatey-package-payload')):
+                for info,status in (({'Company':'Other','Product':'NuGet','Version':'8.0.1.101'},'verifier-product-metadata-mismatch'),
+                                    ({'Company':'Microsoft Corporation','Product':'NuGet','Version':'unknown'},'verifier-version-unrecognized')):
+                    receipt={}
+                    with mock.patch.object(M,'probe_json',return_value=info) as probe:
+                        with self.assertRaises(ValueError): M.trusted_executable(receipt)
+                        self.assertEqual(probe.call_count,1)
+                    self.assertEqual(receipt['verifier_preflight_status'],status)
+                receipt={}
+                with mock.patch.object(M,'probe_json',side_effect=[good,subprocess.TimeoutExpired('auth',120)]) as probe:
+                    with self.assertRaises(ValueError): M.trusted_executable(receipt)
+                    self.assertEqual([c.args[-1] for c in probe.call_args_list],[20,120])
+                self.assertEqual(receipt['verifier_preflight_status'],'authenticode-probe-timeout')
+                self.assertNotIn('nuget_authenticode_microsoft_valid',receipt)
+                for change in ({'Status':'NotTrusted'},{'MicrosoftSigner':False},{'Fingerprint':''}):
+                    receipt={}
+                    with mock.patch.object(M,'probe_json',side_effect=[good,{**auth,**change}]):
+                        with self.assertRaises(ValueError): M.trusted_executable(receipt)
+                    self.assertEqual(receipt['verifier_preflight_status'],'authenticode-not-admitted')
+                receipt={}
+                with mock.patch.object(M,'probe_json',side_effect=[good,auth]):
+                    self.assertEqual(M.trusted_executable(receipt)[1],'8.0.1.101')
+                self.assertEqual(receipt['verifier_preflight_status'],'trusted-preinstalled-verifier-verified')
+                self.assertEqual(receipt['verifier_authenticode_certificate_sha256'],'c'*64)
 
     def test_host_scope_and_no_tool_install_or_package_extraction(self):
         with mock.patch.dict(M.os.environ,{},clear=True):

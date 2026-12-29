@@ -230,3 +230,27 @@ only for that admitted desktop host. The proof-only executable traverses
 this shared viewport seam; ordinary route and native device checks remain
 required. Unmarked Android/Apple behavior and original scene contracts are
 unchanged.
+
+
+### Held WebView2 trusted verifier preflight
+
+Signature-only run 52466427952 / job 162307498539 on exact held a2c79092
+stopped at trusted-preinstalled-verifier before archive download or signature
+verification. Artifact 18122565091 is a bounded failure receipt, not a
+vendor signature failure. The reported step elapsed 30.046 seconds, matching
+the original 30-second aggregate trust probe. Timeout is an inference; the
+old receipt did not identify the provider failure.
+
+The actual runner image [win22/20261213.394 included software](https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md)
+lists NuGet 8.0.1.101; its [exact toolset](https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/toolsets/toolset-2022.json)
+installs NuGet.CommandLine via Chocolatey. The held follow-up preflight
+prefers its fixed preinstalled real package payload instead of the PATH
+shim. It never executes a shim, downloads a verifier or installs/upgrades
+tools. Separate bounded file metadata and Windows Authenticode trust probes
+report only safe reason codes, candidate hash/version and verified signer
+fingerprint. The longer 120-second Authenticode bound retains full Windows
+trust policy; a timeout, unsigned/untrusted executable, mismatched Microsoft
+NuGet metadata or unexpected output still fails before the SDK archive is
+fetched. Actual SDK archive signature validation, online revocation, author
+and repository timestamp/chain checks, source pin and native product
+admission remain unchanged and held until a separately reviewed success.

@@ -106,31 +106,115 @@ def verifier_environment():
     env['NUGET_CERT_REVOCATION_MODE'] = 'online'
     return env
 
-def trusted_executable():
-    path = shutil.which('nuget.exe')
-    if not path:
-        raise ValueError('preinstalled NuGet executable unavailable')
-    p = Path(path)
-    if not p.is_absolute() or p.is_symlink() or not p.is_file() or not 0 < p.stat().st_size <= 64 << 20:
-        raise ValueError('unexpected NuGet executable')
-    # Native Windows trust provider, no changes to trusted root store.
-    # The executable path enters a process-only environment variable, not
-    # interpolated PowerShell code. No user profile/config or credentials.
-    ps = Path(os.environ['SystemRoot'])/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
-    command = ("$ErrorActionPreference='Stop';"
-               "$p=$env:OCF_GUIDED_NUGET_EXE;"
-               "$s=Get-AuthenticodeSignature -LiteralPath $p;"
-               "$i=Get-Item -LiteralPath $p;"
-               "if($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch '(^|,\\s*)CN=Microsoft Corporation(,|$)' -or $i.VersionInfo.CompanyName -ne 'Microsoft Corporation' -or $i.VersionInfo.ProductName -notmatch 'NuGet'){exit 1};"
-               "$i.VersionInfo.FileVersion")
-    env=dict(verifier_environment(),OCF_GUIDED_NUGET_EXE=str(p))
+def trusted_candidate():
+    # The exact windows-2022 runner image publishes NuGet.CommandLine as a
+    # preinstalled Chocolatey package. Prefer its fixed actual payload over
+    # the Chocolatey PATH shim, which is not the Microsoft NuGet executable.
+    # Presence alone is NEVER trust: the same metadata/AuthentiCode checks
+    # below must pass. No installation, updater, or arbitrary alternate URL.
+    programdata = Path(os.environ.get('ProgramData', r'C:\ProgramData'))
+    direct = programdata/'chocolatey'/'lib'/'NuGet.CommandLine'/'tools'/'nuget.exe'
+    shim = programdata/'chocolatey'/'bin'/'nuget.exe'
+    if direct.is_file():
+        p, location = direct, 'runner-chocolatey-package-payload'
+    else:
+        found = shutil.which('nuget.exe')
+        if not found:
+            raise ValueError('verifier-missing')
+        p, location = Path(found), 'preinstalled-path-direct'
+        if os.path.normcase(str(p)) == os.path.normcase(str(shim)):
+            raise ValueError('chocolatey-shim-without-direct-payload')
+    if (not p.is_absolute() or p.is_symlink() or getattr(os.path,'isjunction',lambda _:False)(p)
+            or not p.is_file() or not 0 < p.stat().st_size <= 64 << 20):
+        raise ValueError('unexpected-verifier-file')
+    return p, location
+
+
+def probe_json(ps, command, env, timeout):
     result=subprocess.run([str(ps),'-NoProfile','-NonInteractive','-Command',command],
-                          env=env,capture_output=True,timeout=30,check=True)
-    version=result.stdout.decode('utf-8',errors='strict').strip()
-    if not re.fullmatch(r'\d+(?:\.\d+){1,3}',version):
+                          env=env,capture_output=True,timeout=timeout,check=True)
+    if not 0 < len(result.stdout) <= 8192:
+        raise ValueError('verifier-probe-output-bounds')
+    value=json.loads(result.stdout.decode('utf-8',errors='strict'))
+    if not isinstance(value,dict):
+        raise ValueError('verifier-probe-output-format')
+    return value
+
+
+def trusted_executable(receipt):
+    # Report bounded stage codes without arbitrary filesystem paths, tool
+    # output, environment values or untrusted executable metadata.
+    try:
+        p, location = trusted_candidate()
+    except (OSError,ValueError) as exc:
+        status = str(exc)
+        receipt['verifier_preflight_status'] = status if status in (
+            'verifier-missing','chocolatey-shim-without-direct-payload','unexpected-verifier-file'
+        ) else 'candidate-discovery-failed'
+        raise ValueError('trusted verifier discovery failed') from exc
+    receipt['verifier_location_class']=location
+    try:
+        receipt['verifier_candidate_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+    except OSError as exc:
+        receipt['verifier_preflight_status']='candidate-read-failed'
+        raise ValueError('verifier candidate read failed') from exc
+    ps = Path(os.environ['SystemRoot'])/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
+    env=dict(verifier_environment(),OCF_GUIDED_NUGET_EXE=str(p))
+    metadata = ("$ErrorActionPreference='Stop';"
+                "$i=Get-Item -LiteralPath $env:OCF_GUIDED_NUGET_EXE;"
+                "[pscustomobject]@{Company=$i.VersionInfo.CompanyName;Product=$i.VersionInfo.ProductName;"
+                "Version=$i.VersionInfo.FileVersion}|ConvertTo-Json -Compress")
+    try:
+        info=probe_json(ps,metadata,env,20)
+    except subprocess.TimeoutExpired as exc:
+        receipt['verifier_preflight_status']='metadata-probe-timeout'
+        raise ValueError('verifier metadata probe timeout') from exc
+    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+        receipt['verifier_preflight_status']='metadata-probe-failed'
+        raise ValueError('verifier metadata probe failed') from exc
+    version=info.get('Version')
+    receipt['verifier_microsoft_company_metadata']=info.get('Company')=='Microsoft Corporation'
+    receipt['verifier_nuget_product_metadata']=isinstance(info.get('Product'),str) and 'nuget' in info['Product'].lower()
+    if isinstance(version,str) and re.fullmatch(r'\d+(?:\.\d+){1,3}',version):
+        receipt['verifier_candidate_version']=version
+    else:
+        receipt['verifier_preflight_status']='verifier-version-unrecognized'
         raise ValueError('unrecognized NuGet version')
-    digest=hashlib.sha256(p.read_bytes()).hexdigest()
-    return p,version,digest
+    if not receipt['verifier_microsoft_company_metadata'] or not receipt['verifier_nuget_product_metadata']:
+        receipt['verifier_preflight_status']='verifier-product-metadata-mismatch'
+        raise ValueError('unexpected verifier product metadata')
+    # Native Windows trust provider can need network revocation checks. The
+    # previous 30s aggregate probe held before archive download. Give this
+    # separate trust-only operation a bounded 120s, never disable validation.
+    auth = ("$ErrorActionPreference='Stop';"
+            "$s=Get-AuthenticodeSignature -LiteralPath $env:OCF_GUIDED_NUGET_EXE;"
+            "$cert=$s.SignerCertificate;"
+            "$fingerprint=if($cert){[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($cert.RawData)).Replace('-','').ToLowerInvariant()}else{''};"
+            "[pscustomobject]@{Status=$s.Status.ToString();"
+            "MicrosoftSigner=[bool]($cert -and $cert.Subject -match '(^|,\\s*)CN=Microsoft Corporation(,|$)');"
+            "Fingerprint=$fingerprint}|ConvertTo-Json -Compress")
+    try:
+        result=probe_json(ps,auth,env,120)
+    except subprocess.TimeoutExpired as exc:
+        receipt['verifier_preflight_status']='authenticode-probe-timeout'
+        raise ValueError('trusted verifier Authenticode timeout') from exc
+    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+        receipt['verifier_preflight_status']='authenticode-probe-failed'
+        raise ValueError('trusted verifier Authenticode probe failed') from exc
+    status=result.get('Status')
+    receipt['verifier_authenticode_status']=status if status in (
+        'Valid','UnknownError','NotSigned','HashMismatch','NotTrusted','NotSupported','Incompatible'
+    ) else 'Unrecognized'
+    receipt['verifier_microsoft_authenticode_signer']=result.get('MicrosoftSigner') is True
+    fingerprint=result.get('Fingerprint')
+    if isinstance(fingerprint,str) and HEX64.fullmatch(fingerprint):
+        receipt['verifier_authenticode_certificate_sha256']=fingerprint
+    if (status!='Valid' or not receipt['verifier_microsoft_authenticode_signer']
+            or not isinstance(fingerprint,str) or not HEX64.fullmatch(fingerprint)):
+        receipt['verifier_preflight_status']='authenticode-not-admitted'
+        raise ValueError('trusted Microsoft Authenticode not verified')
+    receipt['verifier_preflight_status']='trusted-preinstalled-verifier-verified'
+    return p,version,receipt['verifier_candidate_sha256']
 
 def proof(source, out):
     if (os.name != 'nt' or os.environ.get('GITHUB_ACTIONS') != 'true'
@@ -148,7 +232,7 @@ def proof(source, out):
              'distribution_authorized':False,'native_build':False,'passed':False}
     stage='trusted-preinstalled-verifier'
     try:
-        nuget, version, digest=trusted_executable()
+        nuget, version, digest=trusted_executable(receipt)
         receipt.update({'nuget_version':version,'nuget_executable_sha256':digest,
                         'nuget_authenticode_microsoft_valid':True})
         with tempfile.TemporaryDirectory(prefix='ocf-guided-sdk-signature-',dir=temp) as folder:
@@ -165,6 +249,8 @@ def proof(source, out):
             receipt.update({'archive_bytes':SIZE,'archive_hashes_verified':True})
             config=root/'NuGet.Config';config.write_text(CONFIG,encoding='utf-8')
             stage='trusted-nuget-signature-and-timestamps'
+            if nuget.is_symlink() or not nuget.is_file() or not 0 < nuget.stat().st_size <= 64 << 20 or hashlib.sha256(nuget.read_bytes()).hexdigest() != digest:
+                raise ValueError('trusted verifier identity changed before use')
             # No restore/install. Revocation policy is explicitly online, no
             # untrusted-root bypass, and a fresh isolated NuGet config.
             env=verifier_environment()
