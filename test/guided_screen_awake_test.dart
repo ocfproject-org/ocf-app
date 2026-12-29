@@ -29,6 +29,7 @@ void main() {
           claims.remove(owner);
         }
         changes.add(enabled);
+        return null;
       });
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
