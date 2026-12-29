@@ -3,9 +3,11 @@
 """Fail-closed, credential-free routing for the existing exact held PR 591."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -99,6 +101,53 @@ def read_live():
             raise LiveMetadataError('response-bound')
     return json.loads(raw)
 
+# One server-directed retry at most, bounded by the runner's proof deadline.
+# GitHub REST rate-limit guidance requires honoring both Retry-After and reset.
+# Never retry an ordinary denial, mismatching response, or malformed metadata.
+MAX_RATE_WAIT = 180
+
+def rate_wait(error, now):
+    if error.code not in (403, 429):
+        return 'http-other', None
+    headers = error.headers or {}
+    retry = headers.get('Retry-After')
+    remaining = headers.get('X-RateLimit-Remaining')
+    reset = headers.get('X-RateLimit-Reset')
+    # HTTPMessage handles header casing; mocked mappings use canonical names.
+    if remaining == '0':
+        if not isinstance(reset, str) or not re.fullmatch(r'[0-9]{1,12}', reset):
+            return 'http-rate-reset-invalid', None
+        delay = max(1, math.ceil(int(reset) - now) + 1)
+    elif retry is not None:
+        delay = 1
+    elif error.code == 429:
+        delay = 61
+    else:
+        return 'http-denied', None
+    if retry is not None:
+        if not isinstance(retry, str) or not re.fullmatch(r'[0-9]{1,9}', retry):
+            return 'http-rate-retry-invalid', None
+        delay = max(delay, int(retry) + 1)
+    return ('http-rate-wait', delay) if delay <= MAX_RATE_WAIT else ('http-rate-wait-exceeds-bound', None)
+
+def read_live_bounded():
+    try:
+        return read_live()
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (403, 429):
+            raise
+        reason, delay = rate_wait(exc, time.time())
+        if delay is None:
+            raise LiveMetadataError(reason) from None
+        print('Live metadata rate-limited; honoring one bounded server-directed wait')
+        time.sleep(delay)
+    try:
+        return read_live()
+    except urllib.error.HTTPError as exc:
+        if exc.code in (403, 429):
+            raise LiveMetadataError('http-rate-or-denied-after-wait') from None
+        raise
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk'])
@@ -115,7 +164,7 @@ def main():
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact marker')
     try:
-        current = read_live()
+        current = read_live_bounded()
     except urllib.error.HTTPError as exc:
         # No response details, URL, raw body, headers or credentials in logs.
         code = exc.code
@@ -125,7 +174,10 @@ def main():
                   'http-other')
         raise SystemExit(f'Held: live exact draft verification failed ({reason})') from None
     except LiveMetadataError as exc:
-        reason = str(exc) if str(exc) in ('redirect', 'response-bound') else 'response-invalid'
+        allowed = ('redirect', 'response-bound', 'http-denied',
+                   'http-rate-reset-invalid', 'http-rate-retry-invalid',
+                   'http-rate-wait-exceeds-bound', 'http-rate-or-denied-after-wait')
+        reason = str(exc) if str(exc) in allowed else 'response-invalid'
         raise SystemExit(f'Held: live exact draft verification failed ({reason})') from None
     except OSError:
         raise SystemExit('Held: live exact draft verification failed (transport)') from None

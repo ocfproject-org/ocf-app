@@ -156,7 +156,7 @@ class NativeProofMarker(unittest.TestCase):
             closed = copy.deepcopy(event()['pull_request'])
             closed['draft'] = False
             failures = [
-                (M.urllib.error.HTTPError(M.URL, 429, 'untrusted response', {}, None), 'http-rate-or-denied'),
+                (M.urllib.error.HTTPError(M.URL, 403, 'untrusted response', {}, None), 'http-denied'),
                 (OSError('untrusted transport'), 'transport'),
                 (ValueError('untrusted metadata'), 'metadata-invalid'),
                 (M.LiveMetadataError('untrusted arbitrary reason'), 'response-invalid'),
@@ -174,6 +174,42 @@ class NativeProofMarker(unittest.TestCase):
                             M.main()
                         reader.assert_called_once()
                         self.assertFalse(output.exists())
+
+    def test_rate_wait_honors_headers_with_one_fresh_read_only(self):
+        now = 10000
+        def http(code, headers):
+            return M.urllib.error.HTTPError(M.URL, code, 'untrusted detail', headers, None)
+        cases = [
+            (http(403, {}), ('http-denied', None)),
+            (http(429, {}), ('http-rate-wait', 61)),
+            (http(403, {'Retry-After':'20'}), ('http-rate-wait', 21)),
+            (http(403, {'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'10030','Retry-After':'40'}), ('http-rate-wait', 41)),
+            (http(429, {'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'20000'}), ('http-rate-wait-exceeds-bound', None)),
+            (http(403, {'X-RateLimit-Remaining':'0'}), ('http-rate-reset-invalid', None)),
+            (http(429, {'Retry-After':'not numeric'}), ('http-rate-retry-invalid', None)),
+        ]
+        for exc, result in cases:
+            self.assertEqual(M.rate_wait(exc, now), result)
+        denied = http(403, {})
+        limited = http(429, {'Retry-After':'4'})
+        current = event()['pull_request']
+        with mock.patch.object(M.time, 'time', return_value=now), mock.patch.object(M.time, 'sleep') as sleep:
+            with mock.patch.object(M, 'read_live', side_effect=[limited, current]) as reader:
+                self.assertEqual(M.read_live_bounded(), current)
+                self.assertEqual(reader.call_count, 2)
+                sleep.assert_called_once_with(5)
+            sleep.reset_mock()
+            with mock.patch.object(M, 'read_live', side_effect=[limited, denied]) as reader:
+                with self.assertRaisesRegex(M.LiveMetadataError, 'http-rate-or-denied-after-wait'):
+                    M.read_live_bounded()
+                self.assertEqual(reader.call_count, 2)
+                sleep.assert_called_once_with(5)
+            sleep.reset_mock()
+            with mock.patch.object(M, 'read_live', side_effect=denied) as reader:
+                with self.assertRaisesRegex(M.LiveMetadataError, 'http-denied'):
+                    M.read_live_bounded()
+                reader.assert_called_once()
+                sleep.assert_not_called()
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
