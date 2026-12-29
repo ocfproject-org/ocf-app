@@ -22,6 +22,8 @@ PINS = {
     'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
     'lib/reviewed_preparation_cues.dart': '165a210c9e5f393091a8b5808b7b064912fe3113971e26c7ac48fe1b7d94e984',
     'assets/labs/poses/seated.webp': '5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058',
+    'android/app/src/stillwater/assets/stillwater-paths/index.html': '0ef8fbdf70c0021f4c28a32ed061848efcc1b02af9894229ab06a1b049ba65f4',
+    'docs/third-party/stillwater-paths/runtime-receipt.json': 'd58aa9ba0a16e70ef1e6528a84e20f84bf308b44d837fd87f97c878dd4214295',
     'lib/preparation_art.dart': 'c573c46ae6cc6a90781d88bbeed358554e261aced3f25b6aa135f715e0fad62e',
     'lib/lightweight_art.dart': '674886ddf8d06c36d5d73f8e154e197bb1618ec7bfe82c51e60db26fbe67a844',
     'lib/guided_playback.dart': '7266767b561d63418ea607bb8b92f8c138e2bd9034f089f804de8f23b91d9c49',
@@ -220,6 +222,21 @@ def cues(raw, catalog):
     need(len(output)==60 and len({r['assetId'] for r in output})==60,'exact TV catalog shape')
     return output
 
+def project_paths(repo):
+    text=read_pin(repo,'android/app/src/stillwater/assets/stillwater-paths/index.html').decode()
+    receipt=json.loads(read_pin(repo,'docs/third-party/stillwater-paths/runtime-receipt.json'))
+    need(receipt['runtime_html_sha256']==sha(text.encode()),'Paths receipt runtime pin')
+    raw=text[text.index('const data=')+11:]; data,n=json.JSONDecoder().raw_decode(raw)
+    guide=json.JSONDecoder().raw_decode(raw[raw.index('{',n):])[0]
+    noise=base64.b64decode(data['noise'],validate=True)
+    need(len(noise)==512*512*4 and sha(noise)==receipt['noise_sha256'],'Paths field noise exact')
+    need(set(guide['scenes'])==set(data['tiles'])=={'surf','beach','forest','meadow','cave','passage','falls','aurora'},'Paths scene identities')
+    start=text.index('const renderSky=(()=>{'); end=text.index('})();',start)+5
+    shader_sha=sha(text[start:end].encode())
+    need(shader_sha=='b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e','Paths sky source kernel')
+    # Preserve authoring contract for unsupported families, never stage tiles as substitutes.
+    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora'})}
+
 def project(repo, output):
     need(not output.exists(),'refuse existing output')
     raw=read_pin(repo, next(iter(PINS)))
@@ -241,12 +258,14 @@ def project(repo, output):
     plate=read_pin(repo,'assets/labs/poses/seated.webp')
     for p in ('lib/preparation_art.dart','lib/lightweight_art.dart','lib/guided_playback.dart'): read_pin(repo,p)
     need(plate[:4]==b'RIFF' and plate[8:12]==b'WEBP','reviewed seated plate')
-    result={'schema':4,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    noise,paths=project_paths(repo)
+    result={'schema':5,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
+    (output/'PathsNoise.rgba').write_bytes(noise)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))

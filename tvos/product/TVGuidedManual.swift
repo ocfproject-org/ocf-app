@@ -2,6 +2,7 @@
 #if OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
 import SwiftUI
 import SceneKit
+import MetalKit
 
 struct TVGuidedManualSurface:UIViewRepresentable {
     let engine:TVGuidedSceneEngine
@@ -35,13 +36,19 @@ struct TVGuidedManualView:View {
     @AppStorage("ocftv.manualDetailed.closeup") private var closeup=true
     @AppStorage("ocftv.guided.box.symbols") private var boxSelection=""
     @State private var clock=TVGuidedManualClock()
+    @AppStorage("ocftv.paths.aurora.flow") private var auroraFlow=1.0
+    @AppStorage("ocftv.paths.aurora.light") private var auroraLight="natural"
+    @AppStorage("ocftv.paths.aurora.yaw") private var auroraYaw=0.0
+    @AppStorage("ocftv.paths.aurora.pitch") private var auroraPitch=0.0
+    @State private var aurora:TVGuidedAuroraRenderer?
+    @State private var wind=TVPathsWind()
     @State private var engine:TVGuidedSceneEngine?
     @State private var failed=false
     @State private var yaw=0.0
     @State private var zoom=1.0
     @State private var editSymbols=false
     @FocusState private var focus:Int?
-    private let modes=["rebal","ball","chakras","map","bar","box"]
+    private let modes=["rebal","ball","chakras","map","bar","box","aurora"]
     private let poses=["seated","standing","supine"]
     private let chakraIDs=["all","chakra-root","chakra-sacral","chakra-solar-plexus","chakra-heart","chakra-throat","chakra-third-eye","chakra-crown"]
     private let layers=["nerves","circulation","muscles-bones","organs-glands","combined"]
@@ -62,6 +69,8 @@ struct TVGuidedManualView:View {
          "fr":["Pratique visuelle détaillée","Minuteur visuel indépendant · non synchronisé à l’audio","Retour","REBAL","Boule d’énergie","Chakras","Carte du corps vivant","Barre d’énergie","Boîte de conversion","Assis","Debout","Allongé","Tous les centres","Toutes les régions","Mode","Posture","Région","Main gauche","Main droite","Gros plan","Tourner","Zoom","Répéter","Choisir les symboles","Terminé","Rendu détaillé indisponible"],
          "zh-Hans":["详细视觉练习","独立视觉计时器 · 不与音频同步","返回","REBAL","能量球","脉轮","活体身体图","能量棒工具","能量转换盒","坐姿","站姿","躺姿","所有中心","所有区域","模式","姿势","区域","左手","右手","特写","旋转","缩放","循环","选择符号","完成","详细渲染器不可用"]][copy.locale] ?? ["Detailed visual practice","Independent visual timer · not synchronized to audio","Return","REBAL","Energy Ball","Chakras","Living Body Map","Energy Bar Tool","Conversion Box","Seated","Standing","Lying down","All centers","All regions","Mode","Pose","Region","Left hand","Right hand","Close-up","Rotate","Zoom","Repeat","Choose symbols","Done","Detailed renderer unavailable"]
     }
+    private var auroraLabel:String{["es":"Lago de auroras","pt-BR":"Lago de auroras","fr":"Lac d’aurores","zh-Hans":"极光湖"][copy.locale] ?? "Aurora lake"}
+    private var auroraLights:[String]{["natural","rainbow"]+payload.paths.guide.colors.keys.sorted()}
     private var activeCue:TVGuidedPayload.ModuleFiles.BarLesson.Cue?{payload.modules.barLesson.cues.last{$0.start<=clock.elapsed}}
     private var cueCopy:[String]{guard let cue=activeCue else{return []};return payload.modules.barCopy[copy.locale]?[cue.id] ?? [cue.title,cue.text]}
     private var chakraLabel:String {
@@ -72,7 +81,12 @@ struct TVGuidedManualView:View {
         Button(action:action){Text(title).font(.system(size:26,weight:.semibold)).lineLimit(2)}
             .buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier(key)
     }
-    private func cycleMode(){clock.reset();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false}
+    private func syncWind(_ before:Double){if mode==6{wind.advance(before:before,after:clock.elapsed,duration:duration,flow:auroraFlow,reduced:reduced)}}
+    private func refreshClock(){let before=clock.elapsed;clock.refresh(now,duration:duration,repeating:repeating);syncWind(before)}
+    private func resetClock(){clock.reset();wind.seek(0,flow:auroraFlow,reduced:reduced)}
+    private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced)}}
+    private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced)}
+    private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false}
     var body:some View {
         VStack(alignment:.leading,spacing:12) {
             HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(local[2],0,"manualDetailedClose",action:close)}
@@ -86,6 +100,10 @@ struct TVGuidedManualView:View {
                     }
                 }
                 control(local[24],44,"manualDetailedSymbolDone"){editSymbols=false;focus=18}
+            } else if mode==6 {
+                if let aurora,!failed {
+                    TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if let engine,!failed {
                 TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced,failure:{failed=true})
                     .accessibilityIdentifier("manualDetailedSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -98,18 +116,18 @@ struct TVGuidedManualView:View {
                 Text(names.joined(separator:" · ")).font(.system(size:26)).accessibilityIdentifier("manualChakraLabels")
             }
             HStack(spacing:15){
-                control(local[14]+": "+local[3+mode],1,"manualDetailedMode",action:cycleMode)
-                control(local[15]+": "+local[9+pose],2,"manualDetailedPose"){storedPose=(pose+1)%poses.count;failed=false}
-                control(local[20],3,"manualDetailedRotate"){yaw += .pi/12}
-                control(local[21]+" −",4,"manualDetailedZoomOut"){zoom=max(0.75,zoom-0.15)}.disabled(zoom<=0.75)
-                control(local[21]+" +",5,"manualDetailedZoomIn"){zoom=min(1.9,zoom+0.15)}.disabled(zoom>=1.9)
+                control(local[14]+": "+(mode==6 ? auroraLabel : local[3+mode]),1,"manualDetailedMode",action:cycleMode)
+                control(local[15]+": "+local[9+pose],2,"manualDetailedPose"){storedPose=(pose+1)%poses.count;failed=false}.disabled(mode==6)
+                control(local[20],3,"manualDetailedRotate"){if mode==6{auroraYaw=min(0.55,auroraYaw+0.1)}else{yaw += .pi/12}}
+                control(local[21]+" −",4,"manualDetailedZoomOut"){zoom=max(0.75,zoom-0.15)}.disabled(zoom<=0.75 || mode==6)
+                control(local[21]+" +",5,"manualDetailedZoomIn"){zoom=min(1.9,zoom+0.15)}.disabled(zoom>=1.9 || mode==6)
             }
             HStack(spacing:15){
-                control(copy[clock.running ? "pause":"start"],6,"manualDetailedTransport"){clock.toggle(now,duration:duration,repeating:repeating)}
-                control(copy["back10"],7,"manualDetailedBack10"){clock.seek(clock.elapsed-10,now:now,duration:duration)}
-                control(copy["forward10"],8,"manualDetailedForward10"){clock.seek(clock.elapsed+10,now:now,duration:duration)}
-                control(copy["stop"],9,"manualDetailedStop"){clock.reset()}
-                if mode != 4 { control("\(Int(duration/60)) min",10,"manualDetailedDuration"){let a=[5,10,20,30];storedMinutes=a[((a.firstIndex(of:storedMinutes) ?? 0)+1)%a.count];clock.reset()}.disabled(clock.running) }
+                control(copy[clock.running ? "pause":"start"],6,"manualDetailedTransport"){toggleClock()}
+                control(copy["back10"],7,"manualDetailedBack10"){seekClock(clock.elapsed-10)}
+                control(copy["forward10"],8,"manualDetailedForward10"){seekClock(clock.elapsed+10)}
+                control(copy["stop"],9,"manualDetailedStop"){resetClock()}
+                if mode != 4 { control("\(Int(duration/60)) min",10,"manualDetailedDuration"){let a=[5,10,20,30];storedMinutes=a[((a.firstIndex(of:storedMinutes) ?? 0)+1)%a.count];resetClock()}.disabled(clock.running) }
                 control(local[22]+(repeating ? " ✓":""),11,"manualDetailedRepeat"){repeating.toggle()}
                 Text("\(Int(clock.elapsed))/\(Int(duration)) s").font(.system(size:27,design:.monospaced)).accessibilityIdentifier("manualDetailedTime")
             }
@@ -123,20 +141,93 @@ struct TVGuidedManualView:View {
                     control(local[leftHand ? 17:18],16,"manualEnergyBarHand"){leftHand.toggle()}
                     control(local[19]+(closeup ? " ✓":""),17,"manualEnergyBarCloseup"){closeup.toggle()}
                 }
+                if mode==6 {
+                    control("←",20,"manualAuroraLeft"){auroraYaw=max(-0.55,auroraYaw-0.1)}
+                    control("↑",21,"manualAuroraUp"){auroraPitch=min(0.30,auroraPitch+0.1)}
+                    control("↓",22,"manualAuroraDown"){auroraPitch=max(-0.30,auroraPitch-0.1)}
+                    control("↺",23,"manualAuroraCenter"){auroraYaw=0;auroraPitch=0}
+                    control("◌ \(String(format:"%.2f",auroraFlow))×",24,"manualAuroraFlow"){let a=[0.0,0.5,1.0,1.5];auroraFlow=a[((a.firstIndex(of:auroraFlow) ?? 2)+1)%a.count]}
+                    control("◈ \(auroraLight)",25,"manualAuroraLight"){auroraLight=auroraLights[((auroraLights.firstIndex(of:auroraLight) ?? 0)+1)%auroraLights.count]}
+                }
                 if mode==5 {control(local[23],18,"manualDetailedChooseBoxSymbols"){editSymbols=true;focus=30}}
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
-        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};focus=1}
+        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};focus=1}
         .task {
             while !Task.isCancelled {
-                if clock.running {clock.refresh(now,duration:duration,repeating:repeating)}
+                if clock.running {refreshClock()}
                 do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333 : 200_000_000)}catch{break}
             }
         }
-        .onChange(of:scenePhase){_,phase in if phase != .active {clock.pause(now,duration:duration,repeating:repeating)}}
+        .onChange(of:scenePhase){_,phase in if phase != .active,clock.running {toggleClock()}}
         .onExitCommand {if editSymbols{editSymbols=false;focus=18}else{close()}}
-        .onPlayPauseCommand {clock.toggle(now,duration:duration,repeating:repeating)}
+        .onPlayPauseCommand {toggleClock()}
+    }
+}
+/// Exact source renderSky kernel (GLSL to Metal), projected binary texture,
+/// same normalized clip space and linear repeating mipmapped sampling. This is
+/// one supported Paths family, not a claim that the other seven scenes run.
+private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
+    let device:MTLDevice;let queue:MTLCommandQueue;let pipeline:MTLRenderPipelineState;let texture:MTLTexture
+    var parameters=(SIMD4<Float>(1,0,0,0),SIMD4<Float>(0,0,0,0),SIMD4<Float>(0,0,0,0))
+    init?(noise:Data){
+        guard noise.count==512*512*4,let d=MTLCreateSystemDefaultDevice(),let q=d.makeCommandQueue(),let library=try? d.makeLibrary(source:Self.source,options:nil),let vertex=library.makeFunction(name:"quad"),let fragment=library.makeFunction(name:"sky") else{return nil}
+        let state=MTLRenderPipelineDescriptor();state.vertexFunction=vertex;state.fragmentFunction=fragment;state.colorAttachments[0].pixelFormat = .bgra8Unorm
+        let descriptor=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:512,height:512,mipmapped:true);descriptor.usage = [.shaderRead];descriptor.storageMode = .shared
+        guard let p=try? d.makeRenderPipelineState(descriptor:state),let field=d.makeTexture(descriptor:descriptor),let command=q.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder() else{return nil}
+        noise.withUnsafeBytes{raw in if let base=raw.baseAddress{field.replace(region:MTLRegionMake2D(0,0,512,512),mipmapLevel:0,withBytes:base,bytesPerRow:512*4)}}
+        blit.generateMipmaps(for:field);blit.endEncoding();command.commit()
+        device=d;queue=q;pipeline=p;texture=field;super.init()
+    }
+    func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+    func draw(in view:MTKView){
+        guard let drawable=view.currentDrawable,let descriptor=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor) else{return}
+        parameters.0.x=Float(max(1,view.drawableSize.width)/max(1,view.drawableSize.height));let u=[parameters.0,parameters.1,parameters.2]
+        encoder.setRenderPipelineState(pipeline);encoder.setFragmentTexture(texture,index:0);u.withUnsafeBufferPointer{p in if let base=p.baseAddress{encoder.setFragmentBytes(base,length:MemoryLayout<SIMD4<Float>>.stride*3,index:0)}}
+        encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);encoder.endEncoding();command.present(drawable);command.commit()
+    }
+    static let source="""
+    #include <metal_stdlib>
+    using namespace metal;
+    struct VertexOut {float4 position [[position]];float2 clip;};
+    vertex VertexOut quad(uint id [[vertex_id]]) {
+      const float2 clip=float2((id<<1)&2,id&2)*2.0-1.0;return {float4(clip,0,1),clip};
+    }
+    constexpr sampler texSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+    float3 rand3(float2 p){float3 q=fract(p.xyx*float3(.1031,.1136,.0973));q+=dot(q,q.yzx+19.19);return fract((q.xxy+q.yzz)*q.zyx);}
+    float stars(float2 a,float s,float time){float2 q=s*a;float3 n=rand3(floor(q));float d=length(fract(q)-(.15+.7*n.xy));float sparkle=.64+.34*cos(time*(.26+n.y)+n.x*45.);return smoothstep(.78,1.,n.z)*sparkle*(1.-smoothstep(0.,.018+.0014*s,d));}
+    float3 lights(float2 q,float k,float time,float prism,float3 tint,float energy,texture2d<float> field){
+      float t=time*.105+k*5.;float x=q.x*(1.+.25*k);float arch=.28+.1*k+.071*sin(x*6.4+t)+.044*sin(11.*x-t*.7)+.045*sin(x*4.+t*.8);float y=q.y-arch;float u=x-.19*y+.056*sin(x*12.+t)+.027*sin(21.*x-1.4*t);
+      float4 rays=field.sample(texSampler,float2(u*.67+.054*t,y*.032-.05*t+.33*k));float filament=.19+.61*rays.r+.29*rays.g;float band=smoothstep(-.055,.048,y)*exp(-max(y,0.)*6.1);float sheen=exp(-abs(y)*9.)*.28;float weight=.54+.46*sin(x*5.5+t);
+      float3 base=mix(float3(.04,1.,.64),float3(.18,.49,1.),k);if(prism>.5)base=.54+.45*cos(4.3*x+float3(.25,-1.84,2.34));else base=mix(base,tint,energy);
+      float3 col=mix(base,float3(.64,.23,.92),smoothstep(.06,.30,y)*(.94-.53*energy));return col*(band*filament*filament*1.3+sheen)*(.43+.55*weight);
+    }
+    fragment float4 sky(VertexOut in [[stage_in]],constant float4* u [[buffer(0)]],texture2d<float> field [[texture(0)]]){
+      float aspect=u[0].x,time=u[0].y,yaw=u[0].z,pitch=u[0].w,energy=u[1].w,prism=u[2].x;float3 tint=u[1].xyz;float2 clip=in.clip;
+      float2 a=clip*float2(aspect,1.)*.54*pow(min(aspect,1.),-.36);a+=float2(yaw,pitch+.145);bool lake=a.y<0.;float2 q=float2(a.x,abs(a.y));float4 ripple=field.sample(texSampler,float2(q.x*.35,q.y*4.+time*.07));
+      if(lake)q+=((ripple.ra-.5)*float2(.064,.18)+.021*sin(q.y*433.+time*1.6))*smoothstep(.0,.37,q.y);float4 neb=field.sample(texSampler,q*float2(.43,.88)+time*.0003);
+      float3 c=mix(float3(.29,.37,.62),float3(.025,.036,.117),smoothstep(.0,.51,q.y));float belt=exp(-abs(q.y-.44-.29*q.x)*6.);c+=neb.r*neb.r*float3(.34,.2,.45)*belt;
+      c+=lights(q,1.,time,prism,tint,energy,field)*.84+lights(q,0.,time,prism,tint,energy,field);c+=(stars(q,38.,time)+stars(q,92.,time)*.72)*float3(.97,1.,1.22);
+      float m=length(q-float2(-.17,.219));c+=float3(.94,.95,.87)*(.006/(.028+m)+.78*(1.-smoothstep(.023,.025,m)));
+      for(int i=0;i<3;i++){float k=float(i),x=q.x+.87*k;float4 peaks=field.sample(texSampler,float2(x*.51,.26*k+.21));float r=.028+.058*peaks.r+.043*peaks.b+(.19+.08*cos(15.*x))*abs(q.x);r*=1.-k*.25;float3 rock=mix(float3(.115,.172,.292),float3(.012,.039,.096),k*.5);rock+=float3(.17,.22,.32)*(1.-smoothstep(.0,.03,abs(q.y-r)))*smoothstep(.51,.87,neb.r);c=mix(c,rock,smoothstep(-.001,.002,r-q.y));}
+      if(lake){c*=.61+.29*ripple.r;c+=float3(.085,.166,.225)*smoothstep(.38,.92,ripple.g)*smoothstep(.03,.45,-a.y);}c+=float3(.10,.11,.16)*exp(-abs(a.y)*56.);return float4(c*(1.-.135*dot(clip,clip)),1.);
+    }
+    """
+}
+private struct TVGuidedAuroraSurface:UIViewRepresentable {
+    let renderer:TVGuidedAuroraRenderer;let seconds:Double;let yaw:Double;let pitch:Double;let light:String;let tint:String
+    private final class SizedView:MTKView {
+        override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}
+    }
+    func makeUIView(context:Context)->MTKView {
+        let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v
+    }
+    func updateUIView(_ view:MTKView,context:Context){
+        let hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff
+        renderer.parameters.0=SIMD4(1,Float(seconds.isFinite ? seconds:0),Float(yaw.isFinite ? min(0.55,max(-0.55,yaw)):0),Float(pitch.isFinite ? min(0.30,max(-0.30,pitch)):0))
+        renderer.parameters.1=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,light=="natural" ? 0:1);renderer.parameters.2.x=light=="rainbow" ? 1:0
+        view.setNeedsDisplay()
     }
 }
 #endif

@@ -104,17 +104,22 @@ struct TVGuidedPayload: Decodable {
     let modules:ModuleFiles
     let cueRecords: [Record]
     let preparationPlate:ModuleFiles.File
+    struct Paths:Decodable {
+        struct Guide:Decodable {let colors:[String:String];let defaults:[String:String];let arrival:[String:String]}
+        let noise:ModuleFiles.File;let skyKernelSHA:String;let guide:Guide;let unsupportedScenes:[String]
+    }
+    let paths:Paths
 
-    static let manifestSHA = "9193107bb2716f0b9417f164676d32cec49f209ec939b2119987104f21934b12"
+    static let manifestSHA = "506311fa04aad4acda0a8f14ff59b72fbc3be943011f1b43f57acf0ce8654b8d"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 4,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 5,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -145,6 +150,9 @@ struct TVGuidedPayload: Decodable {
     }
     func preparationBuffer(root:URL)->Data? {
         guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSeated.webp")),data.count==preparationPlate.bytes,digest(data)==preparationPlate.sha else{return nil};return data
+    }
+    func pathsNoise(root:URL)->Data? {
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("PathsNoise.rgba")),data.count==512*512*4,data.count==paths.noise.bytes,digest(data)==paths.noise.sha else{return nil};return data
     }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
@@ -250,5 +258,15 @@ struct TVGuidedManualClock {
     mutating func reset(){elapsed=0;base=0;running=false;anchor=nil}
 }
 
-
+/// Exact Paths wind integration: loop preserves accumulated motion; seeking
+/// re-anchors at elapsed*flow. No motion accrues in reduced mode.
+struct TVPathsWind {
+    private(set) var seconds=0.0
+    mutating func advance(before:Double,after:Double,duration:Double,flow:Double,reduced:Bool){
+        guard !reduced,before.isFinite,after.isFinite,duration.isFinite,duration>0,flow.isFinite else{return}
+        let dt=after>=before ? after-before : duration-before+after
+        seconds+=max(0,dt)*min(1.5,max(0,flow))
+    }
+    mutating func seek(_ elapsed:Double,flow:Double,reduced:Bool){seconds=reduced || !elapsed.isFinite || !flow.isFinite ? 0 : max(0,elapsed)*min(1.5,max(0,flow))}
+}
 #endif
