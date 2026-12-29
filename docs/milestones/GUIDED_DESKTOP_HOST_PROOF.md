@@ -180,10 +180,12 @@ signatures and timestamps with online revocation, and retains only a bounded
 public-safe signature receipt. It does not extract the archive, install
 anything, build or run the product, or activate the Windows source pin. Any
 error, warning, unsupported tool or missing chain/timestamp evidence holds.
-The Windows form uses `windows` but stays held until a separate source-reviewed
-official Microsoft.Web.WebView2 1.0.2903.40 archive SHA-256 is installed as
-`WINDOWS_WEBVIEW2_SHA256` in the marker router. The marker never accepts a
-caller-supplied SDK digest. Stale/multiple/legacy or retained markers, other
+The Windows form uses `windows` with the separate source-reviewed **held
+native qualification only** official Microsoft.Web.WebView2 1.0.2903.40
+archive SHA-256 in `WINDOWS_WEBVIEW2_SHA256` in the marker router. The
+signature-only success and independent review are recorded below. The marker
+never accepts a caller-supplied SDK digest, and protected production admission
+remains unset. Stale/multiple/legacy or retained markers, other
 PRs/forks, normal synchronizes and reruns cannot authorize a native job.
 Credential-free live public PR metadata is verified before routing and again
 before native prerequisite installation/build; unavailable metadata fails
@@ -386,3 +388,49 @@ source, native renderer, bridge, document asset, pixel or camera
 assertion, cue, pointer, or offline gate changed. The next actual held
 Linux run must still prove fifth-scene native pixels, camera response
 and all original gates; a portable protocol fixture is not that proof.
+
+
+### Independently reviewed held Windows native SDK input (not production)
+
+Actual signature-only run 52486333349 / job 162373248038 on exact source
+eb63bf1f088b0f378af5ce1a58dc50a61e094bcb, artifact 18130376575 (ZIP SHA256
+a14f196ab6adda870aa178288252037229d727fda1a2591a8935f1f7570052a2,
+raw receipt SHA256 5be940acfa7b7ce1d299fc453ce754a0897a365ae3840a35f5b4de6358b5fed5)
+passed actual trusted preinstalled Microsoft Authenticode NuGet 8.0.1.101,
+exact official 8,769,233-byte archive SHA256
+ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74
+and independent catalog SHA512. Required signer config SHA256
+37dc13a58960ce2739ba7a4fd8eea91a301e3f2c078827c9f608bfa0020e4b41,
+NuGet exit 0 and no diagnostic codes. Actual author and repository signer
+pins match the reviewed Microsoft and official nuget.org certificates;
+both actual chain and historical timestamp-chain fingerprints were
+reported (author 11/10/2024 09:00:33, repository 11/18/2024 06:50:52, as
+reported by the verifier). Independent Pop review rehashed retained
+official archive bytes with both algorithms and matched original official
+catalog and repository signing metadata and the exact actual receipt.
+Local hash/metadata review is not another local cryptographic verifier run.
+
+The reviewed source change pins this archive ONLY for the separate
+`windows` held native qualification route. The historical receipt
+explicitly leaves source-pin, product, native-build and distribution
+authorization false. The protected production policy in
+guided-desktop-production.py still has its independent signature receipt
+pin, release controller key and verifier custody unset. No ordinary
+installer or product feature flag is enabled.
+
+A newly authorized exact current Windows marker must verify live first
+attempt as before. The native job repeats the actual signature-only
+verifier with fresh official bytes using the fixed signer config,
+Microsoft-valid preinstalled NuGet, dual digests, both chains/timestamps,
+online revocation and no-warning acceptance. Only after all those tests
+pass may it exclusively retain the exact verified archive under the
+fixed ephemeral runner path; source, hash, proof-only mark and first
+attempt are cross-checked, both archive copies rehashed, and PowerShell
+and the existing build-local staging script check SHA256 independently
+before staging the allowlisted x64 SDK headers/static loader/license.
+The diagnostic `windows-sdk` route never retains the archive. Only a
+bounded signature-input receipt is retained as artifact, not SDK bytes.
+Missing platform runtime, compile or actual WebGL/cue/input/lifecycle/
+offline evidence still fails. No native Windows runner, actual package,
+physical Windows device, release controller or normal distribution
+admission is implied by this reviewed held pin.

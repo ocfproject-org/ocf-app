@@ -135,18 +135,30 @@ jobs:
           python packaging/route-guided-native-proof.py --expect-platform windows
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Official WebView2 SDK, independently pinned and signature verified
+        id: verify_windows_sdk_input
         shell: pwsh
         env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
           REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
         run: |
           if ($env:REVIEWED_SDK_HASH -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing reviewed SDK hash' }
-          $archive = Join-Path $env:RUNNER_TEMP Microsoft.Web.WebView2.1.0.2903.40.nupkg
-          Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg' -OutFile $archive
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -cne $env:REVIEWED_SDK_HASH) { throw 'SDK hash mismatch' }
-          nuget verify -Signatures $archive
-          if ($LASTEXITCODE -ne 0) { throw 'SDK signature verification failed' }
+          $archive = Join-Path $env:RUNNER_TEMP microsoft.web.webview2.1.0.2903.40.nupkg
+          $receipt = Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
+          # Repeat the actual independently qualified full signature proof on
+          # fresh official bytes. Only its exact verified archive is retained.
+          python packaging/verify-guided-webview2-sdk-signature.py $env:REVIEWED_SOURCE $receipt --held-native-archive $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Held SDK signature verification failed' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 8769233 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:REVIEWED_SDK_HASH) { throw 'Held exact SDK identity differs' }
           "OCF_GUIDED_WEBVIEW2_NUPKG=$archive" >> $env:GITHUB_ENV
           "OCF_GUIDED_WEBVIEW2_NUPKG_SHA256=$env:REVIEWED_SDK_HASH" >> $env:GITHUB_ENV
+      - name: Retain only bounded held Windows SDK input proof receipt
+        if: always() && (steps.verify_windows_sdk_input.outcome == 'success' || steps.verify_windows_sdk_input.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-sdk-input-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-webview2-sdk-signature-receipt.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Exact Flutter SDK and dependencies
         shell: pwsh
         run: |
@@ -171,7 +183,7 @@ jobs:
           $receipt | ConvertTo-Json -Depth 8
           if (!$receipt.passed -or $receipt.completed -ne 5) { throw 'Native evidence incomplete' }
   windows-sdk:
-    # Diagnostic only: the product windows job and its source pin remain held.
+    # Diagnostic only: separate from held native Windows proof and production admission.
     needs: route
     if: needs.route.outputs.platform == 'windows-sdk'
     concurrency:

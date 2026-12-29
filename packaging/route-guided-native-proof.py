@@ -18,11 +18,13 @@ BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
 PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
-# No independently reviewed official archive SHA-256 is in the held source.
-# A separate reviewed SOURCE change must replace None with the exact pinned
-# official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
-# never provide it. The native workflow also requires NuGet signature proof.
-WINDOWS_WEBVIEW2_SHA256 = None
+# Held native qualification ONLY: exact official Microsoft.Web.WebView2
+# 1.0.2903.40 bytes independently reviewed after actual signature-only run
+# 52486333349 / job 162373248038 (source eb63bf1, artifact 18130376575).
+# A PR body may never provide the hash. The native job repeats the same
+# strict signature verification against fresh bytes before SDK staging.
+# This is not the separate protected production signature-receipt policy.
+WINDOWS_WEBVIEW2_SHA256 = 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
 URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/591'
 MAX_BODY = 65536
 ANDROID_SPLIT_MODES = {

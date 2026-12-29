@@ -88,21 +88,27 @@ class NativeProofMarker(unittest.TestCase):
         p=copy.deepcopy(event()['pull_request']);p['head']['sha']=OLD
         self.assertFalse(M.live_matches(p,selected))
 
-    def test_windows_is_held_without_source_reviewed_digest(self):
-        self.assertIsNone(M.WINDOWS_WEBVIEW2_SHA256)
-        self.assertIsNone(M.route(event('windows'),'1'))
+    def test_held_windows_native_pin_is_exact_and_not_production_admission(self):
+        pin='ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
+        self.assertEqual(M.WINDOWS_WEBVIEW2_SHA256,pin)
+        self.assertEqual(M.route(event('windows'),'1'),
+                         {'platform':'windows','source':SHA,'webview2_sha256':pin})
+        self.assertEqual(M.route(event('linux'),'1')['webview2_sha256'],'')
         self.assertEqual(M.route(event('windows-sdk'),'1'),{'platform':'windows-sdk','source':SHA,'webview2_sha256':''})
-        self.assertIsNone(M.route(event('windows-sdk'),'2'))
-        e=event('windows-sdk');e['changes']['body']['from']=line('windows-sdk');self.assertIsNone(M.route(e,'1'))
-        e=event('windows-sdk');e['pull_request']['body']+= '\n'+line('windows');self.assertIsNone(M.route(e,'1'))
-        with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256','f'*64):
-            result=M.route(event('windows'),'1')
-            self.assertEqual(result['webview2_sha256'],'f'*64)
-            self.assertEqual(M.route(event('linux'),'1')['webview2_sha256'],'')
-            e=event('windows');e['pull_request']['body']=line('windows').replace(' -->',':'+('c'*64)+' -->')
-            self.assertIsNone(M.route(e,'1'))
-        with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256','malformed'):
-            self.assertIsNone(M.route(event('windows'),'1'))
+        for platform in ('windows','windows-sdk'):
+            self.assertIsNone(M.route(event(platform),'2'))
+            e=event(platform);e['changes']['body']['from']=line(platform);self.assertIsNone(M.route(e,'1'))
+            e=event(platform);e['pull_request']['head']['sha']=OLD;self.assertIsNone(M.route(e,'1'))
+        e=event('windows-sdk');e['pull_request']['body']+='\n'+line('windows');self.assertIsNone(M.route(e,'1'))
+        e=event('windows');e['pull_request']['body']=line('windows').replace(' -->',':'+('c'*64)+' -->')
+        self.assertIsNone(M.route(e,'1'))
+        for missing in (None,'malformed'):
+            with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256',missing):
+                self.assertIsNone(M.route(event('windows'),'1'))
+        production=(Path(__file__).resolve().parents[1]/'guided-desktop-production.py').read_text()
+        self.assertIn('REVIEWED_WINDOWS_SDK_SIGNATURE_RECEIPT_SHA256 = None',production)
+        self.assertIn('PROTECTED_RELEASE_PUBLIC_KEY_PEM = None',production)
+        self.assertIn('PROTECTED_OPENSSL_SHA256 = {}',production)
 
     def test_live_failure_never_writes_outputs_and_native_preflight_fails(self):
         with tempfile.TemporaryDirectory() as d:
@@ -364,11 +370,18 @@ class NativeProofMarker(unittest.TestCase):
             self.assertIn('--route-lane '+lane,data)
         desktop=(root/'.github/workflows'/files[1]).read_text()
         self.assertIn("needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''",desktop)
-        self.assertIn('nuget verify -Signatures',desktop)
+        native=desktop.split('  windows:\n',1)[1].split('  windows-sdk:\n',1)[0]
+        self.assertIn('--expect-platform windows',native)
+        self.assertIn('verify-guided-webview2-sdk-signature.py',native)
+        self.assertIn('--held-native-archive $archive',native)
+        self.assertIn('Get-FileHash -LiteralPath $archive -Algorithm SHA256',native)
+        self.assertNotIn('nuget verify -Signatures',native)
+        self.assertNotIn('Invoke-WebRequest',native)
         signature=desktop.split('  windows-sdk:\n',1)[1]
         self.assertIn("needs.route.outputs.platform == 'windows-sdk'",signature)
         self.assertIn('--expect-platform windows-sdk',signature)
         self.assertIn('verify-guided-webview2-sdk-signature.py',signature)
+        self.assertNotIn('--held-native-archive',signature)
         self.assertNotIn('flutter build',signature)
         self.assertNotIn('stage-windows-guided-webview2',signature)
         self.assertIn('ocf-guided-webview2-sdk-signature-receipt.json',signature)

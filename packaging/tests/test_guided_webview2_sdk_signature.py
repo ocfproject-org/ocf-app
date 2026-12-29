@@ -185,6 +185,54 @@ class SDKSignatureOnly(unittest.TestCase):
                 with mock.patch.object(M.subprocess,'run',return_value=mock.Mock(stdout=b'x'*8193)):
                     with self.assertRaises(ValueError): M.probe_json(ps,'bounded command',{},10)
 
+    def test_held_native_destination_requires_exact_separate_scope(self):
+        source='a'*40
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            target=root/M.FILENAME
+            env={'GITHUB_RUN_ATTEMPT':'1','OCF_DESKTOP_GUIDED_HOST_PROOF':'1',
+                 'REVIEWED_SOURCE':source,'REVIEWED_SDK_HASH':M.SHA256}
+            with mock.patch.dict(M.os.environ,env,clear=True):
+                self.assertIsNone(M.held_archive_destination(root,None,source))
+                self.assertEqual(M.held_archive_destination(root,target,source),target)
+                for bad in ({'GITHUB_RUN_ATTEMPT':'2'},{'OCF_DESKTOP_GUIDED_HOST_PROOF':'0'},
+                            {'REVIEWED_SOURCE':'b'*40},{'REVIEWED_SDK_HASH':'c'*64},
+                            {'OCF_DESKTOP_GUIDED_PRODUCTION':'1'},
+                            {'OCF_DESKTOP_GUIDED_HOST_PRODUCTION':'1'}):
+                    with mock.patch.dict(M.os.environ,bad):
+                        with self.assertRaises(ValueError): M.held_archive_destination(root,target,source)
+                with self.assertRaises(ValueError): M.held_archive_destination(root,root/'other.nupkg',source)
+                target.write_bytes(b'preexisting')
+                with self.assertRaises(ValueError): M.held_archive_destination(root,target,source)
+                self.assertEqual(target.read_bytes(),b'preexisting')
+
+    def test_retained_archive_rechecks_both_hashes_and_never_replaces(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);source=root/'input';target=root/'output'
+            raw=b'synthetic package bytes';source.write_bytes(raw)
+            with mock.patch.multiple(M,SIZE=len(raw),SHA256=hashlib.sha256(raw).hexdigest(),
+                 SHA512=base64.b64encode(hashlib.sha512(raw).digest()).decode()):
+                M.retain_verified_archive(source,target)
+                self.assertEqual(target.read_bytes(),raw)
+                with self.assertRaises(OSError): M.retain_verified_archive(source,target)
+                self.assertEqual(target.read_bytes(),raw)
+                target.unlink();source.write_bytes(b'x'+raw[1:])
+                with self.assertRaises(ValueError): M.retain_verified_archive(source,target)
+                self.assertFalse(target.exists())
+                source.write_bytes(raw)
+                real=M.verify_archive
+                with mock.patch.object(M,'verify_archive',side_effect=[None,ValueError('changed copy')]):
+                    with self.assertRaises(ValueError): M.retain_verified_archive(source,target)
+                self.assertFalse(target.exists())
+                real(source)
+        # Archive retention follows actual signer and timestamp validation,
+        # never the preflight signer/byte checks alone.
+        script=Path(M.__file__).read_text()
+        self.assertLess(script.index("=verify_output(raw,result.returncode)"),
+                        script.index("retain_verified_archive(p,destination)"))
+        self.assertLess(script.index("retain_verified_archive(p,destination)"),
+                        script.index("receipt['passed']=True"))
+
     def test_host_scope_and_no_tool_install_or_package_extraction(self):
         with mock.patch.dict(M.os.environ,{},clear=True):
             with self.assertRaises(ValueError): M.proof('a'*40,Path('receipt.json'))

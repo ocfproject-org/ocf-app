@@ -279,7 +279,44 @@ def trusted_executable(receipt):
     receipt['verifier_preflight_status']='trusted-preinstalled-verifier-verified'
     return p,version,receipt['verifier_candidate_sha256']
 
-def proof(source, out):
+def held_archive_destination(temp, requested, source):
+    if requested is None:
+        return None
+    # Only the explicit held native proof job can retain the verified archive.
+    # The diagnostic route never supplies this argument. No production mark,
+    # arbitrary destination, user-provided hash, rerun or replacement file.
+    expected=temp/FILENAME
+    if (os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
+            or os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF')!='1'
+            or os.environ.get('OCF_DESKTOP_GUIDED_PRODUCTION')
+            or os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION')
+            or os.environ.get('REVIEWED_SOURCE')!=source
+            or os.environ.get('REVIEWED_SDK_HASH')!=SHA256
+            or requested.resolve()!=expected or requested.is_symlink()
+            or requested.exists()):
+        raise ValueError('unexpected held native archive destination or identity')
+    return expected
+
+
+def retain_verified_archive(source, destination):
+    # Only called after full actual NuGet verification. Preserve exactly the
+    # signed archive, no extraction or package code execution here. Independently
+    # rehash both input and output (CMake stages only its fixed file allowlist).
+    verify_archive(source)
+    created=False
+    try:
+        with destination.open('xb') as output:
+            created=True
+            with source.open('rb') as stream:
+                shutil.copyfileobj(stream,output,1 << 20)
+        verify_archive(destination)
+    except (OSError,ValueError):
+        if created:
+            destination.unlink(missing_ok=True)
+        raise
+
+
+def proof(source, out, *, held_native_archive=None):
     if (os.name != 'nt' or os.environ.get('GITHUB_ACTIONS') != 'true'
             or os.environ.get('RUNNER_OS') != 'Windows'
             or os.environ.get('GITHUB_REPOSITORY') != 'ocfproject-org/ocf-app'
@@ -293,8 +330,12 @@ def proof(source, out):
              'archive_sha256_expected':SHA256,'official_catalog_sha512_expected':SHA512,
              'catalog':CATALOG,'product_route_enabled':False,'source_pin_authorized':False,
              'distribution_authorized':False,'native_build':False,'passed':False}
-    stage='trusted-preinstalled-verifier'
+    stage='held-native-input-destination' if held_native_archive is not None else 'trusted-preinstalled-verifier'
     try:
+        destination=held_archive_destination(temp,held_native_archive,source)
+        if destination is not None:
+            receipt.update({'held_native_input_only':True,'held_native_archive_verified':False})
+        stage='trusted-preinstalled-verifier'
         nuget, version, digest=trusted_executable(receipt)
         receipt.update({'nuget_version':version,'nuget_executable_sha256':digest,
                         'nuget_authenticode_microsoft_valid':True})
@@ -332,6 +373,10 @@ def proof(source, out):
             receipt['nuget_exit_code']=result.returncode
             receipt['nuget_diagnostic_codes']=sorted(set(re.findall(r'\bNU[0-9]{4}\b',raw.decode('utf-8',errors='replace'))))[:32]
             receipt['signer_and_timestamp_chains']=verify_output(raw,result.returncode)
+            if destination is not None:
+                stage='retain-exact-held-native-input'
+                retain_verified_archive(p,destination)
+                receipt.update({'held_native_archive_verified':True,'held_native_archive_sha256':SHA256})
             receipt['passed']=True
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):
         receipt['held_at']=stage
@@ -346,5 +391,6 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('source')
     cli.add_argument('receipt',type=Path)
+    cli.add_argument('--held-native-archive',type=Path)
     args=cli.parse_args()
-    proof(args.source,args.receipt)
+    proof(args.source,args.receipt,held_native_archive=args.held_native_archive)
