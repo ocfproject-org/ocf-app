@@ -19,6 +19,25 @@ raw=(payload/'Manifest.json').read_bytes();assert hashlib.sha256(raw).hexdigest(
 assert json.loads(raw)['currentRegularSource']=='e6ab991f6f7e77339f2645d4cd07ebf8e4290fce'
 print('Exact source payload manifest verified before native work',expected)
 PY
+# Real pinned Xcode Swift parser preflight before the expensive native gate.
+# Parse all product + test files under both actual tvOS target conditions;
+# this catches lexical/source grammar only, never substitutes for SDK builds,
+# actual Apple Swift model execution, prior native remote tests or smoke.
+for sdk in appletvos appletvsimulator; do
+  sdkroot="$(xcrun --sdk "$sdk" --show-sdk-path)"
+  target=arm64-apple-tvos17.0
+  if [[ "$sdk" == appletvsimulator ]]; then target+=-simulator; fi
+  log="$evidence/swift-parse-$sdk.txt"
+  for file in "$root"/tvos/product/*.swift "$root"/tvos/product/Tests/TVRemoteTests.swift \
+              "$root"/tvos/product/Tests/Guided/main.swift "$root"/tvos/product/Tests/RecordingCache/main.swift; do
+    printf 'PARSE %s %s\n' "$target" "${file#"$root/"}" >> "$log"
+    if ! xcrun --sdk "$sdk" swiftc -frontend -parse -swift-version 5 -sdk "$sdkroot" -target "$target" \
+        -D DEBUG -D OCF_TV_RECORDING_DEV -D OCF_TV_GUIDED_DEV -D OCF_TV_GUIDED_TEST "$file" >> "$log" 2>&1; then
+      tail -100 "$log"; exit 1
+    fi
+  done
+  printf 'PASS Swift grammar only (%s); native proof still required\n' "$target" >> "$log"
+done
 # Preserve the original native product and recording/cache proof. A prior gate
 # failure is terminal for this run; never skip it to report guided success.
 set +e

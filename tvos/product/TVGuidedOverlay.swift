@@ -125,7 +125,9 @@ struct TVGuidedOverlay: View {
             } else if sample.preparation {
                 if let plate=(sample.scene == .relaxation ? relaxationPlate:preparationPlate) {
                     if let map=pathsMap,let slot=prepSlot,!map.off(slot) {
-                        let recipe=map.view(slot),motion=!(reduceMotion || map.reduced),light=recipe.resolvedLight(slot,guide:payload.paths.guide).0
+                        let recipe = map.view(slot)
+                        let motion = !(reduceMotion || map.reduced)
+                        let light = recipe.resolvedLight(slot,guide:payload.paths.guide).0
                         ZStack {
                             TVPathsSceneHost(payload:payload,root:root,recipe:recipe,slot:slot,seconds:motion ? player.elapsed*recipe.flow:0,distance:motion ? player.elapsed*recipe.speed:0,yaw:0,pitch:0,sway:motion && map.sway && recipe.speed>0,quality:map.resolution,unavailable:local[13]).id(recipe.scene+":"+light+(light=="custom" ? recipe.hex:"")).transition(.opacity)
                             preparationArt(plate,transparent:true)

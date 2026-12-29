@@ -85,6 +85,30 @@ Apple Foundation and native execution remain mandatory; Linux portable
 source tests cannot establish that behavior. No new hosted run or native
 pass implied by this held correction.
 
+**Actual Apple cache proof and next Swift syntax blocker:** exact #574
+`0641dc9b4314d2948bad3b12fc9e31e4ade4deb8`, run `52483939036`, native job
+`162365936975`. Source projection passed. Verified owner-held native evidence
+artifact `18129726650` (3,954 bytes, SHA-256
+`a6722d72459c886dcc42db1c307f33df0279d1907792ebb0766bbc44bd8cb490`) confirms
+on actual Apple Foundation: size probe old 80,000 / ordinary 80,000 / fresh
+240,000; resume cached 80,000 before and after, actual disk 240,000; all
+original cache model, corrupt manifest and digest, cold reopen, range,
+symlink and capacity tests passed. This verifies the preceding cache fix's
+source-supported diagnosis on the native host. The prior product Xcode
+build then failed before any product Simulator or guided Model/Metal/smoke
+execution: `TVGuidedOverlay.swift:128`, parser errors for adjacent `=!`
+in a compressed multi-binding declaration. The new three explicitly spaced
+bindings preserve recipe selection, logical negation of system or map
+reduced motion, resolved light and all existing clock/sway/transition
+semantics. A real pinned Xcode Swift grammar preflight now parses all
+product/test Swift files with guided/recording/test flags and both actual
+tvOS SDK targets before the expensive existing gate; it is **syntax only**
+and does not replace any native build, prior product/recording test or
+current guided model/Metal/Simulator gate. No installed Swift compiler or
+Apple SDK is available on the authorized Pop!_OS, so local source checks and
+portable projection tests do not imply actual Swift parse or native pass.
+No new hosted qualification initiated by this held correction.
+
 **Held native UI test source:** `Tests/TVRemoteTests.swift` includes `testHeldGuidedOriginalSceneRemoteSmoke` only with explicit `OCF_TV_GUIDED_TEST` test compilation flag. On a fresh unsigned simulator with exact staged payload, use real Siri Remote inputs across all 14 detailed manual body/field/box/Paths modes, require real scene crop pixels rather than missing-renderer labels, preserve pause/focus and independent clock, use synthetic-only personal design editor focus-exit/Save, and test Paths map return. Existing default/recording gate test count unchanged. Real selected recording cue/ring and true physical screen-awake/audio/runtime quality still require their own actual private-device evidence; the held UI smoke does not establish them.
 
 **Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.

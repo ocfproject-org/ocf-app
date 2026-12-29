@@ -30,6 +30,26 @@ class GuidedRoute(unittest.TestCase):
         self.assertLess(s.rindex('stage_guided_development_payload.py'),s.rindex('xcodebuild test-without-building'))
         self.assertIn('UITargetAppPath',s);self.assertIn('ocf_play_guided_visual_mix_v1',s);self.assertIn('ocf_guided_visual_mix_gain_v1',s)
         self.assertIn('CODE_SIGNING_ALLOWED=NO',s);self.assertNotIn('codesign ',s)
+    def test_actual_swift_parse_guard_and_reduced_motion_binding(self):
+        script=(ROOT/'packaging/apple/tvos-guided-native-rehearsal.sh').read_text()
+        parser=script.split('# Real pinned Xcode Swift parser preflight',1)[1].split('# Preserve the original native product',1)[0]
+        self.assertIn('appletvos appletvsimulator',parser)
+        self.assertIn('target=arm64-apple-tvos17.0',parser)
+        self.assertIn('target+=-simulator',parser)
+        self.assertIn('swiftc -frontend -parse -swift-version 5 -sdk "$sdkroot" -target "$target"',parser)
+        self.assertIn('-D DEBUG -D OCF_TV_RECORDING_DEV -D OCF_TV_GUIDED_DEV -D OCF_TV_GUIDED_TEST',parser)
+        self.assertIn('/tvos/product/*.swift',parser)
+        for name in ('TVRemoteTests.swift','Guided/main.swift','RecordingCache/main.swift'):
+            self.assertIn(name,parser)
+        self.assertIn('tail -100 "$log"; exit 1',parser)
+        self.assertLess(script.index('swiftc -frontend -parse'),script.index('tvos-recording-cache-rehearsal.sh'))
+        overlay=(ROOT/'tvos/product/TVGuidedOverlay.swift').read_text()
+        self.assertNotRegex(overlay,r'(?<![=!<>])=!(?!=)')
+        self.assertIn('let recipe = map.view(slot)\n                        let motion = !(reduceMotion || map.reduced)\n                        let light = recipe.resolvedLight(slot,guide:payload.paths.guide).0',overlay)
+        self.assertIn('seconds:motion ? player.elapsed*recipe.flow:0,distance:motion ? player.elapsed*recipe.speed:0',overlay)
+        self.assertIn('sway:motion && map.sway && recipe.speed>0',overlay)
+        self.assertIn('.animation(motion ? .easeInOut(duration:0.85):nil',overlay)
+
     def test_default_remote_target_and_explicit_smoke(self):
         t=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text();self.assertIn('#if OCF_TV_GUIDED_TEST',t);self.assertIn('testHeldGuidedOriginalSceneRemoteSmoke',t)
         p=(ROOT/'tvos/product/OCFTVProduct.xcodeproj/project.pbxproj').read_text()
