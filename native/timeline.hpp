@@ -60,11 +60,23 @@ class TimelineStream {
   static constexpr std::uint64_t min_period = 60ull*rate, max_period = 60*60ull*rate;
   static constexpr std::uint64_t max_interval_span = 8ull*rate;
   static constexpr float interval_peak = .15f;
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+  // Dedicated visual-practice gain state survives a seek's Plan reopen.
+  // Ordinary timeline rendering never allocates this state or the lane queue.
+  struct VisualGains {
+    std::array<std::atomic<float>, 3> target;
+    VisualGains(float bed, float voice, float ambience) : target{bed, voice, ambience} {}
+  };
+  struct VisualFrame { Stereo bed{}, voice{}, ambience{}; };
+#endif
   struct OptionalMix {
     std::optional<NoiseKind> noise;
     TransitionCue cue;
     std::string ambience;
     std::vector<IntervalSpec> intervals;
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    std::shared_ptr<VisualGains> visual_gains;
+#endif
     std::optional<std::uint64_t> interval_end; // early audio timer fade starts here
     OptionalMix(std::optional<NoiseKind> noise=std::nullopt,TransitionCue cue=TransitionCue::none,std::string ambience={},
         std::vector<IntervalSpec> intervals={}) : noise(noise), cue(cue),
@@ -101,6 +113,17 @@ class TimelineStream {
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps) ||
         (mix.noise && !mix.ambience.empty())) return {};
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (mix.visual_gains && (count != 1 || offline || sweep_count || waking || windows ||
+        bed_transition_frames || joins || final_fade || stop || mix.noise ||
+        mix.cue != TransitionCue::none || !mix.intervals.empty() ||
+        input[0].voice_count > 1 || (input[0].bed && !input[0].bed_repeat) ||
+        input[0].bed_offset || input[0].bed_window_start || input[0].bed_original_frames ||
+        (input[0].voice_count && (!input[0].voices || input[0].voices[0].start_frame)) ||
+        (!input[0].bed && !input[0].voice_count && mix.ambience.empty()))) return {};
+    if (mix.visual_gains) for (const auto& gain : mix.visual_gains->target)
+      if (!valid_gain(gain.load(std::memory_order_relaxed))) return {};
+#endif
     if (bed_transition_frames &&
         (!live_timeline_mix || *bed_transition_frames < minimum_requested_blend ||
          *bed_transition_frames > maximum_requested_blend)) return {};
@@ -352,7 +375,11 @@ class TimelineStream {
   }
 
   std::uint32_t read(Stereo* output, std::uint32_t count) noexcept {
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    const auto received = visual_queue_ ? read_visual(output, count) : queue_.pop(output, count);
+#else
     const auto received = queue_.pop(output, count);
+#endif
     std::fill(output + received, output + count, Stereo{});
     if (received != count && !finished())
       underruns_.fetch_add(1, std::memory_order_relaxed);
@@ -367,7 +394,15 @@ class TimelineStream {
     return queue_.pop(output, count);
   }
 
-  bool drained() const noexcept { return finished() && queue_.readable() == 0; }
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+  bool is_visual_mix() const noexcept { return visual_queue_ != nullptr; }
+  bool set_visual_gain(unsigned lane, float gain) noexcept {
+    if (!plan_->mix.visual_gains || lane >= 3 || !valid_gain(gain)) return false;
+    plan_->mix.visual_gains->target[lane].store(gain, std::memory_order_relaxed);
+    return true;
+  }
+#endif
+  bool drained() const noexcept { return finished() && readable() == 0; }
   ma_result error() const noexcept { return error_.load(std::memory_order_acquire); }
   std::uint32_t underruns() const noexcept {
     return underruns_.load(std::memory_order_relaxed);
@@ -426,7 +461,27 @@ class TimelineStream {
   };
 
  private:
-  explicit TimelineStream(PlanPtr plan) : plan_(std::move(plan)) {}
+  explicit TimelineStream(PlanPtr plan) : plan_(std::move(plan)) {
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (plan_->mix.visual_gains) {
+      visual_queue_ = std::make_unique<PcmQueue<32768, VisualFrame>>();
+      for (unsigned i = 0; i < 3; ++i)
+        visual_gain_[i] = plan_->mix.visual_gains->target[i].load(std::memory_order_relaxed);
+    }
+#endif
+  }
+  std::uint32_t readable() const noexcept {
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (visual_queue_) return visual_queue_->readable();
+#endif
+    return queue_.readable();
+  }
+  std::uint32_t write_space() const noexcept {
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (visual_queue_) return visual_queue_->write_space();
+#endif
+    return queue_.write_space();
+  }
 
   static std::unique_ptr<TimelineStream> start_at(
       std::unique_ptr<TimelineStream> p, std::uint64_t frame, ma_result& result, bool offline = false) {
@@ -453,7 +508,11 @@ class TimelineStream {
       if (result != MA_SUCCESS) return {};
       // Bundled field recordings may be genuinely mono; Decoder already
       // maps the source into the stereo output without synthetic spatialization.
-      if (input_rate != rate || (channels != 1 && channels != 2)) {
+      if (
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+          !p->visual_queue_ &&
+#endif
+          (input_rate != rate || (channels != 1 && channels != 2))) {
         result = MA_FORMAT_NOT_SUPPORTED;
         return {};
       }
@@ -480,10 +539,10 @@ class TimelineStream {
       result = p->sweep_->position(frame > start ? frame - start : 0);
       if (result != MA_SUCCESS) return {};
     }
-    while (p->queue_.readable() < 12 * batch && !p->finished())
+    while (p->readable() < 12 * batch && !p->finished())
       p->produce_once();
     result = p->error();
-    if (result != MA_SUCCESS || !p->queue_.readable()) {
+    if (result != MA_SUCCESS || !p->readable()) {
       if (result == MA_SUCCESS) result = MA_INVALID_FILE;
       return {};
     }
@@ -991,7 +1050,71 @@ class TimelineStream {
     return MA_SUCCESS;
   }
 
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+  // Decode the three independent lanes ahead on the worker, not the device
+  // callback. Mixer gains are applied to queued samples at consumption time,
+  // so even already buffered audio responds without restart or seek.
+  void produce_visual_once() {
+    const auto& b = plan_->blocks.front();
+    const auto count = static_cast<std::uint32_t>(std::min<std::uint64_t>(
+        {batch, visual_queue_->write_space(), b.frames - frame_}));
+    if (!count) return;
+    std::array<Stereo, batch> bed{}, voice{}, ambient{};
+    if (active_->bed) {
+      const auto status = active_->bed->mix(bed.data(), count, 1.f, true, raw_);
+      if (status != MA_SUCCESS) return finish(status);
+    }
+    if (!active_->voices.empty()) {
+      const auto status = active_->voices[0]->mix(voice.data(), count, 1.f, false, raw_);
+      if (status != MA_SUCCESS) return finish(status);
+    }
+    if (ambience_) {
+      // General managed user media is not subject to the bundled-asset .24 cap.
+      // The decoder's ordinary short edge ramp avoids clicks at each loop.
+      const auto status = ambience_->mix(ambient.data(), count, 1.f, true, raw_);
+      if (status != MA_SUCCESS) return finish(status);
+    }
+    std::array<VisualFrame, batch> frames{};
+    const auto sources = static_cast<unsigned>(!!active_->bed) +
+        static_cast<unsigned>(!active_->voices.empty()) + static_cast<unsigned>(!!ambience_);
+    const auto budget = 1.f / std::max(1u, sources); // fixed, never pumps with slider moves
+    for (std::uint32_t j = 0; j < count; ++j) {
+      const auto gain = budget * edge(frame_ + j, b.frames);
+      auto scale = [gain](Stereo v) { return Stereo{v.left * gain, v.right * gain}; };
+      frames[j] = {scale(bed[j]), scale(voice[j]), scale(ambient[j])};
+    }
+    visual_queue_->push(frames.data(), count);
+    global_frame_ += count;
+    frame_ += count;
+    if (frame_ == b.frames) finish(MA_SUCCESS);
+  }
+  std::uint32_t read_visual(Stereo* output, std::uint32_t count) noexcept {
+    std::uint32_t received = 0;
+    std::array<VisualFrame, batch> frames{};
+    while (received < count) {
+      const auto n = visual_queue_->pop(frames.data(), std::min(batch, count - received));
+      if (!n) break;
+      float target[3];
+      for (unsigned lane = 0; lane < 3; ++lane)
+        target[lane] = plan_->mix.visual_gains->target[lane].load(std::memory_order_relaxed);
+      for (std::uint32_t j = 0; j < n; ++j) {
+        // Bounded ~5ms full-scale slew prevents audible zipper/click artifacts.
+        for (unsigned lane = 0; lane < 3; ++lane)
+          visual_gain_[lane] += std::clamp(target[lane] - visual_gain_[lane], -1.f / 240, 1.f / 240);
+        const auto& f = frames[j];
+        output[received + j] = {
+          f.bed.left * visual_gain_[0] + f.voice.left * visual_gain_[1] + f.ambience.left * visual_gain_[2],
+          f.bed.right * visual_gain_[0] + f.voice.right * visual_gain_[1] + f.ambience.right * visual_gain_[2]};
+      }
+      received += n;
+    }
+    return received;
+  }
+#endif
   void produce_once() {
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (visual_queue_) return produce_visual_once();
+#endif
     const auto& b = plan_->blocks[index_];
     const auto count = static_cast<std::uint32_t>(
         std::min<std::uint64_t>({batch, queue_.write_space(), b.frames - frame_}));
@@ -1118,7 +1241,7 @@ class TimelineStream {
   void run() noexcept {
     try {
       while (!stopping_.load(std::memory_order_acquire) && !finished()) {
-        if (queue_.write_space() >= batch) produce_once();
+        if (write_space() >= batch) produce_once();
         else std::this_thread::sleep_for(std::chrono::milliseconds(2));
       }
     } catch (...) { finish(MA_OUT_OF_MEMORY); }
@@ -1134,6 +1257,10 @@ class TimelineStream {
   std::size_t index_ = 0;
   std::uint64_t frame_ = 0;
   PcmQueue<32768> queue_;
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+  std::unique_ptr<PcmQueue<32768, VisualFrame>> visual_queue_;
+  std::array<float, 3> visual_gain_{};
+#endif
   std::array<Stereo, batch> buffer_{}, bed_mix_{};
   std::array<float, batch * 2> raw_{};
   bool offline_ = false;

@@ -130,6 +130,13 @@ OCF_API int ocf_play_timeline_effects_v6(ocf_engine* e, const ocf_timeline_block
                                         const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                                         const ocf_timeline_c1_window* windows, uint32_t window_count,
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience);
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+// Guided visual single-block mix: looping bed and ambience, one-shot narration.
+// The three gains are independent and retained across timeline seeks.
+OCF_API int ocf_play_guided_visual_mix_v1(ocf_engine*, const ocf_timeline_block*,
+    const char* ambience, float ambience_gain);
+OCF_API int ocf_guided_visual_mix_gain_v1(ocf_engine*, uint32_t lane, float gain);
+#endif
 // Natural-end fade, distinct from any early timer stop; nullable ambience.
 OCF_API int ocf_play_timeline_effects_v7(ocf_engine* e, const ocf_timeline_block* blocks,
                                         uint32_t count, double seconds, double fade,
