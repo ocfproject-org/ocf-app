@@ -175,7 +175,9 @@ Future<void> main() async {
   final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
-      ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
+      ? (const bool.fromEnvironment('OCF_FDROID_GUIDED_QUALIFICATION')
+          ? 'fdroid'
+          : (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview'))
       : Platform.isLinux
       ? 'github-linux-deb'
       : Platform.isWindows

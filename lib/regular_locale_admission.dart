@@ -103,6 +103,7 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
   final package = switch ((platform, expectedChannel)) {
     (TargetPlatform.android, 'github-preview') => 'org.ocfproject.ocf.preview',
     (TargetPlatform.android, 'play') => 'org.ocfproject.ocf',
+    (TargetPlatform.android, 'fdroid') => 'org.ocfproject.ocf',
     (TargetPlatform.linux, 'github-linux-deb') => 'ocf-preview',
     (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
     (TargetPlatform.macOS, 'apple-macos-preview') => 'org.ocfproject.ocfPreview',

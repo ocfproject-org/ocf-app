@@ -30,6 +30,7 @@ class RegularLocalePayloadTest(unittest.TestCase):
             }
         self.preview = self.receipt()
         self.play = self.receipt("play", "0.1.0-alpha.248.1", 23)
+        self.fdroid = self.receipt("fdroid", "0.1.0-alpha.248", 248)
 
     def receipt(self, channel="github-preview", name="0.1.0-alpha.248", code=2248):
         return GATE["receipt"](self.pins, channel, APP, name, code)
@@ -74,6 +75,17 @@ class RegularLocalePayloadTest(unittest.TestCase):
         self.assertNotEqual(self.preview["package"], self.play["package"])
         self.assertFalse(self.play["official_localized_audio_available"])
         self.assertEqual(self.preview["localized"], self.play["localized"])
+
+    def test_distinct_fdroid_apk_receipt_never_masquerades_as_play(self):
+        self.check(self.members(self.fdroid, "apk"), self.fdroid)
+        self.assertEqual(self.fdroid["package"], self.play["package"])
+        self.assertNotEqual(self.fdroid["channel"], self.play["channel"])
+        with self.assertRaises(ValueError):
+            self.check(self.members(self.fdroid, "apk"), self.play)
+        with self.assertRaises(ValueError):
+            self.check(self.members(self.play, "apk"), self.fdroid)
+        with self.assertRaises(ValueError):
+            self.check(self.members(self.fdroid, "aab"), self.fdroid, "aab")
 
     def test_desktop_tree_checks_exact_channel_and_bytes(self):
         for channel in ("github-linux-deb", "github-windows-preview"):
@@ -144,7 +156,7 @@ class RegularLocalePayloadTest(unittest.TestCase):
                                    b"x", False, True, 1)])
 
     def test_wrong_channel_version_and_historical_canary_rejected(self):
-        for bad_channel in ("labs", "preview", "fdroid", "android-preview-locale"):
+        for bad_channel in ("labs", "preview", "android-preview-locale"):
             with self.subTest(channel=bad_channel), self.assertRaises(ValueError):
                 self.receipt(bad_channel)
         for name, code in (("0.1.0-alpha.248.1", 2248), ("0.1.0-alpha.248", 2247)):

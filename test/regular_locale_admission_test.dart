@@ -106,7 +106,7 @@ class _Fixture {
       for (final path in regularLocalizedAssets.keys) path: _hash(files[path]!),
     };
     final package = switch (channel) {
-      'play' => 'org.ocfproject.ocf',
+      'play' || 'fdroid' => 'org.ocfproject.ocf',
       'github-linux-deb' => 'ocf-preview',
       'github-windows-preview' => 'ocf_preview.exe',
       'apple-ios-preview' || 'apple-macos-preview' => 'org.ocfproject.ocfPreview',
@@ -163,7 +163,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('exact installed channel and complete pair admit all fixture bytes', () async {
-    for (final channel in ['github-preview', 'play']) {
+    for (final channel in ['github-preview', 'play', 'fdroid']) {
       final fixture = _Fixture(channel: channel);
       final admitted = await fixture.verify();
       expect(admitted, isNotNull, reason: channel);
@@ -219,6 +219,15 @@ void main() {
     }
     fixture.native['package'] = 'org.ocfproject.ocf.labs';
     expect(await fixture.verify(), isNull);
+  });
+
+  test('F-Droid native receipt is distinct from same-package Play and Preview', () async {
+    final fdroid = _Fixture(channel: 'fdroid');
+    final play = _Fixture(channel: 'play');
+    expect(await fdroid.verify(), isNotNull);
+    expect(await fdroid.verify(expectedChannel: 'play'), isNull);
+    expect(await fdroid.verify(expectedChannel: 'github-preview'), isNull);
+    expect(await play.verify(expectedChannel: 'fdroid'), isNull);
   });
 
   test('desktop native channels admit only their own paired native receipt', () async {
@@ -490,7 +499,7 @@ void main() {
   }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
-  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all eight channels', () async {
+  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all nine channels', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys) path: File('$directory/$path').readAsStringSync(),
@@ -499,6 +508,7 @@ void main() {
     for (final (platform, channel, package) in [
       (TargetPlatform.android, 'github-preview', 'org.ocfproject.ocf.preview'),
       (TargetPlatform.android, 'play', 'org.ocfproject.ocf'),
+      (TargetPlatform.android, 'fdroid', 'org.ocfproject.ocf'),
       (TargetPlatform.linux, 'github-linux-deb', 'ocf-preview'),
       (TargetPlatform.windows, 'github-windows-preview', 'ocf_preview.exe'),
       (TargetPlatform.macOS, 'apple-macos-preview', 'org.ocfproject.ocfPreview'),
@@ -579,7 +589,7 @@ void main() {
       expect(metadata['app_revision'], revision);
       final channel = metadata['channel'] as String;
       final platform = switch (channel) {
-        'github-preview' || 'play' => TargetPlatform.android,
+        'github-preview' || 'play' || 'fdroid' => TargetPlatform.android,
         'github-linux-deb' => TargetPlatform.linux,
         'github-windows-preview' => TargetPlatform.windows,
         'apple-ios-preview' || 'apple-ios-production' => TargetPlatform.iOS,

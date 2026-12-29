@@ -23,6 +23,7 @@ LOCALES = ("es", "pt-BR", "fr", "zh-Hans")
 PACKAGES = {
     "github-preview": "org.ocfproject.ocf.preview",
     "play": "org.ocfproject.ocf",
+    "fdroid": "org.ocfproject.ocf",
     "github-linux-deb": "ocf-preview",
     "github-windows-preview": "ocf_preview.exe",
     "apple-macos-preview": "org.ocfproject.ocfPreview",
@@ -208,8 +209,8 @@ def archive_file(archive, rows, name, limit):
 def verify_archive(archive, archive_format, expected):
     require(archive_format in PREFIXES and
             (expected["channel"] == "play" or
-             (expected["channel"] == "github-preview" and archive_format == "apk")),
-            "Expected a Preview APK or Play AAB/base APK")
+             (expected["channel"] in ("github-preview", "fdroid") and archive_format == "apk")),
+            "Expected an actual Preview/F-Droid APK or Play AAB/base APK")
     prefix = PREFIXES[archive_format]
     allowed = set(expected["localized"]) | {RECEIPT}
     rows = {}

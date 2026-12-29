@@ -12,6 +12,8 @@ plugins {
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
 val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
+val fdroidGuidedUnsigned = providers.gradleProperty("ocf-fdroid-guided-unsigned").orNull == "true"
+check(!fdroidGuidedUnsigned || (!storeUnsigned && !previewUnsigned)) { "F-Droid qualification is a separate unsigned identity route." }
 check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
@@ -33,7 +35,7 @@ val mainGuidedVisualsDart = providers.gradleProperty("dart-defines").orNull.orEm
         String(Base64.getDecoder().decode(it), Charsets.UTF_8)
     }.any { it == "OCF_MAIN_GUIDED_VISUALS=true" }
 check(mainGuidedVisuals == mainGuidedVisualsDart) { "Guided visual native and Dart admission must agree." }
-check(!mainGuidedVisuals || (!privateLabs && (storeUnsigned || previewUnsigned))) {
+check(!mainGuidedVisuals || (!privateLabs && (storeUnsigned || previewUnsigned)) || (fdroidGuidedUnsigned && !privateLabs)) {
     "Guided visual qualification requires the explicitly selected ordinary unsigned output."
 }
 val mainGuidedRelease = providers.gradleProperty("ocf-guided-release-candidate").orNull == "true"
@@ -42,6 +44,30 @@ val mainGuidedReleaseDart = providers.gradleProperty("dart-defines").orNull.orEm
         String(Base64.getDecoder().decode(it), Charsets.UTF_8)
     }.any { it == "OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true" }
 val guidedReleasePolicyDigest = providers.gradleProperty("ocf-guided-release-policy-sha256").orNull.orEmpty()
+val fdroidGuidedDart = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_FDROID_GUIDED_QUALIFICATION=true" }
+check(fdroidGuidedUnsigned == fdroidGuidedDart) { "F-Droid native and Dart qualification marks must agree." }
+var fdroidExpectedSigner = ""
+if (fdroidGuidedUnsigned) {
+    check(mainGuidedVisuals && !mainGuidedRelease && !privateLabs && mainProjectM && labsNativeLibs != null && projectMNotices != null)
+    check(providers.gradleProperty("ocf-play-armv7-rehearsal").orNull != "true") { "F-Droid must not use the Play ABI proof mark." }
+    val storeDart = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_STORE_BUILD=true" }
+    check(storeDart) { "F-Droid uses the common store identity, not the Play channel." }
+    val policy = file("../../packaging/fdroid/guided-reproducibility-policy.json")
+    val stage = file("src/fdroidGuided/assets/ocf-fdroid-guided/qualification-receipt.json")
+    check(policy.isFile && stage.isFile)
+    val parsed = JsonSlurper().parse(policy) as? Map<*, *> ?: error("Missing held F-Droid policy")
+    check(parsed["activation"] == "held" && parsed["admitted"] == false && parsed["publication_authorized"] == false)
+    fdroidExpectedSigner = parsed["draft_developer_signer_sha256"] as? String ?: error("Missing F-Droid draft signer pin")
+    check(fdroidExpectedSigner.matches(Regex("[a-f0-9]{64}")))
+    val staged = JsonSlurper().parse(stage) as? Map<*, *> ?: error("Missing F-Droid qualification receipt")
+    val digest = MessageDigest.getInstance("SHA-256").digest(policy.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    check(staged["policy_sha256"] == digest && staged["channel"] == "fdroid" && staged["publication_authorized"] == false)
+}
 check(mainGuidedRelease == mainGuidedReleaseDart &&
       (mainGuidedRelease || guidedReleasePolicyDigest.isEmpty())) { "Guided production native/Dart/policy marks must agree." }
 if (mainGuidedRelease) {
@@ -68,6 +94,7 @@ check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateL
 check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease) {
     "Guided visual qualification is not a direct installer signing input."
 }
+check(!fdroidGuidedUnsigned || !githubPreviewInstaller) { "F-Droid cannot include a direct updater." }
 check(!mainGuidedRelease || storeUnsigned || githubPreviewInstaller) {
     "Guided release candidate requires the exact ordinary direct or Play identity."
 }
@@ -76,6 +103,13 @@ check(!mainGuidedRelease || storeUnsigned || githubPreviewInstaller) {
 val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
 val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-sha256").orNull.orEmpty()
 val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
+check(!fdroidGuidedUnsigned || regularLocaleChannel == "fdroid") { "F-Droid requires its own exact locale receipt." }
+if (fdroidGuidedUnsigned) {
+    val staged = JsonSlurper().parse(file("src/fdroidGuided/assets/ocf-fdroid-guided/qualification-receipt.json")) as Map<*, *>
+    check(staged["source"] == regularLocaleRevision && staged["locale_receipt_sha256"] == regularLocaleReceipt && staged["package"] == "org.ocfproject.ocf") {
+        "F-Droid qualification and locale source receipts must agree."
+    }
+}
 check(!mainGuidedRelease || regularLocaleChannel == (if (githubPreviewInstaller) "github-preview" else "play")) {
     "Guided production candidate requires exact ordinary locale content."
 }
@@ -84,7 +118,8 @@ if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || re
         !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
             regularLocaleRevision.matches(Regex("[a-f0-9]{40}")) &&
             ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
-                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
+                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller) ||
+                (regularLocaleChannel == "fdroid" && fdroidGuidedUnsigned && !storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
     ) { "Regular locale receipt requires an exact ordinary Android distribution." }
 }
 val testingIdentity = file(
@@ -116,6 +151,9 @@ android {
         if (mainGuidedRelease) {
             getByName("main").assets.srcDir(file("src/guidedRelease/assets"))
         }
+        if (fdroidGuidedUnsigned) {
+            getByName("main").assets.srcDir(file("src/fdroidGuided/assets"))
+        }
         if (regularLocaleChannel.isNotEmpty()) {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
@@ -141,13 +179,15 @@ android {
     defaultConfig {
         applicationId = when {
             privateLabs -> "org.ocfproject.ocf.labs"
-            storeUnsigned -> "org.ocfproject.ocf"
+            storeUnsigned || fdroidGuidedUnsigned -> "org.ocfproject.ocf"
             else -> "org.ocfproject.ocf.preview"
         }
         manifestPlaceholders["ocfAppLabel"] =
-            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+            if (privateLabs) "OCF Labs" else if (storeUnsigned || fdroidGuidedUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("boolean", "OCF_MAIN_GUIDED_VISUALS", mainGuidedVisuals.toString())
+        buildConfigField("boolean", "OCF_FDROID_GUIDED_QUALIFICATION", fdroidGuidedUnsigned.toString())
+        buildConfigField("String", "OCF_FDROID_EXPECTED_SIGNER_SHA256", "\"$fdroidExpectedSigner\"")
         buildConfigField("boolean", "OCF_MAIN_GUIDED_RELEASE_CANDIDATE", mainGuidedRelease.toString())
         buildConfigField("String", "OCF_GUIDED_RELEASE_POLICY_SHA256", "\"$guidedReleasePolicyDigest\"")
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
@@ -170,6 +210,13 @@ android {
                 "ARMv7 Play rehearsal requires native renderer and exact locale payload."
             }
             ndk { abiFilters += if (playArmv7) listOf("armeabi-v7a", "arm64-v8a", "x86_64") else listOf("arm64-v8a", "x86_64") }
+        }
+        if (fdroidGuidedUnsigned) {
+            check(providers.gradleProperty("disable-abi-filtering").orNull == "true" &&
+                providers.gradleProperty("target-platform").orNull == "android-arm,android-arm64,android-x64") {
+                "Full F-Droid qualification requires all three supported Android ABIs."
+            }
+            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
         }
         if (previewUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
@@ -209,7 +256,7 @@ android {
         sourceSets.getByName("main").assets.srcDir(projectMNotices)
     }
     signingConfigs {
-        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned && !fdroidGuidedUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -221,7 +268,7 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned && !fdroidGuidedUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }
