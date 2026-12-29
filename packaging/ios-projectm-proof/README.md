@@ -132,6 +132,47 @@ The host-level transition test proves timing/identity logic with mock native
 channels only; actual exact-source Intel rerun is still needed. No native
 product, signing or publication change is made.
 
+## Exact original catalog terminal witness (held)
+
+Intel run `52477732275`, job `162344474843`, source
+`ca542973fc80f3928d859f02b6d58e5451bc320d` completed both builds and got
+past the previous fullscreen route assertions to the actual catalog loop.
+The retained Flutter exception was `Expected: true`, `Actual: <false>` at
+`proofSetPackPreset` (generated integration test line 526). The actual failed
+preset name/ordinal and native reason were absent; no successful native
+receipt or failure artifact was retained. False can mean the bridge's
+session/foreground/selection guard, exact pack name/path resolution, upstream
+preset load or existing compatible continuation callback failure, or selected
+frame rejection (native GL/buffer/context). Do not guess a particular preset,
+modify the original pack, retry a failed preset, or infer native parity.
+
+The exact catalog remains bound to pinned archive SHA-256, verified 552
+original preset names in native sorted order and 67 texture entries. The
+native proof now retains closed phase names distinguishing context/path,
+original/compatibility callback, native exception, and buffer/render failure.
+No selection, preset parsing, texture, GL, PCM, consent, cache or fallback
+behavior changed. The loop observes the exact native ordinal and acceptance,
+then requires a new actual published frame and accepted PCM on the same native
+renderer after each selection, exact 160×128 frame geometry and native pixel
+hash witness. It still admits only all 552 names; a false result or missing
+frame fails immediately, no skipping. Do not reinterpret a legitimate dark
+preset as a generic visual failure: actual published buffer and PCM counters,
+not inferred brightness, are required for every original. Timeouts are bounded
+per native call and preserve the terminal witness before owned teardown.
+
+The driver atomically saves the latest fixed ordinal/fully-rendered count/phase
+and allowlisted native result fields to a small JSON diagnostic; both existing
+Simulator workflows retain only these files on failure or success. Unknown
+values, raw renderer output, preset paths, images/audio, service URLs and
+arbitrary stack text are excluded from the artifact. The diagnostic explicitly
+cannot admit native or release qualification, even when the driver exits zero;
+existing exact first/cold/corrupt integration receipts, export gates, full
+actual UI/pixels/PCM, physical and release checks remain independent. A missing
+checkpoint is explicitly unknown, not a zero-preset observation. The new
+source keeps the exact product behavior until a real failing ordinal/reason
+provides evidence to justify a correction. No provider/device/install/signing
+or release action was performed in preparing this held patch.
+
 ## Distribution and relinkability are independent release gates
 
 - [Pinned ProjectM COPYING](https://github.com/projectM-visualizer/projectm/blob/4967dc003e5206d7df3ff447287f7609c47d2343/COPYING)

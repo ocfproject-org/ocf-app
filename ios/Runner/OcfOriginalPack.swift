@@ -379,7 +379,12 @@ final class OcfOriginalPack {
   func status(canRemove: Bool) -> [String: Any] {
     ["state": state, "names": names, "completedBytes": progress,
      "totalBytes": OcfOriginalSource.total, "canRemove": canRemove && state == "ready",
-     "proofDownloadsStarted": proofDownloadsStarted, "proofFailure": proofFailure]
+     "proofDownloadsStarted": proofDownloadsStarted, "proofFailure": proofFailure,
+     // A ready state comes only from exact archive and expanded byte verification.
+     "proofPresetCount": state == "ready" ? names.count : 0,
+     "proofTextureCount": state == "ready" ? OcfOriginalSource.textures.count : 0,
+     "proofPresetPackSha": OcfOriginalSource.presets.digest,
+     "proofTexturePackSha": OcfOriginalSource.textures.digest]
   }
   func download(accepted: Bool) -> Bool {
     guard accepted && state != "working" && state != "ready" else { return false }

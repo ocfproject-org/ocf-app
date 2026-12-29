@@ -3,6 +3,7 @@
 """Bound actual Flutter drive startup separately from the integration test."""
 import argparse
 import collections
+import json
 import os
 from pathlib import Path
 import queue
@@ -63,8 +64,53 @@ def exception_classification(line):
         return 'frame=' + frame[1]
     return None
 
-def run(command, startup_seconds, total_seconds, log):
+# Closed catalog witness fields only. Raw simulator lines never enter this
+# artifact. Checkpoints are overwritten (constant memory), not accumulated.
+_CATALOG_PHASES = ('before','select','pcm','frame','complete')
+_CHECKPOINT = re.compile(r'^OCF catalog checkpoint ordinal=(-?\d{1,3}) accepted=(\d{1,3}) phase=(before|select|pcm|frame|complete)$')
+_WITNESS = re.compile(r'^OCF catalog witness ([A-Za-z.]+)=([^\s]{1,96})$')
+_CATALOG_NUMBER = {'ordinal','accepted','expectedId','beforeSequence','beforePCM','selectedSequence',
+    'packPresetCount','packTextureCount','selection.requests','selection.ordinal','frame.textureId','frame.sequence','frame.rendererStage',
+    'frame.acceptedPCMFrames','frame.width','frame.height','frame.lit','frame.varying'}
+_CATALOG_BOOLEAN = {'selected','selection.foreground','selection.hasSession','selection.selecting','selection.failed','frame.animate','frame.failed'}
+_CATALOG_ENUM = {'phase':_CATALOG_PHASES,'packState':('working','ready','missing','error'), 'selection.state':('not-requested','requested','session-rejected','session-unavailable','selection-in-flight','background-rejected','choice-unresolved','native-selecting','renderer-rejected','frame-rejected','accepted'),
+    'frame.selectionPhase':('not-started','context-entry','selection-context-rejected','validate-path','selection-path-rejected','texture-directory','load-original','original-loaded','load-compatible-equations','restore-texture-directory','selected','rejected','selection-original-callback','selection-compatibility-callback','selection-native-exception','selection-path-or-restore-exception','render-context-entry','render-context-rejected','render-samples-rejected','allocate-pixel-buffer','frame-buffer-pool-busy','frame-buffer-allocation-rejected','render-frame','read-pixels','copy-pixels','frame-rejected','frame-preset-callback','frame-buffer-layout','frame-native-exception','frame-published')}
+_CATALOG_HASHES = {'presetPackSha':'4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d', 'texturePackSha':'38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a'}
+
+
+def catalog_record(line, evidence):
+    text = _VERBOSE_PREFIX.sub('', line.strip(), count=1)
+    cp = _CHECKPOINT.fullmatch(text)
+    if cp:
+        ordinal, accepted, phase = int(cp[1]), int(cp[2]), cp[3]
+        if -1 <= ordinal < 552 and 0 <= accepted <= 552 and (accepted == ordinal or phase == 'before' and ordinal == -1 and accepted == 0 or phase == 'complete' and accepted == 552 and ordinal == 551):
+            evidence['checkpoint'] = {'ordinal':ordinal,'accepted':accepted,'phase':phase}
+            return True
+        return False
+    row = _WITNESS.fullmatch(text)
+    if not row: return
+    key, value = row[1], row[2]
+    if key not in _CATALOG_NUMBER | _CATALOG_BOOLEAN | set(_CATALOG_ENUM) | set(_CATALOG_HASHES): return
+    if value == 'null': parsed = None
+    elif key in _CATALOG_NUMBER and re.fullmatch(r'-?\d{1,18}', value): parsed = int(value)
+    elif key in _CATALOG_BOOLEAN and value in ('true','false'): parsed = value == 'true'
+    elif key in _CATALOG_ENUM and (value in _CATALOG_ENUM[key] or key == 'frame.selectionPhase' and re.fullmatch(r'frame-(?:gl-error|buffer-lock)-[+-]?\d{1,10}', value)): parsed = value
+    elif key in _CATALOG_HASHES and value == _CATALOG_HASHES[key]: parsed = value
+    else: return
+    evidence['terminal'][key] = parsed
+    return True
+
+
+def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None):
     started = time.monotonic()
+    catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES)}
+    def save_catalog():
+        if catalog_path is not None:
+            staged=catalog_path.with_name(catalog_path.name+'.tmp')
+            staged.write_text(json.dumps(catalog,sort_keys=True,indent=2)+'\n')
+            staged.replace(catalog_path)
+    if catalog_path is not None:
+        with catalog_path.open('x') as f: json.dump(catalog,f,sort_keys=True,indent=2)
     discovered = False
     lines = queue.Queue()
     tail = collections.deque(maxlen=100)
@@ -82,6 +128,7 @@ def run(command, startup_seconds, total_seconds, log):
         'Original pack terminal witness:',
         'Visual texture/PCM terminal witness:', 'OCF visual witness ',
         'Fullscreen terminal witness:', 'OCF fullscreen witness ',
+        'Catalog terminal witness:',
         'Quick Play terminal witness:', 'OCF quick witness ',
         'Ordinary Play startup witness:', 'Expected:', 'Actual:', 'Which:',
         'ios_projectm_product_test.dart:', 'Unhandled exception:',
@@ -120,6 +167,11 @@ def run(command, startup_seconds, total_seconds, log):
                     continue
                 if line is None:
                     break
+                if 'OCF catalog checkpoint ' in line or 'OCF catalog witness ' in line:
+                    # Only allowlisted structured fields reach diagnostics or
+                    # the public artifact, never the untrusted raw marker line.
+                    if catalog_record(line,catalog): save_catalog()
+                    continue
                 tail.append(line.rstrip())
                 if any(marker in line for marker in diagnostic_markers):
                     diagnostics.append(line.rstrip())
@@ -148,7 +200,14 @@ def run(command, startup_seconds, total_seconds, log):
                     signal_group(process, signal.SIGKILL)
             result = process.wait()
             reader.join(timeout=10)
+            catalog['driver_finished'] = True
+            catalog['driver_success'] = not reason and result == 0 and discovered
+            save_catalog()
             if reason or result or not discovered:
+                # Latest fixed catalog evidence survives even if the test did
+                # not produce a normal integration receipt.
+                if catalog['checkpoint'] is not None or catalog['terminal']:
+                    print('OCF catalog bounded evidence: '+json.dumps(catalog,sort_keys=True))
                 # Bounded diagnostic output. VM service URLs include ephemeral
                 # auth paths; keep those in private runner scratch only.
                 for line in tail:
@@ -164,6 +223,7 @@ def run(command, startup_seconds, total_seconds, log):
                 return 1
             return 0
         finally:
+            save_catalog()
             if process.poll() is None:
                 signal_group(process, signal.SIGKILL)
                 process.wait()
@@ -175,6 +235,9 @@ def run(command, startup_seconds, total_seconds, log):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--log', type=Path, required=True)
+    parser.add_argument('--catalog-evidence', type=Path)
+    parser.add_argument('--source')
+    parser.add_argument('--phase', choices=('first','cold','corrupt'))
     parser.add_argument('--startup-seconds', type=float, default=240)
     parser.add_argument('--total-seconds', type=float, default=1140)
     parser.add_argument('command', nargs=argparse.REMAINDER)
@@ -184,7 +247,10 @@ def main():
         command = command[1:]
     if (not command or not 0 < args.startup_seconds < args.total_seconds):
         parser.error('Require a command and positive ordered startup/total deadlines')
-    raise SystemExit(run(command, args.startup_seconds, args.total_seconds, args.log))
+    if args.catalog_evidence is not None and (not args.source or not re.fullmatch(r'[0-9a-f]{40}',args.source) or not args.phase):
+        parser.error('Catalog evidence requires exact source and driver phase')
+    raise SystemExit(run(command, args.startup_seconds, args.total_seconds, args.log,
+        catalog_path=args.catalog_evidence,source=args.source,phase=args.phase))
 
 
 if __name__ == '__main__':

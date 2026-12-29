@@ -520,23 +520,84 @@ void main() {
       pcm[i*2+1] = .1 * math.sin(2 * math.pi * 205 * i / 48000);
     }
     var rendered = 0;
+    var ordinal = -1;
+    var catalogPhase = 'before';
+    int? beforeSequence, beforePCM, selectedSequence;
+    bool? catalogSelected;
+    // Exact pinned archive identities and canonical ordinal, never a path.
+    const presetPackSha = '4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d';
+    const texturePackSha = '38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a';
+    Map<Object?, Object?>? verifiedPack;
+    void checkpoint() => print('OCF catalog checkpoint ordinal=$ordinal accepted=$rendered phase=$catalogPhase');
+    bool catalogFailed = false;
     try {
-      for (final name in names) {
-        final before = await sequence();
-        expect(await renderer.invokeMethod<bool>('proofSetPackPreset', {'textureId': id, 'name': name}),
-            isTrue, reason: 'Native preset rejected: $name');
+      checkpoint();
+      verifiedPack = await status().timeout(const Duration(seconds: 5));
+      expect(verifiedPack['state'], 'ready');
+      expect(verifiedPack['proofPresetCount'], 552);
+      expect(verifiedPack['proofTextureCount'], 67);
+      expect(verifiedPack['proofPresetPackSha'], presetPackSha);
+      expect(verifiedPack['proofTexturePackSha'], texturePackSha);
+      expect((verifiedPack['names']! as List).cast<String>(), names);
+      for (var index = 0; index < names.length; index++) {
+        ordinal = index; catalogPhase = 'before'; catalogSelected = null;
+        beforeSequence = null; beforePCM = null; selectedSequence = null;
+        checkpoint();
+        final before = await frame().timeout(const Duration(seconds: 5));
+        beforeSequence = before['sequence']! as int;
+        beforePCM = before['acceptedPCMFrames']! as int;
+        catalogPhase = 'select'; checkpoint();
+        catalogSelected = await renderer.invokeMethod<bool>('proofSetPackPreset',
+            {'textureId': id, 'name': names[index]}).timeout(const Duration(seconds: 30));
+        expect(catalogSelected, isTrue);
+        final selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState')
+            .timeout(const Duration(seconds: 5));
+        expect(selection?['ordinal'], ordinal);
+        expect(selection?['state'], 'accepted');
+        selectedSequence = await sequence().timeout(const Duration(seconds: 5));
+        catalogPhase = 'pcm'; checkpoint();
         for (var i = 0; i < 8; i++) {
-          await renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm});
+          await renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm})
+              .timeout(const Duration(seconds: 30));
         }
-        final current = await frame();
-        expect(current['failed'], false, reason: 'Native frame failed: $name');
-        expect(current['sequence']! as int, greaterThan(before), reason: 'No rendered pixels: $name');
+        catalogPhase = 'frame'; checkpoint();
+        final current = await frame().timeout(const Duration(seconds: 5));
+        expect(current['failed'], false);
+        expect(current['textureId'], id);
+        expect(current['width'], 160); expect(current['height'], 128);
+        expect(current['hash'], matches(RegExp(r'^[0-9a-f]{16}$')));
+        expect(current['sequence']! as int, greaterThan(beforeSequence));
+        expect(current['sequence']! as int, greaterThan(selectedSequence));
+        expect(current['acceptedPCMFrames']! as int, greaterThan(beforePCM));
         rendered++;
       }
+      catalogPhase = 'complete'; checkpoint();
       expect(rendered, 552);
       print('PASS: actual pinned original catalog 552/552 accepted and rendered with exact texture cache');
+    } catch (_) {
+      catalogFailed = true;
+      Map<Object?, Object?>? selection, current;
+      try { selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState')
+          .timeout(const Duration(seconds: 2)); } catch (_) {}
+      try { current = await renderer.invokeMapMethod<Object?, Object?>('proofFrame')
+          .timeout(const Duration(seconds: 2)); } catch (_) {}
+      final fields = <String, Object?>{
+        'ordinal': ordinal,'accepted': rendered,'phase':catalogPhase,'expectedId':id,
+        'presetPackSha':presetPackSha,'texturePackSha':texturePackSha,'selected':catalogSelected,
+        'packPresetCount':verifiedPack?['proofPresetCount'],'packTextureCount':verifiedPack?['proofTextureCount'],
+        'packState':verifiedPack?['state'],
+        'beforeSequence':beforeSequence,'beforePCM':beforePCM,'selectedSequence':selectedSequence,
+        for (final key in ['state','requests','ordinal','foreground','hasSession','selecting','failed']) 'selection.$key':selection?[key],
+        for (final key in ['textureId','sequence','selectionPhase','rendererStage','acceptedPCMFrames','animate','failed','width','height','lit','varying']) 'frame.$key':current?[key],
+      };
+      final message = ['Catalog terminal witness:',
+        for (final field in fields.entries) 'OCF catalog witness ${field.key}=${field.value}',
+      ].join('\n');
+      print(message); // Retain checkpoint if the bounded native close also fails.
+      fail(message);
     } finally {
-      await renderer.invokeMethod<void>('close', {'id': id});
+      try { await renderer.invokeMethod<void>('close', {'id': id}).timeout(const Duration(seconds: 10)); }
+      catch (_) { if (!catalogFailed) rethrow; }
     }
     // Actual inline gallery removal must first retire its live renderer,
     // not delete textures from a working native surface or stop listening.

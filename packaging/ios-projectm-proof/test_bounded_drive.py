@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -118,6 +119,40 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn('OCF driver exception error=unclassified', output)
         self.assertNotIn('arbitrary private exception text', output)
+
+    def test_catalog_artifact_preserves_exact_bounded_checkpoint_on_nonzero(self):
+        code = ("import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); "
+                "print('OCF catalog checkpoint ordinal=23 accepted=23 phase=select'); "
+                "print('Catalog terminal witness:'); "
+                "print('OCF catalog witness ordinal=23'); "
+                "print('OCF catalog witness accepted=23'); "
+                "print('OCF catalog witness selected=false'); "
+                "print('OCF catalog witness selection.state=renderer-rejected'); "
+                "print('OCF catalog witness frame.selectionPhase=selection-compatibility-callback'); "
+                "print('OCF catalog witness frame.selectionPhase=https://private.example/value'); "
+                "print('OCF catalog witness privatePath=/private/secret'); "
+                "[print('unrelated shutdown noise',i) for i in range(300)];sys.exit(1)")
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as output:
+            path=Path(temp)/'catalog.json'
+            result=M.run([sys.executable,'-u','-c',code],2,3,Path(temp)/'drive.log',catalog_path=path,source='1'*40,phase='first')
+            row=json.loads(path.read_text());self.assertEqual(result,1)
+            self.assertEqual(row['checkpoint'],{'ordinal':23,'accepted':23,'phase':'select'})
+            self.assertEqual(row['terminal']['frame.selectionPhase'],'selection-compatibility-callback')
+            self.assertEqual(row['terminal']['selected'],False)
+            self.assertFalse(row['driver_success']);self.assertFalse(row['native_catalog_qualified'])
+            self.assertNotIn('private',path.read_text())
+            self.assertNotIn('private.example',output.getvalue())
+            self.assertNotIn('/private/secret',output.getvalue())
+            self.assertEqual(row['expected_manifest_sha256'],M._CATALOG_HASHES)
+            self.assertLess(path.stat().st_size,4096)
+
+    def test_catalog_artifact_exists_when_startup_times_out(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            path=Path(temp)/'catalog.json'
+            result=M.run([sys.executable,'-u','-c','import time;time.sleep(5)'],.2,1,Path(temp)/'drive.log',catalog_path=path,source='2'*40,phase='cold')
+            self.assertEqual(result,1)
+            row=json.loads(path.read_text());self.assertIsNone(row['checkpoint']);self.assertEqual(row['terminal'],{})
+            self.assertFalse(row['driver_success']);self.assertFalse(row['native_catalog_qualified'])
 
     def test_total_deadline_after_debug_discovery(self):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)

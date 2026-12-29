@@ -143,7 +143,9 @@ jobs:
             done
             test "$ready" = true
             python3 packaging/ios-projectm-proof/bounded-drive.py \
-              --log "$RUNNER_TEMP/projectm-$phase-drive.log" -- \
+              --log "$RUNNER_TEMP/projectm-$phase-drive.log" \
+              --catalog-evidence "$RUNNER_TEMP/projectm-$phase-catalog-witness.json" \
+              --source "$(git rev-parse HEAD)" --phase "$phase" -- \
               flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
               --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
               --driver=integration_test/ios_projectm_driver.dart \
@@ -188,3 +190,12 @@ jobs:
           git apply --reverse packaging/apple/integration-test-dependencies.patch
           git restore -- ios/Flutter/Debug.xcconfig
           git diff --exit-code -- pubspec.yaml pubspec.lock ios/Flutter/Debug.xcconfig
+
+      - name: Retain only bounded catalog diagnostics even on native proof failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-projectm-catalog-witness-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/projectm-*-catalog-witness.json
+          retention-days: 7
+          if-no-files-found: ignore

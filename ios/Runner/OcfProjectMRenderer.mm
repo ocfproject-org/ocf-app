@@ -216,7 +216,7 @@ class CurrentContext {
 - (BOOL)selectOriginalFile:(NSString *)file textures:(NSString *)textures animate:(BOOL)animate {
   [_texture selectionPhase:@"context-entry"];
   CurrentContext current(_context);
-  if (!current || !_engine) return NO;
+  if (!current || !_engine) { [_texture selectionPhase:@"selection-context-rejected"]; return NO; }
   [_texture selectionPhase:@"validate-path"];
   try {
     namespace fs = std::filesystem;
@@ -226,10 +226,13 @@ class CurrentContext {
         directory.filename() != "textures" || path.parent_path().parent_path() != directory.parent_path() ||
         directory.parent_path().filename() != ".milkdrop-active-v1" ||
         fs::symlink_status(path).type() != fs::file_type::regular ||
-        fs::symlink_status(directory).type() != fs::file_type::directory) return NO;
+        fs::symlink_status(directory).type() != fs::file_type::directory) {
+      [_texture selectionPhase:@"selection-path-rejected"]; return NO;
+    }
     const auto previous = _textures;
     const auto next = directory.string();
     BOOL accepted = NO;
+    NSString *reason = @"selection-original-callback";
     try {
       [_texture selectionPhase:@"texture-directory"];
       if (next != previous) [self setTextureDirectory:next];
@@ -242,40 +245,41 @@ class CurrentContext {
         auto raw = readPreset(path.string());
         auto patched = raw ? restoreEquationContinuations(*raw) : std::nullopt;
         if (patched) {
+          reason = @"selection-compatibility-callback";
           [_texture selectionPhase:@"load-compatible-equations"];
           _rejected = NO;
           projectm_load_preset_data(_engine, patched->c_str(), animate);
         }
       }
       accepted = !_rejected;
-    } catch (...) { accepted = NO; }
+    } catch (...) { accepted = NO; reason = @"selection-native-exception"; }
     if (!accepted && _textures != previous) {
       [_texture selectionPhase:@"restore-texture-directory"];
       [self setTextureDirectory:previous];
     }
-    [_texture selectionPhase:accepted ? @"selected" : @"rejected"];
+    [_texture selectionPhase:accepted ? @"selected" : reason];
     _rejected = NO;
     return accepted;
-  } catch (...) { return NO; }
+  } catch (...) { [_texture selectionPhase:@"selection-path-or-restore-exception"]; return NO; }
 }
 
 - (NSInteger)renderPCM:(NSData *)samples {
   [_texture selectionPhase:@"render-context-entry"];
   CurrentContext current(_context);
-  if (!current || !_engine || !_pool) return -1;
+  if (!current || !_engine || !_pool) { [_texture selectionPhase:@"render-context-rejected"]; return -1; }
   const NSUInteger length = samples.length;
-  if (length > 1024 * sizeof(float) || length % (2 * sizeof(float))) return -1;
+  if (length > 1024 * sizeof(float) || length % (2 * sizeof(float))) { [_texture selectionPhase:@"render-samples-rejected"]; return -1; }
   std::array<float, 1024> pcm{};
   if (length) memcpy(pcm.data(), samples.bytes, length);
   for (size_t i = 0; i < length / sizeof(float); ++i)
-    if (!std::isfinite(pcm[i])) return -1;
+    if (!std::isfinite(pcm[i])) { [_texture selectionPhase:@"render-samples-rejected"]; return -1; }
   [_texture selectionPhase:@"allocate-pixel-buffer"];
   CVPixelBufferRef buffer = nullptr;
   NSDictionary *aux = @{(__bridge id)kCVPixelBufferPoolAllocationThresholdKey: @3};
   const auto allocated = CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(
       kCFAllocatorDefault, _pool, (__bridge CFDictionaryRef)aux, &buffer);
-  if (allocated == kCVReturnWouldExceedAllocationThreshold) return 0;
-  if (allocated != kCVReturnSuccess || !buffer) return -1;
+  if (allocated == kCVReturnWouldExceedAllocationThreshold) { [_texture selectionPhase:@"frame-buffer-pool-busy"]; return 0; }
+  if (allocated != kCVReturnSuccess || !buffer) { [_texture selectionPhase:@"frame-buffer-allocation-rejected"]; return -1; }
   BOOL ok = NO;
   NSString *failure = @"frame-rejected";
   try {
