@@ -17,7 +17,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits):([0-9a-f]{40}) -->$', re.M)
 # No independently reviewed official archive SHA-256 is in the held source.
 # A separate reviewed SOURCE change must replace None with the exact pinned
 # official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
@@ -29,6 +29,7 @@ ROUTE_LANES = {
     'apple': frozenset(('ios', 'macos')),
     'desktop': frozenset(('linux', 'windows', 'windows-sdk')),
     'android': frozenset(('android',)),
+    'android-splits': frozenset(('android-splits',)),
 }
 
 class LiveMetadataError(ValueError):
@@ -156,7 +157,7 @@ def read_live_bounded():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk'])
+    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk','android-splits'])
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     args = p.parse_args()
     path = Path(os.environ['GITHUB_EVENT_PATH'])

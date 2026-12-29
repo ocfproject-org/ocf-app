@@ -27,11 +27,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','android','windows-sdk'):
+        for platform in ('ios','macos','linux','android','windows-sdk','android-splits'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','android','windows-sdk') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -50,7 +50,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('android'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -219,7 +219,7 @@ class NativeProofMarker(unittest.TestCase):
             env = {'GITHUB_EVENT_PATH':str(event_file), 'GITHUB_OUTPUT':str(output),
                    'GITHUB_RUN_ATTEMPT':'1'}
             with mock.patch.dict(M.os.environ, env, clear=True):
-                for lane in ('apple', 'desktop'):
+                for lane in ('apple', 'desktop', 'android-splits'):
                     with mock.patch('sys.argv', ['router', '--route-lane', lane]), mock.patch.object(M, 'read_live_bounded') as reader:
                         M.main()
                         reader.assert_not_called()
@@ -229,6 +229,13 @@ class NativeProofMarker(unittest.TestCase):
                     reader.assert_called_once()
                     self.assertIn('platform=android\n', output.read_text())
                 output.unlink()
+                event_file.write_text(json.dumps(event('android-splits')))
+                with mock.patch('sys.argv', ['router', '--route-lane', 'android']), mock.patch.object(M, 'read_live_bounded') as reader:
+                    M.main();reader.assert_not_called();self.assertFalse(output.exists())
+                with mock.patch('sys.argv', ['router', '--route-lane', 'android-splits']), mock.patch.object(M, 'read_live_bounded', return_value=event('android-splits')['pull_request']) as reader:
+                    M.main();reader.assert_called_once()
+                    self.assertIn('platform=android-splits\n',output.read_text())
+                output.unlink()
                 with mock.patch('sys.argv', ['router','--route-lane','apple','--expect-platform','android']), mock.patch.object(M,'read_live_bounded') as reader:
                     with self.assertRaises(SystemExit):
                         M.main()
@@ -237,8 +244,8 @@ class NativeProofMarker(unittest.TestCase):
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
-        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml']
-        for name, lane in zip(files, ('apple','desktop','android')):
+        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml','guided-android-split-qualification.yml']
+        for name, lane in zip(files, ('apple','desktop','android','android-splits')):
             data=(root/'.github/workflows'/name).read_text()
             self.assertIn('types: [edited]',data)
             self.assertNotIn('workflow_dispatch:',data)

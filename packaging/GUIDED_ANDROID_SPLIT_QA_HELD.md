@@ -111,3 +111,27 @@ upgrade checks and independently reviewed full assets/legal/cue/locale/frozen
 notes evidence and required CI. Only the protected exact-source release policy
 can authorize the production input; separate final artifact and store-writer
 admissions remain intact.
+
+## Separately routed held hosted source
+
+`.github/workflows/guided-android-split-qualification.yml` is a distinct
+credential-free hosted source route. The existing exact `android:` source
+marker still selects only the existing Preview job. The new lane can select
+only a fresh single exact `android-splits:` marker for the same reviewed open
+draft PR, current committed head and first run attempt; the existing live
+read-only metadata check and bounded one retry are unchanged. It is not
+queued by an ordinary source synchronization or an old marker. No marker
+edit, native job, or provider operation occurred when preparing this source.
+
+The serial four-mode matrix runs the command map above. Each mode writes an
+initial held scope before expensive work, actual package hash/manifest/compiled
+configuration/native inventory/renderer manifest digest after verification,
+and (Play only) static six-case receipt, independent installed exact split hash
+receipt, and full synthetic UI runtime receipt. The synthetic original source
+changelog is kept byte-for-byte, never presented as frozen release notes.
+Only a bounded allowlist of receipts and synthetic observations is retained;
+full packages, signed split sets, keys, renderer libraries, locale payloads,
+raw runtime logs and temporary source archive are excluded. Failed or missing
+successful witnesses cannot become a successful qualification. This is still
+not an approval of direct combined guided/locale/updater behavior, real Google
+Play delivery, any physical ARM/TV, or same-certificate upgrade and rollback.
