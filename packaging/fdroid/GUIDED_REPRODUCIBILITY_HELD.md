@@ -104,3 +104,114 @@ metadata/buildserver review, physical runtime/upgrade and final publication
 admission are separate. No two-build hosted workflow or native compilation,
 synthetic signing, or actual F-Droid submission was performed by preparing
 this source.
+
+## Independent offline input preflight before the two builds
+
+The current ordinary hosted Play job provisions public pinned Flutter, Gradle,
+SDK/NDK/CMake and a text-locale projection, then uses online Gradle dependency
+resolution. That is **not** an F-Droid offline dependency cache witness. At
+this source the generated Dart lock has 44 public `pub.dev` hosted SHA-256
+entries and five Flutter SDK entries; the Android source pins plugin versions
+and Gradle distribution SHA, but has **no Gradle dependency lockfiles or
+dependency verification metadata**. A matching observed Gradle cache cannot
+be advertised as a locked/independently approved resolver graph.
+
+For a future expressly approved *disposable* hosted two-builder test, prepare
+two separate clean environments with the following identical absolute layout
+(each environment has its own files and dependency cache, not a copied cache
+or a copied APK). No production account/key, private media, shared user
+Gradle/Pub home, or public APK/key artifact transfer:
+
+```
+/opt/ocf-fdroid-held/
+  source/                  exact reviewed App checkout, tracked clean
+  flutter/                 pinned Flutter checkout with required SDK artifacts
+  jdk/                     approved JDK 21 distribution
+  android-sdk/             platform36, build-tools36.0.0, NDK27.1.12297006, CMake3.22.1
+  gradle/gradle-9.5.0-all.zip
+  gradle/gradle-9.5.0/     exact unpacked distribution
+  gradle-home/             dedicated public Maven artifact/resolver cache
+  pub-cache/               dedicated app-resolution cache
+  projectm/                pinned public ProjectM + pinned vendor/projectm-eval
+  locale/                  independently projected, verified pinned textual inputs
+  frozen/CHANGELOG.md      independently approved frozen exact English notes
+  work/                    MUST NOT exist before the actual offline build
+```
+
+In each environment provision the tool distributions from the existing
+reviewed public pins and verify actual distribution hashes and source
+revisions. Independently prefill the dedicated Pub cache from the exact
+reviewed `pubspec.lock` with `flutter pub get --enforce-lockfile` in a
+disposable preparation archive, not the clean control checkout; preserve the
+actual `hosted-hashes/pub.dev` sidecars. Prefill the Maven dependency artifacts
+and resolver metadata using a separately reviewed public-only dependency
+resolution run for the **same F-Droid configuration and source** after the
+required staging. The existing Play cache or a generic Gradle
+`:app:dependencies` report alone cannot establish complete F-Droid offline
+resolution. In particular the actual configuration, included Flutter Gradle
+build, plugin/transitive dependencies, artifact transforms and SDK artifacts
+must all be available when the existing builder executes with
+`--offline --no-daemon --no-build-cache`. Do not add init scripts, signing or
+credential config to either dedicated cache. Do not change the ordinary
+release workflow or source locks to get a pass. Record the independent
+provisioning/runner identity, exact approved public artifact provenance,
+actual dependency resolution graph and offline network isolation separately.
+The Gradle transitive lock/verification gap must be resolved by independently
+reviewed source and real buildserver evidence before production.
+
+The new `preflight-offline-inputs.py` is a bounded read-only source preflight
+on that *fixed* layout. It has no external Python dependency beyond the
+existing local source verifiers and never resolves/downloads dependencies,
+executes a build, signs, installs or reads cache credential/config contents.
+It inherits the held exact first-attempt GitHub-hosted OCF scope and rejects
+production/provider environments. It checks the exact clean source, source
+epoch, build inputs, pinned tool revisions/Gradle zip digest, selected SDK/JDK
+tool/package hashes, verified pinned English/localized text input and exact
+frozen English/four localized note bytes. It observes only lock-listed public
+Pub packages and their SHA sidecars/extracted package-tree digests, and the
+dedicated Gradle Maven `files-2.1` coordinate/artifact content-addressed SHA1
+paths plus actual SHA-256/mode/size inventory. It rejects redirected or
+mutable/repeated artifacts, unexpected lock sources, private/init config,
+oversized observations, noncanonical paths and missing metadata directories.
+It does **not** read private resolver metadata contents or certify actual
+archive extraction provenance, a complete resolver graph, all toolchain
+bytes, or complete offline build sufficiency.
+
+Future invocation in each independently prepared canonical environment:
+
+```sh
+export FLUTTER_SDK=/opt/ocf-fdroid-held/flutter
+export ANDROID_HOME=/opt/ocf-fdroid-held/android-sdk
+export JAVA_HOME=/opt/ocf-fdroid-held/jdk
+export GRADLE_BIN=/opt/ocf-fdroid-held/gradle/gradle-9.5.0/bin/gradle
+export GRADLE_USER_HOME=/opt/ocf-fdroid-held/gradle-home
+export PUB_CACHE=/opt/ocf-fdroid-held/pub-cache
+cd /opt/ocf-fdroid-held/source
+python3 packaging/fdroid/preflight-offline-inputs.py --held-input-preflight \
+  --source "$SOURCE" --receipt "$RUNNER_TEMP/fdroid-inputs-$BUILDER.json" \
+  observe --builder "$BUILDER" --version "$VERSION" --build "$CODE" --frozen-sha256 "$FROZEN_SHA"
+```
+
+`BUILDER` is explicitly `a` or `b`. Compare the two bounded input observation
+receipts only through a separately reviewed authorized private transfer
+(they contain public dependency coordinates and digests, not raw packages,
+keys, files or credentials):
+
+```sh
+python3 packaging/fdroid/preflight-offline-inputs.py --held-input-preflight \
+  --source "$SOURCE" --receipt "$RUNNER_TEMP/fdroid-input-equivalence.json" \
+  compare --builder-a "$RUNNER_TEMP/fdroid-inputs-a.json" \
+          --builder-b "$RUNNER_TEMP/fdroid-inputs-b.json"
+```
+
+A successful equality receipt is only a same-observed-inputs witness; the
+actual independent provenance, Gradle lock, offline build, developer signer
+and publication/admission booleans remain false. The actual existing held
+offline builder must still execute separately in each environment with its
+new canonical `work` directory, frozen notes digest and exact locale/renderer
+inputs, then the separately held synthetic equivalence verifier must compare
+the two actual unsigned outputs against a fresh disposable signed reference.
+Any cache or output difference, missing dependency, or build failure must be
+diagnosed rather than resolved by reusing another builder's output or ignoring
+an artifact. No two-builder provisioning run, actual cache inspection, build,
+signing or new hosted trigger was performed in preparing this source.
