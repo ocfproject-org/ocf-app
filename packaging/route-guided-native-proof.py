@@ -138,8 +138,13 @@ def migration_job_token(args,env):
         return None
     if (args.expect_platform!='android-migration' and args.route_lane!='android-migration') or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
         raise SystemExit('Held: job PR token is restricted to exact migration metadata steps')
-    if not isinstance(token,str) or not re.fullmatch(r'[A-Za-z0-9_\-]{16,512}',token):
-        raise SystemExit('Held: migration job PR read token missing or malformed')
+    if token is None or token=='':
+        raise SystemExit('Held: migration job PR read token missing')
+    # GitHub installation tokens are opaque, including newer stateless formats.
+    # Validate only RFC 6750 section 2.1 b64token header syntax; no prefix or
+    # fixed legacy length assumption. Bound this local header to 8 KiB.
+    if not isinstance(token,str) or len(token)>8192 or not re.fullmatch(r'[A-Za-z0-9._~+/-]+=*',token):
+        raise SystemExit('Held: migration job PR read token malformed')
     return token
 
 

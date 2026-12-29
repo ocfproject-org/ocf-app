@@ -430,6 +430,24 @@ class NativeProofMarker(unittest.TestCase):
             with mock.patch.dict(M.os.environ,env,clear=True),mock.patch('sys.argv',['router','--route-lane','android-migration','--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded') as reader:
                 M.main();reader.assert_not_called()
 
+    def test_opaque_job_bearer_syntax_and_missing_or_malformed_fail_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            ep=Path(d)/'event.json';out=Path(d)/'output';ep.write_text(json.dumps(event('android-migration')))
+            env={'GITHUB_EVENT_PATH':str(ep),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1','GITHUB_RUN_ID':'12345','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':M.REPO,'GITHUB_EVENT_NAME':'pull_request'}
+            argv=['router','--route-lane','android-migration','--use-job-pr-read-token']
+            for token in ('A','synthetic.fake.header.signature','synthetic._~-+/==','A'*8192,'synthetic.'+'B'*1024+'.C'):
+                with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',argv),mock.patch.object(M,'read_live_bounded',return_value=event('android-migration')['pull_request']) as reader,contextlib.redirect_stdout(io.StringIO()) as log:
+                    M.main();reader.assert_called_once_with(token);self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ)
+                    if len(token)>1:
+                        self.assertNotIn(token,log.getvalue());self.assertNotIn(token,out.read_text())
+            for token in (None,'',' ','. A','A\r\nB','A\tB','A=B','===','A:foo','A\x7f','Aé','A'*8193):
+                supplied={} if token is None else {M.JOB_PR_TOKEN_ENV:token}
+                category='missing' if token is None or token=='' else 'malformed'
+                with mock.patch.dict(M.os.environ,env|supplied,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M,'read_live_bounded') as reader,contextlib.redirect_stdout(io.StringIO()) as log:
+                    with self.assertRaisesRegex(SystemExit,'^Held: migration job PR read token '+category+'$'):
+                        M.main()
+                    reader.assert_not_called();self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ);self.assertEqual(log.getvalue(),'')
+
     def test_authenticated_rate_policy_reuses_same_token_no_anonymous_fallback(self):
         token='synthetic_unit_test_token_1234567890';current=event('android-migration')['pull_request']
         limited=M.urllib.error.HTTPError(M.URL,429,'limited',{'Retry-After':'4'},None)
