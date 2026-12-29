@@ -55,15 +55,25 @@ def nodes():
 def hierarchy(data):
     """Retain actual native WebView ancestry and Flutter semantic parent bounds."""
     out = []
-    def visit(node, in_web=False, parent_bounds=''):
+    def visit(node, in_web=False, parent_bounds='', source_heading=None, source_bounds=''):
         a = dict(node.attrib)
         web = in_web or a.get('class') == 'android.webkit.WebView'
         if node.tag == 'node':
             a['_in_web'] = web
             a['_parent_bounds'] = parent_bounds
+            # Flutter merges the role heading and current title into the
+            # encompassing source section semantics node. Its button is a
+            # descendant inside (not below) the heading's reported rectangle.
+            roles = ([h for h in SOURCE_HEADINGS if h in label(a).splitlines()]
+                     if a.get('package') == PACKAGE and not web else [])
+            assert len(roles) <= 1, ('Ambiguous audio source section', roles)
+            if roles:
+                source_heading, source_bounds = roles[0], a.get('bounds', '')
+            a['_source_heading'] = source_heading
+            a['_source_bounds'] = source_bounds
             out.append(a)
         for child in node:
-            visit(child, web, a.get('bounds', parent_bounds))
+            visit(child, web, a.get('bounds', parent_bounds), source_heading, source_bounds)
     visit(ET.fromstring(data))
     return out
 
@@ -226,21 +236,55 @@ def picker_control(items, names):
     return matches[0] if matches else None
 
 
+def source_section(items, heading):
+    assert heading in SOURCE_HEADINGS, ('Unknown source role', heading)
+    app = [n for n in items if n.get('package') == PACKAGE and not n.get('_in_web') and positive(n)]
+    assert any(AUDIO_SETTINGS in label(n).splitlines() for n in app), 'Audio settings left actual OCF package'
+    sections = [n for n in app if heading in label(n).splitlines()]
+    assert len(sections) <= 1, ('Ambiguous source section', heading, sections)
+    return app, sections[0] if sections else None
+
+
+def source_button_node(items, heading):
+    app, section = source_section(items, heading)
+    if section is None:
+        return None
+    h = bounds(section)
+    hits = []
+    for n in app:
+        if (n.get('_source_heading') != heading or
+                n.get('_source_bounds') != section['bounds'] or
+                n.get('class') != 'android.widget.Button' or
+                n.get('enabled') != 'true' or n.get('clickable') != 'true' or
+                'Choose file' not in label(n).splitlines()):
+            continue
+        b = bounds(n)
+        if h[0] <= b[0] < b[2] <= h[2] and h[1] <= b[1] < b[3] <= h[3]:
+            hits.append(n)
+    assert len(hits) <= 1, ('Ambiguous Choose file for source section', heading, hits)
+    return hits[0] if hits else None
+
+
 def source_button(heading):
-    # Re-evaluate a fresh actual app hierarchy for each scroll. Do not choose
-    # the next audio role's button if the intended section is offscreen.
+    # Re-evaluate current semantics on scroll. Never use a neighbouring role
+    # merely because its Choose file label or rectangle is visible.
     for _ in range(12):
-        items=[n for n in nodes() if n.get('package')==PACKAGE and positive(n)]
-        assert any(AUDIO_SETTINGS in label(n).splitlines() for n in items), 'Audio settings left actual OCF package'
-        headings=[n for n in items if heading in label(n).splitlines()]
-        if headings:
-            h=bounds(headings[0]); after=[bounds(n)[1] for n in items if any(x in label(n).splitlines() for x in SOURCE_HEADINGS if x!=heading) and bounds(n)[1]>h[1]]
-            limit=min(after,default=1600)
-            hits=[n for n in items if 'Choose file' in label(n).splitlines() and n.get('enabled')=='true' and h[3]<=bounds(n)[1]<limit]
-            if hits:
-                return min(hits,key=lambda n:bounds(n)[1])
+        node = source_button_node(nodes(), heading)
+        if node is not None:
+            return node
         shell('input','swipe','440','1390','440','1110','380');time.sleep(.4)
     raise AssertionError('No visible actual source section button for '+heading)
+
+
+def source_selection_matches(items, heading, fixture):
+    app, section = source_section(items, heading)
+    if section is None:
+        return False
+    # The selected title is a line in the same section/descendants, not
+    # arbitrary text anywhere on the settings screen or another audio role.
+    lines = {line for n in app if n.get('_source_heading') == heading and
+             n.get('_source_bounds') == section['bounds'] for line in label(n).splitlines()}
+    return fixture in lines or fixture+'.wav' in lines
 
 
 def wait_doc(filename, timeout=12):
@@ -254,13 +298,13 @@ def wait_doc(filename, timeout=12):
     return None
 
 
-def verify_app_selection(fixture,timeout=60):
+def verify_app_selection(heading,fixture,timeout=60):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
         items=nodes();app=[n for n in items if n.get('package')==PACKAGE and positive(n)]
-        if any(AUDIO_SETTINGS in label(n).splitlines() for n in app) and any(fixture in label(n) for n in app):
+        if any(AUDIO_SETTINGS in label(n).splitlines() for n in app) and source_selection_matches(items,heading,fixture):
             capture('ocf-selected-'+fixture)
-            print('VERIFIED actual OCF selected',fixture,flush=True)
+            print('VERIFIED actual OCF selected',heading,fixture,flush=True)
             return
         if any(n.get('package')=='com.google.android.apps.youtube.music' for n in items):
             raise AssertionError('DocumentsUI opened preview instead of selecting '+fixture)
@@ -292,7 +336,7 @@ def pick_fixture(heading, fixture):
     capture('documents-title-before-'+fixture)
     print('SELECT document text',filename,node['bounds'],flush=True)
     point(node)
-    verify_app_selection(fixture)
+    verify_app_selection(heading,fixture)
 
 
 def home():
@@ -350,10 +394,10 @@ def main():
     shell('am','force-stop',PACKAGE)
     home(); tap('Energy Ball / REBAL guided practice'); find('Play visuals',timeout=90)
     tap('Audio settings')
-    for fixture in ['ocf-qa-bed','ocf-qa-narration','ocf-qa-ambience']:
+    for heading, fixture in zip(SOURCE_HEADINGS,['ocf-qa-bed','ocf-qa-narration','ocf-qa-ambience']):
         # Selection title may omit the filename extension.
         for _ in range(7):
-            if any(fixture in label(n) for n in nodes()): break
+            if source_selection_matches(nodes(),heading,fixture): break
             shell('input','swipe','440','1390','440','1000','380')
         else: raise AssertionError('Saved selection not restored: '+fixture)
     capture('saved-audio-options-restored')
