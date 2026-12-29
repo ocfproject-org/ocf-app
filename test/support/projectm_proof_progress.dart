@@ -17,6 +17,9 @@ const projectmProgressStages = {
 };
 const _modes = {'unknown','first','cold','corrupt'};
 const _catalogPhases = {'before','select','pcm','frame','complete'};
+// Fixed microsecond bucket upper bounds (last bucket is >= 5 seconds).
+const projectmTimingBoundsUs = [10000,100000,500000,1000000,2000000,5000000];
+const projectmTimingCallCaps = {'selection':552,'pcm':4416,'frame':1656,'selectionState':552};
 
 class ProjectMProofProgress {
   ProjectMProofProgress(Directory directory, this.source)
@@ -34,6 +37,22 @@ class ProjectMProofProgress {
   final Stopwatch _clock = Stopwatch()..start();
   String _mode = 'unknown';
   int _step = 0;
+  // count, total microseconds, seven fixed latency bins. No individual samples,
+  // names, native results or extra writes. In-flight calls are not counted.
+  final _timing = {for (final phase in projectmTimingCallCaps.keys) phase: List<int>.filled(9,0)};
+  Future<T> timeCatalogCall<T>(String phase, Future<T> Function() call) async {
+    final row = _timing[phase];
+    if (row == null || row[0] >= projectmTimingCallCaps[phase]!) {
+      throw StateError('Invalid catalog timing phase/count');
+    }
+    final start = _clock.elapsedMicroseconds;
+    final result = await call();
+    final duration = _clock.elapsedMicroseconds - start;
+    var bucket = projectmTimingBoundsUs.indexWhere((limit) => duration < limit);
+    if (bucket < 0) bucket = projectmTimingBoundsUs.length;
+    row[0]++; row[1] += duration; row[2+bucket]++;
+    return result;
+  }
   void mark(String stage, {String? mode, int? ordinal, int? accepted, String? catalogPhase}) {
     if (!projectmProgressStages.contains(stage) ||
         (mode != null && !_modes.contains(mode)) ||
@@ -57,10 +76,10 @@ class ProjectMProofProgress {
         (_step > 0 && FileSystemEntity.typeSync(_file.path,followLinks:false) != FileSystemEntityType.file)) {
       throw StateError('Unsafe proof progress path');
     }
-    final row = {'schema':1,'source':source,'mode':_mode,'stage':stage,
+    final row = {'schema':2,'source':source,'mode':_mode,'stage':stage,
       'step':++_step,'elapsedMs':_clock.elapsedMilliseconds,
       'ordinal':ordinal,'accepted':accepted,'catalogPhase':catalogPhase,
-      'runtimeQualified':false};
+      'runtimeQualified':false,'catalogTiming':_timing};
     // Atomic replacement makes the last complete bounded record available to
     // the host even if the driver times out. No fsync per frame: this is an
     // in-run diagnostic, not an approval or durable user setting.

@@ -15,8 +15,17 @@ SOURCE='a'*40
 
 
 def fixture(stage='catalog',mode='first',ordinal=1,accepted=1,phase='select'):
-    return {'schema':1,'source':SOURCE,'mode':mode,'stage':stage,'step':5,'elapsedMs':400,
-            'ordinal':ordinal,'accepted':accepted,'catalogPhase':phase,'runtimeQualified':False}
+    counts={k:0 for k in M.TIMING_CAPS}
+    if stage=='catalog':
+        counts={'selection':accepted,'pcm':accepted*8,'frame':accepted*3,'selectionState':accepted}
+        if phase in ('select','pcm','frame'):counts['frame']+=1
+        if phase in ('pcm','frame'):
+            counts['selection']+=1;counts['selectionState']+=1;counts['frame']+=1
+        if phase=='frame':counts['pcm']+=8
+    elif stage=='first-receipt':counts=M.TIMING_CAPS
+    return {'schema':2,'source':SOURCE,'mode':mode,'stage':stage,'step':5,'elapsedMs':400,
+            'ordinal':ordinal,'accepted':accepted,'catalogPhase':phase,'runtimeQualified':False,
+            'catalogTiming':{k:[v,0,v,0,0,0,0,0,0] for k,v in counts.items()}}
 
 
 class CaptureProgressTest(unittest.TestCase):
@@ -39,6 +48,22 @@ class CaptureProgressTest(unittest.TestCase):
                 path.write_text(json.dumps(invalid));row=M.capture(root,SOURCE,'first',1)
                 self.assertEqual(row['state'],'invalid');self.assertIsNone(row['checkpoint'])
                 self.assertNotIn('private',json.dumps(row))
+
+    def test_timing_requires_exact_persisted_counts_and_bounded_values(self):
+        row=fixture(ordinal=131,accepted=131,phase='pcm')
+        self.assertEqual(M.validate(row,SOURCE,'first')['catalogTiming']['pcm'][0],1048)
+        for phase, values in [('pcm',[1049,0,1049,0,0,0,0,0,0]),
+                              ('pcm',[1048,1000000000,1048,0,0,0,0,0,0]),
+                              ('frame',[395,0,395,0,0,0,0,0,1]),
+                              ('selectionState',[True,0,1,0,0,0,0,0,0]),
+                              ('selection',[132,0,0,132,0,0,0,0,0])]:
+            invalid=fixture(ordinal=131,accepted=131,phase='pcm')
+            invalid['catalogTiming'][phase]=values
+            with self.assertRaises(ValueError):M.validate(invalid,SOURCE,'first')
+        final=fixture(stage='first-receipt',ordinal=None,accepted=None,phase=None)
+        self.assertEqual(M.validate(final,SOURCE,'first')['catalogTiming']['pcm'][0],4416)
+        final['catalogTiming']['pcm']=[0]*9
+        with self.assertRaises(ValueError):M.validate(final,SOURCE,'first')
 
     def test_symlink_refused_without_following_or_unlinking(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -372,3 +372,32 @@ whether independently proven shards are supplemental and how to obtain the
 still-mandatory full 552 same-instance consecutive native proof. All previous
 full sequential, actual UI/export, cold/corrupt, physical and release gates
 remain unchanged, no native dispatch or activation.
+
+### Marked-only phase timing diagnostic
+
+The existing progress file's closed schema 2 adds four fixed aggregate
+latency rows (`selection`, `pcm`, `frame`, `selectionState`), each containing
+completed call count, summed wall-clock microseconds, and seven exclusive
+buckets: <10ms, 10–<100ms, 100–<500ms, 500ms–<1s, 1–<2s, 2–<5s, >=5s.
+The marked Dart target wraps the same serial awaited calls and their same
+per-call timeouts; the native method, parameters, result, errors, PCM count,
+assertions and renderer/control code are unchanged. A successful call's time
+includes native work, thread scheduling and channel overhead; this does not
+separate GPU, readback, or channel internals. It uses a monotonic stopwatch,
+a small constant-size in-memory histogram, and no extra native calls or
+writes. Timing is included only at the existing atomic checkpoints. A
+failed or in-flight call and progress after the latest checkpoint are not
+included (a timeout at `pcm` may leave up to eight current PCM calls unknown).
+No per-preset payload, samples, paths or raw log is retained.
+
+The host requires exact-source schema 2, closed four phase rows, fixed bucket
+counts, nonnegative bounded values, and counts consistent with the exact
+persisted catalog phase and accepted ordinal; final first receipt requires
+all 552 selection, 552 selection-state, 4416 PCM and 1656 frame calls. The
+fixed file cap is 2048 bytes; unrelated diagnostics still fail closed.
+The host keeps original terminal response and first/cold/corrupt assertion
+receipts independently mandatory. Portable tests validate fixed aggregate
+shape, count drift, duration bounds and zero-driver success checks; Dart
+host-level tests validate call/error preservation and persistence only at
+an existing checkpoint. No native timing or throughput improvement is
+claimed. No change to existing deadlines, source admission, or deployment.

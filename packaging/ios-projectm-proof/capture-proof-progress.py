@@ -24,6 +24,24 @@ STAGES={'dart-entry','binding-ready','test-entry','capability-probe','capability
 EARLY={'dart-entry','binding-ready','test-entry','capability-probe','capability-ready','library-open'}
 COMMON=EARLY|{'library-ready','cache-reopen','cache-ready'}
 PHASES={'before','select','pcm','frame','complete'}
+TIMING_CAPS={'selection':552,'pcm':4416,'frame':1656,'selectionState':552}
+TIMING_BOUNDS_US=(10000,100000,500000,1000000,2000000,5000000)
+
+
+def validate_timing(timing,elapsed_ms,mode):
+    if type(timing) is not dict or set(timing)!=set(TIMING_CAPS):raise ValueError('timing phase')
+    total=0
+    for phase,cap in TIMING_CAPS.items():
+        row=timing[phase]
+        if type(row) is not list or len(row)!=9 or any(type(v) is not int or v<0 for v in row):raise ValueError('timing shape')
+        count,micros,*bins=row
+        if count>cap or sum(bins)!=count or mode!='first' and count:raise ValueError('timing count')
+        lower=sum(n*bound for n,bound in zip(bins,(0,)+TIMING_BOUNDS_US))
+        upper=sum(n*(bound-1) for n,bound in zip(bins,TIMING_BOUNDS_US))
+        if micros<lower or not bins[-1] and micros>upper:raise ValueError('timing total')
+        total+=micros
+    if total>(elapsed_ms+1)*1000:raise ValueError('timing elapsed')
+
 
 
 def unique(pairs):
@@ -35,8 +53,8 @@ def unique(pairs):
 
 
 def validate(row,source,phase):
-    keys={'schema','source','mode','stage','step','elapsedMs','ordinal','accepted','catalogPhase','runtimeQualified'}
-    if type(row) is not dict or set(row)!=keys or type(row['schema']) is not int or row['schema']!=1 or row['source']!=source or row['runtimeQualified'] is not False:
+    keys={'schema','source','mode','stage','step','elapsedMs','ordinal','accepted','catalogPhase','runtimeQualified','catalogTiming'}
+    if type(row) is not dict or set(row)!=keys or type(row['schema']) is not int or row['schema']!=2 or row['source']!=source or row['runtimeQualified'] is not False:
         raise ValueError('wrong scope')
     stage=row['stage']; mode=row['mode']
     if stage not in STAGES or not (mode==phase or mode=='unknown' and stage in EARLY):raise ValueError('wrong phase')
@@ -45,11 +63,24 @@ def validate(row,source,phase):
             raise ValueError('wrong route')
     if type(row['step']) is not int or not 1<=row['step']<=4096 or type(row['elapsedMs']) is not int or not 0<=row['elapsedMs']<=3600000:
         raise ValueError('invalid counter')
+    validate_timing(row['catalogTiming'],row['elapsedMs'],mode)
     o,a,c=row['ordinal'],row['accepted'],row['catalogPhase']
     if stage=='catalog':
         if type(o) is not int or type(a) is not int or not -1<=o<552 or not 0<=a<=552 or c not in PHASES or not (c=='complete' and a==552 and o==551 or c!='complete' and (a==o or c=='before' and o==-1 and a==0)):
             raise ValueError('invalid catalog checkpoint')
     elif o is not None or a is not None or c is not None:raise ValueError('unexpected catalog data')
+    # At the existing persisted checkpoints every completed call is known.
+    # Failed/in-flight calls after the last write do not enter this snapshot.
+    expected={key:0 for key in TIMING_CAPS}
+    if stage=='catalog':
+        expected={'selection':a,'pcm':a*8,'frame':a*3,'selectionState':a}
+        if c in ('select','pcm','frame'):expected['frame']+=1
+        if c in ('pcm','frame'):
+            expected['selection']+=1;expected['selectionState']+=1;expected['frame']+=1
+        if c=='frame':expected['pcm']+=8
+    elif stage in {'catalog-complete','second-playback','cache-remove','redownload','first-receipt'}:
+        expected=TIMING_CAPS
+    if any(row['catalogTiming'][k][0]!=v for k,v in expected.items()):raise ValueError('timing checkpoint counts')
     return row
 
 
@@ -64,9 +95,9 @@ def capture(container,source,phase,exitcode):
     if not stat.S_ISREG(path.stat().st_mode) or not path.resolve().is_relative_to(container.resolve()):
         result['state']='invalid';return result
     try:
-        if not 0<path.stat().st_size<=1024:raise ValueError('bounds')
-        with path.open('rb') as f: raw=f.read(1025)
-        if len(raw)>1024:raise ValueError('bounds')
+        if not 0<path.stat().st_size<=2048:raise ValueError('bounds')
+        with path.open('rb') as f: raw=f.read(2049)
+        if len(raw)>2048:raise ValueError('bounds')
         row=validate(json.loads(raw,object_pairs_hook=unique),source,phase)
         result.update(state='verified-diagnostic',checkpoint=row)
     except (ValueError,TypeError,KeyError,OSError):result['state']='invalid'

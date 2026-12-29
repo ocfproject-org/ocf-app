@@ -586,25 +586,25 @@ void main() {
         ordinal = index; catalogPhase = 'before'; catalogSelected = null;
         beforeSequence = null; beforePCM = null; selectedSequence = null;
         checkpoint();
-        final before = await frame().timeout(const Duration(seconds: 5));
+        final before = await progress.timeCatalogCall('frame', () => frame().timeout(const Duration(seconds: 5)));
         beforeSequence = before['sequence']! as int;
         beforePCM = before['acceptedPCMFrames']! as int;
         catalogPhase = 'select'; checkpoint();
-        catalogSelected = await renderer.invokeMethod<bool>('proofSetPackPreset',
-            {'textureId': id, 'name': names[index]}).timeout(const Duration(seconds: 30));
+        catalogSelected = await progress.timeCatalogCall('selection', () => renderer.invokeMethod<bool>('proofSetPackPreset',
+            {'textureId': id, 'name': names[index]}).timeout(const Duration(seconds: 30)));
         expect(catalogSelected, isTrue);
-        final selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState')
-            .timeout(const Duration(seconds: 5));
+        final selection = await progress.timeCatalogCall('selectionState', () => renderer.invokeMapMethod<Object?, Object?>('proofSelectionState')
+            .timeout(const Duration(seconds: 5)));
         expect(selection?['ordinal'], ordinal);
         expect(selection?['state'], 'accepted');
-        selectedSequence = await sequence().timeout(const Duration(seconds: 5));
+        selectedSequence = await progress.timeCatalogCall<int>('frame', () => sequence().timeout(const Duration(seconds: 5)));
         catalogPhase = 'pcm'; checkpoint();
         for (var i = 0; i < 8; i++) {
-          await renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm})
-              .timeout(const Duration(seconds: 30));
+          await progress.timeCatalogCall('pcm', () => renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm})
+              .timeout(const Duration(seconds: 30)));
         }
         catalogPhase = 'frame'; checkpoint();
-        final current = await frame().timeout(const Duration(seconds: 5));
+        final current = await progress.timeCatalogCall('frame', () => frame().timeout(const Duration(seconds: 5)));
         expect(current['failed'], false);
         expect(current['textureId'], id);
         expect(current['width'], 160); expect(current['height'], 128);
