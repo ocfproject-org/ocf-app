@@ -27,11 +27,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','android'):
+        for platform in ('ios','macos','linux','android','windows-sdk'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','android') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','android','windows-sdk') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -50,7 +50,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('android'),line('macos',OLD),
+        for extra in (line('linux'),line('ios'),line('android'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -89,6 +89,10 @@ class NativeProofMarker(unittest.TestCase):
     def test_windows_is_held_without_source_reviewed_digest(self):
         self.assertIsNone(M.WINDOWS_WEBVIEW2_SHA256)
         self.assertIsNone(M.route(event('windows'),'1'))
+        self.assertEqual(M.route(event('windows-sdk'),'1'),{'platform':'windows-sdk','source':SHA,'webview2_sha256':''})
+        self.assertIsNone(M.route(event('windows-sdk'),'2'))
+        e=event('windows-sdk');e['changes']['body']['from']=line('windows-sdk');self.assertIsNone(M.route(e,'1'))
+        e=event('windows-sdk');e['pull_request']['body']+= '\n'+line('windows');self.assertIsNone(M.route(e,'1'))
         with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256','f'*64):
             result=M.route(event('windows'),'1')
             self.assertEqual(result['webview2_sha256'],'f'*64)
@@ -136,6 +140,13 @@ class NativeProofMarker(unittest.TestCase):
         desktop=(root/'.github/workflows'/files[1]).read_text()
         self.assertIn("needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''",desktop)
         self.assertIn('nuget verify -Signatures',desktop)
+        signature=desktop.split('  windows-sdk:\n',1)[1]
+        self.assertIn("needs.route.outputs.platform == 'windows-sdk'",signature)
+        self.assertIn('--expect-platform windows-sdk',signature)
+        self.assertIn('verify-guided-webview2-sdk-signature.py',signature)
+        self.assertNotIn('flutter build',signature)
+        self.assertNotIn('stage-windows-guided-webview2',signature)
+        self.assertIn('ocf-guided-webview2-sdk-signature-receipt.json',signature)
         self.assertNotIn('inputs.webview2_sha256',desktop)
 
         android=(root/'.github/workflows'/files[2]).read_text()

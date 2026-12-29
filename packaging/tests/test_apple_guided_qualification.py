@@ -66,7 +66,7 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertIn('ref: ${{ needs.route.outputs.source }}',workflow)
         self.assertIn('python3 packaging/route-guided-native-proof.py --expect-platform "$PLATFORM"',workflow)
         router=(ROOT/'packaging/route-guided-native-proof.py').read_text()
-        self.assertIn('^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android):([0-9a-f]{40}) -->$',router)
+        self.assertIn('^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk):([0-9a-f]{40}) -->$',router)
         self.assertIn("sha != pr['head']['sha']",router)
         self.assertIn('live_matches(read_live(), selected)',router)
         self.assertIn('permissions:\n  contents: read',workflow)

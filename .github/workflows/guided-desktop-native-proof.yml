@@ -141,3 +141,41 @@ jobs:
           $receipt = Get-Content -Raw $env:OCF_DESKTOP_PROOF_RECEIPT | ConvertFrom-Json
           $receipt | ConvertTo-Json -Depth 8
           if (!$receipt.passed -or $receipt.completed -ne 5) { throw 'Native evidence incomplete' }
+  windows-sdk:
+    # Diagnostic only: the product windows job and its source pin remain held.
+    needs: route
+    if: needs.route.outputs.platform == 'windows-sdk'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Verify exact live held signature-only authorization
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+        run: |
+          if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+          python packaging/route-guided-native-proof.py --expect-platform windows-sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
+      - name: Signature-only official SDK proof (no extraction or installation)
+        id: verify_sdk
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+        run: |
+          python packaging/verify-guided-webview2-sdk-signature.py $env:REVIEWED_SOURCE "$env:RUNNER_TEMP/ocf-guided-webview2-sdk-signature-receipt.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Held SDK signature-only verification' }
+      - name: Retain only bounded public-safe signature receipt
+        if: always() && (steps.verify_sdk.outcome == 'success' || steps.verify_sdk.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-webview2-sdk-signature-only-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-webview2-sdk-signature-receipt.json
+          if-no-files-found: error
+          retention-days: 7

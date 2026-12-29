@@ -14,7 +14,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk):([0-9a-f]{40}) -->$', re.M)
 # No independently reviewed official archive SHA-256 is in the held source.
 # A separate reviewed SOURCE change must replace None with the exact pinned
 # official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
@@ -93,7 +93,7 @@ def read_live():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android'])
+    p.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk'])
     args = p.parse_args()
     path = Path(os.environ['GITHUB_EVENT_PATH'])
     if path.stat().st_size > 2 << 20:

@@ -171,6 +171,15 @@ for follow-through once native resources and provenance are verified.
 new exact body marker on existing same-repository draft #591 on
 `supervisor/guided-visual-main-sanitized`, one platform per edit, for example
 `<!-- ocf-guided-native-proof: linux:FULL_40_CHARACTER_PR_HEAD -->`.
+The separate diagnostic `<!-- ocf-guided-native-proof: windows-sdk:FULL_40_CHARACTER_PR_HEAD -->`
+runs only signature verification on an isolated hosted Windows runner. It
+redownloads the fixed official 1.0.2903.40 archive, checks the independently
+reviewed catalog SHA-512, exact SHA-256 and size, requires an existing
+Microsoft-Authenticode-verified NuGet CLI, validates both author and repository
+signatures and timestamps with online revocation, and retains only a bounded
+public-safe signature receipt. It does not extract the archive, install
+anything, build or run the product, or activate the Windows source pin. Any
+error, warning, unsupported tool or missing chain/timestamp evidence holds.
 The Windows form uses `windows` but stays held until a separate source-reviewed
 official Microsoft.Web.WebView2 1.0.2903.40 archive SHA-256 is installed as
 `WINDOWS_WEBVIEW2_SHA256` in the marker router. The marker never accepts a
