@@ -13,6 +13,7 @@ struct TVProductView: View {
     @State private var recordingRequest = UUID()
     #if OCF_TV_GUIDED_DEV
     @State private var guidedPresented = false
+    @State private var guidedManualPresented = false
     #endif
     #endif
     @AppStorage("ocftv.volume") private var volume = 30
@@ -52,7 +53,7 @@ struct TVProductView: View {
         case browseRecordings, downloadedRecordings, recordingPrevious, recordingNext
         case recording(String), recordingDownload, recordingCancel, recordingRemove, recordingPlay
         #if OCF_TV_GUIDED_DEV
-        case guided
+        case guided, guidedManual
         #endif
         #endif
     }
@@ -73,7 +74,11 @@ struct TVProductView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             Group {
                 #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
-                if guidedPresented, let payload=TVGuidedPayload.available,
+                if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
+                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled) {
+                        guidedManualPresented=false; focus = .guidedManual
+                    }
+                } else if guidedPresented, let payload=TVGuidedPayload.available,
                    let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
                    let record=payload.reviewed(item) {
                     TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
@@ -129,7 +134,7 @@ struct TVProductView: View {
 
     private var overlayPresented: Bool {
         #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
-        return visualPresented || guidedPresented
+        return visualPresented || guidedPresented || guidedManualPresented
         #else
         return visualPresented
         #endif
@@ -161,6 +166,12 @@ struct TVProductView: View {
                 } }
             }
     }
+
+    #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+    private var guidedManualButton:some View {
+        button(["en-US":"Detailed visual practice","es":"Práctica visual detallada","pt-BR":"Prática visual detalhada","fr":"Pratique visuelle détaillée","zh-Hans":"详细视觉练习"][copy.locale] ?? "Detailed visual practice",.guidedManual,identifier:"openManualDetailedVisual") {guidedManualPresented=true}
+    }
+    #endif
 
     private func updateDisplayPolicy() {
         let audioWake = page == .lesson && motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
@@ -249,6 +260,9 @@ struct TVProductView: View {
                 button(copy["downloadedRecordings"], .downloadedRecordings, identifier: "downloadedRecordings") {
                     openRecordingList(downloaded: true)
                 }
+                #if OCF_TV_GUIDED_DEV
+                if TVGuidedPayload.available != nil { guidedManualButton }
+                #endif
             }
             #endif
             Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
@@ -745,6 +759,9 @@ struct TVProductView: View {
                     .disabled(!player.lessonActive)
                 button(copy["visualTitle"], .visual, identifier: "lessonVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .transport)
+            #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+            if TVGuidedPayload.available != nil { guidedManualButton }
+            #endif
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
                 .frame(maxWidth: 780, alignment: .leading)
             Spacer(minLength: 0)

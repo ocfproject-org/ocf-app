@@ -16,15 +16,21 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
-    if {p.name for p in payload.iterdir()}!={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin'} or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
-        raise ValueError('unexpected native payload membership')
-    if digest(payload/'Manifest.json')!='ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de':
+    if digest(payload/'Manifest.json')!='910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad':
         raise ValueError('manifest mismatch')
     index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
+    expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin'} | set(index['modules']['systems'])
+    if {p.name for p in payload.iterdir()}!=expected or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
+        raise ValueError('unexpected native payload membership')
     if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
     for name, row in {**index['poses'],'box':index['box']['box'],'tokens':index['box']['tokens']}.items():
         p=payload/(name+'.bin')
         if p.stat().st_size!=row['bufferBytes'] or digest(p)!=row['bufferSha']: raise ValueError('mesh mismatch')
+    for name,row in index['modules']['systems'].items():
+        p=payload/name
+        if p.stat().st_size!=row['bytes'] or digest(p)!=row['sha']: raise ValueError('system map mismatch')
+    bar=payload/'EnergyBar.bin'
+    if bar.stat().st_size!=index['modules']['barBytes'] or digest(bar)!=index['modules']['barSha']: raise ValueError('bar sample mismatch')
     shutil.copytree(payload,dest)
     if any(digest(p)!=digest(dest/p.name) for p in payload.iterdir()): raise ValueError('copy mismatch')
     print('Verified exact native guided payload staged into unsigned development bundle only')

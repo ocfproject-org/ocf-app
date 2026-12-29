@@ -19,7 +19,10 @@ struct TVGuidedPayload: Decodable {
         let indices: BufferRange
         let material: Material
     }
-    struct Point: Decodable { let kind: String; let position: [Double] }
+    struct Point: Decodable {
+        let kind: String; let position: [Double]; let label:String?
+        let axis:[Double]?; let display:[Double]?; let color:String?
+    }
     struct Frame: Decodable {
         let upBody: [Double]; let frontBody: [Double]; let leftBody: [Double]
         let fieldRadius: Double; let sphereRadius: Double; let loopSeconds: Double
@@ -45,6 +48,38 @@ struct TVGuidedPayload: Decodable {
             return chosen.isEmpty ? defaultSymbols : chosen
         }
     }
+    struct SystemArtwork:Decodable {
+        struct Line:Decodable { let path:[[Double]];let color:[Double];let alpha:Double }
+        struct Light:Decodable { let p:[Double];let size:Double;let alpha:Double;let color:[Double] }
+        let lines:[Line];let lights:[Light]
+    }
+    struct ModuleFiles:Decodable {
+        struct File:Decodable { let sha:String;let bytes:Int }
+        struct BarRecord:Decodable { let offset:Int;let frames:Int;let stride:Int }
+        struct BarMesh:Decodable { let pos:[Float];let normal:[Float];let indices:[UInt32] }
+        struct BarLesson:Decodable {
+            struct Cue:Decodable { let id:String;let start:Double;let title:String;let text:String }
+            let duration:Double;let cues:[Cue]
+        }
+        let systems:[String:File];let labels:[String:[String:String]]
+        let barSha:String;let barBytes:Int;let barRecords:[String:BarRecord]
+        let barMesh:BarMesh;let barLesson:BarLesson;let barCopy:[String:[String:[String]]]
+        func label(_ key:String,locale:String)->String { labels[locale]?[key] ?? labels["en-US"]?[key] ?? key }
+    }
+    struct BarSample {
+        let center:SIMD3<Float>;let axis:SIMD3<Float>;let up:SIMD3<Float>;let forward:SIMD3<Float>
+        let half:Float;let radius:Float;let color:SIMD3<Float>;let power:Float;let live:Float
+        let accel:Float;let form:Float;let stretch:Float;let release:Float;let stream:Float;let cameraMix:Float;let referenceTime:Float;let cueIndex:Int
+        static func read(_ data:Data,record:ModuleFiles.BarRecord,seconds:Double)->Self? {
+            guard seconds.isFinite,record.frames==2401,record.stride==108 else {return nil}
+            let frame=Int((min(80,max(0,seconds))*30).rounded()),start=record.offset+frame*record.stride
+            guard start>=0,start+108<=data.count else {return nil}
+            let values=data.withUnsafeBytes{ raw in (0..<27).map { i in Float(bitPattern:UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:start+i*4,as:UInt32.self))) } }
+            guard values.allSatisfy({$0.isFinite}), values[26]>=0,values[26]<16 else {return nil}
+            func v(_ i:Int)->SIMD3<Float>{SIMD3(values[i],values[i+1],values[i+2])}
+            return Self(center:v(0),axis:v(3),up:v(6),forward:v(9),half:values[12],radius:values[13],color:v(14),power:values[17],live:values[18],accel:values[19],form:values[20],stretch:values[21],release:values[22],stream:values[23],cameraMix:values[24],referenceTime:values[25],cueIndex:Int(values[26]))
+        }
+    }
     struct Cue: Decodable {
         let scene: String; let phase: String; let startMs: Int; let endMs: Int
         func fraction(_ ms: Int) -> Double { Double(max(0, min(endMs-startMs, ms-startMs))) / Double(endMs-startMs) }
@@ -66,16 +101,19 @@ struct TVGuidedPayload: Decodable {
     let catalogSha: String
     let poses: [String: Pose]
     let box: Box
+    let modules:ModuleFiles
     let cueRecords: [Record]
 
-    static let manifestSHA = "ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de"
+    static let manifestSHA = "910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
-              data.count <= 256 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 2,
+              data.count <= 384 * 1024, digest(data) == manifestSHA,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 3,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
+              payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
+              payload.barBuffer(root:root) != nil,
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -96,7 +134,15 @@ struct TVGuidedPayload: Decodable {
               data.count==asset.bufferBytes,digest(data)==asset.bufferSha else { return nil }
         return data
     }
-        func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
+    func bodyMap(_ pose:String,_ mode:String,root:URL)->SystemArtwork? {
+        let name="Systems-"+pose+"-"+mode+".json"
+        guard let item=modules.systems[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==item.bytes,digest(data)==item.sha else{return nil}
+        return try? JSONDecoder().decode(SystemArtwork.self,from:data)
+    }
+    func barBuffer(root:URL)->Data? {
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("EnergyBar.bin"),options:.mappedIfSafe),data.count==modules.barBytes,digest(data)==modules.barSha else {return nil};return data
+    }
+    func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
 /// The renderer consumes the *selected verified encoding's* real native clock.
@@ -167,5 +213,28 @@ struct TVGuidedBoxState {
                     progresses:(0..<count).map{clamp(p-1-Double($0))})
     }
 }
+
+/// Separate visual-only clock for native detailed self-paced practice. Never
+/// drives a recording or changes the underlying audio lesson.
+struct TVGuidedManualClock {
+    private(set) var elapsed=0.0
+    private(set) var running=false
+    private var anchor:Double?
+    private var base=0.0
+    mutating func refresh(_ now:Double,duration:Double,repeating:Bool){
+        guard running,let anchor, now.isFinite else{return}
+        let total=base+max(0,now-anchor)
+        if total>=duration {if repeating {elapsed=total.truncatingRemainder(dividingBy:duration);base=elapsed;self.anchor=now}else{elapsed=duration;base=duration;running=false;self.anchor=nil}}
+        else{elapsed=total}
+    }
+    mutating func toggle(_ now:Double,duration:Double,repeating:Bool){
+        if running{refresh(now,duration:duration,repeating:repeating);running=false;base=elapsed;anchor=nil}
+        else {if elapsed>=duration {elapsed=0};base=elapsed;anchor=now;running=true}
+    }
+    mutating func pause(_ now:Double,duration:Double,repeating:Bool){if running{toggle(now,duration:duration,repeating:repeating)}}
+    mutating func seek(_ target:Double,now:Double,duration:Double){elapsed=min(duration,max(0,target));base=elapsed;anchor=running ? now:nil;if elapsed>=duration{running=false;anchor=nil}}
+    mutating func reset(){elapsed=0;base=0;running=false;anchor=nil}
+}
+
 
 #endif

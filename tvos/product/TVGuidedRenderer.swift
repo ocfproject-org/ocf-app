@@ -14,6 +14,9 @@ final class TVGuidedSceneEngine {
     private let body = SCNNode(), sphere = SCNNode(), torus = SCNNode(), target = SCNNode()
     private let heart = SCNNode()
     private let boxRoot=SCNNode(), boxLid=SCNNode(), boxTokens=SCNNode()
+    private let chakras=SCNNode(),systems=SCNNode(),bar=SCNNode(),barFilaments=SCNNode()
+    private var chakraCache="",systemCache="",barCache=""
+    private var barBytes:Data?
     private var boxLoaded=false
     private var tokenNodes:[String:SCNNode]=[:]
     private var chosenSymbols:[String]=[]
@@ -26,7 +29,7 @@ final class TVGuidedSceneEngine {
     init(payload: TVGuidedPayload, root: URL) {
         self.payload = payload; self.root = root
         scene.background.contents = UIColor(red: 0.018, green: 0.028, blue: 0.075, alpha: 1)
-        for node in [body,sphere,torus,target,heart,boxRoot,camera] { scene.rootNode.addChildNode(node) }
+        for node in [body,sphere,torus,target,heart,boxRoot,chakras,systems,bar,barFilaments,camera] { scene.rootNode.addChildNode(node) }
         boxRoot.addChildNode(boxLid);boxRoot.addChildNode(boxTokens);boxRoot.isHidden=true
         camera.camera = SCNCamera(); camera.camera?.usesOrthographicProjection = true
         camera.camera?.zNear = 0.01; camera.camera?.zFar = 30
@@ -75,7 +78,7 @@ final class TVGuidedSceneEngine {
     private func selectPose(_ name: String) -> Bool {
         if loadedPose==name { return pose != nil }
         loadedPose=nil; pose=nil; regions=[]
-        for node in [body,sphere,torus,target] { Self.clear(node) }
+        for node in [body,sphere,torus,target,chakras,systems,barFilaments] { Self.clear(node) };chakraCache="";systemCache="";barCache=""
         guard let data=payload.buffer(name,root:root),let p=payload.poses[name] else { return false }
         let models=p.meshes.compactMap { meshNode($0,bytes:data) }
         guard models.count==4 else { return false }
@@ -203,9 +206,145 @@ final class TVGuidedSceneEngine {
         camera.camera?.orthographicScale=(4.8+here)/zoom
         return true
     }
+    private static func tint(_ rgb:[Double])->UIColor { UIColor(red:CGFloat(rgb[0]),green:CGFloat(rgb[1]),blue:CGFloat(rgb[2]),alpha:1) }
+    private static func hex(_ value:String)->UIColor {
+        let n=UInt32(value.dropFirst(),radix:16) ?? 0xFFFFFF
+        return UIColor(red:CGFloat((n>>16)&255)/255,green:CGFloat((n>>8)&255)/255,blue:CGFloat(n&255)/255,alpha:1)
+    }
+    private func showMap(pose name:String,mode:String,region:String)->Bool {
+        guard let p=pose else{return false};systems.isHidden=false
+        let key=name+":"+mode
+        if systemCache != key {
+            guard let art=payload.bodyMap(name,mode,root:root) else{return false}
+            Self.clear(systems)
+            // Keep exact source lines and alpha/colors; group identical
+            // materials so native draw calls do not scale with every path.
+            var paths:[String:[[SIMD3<Float>]]]=[:],palette:[String:TVGuidedPayload.SystemArtwork.Line]=[:]
+            for line in art.lines {
+                let k="\(line.color)-\(line.alpha)"; paths[k,default:[]].append(line.path.map(Self.vec));palette[k]=line
+            }
+            for k in paths.keys.sorted() {
+                if let value=paths[k],let material=palette[k] {systems.addChildNode(SCNNode(geometry:Self.lineGeometry(value,tint:Self.tint(material.color),alpha:CGFloat(material.alpha))))}
+            }
+            for light in art.lights {
+                let marker=SCNSphere(radius:CGFloat(light.size*0.13));marker.segmentCount=8
+                marker.materials=[Self.glow(Self.tint(light.color),alpha:CGFloat(light.alpha))]
+                let node=SCNNode(geometry:marker);node.simdPosition=Self.vec(light.p);systems.addChildNode(node)
+            }
+            systemCache=key
+        }
+        setRegions(region=="all" ? [] : [region],pose:p);target.isHidden=region=="all"
+        return true
+    }
+    private func showChakras(pose name:String,selected:String,seconds:Double,reduced:Bool)->Bool {
+        guard let p=pose else{return false};chakras.isHidden=false
+        let ids=["chakra-root","chakra-sacral","chakra-solar-plexus","chakra-heart","chakra-throat","chakra-third-eye","chakra-crown"]
+        let key=name+":"+selected
+        if chakraCache != key {
+            Self.clear(chakras)
+            for id in ids where selected=="all" || selected==id {
+                guard let c=p.points[id],let display=c.display,let axis=c.axis,let color=c.color else{return false}
+                let solo=selected==id, size=solo ? 0.061 : id=="chakra-third-eye" ? 0.024 : 0.032
+                let a=Self.vec(axis),u=Self.vec(p.frame.leftBody),v=simd_cross(a,u),tint=Self.hex(color)
+                let node=SCNNode();node.name=id;node.simdPosition=Self.vec(solo && (id=="chakra-root" || id=="chakra-crown") ? c.position : display)
+                var curves=[[SIMD3<Float>]]()
+                if solo {
+                    // Original 13 outward spirals / 39 samples and axis-aligned funnel.
+                    for i in 0..<13 {
+                        curves.append((0...39).map{j in let t=Double(j)/39,angle=Double(i)*2*Double.pi/13-4.4*t,r=size*pow(t,1.46)
+                            return u*Float(r*cos(angle))+v*Float(r*sin(angle))+a*Float(size*1.75*t)
+                        })
+                    }
+                } else {
+                    let radius=size*0.61
+                    curves=[(0...40).map{j in let angle=2*Double.pi*Double(j)/40,k=radius*(0.91+0.09*cos(angle*8));return SIMD3(Float(cos(angle)*k),Float(sin(angle)*k),0)}]
+                    node.constraints=[SCNBillboardConstraint()]
+                }
+                node.addChildNode(SCNNode(geometry:Self.lineGeometry(curves,tint:tint,alpha:solo ? 0.5 : 0.48)))
+                let glowShape=SCNSphere(radius:CGFloat(size*0.66));glowShape.materials=[Self.glow(tint,alpha:0.7)]
+                let light=SCNNode(geometry:glowShape);light.simdPosition=Self.vec(display)-node.simdPosition
+                node.addChildNode(light);chakras.addChildNode(node)
+            }
+            chakraCache=key
+        }
+        let t=reduced ? 0 : seconds
+        for node in chakras.childNodes {
+            let scale=Float(1+0.052*sin(t*1.75));node.simdScale=SIMD3(repeating:scale)
+            if selected != "all",let id=node.name,let c=p.points[id],let axis=c.axis {node.simdOrientation=simd_quatf(angle:Float(t*0.79),axis:simd_normalize(Self.vec(axis)))}
+        }
+        return true
+    }
+    private func showBar(pose name:String,hand:String,seconds:Double,reduced:Bool,closeup:Bool,yaw:Double,zoom:Double)->Bool {
+        if barBytes==nil {barBytes=payload.barBuffer(root:root)}
+        guard let data=barBytes,let record=payload.modules.barRecords[name+":"+hand+":"+(reduced ? "still" : "motion")],
+              let sample=TVGuidedPayload.BarSample.read(data,record:record,seconds:seconds) else{return false}
+        let key=name+":"+hand+":"+String(Int((seconds*30).rounded()))+":"+String(reduced)
+        bar.isHidden=sample.live<=0;barFilaments.isHidden=bar.isHidden
+        if barCache != key {
+            barCache=key;Self.clear(barFilaments)
+            // Exact authored mesh topology and normal attributes; transform
+            // from source capsule local coordinates at the source 30fps frame.
+            let mesh=payload.modules.barMesh;var points=[SCNVector3](),normals=[SCNVector3]()
+            for i in stride(from:0,to:mesh.pos.count,by:3) {
+                let n=sample.axis*mesh.normal[i]+sample.up*mesh.normal[i+1]+sample.forward*mesh.normal[i+2]
+                let p=sample.center+sample.axis*(mesh.pos[i]*sample.half)+n*sample.radius
+                points.append(SCNVector3(p.x,p.y,p.z));normals.append(SCNVector3(n.x,n.y,n.z))
+            }
+            let index=mesh.indices.withUnsafeBufferPointer{Data(buffer:$0)}
+            let geom=SCNGeometry(sources:[SCNGeometrySource(vertices:points),SCNGeometrySource(normals:normals)],elements:[SCNGeometryElement(data:index,primitiveType:.triangles,primitiveCount:mesh.indices.count/3,bytesPerIndex:4)])
+            let color=UIColor(red:CGFloat(sample.color.x),green:CGFloat(sample.color.y),blue:CGFloat(sample.color.z),alpha:1)
+            geom.materials=[Self.glow(color,alpha:CGFloat(sample.power))];bar.geometry=geom
+            let tau=Float(2*Double.pi)
+            func point(_ f:Float,_ r:Float,_ a:Float)->SIMD3<Float> {sample.center+sample.axis*((f*2-1)*sample.half)+sample.up*(r*cos(a))+sample.forward*(r*sin(a))}
+            if sample.stretch>0.04 {
+                var paths=[[SIMD3<Float>]]()
+                for j in 0..<10 {paths.append((0...72).map{i in let u=Float(i)/72,theta=(u*(1.3+sample.accel*0.75)+Float(j)/10+sample.stream*0.24)*tau,r=sample.radius*(1.07+0.14*sin(u*8+Float(j)*2))+0.0015;return point(u,r,theta)})}
+                barFilaments.addChildNode(SCNNode(geometry:Self.lineGeometry(paths,tint:color,alpha:CGFloat(sample.power*(0.095+0.08*sample.accel)*sample.form))))
+            }
+            func noise(_ i:Double)->Double {let v=sin(47.57*i+2.8)*8354.22;return v-floor(v)}
+            let t=Double(sample.referenceTime),field=TVGuidedBoxState.ease((t-57)/2.3)*(1-TVGuidedBoxState.ease((t-64.5)/2.5))
+            if field>0 {
+                var paths=[[SIMD3<Float>]]()
+                for j in 0..<21 {paths.append((0...80).map{i in let u=Float(i)/80,r=sample.radius+Float(0.012+0.019*noise(Double(j*5)))*sin(Float.pi*u),theta=tau*Float(j)/21+tau*(u*1.44-sample.stream*0.34);return point(u,r,theta)})}
+                barFilaments.addChildNode(SCNNode(geometry:Self.lineGeometry(paths,tint:color,alpha:CGFloat(0.22*field))))
+            }
+            if sample.release>0 {
+                var paths=[[SIMD3<Float>]]()
+                for j in 0..<7 {let rate=(Float(j)/7+sample.stream*0.055).truncatingRemainder(dividingBy:1),r=0.025+rate*0.16
+                    paths.append((0...68).map{i in let u=tau*Float(i)/68;return sample.center+sample.axis*(sample.half*1.1*cos(u))+sample.up*(r*sin(u))+sample.forward*(0.5*r*cos(u))})}
+                barFilaments.addChildNode(SCNNode(geometry:Self.lineGeometry(paths,tint:color,alpha:CGFloat(0.15*sample.release))))
+            }
+        }
+        if closeup && sample.cameraMix>0 {
+            let mix=sample.cameraMix
+            camera.constraints?.forEach{c in if let look=c as? SCNLookAtConstraint,let target=look.target{target.simdPosition=target.simdPosition*(1-mix)+sample.center*mix}}
+            camera.camera?.orthographicScale=(camera.camera?.orthographicScale ?? 2)*(1-Double(mix)*0.7)
+        }
+        return true
+    }
+    func renderManual(mode:String, pose name:String, seconds:Double, duration:Double, chakra:String, system:String, region:String, hand:String, closeup:Bool, yaw:Double,zoom:Double,symbols:[String],reduced:Bool)->Bool {
+        let t=reduced ? 0 : seconds
+        var sample=TVGuidedSample(scene:.body,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])
+        if mode=="rebal" {sample=TVGuidedSample(scene:.rebal,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])}
+        if mode=="ball" {
+            let p=min(26000,max(0,seconds/duration*26000));let extent:Double,overlay:Bool
+            if p<3120 || p>=25480{extent=0;overlay=false}else if p<10920{extent=(p-3120)/7800;overlay=false}else if p<21320{extent=1;overlay=true}else{extent=1-(p-21320)/4160;overlay=true}
+            sample=TVGuidedSample(scene:.energyBall,phase:"manual",extent:reduced ? (extent>=0.5 ? 1:0):extent,rebalOverlay:overlay,motionSeconds:t,regions:[])
+        }
+        if mode=="box" {
+            let p=min(1,max(0,seconds/duration))*Double(symbols.count+2)+min(1,max(0,seconds/duration))*0.5
+            let n=Double(symbols.count);let phase=p<1 ? "open" : p<n+1 ? "place":"close";let progress=phase=="open" ? p:phase=="place" ? (p-1)/n:(p-n-1)/1.5
+            sample=TVGuidedSample(scene:.conversionBox,phase:phase,extent:progress,rebalOverlay:false,motionSeconds:t,regions:[])
+        }
+        guard render(sample,pose:name,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced) else{return false}
+        if mode=="map" {return showMap(pose:name,mode:system,region:region)}
+        if mode=="chakras" {return showChakras(pose:name,selected:chakra,seconds:seconds,reduced:reduced)}
+        if mode=="bar" {return showBar(pose:name,hand:hand,seconds:seconds,reduced:reduced,closeup:closeup,yaw:yaw,zoom:zoom)}
+        return true
+    }
     func render(_ sample:TVGuidedSample, pose name:String, yaw:Double, zoom:Double, symbols:[String], reduced:Bool) -> Bool {
         let visible=sample.scene == .body || sample.scene == .energyBall || sample.scene == .rebal
-        for node in [body,sphere,torus,target,heart,boxRoot] { node.isHidden = true }
+        for node in [body,sphere,torus,target,heart,boxRoot,chakras,systems,bar,barFilaments] { node.isHidden = true }
         if sample.scene == .conversionBox { return renderBox(sample,symbols:symbols,yaw:yaw,zoom:zoom,reduced:reduced) }
         guard visible else { return true }
         guard selectPose(name),let p=pose else { return false }

@@ -7,6 +7,7 @@ import json
 import plistlib
 from pathlib import Path
 import tempfile
+import struct
 import unittest
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -20,14 +21,34 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin'}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
             self.assertEqual(len(m['box']['box']['groups']),12)
             self.assertEqual(len(m['box']['tokens']['groups']),13)
+            self.assertEqual(len(m['modules']['systems']),15)
+            self.assertEqual(len(m['modules']['barRecords']),12)
+            self.assertEqual(m['modules']['barBytes'],12*2401*108)
+            for name,row in m['modules']['systems'].items(): self.assertEqual(p.sha((out/name).read_bytes()),row['sha'])
+            self.assertEqual(p.sha((out/'EnergyBar.bin').read_bytes()),m['modules']['barSha'])
+            self.assertEqual(len(m['modules']['barMesh']['pos'])//3,880)
+            self.assertEqual(len(m['modules']['barMesh']['indices'])//3,1680)
+            self.assertEqual([c['id'] for c in m['modules']['barLesson']['cues']][6:11],['orange','yellow','green','blue','red'])
+            samples=(out/'EnergyBar.bin').read_bytes()
+            def frame(record,t):
+                r=m['modules']['barRecords'][record];return struct.unpack_from('<27f',samples,r['offset']+round(t*30)*r['stride'])
+            for t,color in [(24,'orange'),(29,'yellow'),(34,'green'),(39,'blue'),(44,'red')]:
+                cue=next(c for c in m['modules']['barLesson']['cues'] if c['id']==color)
+                expected_rgb=[int(cue['color'][i:i+2],16)/255 for i in (1,3,5)]
+                for actual,expected in zip(frame('seated:right:motion',t)[14:17],expected_rgb): self.assertAlmostEqual(actual,expected,places=5)
+            for t in [28,33,38,43,48]:
+                for actual,expected in zip(frame('seated:right:motion',t)[14:17],[.8,.92,1]): self.assertAlmostEqual(actual,expected,places=5)
+            self.assertGreater(frame('standing:left:motion',64)[19],.9)
+            self.assertEqual(frame('standing:left:still',64)[23],0)
+            self.assertNotEqual(frame('seated:left:motion',20)[:3],frame('seated:right:motion',20)[:3])
             self.assertEqual(set(m['box']['labels']),{'en-US','es','pt-BR','fr','zh-Hans'})
             for key in ['box','tokens']: self.assertEqual(p.sha((out/(key+'.bin')).read_bytes()),m['box'][key]['bufferSha'])
             self.assertEqual(sum(len(r['cues']) for r in m['cueRecords']),1161)

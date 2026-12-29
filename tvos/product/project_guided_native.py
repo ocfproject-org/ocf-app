@@ -128,6 +128,72 @@ def box_resources(raw):
     metadata.update({'labels':translated,'defaultSymbols':['thought','distraction','money','stress']})
     return binaries,metadata
 
+SYSTEMS = ['nerves','circulation','muscles-bones','organs-glands','combined']
+SYSTEM_LABELS = ['Nerves · Blue','Circulation · Red','Muscles & bones · Orange','Organs & glands · Yellow','Combined · White']
+BAR_CHINESE = {
+ 'arrive':['安定下来','从 Focus 10 开始。把注意力放在一只张开的手上。'],
+ 'point':['找到光点','想象掌心上方有一个白色光点。'],
+ 'line':['画一条线','让光轻轻向两个方向伸展。'],
+ 'form':['赋予深度','让光线变圆，直到感到一个圆柱形光体。'],
+ 'hold':['握住能量棒','将它拉近。感受它的温暖、重量或振动。'],
+ 'turn':['探索形状','缓慢转动能量棒。留意它的圆形两端和长度。'],
+ 'orange':['橙色','让能量棒充满橙光，再恢复白光。'],
+ 'yellow':['黄色','引入黄光。留意它的特质，再恢复白光。'],
+ 'green':['绿色','让能量棒发出绿光，然后恢复白光。'],
+ 'blue':['蓝色','选择鲜明的蓝光。让它重新化为白光。'],
+ 'red':['红色','探索清澈的红光，再将它恢复为白光。'],
+ 'switch':['切换光线','稳稳握住能量棒。将光调暗，然后以轻松的节奏重新点亮。'],
+ 'charge':['积聚能量','想象脉冲加快。让呼吸保持自己的节奏。'],
+ 'steady':['稳定白光','感受稳定的白光能量棒中流动的一股平滑电流。'],
+ 'release':['释放并观察','放开能量棒。稍稍后退，留意棒周围的光晕。'],
+ 'float':['随时可用','让它自由漂浮。记住需要时在哪里找到它。'],
+}
+
+def project_stillwater_modules(raw, anchor):
+    # Execute only the exact source-pinned pure geometry/sample kernels.
+    # No HTML, DOM, WebGL, network, filesystem functions, or user input.
+    text=raw.decode()
+    sysfn=text[text.index('function systemArt('):text.index('  return {lines,lights};\n}',text.index('function systemArt('))+len('  return {lines,lights};\n}')]
+    ebfn=text[text.index('function createEnergyBar('):text.index('/* ENERGY_BAR_KERNEL_END */')]
+    lesson=json.JSONDecoder().raw_decode(text[text.index('const ebOriginal=/* ENERGY_BAR_LESSON_BEGIN */')+len('const ebOriginal=/* ENERGY_BAR_LESSON_BEGIN */'):])[0]
+    translations=json.JSONDecoder().raw_decode(text[text.index('const ebTranslations=')+len('const ebTranslations='):])[0]
+    need(lesson['duration']==80 and len(lesson['cues'])==16,'energy bar source timeline')
+    lex=text[text.index('const lex='):text.index('function t(s)',text.index('const lex='))]
+    # 30 fps at source lesson time, both hands, all three poses and still/full.
+    # The record layout is 27 native float32 components, exact input sample.
+    driver= sysfn+'\n'+ebfn+'\n'+lex+"\n"+r"""
+const input=JSON.parse(require('fs').readFileSync(0,'utf8'));
+const lessons=createEnergyBar(input.lesson), systems={}, chunks=[], fields=['center','axis','up','forward','half','radius','color','power','live','accel','form','stretch','release','stream','cameraMix','t','index'];
+let offset=0;const records={};
+for(const name of ['seated','standing','supine']){
+ const pose=input.poses[name];systems[name]={};
+ for(const mode of input.systems)systems[name][mode]=systemArt(pose.points,pose.frame,mode);
+ for(const hand of ['left','right'])for(const still of [false,true]){
+  const chunk=Buffer.alloc(2401*27*4);let k=0;
+  for(let frame=0;frame<=2400;frame++){
+   const row=lessons.sample(frame/30,pose.points,pose.frame,hand,still);
+   const values=fields.flatMap(x=>row[x]); if(values.length!==27||!values.every(Number.isFinite))throw new Error('invalid sample');
+   values.forEach(v=>{chunk.writeFloatLE(v,k);k+=4;});
+  }
+  const id=name+':'+hand+':'+(still?'still':'motion');records[id]={offset,frames:2401,stride:108};offset+=chunk.length;chunks.push(chunk);
+ }
+}
+const labels={};const phrases=input.phrases;
+for(const lang of ['en','es','pt','fr'])labels[lang]=Object.fromEntries(phrases.map(x=>[x,lex[lang]?.[x]||x]));
+const mesh=lessons.mesh();console.log(JSON.stringify({systems,labels,records,samples:Buffer.concat(chunks).toString('base64'), mesh:{pos:Array.from(mesh.pos),normal:Array.from(mesh.normal),indices:Array.from(mesh.faces)}}));
+"""
+    phrases=SYSTEM_LABELS+[anchor['poses']['seated']['points'][id]['label'] for id in anchor['poses']['seated']['points'] if id.startswith('chakra-')]
+    obj=json.loads(subprocess.check_output(['node','-e',driver],input=json.dumps({'poses':anchor['poses'],'systems':SYSTEMS,'lesson':lesson,'phrases':phrases}).encode(),timeout=25))
+    samples=base64.b64decode(obj['samples'],validate=True);need(len(samples)==12*2401*108 and len(obj['records'])==12,'energy bar sample count')
+    need(set(obj['systems'])==set(GLB) and all(set(x)==set(SYSTEMS) for x in obj['systems'].values()),'body map set')
+    bodies={f'Systems-{pose}-{mode}.json':(json.dumps(data,sort_keys=True,separators=(',',':'))+'\n').encode() for pose,modes in obj['systems'].items() for mode,data in modes.items()}
+    labels={'en-US':obj['labels']['en'],'es':obj['labels']['es'],'pt-BR':obj['labels']['pt'],'fr':obj['labels']['fr'],
+            'zh-Hans':dict(zip(phrases,['神经 · 蓝色','循环 · 红色','肌肉与骨骼 · 橙色','器官与腺体 · 黄色','综合 · 白色','根轮','脐轮','太阳神经丛轮','心轮','喉轮','眉心轮','顶轮']))}
+    localized={'en-US':{c['id']:[c['title'],c['text']] for c in lesson['cues']}, 'es':translations['es'],'pt-BR':translations['pt'],'fr':translations['fr'],'zh-Hans':BAR_CHINESE}
+    need(all(set(v)=={c['id'] for c in lesson['cues']} for v in localized.values()),'energy bar localized cue set')
+    return bodies,samples,{'systems':{name:{'sha':sha(data),'bytes':len(data)} for name,data in bodies.items()},'labels':labels,
+          'barSha':sha(samples),'barBytes':len(samples),'barRecords':obj['records'],'barLesson':lesson,'barCopy':localized,'barMesh':obj['mesh']}
+
 def cues(raw, catalog):
     receipt=re.search(rb"reviewedPreparationCueReceiptSha = '([0-9a-f]{64})'",raw)[1].decode()
     groups=[json.loads(x) for x in re.findall(rb"r'''(.*?)'''",raw,re.S)]
@@ -167,12 +233,15 @@ def project(repo, output):
         payloads[pose], meta[pose]=project_mesh(base64.b64decode(data,validate=True),pose,a['points']['energy-ball-center']['position'])
         meta[pose].update(a)
     box_payloads, box_meta=box_resources(read_pin(repo,'android/app/src/stillwater/assets/stillwater-light-box/index.html'))
-    result={'schema':2,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta}
+    systems, bar_samples, modules=project_stillwater_modules(raw,anchor)
+    result={'schema':3,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
+    for filename,data in systems.items(): (output/filename).write_bytes(data)
+    (output/'EnergyBar.bin').write_bytes(bar_samples)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
-    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
+    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve())

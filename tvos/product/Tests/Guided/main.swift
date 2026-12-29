@@ -29,5 +29,20 @@ let placement = TVGuidedBoxState.frame(phase:"place",progress:0.5,count:4,reduce
 precondition(placement.openness==1 && placement.progresses==[1,1,0,0])
 let closed = TVGuidedBoxState.frame(phase:"close",progress:1,count:4,reduced:false)
 precondition(closed.openness==0 && closed.progresses==[1,1,1,1])
+let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+let data=p.barBuffer(root:root)!
+let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
+let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!
+let white=TVGuidedPayload.BarSample.read(data,record:motion,seconds:28)!
+precondition(orange.cueIndex==6 && orange.color.x>0.99 && orange.color.z<0.11)
+precondition(abs(white.color.x-0.8)<0.001 && abs(white.color.y-0.92)<0.001 && white.color.z==1)
+let charge=TVGuidedPayload.BarSample.read(data,record:motion,seconds:64)!
+let staticCharge=TVGuidedPayload.BarSample.read(data,record:still,seconds:64)!
+precondition(charge.accel>0.9 && charge.stream>15 && staticCharge.stream==0)
+var clock=TVGuidedManualClock();clock.toggle(0,duration:80,repeating:false);clock.refresh(24,duration:80,repeating:false)
+precondition(clock.running && clock.elapsed==24)
+clock.pause(24,duration:80,repeating:false);clock.refresh(50,duration:80,repeating:false);precondition(!clock.running && clock.elapsed==24)
+clock.seek(60,now:50,duration:80);clock.toggle(50,duration:80,repeating:false);clock.refresh(70,duration:80,repeating:false)
+precondition(!clock.running && clock.elapsed==80)
 print("Exact cue phase boundary, seek, reduced-motion and source box timeline model passed")
 #endif

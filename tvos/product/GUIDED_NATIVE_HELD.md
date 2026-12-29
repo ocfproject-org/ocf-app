@@ -131,3 +131,55 @@ shape templates, editable inscriptions, picture input and design migration,
 all visual option parity, and native device proof remain held. Four portable
 projection/staging tests and 38 prior tvOS source guards pass (2 existing
 skips), but no native compile or rendering is claimed.
+
+## Successor: native detailed independent manual modules
+
+Schema-3 payload supersedes prior resource manifests; exact manifest digest
+`910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad`.
+The projector extracts and evaluates only the source-pinned, reviewed pure
+`systemArt` and `createEnergyBar` geometry/sample kernels from Stillwater
+HTML, with no browser, network or personal media. Five anatomical layers
+(nerves, circulation, muscles/bones, organs/glands, combined) × three actual
+poses produce separately hashed source line/light data (469, 428, 423, 154,
+415 paths per pose); native line geometry retains the path coordinates,
+color and alpha, with native additive light markers. Each layer loads on
+selection rather than decoding all 15. Seven named chakras use original
+axis/display anchors and exact 13 × 39 selected funnel or 40-segment all
+centers geometry; named controls are distinct from the Living Body Map.
+
+The Energy Bar captures the original 80-second, 16-step independently authored
+lesson, **not narration timestamps**. All three real pose/palm choices, both
+hands, and static/moving variants yield 12 × 2,401 exact source-generated
+frames (30 fps), each 27 float32 components. Original 880 capsule vertices and
+1,680 indexed triangles/normals retained. Native visual source uses exact
+frame center, axis, normal, extent, color, power, reference/flow clock and
+camera mix, plus source-derived helical, charge and release filament paths.
+The source resets to white between orange/yellow/green/blue/red; actual
+portable samples verify all five source colors, white reset, selected hand,
+charge acceleration and zero reduced-motion stream. Exact original English
+lesson, existing es/pt/fr localized text and a newly authored zh-Hans full
+lesson copy are carried; English unchanged. Source shader-driven interior
+appearance and every original glow particle require additional native
+qualification; scene uses native additive approximation, not pixel-identical
+WebGL appearance. Body-region source labels retain actual anchor names.
+
+`TVGuidedManualView` is a distinct held **independent** visual practice overlay
+from Library and the existing audio lesson, with six detailed selectable
+modules: REBAL, Energy Ball, Chakras, Living Body Map, Energy Bar, Conversion
+Box. Actual source geometry, posture selection, layer/region/center/hand,
+close-up, rotate/zoom, box symbol IDs, time/start/pause/seek/stop/repeat and
+reduced motion. The 80-second Energy Bar uses its own authored source clock;
+other manual modes use user-selected 5/10/20/30-minute clock. Remote play/pause
+in this overlay changes only the visual clock; background pauses it. It
+never starts, seeks or changes existing lesson audio; Back restores the
+underlying native screen. It is not a claim of source-recording synchronization
+for these manual studies. Saved local preferences are independent from the
+old silent visual mode. Existing standard/distribution targets unchanged.
+
+Portable source projection and package tests (4 plus existing 38 with 2
+expected skips) pass, but native Swift compilation, real frame/couch tests,
+physical device and full detailed cross-platform shader parity remain held.
+Actual guided recording parity remains 1,039/1,161 phase rows; Focus Ten and
+Resonant Tuning adapters, detailed Paths/cosmos, full personalized box editor,
+all granular visual options and layered audio/TV Journey assembly are still
+outstanding. Full source-defined feature admission requires real native proof.
