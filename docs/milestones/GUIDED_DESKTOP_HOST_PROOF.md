@@ -199,3 +199,14 @@ keyboard/IME, accessibility, saved native documents or settings, private
 profile cleanup, physical GPU and device variants, multi-hour playback, or
 packaging/install/update/uninstall behavior. Full real app route and
 device/package validation remains mandatory, and ordinary builds remain gated.
+
+### Shared viewport integration hold
+
+The separately held union with Apple uses the same GuidedNativeViewport for
+all existing scenes. The desktop capability is cached at existing startup
+only after both Dart marks and native handshake, with a bounded timeout.
+Desktop Paths files use the existing closed map validation and native picker
+only for that admitted desktop host. The proof-only executable traverses
+this shared viewport seam; ordinary route and native device checks remain
+required. Unmarked Android/Apple behavior and original scene contracts are
+unchanged.

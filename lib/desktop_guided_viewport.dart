@@ -22,7 +22,7 @@ Future<bool> desktopGuidedHostAvailable() async {
     return false;
   }
   try {
-    return await desktopGuidedHostChannel.invokeMethod<bool>('capability') ==
+    return await desktopGuidedHostChannel.invokeMethod<Object?>('capability') ==
         true;
   } on PlatformException {
     return false;

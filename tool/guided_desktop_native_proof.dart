@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/desktop_guided_viewport.dart';
+import 'package:ocf_preview/guided_native_viewport.dart';
 import 'package:ocf_preview/paths_model.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
 
@@ -68,7 +69,7 @@ class _NativeProofState extends State<NativeProof> {
 
   Future<void> run() async {
     try {
-      require(await desktopGuidedHostAvailable(), 'native capability');
+      require(await initializeDesktopGuidedViewport(), 'native capability');
       for (var i = 0; i < scenes.length; i++) {
         final (scene, args) = scenes[i];
         creation = Completer<int>();
@@ -263,7 +264,7 @@ class _NativeProofState extends State<NativeProof> {
           : SizedBox(
               width: width,
               height: 360,
-              child: DesktopGuidedViewport(
+              child: GuidedNativeViewport(
                 key: ValueKey(stage),
                 viewType: '$prefix${scenes[stage].$1}',
                 creationParams: scenes[stage].$2,

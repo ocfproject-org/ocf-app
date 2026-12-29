@@ -24,6 +24,7 @@ Future<bool> installedVisualPracticeLabs() async {
   if (!visualPracticeLabsBuild) return false;
   if (!Platform.isAndroid) {
     if (Platform.isIOS || Platform.isMacOS) await initializeAppleGuidedViewport();
+    if (Platform.isLinux || Platform.isWindows) await initializeDesktopGuidedViewport();
     return Platform.isLinux || Platform.isWindows || Platform.isIOS || Platform.isMacOS;
   }
   try {

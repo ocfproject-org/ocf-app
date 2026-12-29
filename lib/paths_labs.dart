@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'desktop_guided_documents.dart';
+import 'guided_native_viewport.dart';
 import 'energy_bar_audio.dart';
 import 'engine.dart';
 import 'paths_copy.dart';
@@ -20,11 +22,13 @@ class PathsMapFiles {
   const PathsMapFiles();
   static const channel = MethodChannel('org.ocfproject.ocf.labs/paths-files');
   Future<PathsMap?> pick() async {
+    if (guidedDesktopPlatformAvailable) return const DesktopPathsMapFiles().pick();
     final raw = await channel.invokeMethod<String>('import');
     return raw == null ? null : PathsMap.decode(raw);
   }
 
   Future<bool> export(PathsMap map) async {
+    if (guidedDesktopPlatformAvailable) return const DesktopPathsMapFiles().export(map);
     final validated = PathsMap.decode(map.encode());
     return await channel.invokeMethod<bool>('export', validated.encode()) ==
         true;

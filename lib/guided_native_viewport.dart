@@ -6,10 +6,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'desktop_guided_viewport.dart';
 
 const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
 const _appleChannel = MethodChannel('org.ocfproject.ocf/guided-apple');
 bool _appleReady = false;
+bool _desktopReady = false;
+bool get _desktop => Platform.isLinux || Platform.isWindows;
 bool get _apple => Platform.isIOS || Platform.isMacOS;
 
 /// The native Apple mark and exact bundled runtime bytes must agree with the
@@ -28,7 +31,22 @@ Future<bool> initializeAppleGuidedViewport() async {
   return _appleReady;
 }
 
-bool get guidedDetailedPlatformAvailable => Platform.isAndroid || (_apple && _appleReady);
+/// The ordinary desktop Flutter mark and independent proof mark must both
+/// agree with the actual native host and verified bundled assets.
+Future<bool> initializeDesktopGuidedViewport() async {
+  _desktopReady = false;
+  if (!_marked || !_desktop || !desktopGuidedHostProof) return false;
+  try {
+    _desktopReady = await desktopGuidedHostAvailable().timeout(const Duration(seconds: 15));
+  } on TimeoutException {
+    _desktopReady = false;
+  }
+  return _desktopReady;
+}
+
+bool get guidedDesktopPlatformAvailable => _desktop && _desktopReady;
+bool get guidedDetailedPlatformAvailable =>
+    Platform.isAndroid || (_apple && _appleReady) || guidedDesktopPlatformAvailable;
 
 /// Same typed platform-view channels and parameters; no audio is owned by the
 /// viewport. Native iOS/macOS views use their actual embedded Darwin surfaces.
@@ -73,6 +91,14 @@ class _GuidedNativeViewportState extends State<GuidedNativeViewport> {
   }
   @override
   Widget build(BuildContext context) {
+    if (guidedDesktopPlatformAvailable) {
+      return DesktopGuidedViewport(
+        viewType: widget.viewType,
+        creationParams: widget.creationParams,
+        onCreated: _created,
+        onUnavailable: widget.onUnavailable,
+      );
+    }
     final gestures = <Factory<OneSequenceGestureRecognizer>>{
       Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
     };
