@@ -14,6 +14,7 @@ struct TVProductView: View {
     #if OCF_TV_GUIDED_DEV
     @State private var guidedPresented = false
     @State private var guidedManualPresented = false
+    @State private var guidedManualActivity = false
     #endif
     #endif
     @AppStorage("ocftv.volume") private var volume = 30
@@ -75,15 +76,15 @@ struct TVProductView: View {
             Group {
                 #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
                 if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
-                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume) {
-                        guidedManualPresented=false; focus = .guidedManual
+                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume,visualActivity:{ active in guidedManualActivity=active;updateDisplayPolicy() }) {
+                        guidedManualActivity=false;guidedManualPresented=false; focus = .guidedManual;updateDisplayPolicy()
                     }
                 } else if guidedPresented, let payload=TVGuidedPayload.available,
                    let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
                    let record=payload.reviewed(item) {
                     TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
                                     reduceMotion:!motionEnabled,volume:$volume) {
-                        guidedPresented=false; focus = .guided
+                        guidedPresented=false; focus = .guided;updateDisplayPolicy()
                     }
                 } else { ordinaryContent }
                 #else
@@ -112,10 +113,19 @@ struct TVProductView: View {
                 recordings.cancel()
                 recordingRequest = UUID()
                 #endif
+                #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                // Guided transient inactive focus is not genuine background;
+                // preserve actual visible playback and pause only on background.
+                if phase == .background || !guidedPresented {
+                    if player.transport == .playing { player.pause() }
+                    if player.transport == .playing { player.stop() }
+                }
+                #else
                 if player.transport == .playing { player.pause() }
                 // A pending asynchronous seek must not leave audio or screen
                 // wake active when the app moves away from the foreground.
                 if player.transport == .playing { player.stop() }
+                #endif
             }
             updateDisplayPolicy()
         }
@@ -175,7 +185,14 @@ struct TVProductView: View {
 
     private func updateDisplayPolicy() {
         let audioWake = page == .lesson && motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
-        UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
+        let ordinaryWake=scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
+        #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        let recordingWake=TVGuidedDisplayRetention.holds(foreground:scenePhase != .background,visible:guidedPresented,active:player.recordingActive,playing:player.transport == .playing)
+        let manualWake=TVGuidedDisplayRetention.holds(foreground:scenePhase != .background,visible:guidedManualPresented,active:guidedManualActivity,playing:guidedManualActivity)
+        UIApplication.shared.isIdleTimerDisabled=ordinaryWake || recordingWake || manualWake
+        #else
+        UIApplication.shared.isIdleTimerDisabled=ordinaryWake
+        #endif
     }
 
     private func go(_ target: Page) {

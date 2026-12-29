@@ -72,6 +72,8 @@ precondition(TVVisualAudioPreferences.decode(audio.encode()!.replacingOccurrence
 precondition(p.visualAudio.filter{$0.lane==0}.count==17 && p.visualAudio.filter{$0.lane==1}.isEmpty)
 precondition(TVVisualAudioLibrary.verify([],preferences:audio)==nil)
 for r in p.cueRecords{for c in r.cues where c.scene=="settle"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .settle && b.scene == .settle && b.extent==1 && b.motionSeconds==0);precondition(abs(a.extent-TVGuidedBoxState.ease(a.motionSeconds/min(a.cueDuration*0.45,8)))<0.0000001)}}
+precondition(TVGuidedDisplayRetention.holds(foreground:true,visible:true,active:true,playing:true))
+for (f,v,a,r) in [(false,true,true,true),(true,false,true,true),(true,true,false,true),(true,true,true,false)]{precondition(!TVGuidedDisplayRetention.holds(foreground:f,visible:v,active:a,playing:r))}
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

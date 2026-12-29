@@ -497,4 +497,10 @@ enum TVVisualAudioLibrary {
         return TVVisualAudioVerified(bed:selected[0],narration:selected[1],ambience:selected[2],duration:duration)
     }
 }
+/// Mirrors approved source guided route wake ownership: actual visible
+/// active/playing visual practice, independent of moving pixels or reduced
+/// motion. Genuine background/covered/ended/disposed routes release.
+struct TVGuidedDisplayRetention {
+    static func holds(foreground:Bool,visible:Bool,active:Bool,playing:Bool)->Bool{foreground && visible && active && playing}
+}
 #endif

@@ -25,7 +25,7 @@ struct TVGuidedManualSurface:UIViewRepresentable {
 @MainActor
 struct TVGuidedManualView:View {
     let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool
-    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let close:()->Void
+    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let visualActivity:(Bool)->Void;let close:()->Void
     @State private var audioPresented=false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("ocftv.manualDetailed.mode") private var storedMode=0
@@ -128,10 +128,10 @@ struct TVGuidedManualView:View {
         if audioPresented {
             TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:mode==4 ? "energyBar":mode==5 ? "conversionBox3D":"stillwater",close:{audioPresented=false})
         }else if mode==14 {
-            TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,player:player,volume:$volume,close:{storedMode=6})
+            TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,player:player,volume:$volume,visualActivity:visualActivity,close:{storedMode=6})
         }else{
         VStack(alignment:.leading,spacing:12) {
-            HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){audioPresented=true};control(local[2],0,"manualDetailedClose",action:close)}
+            HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){if clock.running{toggleClock()};visualActivity(false);audioPresented=true};control(local[2],0,"manualDetailedClose",action:close)}
             Text(local[1]).font(.system(size:26)).foregroundStyle(.secondary)
             if editSymbols {
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:12),count:4),spacing:12){
@@ -211,7 +211,7 @@ struct TVGuidedManualView:View {
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
-        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1}
+        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
         .task {
             while !Task.isCancelled {
                 if clock.running {refreshClock()}
@@ -219,7 +219,10 @@ struct TVGuidedManualView:View {
             }
         }
         .onChange(of:storedMode){_,_ in preparePaths()}
-        .onChange(of:scenePhase){_,phase in if phase != .active,clock.running {toggleClock()}}
+        .onChange(of:clock.running){_,running in visualActivity(running && !editSymbols && !audioPresented)}
+        .onChange(of:editSymbols){_,editing in visualActivity(clock.running && !editing && !audioPresented)}
+        .onChange(of:scenePhase){_,phase in if phase == .background,clock.running {toggleClock();visualActivity(false)}}
+        .onDisappear{visualActivity(false)}
         .onExitCommand {if editSymbols{editSymbols=false;focus=18}else{close()}}
         .onPlayPauseCommand {toggleClock()}
         }
@@ -540,7 +543,7 @@ struct TVPathsSceneHost:View {
 @MainActor
 private struct TVGuidedPathsStudio:View {
     let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool
-    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let close:()->Void
+    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let visualActivity:(Bool)->Void;let close:()->Void
     @State private var audioPresented=false
     @AppStorage("ocftv.paths.map.private.v1") private var saved=""
     @Environment(\.scenePhase) private var scenePhase
@@ -571,7 +574,7 @@ private struct TVGuidedPathsStudio:View {
             TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"paths",close:{audioPresented=false})
         }else{
         VStack(alignment:.leading,spacing:16) {
-            HStack{Text(label("title")).font(.system(size:42,weight:.bold));Spacer();control(label("audioSettings"),"audioSettings"){audioPresented=true};control(label("done"),"close",action:close)}
+            HStack{Text(label("title")).font(.system(size:42,weight:.bold));Spacer();control(label("audioSettings"),"audioSettings"){refresh();clock.pause();visualActivity(false);audioPresented=true};control(label("done"),"close",action:close)}
             if invalidStored {
                 Text(label("failure")).font(.system(size:28));control(label("restart"),"resetBad"){invalidStored=false;map=TVPathsMap();clock=TVPathsPlanClock();saved=map.encode() ?? "";focus="mode"}
             }else if selector != 0 {
@@ -604,9 +607,13 @@ private struct TVGuidedPathsStudio:View {
                 HStack{control("←","panLeft"){yaw=max(-0.55,yaw-0.1)};control("→","panRight"){yaw=min(0.55,yaw+0.1)};control("↑","panUp"){pitch=min(0.30,pitch+0.1)};control("↓","panDown"){pitch=max(-0.30,pitch-0.1)};control(label("recenter"),"center"){yaw=0;pitch=0}}
             }
         }.padding(.horizontal,76).padding(.vertical,35)
-        .onAppear{if !saved.isEmpty{if let restored=TVPathsMap.decode(saved){map=restored;clock.change(restored)}else{invalidStored=true}};lastTick=now;focus="mode"}
+        .onAppear{if !saved.isEmpty{if let restored=TVPathsMap.decode(saved){map=restored;clock.change(restored)}else{invalidStored=true}};lastTick=now;focus="mode";visualActivity(clock.running && !edit && selector==0)}
         .task{while !Task.isCancelled{refresh();do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333:200_000_000)}catch{break}}}
-        .onChange(of:scenePhase){_,phase in if phase != .active{refresh();clock.pause()}}
+        .onChange(of:clock.running){_,running in visualActivity(running && !edit && selector==0 && !audioPresented)}
+        .onChange(of:edit){_,editing in visualActivity(clock.running && !editing && selector==0 && !audioPresented)}
+        .onChange(of:selector){_,choice in visualActivity(clock.running && !edit && choice==0 && !audioPresented)}
+        .onChange(of:scenePhase){_,phase in if phase == .background{refresh();clock.pause();visualActivity(false)}}
+        .onDisappear{visualActivity(false)}
         .onExitCommand{if selector != 0{selector=0;focus=edit ? "slot":"mode"}else if edit{edit=false;focus="settings"}else{clock.pause();close()}}
         .onPlayPauseCommand{if !edit && selector==0{toggle()}}
         }
