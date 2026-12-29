@@ -32,7 +32,8 @@ def run(command, startup_seconds, total_seconds, log):
     diagnostic_markers = (
         'VMServiceFlutterDriver:', 'Failure Details:', 'Failure in method:',
         'EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK', 'TestFailure',
-        'Timed out:', 'Gallery terminal witness:', 'Original pack terminal witness:',
+        'Timed out:', 'Gallery terminal witness:', 'OCF gallery witness ',
+        'Original pack terminal witness:',
         'Visual texture/PCM terminal witness:', 'OCF visual witness ',
         'Quick Play terminal witness:', 'OCF quick witness ',
         'Ordinary Play startup witness:', 'Expected:', 'Actual:', 'Which:',

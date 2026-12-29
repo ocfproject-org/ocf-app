@@ -370,11 +370,22 @@ void main() {
     } catch (_) {
       selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
       final remembered = await pack.invokeMethod<String>('lastOriginal');
-      final witness = {for (final key in ['state', 'requests', 'foreground', 'hasSession',
-          'selecting', 'failed']) key: selection?[key]};
-      fail('Gallery terminal witness: $witness; requestsBefore: $requestsBefore; '
-          'galleryStillVisible: ${search.evaluate().isNotEmpty}; '
-          'selectionRemembered: ${remembered == requestedOriginal}');
+      final current = await renderer.invokeMapMethod<Object?, Object?>('proofFrame');
+      final fields = <String, Object?>{
+        'initialNativeTextureVerified': true,
+        'requestedOrdinal': names.indexOf(requestedOriginal),
+        'previousOrdinal': names.indexOf(previousOriginal!),
+        'requestsBefore': requestsBefore,
+        for (final key in ['state', 'requests', 'ordinal', 'foreground', 'hasSession',
+          'selecting', 'failed']) 'selection.$key': selection?[key],
+        for (final key in ['sequence', 'selectionPhase', 'acceptedPCMFrames', 'animate',
+          'textureId', 'failed', 'width', 'height', 'lit', 'varying']) 'frame.$key': current?[key],
+        'galleryStillVisible': search.evaluate().isNotEmpty,
+        'selectionRemembered': remembered == requestedOriginal,
+      };
+      fail(['Gallery terminal witness:',
+        for (final field in fields.entries) 'OCF gallery witness ${field.key}=${field.value}',
+      ].join('\n'));
     }
 
     await tap(find.byTooltip(words.labsVisualSource));

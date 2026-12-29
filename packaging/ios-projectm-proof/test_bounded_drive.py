@@ -55,6 +55,8 @@ class BoundedDriveTest(unittest.TestCase):
             "print('OCF visual witness frame.animate=false'); "
             "print('OCF visual witness selection.ordinal=317'); "
             "print('OCF visual witness frame.selectionPhase=load-original'); "
+            "print('OCF gallery witness requestedOrdinal=0'); "
+            "print('OCF gallery witness frame.selectionPhase=render-frame'); "
             "print('OCF quick witness warning=1'); "
             "[print('unrelated device log', i) for i in range(300)]; sys.exit(1)"
         )
@@ -67,6 +69,8 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertIn('OCF visual witness frame.animate=false', output)
         self.assertIn('OCF visual witness selection.ordinal=317', output)
         self.assertIn('OCF visual witness frame.selectionPhase=load-original', output)
+        self.assertIn('OCF gallery witness requestedOrdinal=0', output)
+        self.assertIn('OCF gallery witness frame.selectionPhase=render-frame', output)
         self.assertIn('OCF quick witness warning=1', output)
         self.assertNotIn('private/', output)
         self.assertIn('private/', log)
