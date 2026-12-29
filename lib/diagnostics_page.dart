@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'diagnostic_screenshot.dart';
@@ -558,7 +559,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(copy.diagReviewInstructions),
-                  TextField(
+                  televisionTextField(
                     maxLength: 350,
                     minLines: 2,
                     maxLines: 4,

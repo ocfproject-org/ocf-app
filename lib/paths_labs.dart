@@ -14,6 +14,7 @@ import 'paths_model.dart';
 import 'paths_surface.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'visual_guided_pacing.dart';
+import 'tv_text_input.dart';
 
 /// Native direct SAF JSON boundary for explicitly admitted guided visuals. The Android system
 /// picker returns bounded UTF-8 bytes, never a filesystem path or a general
@@ -732,7 +733,7 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                       ),
                   ],
                 ),
-                TextFormField(
+                televisionTextFormField(
                   initialValue: (_map.duration / 60).toStringAsFixed(2),
                   decoration: InputDecoration(labelText: t('minutes')),
                   keyboardType: const TextInputType.numberWithOptions(
@@ -908,7 +909,7 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                     ),
                   ],
                 ],
-                TextFormField(
+                televisionTextFormField(
                   key: ValueKey('paths-hex-$_slot-${_view.hex}'),
                   initialValue: _view.hex,
                   decoration: InputDecoration(labelText: t('hex')),
@@ -943,7 +944,7 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                   children: [
                     Text(t('timingNote')),
                     for (var i = 0; i < 6; i++)
-                      TextFormField(
+                      televisionTextFormField(
                         key: ValueKey('paths-weight-$i-${_map.weights[i]}'),
                         initialValue: '${_map.weights[i]}',
                         decoration: InputDecoration(

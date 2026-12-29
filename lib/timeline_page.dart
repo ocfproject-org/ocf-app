@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'audio_source_roles.dart';
 import 'editor_return_position.dart';
@@ -889,14 +890,14 @@ class _TimelinePageState extends State<TimelinePage> {
                   : optionCopy.timelineCustomCopy,
             ),
           const SizedBox(height: 12),
-          TextField(
+          televisionTextField(
             controller: _title,
             onChanged: (_) => _usesSynthesizedTitle = false,
             enabled: enabled,
             maxLength: 120,
             decoration: InputDecoration(labelText: optionCopy.timelineName),
           ),
-          TextField(
+          televisionTextField(
             controller: _limit,
             enabled: enabled,
             keyboardType: TextInputType.text,
@@ -1077,7 +1078,7 @@ class _TimelinePageState extends State<TimelinePage> {
             ],
           ),
           if (_ending == TimelineEnding.wakingC1 && !_legacyC1) ...[
-            TextField(
+            televisionTextField(
               controller: _c1Tail,
               enabled: enabled,
               keyboardType: TextInputType.text,
@@ -1101,7 +1102,7 @@ class _TimelinePageState extends State<TimelinePage> {
               (_closer, optionCopy.timelineCloserStarts),
               (_lastWord, optionCopy.timelineCloserEnds),
             ])
-              TextField(
+              televisionTextField(
                 controller: marker.$1,
                 enabled: enabled,
                 decoration: InputDecoration(
@@ -1613,7 +1614,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            TextField(
+            televisionTextField(
               controller: _name,
               maxLength: 120,
               decoration: InputDecoration(
@@ -1655,7 +1656,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   }finally{if(mounted)setState(()=>_cueImporting=false);}
                 }),
 
-              TextField(
+              televisionTextField(
                 controller: _bedOffset,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
@@ -1748,7 +1749,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 onChanged: (value) => setState(() => _exit = value),
               ),
             if (!widget.contentOnly && _exit)
-              TextField(
+              televisionTextField(
                 controller: _exitDuration,
                 decoration: InputDecoration(
                   labelText: copy.segExitDuration,
@@ -1773,7 +1774,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                         voice.gain,
                         (g) => setState(() => voice.gain = g),
                       ),
-                      TextField(
+                      televisionTextField(
                         controller: voice.start,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
@@ -1815,13 +1816,13 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   !_exit)
                 Text(copy.timelineSilentBlockHint),
               if (_fit)
-                TextField(
+                televisionTextField(
                   controller: _tail,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(labelText: copy.segTail),
                 )
               else
-                TextField(
+                televisionTextField(
                   controller: _duration,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(labelText: copy.segLength),

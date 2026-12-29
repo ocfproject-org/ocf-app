@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
+import 'tv_text_input.dart';
 
 enum GuidedPracticeScene { energyBar, stillwater, cueExample, energyBall, rebal, centers, conversionBox, focusFlight, conversionBox3D }
 
@@ -100,7 +101,7 @@ Future<GuidedPracticePacing?> showPracticePacing(BuildContext context, GuidedPra
               ChoiceChip(label: Text('$min min'), selected: seconds == min * 60, onSelected: (_) {
                 setState(() => controller.text = '$min');
               })]),
-            TextField(controller: controller, key: const Key('practice-pacing-minutes'),
+            televisionTextField(controller: controller, key: const Key('practice-pacing-minutes'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: t('Custom minutes ($minMinutes–60)', 'Minutos ($minMinutes–60)', 'Minutos ($minMinutes–60)', 'Minutes ($minMinutes–60)', '自定义分钟数（$minMinutes–60）'))),

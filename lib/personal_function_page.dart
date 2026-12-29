@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
+
+import 'tv_presentation.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
@@ -572,7 +575,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
                   });
                 },
               ),
-            TextField(
+            televisionTextField(
               controller: _title,
               decoration: InputDecoration(labelText: copy.pfSessionName),
               maxLength: 120,
@@ -731,7 +734,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: TextField(
+              child: TelevisionSearchField(
                 decoration: InputDecoration(
                   labelText: copy.pfSearch,
                   prefixIcon: const Icon(Icons.search),
@@ -855,7 +858,7 @@ class _PromptEditorState extends State<_PromptEditor> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(copy.pfWordingHelp),
-            TextField(
+            televisionTextField(
               controller: _input,
               minLines: 4,
               maxLines: 12,

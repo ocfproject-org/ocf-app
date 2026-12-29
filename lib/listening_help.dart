@@ -950,7 +950,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                     !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
-                TextField(
+                TelevisionSearchField(
                   decoration: InputDecoration(labelText: l10n.helpSearch),
                   onChanged: (value) => setState(() => query = value),
                 ),

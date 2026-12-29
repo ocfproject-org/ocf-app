@@ -8,6 +8,7 @@ import 'apple_portable_files.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/session_ui_copy.dart';
@@ -635,7 +636,7 @@ class _SessionPageState extends State<SessionPage> {
                   : copy.sessionUiTimelineRecipe,
             ),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _title,
               maxLength: 120,
               enabled: !_working,

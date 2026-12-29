@@ -100,6 +100,26 @@
         "fr": "Rétablit l’anneau animé original de relaxation, synchronisé avec les repères corporels vérifiés de l’enregistrement, y compris en pause, lors d’un déplacement de la lecture et en mouvement réduit.",
         "zh-Hans": "恢复原有的动态放松光环，与录音中经过审核的身体部位提示同步，包括暂停、跳转和减少动态效果时。"
       }
+    },
+    "fix-tv-remote-search-focus.txt": {
+      "source_sha256": "67833a37bd746594d4323fe6567acdc9d8251c68968c9ce78d5e8f19e4138515",
+      "text": "Android TV and Google TV search fields now let the remote move Up or Down out of the editor. Search submission moves focus toward the results, and the remote can select individual Focus beds and Farfield presets without touch.",
+      "locales": {
+        "es": "Los campos de búsqueda de Android TV y Google TV permiten salir del editor con las flechas hacia arriba o abajo del mando. Al confirmar la búsqueda, el foco pasa hacia los resultados y se pueden seleccionar fondos Focus y preajustes Farfield individuales sin tocar la pantalla.",
+        "pt-BR": "Os campos de busca do Android TV e Google TV permitem sair do editor com as setas para cima ou para baixo do controle remoto. Ao confirmar a busca, o foco avança para os resultados, e é possível selecionar bases Focus e predefinições Farfield individuais sem tocar na tela.",
+        "fr": "Sur Android TV et Google TV, les champs de recherche permettent de quitter la saisie avec les flèches haut ou bas de la télécommande. La validation de la recherche déplace le focus vers les résultats, et permet de sélectionner chaque fond Focus ou préréglage Farfield sans écran tactile.",
+        "zh-Hans": "Android TV 和 Google TV 的搜索框现可用遥控器的上、下方向键退出编辑。提交搜索后，焦点移向结果，可使用遥控器选择单个 Focus 背景音或 Farfield 预设，无需触屏。"
+      }
+    },
+    "fix-tv-visible-focus-and-fullscreen-controls.txt": {
+      "source_sha256": "2dd210669b9be6e17681f0af8fdaecf5d45147bb91036fcb36c6e5865c879645",
+      "text": "Android TV and Google TV show a high-contrast outline for remote focus. Move past text fields without opening the keyboard; press Select to edit. Fullscreen Visualizer controls stay visible while focused and can be shown, used and hidden with the remote.",
+      "locales": {
+        "es": "Android TV y Google TV muestran un contorno de alto contraste en el elemento enfocado con el mando. Pasa por los campos de texto sin abrir el teclado; pulsa Seleccionar para editar. Los controles del Visualizador a pantalla completa permanecen visibles mientras tienen el foco y se pueden mostrar, usar y ocultar con el mando.",
+        "pt-BR": "Android TV e Google TV mostram um contorno de alto contraste no item em foco pelo controle remoto. Passe pelos campos de texto sem abrir o teclado; pressione Selecionar para editar. Os controles do Visualizador em tela cheia ficam visíveis enquanto estão em foco e podem ser exibidos, usados e ocultados pelo controle.",
+        "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
+        "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
+      }
     }
   }
 }

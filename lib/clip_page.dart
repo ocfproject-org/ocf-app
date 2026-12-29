@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'clip_graph.dart';
 import 'desktop_file_selector.dart';
@@ -634,7 +635,7 @@ class _ClipPageState extends State<ClipPage> {
             (copy.clipStart, _from, _startScroll),
             (copy.clipEnd, _to, _endScroll),
           ])
-            TextField(
+            televisionTextField(
               controller: controller,
               scrollController: scroll,
               autocorrect: false,
@@ -652,7 +653,7 @@ class _ClipPageState extends State<ClipPage> {
         title: Text(copy.clipDetails),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          televisionTextField(
             controller: _name,
             scrollController: _nameScroll,
             maxLength: 120,

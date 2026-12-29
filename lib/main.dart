@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'app_identity.dart';
 import 'visual_practice_labs.dart';
@@ -2430,7 +2431,7 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text(copy.timelineSaveNamed),
-        content: TextFormField(
+        content: televisionTextFormField(
           initialValue: input,
           maxLength: 120,
           decoration: InputDecoration(labelText: copy.savedMixName),
@@ -4598,7 +4599,7 @@ class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
     return AlertDialog(
       title: Text(copy.libraryRenameTitle),
       scrollable: true,
-      content: TextField(
+      content: televisionTextField(
         controller: _name,
         scrollController: _scroll,
         autofocus: true,
