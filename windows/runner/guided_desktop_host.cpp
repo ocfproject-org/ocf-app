@@ -447,7 +447,7 @@ struct View:std::enable_shared_from_this<View>{
       auto x=Num(Get(args,"x"),0,1),y=Num(Get(args,"y"),0,1);
       auto buttons=Int(Get(args,"buttons")),down=Int(Get(args,"pressed"));
       if(!x||!y||!buttons||!down||*buttons<0||*buttons>7||*down<0||*down>7)return false;
-      number(L"x",*x*(width-1));number(L"y",*y*(height-1));number(L"buttons",*down);
+      number(L"x",*x*(width-1));number(L"y",*y*(height-1));number(L"buttons",static_cast<double>(*down));
       if(*kind=="scroll"){
         if(!Keys(args,{"id","kind","x","y","buttons","pressed","dx","dy"}))return false;
         auto dx=Num(Get(args,"dx"),-1200,1200),dy=Num(Get(args,"dy"),-1200,1200);if(!dx||!dy)return false;

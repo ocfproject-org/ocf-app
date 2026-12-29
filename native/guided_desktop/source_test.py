@@ -57,6 +57,22 @@ class SourceTests(unittest.TestCase):
         self.assertTrue("a.Append(" in source)
         self.assertGreaterEqual(source.count("event.Insert("),2)
 
+    def test_windows_pointer_button_mask_lossless_json_conversion(self):
+        source=(ROOT/"windows/runner/guided_desktop_host.cpp").read_text()
+        # Preserve the existing validated integer mask and JSON number
+        # semantics; no unchecked lossy conversion, string or clamping.
+        guard="if(!x||!y||!buttons||!down||*buttons<0||*buttons>7||*down<0||*down>7)return false;"
+        conversion='number(L"buttons",static_cast<double>(*down));'
+        self.assertTrue(guard in source, "Pointer mask range guard differs")
+        self.assertTrue(conversion in source, "Explicit lossless pointer mask conversion missing")
+        self.assertLess(source.index(guard),source.index(conversion))
+        self.assertTrue('number(L"buttons",*down);' not in source)
+        self.assertTrue('auto number=[&](const wchar_t* k,double n){event.Insert(k,wj::JsonValue::CreateNumberValue(n));};' in source)
+        # All eight values in the exact guarded domain round-trip as JSON
+        # numbers, rather than strings; the hosted MSVC build is separate.
+        for mask in range(8):
+            self.assertEqual(json.loads(json.dumps(float(mask))),mask)
+
     def test_exact_runtime_checkout_bytes(self):
         # Real checkout conversion, not a synthetic LF->CRLF replacement.
         # The immutable reviewed HTML hashes and protocol bytes must not

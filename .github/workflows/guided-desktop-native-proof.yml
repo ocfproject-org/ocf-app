@@ -258,7 +258,7 @@ jobs:
       - name: Verify exact renderer checkout and archive bytes before configure
         shell: pwsh
         run: |
-          python native/guided_desktop/source_test.py SourceTests.test_exact_runtime_checkout_bytes SourceTests.test_windows_json_collection_projection_headers
+          python native/guided_desktop/source_test.py SourceTests.test_exact_runtime_checkout_bytes SourceTests.test_windows_json_collection_projection_headers SourceTests.test_windows_pointer_button_mask_lossless_json_conversion
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed renderer checkout bytes differ' }
       - name: Build actual native host only
         run: flutter build windows --release --no-pub --target tool/guided_desktop_native_proof.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true

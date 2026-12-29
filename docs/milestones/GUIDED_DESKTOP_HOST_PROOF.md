@@ -487,3 +487,21 @@ the successor; the held Windows workflow checks it before actual native
 build. No native MSVC rerun has occurred in this source test.
 The next held Windows job still must compile the real application and
 perform actual runtime proof; no package or product admission.
+
+Actual Windows run 52493497913 / job 162397375010 on exact cac0ce7 passed
+SDK input, reviewed checkout and CMake gates; previous C3779 collection
+errors no longer appeared. The only fatal compiler diagnostic was C2220
+at guided_desktop_host.cpp:450:78, caused by C4244 conversion from
+int64_t to double for the pointer buttons JSON number. Other nonfatal
+warnings were in existing audio/FLAC sources; they are not changed.
+The value is already validated as an integer in the inclusive 0..7
+mask domain before the DevTools event is constructed. The narrow
+successor deliberately uses static_cast<double>(*down) at that one
+JSON number call: all eight admitted values are exactly representable
+and the original JSON number, mask guard and input methods are unchanged.
+This follows Microsoft's
+[C4244 guidance](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warning-levels-3-and-4-c4244)
+for a validated intended conversion. No warning suppression or compiler
+flag change. The portable source regression fails before and passes
+after the correction; an actual next held MSVC native build and real
+five-scene runtime are still required.
