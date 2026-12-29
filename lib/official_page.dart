@@ -51,6 +51,7 @@ class OfficialPage extends StatefulWidget {
     required this.engine,
     required this.onStarted,
     this.onPresented,
+    this.onOriginalPresented,
     this.parentLabel = 'Play',
     this.favoriteSubject,
     this.onCustomize,
@@ -69,6 +70,9 @@ class OfficialPage extends StatefulWidget {
   final String? favoriteSubject;
   final OfficialPlaybackStarted onStarted;
   final OfficialPlaybackPresented? onPresented;
+  final void Function(OfficialAudio, String, OfficialRecordingFormat, {
+    File? temporary, int? metadataToken, String? localizedTitle,
+  })? onOriginalPresented;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
   final ValueListenable<bool>? playbackActive;
   final Widget? transportFooter;
@@ -890,7 +894,12 @@ class _OfficialPageState extends State<OfficialPage> {
         start(offer, file.path, consent);
       }
       final presented = widget.onPresented;
-      if (presented == null) {
+      final originalPresented = widget.onOriginalPresented;
+      if (originalPresented != null) {
+        originalPresented(offer, 'Original recording', format,
+          temporary: temporary, metadataToken: metadataToken,
+          localizedTitle: localizedTitle);
+      } else if (presented == null) {
         widget.onStarted(
           offer, 'Original recording',
           temporary: temporary, metadataToken: metadataToken,

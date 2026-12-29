@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
+import 'guided_visual_slots.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'session_zip.dart';
@@ -33,6 +34,7 @@ const _c1Capability = 'ocf.timeline.ending.v1';
 const _sweepCapability = 'ocf.timeline.focus-sweep.v1';
 const _userSweepCapability = 'ocf.timeline.user-stereo-sweep.v1';
 const _intervalCueCapability = 'ocf.timeline.interval-cue.v1';
+const _guidedVisualCapability = 'ocf.timeline.labs-visual-guidance.v1';
 const _maxTimelineMedia = 128;
 
 const _capabilities = {
@@ -50,6 +52,7 @@ const _capabilities = {
   _sweepCapability,
   _userSweepCapability,
   _intervalCueCapability,
+  if (persistGuidedVisualMetadata) _guidedVisualCapability,
   _c1Capability,
   _c1TailCapability,
   _blockExitCapability,
@@ -99,6 +102,7 @@ class PackRecipe {
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasUserSweeps == true) _userSweepCapability,
       if (timeline?.hasIntervalCues == true) _intervalCueCapability,
+      if (timeline?.hasGuidedVisualMetadata == true) _guidedVisualCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
       if (timeline?.wakingTailFrames != null) _c1TailCapability,
       if (timeline?.hasExitSignals == true) _blockExitCapability,
@@ -162,6 +166,10 @@ class PackRecipe {
       throw const FormatException(
         'Timeline session is empty or has an inconsistent name.',
       );
+    }
+    if ((timeline?.hasGuidedVisualMetadata == true) !=
+        required.contains(_guidedVisualCapability)) {
+      throw const FormatException('Invalid Labs visual guidance capability.');
     }
     if ((timeline?.bedTransitionFrames != null) !=
         required.contains(_bedTransitionCapability)) {
@@ -558,7 +566,7 @@ class SessionPack {
             clip.span.end >= (end > origin ? origin : end),
       );
       blocks.add(
-        SessionSegment(
+        copyGuidedBlockIdentity(SessionSegment(
           title: block.title,
           bedKey: clip.audio.key,
           loopBed: block.loopBed,
@@ -575,7 +583,7 @@ class SessionPack {
           userSweepDirection:block.userSweepDirection,
           intervalCue:block.intervalCue,
           exitSignalFrames: block.exitSignalFrames,
-        ),
+        ), block),
       );
     }
     final planned = SessionTimeline(

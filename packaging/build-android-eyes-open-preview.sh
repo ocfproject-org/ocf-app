@@ -3,7 +3,7 @@
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
 [[ $# -ge 5 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--guided-qualification] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -28,6 +28,7 @@ esac
 offline=()
 direct=()
 experimental=()
+guided=()
 manifest_channel=preview
 locale_payload=
 locale_revision=
@@ -35,6 +36,7 @@ shift 5
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline) [[ ${#offline[@]} == 0 ]]; offline=(--offline) ;;
+    --guided-qualification) [[ ${#guided[@]} == 0 ]]; guided=(-Pocf-main-guided-visuals=true) ;;
     --github-direct-signing-input)
       [[ ( $platform == android-arm64 || $platform == android-x64 ) && ${#direct[@]} == 0 ]] || {
         echo 'GitHub direct updater signing requires a separate single-ABI input.' >&2
@@ -61,6 +63,10 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+if [[ ${#guided[@]} -ne 0 && $manifest_channel != preview ]]; then
+  echo 'Guided visual qualification is not a direct publication/signing input.' >&2
+  exit 2
+fi
 if [[ -n $locale_payload || -n $locale_revision ]]; then
   [[ -n $locale_payload && -n $locale_revision && ${#experimental[@]} -ne 0 &&
      $manifest_channel == github-preview ]] || {
@@ -115,6 +121,9 @@ defines="$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOT
 if [[ ${#experimental[@]} -ne 0 ]]; then
   defines+=",$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_MAIN_PROJECTM_ANALYSIS=true)"
 fi
+if [[ ${#guided[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_MAIN_GUIDED_VISUALS=true)"
+fi
 if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
@@ -122,7 +131,7 @@ gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
   -Pdisable-abi-filtering=true "-Ptarget-platform=$platform"
-  "-Pdart-defines=$defines" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
+  "-Pdart-defines=$defines" "${guided[@]}" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
 )
 (
   cd android
@@ -134,6 +143,9 @@ gradle=(
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
   "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$abi" "$manifest_channel" "${experimental[@]}"
+if [[ ${#guided[@]} -ne 0 ]]; then
+  python3 "$root/packaging/check-guided-android-assets.py" "$root/build/app/outputs/flutter-apk/app-release.apk" --channel apk --marked
+fi
 if [[ -n $locale_payload ]]; then
   bash "$root/packaging/check-regular-android-package.sh" "$root" \
     "$root/build/app/outputs/flutter-apk/app-release.apk" apk github-preview \

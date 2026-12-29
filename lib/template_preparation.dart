@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'media.dart';
+import 'guided_visual_slots.dart';
 import 'personal_takes.dart';
 import 'timeline.dart';
 
@@ -306,10 +307,13 @@ class PreparationStep {
     if (mode == PreparationMode.omitted) return const [];
     if (mode == PreparationMode.silent) {
       return [
-        SessionSegment(
-          title: label,
-          voices: const [],
-          fixedFrames: durationFrames!,
+        withGuidedPreparationSlot(
+          SessionSegment(
+            title: label,
+            voices: const [],
+            fixedFrames: durationFrames!,
+          ),
+          GuidedPreparationSlot.values.byName(part.name),
         ),
       ];
     }
@@ -371,13 +375,16 @@ class PreparationStep {
       final start = first == 0 ? 0 : clips[first].startFrame;
       final stop = next == clips.length ? total : clips[next].startFrame;
       blocks.add(
-        SessionSegment(
-          title: label,
-          voices: [
-            for (var i = first; i < next; i++)
-              SegmentVoice(clips[i].audioKey, clips[i].startFrame - start, 1),
-          ],
-          fixedFrames: _frames(stop - start, min: 2),
+        withGuidedPreparationSlot(
+          SessionSegment(
+            title: label,
+            voices: [
+              for (var i = first; i < next; i++)
+                SegmentVoice(clips[i].audioKey, clips[i].startFrame - start, 1),
+            ],
+            fixedFrames: _frames(stop - start, min: 2),
+          ),
+          GuidedPreparationSlot.values.byName(part.name),
         ),
       );
     }

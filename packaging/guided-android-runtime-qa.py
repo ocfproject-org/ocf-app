@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Credential-free disposable hosted Android UI proof; never real device/recording proof."""
+import io
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+import wave
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from PIL import Image, ImageChops, ImageStat
+
+APK, EVIDENCE = map(Path, sys.argv[1:])
+assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
+assert EVIDENCE.parent == Path(os.environ['RUNNER_TEMP'])
+assert EVIDENCE.name == 'guided-evidence'
+assert os.environ.get('ANDROID_ADB_SERVER_PORT') == '5049'
+ADB = [str(Path(os.environ['ANDROID_HOME']) / 'platform-tools/adb'), '-P', '5049']
+SERIAL = 'emulator-5568'
+PACKAGE = 'org.ocfproject.ocf.preview'
+
+
+def run(args, timeout=45):
+    return subprocess.run(args, check=True, capture_output=True, timeout=timeout).stdout
+
+
+def adb(*args, timeout=45):
+    return run(ADB + ['-s', SERIAL, *args], timeout)
+
+
+def shell(*args, timeout=45):
+    return adb('shell', *args, timeout=timeout)
+
+
+def own():
+    rows = run(ADB + ['devices']).decode().splitlines()[1:]
+    assert [r.split()[0] for r in rows if r.strip()] == [SERIAL], rows
+    assert adb('emu', 'avd', 'name').decode().splitlines()[0] == 'ocf_guided_ordinary_qa'
+    assert shell('getprop', 'sys.boot_completed').strip() == b'1'
+
+
+def nodes():
+    path = '/sdcard/ocf-guided-qa.xml'
+    shell('rm', '-f', path)
+    shell('uiautomator', 'dump', path, timeout=35)
+    data = adb('exec-out', 'cat', path)
+    assert data.startswith(b'<?xml'), data[:100]
+    (EVIDENCE / 'last-ui.xml').write_bytes(data)
+    return [n.attrib for n in ET.fromstring(data).iter('node')]
+
+
+def label(n):
+    return '\n'.join(filter(None, [n.get('text'), n.get('content-desc')]))
+
+
+def bounds(n):
+    b = list(map(int, re.findall(r'\d+', n['bounds'])))
+    assert len(b) == 4 and b[2] > b[0] and b[3] > b[1], n
+    return b
+
+
+def point(n, fraction=.5):
+    x1, y1, x2, y2 = bounds(n)
+    shell('input', 'tap', str(round(x1 + fraction * (x2-x1))), str((y1+y2)//2))
+    time.sleep(.5)
+
+
+def find(text, exact=True, timeout=45, enabled=True):
+    until = time.monotonic() + timeout
+    last = []
+    while time.monotonic() < until:
+        try:
+            last = nodes()
+            hits = [n for n in last if (text in label(n).splitlines() if exact else text in label(n)) and (not enabled or n.get('enabled') == 'true')]
+            if hits:
+                return hits[0]
+        except (subprocess.SubprocessError, ValueError, AssertionError):
+            pass
+        time.sleep(.4)
+    raise AssertionError((text, [(label(n), n.get('enabled')) for n in last if label(n)]))
+
+
+def tap(text, exact=True):
+    point(find(text, exact))
+    print('TAP', text, flush=True)
+
+
+def show(text, attempts=6, top=None):
+    for _ in range(attempts):
+        for n in nodes():
+            if text in label(n).splitlines() and n.get('enabled') == 'true':
+                return n
+        shell('input', 'swipe', '440', str(top or 1390), '440', str((top or 1390)-380), '380')
+        time.sleep(.4)
+    raise AssertionError('Could not scroll to '+text)
+
+
+def capture(name):
+    raw = adb('exec-out', 'screencap', '-p')
+    path = EVIDENCE / (name+'.png')
+    path.write_bytes(raw)
+    return Image.open(io.BytesIO(raw)).convert('RGB')
+
+
+def screenshot_native(name):
+    web = [n for n in nodes() if n.get('class') == 'android.webkit.WebView']
+    assert web, 'No native WebView in installed accessibility hierarchy'
+    rect = max((bounds(n) for n in web), key=lambda b:(b[2]-b[0])*(b[3]-b[1]))
+    im = capture(name).crop(rect)
+    assert im.width >= 100 and im.height >= 100, rect
+    # Guard against an entirely blank/single-color surface. This is a pixel
+    # presence/difference receipt, not a perceptual fidelity judgement.
+    assert max(ImageStat.Stat(im).stddev) > 5, 'Native WebView appears blank'
+    return im, rect
+
+
+def slider(fraction, index=0):
+    n = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar' and n.get('enabled') == 'true']
+    assert len(n) > index, n
+    point(n[index], fraction)
+
+
+def make_samples():
+    # Synthetic short independent stereo pulse/test signals, no music or speech.
+    for k, name in enumerate(['bed','narration','ambience']):
+        p = EVIDENCE.parent / ('ocf-qa-'+name+'.wav')
+        with wave.open(str(p),'wb') as w:
+            w.setparams((2,2,48000,0,'NONE','not compressed'))
+            w.writeframes(b''.join(struct.pack('<hh', ((i//(90+k*43))%2*2-1)*400 if i%24000<1000 else 0, ((i//(121+k*57))%2*2-1)*300 if i%24000<1000 else 0) for i in range(48000*4)))
+        adb('push',str(p),'/sdcard/Download/'+p.name)
+        p.unlink()
+
+
+def pick_fixture(heading, fixture):
+    section = show(heading)
+    y = bounds(section)[1]
+    candidates = [n for n in nodes() if 'Choose file' in label(n).splitlines() and bounds(n)[1] >= y]
+    if not candidates:
+        shell('input','swipe','440','1400','440','1050','300')
+        candidates = [n for n in nodes() if 'Choose file' in label(n).splitlines()]
+    assert candidates, heading
+    point(candidates[0])
+    time.sleep(2)
+    try:
+        point(find(fixture, False, timeout=8))
+    except AssertionError:
+        tap('Show roots', False)
+        tap('Downloads')
+        point(find(fixture,False))
+    find(fixture,False,timeout=60)
+
+
+def home():
+    shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
+    find('Visual practice', True, timeout=90)
+    for name in ['Dismiss','Hide stereo tip']:
+        if any(name in label(n).splitlines() for n in nodes()):
+            tap(name)
+    tap('Visual practice')
+    find('Detailed 3D',timeout=60)
+
+
+def main():
+    own()
+    shell('cmd','connectivity','airplane-mode','enable')
+    shell('svc','wifi','disable')
+    shell('wm','size','900x1600'); shell('wm','density','320')
+    shell('input','keyevent','82')
+    make_samples()
+    assert b'Success' in adb('install',str(APK),timeout=120)
+    pkg = shell('dumpsys','package',PACKAGE).decode()
+    assert 'versionCode=992022' in pkg and 'versionName=0.1.0-alpha.990022' in pkg
+    (EVIDENCE/'installed-version.txt').write_text('\n'.join(l for l in pkg.splitlines() if 'versionCode=' in l or 'versionName=' in l))
+    home(); capture('ordinary-module-menu')
+    tap('Energy Ball / REBAL guided practice')
+    find('Play visuals',timeout=90)
+    find('Begin at the heart center')
+    before, first_rect = screenshot_native('detailed-energy-heart')
+    tap('Play visuals'); find('Pause visuals'); tap('Pause visuals'); find('Play visuals')
+    # Seek only the exposed enabled guide slider before audio is active.
+    slider(.55)
+    find('Keep the sphere established',timeout=20)
+    after, second_rect = screenshot_native('detailed-energy-retained')
+    assert first_rect == second_rect and before.size == after.size
+    delta = sum(ImageStat.Stat(ImageChops.difference(before,after)).mean)/3
+    assert delta > 1, f'Native phase pixel delta too small: {delta}'
+    print('Verified native guide phase pixel delta',delta,flush=True)
+    point(show('Return to manual viewer')); find('Save appearance'); tap('Save appearance')
+    find('Appearance saved'); capture('appearance-saved')
+    point(show('Choose guided visual practice')); tap('REBAL'); find('Play visuals'); capture('detailed-rebal')
+    # The source deliberately labels this a shared elapsed clock, not verified
+    # recorded-speech cues. Never claim spoken cue alignment with synthetic WAV.
+    tap('Audio settings')
+    for heading, fixture in [('Focus sound bed','ocf-qa-bed'),('Optional narration','ocf-qa-narration'),('Optional background ambience','ocf-qa-ambience')]:
+        pick_fixture(heading,fixture)
+    point(show('Save audio choices')); find('Play optional audio')
+    point(show('Follow optional audio playback clock'))
+    tap('Play optional audio'); find('Pause audio and visuals',timeout=60)
+    capture('audio-visual-playing')
+    tap('Pause audio and visuals'); find('Resume audio and visuals')
+    slider(.55); find('Let the field circulate',timeout=30)
+    capture('audio-visual-paused-seek')
+    tap('Resume audio and visuals'); find('Pause audio and visuals'); tap('Pause audio and visuals')
+    tap('Stop audio'); find('Play optional audio')
+    shell('am','force-stop',PACKAGE)
+    home(); tap('Energy Ball / REBAL guided practice'); find('Play visuals',timeout=90)
+    tap('Audio settings')
+    for fixture in ['ocf-qa-bed','ocf-qa-narration','ocf-qa-ambience']:
+        # Selection title may omit the filename extension.
+        for _ in range(7):
+            if any(fixture in label(n) for n in nodes()): break
+            shell('input','swipe','440','1390','440','1000','380')
+        else: raise AssertionError('Saved selection not restored: '+fixture)
+    capture('saved-audio-options-restored')
+    (EVIDENCE/'runtime-receipt.txt').write_text(f'Actual installed disposable API35 x64 Android. Native WebView phase pixel delta {delta:.3f}. Self-paced visual phase binding and synthetic three-lane shared audio clock tested; no protected recording, speech alignment, physical audio, TV or release claim.\n')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception:
+        try: capture('failure-screen')
+        except Exception: pass
+        raise

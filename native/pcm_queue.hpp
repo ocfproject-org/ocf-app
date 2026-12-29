@@ -10,7 +10,7 @@ namespace ocf {
 
 // Worker thread is the only producer. The mixer is the only consumer.
 // Unsigned monotonic counters permit wrap without a special reset path.
-template <std::uint32_t Capacity>
+template <std::uint32_t Capacity, typename Frame = Stereo>
 class PcmQueue {
  public:
   static_assert(Capacity > 0 && (Capacity & (Capacity - 1)) == 0);
@@ -29,7 +29,7 @@ class PcmQueue {
     return end - begin;
   }
 
-  std::uint32_t push(const Stereo* source, std::uint32_t count) noexcept {
+  std::uint32_t push(const Frame* source, std::uint32_t count) noexcept {
     const auto end = end_.load(std::memory_order_relaxed);
     count = std::min(count, write_space());
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -39,7 +39,7 @@ class PcmQueue {
     return count;
   }
 
-  std::uint32_t pop(Stereo* target, std::uint32_t count) noexcept {
+  std::uint32_t pop(Frame* target, std::uint32_t count) noexcept {
     const auto begin = begin_.load(std::memory_order_relaxed);
     count = std::min(count, readable());
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -52,6 +52,6 @@ class PcmQueue {
  private:
   alignas(64) std::atomic<std::uint32_t> begin_{0};
   alignas(64) std::atomic<std::uint32_t> end_{0};
-  std::array<Stereo, Capacity> data_{};
+  std::array<Frame, Capacity> data_{};
 };
 }  // namespace ocf

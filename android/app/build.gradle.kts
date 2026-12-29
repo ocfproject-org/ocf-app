@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -21,6 +22,19 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+// Credential-free ordinary qualification uses an explicit native+Dart marker.
+// Preserve Play's absence of the direct GitHub installer and do not reuse the
+// separate Labs package, updater or signing identity.
+val mainGuidedVisuals = providers.gradleProperty("ocf-main-guided-visuals").orNull == "true"
+val mainGuidedVisualsDart = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }.any { it == "OCF_MAIN_GUIDED_VISUALS=true" }
+check(mainGuidedVisuals == mainGuidedVisualsDart) { "Guided visual native and Dart admission must agree." }
+check(!mainGuidedVisuals || (!privateLabs && (storeUnsigned || previewUnsigned))) {
+    "Guided visual qualification requires the explicitly selected ordinary unsigned output."
+}
+
 
 // Explicit opt-in only for public GitHub Preview; never a generic Preview default.
 val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
@@ -59,6 +73,14 @@ android {
         getByName("main").java.srcDir(
             if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
+        getByName("main").java.srcDir(if (mainGuidedVisuals) "src/stillwater/kotlin" else "src/noStillwater/kotlin")
+        if (mainGuidedVisuals) {
+            val assets = file("src/stillwater/assets")
+            check(listOf("stillwater", "stillwater-light-box", "stillwater-paths").all {
+                assets.resolve("$it/index.html").isFile
+            }) { "Verified offline guided visual runtime is missing." }
+            getByName("main").assets.srcDir(assets)
+        }
         if (regularLocaleChannel.isNotEmpty()) {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
@@ -90,6 +112,7 @@ android {
         manifestPlaceholders["ocfAppLabel"] =
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("boolean", "OCF_MAIN_GUIDED_VISUALS", mainGuidedVisuals.toString())
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")

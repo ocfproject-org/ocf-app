@@ -35,6 +35,13 @@ if(ANDROID)
   target_link_libraries(ocf_engine PRIVATE android log mediandk)
   target_link_options(ocf_engine PRIVATE "-Wl,-z,max-page-size=16384")
 endif()
+# Ordinary guided visual playback has independent source gains; this is not
+# the private renderer PCM tap or measured-analysis capability.
+option(OCF_GUIDED_VISUAL_AUDIO "Enable the guided visual-practice mixer" ON)
+if(OCF_GUIDED_VISUAL_AUDIO)
+  target_compile_definitions(ocf_engine PUBLIC OCF_GUIDED_VISUAL_AUDIO)
+endif()
+
 option(OCF_LABS_VISUAL_AUDIO "Enable the private Labs read-only stereo tap" OFF)
 if(OCF_LABS_VISUAL_AUDIO)
   target_compile_definitions(ocf_engine PUBLIC OCF_LABS_VISUAL_AUDIO)

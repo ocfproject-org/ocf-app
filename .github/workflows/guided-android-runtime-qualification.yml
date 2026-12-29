@@ -1,0 +1,156 @@
+name: Held ordinary guided Android runtime qualification
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - '.github/workflows/guided-android-runtime-qualification.yml'
+      - 'packaging/guided-android-runtime-qa.py'
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  runtime-qa:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/guided-visual-main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require disposable hardware-accelerated runner
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 python3-pil
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Build a synthetic-signed exact ordinary qualification APK
+        shell: bash
+        env:
+          SOURCE: 7d3c62bcd6aa36bbaf798eb065b190fceb5d694b
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          sdk="$ANDROID_HOME"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$sdk/emulator/emulator" -accel-check
+          work="$RUNNER_TEMP/guided-source"
+          evidence="$RUNNER_TEMP/guided-evidence"
+          stage="$RUNNER_TEMP/guided-native"
+          mkdir "$work" "$evidence"
+          git archive "$SOURCE" | tar -xf - -C "$work"
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
+          # Strict reviewed publication history currently rejects this held
+          # intermediate history (run 52449508654). Never bypass that gate for
+          # release. This credential-free native test retains the archived
+          # original CHANGELOG byte-for-byte and generates no release notes.
+          test "$(sha256sum "$work/CHANGELOG.md" | cut -d' ' -f1)" = "$(git show "$SOURCE:CHANGELOG.md" | sha256sum | cut -d' ' -f1)"
+          printf 'Archived CHANGELOG only; non-release runtime QA; reviewed history not admitted.\n' > "$evidence/qualification-scope.txt"
+          bash "$work/packaging/stage-android-projectm.sh" "$stage" x64 --fetch
+          bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" 0.1.0-alpha.990022 990022 x64 --guided-qualification
+          # Reviewed exact-recording cue metadata binding is proven separately;
+          # the synthetic Android audio route must not imply speech alignment.
+          (cd "$work" && "$FLUTTER_SDK/bin/flutter" test --no-pub --reporter expanded --dart-define=OCF_MAIN_GUIDED_VISUALS=true test/visual_recording_cues_test.dart test/guided_playback_test.dart) | tee "$evidence/cue-metadata-test.log"
+          apk="$work/build/app/outputs/flutter-apk/app-release.apk"
+          printf 'Exact source %s\n' "$SOURCE" > "$evidence/package-receipt.txt"
+          sha256sum "$apk" >> "$evidence/package-receipt.txt"
+          tools="$sdk/build-tools/36.0.0"
+          # A throwaway local QA-only key, never any release/owner secret.
+          key="$RUNNER_TEMP/guided-disposable.p12"
+          pass=$(openssl rand -hex 16)
+          trap 'rm -f -- "$key"' EXIT
+          keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass "$pass" -keypass "$pass" -alias qa -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=OCF Disposable Guided QA' >/dev/null
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias qa --ks-pass "pass:$pass" --key-pass "pass:$pass" --out "$RUNNER_TEMP/guided-qa.apk" "$apk"
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/guided-qa.apk" >> "$evidence/package-receipt.txt"
+          sha256sum "$RUNNER_TEMP/guided-qa.apk" >> "$evidence/package-receipt.txt"
+          rm -f -- "$key"
+      - name: Actual installed offline detailed Android visual practice
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/guided-android-home"
+          export ANDROID_ADB_SERVER_PORT=5049 ADB_SERVER_SOCKET=tcp:127.0.0.1:5049
+          mkdir "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          adb="$sdk/platform-tools/adb"
+          "$adb" -P 5049 start-server
+          printf 'no\n' | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n ocf_guided_ordinary_qa -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          evidence="$RUNNER_TEMP/guided-evidence"
+          gpu=swiftshader_indirect
+          if "$sdk/emulator/emulator" -help-gpu 2>&1 | grep -Eq '^[[:space:]]+swiftshader[[:space:]]'; then gpu=swiftshader; fi
+          "$sdk/emulator/emulator" -avd ocf_guided_ordinary_qa -port 5568 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu "$gpu" -feature -Vulkan -accel on -memory 3072 -cores 2 > "$evidence/emulator.log" 2>&1 &
+          emu=$!
+          cleanup() {
+            rc=$?; trap - EXIT
+            "$adb" -P 5049 -s emulator-5568 logcat -d -t 300 > "$evidence/logcat.txt" 2>&1 || true
+            "$adb" -P 5049 -s emulator-5568 emu kill || true
+            kill "$emu" 2>/dev/null || true
+            "$adb" -P 5049 kill-server || true
+            rm -f -- "$RUNNER_TEMP/guided-qa.apk" "$RUNNER_TEMP/guided-qa.apk.idsig"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$emu" || { echo 'Emulator exited during boot'; exit 1; }
+            if [[ $("$adb" -P 5049 -s emulator-5568 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$("$adb" -P 5049 -s emulator-5568 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          /usr/bin/python3 packaging/guided-android-runtime-qa.py "$RUNNER_TEMP/guided-qa.apk" "$evidence"
+      - name: Publish only synthetic QA observations, never APK or key
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-guided-android-runtime-observations
+          path: ${{ runner.temp }}/guided-evidence
+          if-no-files-found: warn
+          retention-days: 7
