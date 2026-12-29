@@ -23,7 +23,8 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits:'))
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits:') ||
+       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits-play-arm64:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -44,7 +45,7 @@ jobs:
           python3 packaging/route-guided-native-proof.py --route-lane android-splits
   package-qa:
     needs: route
-    if: needs.route.outputs.platform == 'android-splits'
+    if: needs.route.outputs.platform == 'android-splits' || needs.route.outputs.platform == 'android-splits-play-arm64'
     concurrency:
       group: ocf-guided-native-host-serial-${{ github.repository }}
       cancel-in-progress: false
@@ -52,12 +53,13 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        mode: [play, armv7, arm64, x64]
+        mode: ${{ fromJSON(needs.route.outputs.platform == 'android-splits' && '["play","armv7","arm64","x64"]' || needs.route.outputs.platform == 'android-splits-play-arm64' && '["play","arm64"]' || '[]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:
       SOURCE: ${{ needs.route.outputs.source }}
       MODE: ${{ matrix.mode }}
+      QA_SPLIT_SELECTION: ${{ needs.route.outputs.platform }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -70,7 +72,7 @@ jobs:
           python3 packaging/guided-android-split-qa-receipt.py scope "$SOURCE" "$MODE" "$RUNNER_TEMP/guided-evidence"
           test "$(git rev-parse HEAD)" = "$SOURCE"
           test -z "$(git status --porcelain --untracked-files=no)"
-          python3 packaging/route-guided-native-proof.py --expect-platform android-splits
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE"
       - name: Require disposable hardware-accelerated runner for Play mode
         if: matrix.mode == 'play'
         run: |
@@ -143,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform android-splits
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE"
           sdk="$ANDROID_HOME"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-avd"
           export ANDROID_USER_HOME="$RUNNER_TEMP/guided-android-home"

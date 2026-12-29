@@ -135,3 +135,18 @@ raw runtime logs and temporary source archive are excluded. Failed or missing
 successful witnesses cannot become a successful qualification. This is still
 not an approval of direct combined guided/locale/updater behavior, real Google
 Play delivery, any physical ARM/TV, or same-certificate upgrade and rollback.
+
+### Fresh narrowly scoped missing pair
+
+The only additional selection is the closed `android-splits-play-arm64` lane
+within the same exclusive marker family. A new independently authorized marker
+for the exact current committed draft head selects only `play` and `arm64`,
+serially. The original `android-splits` marker still selects the full four-mode
+matrix. No arbitrary mode list, historical event replay, rerun-attempt bypass,
+prior successful artifact reuse, widened metadata-rate wait, or automatic
+retry is permitted. Each per-mode preflight independently checks the live
+marker and the exact allowed pair before work. A revoked, mismatched, former,
+or non-first-attempt event remains held. Successful ARMv7/x64 observations from
+the prior full run retain their original source and receipts; this missing-pair
+rehearsal does not retag them as new-source evidence or waive exact protected
+release requirements.

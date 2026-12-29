@@ -11,7 +11,11 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 test "$(git rev-parse HEAD)" = "$source"
 test -z "$(git status --porcelain --untracked-files=no)"
-python3 packaging/route-guided-native-proof.py --expect-platform android-splits
+case "${QA_SPLIT_SELECTION:-}:$mode" in
+  android-splits:play|android-splits:armv7|android-splits:arm64|android-splits:x64|android-splits-play-arm64:play|android-splits-play-arm64:arm64) ;;
+  *) echo 'Held: invalid fixed Android split mode selection' >&2; exit 2 ;;
+esac
+python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$mode"
 # This rehearsal may not run from an activated release source.
 python3 - <<'PY'
 import json

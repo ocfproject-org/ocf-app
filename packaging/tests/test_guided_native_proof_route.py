@@ -27,11 +27,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','android','windows-sdk','android-splits'):
+        for platform in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -50,7 +50,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -241,6 +241,48 @@ class NativeProofMarker(unittest.TestCase):
                         M.main()
                     reader.assert_not_called()
                     self.assertFalse(output.exists())
+
+    def test_selective_missing_pair_fresh_exact_and_closed_mode_scope(self):
+        selective='android-splits-play-arm64'
+        e=event(selective)
+        self.assertEqual(M.ANDROID_SPLIT_MODES[selective],('play','arm64'))
+        self.assertEqual(M.ANDROID_SPLIT_MODES['android-splits'],('play','armv7','arm64','x64'))
+        self.assertEqual(M.route(e,'1')['platform'],selective)
+        self.assertIsNone(M.route(e,'2'))
+        stale=copy.deepcopy(e);stale['changes']['body']['from']=line(selective)
+        self.assertIsNone(M.route(stale,'1'))
+        revoked=copy.deepcopy(e['pull_request']);revoked['body']='No authorization'
+        self.assertFalse(M.live_matches(revoked,M.route(e,'1')))
+        other=event('android-splits')['pull_request']
+        self.assertFalse(M.live_matches(other,M.route(e,'1')))
+        with tempfile.TemporaryDirectory() as d:
+            event_file=Path(d)/'event.json';output=Path(d)/'output'
+            event_file.write_text(json.dumps(e))
+            env={'GITHUB_EVENT_PATH':str(event_file),'GITHUB_OUTPUT':str(output),'GITHUB_RUN_ATTEMPT':'1'}
+            with mock.patch.dict(M.os.environ,env,clear=True):
+                for lane in ('apple','desktop','android'):
+                    with mock.patch('sys.argv',['router','--route-lane',lane]),mock.patch.object(M,'read_live_bounded') as read:
+                        M.main();read.assert_not_called();self.assertFalse(output.exists())
+                with mock.patch('sys.argv',['router','--route-lane','android-splits']),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
+                    M.main();read.assert_called_once()
+                    self.assertIn('platform='+selective+'\n',output.read_text())
+                output.unlink()
+                for mode in ('play','arm64'):
+                    with mock.patch('sys.argv',['router','--expect-platform',selective,'--expect-split-mode',mode]),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
+                        M.main();read.assert_called_once();self.assertFalse(output.exists())
+                with mock.patch('sys.argv',['router','--expect-platform',selective]),mock.patch.object(M,'read_live_bounded') as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_not_called();self.assertFalse(output.exists())
+                for mode in ('armv7','x64'):
+                    with mock.patch('sys.argv',['router','--expect-platform',selective,'--expect-split-mode',mode]),mock.patch.object(M,'read_live_bounded') as read:
+                        with self.assertRaises(SystemExit):M.main()
+                        read.assert_not_called();self.assertFalse(output.exists())
+                with mock.patch('sys.argv',['router','--expect-platform','android-splits','--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded') as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_not_called()
+                with mock.patch('sys.argv',['router','--expect-platform',selective,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=revoked) as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_called_once();self.assertFalse(output.exists())
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]

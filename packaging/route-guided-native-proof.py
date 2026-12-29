@@ -17,7 +17,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits|android-splits-play-arm64):([0-9a-f]{40}) -->$', re.M)
 # No independently reviewed official archive SHA-256 is in the held source.
 # A separate reviewed SOURCE change must replace None with the exact pinned
 # official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
@@ -25,11 +25,15 @@ PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|a
 WINDOWS_WEBVIEW2_SHA256 = None
 URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/591'
 MAX_BODY = 65536
+ANDROID_SPLIT_MODES = {
+    'android-splits': ('play', 'armv7', 'arm64', 'x64'),
+    'android-splits-play-arm64': ('play', 'arm64'),
+}
 ROUTE_LANES = {
     'apple': frozenset(('ios', 'macos')),
     'desktop': frozenset(('linux', 'windows', 'windows-sdk')),
     'android': frozenset(('android',)),
-    'android-splits': frozenset(('android-splits',)),
+    'android-splits': frozenset(ANDROID_SPLIT_MODES),
 }
 
 class LiveMetadataError(ValueError):
@@ -157,9 +161,14 @@ def read_live_bounded():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk','android-splits'])
+    mode.add_argument('--expect-platform', choices=['ios','macos','linux','windows','android','windows-sdk',*ANDROID_SPLIT_MODES])
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
+    p.add_argument('--expect-split-mode', choices=ANDROID_SPLIT_MODES['android-splits'])
     args = p.parse_args()
+    if args.expect_platform == 'android-splits-play-arm64' and args.expect_split_mode is None:
+        p.error('Selective Android split preflight requires one explicit scoped mode')
+    if args.expect_split_mode is not None and args.expect_split_mode not in ANDROID_SPLIT_MODES.get(args.expect_platform, ()):
+        p.error('Requested Android split mode is outside the fixed selected platform scope')
     path = Path(os.environ['GITHUB_EVENT_PATH'])
     if path.stat().st_size > 2 << 20:
         raise SystemExit('Held: event exceeds bound')
