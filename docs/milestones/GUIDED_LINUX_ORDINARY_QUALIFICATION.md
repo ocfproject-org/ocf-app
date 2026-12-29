@@ -459,3 +459,53 @@ foreign/changed PID nodes, duplicate or hidden controls, stale/wrong
 home, forged evidence and pointer fallback without real geometry.
 This validates the action-path implementation, not the unobserved
 actual enabled/action states or the next hosted ordinary app result.
+
+### Actual Detailed 3D action succeeded; distinguish route presence from crop
+
+Actual exact 1fbb2cb0 ordinary run 52554586362 / job 162605636179
+passed reviewed live/source, prerequisites and the actual main-app
+release proof build. Bounded artifact 18158527580 (parent-verified ZIP
+SHA256 `3fcb8d564d09f9cc4f527c41e747d1a8d7d46c4d79767cc5acc999e333eb5259`)
+now records real home Visual practice action, followed by actual
+Detailed 3D unique same-PID ENABLED/SENSITIVE showing semantic Tap,
+accessible-complete, no positive component bounds, phase stillwater,
+zero completed scenes and appearanceSaved=false. The next exact
+harness statement is `find(DETAIL)`, before attempting Save appearance.
+That old lookup required a positive component rectangle and did not
+checkpoint its own diagnostic, so the receipt cannot distinguish
+absent route/semantic label from an actual unique label without
+geometry. The actual hosted log confirms a11y registration and later
+terminal failure, but contains no actual viewport observation. Do not
+infer native rendering failure or a successful scene from this.
+
+Actual DesktopGuidedViewport emits the exact localized detailed-surface
+semantic label independently of its native texture readiness. A native
+failure has explicit unavailable/lightweight route markers; actual
+ordinary Save appearance becomes enabled only when its scene ready
+handshake permits it. The corrected proof separates exact unique
+showing same-PID viewport presence (no native fallback markers)
+and actual enabled control invocations from real compositor geometry.
+Presence alone has no pixel or action authority. Visibility
+observations of the real Hide/Show state use the same explicit
+presence scope. Before each actual pixel sample, independently require
+the unique actual detailed node, both SHOWING and VISIBLE, a positive
+actual component screen rectangle, the original minimum viewport
+size and screen bounds, and exact launched-window focus/PID immediately
+before and after capture. The center crop and all actual pixel
+thresholds, five real scene controls, saved/cold settings and silence
+remain unchanged. No guessed viewport, parent rectangle, whole screen
+or lightweight renderer substituted.
+
+The next bounded diagnostic distinguishes await-visible, visible,
+viewport-geometry, viewport-crop-check and viewport-sampled. Only
+fixed actual native failure/route/control marker booleans, same-PID
+identity and showing/visible/positive/zero/error extent counts are
+retained. Missing/duplicate/foreign/fallback labels remain held,
+and no geometry means no screenshot attempt. The official Noble
+python3-pyatspi 2.46.1 API's documented screen coordinate and
+bounding-box fields match the existing query; no evidence yet
+justifies substituting guessed coordinates or claiming a wrapper fix.
+No new product, timeout or workflow change. Pure exact-old red/new
+green tests establish semantic presence can be observed without
+geometry while the actual crop remains mandatory, not actual native
+ordinary app success.

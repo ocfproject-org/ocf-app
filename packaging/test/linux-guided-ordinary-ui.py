@@ -37,15 +37,22 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Focus 15 → 21','Energy Conversion Box','Detailed 3D style','Paths · Guided backgrounds',
                  'Save appearance','Hide imagery','Show imagery','Back','Pause','Next','Restart',
                  'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
-                 'Restart visuals','Reset camera','pixel-sample','seek-slider'}
+                 'Restart visuals','Reset camera','pixel-sample','seek-slider',DETAIL}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
-                  'pointer-action','pointer-complete','await-visible','visible','selected-home'}
+                  'pointer-action','pointer-complete','await-visible','visible','selected-home',
+                  'viewport-geometry','viewport-crop-check','viewport-sampled'}
+NATIVE_FALLBACK_MARKERS = ('Detailed view unavailable',
+    '3D unavailable on this device. The lightweight visual practice remains available.',
+    '3D unavailable on this device.', '3D unavailable · lightweight view',
+    'Lightweight static background · live 3D unavailable')
 SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','Visual practice',
                   'Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
-                  'Energy Conversion Box','Paths · Guided backgrounds')
+                  'Energy Conversion Box','Paths · Guided backgrounds',DETAIL,'Save appearance',
+                  'Hide imagery','Show imagery','Lightweight views','Appearance saved',
+                  'Appearance was not saved',*NATIVE_FALLBACK_MARKERS)
 ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
-SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact',
+SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact','visibleExact',
                'sensitiveExact','enabledExact','actionableExact','selectedExact','boundedExact','extentErrors','zeroExtent',
                'uniqueBounds','preferredBounds',
                'playExact','playShown','playSelected')
@@ -265,6 +272,7 @@ def validate_diagnostic(diagnostic,caption):
             and diagnostic['showing']<=diagnostic['visited']
             and diagnostic['exact']+diagnostic['partial']<=diagnostic['visited']
             and diagnostic['shownExact']<=min(diagnostic['showing'],diagnostic['exact'])
+            and diagnostic['visibleExact']<=diagnostic['shownExact']
             and diagnostic['sensitiveExact']<=diagnostic['shownExact']
             and diagnostic['enabledExact']<=diagnostic['shownExact']
             and diagnostic['actionableExact']<=min(diagnostic['sensitiveExact'],diagnostic['enabledExact'])
@@ -309,6 +317,15 @@ def validate_diagnostic(diagnostic,caption):
                 and offer=='not-queried' and not diagnostic['actionRechecked'])
     if diagnostic['stage']=='selected-home':
         require(selected_play_home(diagnostic))
+    if diagnostic['caption']==DETAIL and diagnostic['stage']=='visible':
+        require(not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
+    if diagnostic['stage'] in ('viewport-geometry','viewport-crop-check','viewport-sampled'):
+        require(diagnostic['caption']==DETAIL and offer=='not-queried' and not diagnostic['actionRechecked'])
+    if diagnostic['stage'] in ('viewport-crop-check','viewport-sampled'):
+        require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
+                and diagnostic['targetPidMatched'] and diagnostic['exact']==diagnostic['shownExact']==diagnostic['visibleExact']==1
+                and diagnostic['boundedExact']==diagnostic['uniqueBounds']==1
+                and not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
 
 def validate(raw, source, code):
     require(len(raw)<=MAX_RECEIPT)
@@ -461,8 +478,31 @@ class Driver:
         if len(found)==1:
             box,node=next(iter(found.items()));return node,box
         return None
-    def find(self,caption):
-        return self.until(lambda:self.match(lambda n:caption in n))
+    def discover_visible(self,caption):
+        # Presence is a route/readback observation only, not a pointer or
+        # pixel witness. A genuine detailed label can exist before its
+        # native texture is ready; actual scene controls and crop still gate.
+        self.mark_control(caption)
+        def observed():
+            target=self.control_target(caption,False,False,'await-visible',presence=True)
+            scan=self.r['controlDiagnostic']
+            if caption==DETAIL and any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS):return None
+            return target
+        target=self.until(observed)
+        self.control_stage('visible')
+        return target
+    def viewport_geometry(self):
+        # A positive exact actual same-PID native viewport rectangle is
+        # mandatory for any pixels. Never derive it from a generic window
+        # or layout guess, even when the semantic presence gate passed.
+        self.mark_control(DETAIL)
+        def observed():
+            target=self.control_target(DETAIL,False,False,'viewport-geometry',unique=True)
+            scan=self.r['controlDiagnostic']
+            if (scan['exact']!=1 or scan['shownExact']!=1 or scan['visibleExact']!=1 or
+                    any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS)):return None
+            return target
+        return self.until(observed)
     def x(self,*args):
         return subprocess.run(['xdotool',*map(str,args)],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
     def mark_control(self,caption):
@@ -499,6 +539,7 @@ class Driver:
             scan['exact']+=1
             if not showing:continue
             scan['shownExact']+=1
+            if state.contains(self.a.STATE_VISIBLE):scan['visibleExact']+=1
             is_sensitive=state.contains(self.a.STATE_SENSITIVE)
             enabled=state.contains(self.a.STATE_ENABLED)
             if is_sensitive:scan['sensitiveExact']+=1
@@ -711,20 +752,24 @@ class Driver:
         require(unique_action(practice,'Visual practice') and active_play_home(practice))
         entry['practiceAction']=practice;self.checkpoint()
         for title in ('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Paths · Guided backgrounds','Energy Conversion Box'):
-            self.mark_control(title)
-            self.until(lambda:self.control_target(title,False,False,'await-visible',presence=True))
-            self.control_stage('visible')
+            self.discover_visible(title)
     def back(self):
         self.click('Back')
     def sample(self):
-        require(self.x('getwindowfocus')==self.window)
-        _,(x,y,w,h)=self.find(DETAIL)
+        _,(x,y,w,h)=self.viewport_geometry()
+        self.control_stage('viewport-crop-check')
+        require(self.x('getwindowfocus')==self.window and
+                self.x('getwindowpid',self.window)==str(self.proc.pid))
         require(w>=160 and h>=90 and 0<=x and 0<=y and x+w<=1440 and y+h<=1700)
         # In-memory center of exact native viewport, not button chrome or
         # global screen. Explicit isolated X display disables screenshot fallback.
         l,t=x+w//5,y+h//5; r,b=x+w*4//5,y+h*4//5
         image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
-        return [image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
+        require(self.x('getwindowfocus')==self.window and
+                self.x('getwindowpid',self.window)==str(self.proc.pid))
+        pixels=[image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
+        self.control_stage('viewport-sampled')
+        return pixels
     def witness(self,moving):
         self.mark_control('pixel-sample')
         first=self.sample()
@@ -751,26 +796,26 @@ class Driver:
         self.checkpoint('start');self.start_sink();self.app_start()
         self.checkpoint('home');self.home()
         self.checkpoint('stillwater');self.click('Detailed 3D')
-        self.find(DETAIL);first=self.save_appearance(appearance.stat().st_mtime_ns)
+        self.discover_visible(DETAIL);first=self.save_appearance(appearance.stat().st_mtime_ns)
         self.r['appearanceSaved']=True
-        self.click('Hide imagery');self.find('Show imagery');self.click('Show imagery');self.find('Hide imagery')
+        self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
         self.add('stillwater',self.witness(False));self.back()
         self.checkpoint('energy-bar');self.click('Learn Energy Bar Tool · Focus 10')
-        self.find(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next');self.until(lambda:self.clock()!=before)
         self.click('Restart');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('energy-bar',p);self.back()
-        self.checkpoint('trip');self.click('Focus 15 → 21');self.find(DETAIL)
+        self.checkpoint('trip');self.click('Focus 15 → 21');self.discover_visible(DETAIL)
         self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('trip',p);self.back()
         self.checkpoint('box');self.click('Energy Conversion Box');self.click('Detailed 3D style')
-        self.find(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('box',p);self.back();self.back()
-        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.find(DETAIL)
+        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')
         path=self.library/'labs-paths-v1.json'
         def paths_saved():
@@ -790,10 +835,10 @@ class Driver:
         self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
         self.click('Reset camera');self.add('paths',p);self.back()
         self.stop();self.checkpoint('cold-start');self.app_start();self.home()
-        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.find(DETAIL)
+        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.discover_visible(DETAIL)
         require(self.save_appearance(appearance.stat().st_mtime_ns)==first)
         require(valid_pixels(self.witness(False),False));self.r['coldAppearanceSaved']=True;self.back()
-        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.find(DETAIL)
+        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
         self.until(lambda:self.clock()=='0:00 / 5:00')
         require(paths_saved()==paths_digest);self.r['coldPathsOptionObserved']=True
         require(valid_pixels(self.witness(False),False));self.back()

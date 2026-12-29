@@ -31,7 +31,7 @@ def complete():
 
 class FakeAccessible:
     """Pure synthetic tree, never a real AT-SPI/desktop session."""
-    def __init__(self,name='',pid=100,children=(),states=('showing','sensitive','enabled'),
+    def __init__(self,name='',pid=100,children=(),states=('showing','visible','sensitive','enabled'),
                  role='button',box=(10,10,40,20),action=True):
         self.name,self.pid,self.children=name,pid,list(children)
         self.states,self.role,self.box=states,role,box
@@ -55,7 +55,7 @@ class FakeAccessible:
 def fixture_driver(*roots):
     d=M.Driver.__new__(M.Driver)
     a=SimpleNamespace(Registry=SimpleNamespace(getDesktop=lambda _:FakeAccessible(children=roots)),
-                      STATE_SHOWING='showing',STATE_SENSITIVE='sensitive',STATE_ENABLED='enabled',STATE_SELECTED='selected',
+                      STATE_SHOWING='showing',STATE_VISIBLE='visible',STATE_SENSITIVE='sensitive',STATE_ENABLED='enabled',STATE_SELECTED='selected',
                       ROLE_PUSH_BUTTON='button',DESKTOP_COORDS=0)
     d.a,d.g=a,SimpleNamespace(Error=type('FakeGLibError',(Exception,),{}))
     d.r=M.empty_receipt(SOURCE);d.r['phase']='home'
@@ -87,6 +87,61 @@ def home_fixture(selected=True):
     return fixture_driver(app),app,play,practice
 
 class OrdinaryUIProof(unittest.TestCase):
+    def test_viewport_presence_without_bounds_never_samples_pixels(self):
+        viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(0,0,0,0))
+        d=fixture_driver(FakeAccessible(children=[viewport,FakeAccessible('Save appearance')]))
+        d.grab=mock.Mock()
+        d.discover_visible(M.DETAIL)
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
+        self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+        self.assertTrue(d.r['controlDiagnostic']['screen']['Save appearance'])
+        with self.assertRaises(M.Held):d.sample()
+        self.assertEqual(d.r['lastControl'],M.DETAIL)
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'viewport-geometry')
+        self.assertEqual(d.r['controlDiagnostic']['shownExact'],1)
+        self.assertEqual(d.r['controlDiagnostic']['zeroExtent'],1)
+        d.grab.grab.assert_not_called()
+        self.assertIsNotNone(M.validate(json.dumps(d.r).encode(),SOURCE,1)['observation'])
+
+    def test_missing_duplicate_foreign_and_fallback_viewport_hold(self):
+        for example in ('missing','duplicate','foreign','fallback','not-visible'):
+            with self.subTest(example=example):
+                viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(10,20,500,300))
+                children=[viewport]
+                if example=='missing':children=[]
+                elif example=='duplicate':children.append(FakeAccessible(M.DETAIL,box=viewport.box))
+                elif example=='foreign':viewport.pid=200
+                elif example=='fallback':children.append(FakeAccessible(M.NATIVE_FALLBACK_MARKERS[0]))
+                elif example=='not-visible':viewport.states=('showing',)
+                d=fixture_driver(FakeAccessible(children=children))
+                d.grab=mock.Mock()
+                if example!='not-visible':
+                    with self.assertRaises(M.Held):d.discover_visible(M.DETAIL)
+                    self.assertEqual(d.r['controlDiagnostic']['stage'],'await-visible')
+                with self.assertRaises(M.Held):d.sample()
+                d.grab.grab.assert_not_called()
+                if example=='fallback':self.assertTrue(d.r['controlDiagnostic']['screen'][M.NATIVE_FALLBACK_MARKERS[0]])
+
+    def test_actual_positive_viewport_crop_preserves_pid_focus_and_center_only(self):
+        viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(50,100,500,300))
+        d=fixture_driver(FakeAccessible(children=[viewport]))
+        d.x.side_effect=lambda *args:d.window if args[0]=='getwindowfocus' else str(d.proc.pid)
+        img=SimpleNamespace(width=300,height=180,getpixel=lambda _: (12,30,45))
+        d.grab=mock.Mock();d.grab.grab.return_value.convert.return_value=img
+        with mock.patch.dict(M.os.environ,{'DISPLAY':':99'}):
+            self.assertEqual(len(d.sample()),2304)
+        d.grab.grab.assert_called_once_with(bbox=(150,160,450,340),xdisplay=':99')
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'viewport-sampled')
+        self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],1)
+        self.assertEqual(len(d.x.call_args_list),4)
+        M.validate(json.dumps(d.r).encode(),SOURCE,0)
+        for fields in ({'uniqueBounds':0},{'targetPidMatched':False},{'visibleExact':0}):
+            bad=json.loads(json.dumps(d.r));bad['controlDiagnostic'].update(fields)
+            with self.assertRaises(ValueError):M.validate(json.dumps(bad).encode(),SOURCE,0)
+        d.grab.reset_mock();d.x.side_effect=lambda *args:d.window if args[0]=='getwindowfocus' else '999'
+        with mock.patch.dict(M.os.environ,{'DISPLAY':':99'}),self.assertRaises(M.Held):d.sample()
+        d.grab.grab.assert_not_called()
+
     def test_actual_observed_selected_play_nonactionable_then_real_practice(self):
         d,app,play,practice=home_fixture()
         d.home()
