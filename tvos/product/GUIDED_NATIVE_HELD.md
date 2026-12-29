@@ -47,6 +47,44 @@ be diagnosed without uploading payloads. This correction locally restores
 all 55 exact reviewed members on both Python versions; no native pass or
 new hosted run is implied. The held native route must still be coordinated.
 
+**Native prior-gate failure and held cache correction:** exact #574
+`c2b1206e2c06a39fb6efe3657b87d149905c6133`, run `52466465827`, Linux
+source-projection job `162307560853` completed successfully (schema 16
+manifest `5ee534e6…`, source projection and original native synthetic mixer
+passed; payload artifact `18122305910`). Mac job `162308351065` reached the
+verified manifest and compiled/ran the original Swift recording-cache host
+model. It failed at `tvos-recording-cache-rehearsal.sh` line 18, exit 133,
+`TVRecordingError.checksum`. Actual prior device product/Simulator gates and
+current guided model/Metal/smoke were not reached. Native evidence artifact
+`18121004529`, 1,185 bytes, SHA-256
+`918dbf156ecd3eb1e002fb7f457c11274aeb21cf16333974d7ff7fd19205a816`,
+verified exact source and local pinned recording metadata (44,251 bytes,
+SHA `5d1d98dbce529f7767251f1c03d1731b3ec678f3b444cd4a88256879675ce8ef`);
+`cache-model.txt` was empty and the prior stderr had no phase detail. No
+actual audio downloaded; model uses synthetic `0x5a` repeated 240,000 bytes.
+
+Static source trace isolates an unsafe metadata-cache dependency: a resumed
+partial URL is reused across `regularSize(part)` (80,000 checkpoint bytes),
+transport append and `fileMatches(part)` (240,000 actual bytes). Apple's
+[resourceValues docs](https://developer.apple.com/documentation/foundation/url/resourcevalues%28forkeys%3A%29)
+explain URL resource caching and main-run-loop invalidation; the actor path
+cannot assume such invalidation. `tvRecordingFreshResourceValues` explicitly
+clears URL cached values before each mutable root/file observation, both in
+cache and transport. This changes no manifest, size, streamed SHA-256,
+post-read size, exact offset, identity encoding, symlink or promotion gate.
+This is the strongest source-supported diagnosis; old hosted artifact does
+not prove which unhandled checksum throw occurred, nor actual stale size.
+The next real native model must demonstrate it: the synthetic probe grows
+80,000→240,000 bytes on the same primed URL and checks fresh regular-file
+length/digest, transport separately records cached-before/after vs actual
+path byte length, original cancellation/resume/cold-offline/remove/range/
+symlink/capacity checks remain and new same-size digest corruption and bad
+manifest cases must reject. Bounded stage labels and model stderr are now
+retained on any terminal error without weakening the previous gate. Actual
+Apple Foundation and native execution remain mandatory; Linux portable
+source tests cannot establish that behavior. No new hosted run or native
+pass implied by this held correction.
+
 **Held native UI test source:** `Tests/TVRemoteTests.swift` includes `testHeldGuidedOriginalSceneRemoteSmoke` only with explicit `OCF_TV_GUIDED_TEST` test compilation flag. On a fresh unsigned simulator with exact staged payload, use real Siri Remote inputs across all 14 detailed manual body/field/box/Paths modes, require real scene crop pixels rather than missing-renderer labels, preserve pause/focus and independent clock, use synthetic-only personal design editor focus-exit/Save, and test Paths map return. Existing default/recording gate test count unchanged. Real selected recording cue/ring and true physical screen-awake/audio/runtime quality still require their own actual private-device evidence; the held UI smoke does not establish them.
 
 **Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.

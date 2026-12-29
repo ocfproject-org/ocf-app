@@ -15,7 +15,10 @@ python3 "$root/tvos/product/project_recordings.py" --check > "$evidence/recordin
 xcrun --sdk macosx swiftc -parse-as-library \
   "$root/tvos/product/TVRecordingCache.swift" "$root/tvos/product/TVRecordingTransfer.swift" \
   "$root/tvos/product/Tests/RecordingCache/main.swift" -o "$out/recording-cache-test"
-"$out/recording-cache-test" "$root/tvos/product/Resources/Recordings.json" > "$evidence/cache-model.txt"
+# Preserve exact native model phase/errors in its bounded evidence on failure.
+"$out/recording-cache-test" "$root/tvos/product/Resources/Recordings.json" > "$evidence/cache-model.txt" 2>&1 || {
+  rc=$?; cat "$evidence/cache-model.txt"; exit "$rc";
+}
 # Preserve and rerun the original four real product tests and native SDK
 # builds; no relaxation of the existing native visual/catalog gates.
 bash "$root/packaging/apple/tvos-product-rehearsal.sh" "$out/prior-product" > "$evidence/prior-product.txt" 2>&1

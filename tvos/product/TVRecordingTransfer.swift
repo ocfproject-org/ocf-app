@@ -114,7 +114,7 @@ struct TVURLSessionRecordingTransport: TVRecordingTransport {
         if !fm.fileExists(atPath: partial.path) {
             guard plan.offset == 0, fm.createFile(atPath: partial.path, contents: nil) else { throw TVRecordingError.storage }
         }
-        let values = try partial.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        let values = try tvRecordingFreshResourceValues(partial, forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard values.isRegularFile == true, values.isSymbolicLink == false,
               let existing = values.fileSize, Int64(existing) == offset else { throw TVRecordingError.storage }
         let handle = try FileHandle(forWritingTo: partial)

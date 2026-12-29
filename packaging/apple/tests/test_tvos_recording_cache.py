@@ -74,6 +74,27 @@ class RecordingCacheTests(unittest.TestCase):
         self.assertIn('ocf_track_seek(engine, target)',player)
         self.assertEqual(player.count('ocf_engine_new()'),1)
 
+    def test_fresh_metadata_keeps_exact_digest_and_native_regression(self):
+        cache=(TV/'TVRecordingCache.swift').read_text()
+        transfer=(TV/'TVRecordingTransfer.swift').read_text()
+        fixture=(TV/'Tests/RecordingCache/main.swift').read_text()
+        helper=cache.split('func tvRecordingFreshResourceValues(',1)[1].split('enum TVRecordingCatalog',1)[0]
+        self.assertLess(helper.index('fresh.removeAllCachedResourceValues()'),helper.index('fresh.resourceValues(forKeys: keys)'))
+        self.assertIn('tvRecordingFreshResourceValues(url, forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])',cache)
+        self.assertIn('tvRecordingFreshResourceValues(partial, forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])',transfer)
+        self.assertIn('actual == offer.bytes && sha == offer.sha256 && endSize == actual',cache)
+        self.assertIn('guard try fileMatches(part, offer) else',cache)
+        self.assertIn('tvRecordingSHA(data) == manifestSHA256',cache)
+        self.assertIn('encoding == nil || encoding?.lowercased() == "identity"',transfer)
+        for marker in ('fresh grown checkpoint length','same-length tamper never playable',
+                       'bad digest not promoted or retained','resumed retained prefix and manifest',
+                       'no symlink traversal','independent synthetic byte digest'):
+            self.assertIn(marker,fixture)
+        self.assertIn(hashlib.sha256(bytes([0x5a])*240_000).hexdigest(),fixture)
+        proof=(ROOT/'packaging/apple/tvos-recording-cache-rehearsal.sh').read_text()
+        self.assertIn('> "$evidence/cache-model.txt" 2>&1 || {',proof)
+        self.assertIn('cat "$evidence/cache-model.txt"; exit "$rc";',proof)
+
     def test_swift_model_when_native_compiler_is_available(self):
         if sys.platform != 'darwin':
             self.skipTest('Apple CryptoKit/URLSession native model requires Darwin; separate native proof mandatory')

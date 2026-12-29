@@ -71,6 +71,16 @@ func tvRecordingSHA(_ data: Data) -> String {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
 }
 
+// URL.resourceValues can reuse metadata cached for this URL. A partial's
+// fileSize may change between resume planning, writing and checksum verification
+// without a main run-loop pass. Re-read the backing store rather than trust the
+// earlier observation. This does not relax regular-file, size or digest gates.
+func tvRecordingFreshResourceValues(_ url: URL, forKeys keys: Set<URLResourceKey>) throws -> URLResourceValues {
+    var fresh = url
+    fresh.removeAllCachedResourceValues()
+    return try fresh.resourceValues(forKeys: keys)
+}
+
 enum TVRecordingCatalog {
     private struct Payload: Decodable {
         let schema: Int
@@ -136,7 +146,7 @@ actor TVRecordingCache {
     private func prepareRoot() throws {
         guard (try? fm.destinationOfSymbolicLink(atPath: root.path)) == nil else { throw TVRecordingError.storage }
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
-        let v = try root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        let v = try tvRecordingFreshResourceValues(root, forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         guard v.isDirectory == true, v.isSymbolicLink == false else { throw TVRecordingError.storage }
     }
 
@@ -149,7 +159,7 @@ actor TVRecordingCache {
     private func regularSize(_ url: URL) throws -> Int64? {
         guard (try? fm.destinationOfSymbolicLink(atPath: url.path)) == nil else { throw TVRecordingError.storage }
         guard fm.fileExists(atPath: url.path) else { return nil }
-        let v = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        let v = try tvRecordingFreshResourceValues(url, forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard v.isRegularFile == true, v.isSymbolicLink == false, let size = v.fileSize, size >= 0 else {
             throw TVRecordingError.storage
         }
