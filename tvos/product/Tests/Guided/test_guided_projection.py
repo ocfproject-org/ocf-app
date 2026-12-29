@@ -21,12 +21,19 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba','Paths-Falls.metal'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'e9218dd8f51d8d33cf4227f4f84229645b2b2334b8faf86fb21f0f9f381c501d')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'33f33e95a52a55ceafde955feaa266d773b3b3bd65be4f46ff2251cbf5369502')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(m['falls']['sourceSHA'],'560027cca9cfcc995d0c216004df077e86a2c554be6e179bf6c990342c3e5e6d')
+            self.assertEqual(p.sha((out/'Paths-Falls.metal').read_bytes()),m['falls']['shader']['sha'])
+            self.assertEqual({k:[x['vertices'] for x in v] for k,v in m['falls']['scenes'].items()},{'cave':[196608,6912,720],'passage':[211620,6912,720],'falls':[174720,6912,720]})
+            for layers in m['falls']['scenes'].values():
+                for layer in layers:
+                    self.assertEqual(p.sha((out/layer['file']).read_bytes()),layer['sha'])
+                    self.assertEqual(layer['bytes'],layer['vertices']*48)
             self.assertEqual({k:v['seed'] for k,v in m['cosmos'].items()},p.COSMOS_SEEDS)
             self.assertEqual({k:v['geometry']['sha'] for k,v in m['cosmos'].items()},{'stars':'42272b3d360a5aff25a90d37ce9c5143d168ee4b79828e1d2f2a21a9675c9f9a','nebula':'fa917e184ec0af33a42c8d298fd6f9ca0038ac4449551f57b4e00b6813cdcd75','lightTunnel':'5b1d7c59cdd314dd02a896e8903c5c44cb2f94423d8e065b2a45599b5976fe42'})
             for name,row in m['cosmos'].items():
@@ -36,7 +43,7 @@ class Projection(unittest.TestCase):
             self.assertEqual(p.sha((out/'PathsNoise.rgba').read_bytes()),m['paths']['noise']['sha'])
             self.assertEqual(m['paths']['noise']['bytes'],512*512*4)
             self.assertEqual(m['paths']['skyKernelSHA'],'b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e')
-            self.assertEqual(set(m['paths']['unsupportedScenes']),{'surf','beach','forest','meadow','cave','passage','falls'})
+            self.assertEqual(set(m['paths']['unsupportedScenes']),{'surf','beach','forest','meadow'})
             self.assertEqual(m['paths']['guide']['defaults']['21'],'aurora')
             self.assertEqual(p.sha((out/'PreparationSeated.webp').read_bytes()),m['preparationPlate']['sha'])
             self.assertEqual(sum(c['scene'] in ('focusTen','resonantTuning') for r in m['cueRecords'] for c in r['cues']),122)
@@ -100,6 +107,9 @@ class Projection(unittest.TestCase):
             field=out/'Cosmos-stars.bin';original=field.read_bytes();field.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'Cosmos source mismatch'): m.stage(out,app)
             field.write_bytes(original)
+            shader=out/'Paths-Falls.metal'; original=shader.read_bytes();shader.write_bytes(original+b' ' )
+            with self.assertRaisesRegex(ValueError,'Falls shader mismatch'): m.stage(out,app)
+            shader.write_bytes(original)
             with contextlib.redirect_stdout(io.StringIO()): m.stage(out,app)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in (app/'GuidedNative').iterdir()})
             with self.assertRaisesRegex(ValueError,'refuse replacing'): m.stage(out,app)

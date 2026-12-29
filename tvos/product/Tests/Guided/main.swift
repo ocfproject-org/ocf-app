@@ -40,6 +40,9 @@ for record in p.cueRecords {
 }
 let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 for name in ["stars","nebula","lightTunnel"]{let (_,field)=p.cosmic(name,root:root)!;precondition(field.dust.map{$0.points.count}==[1330,440,220] && field.stars.count==385)}
+let layerCounts=["cave":[196608,6912,720],"passage":[211620,6912,720],"falls":[174720,6912,720]]
+for (name,counts) in layerCounts{precondition(p.fallsLayers(name,root:root)?.map{$0.1}==counts)}
+precondition(p.fallsShader(root:root)?.contains("fallsOpaque")==true)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

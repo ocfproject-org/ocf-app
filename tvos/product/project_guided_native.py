@@ -242,7 +242,93 @@ def project_paths(repo):
     shader_sha=sha(text[start:end].encode())
     need(shader_sha=='b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e','Paths sky source kernel')
     # Preserve authoring contract for unsupported families, never stage tiles as substitutes.
-    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora'})}
+    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora','cave','passage','falls'})}
+
+def falls_metal(source):
+    # Mechanical shader adaptation of the two exact source programs to MSL.
+    # Preserve all formulas, shading branches, field sampling, blend order, and
+    # source vertices. Only ABI, GL->Metal clip Z, and language spelling differ.
+    vertex=re.search(r'const vsrc=`(.*?)`;',source,re.S)[1]
+    common=re.search(r'const common=`(.*?)`;',source,re.S)[1]
+    backdrop=re.search(r'const backdrop=program\(quadVS,common\+`(.*?)`\);',source,re.S)[1]
+    opaque=re.search(r'const opaque=program\(vsrc,common\+`(.*?)`\);',source,re.S)[1]
+    def body(x): return x[x.index('void main(){')+len('void main(){'):x.rindex('}')]
+    common=common[common.index(' const float kTau'):]
+    common=common.replace('const float kTau','constant float kTau').replace('vec3 tone(float x){','vec3 tone(float x,constant FallsUniform& u){').replace('vec3 fog(){','vec3 fog(constant FallsUniform& u){')
+    def lang(x):
+        # Source matrix rotations are column-major in both GLSL and Metal.
+        x=re.sub(r'\bmat2\(cos\((pitch|yaw)\),-sin\(\1\),sin\(\1\),cos\(\1\)\)',lambda m:f'float2x2(float2(cos({m[1]}),-sin({m[1]})),float2(sin({m[1]}),cos({m[1]})))',x)
+        x=x.replace('mat2(c,s,-s,c)','float2x2(float2(c,s),float2(-s,c))')
+        for a,b in [('vec2','float2'),('vec3','float3'),('vec4','float4'),('dFdx','dfdx'),('dFdy','dfdy'),('mod','glmod')]:x=re.sub(r'\b'+a+r'\b',b,x)
+        x=x.replace('texture(texCloud,','field.sample(texSampler,')
+        return x
+    v=lang(body(vertex)).replace('gl_Position=','out.position=').replace('p=float3(q.xy,q.z+travel);base=tint;st=uv;kind=meta.x;light=meta.z;','out.p=float3(q.xy,q.z+travel);out.base=tint;out.st=uv;out.kind=meta.x;out.light=meta.z;')
+    need('out.p=' in v,'falls vertex translation target')
+    b=lang(body(backdrop)).replace('frag=','return ' ).replace('fog()','fog(u)')
+    o=lang(body(opaque));o=o.replace('frag=','return ').replace(';return;',';').replace('fog()','fog(u)')
+    o=o.replace('tone(.5)','tone(.5,u)').replace('tone(walk>.5?x:.5+p.x/6.0)','tone(walk>.5?x:.5+p.x/6.0,u)').replace('tone(u);','tone(uShade,u);').replace('float u=(p.x-fallX+waver)','float uShade=(p.x-fallX+waver)').replace('abs(u-.5)','abs(uShade-.5)')
+    # GLSL local variable named u in water branch is distinct from uniform ABI.
+    need('tone(uShade,u)' in o and 'frag=' not in o+b,'falls fragment translation target')
+    head="""#include <metal_stdlib>
+using namespace metal;
+struct FallsUniform {float4 a,b,c,d,e;};
+struct QuadOut{float4 position [[position]];float2 clip;};
+struct FallsIn{packed_float3 a,tint;packed_float4 meta;packed_float2 uv;};
+struct FallsOut{float4 position [[position]];float3 p,base;float2 st;float kind,light;};
+constexpr sampler texSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+float glmod(float x,float y){return x-y*floor(x/y);}
+float3 glmod(float3 x,float y){return x-y*floor(x/y);}
+vertex QuadOut fallsQuad(uint id [[vertex_id]]){float2 clip=float2((id<<1)&2,id&2)*2.-1.;return {float4(clip,0,1),clip};}
+#define travel u.a.x
+#define time u.a.y
+#define aspect u.a.z
+#define yaw u.a.w
+#define pitch u.b.x
+#define fov u.b.y
+#define walk u.b.z
+#define camH u.b.w
+#define camX u.c.x
+#define wrap u.c.y
+#define prism u.c.z
+#define amount u.c.w
+#define crossing u.d.x
+#define dye u.e.xyz
+"""
+    # Rename GLSL local variables when they collide with the explicit uniform reference.
+    v=v.replace('float dz=glmod','float dz=glmod')
+    result=head+lang(common)+'\nvertex FallsOut fallsVertex(uint id [[vertex_id]],device const FallsIn *verts [[buffer(0)]],constant FallsUniform& u [[buffer(1)]]){FallsOut out;float3 a=verts[id].a,tint=verts[id].tint;float4 meta=verts[id].meta;float2 uv=verts[id].uv;'+v+'\nout.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    result+='fragment float4 fallsBackdrop(QuadOut v [[stage_in]],constant FallsUniform& u [[buffer(0)]],texture2d<float> field [[texture(0)]]){float2 clip=v.clip;'+b+'}\n'
+    result+='float sat(float x){return clamp(x,0.,1.); }\nfragment float4 fallsOpaque(FallsOut v [[stage_in]],constant FallsUniform& u [[buffer(0)]],texture2d<float> field [[texture(0)]]){float3 p=v.p,base=v.base;float2 st=v.st;float kind=v.kind,light=v.light;'+o+'}\n'
+    # Macro uniform names must not shadow source locals. Source shader uses
+    # only the renamed water branch u, and local shadowing of uniform time is absent.
+    need('mat2(' not in result and 'texture(texCloud' not in result and 'gl_Position' not in result and 'frag=' not in result,'falls language translation residual')
+    return result.encode()
+
+def project_falls(repo):
+    # Pure geometry builder from exact source runtime. Strip only WebGL upload
+    # and culling tail; capture unchanged Float32Array layers in source order.
+    raw=read_pin(repo,'android/app/src/stillwater/assets/stillwater-paths/index.html').decode()
+    start=raw.index('const renderFalls=(()=>{');end=raw.index('// One coastal world',start)
+    source=raw[start:end];need(sha(source.encode())=='560027cca9cfcc995d0c216004df077e86a2c554be6e179bf6c990342c3e5e6d','exact falls kernel')
+    helpers=raw[raw.index('const PI=Math.PI'):raw.index('function binary(str)')]+raw[raw.index('function rng(seed)'):raw.index('// Column vectors')]
+    build=source[source.index(' const trail='):source.index('   return layer.map(arr=>{')]+ '\n return layer.map(arr=>new Float32Array(arr));\n }\n'
+    script="const vm=require('vm'),fs=require('fs');const input=JSON.parse(fs.readFileSync(0,'utf8'));const layers=vm.runInNewContext(input.source,{}, {timeout:30000});const result=[];for(let i=0;i<layers.length;i++){const a=layers[i];fs.writeFileSync(input.dir+'/'+i+'.bin',Buffer.from(a.buffer));result.push(a.length/12)};console.log(JSON.stringify(result));"
+    files={};meta={}
+    for name in ('cave','passage','falls'):
+        with tempfile.TemporaryDirectory(prefix='ocf-source-falls-') as scratch:
+            request={'dir':scratch,'source':helpers+build+'build('+json.dumps(name)+')'}
+            counts=json.loads(subprocess.check_output(['node','-e',script],input=json.dumps(request).encode(),timeout=40))
+            need(len(counts)==3 and all(isinstance(x,int) and 0<x<2_000_000 and x%3==0 for x in counts),'exact falls layer counts')
+            layers=[]
+            for i,count in enumerate(counts):
+                data=(pathlib.Path(scratch)/f'{i}.bin').read_bytes();need(len(data)==count*48,'falls stride')
+                need(all(math.isfinite(v[0]) for v in struct.iter_unpack('<f',data)),'falls finite source geometry')
+                file=f'Paths-{name}-{i}.bin';files[file]=data;layers.append({'file':file,'sha':sha(data),'bytes':len(data),'vertices':count})
+            meta[name]=layers
+    # Actual GLSL shader bodies preserved for auditable Metal translation; not
+    # staged as executable source until native renderer consumes them.
+    shader=falls_metal(source);files['Paths-Falls.metal']=shader
+    return files,{'sourceSHA':sha(source.encode()),'shader':{'sha':sha(shader),'bytes':len(shader)},'scenes':meta}
 
 COSMOS_SEEDS={'stars':7331,'nebula':3017,'lightTunnel':9135}
 def project_cosmos(repo,dart=None):
@@ -305,14 +391,15 @@ def project(repo, output, dart=None):
     need(plate[:4]==b'RIFF' and plate[8:12]==b'WEBP','reviewed seated plate')
     noise,paths=project_paths(repo)
     cosmos_files,cosmos=project_cosmos(repo,dart)
-    result={'schema':6,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    falls_files,falls=project_falls(repo)
+    result={'schema':7,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
     (output/'PathsNoise.rgba').write_bytes(noise)
-    for name,data in cosmos_files.items(): (output/name).write_bytes(data)
+    for name,data in {**cosmos_files,**falls_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))

@@ -111,6 +111,11 @@ struct TVGuidedPayload: Decodable {
     let paths:Paths
     struct CosmicAsset:Decodable {let seed:Int;let plate:ModuleFiles.File;let geometry:ModuleFiles.File}
     let cosmos:[String:CosmicAsset]
+    struct Falls:Decodable {
+        struct Layer:Decodable {let file:String;let sha:String;let bytes:Int;let vertices:Int}
+        let shader:ModuleFiles.File;let sourceSHA:String;let scenes:[String:[Layer]]
+    }
+    let falls:Falls
     struct CosmicField {
         struct Dust {let points:[SIMD2<Float>];let size:Float;let argb:UInt32}
         struct Star {let x:Double;let y:Double;let initial:Double;let rate:Double;let intensity:Double;let argb:UInt32}
@@ -133,16 +138,16 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "e9218dd8f51d8d33cf4227f4f84229645b2b2334b8faf86fb21f0f9f381c501d"
+    static let manifestSHA = "33f33e95a52a55ceafde955feaa266d773b3b3bd65be4f46ff2251cbf5369502"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 6,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 7,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil, Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -180,6 +185,13 @@ struct TVGuidedPayload: Decodable {
     func cosmic(_ name:String,root:URL)->(Data,CosmicField)? {
         guard let asset=cosmos[name],let plate=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".webp")),let data=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".bin")),plate.count==asset.plate.bytes,digest(plate)==asset.plate.sha,data.count==asset.geometry.bytes,digest(data)==asset.geometry.sha,let field=CosmicField.read(data,seed:asset.seed) else{return nil}
         return (plate,field)
+    }
+    func fallsShader(root:URL)->String? {
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Falls.metal")),data.count==falls.shader.bytes,digest(data)==falls.shader.sha else{return nil};return String(data:data,encoding:.utf8)
+    }
+    func fallsLayers(_ name:String,root:URL)->[(Data,Int)]? {
+        guard let layers=falls.scenes[name],layers.count==3 else{return nil};var result=[(Data,Int)]()
+        for (i,layer) in layers.enumerated(){guard layer.file=="Paths-"+name+"-"+String(i)+".bin",layer.vertices>0,layer.vertices%3==0,layer.bytes==layer.vertices*48,let data=try? Data(contentsOf:root.appendingPathComponent(layer.file),options:.mappedIfSafe),data.count==layer.bytes,digest(data)==layer.sha else{return nil};result.append((data,layer.vertices))};return result
     }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
@@ -289,11 +301,11 @@ struct TVGuidedManualClock {
 /// re-anchors at elapsed*flow. No motion accrues in reduced mode.
 struct TVPathsWind {
     private(set) var seconds=0.0
-    mutating func advance(before:Double,after:Double,duration:Double,flow:Double,reduced:Bool){
+    mutating func advance(before:Double,after:Double,duration:Double,flow:Double,reduced:Bool,limit:Double=1.5){
         guard !reduced,before.isFinite,after.isFinite,duration.isFinite,duration>0,flow.isFinite else{return}
         let dt=after>=before ? after-before : duration-before+after
-        seconds+=max(0,dt)*min(1.5,max(0,flow))
+        seconds+=max(0,dt)*min(limit,max(0,flow))
     }
-    mutating func seek(_ elapsed:Double,flow:Double,reduced:Bool){seconds=reduced || !elapsed.isFinite || !flow.isFinite ? 0 : max(0,elapsed)*min(1.5,max(0,flow))}
+    mutating func seek(_ elapsed:Double,flow:Double,reduced:Bool,limit:Double=1.5){seconds=reduced || !elapsed.isFinite || !flow.isFinite ? 0 : max(0,elapsed)*min(limit,max(0,flow))}
 }
 #endif
