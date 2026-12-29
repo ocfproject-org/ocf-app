@@ -109,6 +109,7 @@ android {
         if (previewUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
             val abis = when (targets) {
+                "android-arm" -> listOf("armeabi-v7a")
                 "android-arm64" -> listOf("arm64-v8a")
                 "android-x64" -> listOf("x86_64")
                 "android-arm64,android-x64" -> listOf("arm64-v8a", "x86_64")

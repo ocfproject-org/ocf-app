@@ -39,7 +39,8 @@ from pathlib import Path
 import re, sys, zipfile
 archive, format, target = sys.argv[1:]
 prefix = {"apk": "lib/", "aab": "base/lib/"}[format]
-pattern = re.compile(re.escape(prefix) + r"(arm64-v8a|x86_64)/libocf_engine\.so")
+abis = "arm64-v8a|x86_64" if format == "aab" else "armeabi-v7a|arm64-v8a|x86_64"
+pattern = re.compile(re.escape(prefix) + rf"({abis})/libocf_engine\.so")
 with zipfile.ZipFile(archive) as bundle:
     rows = [(pattern.fullmatch(name), name) for name in bundle.namelist()]
     engines = [(match.group(1), name) for match, name in rows if match]
