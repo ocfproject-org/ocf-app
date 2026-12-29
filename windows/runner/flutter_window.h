@@ -8,7 +8,7 @@
 
 #include "win32_window.h"
 #include "reminder_channel.h"
-#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+#ifdef OCF_DESKTOP_GUIDED_HOST
 #include "guided_desktop_host.h"
 #endif
 
@@ -33,7 +33,7 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<ocf::windows_reminders::ReminderChannel> reminders_;
-#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+#ifdef OCF_DESKTOP_GUIDED_HOST
   std::unique_ptr<ocf::guided::WindowsHost> guided_host_;
 #endif
 };

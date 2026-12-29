@@ -36,7 +36,10 @@ std::string_view AssetName(Scene s) {
   return {};
 }
 bool IsCommand(Scene s, std::string_view m) {
-  if (In(m, {"ready", "pause", "suspend", "resume", "proofOfflineStart", "proofOfflineResult"})) return true;
+  if (In(m, {"ready", "pause", "suspend", "resume"})) return true;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  if (In(m, {"proofOfflineStart", "proofOfflineResult"})) return true;
+#endif
   if (s == Scene::kModel)
     return In(m, {"appearance", "frame", "presentationFullscreen",
         "lessonPosition", "lessonTiming", "lessonOptions", "lessonGuided",

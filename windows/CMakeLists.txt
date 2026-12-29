@@ -51,7 +51,7 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 # Separate, held detailed desktop WebGL proof; ordinary packages stay unmarked.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../native/guided_desktop/assets.cmake")
-ocf_guided_desktop_gate("${FLUTTER_MANAGED_DIR}")
+ocf_guided_desktop_gate("${FLUTTER_MANAGED_DIR}" "github-windows-preview")
 
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")

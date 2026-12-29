@@ -47,11 +47,11 @@ Future<bool> initializeAppleGuidedViewport() async {
   return _appleReady;
 }
 
-/// The ordinary desktop Flutter mark and independent proof mark must both
+/// The ordinary desktop Flutter mark and independent proof or production mark must
 /// agree with the actual native host and verified bundled assets.
 Future<bool> initializeDesktopGuidedViewport() async {
   _desktopReady = false;
-  if (!_marked || !_desktop || !desktopGuidedHostProof) return false;
+  if (!_marked || !_desktop || !desktopGuidedHostMarked) return false;
   try {
     _desktopReady = await desktopGuidedHostAvailable().timeout(const Duration(seconds: 15));
   } on TimeoutException {

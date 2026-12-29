@@ -16,13 +16,20 @@ const desktopGuidedHostChannel = MethodChannel(
 const desktopGuidedHostProof = bool.fromEnvironment(
   'OCF_DESKTOP_GUIDED_HOST_PROOF',
 );
+const desktopGuidedHostProduction = bool.fromEnvironment(
+  'OCF_DESKTOP_GUIDED_HOST_PRODUCTION',
+);
+const desktopGuidedHostMarked =
+    desktopGuidedHostProof != desktopGuidedHostProduction;
 
 Future<bool> desktopGuidedHostAvailable() async {
-  if (!desktopGuidedHostProof || !(Platform.isLinux || Platform.isWindows)) {
+  if (!desktopGuidedHostMarked || !(Platform.isLinux || Platform.isWindows)) {
     return false;
   }
   try {
-    return await desktopGuidedHostChannel.invokeMethod<Object?>('capability') ==
+    return await desktopGuidedHostChannel.invokeMethod<Object?>(
+          desktopGuidedHostProduction ? 'productionCapability' : 'capability',
+        ) ==
         true;
   } on PlatformException {
     return false;

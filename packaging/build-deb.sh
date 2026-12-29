@@ -17,6 +17,34 @@ dynamic=$(readelf -d "$bundle/ocf_preview") || die 'Cannot read Flutter runner E
 unwinder_dependency=
 if [[ $dynamic == *'[libgcc_s.so.1]'* ]]; then unwinder_dependency=', libgcc-s1'; fi
 projectm_prefix=${4:-}
+guided_dependencies=
+guided_production=false
+case "${5:-}" in
+  '') ;;
+  --guided-production) guided_production=true ;;
+  *) die 'Unknown guided production option.' ;;
+esac
+[[ $# -le 5 ]] || die 'Unexpected package arguments.'
+[[ -z ${OCF_DESKTOP_GUIDED_HOST_PROOF:-} ]] || die 'Production package cannot contain guided host proof.'
+if [[ "$guided_production" == true ]]; then
+  [[ "${OCF_DESKTOP_GUIDED_PRODUCTION:-}" == 1 && "${OCF_DESKTOP_LOCALE_PAYLOAD:-}" == 1 &&
+     "${OCF_OFFICIAL_GITHUB_LINUX_DEB:-}" == 1 ]] || die 'Exact ordinary guided production staging required.'
+  python3 "$here/packaging/guided-desktop-production.py" bundle --channel github-linux-deb --bundle "$bundle"
+  for dependency in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0; do
+    [[ $dynamic == *"[$dependency]"* ]] || die "Guided linked runtime dependency missing: $dependency"
+  done
+  guided_dependencies=', libwebkit2gtk-4.1-0 (>= 2.40), libjavascriptcoregtk-4.1-0 (>= 2.40)'
+else
+  [[ -z ${OCF_DESKTOP_GUIDED_PRODUCTION:-} && -z ${OCF_DESKTOP_GUIDED_ADMISSION_RECORD:-} &&
+     -z ${OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE:-} ]] || die 'Guided production requires explicit package option.'
+  [[ ! -e "$bundle/data/ocf_guided" && ! -L "$bundle/data/ocf_guided" ]] || die 'Ordinary installer rejects marked/stale guided assets.'
+  if grep -aFq 'org.ocfproject.ocf/desktop-guided-native' "$bundle/ocf_preview"; then
+    die 'Ordinary installer rejects marked native desktop host.'
+  elif [[ $? != 1 ]]; then
+    die 'Cannot inspect ordinary native desktop host identity.'
+  fi
+  [[ $dynamic != *'[libwebkit2gtk-4.1.so.0]'* ]] || die 'Unmarked package cannot contain guided native browser host.'
+fi
 projectm_pin=4967dc003e5206d7df3ff447287f7609c47d2343
 projectm_eval_pin=e8c311e86f4d8c082e96e02b6a33525034eee6d4
 visualizer_dependencies=
@@ -136,7 +164,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies
+Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies$guided_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview
@@ -146,4 +174,7 @@ mkdir -p "$(dirname "$output")"
 candidate="$work/candidate.deb"
 dpkg-deb --root-owner-group --build "$temp" "$candidate"
 bash "$here/packaging/check-deb-layout.sh" "$candidate"
+if [[ "$guided_production" == true ]]; then
+  python3 "$here/packaging/guided-desktop-production.py" artifact --channel github-linux-deb --artifact "$candidate" --role deb
+fi
 mv -- "$candidate" "$output"

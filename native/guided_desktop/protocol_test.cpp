@@ -6,6 +6,13 @@ using namespace ocf::guided;
 int main() {
   const auto model = ParseScene("org.ocfproject.ocf.labs/stillwater");
   assert(model && AssetName(*model) == "stillwater.html");
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  assert(CommandScript(*model, "proofOfflineStart", "null"));
+  assert(CommandScript(*model, "proofOfflineResult", "null"));
+#else
+  assert(!CommandScript(*model, "proofOfflineStart", "null"));
+  assert(!CommandScript(*model, "proofOfflineResult", "null"));
+#endif
   assert(!ParseScene("file:///secret"));
   assert(!CommandScript(*model, "eval", "\"alert(1)\""));
   assert(!CommandScript(*model, "frame');alert(1);//", "null"));

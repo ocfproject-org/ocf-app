@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
 #include "../../native/guided_desktop/proof_pixels.h"
+#endif
 #include "guided_desktop_host.h"
 
 #include "protocol.h"
@@ -227,8 +229,10 @@ struct View:std::enable_shared_from_this<View>{
   ComPtr<ICoreWebView2> web;
   std::filesystem::path profile;
   bool closed=false,failed=false,initialized=false,visible=true,imagery_hidden=false,seen_frame=false,pending=false,navigated=false;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
   ocf::guided::ProofPixels proof;
   int64_t proof_inputs=0;
+#endif
   unsigned capture_failures=0;int pressed=0;
   View(int64_t i,Scene s,std::string t,std::string doc,std::string script,uint32_t w,uint32_t h,flutter::TextureRegistrar* r)
     :id(i),scene(s),type(std::move(t)),document(std::move(doc)),init(std::move(script)),width(w),height(h),textures(r){}
@@ -403,7 +407,11 @@ struct View:std::enable_shared_from_this<View>{
         auto self=weak.lock();if(!self||self->closed)return S_OK;self->pending=false;
         if(!self->visible||self->imagery_hidden||self->failed)return S_OK;
         auto frame=SUCCEEDED(result)?DecodeFrame(stream.Get()):nullptr;
-        if(frame){self->proof.Observe(frame->width,frame->height,frame->rgba);self->frames->Publish(frame);self->seen_frame=true;self->capture_failures=0;self->textures->MarkTextureFrameAvailable(self->texture_id);}
+        if(frame){
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+          self->proof.Observe(frame->width,frame->height,frame->rgba);
+#endif
+          self->frames->Publish(frame);self->seen_frame=true;self->capture_failures=0;self->textures->MarkTextureFrameAvailable(self->texture_id);}
         else if(++self->capture_failures>=60)self->Fail();
         return S_OK;
       }).Get());
@@ -480,7 +488,11 @@ struct WindowsHost::Impl{
   }
   void Method(const flutter::MethodCall<Value>& c,flutter::MethodResult<Value>* r){
     const auto& m=c.method_name();auto* a=c.arguments();
+    #ifdef OCF_DESKTOP_GUIDED_HOST_PRODUCTION
+    if(m=="productionCapability"){r->Success(Value(available));return;}
+#elif defined(OCF_DESKTOP_GUIDED_HOST_PROOF)
     if(m=="capability"){r->Success(Value(available));return;}
+#endif
     if(!available){r->Error("guided_desktop_unavailable");return;}
     if(m=="create"){
       if(!Keys(a,{"viewType","creationParams","width","height"})||views.size()>=kMaxViews){r->Error("guided_desktop_bounds");return;}
@@ -502,7 +514,12 @@ struct WindowsHost::Impl{
       auto w=Int(Get(a,"width")),h=Int(Get(a,"height"));if(w&&*w>=2&&*w<=kMaxWidth&&h&&*h>=2&&*h<=kMaxHeight){v->Resize(static_cast<uint32_t>(*w),static_cast<uint32_t>(*h));r->Success();return;}
     }else if(m=="visibility"&&Keys(a,{"id","visible"})){
       if(auto b=Bool(Get(a,"visible"))){v->Visibility(*b);r->Success();return;}
-    }else if(m=="input"){bool accepted=v->Input(a);if(accepted)v->proof_inputs++;r->Success(Value(accepted));return;}
+    }else if(m=="input"){bool accepted=v->Input(a);
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      if(accepted)v->proof_inputs++;
+#endif
+      r->Success(Value(accepted));return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
     else if(m=="proofEvidence"&&Keys(a,{"id"})){
       const auto& p=v->proof;
       r->Success(Value(Map{{Value("frames"),Value(p.frames)},{Value("changes"),Value(p.changes)},
@@ -510,6 +527,7 @@ struct WindowsHost::Impl{
         {Value("samples"),Value(p.samples)},{Value("nonblack"),Value(p.nonblack)},{Value("varied"),Value(p.varied)},
         {Value("inputs"),Value(v->proof_inputs)}}));return;
     }
+#endif
     else if(m=="documentEvent"&&Keys(a,{"id","name","value"})&&v->scene==Scene::kBox){
       auto name=Str(Get(a,"name"),16);auto value=Get(a,"value");
       if(name&&((*name=="manual"&&Null(value))||(*name=="pickerActive"&&Bool(value).has_value()))){

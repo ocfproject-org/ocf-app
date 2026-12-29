@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
 #include "../../native/guided_desktop/proof_pixels.h"
+#endif
 #include "ocf_linux_guided_host.h"
 
 #include <webkit2/webkit2.h>
@@ -145,8 +147,10 @@ struct View : std::enable_shared_from_this<View> {
   uint32_t width,height;
   bool closed=false,failed=false,initialized=false,seen_frame=false;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
   ocf::guided::ProofPixels proof;
   int64_t proof_inputs=0;
+#endif
   unsigned capture_failures=0;
   int pressed=0;
 
@@ -392,7 +396,9 @@ struct View : std::enable_shared_from_this<View> {
       }
     }
     cairo_surface_destroy(surface);
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
     proof.Observe(frame->width,frame->height,frame->rgba);
+#endif
     {std::lock_guard guard(texture->buffer->mutex);texture->buffer->pending=std::move(frame);}
     seen_frame=true;
     fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture));
@@ -466,7 +472,11 @@ struct Host {
   ~Host(){for(auto& item:views)item.second->Close();views.clear();}
   void Method(FlMethodCall* call){
     const std::string method=fl_method_call_get_name(call);auto* args=fl_method_call_get_args(call);
+    #ifdef OCF_DESKTOP_GUIDED_HOST_PRODUCTION
+    if(method=="productionCapability"){Reply(call,available);return;}
+#elif defined(OCF_DESKTOP_GUIDED_HOST_PROOF)
     if(method=="capability"){Reply(call,available);return;}
+#endif
     if(!available){Error(call);return;}
     if(method=="create"){
       if(!Keys(args,{"viewType","creationParams","width","height"})||views.size()>=kMaxViews){Error(call);return;}
@@ -497,7 +507,12 @@ struct Host {
       if(w&&*w>=2&&*w<=kMaxWidth&&h&&*h>=2&&*h<=kMaxHeight){v->Resize(*w,*h);Reply(call,true);return;}
     }else if(method=="visibility"&&Keys(args,{"id","visible"})){
       if(auto visible=Bool(Get(args,"visible"))){v->Visibility(*visible);Reply(call,true);return;}
-    }else if(method=="input"){bool accepted=v->Input(args);if(accepted)v->proof_inputs++;Reply(call,accepted);return;}
+    }else if(method=="input"){bool accepted=v->Input(args);
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      if(accepted)v->proof_inputs++;
+#endif
+      Reply(call,accepted);return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
     else if(method=="proofEvidence"&&Keys(args,{"id"})){
       g_autoptr(FlValue) result=fl_value_new_map();
       auto put=[&](const char* k,int64_t n){fl_value_set_string_take(result,k,fl_value_new_int(n));};
@@ -506,6 +521,7 @@ struct Host {
       put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
       fl_method_call_respond_success(call,result,nullptr);return;
     }
+#endif
     else if(method=="documentEvent"&&Keys(args,{"id","name","value"})&&v->scene==Scene::kBox){
       auto name=Str(Get(args,"name"),16);auto value=Get(args,"value");
       if(name&&((*name=="manual"&&fl_value_get_type(value)==FL_VALUE_TYPE_NULL)||

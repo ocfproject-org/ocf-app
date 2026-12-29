@@ -53,6 +53,7 @@ include("{HERE}/assets.cmake")
 ocf_guided_desktop_gate("${{CMAKE_CURRENT_SOURCE_DIR}}/flutter")
 add_executable(fixture "{HERE}/protocol_test.cpp")
 target_compile_features(fixture PRIVATE cxx_std_17)
+target_compile_definitions(fixture PRIVATE OCF_DESKTOP_GUIDED_HOST_PROOF)
 ocf_guided_desktop_assets(fixture)
 ocf_guided_desktop_install("${{CMAKE_INSTALL_PREFIX}}/data")
 """)
@@ -79,5 +80,34 @@ ocf_guided_desktop_install("${{CMAKE_INSTALL_PREFIX}}/data")
             cmake("--install",str(d/"ordinary"))
             self.assertFalse((output/"data/ocf_guided").exists())
             self.assertEqual((output/"data/independent.fixture").read_text(),"retain")
+
+    def test_production_cmake_fails_closed_before_native_enable(self):
+        with tempfile.TemporaryDirectory() as d:
+            d=Path(d);(d/"flutter").mkdir()
+            def mark(x):return base64.b64encode(x.encode()).decode()
+            proof=mark("OCF_DESKTOP_GUIDED_HOST_PROOF=true")
+            prod=mark("OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true")
+            main=mark("OCF_MAIN_GUIDED_VISUALS=true")
+            (d/"CMakeLists.txt").write_text(f"""cmake_minimum_required(VERSION 3.13)
+project(ocf_guided_production_fixture LANGUAGES NONE)
+add_subdirectory(flutter)
+include("{HERE}/assets.cmake")
+ocf_guided_desktop_gate("${{CMAKE_CURRENT_SOURCE_DIR}}/flutter" "github-linux-deb")
+""")
+            env=os.environ.copy()
+            for key in tuple(env):
+                if key.startswith("OCF_DESKTOP_GUIDED_") or key.startswith("OCF_DESKTOP_LOCALE_"):
+                    env.pop(key)
+            def configure(defs,name):
+                (d/"flutter/CMakeLists.txt").write_text('set(FLUTTER_TOOL_ENVIRONMENT "DART_DEFINES='+','.join(defs)+'")\n')
+                return subprocess.run(["cmake","-S",str(d),"-B",str(d/name)],env=env,capture_output=True,text=True)
+            self.assertNotEqual(configure([prod,main],"missing-native").returncode,0)
+            env["OCF_DESKTOP_GUIDED_PRODUCTION"]="1"
+            result=configure([prod,main],"missing-admission")
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn("Guided production held",result.stderr)
+            env["OCF_DESKTOP_GUIDED_HOST_PROOF"]="1"
+            self.assertNotEqual(configure([prod,proof,main],"mixed").returncode,0)
+            self.assertNotEqual(configure([proof,main],"mixed-native").returncode,0)
 
 if __name__=="__main__":unittest.main()

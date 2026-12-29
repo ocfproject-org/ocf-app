@@ -15,13 +15,18 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       Object ready = false;
-      int capabilityCalls = 0;
+      final capabilityCalls = <String>[];
+      String nativeMode = 'capability';
+      const expectedMode = desktopGuidedHostProduction
+          ? 'productionCapability'
+          : 'capability';
       messenger.setMockMethodCallHandler(desktopGuidedHostChannel, (
         call,
       ) async {
-        if (call.method == 'capability') {
-          capabilityCalls++;
-          return ready;
+        if (call.method == 'capability' ||
+            call.method == 'productionCapability') {
+          capabilityCalls.add(call.method);
+          return call.method == nativeMode ? ready : false;
         }
         if (call.method == 'create') return {'id': 1, 'textureId': 2};
         return true;
@@ -35,10 +40,21 @@ void main() {
       ready = true;
       const admitted =
           bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS') &&
-          desktopGuidedHostProof;
+          desktopGuidedHostMarked;
+      // A proof-native bool must never admit production Dart, nor vice versa.
+      if (admitted && desktopGuidedHostProduction) {
+        expect(await initializeDesktopGuidedViewport(), false);
+      }
+      nativeMode = expectedMode;
       expect(await initializeDesktopGuidedViewport(), admitted);
       expect(guidedDetailedPlatformAvailable, admitted);
-      expect(capabilityCalls, admitted ? 2 : 0);
+      expect(
+        capabilityCalls,
+        List.filled(
+          admitted ? (desktopGuidedHostProduction ? 3 : 2) : 0,
+          expectedMode,
+        ),
+      );
       if (admitted) {
         int? id;
         await tester.pumpWidget(
