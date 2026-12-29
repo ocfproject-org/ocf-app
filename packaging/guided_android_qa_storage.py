@@ -158,10 +158,17 @@ def wait_external_storage(shell, adb, own, evidence, *, seconds=35, clock=time.m
             if user!=b'0':
                 raise AssertionError('Disposable guest current user is not owner user 0')
             state['current_user_zero']=True
-            unlocked=call(shell,'cmd','user','is-user-unlocked','0').strip()
-            if unlocked not in (b'true',b'false'):
-                raise AssertionError('Unexpected user-unlocked response')
-            state['user_unlocked']=unlocked==b'true'
+            # Android 15's ActivityManagerShellCommand exposes
+            # get-started-user-state. The UserManager shell command
+            # is-user-unlocked is not implemented in this API35 image.
+            # Require the exact RUNNING_UNLOCKED state; do not accept
+            # a generic boot-completed flag or an unknown result.
+            started=call(shell,'am','get-started-user-state','0').strip()
+            if started not in (b'BOOTING', b'RUNNING_LOCKED', b'RUNNING_UNLOCKING',
+                               b'RUNNING_UNLOCKED', b'STOPPING', b'SHUTDOWN',
+                               b'User is not started: 0'):
+                raise AssertionError('Unexpected started-user-state response')
+            state['user_unlocked']=started==b'RUNNING_UNLOCKED'
             state['primary_emulated_mounted']=ready_volume(call(shell,'sm','list-volumes','all'))
             if all(state[key] for key in ('boot_completed','current_user_zero','user_unlocked','primary_emulated_mounted')):
                 if test('-d','/sdcard') and test('-d','/storage/emulated/0'):
@@ -235,7 +242,7 @@ def push_verified_fixture(p, shell, adb, own):
         raise ValueError('Unexpected exact synthetic PCM byte length')
     destination=DOWNLOAD+'/'+p.name
     own(timeout=10)
-    if shell('am','get-current-user').strip()!=b'0' or shell('cmd','user','is-user-unlocked','0').strip()!=b'true':
+    if shell('am','get-current-user').strip()!=b'0' or shell('am','get-started-user-state','0').strip()!=b'RUNNING_UNLOCKED':
         raise AssertionError('Disposable guest owner storage no longer unlocked')
     resolved=shell('readlink','-f',DOWNLOAD).strip()
     if resolved not in (b'/storage/emulated/0/Download',b'/mnt/user/0/primary/Download'):
