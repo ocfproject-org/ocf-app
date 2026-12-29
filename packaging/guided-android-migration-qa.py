@@ -115,6 +115,14 @@ def verify_base_bytes(expected_size,expected_sha,raw):
     actual=hashlib.sha256(raw).hexdigest();assert actual==expected_sha,'Installed base SHA differs from signed QA input'
     return {'base_apk_count':1,'signed_input_sha256':expected_sha,'installed_base_sha256':actual,'readback_bytes':len(raw),'match':True}
 
+def dropped_identity(uid,gid,euid,egid,groups,status,expected_uid,expected_gid):
+    assert uid==euid==expected_uid and gid==egid==expected_gid and uid>0 and gid>0 and not groups,'Guest workload not exact nonroot runner identity'
+    fields=dict(line.split(':',1) for line in status.splitlines() if ':' in line)
+    for key in ('CapInh','CapPrm','CapEff','CapBnd','CapAmb'):
+        assert re.fullmatch(r'0+',fields.get(key,'').strip()),'Guest workload retained capability'
+    assert fields.get('NoNewPrivs','').strip()=='1','Guest workload can gain privileges'
+
+
 class QA:
     def __init__(self,args):
         assert os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('OCF_MIGRATION_HOSTED_QA')=='yes'
@@ -125,7 +133,10 @@ class QA:
     def adb(self,*args,timeout=45):return self.run(self.adb_base+['-s','emulator-5568',*map(str,args)],timeout)
     def shell(self,*args,timeout=45):return self.adb('shell',*args,timeout=timeout)
     def own(self,timeout=15):
-        assert os.readlink('/proc/self/ns/net')==self.ns and not self.run(['ip','route','show','default']).strip(), 'Wrong or connected network namespace'
+        dropped_identity(os.getuid(),os.getgid(),os.geteuid(),os.getegid(),os.getgroups(),Path('/proc/self/status').read_text(),int(os.environ['OCF_QA_RUNNER_UID']),int(os.environ['OCF_QA_RUNNER_GID']))
+        assert os.readlink('/proc/self/ns/net')==self.ns==os.environ['OCF_QA_NETNS'] and self.ns!=os.environ['OCF_QA_HOST_NETNS'], 'Wrong private network namespace'
+        assert not self.run(['ip','-4','route','show','default']).strip() and not self.run(['ip','-6','route','show','default']).strip(), 'Guest namespace has a default route'
+        links=self.run(['ip','-o','link','show']).decode().splitlines();assert len(links)==1 and re.match(r'^\d+: lo:',links[0]),'Guest namespace has external link'
         rows=self.run(self.adb_base+['devices'],timeout).decode().splitlines()[1:];assert [r.split()[:2] for r in rows if r.strip()]==[['emulator-5568','device']]
         assert self.adb('emu','avd','name',timeout=timeout).decode().splitlines()[0]=='ocf_guided_migration_qa'
         assert self.shell('getprop','sys.boot_completed',timeout=timeout).strip()==b'1'

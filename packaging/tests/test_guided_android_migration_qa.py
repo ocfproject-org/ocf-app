@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Offline tests for fail-closed staged driver selectors, not runtime proof."""
-import hashlib,importlib.util,sys,unittest,tempfile
+import hashlib,importlib.util,json,os,shlex,subprocess,sys,unittest,tempfile
 from pathlib import Path
 P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
 spec=importlib.util.spec_from_file_location('migration_qa',P/'guided-android-migration-qa.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
@@ -71,13 +71,53 @@ class MigrationGuardTests(unittest.TestCase):
         self.assertIn('100644 blob $blob',runner);self.assertIn('tv_changed == 0 || $tv_changed == 3',runner)
         self.assertNotIn('packaging/**',runner);self.assertNotIn('packaging/tests/**',runner)
 
+    def test_dropped_runner_identity_and_all_capsets(self):
+        status='CapInh:\t0000000000000000\nCapPrm:\t0\nCapEff:\t0\nCapBnd:\t0\nCapAmb:\t0\nNoNewPrivs:\t1\n'
+        M.dropped_identity(1234,1234,1234,1234,[],status,1234,1234)
+        for bad in (status.replace('CapBnd:\t0','CapBnd:\t1'),status.replace('NoNewPrivs:\t1','NoNewPrivs:\t0'),status.replace('CapAmb:\t0\n','')):
+            with self.assertRaises(AssertionError):M.dropped_identity(1234,1234,1234,1234,[],bad,1234,1234)
+        for uid,gid,euid,egid,groups in [(0,1234,0,1234,[]),(1234,1234,0,1234,[]),(1234,1234,1234,0,[]),(1234,1234,1234,1234,[27])]:
+            with self.assertRaises(AssertionError):M.dropped_identity(uid,gid,euid,egid,groups,status,1234,1234)
+
+    def test_namespace_helper_actual_shell_payloads_parse_without_privileged_execution(self):
+        helper=(P/'guided-hosted-isolated-netns.sh').read_text()
+        # Intercept the outer sudo command in a disposable copy. No actual
+        # sudo, unshare, KVM, root or device operation in this unit test.
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d);capture=folder/'capture.py';capture.write_text('import json,sys;print(json.dumps(sys.argv[1:]))')
+            fake=helper.replace('/usr/bin/sudo -n',f'/usr/bin/python3 {capture} -n',1)
+            start=fake.index('uid=$(/usr/bin/id -u)');end=fake.index('\n[[ $uid',start)
+            fake=fake[:start]+"uid=1234; gid=1234; host_ns=net:[12345]"+fake[end:]
+            fake=fake.replace('[[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]] || { echo', 'true || { echo',1)
+            script=folder/'helper.sh';script.write_text(fake)
+            env={**os.environ,'GITHUB_ACTIONS':'true','RUNNER_TEMP':d}
+            outer=subprocess.run(['/bin/bash',str(script),'--preflight'],env=env,check=True,capture_output=True,text=True,timeout=5)
+            argv=json.loads(outer.stdout);self.assertIn('/usr/bin/unshare',argv);self.assertIn('--net',argv);self.assertNotIn('--user',argv)
+            root_code=argv[argv.index('-c')+1];subprocess.run(['/bin/bash','-n','-c',root_code],check=True)
+            words=shlex.split(root_code[root_code.index('exec /usr/bin/setpriv'):]);drop_code=words[words.index('-c')+1]
+            subprocess.run(['/bin/bash','-n','-c',drop_code],check=True)
+            self.assertIn('/usr/sbin/ip link set lo up',root_code);self.assertNotIn('exec /bin/bash --noprofile --norc -s',root_code.split('exec /usr/bin/setpriv')[0])
+            for flag in ('--clear-groups','--bounding-set=-all','--inh-caps=-all','--ambient-caps=-all','--no-new-privs'):
+                self.assertIn(flag,words)
+            for text in ('NoNewPrivs','Cap(Inh|Prm|Eff|Bnd|Amb)','ip -4 route show default','ip -6 route show default','exec /bin/bash --noprofile --norc -s'):
+                self.assertIn(text,drop_code)
+            # Failure of namespace creation is held; no fallback or workload.
+            capture.write_text('raise SystemExit(17)')
+            denied=subprocess.run(['/bin/bash',str(script),'--preflight'],env=env,capture_output=True,text=True,timeout=5)
+            self.assertNotEqual(denied.returncode,0);self.assertIn('Held: private network namespace creation',denied.stdout)
+
     def test_workflow_and_script_declare_held_scope(self):
         root=P.parent; workflow=(root/'.github/workflows/guided-android-migration-qualification.yml').read_text(); runner=(P/'run-android-migration-hosted-qa.sh').read_text()
         for token in ('types: [edited]','contents: read','persist-credentials: false','--route-lane android-migration','--expect-platform android-migration','ocfproject-org/ocf-app-labs','e087e8bd49fe42efd0a73740ace7cf31abdb8ba2','guided-migration-evidence'):
             self.assertIn(token,workflow)
         for token in ('workflow_dispatch:','pull_request_target:','secrets.'):
             self.assertNotIn(token,workflow)
-        for token in ('unshare --user --map-root-user --net','-accel on','--one-device OCF_MIGRATION_NO_PHYSICAL_USB_DEVICE','rm -f -- "$key"','git -C "$root" merge-base --is-ancestor'):
+        for token in ('guided-hosted-isolated-netns.sh" --run','-accel on','--one-device OCF_MIGRATION_NO_PHYSICAL_USB_DEVICE','rm -f -- "$key"','git -C "$root" merge-base --is-ancestor'):
             self.assertIn(token,runner)
         self.assertNotIn('-no-accel',runner);self.assertNotIn('release upload',runner)
+        self.assertIn('guided-hosted-isolated-netns.sh --preflight',workflow)
+        self.assertIn('guided-migration-preflight-evidence',workflow)
+        helper=(P/'guided-hosted-isolated-netns.sh').read_text()
+        for forbidden in ('--map-root-user','sysctl','apparmor','--preserve-env'):
+            self.assertNotIn(forbidden,helper)
 if __name__=='__main__':unittest.main()

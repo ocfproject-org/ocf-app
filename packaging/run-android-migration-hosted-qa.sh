@@ -27,7 +27,7 @@ verify_tv_blob(){
 }
 while IFS= read -r path; do
  case "$path" in
-  .github/workflows/guided-android-migration-qualification.yml|packaging/route-guided-native-proof.py|packaging/tests/test_guided_native_proof_route.py|packaging/guided_android_migration_fixture.py|packaging/build-labs-migration-hosted-qa.sh|packaging/run-android-migration-hosted-qa.sh|packaging/guided-android-migration-qa.py|packaging/tests/test_guided_android_migration_qa.py|docs/GUIDED_ANDROID_MIGRATION_QUALIFICATION_HELD.md) ;;
+  .github/workflows/guided-android-migration-qualification.yml|packaging/route-guided-native-proof.py|packaging/tests/test_guided_native_proof_route.py|packaging/guided_android_migration_fixture.py|packaging/build-labs-migration-hosted-qa.sh|packaging/run-android-migration-hosted-qa.sh|packaging/guided-hosted-isolated-netns.sh|packaging/guided-android-migration-qa.py|packaging/tests/test_guided_android_migration_qa.py|docs/GUIDED_ANDROID_MIGRATION_QUALIFICATION_HELD.md) ;;
   packaging/tests/test_tv_disposable_recon.py) verify_tv_blob "$path" b1bd3c40200a7c8b5b99c0bec53bd37ac684d30d;;
   packaging/tv_disposable_dpad_qa.py) verify_tv_blob "$path" 9a2c96a0d80b06dfc8c8bbcf9851c4f3cb7c3fec;;
   packaging/tv_disposable_recon.py) verify_tv_blob "$path" 947beef98fd20542e48f2b00728b38c5997202e6;;
@@ -38,7 +38,7 @@ done <<< "$changed"
 cd "$root"; python3 packaging/route-guided-native-proof.py --expect-platform android-migration
 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest discover -s packaging/tests -p test_guided_android_migration_qa.py
 : "${RUNNER_TEMP:?}" "${ANDROID_HOME:?}" "${FLUTTER_SDK:?}" "${GRADLE_BIN:?}"
-[[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]
+[[ $(id -u) != 0 && -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]
 [[ -z ${OCF_ANDROID_SIGNING_DIR:-} && -z ${OCF_ANDROID_DIRECT_GITHUB_INSTALL:-} ]]
 export OCF_MIGRATION_HOSTED_QA=yes OCF_MIGRATION_RECEIVER_SOURCE="$source"
 inputs="$RUNNER_TEMP/guided-migration-inputs"
@@ -86,13 +86,18 @@ rm -f -- "$key"; unset pass
 # Reverify current exact marker before native guest work, not inside the isolated
 # guest (no network in that namespace). No stale run or default ADB allowed.
 python3 packaging/route-guided-native-proof.py --expect-platform android-migration
-unshare --user --map-root-user --net bash -s -- "$root" "$inputs" "$evidence" <<'GUEST'
+bash "$root/packaging/guided-hosted-isolated-netns.sh" --run "$root" "$inputs" "$evidence" <<'GUEST'
 set -euo pipefail
 umask 077
 root=$1; inputs=$2; evidence=$3
-ip link set lo up
-[[ $(ip -o link show | wc -l) == 1 && -z $(ip route show default) && -r /dev/kvm && -w /dev/kvm ]]
-ns=$(readlink /proc/self/ns/net); printf 'namespace=%s\n' "$ns" > "$evidence/network-isolation.txt"; ip -brief addr >> "$evidence/network-isolation.txt"
+# Helper has already raised lo and irrevocably dropped root/capabilities.
+ns=$(readlink /proc/self/ns/net)
+[[ $(id -u) == "$OCF_QA_RUNNER_UID" && $(id -g) == "$OCF_QA_RUNNER_GID" && $(id -u) != 0 && $ns == "$OCF_QA_NETNS" && $ns != "$OCF_QA_HOST_NETNS" ]]
+[[ $(grep -Ec '^Cap(Inh|Prm|Eff|Bnd|Amb):[[:space:]]*0+$' /proc/self/status) == 5 ]]
+grep -Eq '^NoNewPrivs:[[:space:]]*1$' /proc/self/status
+[[ $(ip -o link show | wc -l) == 1 && -z $(ip -4 route show default) && -z $(ip -6 route show default) && -r /dev/kvm && -w /dev/kvm ]]
+ip -o link show dev lo >/dev/null
+printf 'namespace=%s\nhost_namespace=%s\nuid=%s\ngid=%s\n' "$ns" "$OCF_QA_HOST_NETNS" "$(id -u)" "$(id -g)" > "$evidence/network-isolation.txt"; ip -brief addr >> "$evidence/network-isolation.txt"; grep -E '^(Cap(Inh|Prm|Eff|Bnd|Amb)|NoNewPrivs):' /proc/self/status >> "$evidence/network-isolation.txt"
 export HOME="$inputs/guest-home" ANDROID_USER_HOME="$inputs/guest-home/.android" ANDROID_EMULATOR_HOME="$inputs/guest-home/.android" ANDROID_AVD_HOME="$inputs/guest-avd"
 export ANDROID_ADB_SERVER_PORT=5049 ADB_SERVER_SOCKET=tcp:127.0.0.1:5049 ADB_MDNS_AUTO_CONNECT=0
 mkdir -m700 "$HOME" "$ANDROID_AVD_HOME"

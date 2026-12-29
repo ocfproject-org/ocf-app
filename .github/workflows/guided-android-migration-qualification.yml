@@ -66,11 +66,12 @@ jobs:
       - name: Require disposable hardware-accelerated runner
         run: |
           set -euo pipefail
+          mkdir -m700 "$RUNNER_TEMP/guided-migration-preflight-evidence"
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           sudo apt-get update
-          sudo apt-get install -y libpulse0 python3-pil iproute2
-          unshare --user --map-root-user --net bash -c 'ip link set lo up; test -z "$(ip route show default)"; test -r /dev/kvm && test -w /dev/kvm'
+          sudo apt-get install -y libpulse0 python3-pil iproute2 util-linux
+          bash packaging/guided-hosted-isolated-netns.sh --preflight 2>&1 | tee "$RUNNER_TEMP/guided-migration-preflight-evidence/namespace-preflight.log"
       - name: Provision pinned build inputs
         shell: bash
         run: |
@@ -131,6 +132,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: held-guided-android-migration-staged-observations
-          path: ${{ runner.temp }}/guided-migration-evidence
+          path: |
+            ${{ runner.temp }}/guided-migration-preflight-evidence
+            ${{ runner.temp }}/guided-migration-evidence
           if-no-files-found: warn
           retention-days: 7

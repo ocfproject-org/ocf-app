@@ -90,3 +90,40 @@ atomic patch set. Reapply/test against the new exact reviewed tree, record new
 patch hash and authorize only a new exact current-head marker after the TV run
 finishes. Never add broad `packaging/**`, `tests/**` or infer approval from a
 successor branch. No actual TV or hosted activation in this proposal.
+
+## Held hosted network namespace correction (run 52577311717)
+
+The exact staged Android migration run 52577311717/job162684907372 reached the
+hosted KVM requirement and package provisioning, then `unshare --user
+--map-root-user --net` failed creating `/proc/self/uid_map` with Operation not
+permitted on Ubuntu 24.04. No native build or QA artifact was produced; this is
+an environment preflight failure, not a product or migration result.
+
+The proposed correction uses the *same* `guided-hosted-isolated-netns.sh` in
+preflight and actual runtime. The existing disposable runner's sudo is used only
+for trusted absolute `/usr/bin/unshare --net`, fixed literal namespace setup and
+raising `lo`. No repo script, build, device command or caller stdin executes as
+root. The root setup uses `env -i`; it verifies the namespace differs from the
+original, only loopback exists, and no IPv4 or IPv6 default route. It then execs
+trusted `setpriv` to the original nonzero runner real/effective UID and GID,
+clears supplementary groups, empties inheritable/ambient/bounding capabilities,
+and sets `NoNewPrivs` before executing any workload. The dropped static code
+checks exact UID/GID, zero all five cap sets (inheritable, permitted, effective,
+bounding, ambient), NoNewPrivs 1, exact different network namespace, only lo, no
+IPv4/IPv6 default route and read/write KVM. It uses an explicit cleared guest
+environment, not inherited root or credential variables. Only after these checks
+can the unprivileged guest script receive stdin. The runtime Bash and Python
+identity guard independently repeat namespace, capabilities and no-route checks.
+No user namespace, host sysctl/AppArmor changes, root ADB/build, default ADB,
+physical devices, software acceleration fallback, or relaxation of isolation.
+
+Preflight is bounded to 30 seconds; a distinct owner-safe synthetic diagnostic
+artifact records preflight status/error even if native work never starts.
+Actual hosted sudo network namespace capability remains to be tested by a new
+separately authorized exact marker; if unsupported the job stops, no fallback.
+Offline tests intercept the outer sudo argv in a disposable test copy only,
+parse both exact nested shell payloads without executing root or unshare, test
+failure closure and dropped-identity/capability/NNP negatives. They do not claim
+actual hosted KVM or migration proof. All existing staged scope and release
+holds remain unchanged. The prior exact c5 product-diff allowlist admits only
+this newly reviewed helper path in addition to the previously exact QA paths.
