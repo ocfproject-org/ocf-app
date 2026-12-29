@@ -24,7 +24,8 @@ jobs:
       github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
       (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits:') ||
-       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits-play-arm64:'))
+       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits-play-arm64:') ||
+       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-splits-play-only:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -45,7 +46,7 @@ jobs:
           python3 packaging/route-guided-native-proof.py --route-lane android-splits
   package-qa:
     needs: route
-    if: needs.route.outputs.platform == 'android-splits' || needs.route.outputs.platform == 'android-splits-play-arm64'
+    if: needs.route.outputs.platform == 'android-splits' || needs.route.outputs.platform == 'android-splits-play-arm64' || needs.route.outputs.platform == 'android-splits-play-only'
     concurrency:
       group: ocf-guided-native-host-serial-${{ github.repository }}
       cancel-in-progress: false
@@ -53,7 +54,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        mode: ${{ fromJSON(needs.route.outputs.platform == 'android-splits' && '["play","armv7","arm64","x64"]' || needs.route.outputs.platform == 'android-splits-play-arm64' && '["play","arm64"]' || '[]') }}
+        mode: ${{ fromJSON(needs.route.outputs.platform == 'android-splits' && '["play","armv7","arm64","x64"]' || needs.route.outputs.platform == 'android-splits-play-arm64' && '["play","arm64"]' || needs.route.outputs.platform == 'android-splits-play-only' && '["play"]' || '[]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:

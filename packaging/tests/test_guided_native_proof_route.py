@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import copy
+import contextlib
+import io
 import importlib.util
 import json
 import tempfile
@@ -27,11 +29,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64'):
+        for platform in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -50,7 +52,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -211,6 +213,34 @@ class NativeProofMarker(unittest.TestCase):
                 reader.assert_called_once()
                 sleep.assert_not_called()
 
+    def test_excess_rate_hint_only_bounded_integers_no_retry(self):
+        now=10000
+        def http(code,headers):
+            return M.urllib.error.HTTPError('https://untrusted.example/secret',code,'untrusted body',headers,None)
+        valid=http(403,{'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'10600','Retry-After':'800','Secret':'never expose'})
+        expected='Held rate hint: wait_seconds=801 not_before_epoch_seconds=10801\n'
+        with mock.patch.object(M.time,'time',return_value=now),mock.patch.object(M.time,'sleep') as sleep:
+            for error,reason,hint in (
+                (valid,'http-rate-wait-exceeds-bound',expected),
+                (http(429,{'Retry-After':'999999999'}),'http-rate-wait-exceeds-bound',''),
+                (http(403,{'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'999999999999'}),'http-rate-wait-exceeds-bound',''),
+                (http(403,{'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'bad'}),'http-rate-reset-invalid',''),
+                (http(429,{'Retry-After':'801 untrusted'}),'http-rate-retry-invalid',''),
+                (http(403,{}),'http-denied',''),
+            ):
+                with self.subTest(reason=reason),mock.patch.object(M,'read_live',side_effect=error) as read,contextlib.redirect_stdout(io.StringIO()) as out:
+                    with self.assertRaisesRegex(M.LiveMetadataError,'^'+reason+'$'):M.read_live_bounded()
+                    self.assertEqual(out.getvalue(),hint)
+                    read.assert_called_once();sleep.assert_not_called()
+            with mock.patch.object(M,'read_live',side_effect=[http(429,{'Retry-After':'4'}),valid]) as read,contextlib.redirect_stdout(io.StringIO()) as out:
+                with self.assertRaisesRegex(M.LiveMetadataError,'^http-rate-or-denied-after-wait$'):M.read_live_bounded()
+                self.assertEqual(read.call_count,2);sleep.assert_called_once_with(5)
+                self.assertTrue(out.getvalue().endswith(expected))
+            self.assertEqual(M.rate_wait(http(403,{'X-RateLimit-Remaining':'0','X-RateLimit-Reset':'9999'}),now),('http-rate-wait',1))
+            self.assertEqual(M.MAX_RATE_WAIT,180)
+            self.assertEqual(M.rate_wait(http(429,{'Retry-After':'179'}),now),('http-rate-wait',180))
+            self.assertEqual(M.rate_wait(http(429,{'Retry-After':'180'}),now),('http-rate-wait-exceeds-bound',None))
+
     def test_unrelated_lanes_never_read_live_or_write_outputs(self):
         with tempfile.TemporaryDirectory() as d:
             event_file = Path(d) / 'event.json'
@@ -283,6 +313,37 @@ class NativeProofMarker(unittest.TestCase):
                 with mock.patch('sys.argv',['router','--expect-platform',selective,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=revoked) as read:
                     with self.assertRaises(SystemExit):M.main()
                     read.assert_called_once();self.assertFalse(output.exists())
+
+    def test_play_only_new_exact_marker_and_mode(self):
+        marker='android-splits-play-only';e=event(marker)
+        self.assertEqual(M.ANDROID_SPLIT_MODES[marker],('play',))
+        self.assertEqual(M.ANDROID_SPLIT_MODES['android-splits-play-arm64'],('play','arm64'))
+        self.assertEqual(M.ANDROID_SPLIT_MODES['android-splits'],('play','armv7','arm64','x64'))
+        selected=M.route(e,'1');self.assertEqual(selected['platform'],marker)
+        self.assertIsNone(M.route(e,'2'))
+        stale=copy.deepcopy(e);stale['changes']['body']['from']=line(marker);self.assertIsNone(M.route(stale,'1'))
+        old=copy.deepcopy(e);old['pull_request']['body']=line(marker,OLD);self.assertIsNone(M.route(old,'1'))
+        revoked=copy.deepcopy(e['pull_request']);revoked['body']='none';self.assertFalse(M.live_matches(revoked,selected))
+        self.assertFalse(M.live_matches(event('android-splits-play-arm64')['pull_request'],selected))
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/'event.json';out=Path(d)/'output';f.write_text(json.dumps(e))
+            env={'GITHUB_EVENT_PATH':str(f),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1'}
+            with mock.patch.dict(M.os.environ,env,clear=True):
+                for mode in ('arm64','armv7','x64'):
+                    with mock.patch('sys.argv',['router','--expect-platform',marker,'--expect-split-mode',mode]),mock.patch.object(M,'read_live_bounded') as read:
+                        with self.assertRaises(SystemExit):M.main()
+                        read.assert_not_called();self.assertFalse(out.exists())
+                with mock.patch('sys.argv',['router','--expect-platform',marker]),mock.patch.object(M,'read_live_bounded') as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_not_called()
+                with mock.patch('sys.argv',['router','--route-lane','android-splits']),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
+                    M.main();read.assert_called_once();self.assertIn('platform='+marker+'\n',out.read_text())
+                out.unlink()
+                with mock.patch('sys.argv',['router','--expect-platform',marker,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
+                    M.main();read.assert_called_once();self.assertFalse(out.exists())
+                with mock.patch('sys.argv',['router','--expect-platform',marker,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=revoked) as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_called_once();self.assertFalse(out.exists())
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]

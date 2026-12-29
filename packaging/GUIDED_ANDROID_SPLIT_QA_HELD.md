@@ -150,3 +150,19 @@ or non-first-attempt event remains held. Successful ARMv7/x64 observations from
 the prior full run retain their original source and receipts; this missing-pair
 rehearsal does not retag them as new-source evidence or waive exact protected
 release requirements.
+
+A separately reviewed fresh exact `android-splits-play-only` marker is limited
+to the single `play` mode when the other static modes have already been
+observed. Neither existing full nor paired scope changes. The router still
+rejects attempt 2+, stale or revoked marks, absent explicit selective mode and
+all mismatched scope combinations, before any native work.
+
+When a validated public metadata server wait is longer than the existing
+180-second retry bound, the run still fails closed. A strictly derived bounded
+numeric diagnostic (up to 24 hours, not a truncated longer delay) can report
+`wait_seconds` and a conservative `not_before_epoch_seconds`. No raw headers,
+URLs, response body, credential or authorization are logged; malformed or
+larger waits do not emit this hint. This is not a retry, a new queue trigger or
+an authorization to reuse a prior event. Any future fresh exact marker remains
+independently reviewed and subject to actual live metadata and first-attempt
+checks.

@@ -17,7 +17,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits|android-splits-play-arm64):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|android|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
 # No independently reviewed official archive SHA-256 is in the held source.
 # A separate reviewed SOURCE change must replace None with the exact pinned
 # official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
@@ -28,6 +28,7 @@ MAX_BODY = 65536
 ANDROID_SPLIT_MODES = {
     'android-splits': ('play', 'armv7', 'arm64', 'x64'),
     'android-splits-play-arm64': ('play', 'arm64'),
+    'android-splits-play-only': ('play',),
 }
 ROUTE_LANES = {
     'apple': frozenset(('ios', 'macos')),
@@ -115,8 +116,10 @@ def read_live():
 # GitHub REST rate-limit guidance requires honoring both Retry-After and reset.
 # Never retry an ordinary denial, mismatching response, or malformed metadata.
 MAX_RATE_WAIT = 180
+# Diagnostic only: never shorten a longer server wait to this maximum.
+MAX_RATE_HINT = 86400
 
-def rate_wait(error, now):
+def rate_wait(error, now, *, report_excess=False):
     if error.code not in (403, 429):
         return 'http-other', None
     headers = error.headers or {}
@@ -138,7 +141,13 @@ def rate_wait(error, now):
         if not isinstance(retry, str) or not re.fullmatch(r'[0-9]{1,9}', retry):
             return 'http-rate-retry-invalid', None
         delay = max(delay, int(retry) + 1)
-    return ('http-rate-wait', delay) if delay <= MAX_RATE_WAIT else ('http-rate-wait-exceeds-bound', None)
+    if delay <= MAX_RATE_WAIT:
+        return 'http-rate-wait', delay
+    # Print only derived bounded integers, never raw headers, URLs or text.
+    # A larger/unrepresentable wait gets no misleading truncated hint.
+    if report_excess and MAX_RATE_WAIT < delay <= MAX_RATE_HINT and 0 <= now <= 4102444800:
+        print(f'Held rate hint: wait_seconds={delay} not_before_epoch_seconds={math.ceil(now)+delay}')
+    return 'http-rate-wait-exceeds-bound', None
 
 def read_live_bounded():
     try:
@@ -146,7 +155,7 @@ def read_live_bounded():
     except urllib.error.HTTPError as exc:
         if exc.code not in (403, 429):
             raise
-        reason, delay = rate_wait(exc, time.time())
+        reason, delay = rate_wait(exc, time.time(), report_excess=True)
         if delay is None:
             raise LiveMetadataError(reason) from None
         print('Live metadata rate-limited; honoring one bounded server-directed wait')
@@ -155,6 +164,7 @@ def read_live_bounded():
         return read_live()
     except urllib.error.HTTPError as exc:
         if exc.code in (403, 429):
+            rate_wait(exc, time.time(), report_excess=True)
             raise LiveMetadataError('http-rate-or-denied-after-wait') from None
         raise
 
@@ -165,7 +175,7 @@ def main():
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     p.add_argument('--expect-split-mode', choices=ANDROID_SPLIT_MODES['android-splits'])
     args = p.parse_args()
-    if args.expect_platform == 'android-splits-play-arm64' and args.expect_split_mode is None:
+    if args.expect_platform in ('android-splits-play-arm64','android-splits-play-only') and args.expect_split_mode is None:
         p.error('Selective Android split preflight requires one explicit scoped mode')
     if args.expect_split_mode is not None and args.expect_split_mode not in ANDROID_SPLIT_MODES.get(args.expect_platform, ()):
         p.error('Requested Android split mode is outside the fixed selected platform scope')
