@@ -81,6 +81,7 @@ def run(command, startup_seconds, total_seconds, log):
         'Timed out:', 'Gallery terminal witness:', 'OCF gallery witness ',
         'Original pack terminal witness:',
         'Visual texture/PCM terminal witness:', 'OCF visual witness ',
+        'Fullscreen terminal witness:', 'OCF fullscreen witness ',
         'Quick Play terminal witness:', 'OCF quick witness ',
         'Ordinary Play startup witness:', 'Expected:', 'Actual:', 'Which:',
         'ios_projectm_product_test.dart:', 'Unhandled exception:',

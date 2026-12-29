@@ -97,6 +97,41 @@ This is a hypothesis-directed correction and instrumentation, not verified
 native recovery; only the next exact serial marked test can prove it. No
 release or real-device gate has changed.
 
+## Fullscreen presentation witness (held)
+
+Exact Intel hosted run `52468459441`, job `162314091083`, source
+`d1d27d566b645b05b523c229014ab13920d6b65b`, completed both Xcode builds and
+reached the actual product route's fullscreen exit assertion at generated
+integration-test line 435, after actual earlier native selection, playback and
+source steps. The retained log did not include the StateError reason or
+actual widget count; no successful native receipt was produced. The original
+assertion used `tester.widget<Texture>(find.byType(Texture))` immediately after
+a 200 ms tap pump. On pinned Flutter's iOS Cupertino route (500 ms reverse
+transition), an isolated marked host-level test of the actual ordinary
+`LabsProjectMInline` route reproduced **two** presentation widgets, both
+texture ID 0, with one native open, zero native closes and one outgoing viewer.
+The original `.single` lookup failed with `StateError: Too many elements`.
+This explains a concrete proof-harness timing hazard, not independently the
+missing hosted exception text or native runtime success. The existing product
+owns one renderer/audio tap and no product recreation fix is justified.
+
+The proof now uses the shared test-only ownership witness in
+`test/support/projectm_fullscreen_witness.dart`, observing bounded route
+completion rather than assuming a fixed tap duration. Both entry and exit
+must settle to a single visible/keyed texture in the correct owner (5-second
+bounded observation). During transition every observed texture ID must still
+match the original; a lost inline audio owner, different ID, native failure
+or regressed frame/PCM counters fails immediately. The original exact
+single-texture assertion remains after route completion. Actual returned
+inline presentation must also receive further native PCM and frames on that
+same ID, with the same playback owner. The fixed fullscreen terminal witness
+retains counts/IDs and native counter state only (no raw widget text or private
+logs). All prior catalog, real PCM, native pixels, gallery, source, pause,
+fullscreen, audio preservation, cold/corrupt cache and release gates remain.
+The host-level transition test proves timing/identity logic with mock native
+channels only; actual exact-source Intel rerun is still needed. No native
+product, signing or publication change is made.
+
 ## Distribution and relinkability are independent release gates
 
 - [Pinned ProjectM COPYING](https://github.com/projectM-visualizer/projectm/blob/4967dc003e5206d7df3ff447287f7609c47d2343/COPYING)

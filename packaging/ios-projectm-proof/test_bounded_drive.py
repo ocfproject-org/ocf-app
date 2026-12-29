@@ -60,6 +60,9 @@ class BoundedDriveTest(unittest.TestCase):
             "print('OCF gallery witness requestedOrdinal=0'); "
             "print('OCF gallery witness frame.selectionPhase=render-frame'); "
             "print('OCF quick witness warning=1'); "
+            "print('Fullscreen terminal witness:'); "
+            "print('OCF fullscreen witness allTextureCount=2'); "
+            "print('OCF fullscreen witness allTextureIds=[0, 0]'); "
             "[print('unrelated device log', i) for i in range(300)]; sys.exit(1)"
         )
         result, output, log = self.check(code)
@@ -76,6 +79,9 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertIn('OCF gallery witness requestedOrdinal=0', output)
         self.assertIn('OCF gallery witness frame.selectionPhase=render-frame', output)
         self.assertIn('OCF quick witness warning=1', output)
+        self.assertIn('Fullscreen terminal witness:', output)
+        self.assertIn('OCF fullscreen witness allTextureCount=2', output)
+        self.assertIn('OCF fullscreen witness allTextureIds=[0, 0]', output)
         self.assertNotIn('private/', output)
         self.assertIn('private/', log)
 

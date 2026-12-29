@@ -19,6 +19,7 @@ import 'package:ocf_preview/quick_play.dart';
 import 'package:ocf_preview/stereo_prompt.dart';
 import 'package:ocf_preview/visual_focus_reference.dart';
 import 'package:ocf_preview/welcome.dart';
+import '../test/support/projectm_fullscreen_witness.dart';
 
 const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
@@ -429,10 +430,69 @@ void main() {
     expect(await sequence(), paused);
     await tap(find.byTooltip(words.labsResumeVisuals));
     await waitFor(() async => await sequence() > paused, 'visual resume');
-    await tap(find.byTooltip(words.labsEnterFullScreen));
-    expect(find.byTooltip(words.labsExitFullScreen), findsOneWidget);
-    await tap(find.byTooltip(words.labsExitFullScreen));
-    expect(tester.widget<Texture>(find.byType(Texture)).textureId, textureId);
+    // Cupertino fullscreen dialogs have a 500 ms reverse transition. The
+    // 200 ms tap helper can return while both presentation widgets still
+    // refer to the *same* renderer. Wait for route ownership, never a new ID
+    // or a generic pumpAndSettle with the actual PCM/frame timer active.
+    final beforeFullscreen = await frame();
+    final beforeFullscreenSequence = beforeFullscreen['sequence']! as int;
+    final beforeFullscreenPCM = beforeFullscreen['acceptedPCMFrames']! as int;
+    ProjectMFullscreenWitness? presentation;
+    Map<Object?, Object?>? nativeFullscreen;
+    var fullscreenPhase = 'enter';
+    Future<void> inspectFullscreen() async {
+      presentation = ProjectMFullscreenWitness.inspect(tester);
+      nativeFullscreen = null; // No stale native receipt on a failed probe.
+      nativeFullscreen = await renderer.invokeMapMethod<Object?, Object?>('proofFrame')
+          .timeout(const Duration(seconds: 2));
+      if (!presentation!.preservesIdentity(textureId) ||
+          nativeFullscreen?['textureId'] != textureId || nativeFullscreen?['failed'] != false ||
+          (nativeFullscreen?['sequence'] as int? ?? -1) < beforeFullscreenSequence ||
+          (nativeFullscreen?['acceptedPCMFrames'] as int? ?? -1) < beforeFullscreenPCM) {
+        fail('Fullscreen replaced the renderer or lost its actual playback owner');
+      }
+    }
+    try {
+      await tap(find.byTooltip(words.labsEnterFullScreen));
+      await waitFor(() async {
+        await inspectFullscreen();
+        return presentation!.settled(textureId, fullscreen: true);
+      }, 'actual fullscreen texture ownership', seconds: 5);
+      expect(find.byTooltip(words.labsExitFullScreen), findsOneWidget);
+      expect(tester.widget<Texture>(find.byType(Texture)).textureId, textureId);
+      fullscreenPhase = 'exit';
+      await tap(find.byTooltip(words.labsExitFullScreen));
+      await waitFor(() async {
+        await inspectFullscreen();
+        return presentation!.settled(textureId, fullscreen: false);
+      }, 'actual inline texture after fullscreen route completion', seconds: 5);
+      // Preserve the original exact single-widget identity assertion. Do not
+      // select an arbitrary matching Texture or accept recreation.
+      expect(tester.widget<Texture>(find.byType(Texture)).textureId, textureId);
+      fullscreenPhase = 'inline-pcm';
+      await tester.ensureVisible(find.byType(Texture));
+      await tester.pump();
+      final returned = await frame();
+      await waitFor(() async {
+        await inspectFullscreen();
+        return presentation!.settled(textureId, fullscreen: false) &&
+            (nativeFullscreen?['acceptedPCMFrames'] as int? ?? -1) > (returned['acceptedPCMFrames']! as int) &&
+            (nativeFullscreen?['sequence'] as int? ?? -1) > (returned['sequence']! as int);
+      }, 'same inline renderer receives actual audio PCM after fullscreen');
+    } catch (_) {
+      // Fixed bounded values only; no raw widgets, paths, URLs or exceptions.
+      presentation = ProjectMFullscreenWitness.inspect(tester);
+      final fields = <String, Object?>{
+        'phase': fullscreenPhase, 'expectedTextureId': textureId,
+        ...presentation!.diagnostics(),
+        for (final key in ['textureId', 'sequence', 'acceptedPCMFrames', 'animate', 'failed'])
+          'native.$key': nativeFullscreen?[key],
+        'beforeSequence': beforeFullscreenSequence, 'beforePCM': beforeFullscreenPCM,
+      };
+      fail(['Fullscreen terminal witness:',
+        for (final field in fields.entries) 'OCF fullscreen witness ${field.key}=${field.value}',
+      ].join('\n'));
+    }
     await tap(find.byTooltip('Pause'));
     await waitFor(() async => find.byTooltip('Resume').evaluate().isNotEmpty, 'native audio pause');
     final audioPaused = await sequence();
