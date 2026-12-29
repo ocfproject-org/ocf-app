@@ -121,6 +121,60 @@ class NativeProofMarker(unittest.TestCase):
             with mock.patch.dict(M.os.environ,env,clear=True), mock.patch('sys.argv',['router','--expect-platform','ios']):
                 with self.assertRaises(SystemExit): M.main()
 
+    def test_live_metadata_requests_revalidation_and_refuses_redirect_or_bound(self):
+        response = mock.MagicMock()
+        response.geturl.return_value = M.URL
+        response.read.return_value = json.dumps(event()['pull_request']).encode()
+        opener = mock.MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with mock.patch.object(M.urllib.request, 'build_opener', return_value=opener):
+            self.assertEqual(M.read_live(), event()['pull_request'])
+            request = opener.open.call_args.args[0]
+            self.assertEqual(request.full_url, M.URL)
+            self.assertEqual(request.get_header('Cache-control'), 'no-cache, max-age=0')
+            self.assertEqual(request.get_header('Pragma'), 'no-cache')
+            self.assertIsNone(request.get_header('Authorization'))
+            self.assertEqual(opener.open.call_args.kwargs, {'timeout': 15})
+            response.geturl.return_value = M.URL + '/different'
+            with self.assertRaisesRegex(M.LiveMetadataError, '^redirect$'):
+                M.read_live()
+            response.geturl.return_value = M.URL
+            response.read.return_value = bytes((1 << 20) + 1)
+            with self.assertRaisesRegex(M.LiveMetadataError, '^response-bound$'):
+                M.read_live()
+
+    def test_live_reason_is_bounded_and_never_accepts_or_retries_revocation(self):
+        with tempfile.TemporaryDirectory() as d:
+            event_file = Path(d) / 'event.json'
+            output = Path(d) / 'output'
+            event_file.write_text(json.dumps(event()))
+            env = {'GITHUB_EVENT_PATH':str(event_file),'GITHUB_OUTPUT':str(output),'GITHUB_RUN_ATTEMPT':'1'}
+            revoked = copy.deepcopy(event()['pull_request'])
+            revoked['body'] = 'untrusted marker text'
+            stale = copy.deepcopy(event()['pull_request'])
+            stale['head']['sha'] = OLD
+            closed = copy.deepcopy(event()['pull_request'])
+            closed['draft'] = False
+            failures = [
+                (M.urllib.error.HTTPError(M.URL, 429, 'untrusted response', {}, None), 'http-rate-or-denied'),
+                (OSError('untrusted transport'), 'transport'),
+                (ValueError('untrusted metadata'), 'metadata-invalid'),
+                (M.LiveMetadataError('untrusted arbitrary reason'), 'response-invalid'),
+            ]
+            with mock.patch.dict(M.os.environ, env, clear=True), mock.patch('sys.argv', ['router']):
+                for exc, reason in failures:
+                    with mock.patch.object(M, 'read_live', side_effect=exc) as reader:
+                        with self.assertRaisesRegex(SystemExit, r'\(' + reason + r'\)$'):
+                            M.main()
+                        reader.assert_called_once()
+                        self.assertFalse(output.exists())
+                for invalid, reason in ((revoked, 'marker-mismatch'), (stale, 'head-mismatch'), (closed, 'draft-identity')):
+                    with mock.patch.object(M, 'read_live', return_value=invalid) as reader:
+                        with self.assertRaisesRegex(SystemExit, r'\(' + reason + r'\)$'):
+                            M.main()
+                        reader.assert_called_once()
+                        self.assertFalse(output.exists())
+
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
         files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml']

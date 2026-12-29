@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import urllib.error
 import urllib.request
 
 REPO = 'ocfproject-org/ocf-app'
@@ -22,6 +23,9 @@ PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows|a
 WINDOWS_WEBVIEW2_SHA256 = None
 URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/591'
 MAX_BODY = 65536
+
+class LiveMetadataError(ValueError):
+    """Closed diagnostic reasons only; never expose metadata or URLs."""
 
 def marker(body):
     if not isinstance(body, str) or len(body) > MAX_BODY:
@@ -83,12 +87,16 @@ def read_live():
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None
     request = urllib.request.Request(URL, headers={'Accept':'application/vnd.github+json',
-                                                    'User-Agent':'ocf-held-guided-proof'})
+                                                    'User-Agent':'ocf-held-guided-proof',
+                                                    'Cache-Control':'no-cache, max-age=0',
+                                                    'Pragma':'no-cache'})
     opener = urllib.request.build_opener(NoRedirect())
     with opener.open(request, timeout=15) as response:
         raw = response.read((1 << 20) + 1)
-        if response.geturl() != URL or len(raw) > 1 << 20:
-            raise ValueError('Unexpected live PR metadata')
+        if response.geturl() != URL:
+            raise LiveMetadataError('redirect')
+        if len(raw) > 1 << 20:
+            raise LiveMetadataError('response-bound')
     return json.loads(raw)
 
 def main():
@@ -107,10 +115,29 @@ def main():
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact marker')
     try:
-        if not live_matches(read_live(), selected):
-            raise ValueError('live PR no longer authorizes exact marker/head')
-    except (OSError, ValueError, TypeError, KeyError) as exc:
-        raise SystemExit('Held: live exact draft verification failed') from exc
+        current = read_live()
+    except urllib.error.HTTPError as exc:
+        # No response details, URL, raw body, headers or credentials in logs.
+        code = exc.code
+        reason = ('http-rate-or-denied' if code in (403, 429) else
+                  'http-unavailable' if isinstance(code, int) and 500 <= code <= 599 else
+                  'http-redirect' if isinstance(code, int) and 300 <= code <= 399 else
+                  'http-other')
+        raise SystemExit(f'Held: live exact draft verification failed ({reason})') from None
+    except LiveMetadataError as exc:
+        reason = str(exc) if str(exc) in ('redirect', 'response-bound') else 'response-invalid'
+        raise SystemExit(f'Held: live exact draft verification failed ({reason})') from None
+    except OSError:
+        raise SystemExit('Held: live exact draft verification failed (transport)') from None
+    except (ValueError, TypeError, KeyError):
+        raise SystemExit('Held: live exact draft verification failed (metadata-invalid)') from None
+    if not live_matches(current, selected):
+        # A changed/revoked marker, head, or draft identity must hold outright;
+        # do not retry mismatching content or rely on the event snapshot.
+        reason = ('draft-identity' if not exact_pr(current) else
+                  'head-mismatch' if current['head']['sha'] != selected['source'] else
+                  'marker-mismatch')
+        raise SystemExit(f'Held: live exact draft verification failed ({reason})')
     if args.expect_platform:
         print('Current exact held marker verified for native entry')
         return
