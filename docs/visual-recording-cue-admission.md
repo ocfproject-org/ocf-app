@@ -1,4 +1,6 @@
-# Labs recording cue admission
+# Recording cue admission (original Labs evidence; ordinary OCF is the new development home)
+
+For new recordings and templates, follow the [canonical guided visual synchronization contract](GUIDED_VISUAL_SYNC_CONTRACT.md). This page retains historical cue-review evidence.
 
 The official original-recording path carries the selected encoding only after the file has passed the existing verified transfer or offline-file check. Smart compositions, local files, other voices/editions and unknown tracks never acquire inferred timestamps. The registered exact records bind each encoding asset ID and hash, the release manifest hash and the reviewed receipt hash. MP3 and FLAC are admitted separately; canonical MP3 identity and published duration are also checked because the catalog session uses MP3 as its canonical identity.
 
@@ -20,9 +22,10 @@ prototype keys. No title inference or guessed cue is performed. Reusable
 definitions preserve identity independently of their occurrence's duration.
 
 The session recipe must declare `ocf.timeline.labs-visual-guidance.v1` exactly
-when the timeline or any linked definition includes this metadata. Only the
-Labs build enables that capability; ordinary builds retain their existing
-supported capability set. Old untyped timelines and recipes remain playable
+when the timeline or any linked definition includes this metadata. Originally only Labs enabled that capability; the held ordinary
+qualification enables it only with its explicit guided marker. Unmarked builds
+retain their existing supported capability set. The historical capability name
+remains stable for compatibility. Old untyped timelines and recipes remain playable
 without an inferred preparation slot. The test uses a synthetic timing-only
 WAV, reorders clip-fit and edited fixed-duration blocks, saves and cold-opens
 the timeline, exports an included-media ZIP, verifies and imports into a fresh
