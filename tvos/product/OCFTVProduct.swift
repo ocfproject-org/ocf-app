@@ -577,7 +577,7 @@ struct TVProductView: View {
                                     .font(.system(size: 23)).foregroundStyle(.secondary)
                                 Text(recordingState(item)).font(.system(size: 25)).foregroundStyle(.cyan)
                             }
-                            .frame(minHeight: 114, maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 114, alignment: .leading)
                         }.buttonStyle(.bordered).focused($focus, equals: .recording(item.id))
                             .accessibilityIdentifier("recording-"+item.id)
                     }

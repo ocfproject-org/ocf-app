@@ -74,6 +74,16 @@ class RecordingCacheTests(unittest.TestCase):
         self.assertIn('ocf_track_seek(engine, target)',player)
         self.assertEqual(player.count('ocf_engine_new()'),1)
 
+    def test_recording_card_flexible_frame_argument_order(self):
+        # Actual Xcode 26.5 tvOS type-check failure at the recording-card
+        # SwiftUI flexible frame: maxWidth must precede minHeight. Preserve
+        # exact existing card dimensions and leading alignment.
+        ui=(TV/'OCFTVProduct.swift').read_text()
+        listing=ui.split('private var recordingList: some View {',1)[1].split('private var recordingDetails:',1)[0]
+        self.assertIn('ForEach(visibleRecordings)',listing)
+        self.assertIn('.frame(maxWidth: .infinity, minHeight: 114, alignment: .leading)',listing)
+        self.assertNotIn('.frame(minHeight: 114, maxWidth:',listing)
+
     def test_fresh_metadata_keeps_exact_digest_and_native_regression(self):
         cache=(TV/'TVRecordingCache.swift').read_text()
         transfer=(TV/'TVRecordingTransfer.swift').read_text()
