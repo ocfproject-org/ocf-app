@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Project only reviewed ordinary guided runtime geometry and exact cue metadata.
+
+No audio, narration, raw kit, browser execution, or network access. Explicit
+source object must already exist in the isolated checkout. Output is staged
+outside Git for the held native tvOS qualification; never an ordinary release.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import math
+import pathlib
+import re
+import struct
+import subprocess
+
+SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
+PINS = {
+    'android/app/src/stillwater/assets/stillwater/index.html': 'bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773',
+    'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
+    'lib/reviewed_preparation_cues.dart': '165a210c9e5f393091a8b5808b7b064912fe3113971e26c7ac48fe1b7d94e984',
+    'lib/visual_recording_cues.dart': 'e8e0d820b8ef472b5e620bc85086887a3c6a111a7d6dcfb3699bdd193826a990',
+}
+GLB = {'seated':'c25e336297509a004f09e385c21e17f6e83a5c025c4f8b8e56dbb2c7580762c6',
+       'standing':'e5296ad0bbab26254aab420c6e5a936b6fb5e117987f320e1d5989932cc66c2b',
+       'supine':'1661e3f7e5154fede2250224dcb5c1e52399d4118cf1da50a3dae100e750d23d'}
+CATALOG_SHA = '5d1d98dbce529f7767251f1c03d1731b3ec678f3b444cd4a88256879675ce8ef'
+
+def sha(data): return hashlib.sha256(data).hexdigest()
+def need(ok, message):
+    if not ok: raise ValueError(message)
+def read_pin(repo, path):
+    raw = subprocess.check_output(['git', '-C', str(repo), 'show', SOURCE+':'+path])
+    need(sha(raw)==PINS[path], 'source pin mismatch: '+path)
+    return raw
+
+def project_mesh(raw, pose, sphere_center):
+    need(sha(raw)==GLB[pose], 'pose hash')
+    magic, version, size = struct.unpack_from('<4sII', raw)
+    need((magic, version, size)==(b'glTF',2,len(raw)), 'GLB header')
+    n, kind = struct.unpack_from('<I4s',raw,12)
+    need(kind==b'JSON' and 20+n+8<=len(raw), 'GLB JSON')
+    g=json.loads(raw[20:20+n]); off=20+n
+    m, kind=struct.unpack_from('<I4s',raw,off)
+    buf=raw[off+8:]
+    need(kind==b'BIN\0' and len(buf)==m and len(g['buffers'])==1 and 'uri' not in g['buffers'][0], 'GLB BIN')
+    # Reviewed poses contain four independent meshes with identity transforms.
+    need(len(g['meshes'])==4 and len(g['scenes'])==1 and g['scenes'][0]['nodes']==[0] and not g.get('extensionsRequired'), 'mesh graph')
+    nodes=g['nodes']; root=nodes[0]; need(root.get('children') and not set(root)&{'matrix','translation','rotation','scale'}, 'root transform')
+    mesh_nodes=[x for x in nodes if 'mesh' in x]; need([x['mesh'] for x in mesh_nodes]==list(range(4)), 'mesh node order')
+    need(all(not set(x)&{'matrix','translation','rotation','scale','skin','children'} for x in mesh_nodes), 'mesh transform')
+    def accessor(i, typ, component):
+        a=g['accessors'][i]; v=g['bufferViews'][a['bufferView']]; width=12 if typ=='VEC3' else 2
+        count=a['count']; offset=v.get('byteOffset',0)+a.get('byteOffset',0)
+        need(a['type']==typ and a['componentType']==component and not a.get('sparse') and not a.get('normalized') and v['buffer']==0 and v.get('byteStride',width)==width and 0<count<=300000 and 0<=offset<=len(buf)-count*width and a.get('byteOffset',0)+count*width<=v['byteLength'], 'accessor bounds')
+        return {'offset':offset,'count':count}
+    meshes=[]; limits=[]
+    for i, mesh in enumerate(g['meshes']):
+        need(len(mesh['primitives'])==1,'one primitive'); p=mesh['primitives'][0]; attrs=p['attributes']
+        need(p.get('mode',4)==4 and set(attrs) in ({'POSITION','NORMAL'},{'POSITION','NORMAL','COLOR_0'}),'primitive shape')
+        pos=accessor(attrs['POSITION'],'VEC3',5126); norm=accessor(attrs['NORMAL'],'VEC3',5126)
+        colors=accessor(attrs['COLOR_0'],'VEC3',5126) if 'COLOR_0' in attrs else None
+        idx=accessor(p['indices'],'SCALAR',5123)
+        need(pos['count']==norm['count'] and (colors is None or colors['count']==pos['count']) and idx['count']%3==0,'geometry count')
+        vals=struct.iter_unpack('<H',buf[idx['offset']:idx['offset']+idx['count']*2]); need(all(v[0]<pos['count'] for v in vals),'index bound')
+        points=list(struct.iter_unpack('<fff',buf[pos['offset']:pos['offset']+pos['count']*12])); need(all(all(math.isfinite(v) for v in xyz) for xyz in points),'finite geometry')
+        limits.extend(points)
+        material=g['materials'][p['material']]['pbrMetallicRoughness']
+        meshes.append({'name':mesh['name'],'position':pos,'normal':norm,'color':colors,'indices':idx,'material':material})
+    lo=[min(x[i] for x in limits) for i in range(3)]; hi=[max(x[i] for x in limits) for i in range(3)]
+    center=sphere_center
+    bound=max(math.dist(x,center) for x in limits)
+    return buf, {'glbSha':sha(raw),'bufferSha':sha(buf),'bufferBytes':len(buf),'meshes':meshes,'boundsMin':lo,'boundsMax':hi,'sphereBound':bound}
+
+def cues(raw, catalog):
+    receipt=re.search(rb"reviewedPreparationCueReceiptSha = '([0-9a-f]{64})'",raw)[1].decode()
+    groups=[json.loads(x) for x in re.findall(rb"r'''(.*?)'''",raw,re.S)]
+    need(len(groups)==178,'source cue group count')
+    index={}
+    for group in groups:
+        need(set(group)=={'assets','manifest','cues'} and len(group['assets'])==2,'cue group shape')
+        for ident,digest,duration in group['assets']:
+            need(ident not in index and re.fullmatch('asset-[0-9a-f]{64}',ident) and re.fullmatch('[0-9a-f]{64}',digest),'cue asset')
+            last=0
+            for c in group['cues']:
+                need(set(c)=={'scene','phase','startMs','endMs'} and last<=c['startMs']<c['endMs']<=duration,'cue bounds')
+                last=c['endMs']
+            index[ident]={'assetId':ident,'assetSha':digest,'publicationManifestSha':group['manifest'],'durationMs':duration,'sourceCueReceiptSha':receipt,'cues':group['cues']}
+    output=[]
+    for row in catalog['recordings']:
+        record=index.get(row['id']); need(record is not None,'missing cue identity')
+        need((record['assetSha'],record['publicationManifestSha'],record['durationMs'])==(row['sha256'],row['manifestSHA256'],round(row['duration']*1000)), 'exact encoding mismatch')
+        output.append(record)
+    need(len(output)==60 and len({r['assetId'] for r in output})==60,'exact TV catalog shape')
+    return output
+
+def project(repo, output):
+    need(not output.exists(),'refuse existing output')
+    raw=read_pin(repo, next(iter(PINS)))
+    assets=json.loads(re.search(rb'<script id="assets" type="application/json">(.*?)</script>',raw,re.S)[1])
+    need(set(assets)==set(GLB),'pose asset set')
+    anchor=json.loads(read_pin(repo,'docs/third-party/stillwater/anchors.json'))
+    cat=(repo/'tvos/product/Resources/Recordings.json').read_bytes(); need(sha(cat)==CATALOG_SHA,'catalog pin')
+    cue=cues(read_pin(repo,'lib/reviewed_preparation_cues.dart'),json.loads(cat))
+    # Read the second reviewed source as a provenance gate; ordinary Dart
+    # prioritizes exact preparation records whenever present, as all 60 are.
+    read_pin(repo,'lib/visual_recording_cues.dart')
+    payloads={}; meta={}
+    for pose, data in assets.items():
+        a=anchor['poses'][pose]; need(len(a['points'])==63,'anchor cardinality')
+        payloads[pose], meta[pose]=project_mesh(base64.b64decode(data,validate=True),pose,a['points']['energy-ball-center']['position'])
+        meta[pose].update(a)
+    result={'schema':1,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue}
+    output.mkdir(parents=True)
+    for pose, data in payloads.items(): (output/(pose+'.bin')).write_bytes(data)
+    manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
+    (output/'Manifest.json').write_bytes(manifest)
+    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve())

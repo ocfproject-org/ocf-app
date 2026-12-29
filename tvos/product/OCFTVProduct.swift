@@ -11,6 +11,9 @@ struct TVProductView: View {
     @State private var recordingPage = 0
     @State private var selectedRecordingID: String?
     @State private var recordingRequest = UUID()
+    #if OCF_TV_GUIDED_DEV
+    @State private var guidedPresented = false
+    #endif
     #endif
     @AppStorage("ocftv.volume") private var volume = 30
     @AppStorage("ocftv.rain") private var rain = 65
@@ -48,6 +51,9 @@ struct TVProductView: View {
         #if OCF_TV_RECORDING_DEV
         case browseRecordings, downloadedRecordings, recordingPrevious, recordingNext
         case recording(String), recordingDownload, recordingCancel, recordingRemove, recordingPlay
+        #if OCF_TV_GUIDED_DEV
+        case guided
+        #endif
         #endif
     }
 
@@ -66,31 +72,21 @@ struct TVProductView: View {
                                     Color(red: 0.03, green: 0.09, blue: 0.15)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             Group {
-                if visualPresented {
-                    TVVisualPracticeView(copy: copy, pack: catalogPack,
-                        audioStatus: page == .lesson ? status : nil,
-                        appReduceMotion: reducedMotion, motionActive: $visualMotionActive) {
-                            visualPresented = false
-                            visualMotionActive = false
-                            focus = page == .lesson ? .transport : .open
-                            updateDisplayPolicy()
-                        }
-                } else { switch page {
-                case .library: library
-                case .lesson: lesson.onExitCommand { go(.library) }
-                case .guide: guide.onExitCommand { go(.library) }
-                case .settings: settings.onExitCommand { go(.library) }
-                case .catalog: catalog.onExitCommand { go(.library) }
-                case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
-                #if OCF_TV_RECORDING_DEV
-                case .recordingList: recordingList.onExitCommand { go(.library) }
-                case .recordingDetails: recordingDetails.onExitCommand { returnToRecordings() }
-                case .recordingPlayer: recordingPlayer.onExitCommand { go(.recordingDetails) }
+                #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                if guidedPresented, let payload=TVGuidedPayload.available,
+                   let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
+                   let record=payload.reviewed(item) {
+                    TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
+                                    reduceMotion:!motionEnabled,volume:$volume) {
+                        guidedPresented=false; focus = .guided
+                    }
+                } else { ordinaryContent }
+                #else
+                ordinaryContent
                 #endif
-                } }
             }
-            .padding(.horizontal, visualPresented ? 0 : 90)
-            .padding(.vertical, visualPresented ? 0 : 42)
+            .padding(.horizontal, overlayPresented ? 0 : 90)
+            .padding(.vertical, overlayPresented ? 0 : 42)
         }
         .preferredColorScheme(.dark)
         #if OCF_TV_RECORDING_DEV
@@ -129,6 +125,41 @@ struct TVProductView: View {
             player.stop()
             UIApplication.shared.isIdleTimerDisabled = false
         }
+    }
+
+    private var overlayPresented: Bool {
+        #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        return visualPresented || guidedPresented
+        #else
+        return visualPresented
+        #endif
+    }
+
+    private var ordinaryContent: some View {
+        Group {
+                if visualPresented {
+                    TVVisualPracticeView(copy: copy, pack: catalogPack,
+                        audioStatus: page == .lesson ? status : nil,
+                        appReduceMotion: reducedMotion, motionActive: $visualMotionActive) {
+                            visualPresented = false
+                            visualMotionActive = false
+                            focus = page == .lesson ? .transport : .open
+                            updateDisplayPolicy()
+                        }
+                } else { switch page {
+                case .library: library
+                case .lesson: lesson.onExitCommand { go(.library) }
+                case .guide: guide.onExitCommand { go(.library) }
+                case .settings: settings.onExitCommand { go(.library) }
+                case .catalog: catalog.onExitCommand { go(.library) }
+                case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
+                #if OCF_TV_RECORDING_DEV
+                case .recordingList: recordingList.onExitCommand { go(.library) }
+                case .recordingDetails: recordingDetails.onExitCommand { returnToRecordings() }
+                case .recordingPlayer: recordingPlayer.onExitCommand { go(.recordingDetails) }
+                #endif
+                } }
+            }
     }
 
     private func updateDisplayPolicy() {
@@ -645,7 +676,15 @@ struct TVProductView: View {
                 }.defaultFocus($focus, .transport)
                 levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "recordingVolume")
                     .frame(maxWidth: 780, alignment: .leading)
+                #if OCF_TV_GUIDED_DEV
+                if player.recordingActive, player.guidedVerifiedOffer?.id == item.id,
+                   TVGuidedPayload.available?.reviewed(item) != nil {
+                    button(["en-US":"Guided visual meditation", "es":"Meditación visual guiada", "pt-BR":"Meditação visual guiada", "fr":"Méditation visuelle guidée", "zh-Hans":"引导式视觉冥想"][copy.locale] ?? "Guided visual meditation",
+                           .guided, identifier:"openGuidedVisual") { guidedPresented=true }
+                } else { Text(copy["recordingNoSync"]).font(.system(size: 27)).foregroundStyle(.secondary) }
+                #else
                 Text(copy["recordingNoSync"]).font(.system(size: 27)).foregroundStyle(.secondary)
+                #endif
             }
             Spacer()
         }.onAppear { focus = .transport }

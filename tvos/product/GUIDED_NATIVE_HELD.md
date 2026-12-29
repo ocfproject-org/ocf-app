@@ -1,0 +1,104 @@
+# Apple TV detailed Guided Visual Meditation: held source qualification
+
+This is a **separate, unadmitted source increment**, based on held native
+recording-cache draft #574 (`ff48c9e52e0e8695ffdfa50ae8478fbd5f354748`).
+Offline catalog and the original silent visual timer (#545/#547) are already
+merged; this increment does not rename, replace, or time either. The exact
+ordinary guided migration input is #589
+`20f97a09b816f167647a574cba9b3d7e72f18d5f`; a later merge must reconcile both
+heads and reverify the pinned input data. No distribution target or release
+workflow is changed. The new route requires **both** `OCF_TV_RECORDING_DEV`
+and `OCF_TV_GUIDED_DEV` and a separately staged exact data bundle; absent either,
+ordinary/native distribution behavior remains unchanged.
+
+## Exact admitted runtime inputs and actual implemented increment
+
+- `project_guided_native.py` reads only the exact Git objects for the approved
+  ordinary Stillwater runtime HTML, anchors, and independently reviewed cue
+  receipts. It verifies source SHA-256 and each of the three original GLB
+  hashes, validates the closed GLB layout, retains all position, normal,
+  vertex-color, index and PBR material data, and projects native mesh buffers.
+  There is no raw private kit, Blender scene, video, source recording,
+  protected audio, external model, or inferred body geometry. The original
+  OCF user-supplied model attribution/license and runtime provenance are in
+  `docs/third-party/stillwater/INTEGRATION.md` and its bound receipt in the
+  pinned #589 tree. Derived native buffers are not duplicated in this branch.
+- Real detailed geometry: seated 92,112 triangles, standing 93,864 triangles,
+  supine 93,936 triangles, 63 exact named anchors for each pose and four
+  independent mesh/material groups retained. Native SceneKit source uses
+  actual vertex colors, normals and PBR materials (not a lightweight figure).
+  Source energy-ball envelope uses the exact heart seed/body-center anchors,
+  original 78% surround + 22% further expansion and bound from the original
+  sphere center; 88 rings × 108 segments, and 42 REBAL strands × 106 segments
+  with original 12-second rotation and actual pose frame axes. These are
+  **native geometry/phase ports**, not a claim of pixel-identical WebGL glow,
+  shader, particle or full scene parity.
+- All 60 #574 recording offers match the reviewed preparation cue source by
+  exact asset ID, exact encoding SHA, publication manifest SHA and rounded
+  duration. 1,161 measured phase rows projected (60 settle, 780 relaxation,
+  19 Energy Ball, 180 conversion box, 120 Focus Ten and 2 resonant tuning).
+  The source adapter covers settle/resting body, exact named body-region
+  highlights, and body-bound Energy Ball + REBAL overlay for the 859 relevant
+  rows. Remaining 302 rows are explicitly unavailable visual adapters, and
+  gaps are not assigned a scene. No guessed sequence, title lookup, audio
+  analysis or sibling encoding reuse. Verified cache result is the only
+  possible recording identity; actual native elapsed time and duration must
+  pass matching bounds. Seek and pause do not advance an independent timer.
+- Remote overlay attaches to the existing native recording player and uses its
+  actual pause/resume, ±10s seek, stop and master volume. Back returns to the
+  recording without stopping/restarting it. Independent pose/orbit/zoom are
+  saved locally and reduced motion controls respect the system. The default
+  guided pose is the resting supine form for settle/relaxation and seated for
+  Energy Ball, with an explicit saved pose override. Existing silent mode,
+  verified cache, library, favorites and lesson remain separate. The audio
+  in a verified completed recording is a composite stream; this adapter does
+  not pretend to independently remix its already-mixed components. The
+  existing master volume is not labeled as separate narration/bed mixing.
+
+## Qualification procedure (held, credential-free, serial Mac capacity only)
+
+1. Reconcile exact #574 and #589 source after previous native route gates.
+   Fetch the exact #589 commit object to the isolated working repository (no
+   private artifacts). On the development branch run
+   `python3 tvos/product/project_guided_native.py --repo . --output /tmp/<owned>/GuidedNative`.
+   Expected manifest digest `3a2759f35fbf42d038e67d44ec3ab28f13ed4e5690d142e8874a6fbddf3c6874`.
+2. Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tvos/product/Tests/Guided -p 'test_*.py'`.
+   This requires the exact pinned source object already present; tests verify
+   deterministic output, mesh cardinality, tamper rejection, exact encoding
+   rejection, and fresh unsigned-development-only staging. Four tests passed
+   on the isolated Linux host. Swift/SceneKit/tvOS SDK is not installed on
+   that host, so do not claim native compile or rendering from these tests.
+3. When serial hosted Mac capacity is available, first re-run the prior
+   #574 actual recording/cache and remote acceptance untouched. Then use its
+   verified pinned engine + FLAC inputs to compile **unsigned development**
+   OCFTVProduct with `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` in active Swift
+   compilation conditions. Compile and run `Tests/Guided/main.swift` along
+   with native data/recording model sources for actual source-phase boundary,
+   reduced-motion and backward-seek checks. Stage only into a fresh unsigned
+   `OCFTVProduct.app` using `stage_guided_development_payload.py`; that
+   script rejects other identities, signatures, payload tampering and
+   overwrites. It is deliberately not part of the distribution build graph.
+   Capture genuine detailed native pixels, first/second pose and retained
+   remote focus, actual playing/paused native clock and seek; prove no extra
+   audio or rendering while behind another screen. Use a valid authorized
+   selected recording/cache to validate source-bound sync; do not label the
+   existing synthetic silence as a reviewed guided recording. The synthetic
+   recording has no matching identity and must not expose the guided route.
+4. Verify actual tvOS device rendering, audio continuity, remote/VoiceOver,
+   retained settings and frame/performance before a full release claim.
+
+## Remaining scope (not complete guided parity)
+
+Conversion box (hinge/layout/templates, labels, personal objects), full Paths
+backgrounds and transitions, cosmos/Focus Ten, resonant tuning animation,
+Energy Bar lesson, seven chakra vortices/labels, complete five-layer Living
+Body Map (body-region highlights alone are not the Living Body Map), original
+particle/shader appearance and manual/guided scene editor choices need their
+own native adapters. Their exact existing assets/semantics are already
+reviewed in #589 and must be used rather than invented replacements. Native
+TV user-media/Focus Journey source assembly, independently adjustable
+bed/narration/ambience via the shared main guided mixer, exact custom cue
+serialization and follow-focus background options, full accessibility and
+settings migration remain distinct gates. The native scene rendering source
+here is not a claim that all these features work or that any tvOS installer is
+signed, published or available publicly.

@@ -29,6 +29,9 @@ final class TVPlayback: ObservableObject {
     var lessonActive: Bool { source == .lesson && active }
     #if OCF_TV_RECORDING_DEV
     @Published private(set) var recordingDuration = 0.0
+    #if OCF_TV_GUIDED_DEV
+    @Published private(set) var guidedVerifiedOffer: TVRecordingOffer?
+    #endif
     var recordingActive: Bool { source == .recording && active }
 
     func startRecording(_ verified: TVVerifiedRecording, volume: Int) {
@@ -41,6 +44,9 @@ final class TVPlayback: ObservableObject {
         // invent duration or fail a valid startup while it is still loading.
         recordingDuration = 0
         source = .recording
+        #if OCF_TV_GUIDED_DEV
+        guidedVerifiedOffer = verified.offer
+        #endif
         transport = .playing
         refresh()
     }
@@ -200,6 +206,9 @@ final class TVPlayback: ObservableObject {
         elapsed = 0
         #if OCF_TV_RECORDING_DEV
         recordingDuration = 0
+        #if OCF_TV_GUIDED_DEV
+        guidedVerifiedOffer = nil
+        #endif
         #endif
         transport = .stopped
     }
