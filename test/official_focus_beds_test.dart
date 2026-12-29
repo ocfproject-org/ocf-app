@@ -92,7 +92,11 @@ void main() {
     expect(editor.focusNode.hasFocus, isFalse, reason: 'Down must leave the editor');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
-    expect(editor.focusNode.hasFocus, isTrue, reason: 'Up must return to search');
+    expect(editor.focusNode.hasFocus, isFalse, reason: 'Up returns to the nonediting search stop');
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(editor.focusNode.hasFocus, isTrue, reason: 'Select explicitly begins search editing');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(editor.focusNode.hasFocus, isFalse, reason: 'IME Search must leave the editor');

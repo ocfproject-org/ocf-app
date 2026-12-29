@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'audio_source_chooser.dart';
 import 'engine.dart';
@@ -223,7 +224,7 @@ Future<String?> askQuickPlayFavoriteName(
       content: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextFormField(
+          televisionTextFormField(
             initialValue: name,
             onChanged: (value) => name = value,
             maxLength: 120,
@@ -583,7 +584,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
     Widget minutesField(TextEditingController controller, String label) =>
         SizedBox(
           width: 120,
-          child: TextField(
+          child: televisionTextField(
             controller: controller,
             decoration: InputDecoration(labelText: label),
             keyboardType: TextInputType.number,

@@ -2,7 +2,11 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'tv_text_input.dart';
 
 /// Only Android's native device type, not a landscape phone or wide window,
 /// enables TV presentation. A missing platform bridge keeps ordinary layout.
@@ -54,7 +58,7 @@ class TelevisionPresentation extends StatelessWidget {
                 // platform scaling); the floor is TV-specific.
                 textScaler: safeMedia.textScaler.clamp(minScaleFactor: 1.2),
               ),
-              child: child,
+              child: _TelevisionFocusOutline(child: child),
             );
           },
         ),
@@ -63,10 +67,199 @@ class TelevisionPresentation extends StatelessWidget {
   }
 }
 
+/// Draw a single, high-contrast focus outline over the actual selected
+/// Material control, including overlay routes and controls whose own focus
+/// tint is subtle. This never participates in hit testing or semantics.
+class _TelevisionFocusOutline extends StatefulWidget {
+  const _TelevisionFocusOutline({required this.child});
+  final Widget child;
+
+  @override
+  State<_TelevisionFocusOutline> createState() =>
+      _TelevisionFocusOutlineState();
+}
+
+// An ancestor can hide or move a still-focused child inside its own repaint
+// boundary. Observe geometry after real frames, but never request new frames
+// when it is unchanged. One callback serves all live TV roots and retains no
+// disposed widget.
+final _focusFrameChecks = <VoidCallback>{};
+bool _focusFrameObserverInstalled = false;
+
+class _TelevisionFocusOutlineState extends State<_TelevisionFocusOutline>
+    with WidgetsBindingObserver {
+  final _paintKey = GlobalKey();
+  final _repaint = ValueNotifier<int>(0);
+  ({Rect rect, Rect clip})? _lastGeometry;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_focusChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _focusFrameChecks.add(_checkFrameGeometry);
+    if (!_focusFrameObserverInstalled) {
+      _focusFrameObserverInstalled = true;
+      SchedulerBinding.instance.addPersistentFrameCallback((_) {
+        if (_focusFrameChecks.isEmpty) return;
+        // Run after layout/paint, when a changed geometry may safely
+        // request the one extra frame needed to erase or move its ring.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          for (final check in _focusFrameChecks.toList()) {
+            check();
+          }
+        });
+      });
+    }
+  }
+
+  void _focusChanged() {
+    if (mounted) _repaint.value++;
+  }
+
+  void _checkFrameGeometry() {
+    if (!mounted) return;
+    final geometry = _televisionOutlineGeometry(_paintKey);
+    if (geometry == _lastGeometry) return;
+    _lastGeometry = geometry;
+    _focusChanged();
+  }
+
+  @override
+  void didChangeMetrics() => _focusChanged();
+
+  @override
+  void dispose() {
+    _focusFrameChecks.remove(_checkFrameGeometry);
+    FocusManager.instance.removeListener(_focusChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _repaint.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (_) {
+          _focusChanged();
+          return false;
+        },
+        child: NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: (_) {
+            _focusChanged();
+            return false;
+          },
+          child: CustomPaint(
+            key: _paintKey,
+            foregroundPainter: _TelevisionFocusPainter(_paintKey, _repaint),
+            child: widget.child,
+          ),
+        ),
+      );
+}
+
+({Rect rect, Rect clip})? _televisionOutlineGeometry(GlobalKey paintKey) {
+  final node = FocusManager.instance.primaryFocus;
+  final context = node?.context;
+  if (node is FocusScopeNode || context == null || !context.mounted)
+    return null;
+  RenderObject? focus, root;
+  // A route can be removed between focus notification and this paint;
+  // an inactive (but not unmounted yet) Element has no render object.
+  try {
+    focus = context.findRenderObject();
+    root = paintKey.currentContext?.findRenderObject();
+  } on FlutterError {
+    return null;
+  }
+  if (focus is! RenderBox ||
+      root is! RenderBox ||
+      !focus.attached ||
+      !root.attached ||
+      !focus.hasSize ||
+      !root.hasSize)
+    return null;
+  final rootBox = root;
+  Rect localBounds(RenderObject render) {
+    final global = MatrixUtils.transformRect(
+      render.getTransformTo(null),
+      render.paintBounds,
+    );
+    return Rect.fromPoints(
+      rootBox.globalToLocal(global.topLeft),
+      rootBox.globalToLocal(global.bottomRight),
+    );
+  }
+
+  final rect = localBounds(focus);
+  if (!rect.isFinite || rect.width < 8 || rect.height < 8) return null;
+  var clip = Offset.zero & rootBox.size;
+  var withinRoot = false;
+  // Hidden/offstage controls keep render objects temporarily during route
+  // changes and fullscreen auto-hide: never paint a stale ring.
+  for (
+    RenderObject? ancestor = focus;
+    ancestor != null;
+    ancestor = ancestor.parent
+  ) {
+    if (!ancestor.attached ||
+        (ancestor is RenderOffstage && ancestor.offstage) ||
+        (ancestor is RenderOpacity && ancestor.opacity == 0) ||
+        (ancestor is RenderAnimatedOpacity && ancestor.opacity.value == 0))
+      return null;
+    if (ancestor is RenderAbstractViewport ||
+        ancestor is RenderClipRect ||
+        ancestor is RenderClipRRect) {
+      clip = clip.intersect(localBounds(ancestor));
+    }
+    if (identical(ancestor, rootBox)) {
+      withinRoot = true;
+      break;
+    }
+  }
+  if (!withinRoot || clip.isEmpty || !clip.overlaps(rect)) return null;
+  return (rect: rect, clip: clip);
+}
+
+class _TelevisionFocusPainter extends CustomPainter {
+  _TelevisionFocusPainter(this.paintKey, Listenable changes)
+    : super(repaint: changes);
+  final GlobalKey paintKey;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final geometry = _televisionOutlineGeometry(paintKey);
+    if (geometry == null) return;
+    canvas.save();
+    canvas.clipRect(geometry.clip);
+    final outline = RRect.fromRectAndRadius(
+      geometry.rect.deflate(2),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(
+      outline,
+      Paint()
+        ..color = Colors.black
+        ..strokeWidth = 8
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawRRect(
+      outline,
+      Paint()
+        ..color = Colors.white
+        ..strokeWidth = 4
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _TelevisionFocusPainter oldDelegate) => true;
+}
+
 /// A single-line search field must not trap a four-way television remote.
-/// Use the normal editor on handheld and desktop layouts; on TV, vertical
-/// arrows leave the editor (horizontal arrows still move the text cursor),
-/// and the IME Search action moves to the next visible control.
+/// Use the normal editor on handheld and desktop layouts; on TV, focus its
+/// non-editing traversal stop and activate explicitly before entering text.
 class TelevisionSearchField extends StatefulWidget {
   const TelevisionSearchField({
     super.key,
@@ -90,47 +283,29 @@ class TelevisionSearchField extends StatefulWidget {
 }
 
 class _TelevisionSearchFieldState extends State<TelevisionSearchField> {
-  final _focus = FocusNode(debugLabel: 'TV search field');
-  late final _ownedController = TextEditingController(text: widget.initialValue);
-  TextEditingController get _controller => widget.controller ?? _ownedController;
-
-  void _complete() {
-    _controller.clearComposing();
-    if (!_focus.focusInDirection(TraversalDirection.down) && !_focus.nextFocus()) {
-      _focus.unfocus();
-    }
-  }
+  late final _ownedController = TextEditingController(
+    text: widget.initialValue,
+  );
+  TextEditingController get _controller =>
+      widget.controller ?? _ownedController;
 
   @override
   void dispose() {
-    _focus.dispose();
     _ownedController.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final tv = MediaQuery.navigationModeOf(context) == NavigationMode.directional;
-    final field = TextField(
-      focusNode: _focus,
-      controller: _controller,
-      decoration: widget.decoration,
-      enabled: widget.enabled,
-      textInputAction: tv ? TextInputAction.search : widget.textInputAction,
-      onEditingComplete: tv ? _complete : null,
-      onChanged: widget.onChanged,
-    );
-    if (!tv) return field;
-    return Shortcuts(
-      shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(
-          TraversalDirection.down, ignoreTextFields: false),
-        SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
-          TraversalDirection.up, ignoreTextFields: false),
-      },
-      child: field,
-    );
-  }
+  Widget build(BuildContext context) => televisionTextField(
+    controller: _controller,
+    decoration: widget.decoration,
+    enabled: widget.enabled,
+    textInputAction:
+        MediaQuery.navigationModeOf(context) == NavigationMode.directional
+        ? TextInputAction.search
+        : widget.textInputAction,
+    onChanged: widget.onChanged,
+  );
 }
 
 /// Text-only reading surfaces must also be reachable without touch or a

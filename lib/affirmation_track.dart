@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'l10n/practice_boundary_copy.dart';
 import 'audio_source_chooser.dart';
@@ -255,7 +256,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
             ]),
             Text(ocfStrings(context).atDescription),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _title,
               enabled: !_busy,
               maxLength: 120,
@@ -312,7 +313,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                     },
             ),
             if (_scriptSource == _ScriptSource.custom)
-              TextField(
+              televisionTextField(
                 controller: _script,
                 enabled: !_busy,
                 minLines: 3,

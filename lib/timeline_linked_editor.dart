@@ -568,12 +568,12 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
             onChanged: (v) => setState(() => _fit = v),
           ),
           if (_fit)
-            TextField(
+            televisionTextField(
               controller: _tail,
               decoration: InputDecoration(labelText: copy.segTail),
             )
           else
-            TextField(
+            televisionTextField(
               controller: _duration,
               decoration: InputDecoration(labelText: copy.segLength),
             ),
@@ -584,7 +584,7 @@ class _PlacementTimingPageState extends State<_PlacementTimingPage> {
             onChanged: (v) => setState(() => _exit = v),
           ),
           if (_exit)
-            TextField(
+            televisionTextField(
               controller: _exitDuration,
               decoration: InputDecoration(
                 labelText: copy.segExitDuration,
@@ -749,7 +749,7 @@ class _PlacementJoinPageState extends State<_PlacementJoinPage> {
             },
           ),
           if (_fade == PlacementFade.duration)
-            TextField(
+            televisionTextField(
               controller: _duration,
               decoration: InputDecoration(
                 labelText: copy.timelineBedTransitionLabel,

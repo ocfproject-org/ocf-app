@@ -211,7 +211,8 @@ void main() {
         expect(below.hasFocus, isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
-        expect(editor.focusNode.hasFocus, isTrue);
+        expect(editor.focusNode.hasFocus, isFalse, reason: 'TV can traverse search without editing');
+        expect(tester.testTextInput.isVisible, isFalse);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
         expect(above.hasFocus, isTrue);
@@ -337,6 +338,21 @@ void main() {
           0,
           reason: 'First remote press reveals controls only.',
         );
+        await tester.pump(const Duration(seconds: 4));
+        expect(
+          find.text('Pause'),
+          findsOneWidget,
+          reason: 'Actual focused controls stay visible until explicit hide',
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'TV hide Visualizer controls',
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(find.text('Pause'), findsNothing);
       }
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

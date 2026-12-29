@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'engine.dart';
 import 'audio_source_roles.dart';
@@ -517,7 +518,7 @@ class _RecordingPageState extends State<RecordingPage>
     if (_take != null && !_recording) ...[
       if (!pinPrimary || !_auditionIsPrimary) _auditionButton(),
       if (widget.guided == null)
-        TextField(
+        televisionTextField(
           controller: _title,
           maxLength: 120,
           decoration: InputDecoration(labelText: _copy.recClipName),
@@ -529,7 +530,7 @@ class _RecordingPageState extends State<RecordingPage>
           onChanged: _busy ? null : (v) => setState(() => _affirmation = v),
         ),
       if (_affirmation && !widget.localNarrationOnly)
-        TextField(
+        televisionTextField(
           controller: _note,
           maxLength: 4096,
           maxLines: 3,

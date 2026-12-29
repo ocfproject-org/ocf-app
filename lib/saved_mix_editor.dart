@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
@@ -111,7 +112,7 @@ class _SavedMixEditorState extends State<SavedMixEditor> {
               children: [
                 Text(l10n.savedMixEditHelp),
                 const SizedBox(height: 12),
-                TextFormField(
+                televisionTextFormField(
                   initialValue: _title,
                   enabled: !_saving,
                   maxLength: 120,
@@ -131,7 +132,7 @@ class _SavedMixEditorState extends State<SavedMixEditor> {
                   onSave: null,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
+                televisionTextFormField(
                   initialValue: '${_draft.timer}',
                   enabled: !_saving,
                   keyboardType: TextInputType.number,
