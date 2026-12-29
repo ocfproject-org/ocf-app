@@ -166,3 +166,32 @@ larger waits do not emit this hint. This is not a retry, a new queue trigger or
 an authorization to reuse a prior event. Any future fresh exact marker remains
 independently reviewed and subject to actual live metadata and first-attempt
 checks.
+
+### Selected configuration split version identity
+
+The actual held Play-only run 52488559827 at source
+`0684995ff80d3a43c06fa8b9fef4ea1858037f58` verified the unsigned triple AAB
+and all six synthetic API24/36 split sets plus API23 rejection. Its API35
+runtime nevertheless stopped before installation at the former assertion
+requiring a nonempty app version name on every split. The retained observation
+archive has no raw per-split badging; do not claim its runtime passed.
+
+The pinned [bundletool 1.18.3 configuration manifest constructor](https://github.com/google/bundletool/blob/1.18.3/src/main/java/com/android/tools/build/bundletool/model/AndroidManifest.java)
+creates a config manifest with package, version code, split identifier and
+non-code application, omitting the version name. The hash-matched local
+bundletool JAR's disassembly independently confirms that constructor. The
+[AOSP AAPT2 badging extractor](https://android.googlesource.com/platform/frameworks/base/+/master/tools/aapt2/dump/DumpManifest.cpp)
+represents the missing string as an empty displayed version name. Thus the
+base APK must have the exact expected nonempty version name in both actual
+badging and binary manifest, while each actual base-module no-code
+configuration split must match the same package/version code and declared
+split identity; only actual manifest absence permits an empty or omitted
+badging name. An explicit empty XML name, wrong nonempty name, or inconsistent
+split identity still fails before install. The existing signer, full native
+inventory, ELF/ZIP, complete set and installed package/version/ABI/hash
+checks remain mandatory. A separate bounded pre-install version receipt
+records only actual split/manifest/badging SHA digests and closed identity
+states, including failure, not raw output or synthetic package bytes.
+Successful installed observations must bind that receipt to the exact
+signer-verified split hashes actually read back from the guest. This change
+does not retag prior static evidence or itself authorize another native run.

@@ -17,7 +17,7 @@ ABIS={'play':('armeabi-v7a','arm64-v8a','x86_64'),'armv7':('armeabi-v7a',),'arm6
 NATIVE={'libapp.so','libflutter.so','libocf_engine.so','libocf_labs_projectm.so','libprojectM-4.so','libc++_shared.so'}
 VERSION='0.1.0-alpha.990022'
 HEX=re.compile(r'[a-f0-9]{64}\Z')
-ALLOWED={'scope-receipt.json','package-receipt.json','static-split-receipt.json','play-split-install-receipt.json','play-runtime-receipt.txt',
+ALLOWED={'scope-receipt.json','package-receipt.json','static-split-receipt.json','play-split-install-receipt.json','play-split-version-receipt.json','play-runtime-receipt.txt',
          'fixture-transfer.json','installed-version.txt','followed-phase-300.json','followed-phase-600.json','external-storage-readiness.json',
          'launcher-anr-recovery.json','adb-errors.json','ordinary-launch.txt','ordinary-relaunch.txt'}
 SCREENSHOTS={'owned-guest-pixel-launcher-anr','ordinary-module-menu','detailed-energy-heart','detailed-energy-retained','appearance-saved',
@@ -156,6 +156,12 @@ def collect(source,mode,evidence,status,out):
             require(s['source']==source and s['unsigned_package_sha256']==p['unsigned_package_sha256'] and s['synthetic_static_splits_verified'] is True,'Static witness mismatch')
             result['synthetic_static_splits_verified']=True
             i=json.loads(read(out/'play-split-install-receipt.json'))
+            v=json.loads(read(out/'play-split-version-receipt.json'))
+            require(v['unsigned_aab_sha256']==p['unsigned_package_sha256'] and v['signer_sha256']==i['signer_sha256']
+                    and v['verified_before_install'] is True and v['split_count']==len(v['rows'])==len(i['installed_split_sha256'])
+                    and all(r['verified'] is True for r in v['rows'])
+                    and sorted(r['apk_sha256'] for r in v['rows'])==sorted(i['installed_split_sha256']),
+                    'Selected split version witness differs from installed signer-verified bytes')
             runtime=read(out/'play-runtime-receipt.txt')
             require(i['unsigned_aab_sha256']==p['unsigned_package_sha256'] and i['installed_split_bytes_verified'] is True
                     and i['package']=='org.ocfproject.ocf' and i['abi']=='x86_64'

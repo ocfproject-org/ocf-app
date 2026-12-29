@@ -89,7 +89,15 @@ class InstallGuard(unittest.TestCase):
                     with ZipFile(native,'w') as z:
                         for lib in install.NATIVE:z.writestr('lib/x86_64/'+lib,'fixture')
                     split_files.extend((base,native))
-                if 'badging' in args:return b"package: name='org.ocfproject.ocf' versionCode='990022' versionName='0.1.0-alpha.990022'\n"
+                if 'badging' in args:
+                    if Path(args[-1]).name=='native.apk':
+                        return b"package: name='org.ocfproject.ocf' versionCode='990022' versionName='' split='config.x86_64'\n"
+                    return b"package: name='org.ocfproject.ocf' versionCode='990022' versionName='0.1.0-alpha.990022'\n"
+                if 'manifest' in args and 'print' in args:
+                    config=Path(args[-1]).name=='native.apk'
+                    extra=' split="config.x86_64"' if config else ' android:versionName="0.1.0-alpha.990022"'
+                    app=' android:hasCode="false"' if config else ''
+                    return f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ocfproject.ocf" android:versionCode="990022"{extra}><application{app}/></manifest>'.encode()
                 return b''
             def adb(*args,**kwargs):
                 self.assertEqual(args[0],'install-multiple')
@@ -110,11 +118,62 @@ class InstallGuard(unittest.TestCase):
             with patch.dict(os.environ,{'GITHUB_ACTIONS':'true','RUNNER_TEMP':temp,'ANDROID_HOME':'/sdk','JAVA_HOME':'/java'}),patch.object(install,'BUNDLETOOL_SHA256',install.digest_file(jar)),patch.object(install,'host_command',side_effect=host):
                 install.install_play(a,adb,shell,lambda:events.append(['owned']))
                 self.assertTrue((evidence/'play-split-install-receipt.json').is_file())
+                import json
+                v=json.loads((evidence/'play-split-version-receipt.json').read_bytes())
+                self.assertTrue(v['verified_before_install']);self.assertFalse(v['installed_runtime_verified'])
+                self.assertEqual([r['manifest_version_name_state'] for r in v['rows']],['expected','absent'])
                 self.assertFalse(any(p.suffix in ('.apk','.apks','.p12') for p in runner.rglob('*')))
                 events.clear()
                 a.aab_sha256='f'*64
                 with self.assertRaisesRegex(ValueError,'AAB digest mismatch'):install.install_play(a,adb,shell,lambda:events.append(['owned']))
                 self.assertEqual(events,[['owned']])
+
+    def test_actual_bundletool_config_version_semantics_and_rejections(self):
+        a='http://schemas.android.com/apk/res/android'
+        def xml(*,split=None,name=None,package=install.PLAY,code='990022',has_code='false'):
+            extras=(' split="'+split+'"' if split is not None else '')+(' android:versionName="'+name+'"' if name is not None else '')
+            return f'<manifest xmlns:android="{a}" package="{package}" android:versionCode="{code}"{extras}><application android:hasCode="{has_code}"/></manifest>'.encode()
+        def bad(*,split=None,name=None,package=install.PLAY,code='990022'):
+            extras=(" versionName='"+name+"'" if name is not None else '')+(" split='"+split+"'" if split is not None else '')
+            return f"package: name='{package}' versionCode='{code}'{extras}\n".encode()
+        v=install.VERSION;config='config.x86_64'
+        obs={}
+        self.assertEqual(install.validate_split_version(bad(name=v),xml(name=v),is_base=True,observation=obs),'base')
+        self.assertEqual(install.validate_split_version(bad(split=config,name=''),xml(split=config),is_base=False,observation=obs),config)
+        self.assertEqual(obs['manifest_version_name_state'],'absent')
+        self.assertEqual(install.validate_split_version(bad(split=config),xml(split=config),is_base=False,observation={}),config)
+        self.assertEqual(install.validate_split_version(bad(split=config,name=v),xml(split=config,name=v),is_base=False,observation={}),config)
+        for is_base,b,m in (
+            (True,bad(name=''),xml()),
+            (True,bad(name=v),xml()),
+            (True,bad(split=config,name=v),xml(split=config,name=v)),
+            (False,bad(split=config,name='other'),xml(split=config)),
+            (False,bad(split=config,name=''),xml(split=config,name='')),
+            (False,bad(split=config,name=''),xml(split=config,name=v)),
+            (False,bad(split=config,name=v),xml(split=config)),
+            (False,bad(split=config,name=v),xml(split=config,name='wrong')),
+            (False,bad(split='feature',name=''),xml(split='feature')),
+            (False,bad(split=config,name=''),xml(split='config.arm64_v8a')),
+            (False,bad(split=config,code='1',name=''),xml(split=config)),
+            (False,bad(split=config,name=''),xml(split=config,code='1')),
+            (False,bad(split=config,package=install.PREVIEW,name=''),xml(split=config)),
+            (False,bad(split=config,name=''),xml(split=config,package=install.PREVIEW)),
+            (False,bad(split=config,name=''),xml(split=config,has_code='true')),
+            (False,bad(split=config,name='')+bad(split=config,name=''),xml(split=config)),
+        ):
+            with self.subTest(b=b,m=m),self.assertRaises(ValueError):
+                install.validate_split_version(b,m,is_base=is_base,observation={})
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);base=d/'base.apk';cfg=d/'config.apk';base.write_bytes(b'base');cfg.write_bytes(b'cfg')
+            with patch.object(install,'host_command',side_effect=[bad(name=v),xml(name=v),bad(split=config,name='unexpected'),xml(split=config)]):
+                with self.assertRaisesRegex(ValueError,'Config split version name mismatch'):
+                    install.verify_selected_split_versions([base,cfg],base,d,d/'analyzer',d,'a'*64,'b'*64)
+            import json
+            witness=json.loads((d/'play-split-version-receipt.json').read_bytes())
+            self.assertFalse(witness['verified_before_install'])
+            self.assertTrue(witness['rows'][0]['verified']);self.assertFalse(witness['rows'][1]['verified'])
+            self.assertEqual(witness['rows'][1]['badging_version_name_state'],'other')
+            self.assertNotIn('unexpected',json.dumps(witness))
 
     def test_preview_receipt_literal_and_play_scope_remain_distinct(self):
         source=(ROOT/'packaging/guided-android-runtime-qa.py').read_text()

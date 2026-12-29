@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZipFile
+import xml.etree.ElementTree as ET
 
 PREVIEW='org.ocfproject.ocf.preview'
 PLAY='org.ocfproject.ocf'
@@ -80,6 +81,78 @@ def split_inventory(directory):
     require(bases==1,'Expected one detailed guided base split')
     require(libs==NATIVE,'Incomplete or unexpected guided native inventory')
     return apks
+
+
+def version_state(value):
+    if value is None:return 'absent'
+    if value=='':return 'empty'
+    if value==VERSION:return 'expected'
+    return 'other'
+
+
+def validate_split_version(badging,manifest,*,is_base,observation):
+    """Bundletool config manifests inherit the base version name, not a fake one."""
+    require(len(badging)<=2<<20 and len(manifest)<=128<<10,'Oversized split identity output')
+    rows=[r for r in badging.decode().splitlines() if r.startswith('package: ')]
+    require(len(rows)==1 and len(rows[0])<=4096,'Expected one bounded split package row')
+    pairs=re.findall(r"\b(\w+)='([^']*)'",rows[0])
+    fields=dict(pairs)
+    require(len(fields)==len(pairs),'Duplicate split package field')
+    try:xml=ET.fromstring(manifest)
+    except ET.ParseError:raise ValueError('Invalid selected split manifest') from None
+    android='{http://schemas.android.com/apk/res/android}'
+    split=fields.get('split');xml_split=xml.get('split')
+    badging_name=fields.get('versionName');xml_name=xml.get(android+'versionName')
+    observation.update({'badging_version_name_state':version_state(badging_name),
+                        'manifest_version_name_state':version_state(xml_name),
+                        'package_matches':fields.get('name')==PLAY and xml.get('package')==PLAY,
+                        'split_identity_matches':split==xml_split})
+    xml_code=xml.get(android+'versionCode','')
+    code_matches=(re.fullmatch(r'(?:[0-9]+|0[xX][0-9a-fA-F]+)',xml_code) is not None
+                  and int(xml_code,16 if xml_code.lower().startswith('0x') else 10)==990022)
+    observation['version_code_matches']=fields.get('versionCode')=='990022' and code_matches
+    require(xml.tag=='manifest' and observation['package_matches'] and observation['version_code_matches']
+            and observation['split_identity_matches'],'Selected split package, version code or identity mismatch')
+    if is_base:
+        require(split is None and xml_name==VERSION and badging_name==VERSION,'Base split version name or identity mismatch')
+        observation['split_id']='base'
+        return 'base'
+    # The pinned bundletool generates config.* manifests for the base module
+    # with hasCode=false and no versionName. Accept inherited absence only when
+    # actual binary manifest inspection proves it; a nonempty wrong name or
+    # explicitly empty XML versionName is not an inherited value.
+    require(split is not None and re.fullmatch(r'config\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*',split)
+            and xml.find('application') is not None and xml.find('application').get(android+'hasCode')=='false',
+            'Expected base-module configuration split identity')
+    require((xml_name is None and badging_name in (None,'')) or (xml_name==VERSION and badging_name==VERSION),
+            'Config split version name mismatch')
+    observation['split_id']=split
+    return split
+
+
+def verify_selected_split_versions(files,base,tools,analyzer,evidence,aab_sha,cert):
+    receipt={'schema':1,'scope':'held-synthetic-Play-selected-split-version-preflight',
+             'unsigned_aab_sha256':aab_sha,'signer_sha256':cert,'package':PLAY,'version_name':VERSION,
+             'version_code':990022,'split_count':len(files),'rows':[],'verified_before_install':False,
+             'installed_runtime_verified':False,'publication_authorized':False}
+    seen=set()
+    try:
+        require(2<=len(files)<=32 and base in files,'Expected full selected split set and exact base')
+        for path in files:
+            row={'apk_sha256':digest_file(path),'role':'base' if path==base else 'configuration','verified':False}
+            receipt['rows'].append(row)
+            badging=host_command([tools/'aapt2','dump','badging',path])
+            row['badging_sha256']=hashlib.sha256(badging).hexdigest()
+            manifest=host_command([analyzer,'manifest','print',path])
+            row['manifest_sha256']=hashlib.sha256(manifest).hexdigest()
+            split=validate_split_version(badging,manifest,is_base=path==base,observation=row)
+            require(split not in seen and digest_file(path)==row['apk_sha256'],'Duplicate or changed selected split identity')
+            seen.add(split);row['verified']=True
+        require('base' in seen and len(seen)==len(files),'Missing or duplicate selected split')
+        receipt['verified_before_install']=True
+        return {row['apk_sha256'] for row in receipt['rows']}
+    finally:
+        (evidence/'play-split-version-receipt.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
 
 
 def installed_play(shell,expected,cert):
@@ -162,16 +235,16 @@ def install_play(a,adb,shell,own):
         manifest=scratch/'selected-base-manifest.xml'
         manifest.write_bytes(host_command([sdk/'cmdline-tools/latest/bin/apkanalyzer','manifest','print',base[0]]))
         host_command([sys.executable,ROOT/'packaging/check-android-installer-manifest.py','--channel','play',manifest])
+        signer_checked={digest_file(path) for path in files}
+        require(len(signer_checked)==len(files),'Duplicate selected APK bytes before signer verification')
         host_command([sys.executable,ROOT/'packaging/check-android-delivery.py','--build-tools',tools,'--package',PLAY,
                       '--version-code','990022','--cert-sha256',cert,'--abi',ABI,*files])
         # The exact synthetic archive may retain the original Changelog;
-        # check version separately, never manufacture a published heading.
-        for path in files:
-            badging=host_command([tools/'aapt2','dump','badging',path]).decode()
-            rows=[r for r in badging.splitlines() if r.startswith('package: ')]
-            require(len(rows)==1 and re.search(r"\bversionName='0\.1\.0-alpha\.990022'",rows[0]),'Split version name mismatch')
+        # check the base name and inherited config identity separately.
+        version_checked=verify_selected_split_versions(files,base[0],tools,sdk/'cmdline-tools/latest/bin/apkanalyzer',
+                                       a.evidence,a.aab_sha256,cert)
         expected={digest_file(p) for p in files}
-        require(len(expected)==len(files) and digest_file(a.artifact)==a.aab_sha256,'Split/AAB bytes changed')
+        require(len(expected)==len(files) and expected==signer_checked==version_checked and digest_file(a.artifact)==a.aab_sha256,'Split/AAB bytes changed')
         own()
         require(b'Success' in adb('install-multiple',*[str(p) for p in files],timeout=180),'Synthetic Play split install failed')
         own()
