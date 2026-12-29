@@ -169,6 +169,11 @@ jobs:
           & "$sdk/bin/flutter.bat" pub get --enforce-lockfile
           if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
           git diff --exit-code -- pubspec.lock
+      - name: Verify exact renderer checkout and archive bytes before configure
+        shell: pwsh
+        run: |
+          python native/guided_desktop/source_test.py SourceTests.test_exact_runtime_checkout_bytes
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed renderer checkout bytes differ' }
       - name: Build actual native host only
         run: flutter build windows --release --no-pub --target tool/guided_desktop_native_proof.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
       - name: Run real Windows renderer with built-in synthetic CSP rejection test

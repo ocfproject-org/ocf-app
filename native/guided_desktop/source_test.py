@@ -4,10 +4,12 @@
 import base64
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -39,6 +41,50 @@ class SourceTests(unittest.TestCase):
             self.assertFalse((out/"build").exists())
             (out/"include/WebView2.h").write_text("tampered")
             with self.assertRaises(ValueError):SDK.stage(archive,sha,out)
+
+    def test_exact_runtime_checkout_bytes(self):
+        # Real checkout conversion, not a synthetic LF->CRLF replacement.
+        # The immutable reviewed HTML hashes and protocol bytes must not
+        # depend on host or recipient Git core.autocrlf settings.
+        scenes=("stillwater","stillwater-light-box","stillwater-paths")
+        html=[f"android/app/src/stillwater/assets/{s}/index.html" for s in scenes]
+        paths=html+["native/guided_desktop/protocol.js"]
+        receipts=[f"docs/third-party/{s}/runtime-receipt.json" for s in scenes]
+        def git(repo,*args):
+            return subprocess.run(["git","-C",str(repo),*args],check=True,
+                                  capture_output=True,timeout=60).stdout
+        rev=git(ROOT,"rev-parse","HEAD").decode().strip()
+        blobs={path:git(ROOT,"show",f"{rev}:{path}") for path in paths}
+        for path,receipt in zip(html,receipts):
+            expected=json.loads(git(ROOT,"show",f"{rev}:{receipt}"))["runtime_html_sha256"]
+            self.assertEqual(hashlib.sha256(blobs[path]).hexdigest(),expected,path)
+        for path in paths:
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),
+                             hashlib.sha256(blobs[path]).hexdigest(),path)
+        with tempfile.TemporaryDirectory() as d:
+            for mode in ("true","false"):
+                with self.subTest(core_autocrlf=mode):
+                    checkout=Path(d)/mode
+                    git(ROOT,"clone","--shared","--no-checkout","--no-tags",
+                        "--config",f"core.autocrlf={mode}",str(ROOT),str(checkout))
+                    git(checkout,"sparse-checkout","init","--no-cone")
+                    git(checkout,"sparse-checkout","set","--no-cone",
+                        "/.gitattributes",*["/"+p for p in paths])
+                    git(checkout,"checkout","--detach",rev)
+                    self.assertEqual(git(checkout,"config","--local","--get","core.autocrlf").decode().strip(),mode)
+                    for path in paths:
+                        self.assertEqual(git(checkout,"check-attr","text","--",path).decode().strip(),
+                                         f"{path}: text: unset")
+                        # Hash equality, not a megabyte-scale assertion dump.
+                        self.assertEqual(hashlib.sha256((checkout/path).read_bytes()).hexdigest(),
+                                         hashlib.sha256(blobs[path]).hexdigest(),path)
+                    # The ordinary staged source archive also preserves these
+                    # exact members; no full checkout or audio material.
+                    raw=git(checkout,"archive","--format=tar",rev,*paths)
+                    with tarfile.open(fileobj=io.BytesIO(raw),mode="r:") as archive:
+                        for path in paths:
+                            self.assertEqual(hashlib.sha256(archive.extractfile(path).read()).hexdigest(),
+                                             hashlib.sha256(blobs[path]).hexdigest(),path)
 
     def test_cmake_matching_proof_markers_and_exact_assets(self):
         with tempfile.TemporaryDirectory() as d:

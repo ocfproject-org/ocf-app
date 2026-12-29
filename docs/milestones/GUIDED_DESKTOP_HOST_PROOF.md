@@ -434,3 +434,33 @@ Missing platform runtime, compile or actual WebGL/cue/input/lifecycle/
 offline evidence still fails. No native Windows runner, actual package,
 physical Windows device, release controller or normal distribution
 admission is implied by this reviewed held pin.
+
+### Held Windows checkout byte identity correction
+
+Actual Windows held native run 52487841590 / job 162378298811 on exact
+0684995 succeeded at strict official SDK input verification (bounded
+artifact 18130502801), then failed before native compilation at
+assets.cmake's reviewed runtime SHA256 gate. The exact original three
+HTML Git blobs still match their original reviewed pins. There was no
+repository path-specific Git EOL policy. A separate actual sparse
+checkout of that exact source with repository-local core.autocrlf=true
+reproduced the mismatch for all three reviewed HTMLs: the 1456, 2265
+and 2738 original LF endings respectively materialized as CRLF.
+A configure-only portable CMake fixture against that checkout failed
+at the same reviewed-runtime hash gate. The original protocol.js
+likewise changed its 188 LF endings to CRLF, which also defeats the
+protected production bridge's exact LF byte anchors. The historical
+runner did not retain its checkout hashes, so this is a reproduced
+credible cause rather than an assertion of its unobserved exact bytes.
+
+The successor uses only four exact-path Git attributes, `-text`, per
+the [Git attributes check-in/checkout documentation](https://git-scm.com/docs/gitattributes#_checking_out_and_checking_in),
+preventing format conversion for the immutable three runtime HTMLs
+and app-owned protocol.js. No broad host/repo normalization, no
+renderer byte, pin, CMake gate, product, source admission or CSP
+change. Portable regression checks fresh real local sparse checkouts
+with core.autocrlf=true and false plus Git source archives against the
+original Git blob and reviewed HTML receipt hashes, and the held
+Windows workflow checks these before native configure. Actual Windows
+compile, real pixels, cue/input, offline, physical runtime and
+installer qualification remain held.
