@@ -183,3 +183,9 @@ Actual guided recording parity remains 1,039/1,161 phase rows; Focus Ten and
 Resonant Tuning adapters, detailed Paths/cosmos, full personalized box editor,
 all granular visual options and layered audio/TV Journey assembly are still
 outstanding. Full source-defined feature admission requires real native proof.
+
+### Native preparation painter source adapter (increment 4)
+
+Schema 4 payload manifest `9193107bb2716f0b9417f164676d32cec49f209ec939b2119987104f21934b12` stages the exact approved runtime seated WebP (`5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058`) and pins the original Dart painter, pose anchors and playback source. The native Canvas ports the real Focus Ten receding arches, luminous horizon, beam and paced motes; resonant tuning rings, twelve sampled pressure-wave strands, source interpolation, seat rings and motes use the actual original symbolic effects and clock. It uses the original seated plate, not an alternate avatar. Hold freezes at cue duration and reduced motion uses zero time plus midpoint progress; clock is exact selected cue, not estimated narration. The original art explicitly says that its asymmetric swell is an illustration, **not a breathing timer**. No spoken breath instructions are inferred. Fixed source pose controls are disabled in these two scenes. Missing original sky/background map integration, special shader blending, device visual parity, decoder and Canvas availability remain explicit.
+
+Source adapters now cover all 1,161 exact reviewed preparation cue rows (60 selected recordings). This is **source coverage only**, not runtime parity: actual native compile, on-device focus, audio transport, pause, seek, timed hold, art quality, locale and persistence must still be proved. Paths/cosmos background, full independent mix, personalized box editing, full guided Journey authoring/import/export and all release gates remain held; no Apple distribution target change.

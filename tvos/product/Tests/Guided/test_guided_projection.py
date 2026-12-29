@@ -21,12 +21,15 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'9193107bb2716f0b9417f164676d32cec49f209ec939b2119987104f21934b12')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(p.sha((out/'PreparationSeated.webp').read_bytes()),m['preparationPlate']['sha'])
+            self.assertEqual(sum(c['scene'] in ('focusTen','resonantTuning') for r in m['cueRecords'] for c in r['cues']),122)
+            self.assertEqual({(c['scene'],c['phase']) for r in m['cueRecords'] for c in r['cues'] if c['scene'] in ('focusTen','resonantTuning')},{('focusTen','entry'),('focusTen','hold'),('resonantTuning','tuning'),('resonantTuning','hold')})
             self.assertEqual(len(m['box']['box']['groups']),12)
             self.assertEqual(len(m['box']['tokens']['groups']),13)
             self.assertEqual(len(m['modules']['systems']),15)
@@ -77,6 +80,9 @@ class Projection(unittest.TestCase):
             (app/'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'org.ocfproject.ocf.tvos.development'})); (app/'_CodeSignature').mkdir()
             with self.assertRaisesRegex(ValueError,'unsigned'): m.stage(out,app)
             (app/'_CodeSignature').rmdir()
+            plate=out/'PreparationSeated.webp'; original=plate.read_bytes();plate.write_bytes(original[:-1]+bytes([original[-1]^1]))
+            with self.assertRaisesRegex(ValueError,'preparation plate mismatch'): m.stage(out,app)
+            plate.write_bytes(original)
             with contextlib.redirect_stdout(io.StringIO()): m.stage(out,app)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in (app/'GuidedNative').iterdir()})
             with self.assertRaisesRegex(ValueError,'refuse replacing'): m.stage(out,app)

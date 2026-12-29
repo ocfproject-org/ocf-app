@@ -103,17 +103,18 @@ struct TVGuidedPayload: Decodable {
     let box: Box
     let modules:ModuleFiles
     let cueRecords: [Record]
+    let preparationPlate:ModuleFiles.File
 
-    static let manifestSHA = "910b8ceca8d0ad073dc8b3831ed8cc1a7edebb708cbef157e8b403c680c8ccad"
+    static let manifestSHA = "9193107bb2716f0b9417f164676d32cec49f209ec939b2119987104f21934b12"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 3,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 4,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil,
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -142,19 +143,24 @@ struct TVGuidedPayload: Decodable {
     func barBuffer(root:URL)->Data? {
         guard let data=try? Data(contentsOf:root.appendingPathComponent("EnergyBar.bin"),options:.mappedIfSafe),data.count==modules.barBytes,digest(data)==modules.barSha else {return nil};return data
     }
+    func preparationBuffer(root:URL)->Data? {
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSeated.webp")),data.count==preparationPlate.bytes,digest(data)==preparationPlate.sha else{return nil};return data
+    }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
 /// The renderer consumes the *selected verified encoding's* real native clock.
 /// An uncovered cue is not replaced with a guessed timed exercise.
 struct TVGuidedSample: Equatable {
-    enum Scene: Equatable { case body, energyBall, rebal, conversionBox, unsupported, gap }
+    enum Scene: Equatable { case body, energyBall, rebal, conversionBox, focusTen, resonantTuning, unsupported, gap }
     let scene: Scene
     let phase: String
     let extent: Double
     let rebalOverlay: Bool
     let motionSeconds: Double
     let regions: [String]
+    var cueDuration:Double = 0
+    var preparation:Bool { scene == .focusTen || scene == .resonantTuning }
     static let gap = Self(scene: .gap, phase: "", extent: 0, rebalOverlay: false, motionSeconds: 0, regions: [])
     static let relaxationRegions: [String: [String]] = [
         "relax-face": ["body-brow", "body-left-temple", "body-right-temple"],
@@ -176,6 +182,14 @@ struct TVGuidedSample: Equatable {
             return Self(scene: .body, phase: cue.phase, extent: 0, rebalOverlay: false, motionSeconds: 0, regions: relaxationRegions[cue.phase] ?? [])
         case "conversionBox":
             return Self(scene:.conversionBox,phase:cue.phase,extent:f,rebalOverlay:false,motionSeconds:reducedMotion ? 0 : elapsed,regions:[])
+        case "focusTen", "resonantTuning":
+            let expected=cue.scene=="focusTen" ? "entry" : "tuning"
+            guard cue.phase==expected || cue.phase=="hold" else{return .gap}
+            let duration=Double(cue.endMs-cue.startMs)/1000
+            // Exact PreparationArtPainter timing: hold freezes at cue end;
+            // reduced motion fixes time at 0 and visual progress at .5.
+            let time=reducedMotion ? 0 : cue.phase=="hold" ? duration : min(duration,max(0,elapsed-Double(cue.startMs)/1000))
+            return Self(scene:cue.scene=="focusTen" ? .focusTen : .resonantTuning,phase:cue.phase,extent:reducedMotion ? 0.5 : time/duration,rebalOverlay:false,motionSeconds:time,regions:[],cueDuration:duration)
         case "energyBall":
             // Same reviewed phase boundaries as GuidedBlockCue.ballPosition
             // and EnergyBallCycle; holds are not stretched across a sequence.

@@ -29,6 +29,15 @@ let placement = TVGuidedBoxState.frame(phase:"place",progress:0.5,count:4,reduce
 precondition(placement.openness==1 && placement.progresses==[1,1,0,0])
 let closed = TVGuidedBoxState.frame(phase:"close",progress:1,count:4,reduced:false)
 precondition(closed.openness==0 && closed.progresses==[1,1,1,1])
+for record in p.cueRecords {
+    for cue in record.cues where cue.scene=="focusTen" || cue.scene=="resonantTuning" {
+        let start=Double(cue.startMs)/1000,mid=Double(cue.startMs+cue.endMs)/2000,dur=Double(cue.endMs-cue.startMs)/1000
+        let a=TVGuidedSample.at(record,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(record,elapsed:mid,reducedMotion:true)
+        precondition(a.preparation && a.cueDuration==dur && b.motionSeconds==0 && b.extent==0.5)
+        precondition(abs(a.motionSeconds-(cue.phase=="hold" ? dur : mid-start))<0.0001)
+        precondition(abs(a.extent-(cue.phase=="hold" ? 1 : 0.5))<0.0001)
+    }
+}
 let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!

@@ -21,6 +21,10 @@ PINS = {
     'android/app/src/stillwater/assets/stillwater/index.html': 'bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773',
     'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
     'lib/reviewed_preparation_cues.dart': '165a210c9e5f393091a8b5808b7b064912fe3113971e26c7ac48fe1b7d94e984',
+    'assets/labs/poses/seated.webp': '5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058',
+    'lib/preparation_art.dart': 'c573c46ae6cc6a90781d88bbeed358554e261aced3f25b6aa135f715e0fad62e',
+    'lib/lightweight_art.dart': '674886ddf8d06c36d5d73f8e154e197bb1618ec7bfe82c51e60db26fbe67a844',
+    'lib/guided_playback.dart': '7266767b561d63418ea607bb8b92f8c138e2bd9034f089f804de8f23b91d9c49',
     'lib/visual_recording_cues.dart': 'e8e0d820b8ef472b5e620bc85086887a3c6a111a7d6dcfb3699bdd193826a990',
     'android/app/src/stillwater/assets/stillwater-light-box/index.html': '4826431a67106b44db1de0187001afc1f6f6ed42fca7cc8549f390eaa9dbc952',
 }
@@ -234,11 +238,15 @@ def project(repo, output):
         meta[pose].update(a)
     box_payloads, box_meta=box_resources(read_pin(repo,'android/app/src/stillwater/assets/stillwater-light-box/index.html'))
     systems, bar_samples, modules=project_stillwater_modules(raw,anchor)
-    result={'schema':3,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    plate=read_pin(repo,'assets/labs/poses/seated.webp')
+    for p in ('lib/preparation_art.dart','lib/lightweight_art.dart','lib/guided_playback.dart'): read_pin(repo,p)
+    need(plate[:4]==b'RIFF' and plate[8:12]==b'WEBP','reviewed seated plate')
+    result={'schema':4,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
+    (output/'PreparationSeated.webp').write_bytes(plate)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
