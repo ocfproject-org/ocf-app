@@ -17,6 +17,7 @@ import 'mix.dart';
 import 'recording_removal.dart';
 import 'session_page.dart';
 import 'timeline.dart';
+import 'guided_visual_slots.dart';
 import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
@@ -1517,7 +1518,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         tailFrames: !widget.contentOnly && _fit ? _parseTime(_tail.text) : 0,
       );
       if (!widget.contentOnly) block.resolveFrames(widget.media);
-      Navigator.of(context).pop((block: block, addToOrder: addToOrder));
+      Navigator.of(context).pop((
+        block: widget.initial == null
+            ? block
+            : withGuidedFocusLevel(
+                withGuidedPreparationSlot(block, guidedPreparationSlot(widget.initial!)),
+                // Retain the original explicit Journey hold only if its
+                // typed Focus selection was not changed in the editor.
+                block.focusLevel == widget.initial!.focusLevel
+                    ? guidedFocusLevel(widget.initial!)
+                    : null,
+              ),
+        addToOrder: addToOrder,
+      ));
     } on FormatException catch (e) {
       setState(
         () =>

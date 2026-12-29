@@ -1,0 +1,36 @@
+# Guided visual meditation: ordinary app qualification (draft)
+
+The December 29 owner direction moves the full guided visual work from Labs into the main app. This draft integrates the actual publicly released [Labs .30 source](https://github.com/ocfproject-org/ocf-app-labs/tree/ab8289b45f3e7091550af6e7e713939df49b0c0d) against ordinary main `420b16099bce633a4b83579d0a655e9e1c64fe7f`, using shared regular ancestor `84ff10c`. It is not an installed or released ordinary feature. Do not admit the draft until the platform, playback, preservation and release gates below are complete.
+
+## Scope and source boundaries
+
+- The actual Play visual practice route and Now Playing guided visualization; typed preparation, Focus holds, body-region caption timing (178 exact reviewed recordings), Energy Ball and REBAL, Energy Conversion Box, Resonant Tuning, Energy Bar, seven centers and Living Body Map; exact recording identity only. Unmapped tracks show explicit ambient/manual scenes, not invented synchronized cues.
+- Full independent selected sound bed, one-shot narration, ambience (including original deterministic waterfall), volume and timed playback. The ordinary engine exports `ocf_play_guided_visual_mix_v1` and `ocf_guided_visual_mix_gain_v1`; it does not enable private PCM or measured-stereo analysis on Apple. Existing timeline audio and save behavior remains independent.
+- Android contains the exact existing three offline detailed WebView runtimes, the bounded bridge, pose mesh data and six pose/cosmos WebPs. The source receipts, CC0 MPFB notices, source license and OFL font terms are retained. Runtime source and corresponding editable public materials remain in the immutable Labs source referenced above; no raw source ZIP, editable Blender scene, demo movie, private image/design or user audio is republished in this draft. Verify exact asset bytes and upstream notices on every marked package; private documents are never copied automatically.
+- Preserve separately installed Labs, Preview and Play application IDs, signers, update channels, audio Library and settings; no cross-app private data read. Qualified ordinary imports retain the existing `ocf.timeline.labs-visual-guidance.v1` portable capability name for backwards compatibility with Labs scripts. Explicitly exported Paths map and box design must remain importable, and a full visual preferences migration/export route is required before retiring Labs; existing app-private Labs state cannot magically appear in the main package or be read without consent. Older unmarked apps correctly refuse unsupported typed visual recipes; verify upgraded older ordinary recipes and rollback with original copies before publishing.
+- EN/ES/PT-BR/FR inheritance and complete Simplified Chinese translation of the inherited four-language visual copy plus existing five-language native runtime text. Provisional authored translation, no implied native-speaker review. No source script or recording changes.
+
+## Qualification entry point
+
+The ordinary Dart marker `OCF_MAIN_GUIDED_VISUALS=true` is explicit. Android requires the same marker with `-Pocf-main-guided-visuals=true`, ordinary unsigned Preview or Play identity and not private Labs. The direct Github installer is not enabled by it. `packaging/build-android-eyes-open-preview.sh ROOT STAGE VERSION ORDINAL x64 --guided-qualification --offline` builds an unsigned, non-direct, non-public test input, not a candidate publication or updater receipt. The exact asset checker supports APK/AAB. Normal release workflows do not yet enable the marker.
+
+## Required admission matrix
+
+| Target | Source present | What remains before public admission |
+| --- | --- | --- |
+| Android ordinary Preview / Play (ARMv7, ARM64, x64) | Shared Dart, exact Android detailed runtime and three-lane mixer | Actual unsigned/signed immutable packages; full selected native ABI/signer/version and installer checks; Play AAB device splits; native WebView/remote and full runtime, physical playback; verify upgrade/rollback and all settings preserved. ARMv7 release/update architecture tracked independently; do not alter the old two-ABI receipt. |
+| Android TV / Google TV | Shared TV shell and Flutter visuals | D-pad focus and remote-only detailed viewer controls, actual 32/64-bit hardware, layout, playback, saved settings and detailed scene acceptance. Reconcile the separate TV navigation fixes before release. |
+| Linux / Windows / iOS / macOS | Shared native Flutter visual engine, detailed Opal painter, lightweight controls and ordinary mixer | Native detailed box, Paths and full model runtime adapters (feature-equivalent, not merely lightweight fallback), local security/isolation, actual native rendering and audio/visual transport, app lifecycle and saved settings. Existing MilkDrop contracts remain separate. |
+| tvOS | Independent native target, not the UIKit/Flutter Android port | Native product integration with equivalent detailed scenes, actual couch layout/remote/Focus controls, playback and source-bound cue timing, actual TV install/build/signing and store gates. |
+
+Source/unit tests and paced-null audio proof are not physical device verification. Keep real GPU/remote/HDMI/Bluetooth/paused audio, saved settings, app upgrade and independent release receipts explicit. Do not mark as ready or publish a smaller equivalent demo. Continue all independent source work while physical tests are pending. This draft is held until the complete agreed feature and distribution scope is qualified.
+
+## Held packaging and source checkpoint
+
+At ordinary draft source `20f97a09b816f167647a574cba9b3d7e72f18d5f`, Pop!_OS produced an unsigned x64 Preview qualification APK (non-direct, non-public), SHA-256 `629fcc858e9dff134e95923d401f5a62754398e6dae8b981e188b9d2a64171cd`, and unsigned dual-ABI ARM64/x64 ordinary Play rehearsal AAB, SHA-256 `dcf0005203a19bc7044c01fe6d544278cf9407a92986832b91691c24c6cd9e25`. Ordinary package identity, exact nine licensed runtime assets, 16 KiB alignment, and synthetic API24/API36 split checks were verified. No public signer, upload, installer, or release admission. ARMv7 belongs to separate architecture qualification; do not infer three-ABI support from this dual-ABI build.
+
+A disposable software Android QA guest reached package manager ready and window service, but not `sys.boot_completed` after a bounded 11-minute attempt. It was disconnected and cleaned without installation. Actual installed detailed Android/WebView evidence is still required. The source widget test separately captured the actual ordinary Play entry, module menu and shared lightweight Energy Ball path from the above draft plus guide/localized metadata follow-up, Flutter 3.50.1, isolated Linux, 490×950, dark theme, pinned local fonts and paced-null native engine. See `test/guided_visual_source_capture_test.dart`, with source image SHA-256 values:
+
+- `guided-visual-play-source.png`: `8b4b6a88188cc0aca32630fea12783c8b1fb3400f9d278b435d945a558a68b0a`
+- `guided-visual-modules-source.png`: `5bdd7608d974b1fb98e78189998ba05e73ee7274be2a0716954c28647040f148`
+- `guided-visual-energy-ball-source.png`: `f2e950e1805a26429c867ebc94c5792c9490140375494cc9091e66a85da60d5f`

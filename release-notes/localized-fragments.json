@@ -80,6 +80,16 @@
         "fr": "La maintenance des versions ajoute une vérification en lecture seule qui compare l’historique du dépôt et les journaux des modifications traduits de l’application avec la version publiée et vérifiée avant de proposer des mises à jour.",
         "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
       }
+    },
+    "feature-guided-visual-qualification.txt": {
+      "source_sha256": "b577429838094f34cc08995d7e6e9e3a1aebb1bd633bf0d8b6eaa0b66ae5f185",
+      "text": "Prepare the ordinary guided visual meditation integration, reviewed cue timing and independent audio mixer; detailed cross-platform, television, and upgrade qualification remains pending.",
+      "locales": {
+        "es": "Prepara la integración normal de meditación visual guiada, los tiempos de indicaciones revisados y la mezcla de audio independiente; quedan pendientes las pruebas detalladas entre plataformas, televisión y actualización.",
+        "pt-BR": "Prepara a integração normal de meditação visual guiada, a sincronização revisada das instruções e a mixagem de áudio independente; ainda faltam as verificações detalhadas multiplataforma, de televisão e atualização.",
+        "fr": "Prépare l’intégration ordinaire de la méditation visuelle guidée, les repères temporels revus et le mixage audio indépendant ; la qualification détaillée multiplateforme, télévision et mise à niveau reste en attente.",
+        "zh-Hans": "准备在普通版集成引导视觉冥想、经审核的提示时间和独立音频混音；详细的跨平台、电视和升级验证仍待完成。"
+      }
     }
   }
 }

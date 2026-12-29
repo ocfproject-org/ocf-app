@@ -25,7 +25,16 @@ def ordinary_contract(root):
     compact=lambda s:re.sub(r'\s+','',s)
     require('((enabled&&isAndroid)||hasLinuxBackend)&&hasAudioEngine&&hasPlayback' in compact(visual),'Apple visual backend admission changed')
     require('canShowEyesOpen(isAndroid:Platform.isAndroid,hasLinuxBackend:Platform.isLinux&&mainLinuxEyesOpen,' in compact(main),'Now Playing visual platform gate changed')
-    require(main.count('.openLabsVisualAudio()')==1 and compact(main).find('.openLabsVisualAudio()')>compact(main).find('extraControls:canShowEyesOpen('),'Unexpected visual tap call routes')
+    # The guided route has its own ordinary mixer, not the Labs PCM/analysis
+    # tap. Retain the exact existing ProjectM platform predicate and ensure
+    # the sole tap stays inside showEyesOpen's native renderer subtree.
+    body=compact(main)
+    require(re.search(r'finalshowEyesOpen=canShowEyesOpen\(.*?\);',body) and
+        main.count('.openLabsVisualAudio()')==1 and
+        0 <= body.find('if(showEyesOpen)Padding(') < body.find('.openLabsVisualAudio()'),
+        'Unexpected visual tap call routes')
+    require(re.search(r'option\(OCF_GUIDED_VISUAL_AUDIO\s+"[^"\n]+"\s+ON\)',cmake),
+        'Ordinary guided visual audio contract changed')
     require('labsMeasuredAnalysisEnabled' in measured and 'regularAndroidMeasuredAnalysisEnabled' in measured and 'regularLinuxMeasuredAnalysisEnabled' in measured and 'OCF_APPLE' not in measured,'Apple measured visual admission changed')
     require("_ownsEngine=independent||!Platform.isAndroid" in compact(engine) and "_ownsEngine?'ocf_engine_new':'ocf_android_shared_engine'" in compact(engine),'Apple/Android engine selection changed')
     literals=set(re.findall(r"'((?:ocf_)[a-zA-Z0-9_]+)'",engine))

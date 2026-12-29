@@ -161,6 +161,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        labsSystemBars?.suspendImmersive()
         stopBedtimePreview()
         super.onPause()
     }
@@ -177,6 +178,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerStillwaterView(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/device-presentation")
             .setMethodCallHandler { call, result ->
                 if (call.method == "isTelevision") {
@@ -207,6 +209,9 @@ class MainActivity : FlutterActivity() {
             } else {
                 pack.close()
             }
+        }
+        if (BuildConfig.OCF_MAIN_GUIDED_VISUALS && labsSystemBars == null) {
+            labsSystemBars = LabsSystemBars(window, flutterEngine.dartExecutor.binaryMessenger)
         }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
@@ -376,6 +381,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "appData" -> result.success(filesDir.absolutePath)
+                    "stillwaterLabsAvailable", "visualPracticeLabsAvailable" -> result.success(
+                        BuildConfig.OCF_MAIN_GUIDED_VISUALS && !BuildConfig.OCF_PRIVATE_LABS &&
+                            packageName in setOf("org.ocfproject.ocf", "org.ocfproject.ocf.preview"),
+                    )
                     "shareReviewedDiagnostics" -> shareReviewedDiagnostics(
                         call.argument<String>("report"),
                         call.argument<ByteArray>("screenshotPng"),

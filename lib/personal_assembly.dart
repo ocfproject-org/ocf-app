@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'media.dart';
+import 'guided_visual_slots.dart';
 import 'personal_plan.dart';
 import 'timeline.dart';
 import 'template_origin.dart';
@@ -155,8 +156,17 @@ SessionTimeline assemblePersonalFunction({
     final englishLabel = isPremixed ? 'Premixed preparation' : names[section];
     if (englishLabel == null)
       throw const FormatException('Unknown OCF session section.');
+    final visualSlot = switch(section) {
+      'body-comfort' => GuidedPreparationSlot.comfort,
+      'transmutation-box' => GuidedPreparationSlot.box,
+      'relaxation' => GuidedPreparationSlot.relaxation,
+      'resonant-tuning' => GuidedPreparationSlot.tuning,
+      'focus-ten' => GuidedPreparationSlot.focusTen,
+      'guided-practice' when plan.id == 'OCF-EXP-007' => GuidedPreparationSlot.energyBall,
+      _ => null,
+    };
     blocks.add(
-      SessionSegment(
+      withGuidedPreparationSlot(SessionSegment(
         title: sectionTitle?.call(section) ?? englishLabel,
         bedKey: bed.key,
         bedGain: isPremixed ? 1 : .30,
@@ -177,7 +187,7 @@ SessionTimeline assemblePersonalFunction({
             : eleven
             ? 11
             : 10,
-      ),
+      ), visualSlot),
     );
     lastBed = isPremixed ? null : bed.key;
     lastOffset = (offset + length) % frames;
