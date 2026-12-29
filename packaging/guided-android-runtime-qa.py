@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 from guided_android_qa_storage import checked_run, wait_external_storage, push_verified_fixture
 from guided_android_qa_home import actual_home, close_launcher_anr
+from guided_android_qa_phase import visible_phases, phase_scroll_gesture
 
 APK, EVIDENCE = map(Path, sys.argv[1:])
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
@@ -231,14 +232,31 @@ def followed_audio_clock(items, pace_seconds):
 
 def verify_followed_phase(pace_seconds, phase):
     until = time.monotonic()+20
+    scrolls=0
     while time.monotonic() < until:
         items = nodes()
         clock = followed_audio_clock(items, pace_seconds)
-        if (clock is not None and abs(clock[0]/300-.55) <= .05 and
-                any(phase in label(n).splitlines() and n.get('package') == PACKAGE and not n.get('_in_web')
-                    for n in items)):
-            print('VERIFIED audio/visual clocks', clock, 'cycle', pace_seconds, phase, flush=True)
-            return
+        visible = visible_phases(items)
+        if clock is not None and abs(clock[0]/300-.55) <= .05:
+            if phase in visible:
+                print('VERIFIED audio/visual clocks', clock, 'cycle', pace_seconds, phase, flush=True)
+                return
+            # After selecting custom pacing the real Flutter controls panel
+            # can be scrolled just past the phase caption while both clocks
+            # remain correct. Expose it through the same actual user scroll
+            # surface; require the expected text AND both clocks afterwards.
+            # Never scroll away a different visible phase or accept its absence.
+            if not visible and scrolls<2:
+                gesture=phase_scroll_gesture(items)
+                if gesture is not None:
+                    own()
+                    shell('input','swipe',*(str(v) for v in gesture),'380')
+                    scrolls+=1
+        (EVIDENCE/f'followed-phase-{pace_seconds}.json').write_text(json.dumps({
+            'pace_seconds':pace_seconds,'expected_phase':phase,
+            'observed_clock':clock,'visible_phases':visible,'caption_scrolls':scrolls,
+            'qualified':False,
+        },sort_keys=True,indent=2)+'\n')
         time.sleep(.3)
     raise AssertionError(('Actual guide did not follow committed audio seek', pace_seconds, phase))
 
