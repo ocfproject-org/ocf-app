@@ -20,6 +20,49 @@ def signal_group(process, sig):
         pass
 
 
+
+# The pinned Dart driver writes "Unhandled exception:" and the exception
+# body/stack on separate verbose lines. Preserve a bounded classification
+# without copying arbitrary exception text, stack paths, VM URLs or payloads
+# from the shared runner. A missing classification remains explicitly unknown.
+_DRIVER_TYPES = (
+    'TimeoutException', 'DriverError', 'SocketException', 'WebSocketException',
+    'WebSocketChannelException', 'RPCError', 'RpcError', 'StateError',
+    'FormatException', 'FileSystemException', 'NoSuchMethodError',
+    'TypeError', 'ArgumentError', 'AssertionError',
+)
+_DRIVER_FRAMES = (
+    'VMServiceFlutterDriver.sendCommand', 'FlutterDriver.requestData',
+    'FlutterDriver.connect', 'VMServiceFlutterDriver.connect',
+    'Response.fromJson', 'integrationDriver', 'VMServiceFlutterDriver.close',
+    'FlutterDriver.close', 'main',
+)
+_VERBOSE_PREFIX = re.compile(r'^\s*\[\s*(?:[+-]?\d+\s*ms)?\s*\]\s*')
+
+
+def exception_classification(line):
+    text = _VERBOSE_PREFIX.sub('', line.strip(), count=1)
+    text = text.removeprefix('Unhandled exception:').strip()
+    original = text.startswith('Original error:')
+    if original:
+        text = text.removeprefix('Original error:').strip()
+    prefix = 'original=' if original else 'error='
+    if text.startswith('DriverError: Failed to fulfill RequestData due to remote error'):
+        return prefix + 'DriverError.requestData.remote'
+    if text.startswith('DriverError: Error in Flutter application:'):
+        return prefix + 'DriverError.application'
+    if text.startswith('Bad state:'):
+        return prefix + 'StateError'
+    for name in _DRIVER_TYPES:
+        if re.match(r'^' + re.escape(name) + r'(?=[:(\s]|$)', text):
+            return prefix + name
+    if original and re.search(r'(?i)\b(?:connection|service) (?:is )?closed\b', text):
+        return prefix + 'connection-closed'
+    frame = re.match(r'^#\d+\s+([A-Za-z0-9_.]+)(?:\s|$)', text)
+    if frame and frame[1] in _DRIVER_FRAMES:
+        return 'frame=' + frame[1]
+    return None
+
 def run(command, startup_seconds, total_seconds, log):
     started = time.monotonic()
     discovered = False
@@ -29,6 +72,9 @@ def run(command, startup_seconds, total_seconds, log):
     # well before process exit. Retain a separate bounded diagnostic tail;
     # never publish the raw runner log or ephemeral service URL.
     diagnostics = collections.deque(maxlen=80)
+    exception_context = []
+    exception_lines_left = 0
+    exception_seen = False
     diagnostic_markers = (
         'VMServiceFlutterDriver:', 'Failure Details:', 'Failure in method:',
         'EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK', 'TestFailure',
@@ -76,6 +122,14 @@ def run(command, startup_seconds, total_seconds, log):
                 tail.append(line.rstrip())
                 if any(marker in line for marker in diagnostic_markers):
                     diagnostics.append(line.rstrip())
+                if 'Unhandled exception:' in line:
+                    exception_seen = True
+                    exception_lines_left = 32
+                if exception_lines_left:
+                    exception_lines_left -= 1
+                    classified = exception_classification(line)
+                    if classified and classified not in exception_context and len(exception_context) < 16:
+                        exception_context.append(classified)
                 # Exact trace in pinned Flutter protocol_discovery.dart.
                 # The first install reports protocol discovery. Cold attach
                 # deliberately reuses an already running loopback service, so
@@ -102,6 +156,10 @@ def run(command, startup_seconds, total_seconds, log):
                     print('Retained bounded Flutter driver/test diagnostics:')
                     for line in diagnostics:
                         print(re.sub(r'https?://[^\s]+', '[URL omitted]', line)[:1000])
+                if exception_seen:
+                    print('OCF driver exception context (bounded classifications only):')
+                    for token in exception_context or ['error=unclassified']:
+                        print('OCF driver exception ' + token)
                 return 1
             return 0
         finally:

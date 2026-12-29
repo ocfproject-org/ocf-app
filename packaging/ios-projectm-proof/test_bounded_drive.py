@@ -79,6 +79,40 @@ class BoundedDriveTest(unittest.TestCase):
         self.assertNotIn('private/', output)
         self.assertIn('private/', log)
 
+    def test_driver_exception_context_survives_simulator_shutdown_without_raw_payload(self):
+        code = (
+            "import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); "
+            "print('[        ] Unhandled exception:'); "
+            "print('[        ] DriverError: Failed to fulfill RequestData due to remote error'); "
+            "print('[        ] Original error: WebSocketChannelException: PRIVATE-ERROR http://127.0.0.1:1234/private/'); "
+            "print('[        ] #0      unrelatedFunction (/private/secret.dart:1:2)'); "
+            "print('[        ] #1      VMServiceFlutterDriver.sendCommand (/private/driver.dart:1:2)'); "
+            "print('[        ] #2      FlutterDriver.requestData (/private/driver.dart:3:4)'); "
+            "print('[        ] #3      integrationDriver (/private/integration.dart:5:6)'); "
+            "[print('APS shutdown noise', i) for i in range(300)]; sys.exit(1)"
+        )
+        result, output, log = self.check(code)
+        self.assertEqual(result, 1)
+        self.assertIn('OCF driver exception error=DriverError.requestData.remote', output)
+        self.assertIn('OCF driver exception original=WebSocketChannelException', output)
+        self.assertIn('OCF driver exception frame=FlutterDriver.requestData', output)
+        self.assertIn('OCF driver exception frame=integrationDriver', output)
+        self.assertNotIn('PRIVATE-ERROR', output)
+        self.assertNotIn('/private/', output)
+        self.assertIn('PRIVATE-ERROR', log)
+
+    def test_unknown_driver_error_is_explicit_without_arbitrary_context(self):
+        code = (
+            "import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); "
+            "print('[        ] Unhandled exception:'); "
+            "print('[        ] arbitrary private exception text'); "
+            "[print('APS shutdown noise', i) for i in range(300)]; sys.exit(1)"
+        )
+        result, output, _ = self.check(code)
+        self.assertEqual(result, 1)
+        self.assertIn('OCF driver exception error=unclassified', output)
+        self.assertNotIn('arbitrary private exception text', output)
+
     def test_total_deadline_after_debug_discovery(self):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
         self.assertEqual(result, 1)
