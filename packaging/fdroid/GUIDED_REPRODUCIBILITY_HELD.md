@@ -19,3 +19,85 @@ The distinct `ocf-fdroid-guided-unsigned` / `OCF_FDROID_GUIDED_QUALIFICATION=tru
 `compare` requires three independently supplied local files (upstream unsigned output, separately rebuilt unsigned output, actual developer-signed reference). It checks both unsigned outputs and the existing signed artifact through the same exact source/content/identity/license verifier, requires byte-identical unsigned SHA, verifies the reference with the pinned Android SDK `apksigner verify --verbose --print-certs` (single matching metadata draft cert, v2/v3 signature), then runs the reviewed exact **local** `apksigcopier compare signed.apk --unsigned rebuilt.apk` verifier. It does not use a key, call a signing operation, create a distribution APK or submit metadata. The verifier tool/executable/distribution/version pin is intentionally null pending independent review; no compare is runnable until then. The comparator and direct certificate verifier use the same exact selected SDK build-tools 36.0.0 `apksigner`, a closed system-plus-selected-SDK PATH with lookup equality enforced, and a clean subprocess environment; any `APKSIGCOPIER_*` environment override is rejected, not used to force a comparison pass. F-Droid's documentation and the reviewed [upstream apksigcopier FAQ/source](https://github.com/obfusk/apksigcopier/tree/3546ac613de67d8328eb8ee73d09d00636e71845) identify recent `apksigner` alignment and embedded-path compatibility issues. The separate held synthetic qualification (reviewed apksigcopier 1.1.1, SDK 36.0.0, preverified 16 KiB unsigned APK, no OCF package/key) observed that default signing replaced the 0xd935 alignment field and failed exact signature comparison, whereas signing with `--alignment-preserved` retained the verified alignment and passed v2/v3 comparison; tampered unsigned bytes were rejected. This is evidence for a **future independently reviewed F-Droid-only signer recipe prerequisite**: preserve already-verified native ZIP alignment, verify exact developer signature and post-signing 16 KiB alignment, and require the actual independent OCF unsigned byte match plus signature comparison. It does not approve signing, alter Preview/Play signing, activate a comparator tool pin, or establish real OCF package reproducibility. Solve any byte differences rather than weakening the proof to member hashes, disabling alignment checks or overriding comparator defaults. Actual independent build provenance is not established by equal local file hashes/paths; retain external F-Droid buildserver/recipe, audited toolchain and reviewed exact source/log/artifact evidence separately. Even after successful signature/byte matching this checker reports `admitted:false`, `publication_authorized:false`, `independent_build_verified:false`, and `installed_runtime_verified:false`.
 
 Before any separate production admission: actual full guided native renderer/audio/seek/pause/reduced-motion/remote/TV on all ABIs, exact reviewed cues/pose/locale/inner-document behavior (do not advertise zh-Hans detailed parity from outer texts alone), owner-approved fallback presentation where necessary, saved settings/portable import and same-certificate installed upgrade/rollback; audited F-Droid free-source/NDK/Flutter prebuilt dependency recipe, exact source and licenses for all existing assets/audio/fonts, ProjectM LGPL and notices, no proprietary SDK/credentials/private material, source code and buildserver recipe eligibility; independently verified actual developer signing identity and original APK reproducibility, actual F-Droid metadata `Builds`/source commit/version and signed binary URL, `fdroid lint`/buildserver and review/submission approvals, exact final receipt/package identity and public readback. Keep Play signer/installer/update paths distinct, no assumed cross-channel upgrade if cert differs. A new source policy and independent post-artifact authorization are required before production or metadata submission; the held draft cannot be made public by a local proof flag or merely changing YAML.
+
+## Separate disposable synthetic equality step (not developer admission)
+
+The existing exact offline builder and real developer-reference verifier are
+already sufficient once independently reviewed production inputs and actual
+developer signature exist. Before that, `compare-synthetic-qualification.py`
+is a **separate held hosted-only test** for two independently supplied actual
+unsigned builder-output directories. It never changes the production
+`apksigcopier_tool` pin (which must remain null here), draft certificate,
+metadata, production recipe, store updater, or signing policy.
+
+A future separately reviewed credential-free hosted qualification must first
+establish two clean independent build environments with the **same canonical
+workspace**, pinned Flutter/Gradle/SDK/NDK/projectM/eval sources, independently
+prepared offline dependency caches, immutable locale inputs and approved
+frozen notes. Existing `stage-regular-locale-payload.sh EXACT_SOURCE fdroid
+VERSION CODE NEW_OUTPUT` can produce the pinned textual source payload;
+the standalone F-Droid builder independently verifies each required localized
+and English byte again. Do not manufacture a synthetic published
+CHANGELOG heading, download protected media, copy prebuilt renderer libraries
+between builders, or silently turn the ordinary hosted APK/Play route into
+F-Droid. Obtain the explicit independently reviewed exact notes digest,
+including all four translated packs, then run the existing builder separately
+in each reviewed environment:
+
+```sh
+OCF_FDROID_FROZEN_NOTES_SHA256="$FROZEN_SHA" \
+  bash packaging/fdroid/build-guided-qualification.sh --held-qualification \
+  "$SOURCE" "$VERSION" "$CODE" "$FIXED_WORK" "$PINNED_PROJECTM" "$VERIFIED_LOCALE_SOURCE" "$FROZEN"
+```
+
+The two actual unsigned outputs, the renderer SHA manifest, both original
+builder receipts, and their exact APK checksum file must be supplied to the
+same **disposable, authorized comparison environment** under separate
+runner-local directories. Do not put these packages in public artifacts or
+use a real developer key. There is no newly authorized transfer/hosted workflow
+here: a reviewed private transfer or independently isolated local builder
+arrangement, canonical-path reproducibility, and independently prefilled
+offline cache provenance still need real qualification. Two copied files or
+two local paths do not establish independent build provenance.
+
+The prior independently reviewed synthetic tool fixture established
+apksigcopier 1.1.1 with Click 8.1.8 in a deterministic isolated zipapp
+SHA-256 `5598b876d481726c67bb98f820e27a9ce3288ecc05229c74d66c7e62a6d3dd1a`.
+Its exact public wheels were respectively
+`0834bb7d6f3607bb0994cf8cd2e26b8f0c9d481e13b75872e0fa9cec052e519b` and
+`63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2`;
+recreate the independently reviewed executable exactly, not a mutable package
+or ambient PATH tool. This synthetic-only fixed tool digest does **not**
+populate the separate real developer comparison policy pin. The existing
+reviewed isolated SDK signer environment remains mandatory.
+
+```sh
+python3 packaging/fdroid/compare-synthetic-qualification.py \
+  --held-synthetic-compare --source "$SOURCE" --version "$VERSION" --build "$CODE" \
+  --builder-a "$RUNNER_TEMP/builder-a-output" --builder-b "$RUNNER_TEMP/builder-b-output" \
+  --frozen-notes "$RUNNER_TEMP/frozen-changelog.md" --frozen-notes-sha256 "$FROZEN_SHA" \
+  --reviewed-tool "$RUNNER_TEMP/apksigcopier-reviewed.pyz" --android-sdk "$ANDROID_HOME" \
+  --receipt "$RUNNER_TEMP/fdroid-synthetic-equivalence-receipt.json"
+```
+
+The helper re-inspects both actual unsigned APKs using the full existing
+source/locale/native/asset/license/manifest/16 KiB gate, checks original
+builder receipts against those actual inspections and requires byte-identical
+unsigned APKs and renderer manifests. Only then may it generate a new
+throwaway signer in private disposable scratch, sign the first APK with the
+already verified SDK36 alignment-preserving synthetic recipe, verify the
+actual single non-developer certificate, v2/v3 signatures, signed ZIP
+alignment and exact content, and use the reviewed comparator against the
+**other** actual unsigned APK. Exact input/reference digests are rechecked.
+The synthetic key and signed reference are deleted even on failure; no
+package or key is emitted by this comparator. A bounded held receipt reports
+actual observations or a fixed failure stage, never raw tool output. Its
+`independent_build_verified`, `developer_signature_verified`,
+`installed_runtime_verified`, `production_recipe_verified`,
+`metadata_submission_verified`, `admitted` and `publication_authorized`
+remain false even after synthetic equality succeeds. Real independent builder
+provenance, actual developer-signed equivalence, F-Droid source/license and
+metadata/buildserver review, physical runtime/upgrade and final publication
+admission are separate. No two-build hosted workflow or native compilation,
+synthetic signing, or actual F-Droid submission was performed by preparing
+this source.
