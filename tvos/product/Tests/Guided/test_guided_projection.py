@@ -21,12 +21,26 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'1197bb1876690c9720ac08814687d1d564bbcb08f74e8490581772962272c5db')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'fe7f8b4eebdf3f9f692f7124dc7a3156f69c68d9694b7251d7cf83eb341b2dcf')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            personal=m['personalBox']
+            self.assertEqual(personal['bufferSha'],'9d6d8cd2a64744c4701ce31694fab3f4874e12796fa243777f5a66bead5e5745')
+            self.assertEqual(p.sha((out/'PersonalBox.bin').read_bytes()),personal['bufferSha'])
+            self.assertEqual(p.sha((out/'BoxNoise.rgba').read_bytes()),personal['noise']['sha'])
+            self.assertEqual([v['id'] for v in personal['groups']],['coin','card','stone','tag','cube','chat','list','wall','ember','night'])
+            self.assertEqual([sum(part['indices']['count']//3 for part in v['meshes']) for v in personal['groups']],[831,448,896,98,448,210,448,448,210,896])
+            self.assertEqual((personal['legacyCount'],personal['trayCapacity'],personal['personalCapacity']),(12,13,12))
+            fixtures=personal['contract']['fixtures']
+            self.assertEqual(personal['contract']['importSHA'],'62f3c68a1dd2dffb4151ca8064b279266dd9b5d961f9673408e95843b9653edb')
+            self.assertEqual(fixtures[0]['expected']['chosen'],[12,13])
+            self.assertEqual(fixtures[1]['expected']['chosen'],[13])
+            self.assertEqual(fixtures[1]['expected']['ids'][12],'expectations')
+            self.assertIsNone(fixtures[2]['expected']);self.assertIsNone(fixtures[3]['expected'])
+            self.assertEqual(fixtures[4]['expected']['shape'],'future-template')
             self.assertEqual(len(m['visualAudio']),18)
             self.assertEqual(sum(x['origin']=='official' and x['role']=='signalBed' for x in m['visualAudio']),17)
             self.assertEqual([x['sha'] for x in m['visualAudio'] if x['origin']=='bundledRain'],['df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e'])
@@ -146,6 +160,9 @@ class Projection(unittest.TestCase):
             supine=out/'PreparationSupine.webp'; original=supine.read_bytes();supine.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'Relaxation ring plate mismatch'): m.stage(out,app)
             supine.write_bytes(original)
+            personal=out/'PersonalBox.bin';original=personal.read_bytes();personal.write_bytes(original[:-1]+bytes([original[-1]^1]))
+            with self.assertRaisesRegex(ValueError,'Personal box source geometry mismatch'):m.stage(out,app)
+            personal.write_bytes(original)
             noise=out/'PathsNoise.rgba'; original=noise.read_bytes();noise.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'Paths noise mismatch'): m.stage(out,app)
             noise.write_bytes(original)

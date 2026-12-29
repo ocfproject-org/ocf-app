@@ -74,6 +74,12 @@ precondition(TVVisualAudioLibrary.verify([],preferences:audio)==nil)
 for r in p.cueRecords{for c in r.cues where c.scene=="settle"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .settle && b.scene == .settle && b.extent==1 && b.motionSeconds==0);precondition(abs(a.extent-TVGuidedBoxState.ease(a.motionSeconds/min(a.cueDuration*0.45,8)))<0.0000001)}}
 precondition(TVGuidedDisplayRetention.holds(foreground:true,visible:true,active:true,playing:true))
 for (f,v,a,r) in [(false,true,true,true),(true,false,true,true),(true,true,false,true),(true,true,true,false)]{precondition(!TVGuidedDisplayRetention.holds(foreground:f,visible:v,active:a,playing:r))}
+for fixture in p.personalBox.contract.fixtures{
+    let decoded=TVBoxDesign.decode(fixture.input,payload:p)
+    if let expected=fixture.expected{guard let design=decoded else{fatalError("Synthetic source design rejected")};precondition(design.catalog.map{$0.id}==expected.ids && design.chosen==expected.chosen && design.catalog.last?.shape==expected.shape);precondition(TVBoxDesign.decode(design.encode()!,payload:p)==design)}else{precondition(decoded==nil)}
+}
+precondition(p.personalBox.template("future-template")?.id=="card")
+precondition(p.personalBuffer(root:root)?.count==112400 && p.boxNoise(root:root)?.count==512*512*4)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

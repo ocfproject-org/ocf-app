@@ -153,6 +153,57 @@ def box_resources(raw):
     metadata.update({'labels':translated,'defaultSymbols':['thought','distraction','money','stress']})
     return binaries,metadata
 
+def project_personal_box(repo):
+    text=read_pin(repo,'android/app/src/stillwater/assets/stillwater-light-box/index.html').decode()
+    raw=text[text.index('const data=')+11:];assets,end=json.JSONDecoder().raw_decode(raw);guide=json.JSONDecoder().raw_decode(raw[raw.index('{',end):])[0]
+    forms=guide['objects']['shapes'];need([f['id'] for f in forms]==['coin','card','stone','tag','cube','chat','list','wall','ember','night'],'exact original personal shape templates')
+    coin=text[text.index('function makeCoin(){'):text.index('miniatures.personal=makeCoin();')]
+    custom=text[text.index('function contour(spec){'):text.index('function motif(g,style,ink){')]
+    helpers="const PI=Math.PI,TAU=2*PI,{sin,cos}=Math;const color=s=>s.match(/[a-f0-9]{2}/ig).map(c=>parseInt(c,16)/255);function geometry(v,n,f,name,rgb){return {positions:Array.from(v),normals:Array.from(n),indices:Array.from(f),name,rgb};}"
+    source=helpers+coin+custom+'\n'+json.dumps(forms)+'.map(s=>({shape:s.id,model:s.id===\'coin\'?makeCoin():buildObject(s)}));'
+    script="const vm=require('vm'),fs=require('fs');console.log(JSON.stringify(vm.runInNewContext(fs.readFileSync(0,'utf8'),{}, {timeout:10000})));"
+    rows=json.loads(subprocess.check_output(['node','-e',script],input=source.encode(),timeout=20));buf=bytearray();groups=[]
+    for row in rows:
+        shape=row['shape'];model=row['model'];meshes=[];all_points=[]
+        for part in model['parts']:
+            pos=part['positions'];norm=part['normals'];idx=part['indices'];need(len(pos)==len(norm) and len(pos)%3==len(idx)%3==0,'personal shape topology')
+            need(all(math.isfinite(v) for v in pos+norm) and all(0<=v<len(pos)//3 for v in idx),'personal exact vertices/indices')
+            offsets=[]
+            for data,fmt,count in [(pos,'f',len(pos)//3),(norm,'f',len(norm)//3),(idx,'H',len(idx))]:
+                while len(buf)%4:buf.append(0)
+                offsets.append({'offset':len(buf),'count':count});buf.extend(struct.pack('<'+fmt*len(data),*data))
+            rgb=part['rgb'];metal='gold' in part['name'];meshes.append({'name':part['name'],'position':offsets[0],'normal':offsets[1],'color':None,'indices':offsets[2],'material':{'baseColorFactor':rgb+[1],'metallicFactor':0.95 if metal else 0.15,'roughnessFactor':0.22 if metal else 0.45}})
+            all_points.extend(zip(pos[::3],pos[1::3],pos[2::3]))
+        center=model['center'];extent=model['extent'];lowest=min(math.cos(.65)*(v[1]-center[1])+math.sin(.65)*(v[2]-center[2]) for v in all_points);rest=.498-.381*lowest/max(extent)
+        groups.append({'id':shape,'center':center,'extent':extent,'rest':rest,'meshes':meshes})
+    locales=json.JSONDecoder().raw_decode(text[text.index('const localeCatalog=')+len('const localeCatalog='):])[0]
+    keys=['add_object','save_symbol','remove','reset','symbol_saved','design_loaded','max_objects','tray_full','personal_number','symbols_updated','surface','wood','marble','label','label_hint','symbol_color','choose_picture','picture','text_object','new_object','object_shape','text_on_object','use_label','duplicate','remove_picture','go_to_color','hex_label','saved_design','skin_0','skin_1','skin_2','skin_3','skin_4','skin_5']
+    labels={dest:{k:locales[src][k] for k in keys if k in locales[src]} for dest,src in [('en-US','en'),('es','es'),('pt-BR','pt'),('fr','fr'),('zh-Hans','zh')]}
+    noise=base64.b64decode(assets['noise'],validate=True);need(len(noise)==512*512*4,'exact source box finish field texture')
+    # Synthetic-only tests of original private design importer, exercising v1
+    # expectation insertion and source bounded text/image roles. No real saved
+    # design files are read. Stub only UI and image decode; exact validation
+    # and index migration execute from the reviewed source function.
+    import_source=text[text.index("function validate(ok){"):text.index('function setupEditor(){')]
+    png=lambda chunk,data:struct.pack('>I',len(data))+chunk+data+struct.pack('>I',__import__('zlib').crc32(chunk+data)&0xffffffff)
+    tiny=b'\x89PNG\r\n\x1a\n'+png(b'IHDR',struct.pack('>IIBBBBB',1,1,8,6,0,0,0))+png(b'IDAT',__import__('zlib').compress(b'\x00\x48\x80\xc0\xff'))+png(b'IEND',b'')
+    image='data:image/png;base64,'+base64.b64encode(tiny).decode()
+    base=[{'id':k,'label':v,'color':None} for k,v in guide['symbols'].items()]
+    paint={'title':'Synthetic fixture','shell':'#154862','metal':'#edb65d','inside':'#153c52','grain':'lapis','image':''}
+    personal={'id':'personal','label':'Synthetic only','color':'#557799','shape':'night','inscription':'Synthetic','glyph':'✦','image':image}
+    modern={'version':2,'paint':paint,'catalog':base+[personal],'chosen':[12,13]}
+    legacy={'version':1,'paint':paint,'catalog':base[:12]+[{'id':'personal','label':'Synthetic legacy','color':None,'glyph':'✦'}],'chosen':[12]}
+    invalid=json.loads(json.dumps(modern));invalid['chosen']=[13,13]
+    invalid2=json.loads(json.dumps(modern));invalid2['catalog'][-1]['inscription']='bad\x01'
+    future=json.loads(json.dumps(modern));future['catalog'][-1]['shape']='future-template'
+    runner=r"""const vm=require('vm'),fs=require('fs');const q=JSON.parse(fs.readFileSync(0,'utf8'));const source=q.source+'\n(async()=>{const results=[];for(const design of samples){try{await importDesign(design);results.push({ids:catalog.map(x=>x.id),chosen:chosen.map(x=>catalog.indexOf(x)),shape:catalog.at(-1).shape||null})}catch(e){results.push(null)}}return results;})()';vm.runInNewContext(source,{samples:q.samples},{timeout:10000}).then(x=>console.log(JSON.stringify(x)));"""
+    pre='const baseItems='+json.dumps(base)+';const legacyCount=12,trayCapacity=13,personalCapacity=12;let catalog=[],chosen=[],manualQueue=[];const thumbCache=new Map();const setPaint=()=>{}, discardStamps=()=>{}, setLid=()=>{}, objects=()=>{}, thumbnails=()=>{}, selectPanel=()=>{}, notify=()=>{}, tr=x=>x;async function decodeLocal(v){if(typeof v!=="string"||v.length>5000000||!/^data:image\/(webp|png);base64,[a-z0-9+/]+=*$/i.test(v))throw Error("invalid");return {image:v,picture:true};}\n'
+    fixtures=[modern,legacy,invalid,invalid2,future]
+    outputs=json.loads(subprocess.check_output(['node','-e',runner],input=json.dumps({'source':pre+import_source,'samples':fixtures}).encode(),timeout=20))
+    need(outputs[0]['chosen']==[12,13] and outputs[1]['chosen']==[13] and outputs[1]['ids'][12]=='expectations' and outputs[2] is None and outputs[3] is None and outputs[4]['shape']=='future-template','exact original synthetic import contract')
+    contract={'importSHA':sha(import_source.encode()),'fixtures':[{'input':json.dumps(x,ensure_ascii=False,separators=(',',':')),'expected':y} for x,y in zip(fixtures,outputs)]}
+    return bytes(buf),noise,{'contract':contract,'noise':{'sha':sha(noise),'bytes':len(noise)},'groups':groups,'bufferBytes':len(buf),'bufferSha':sha(bytes(buf)),'templates':forms,'skins':guide['skins'],'suggestions':guide['objects']['suggestions'],'labels':labels,'legacyCount':12,'trayCapacity':13,'personalCapacity':12,'coinKernelSHA':sha(coin.encode()),'templateKernelSHA':sha(custom.encode())}
+
 SYSTEMS = ['nerves','circulation','muscles-bones','organs-glands','combined']
 SYSTEM_LABELS = ['Nerves · Blue','Circulation · Red','Muscles & bones · Orange','Organs & glands · Yellow','Combined · White']
 BAR_CHINESE = {
@@ -680,13 +731,16 @@ def project(repo, output, dart=None):
     audio.append({'key':sha(rain)+'.flac','title':'Rain','role':'ambience','sha':sha(rain),'bytes':len(rain),'seconds':12,'origin':'bundledRain'})
     for name in ('lib/energy_bar_audio.dart','lib/audio_source_roles.dart','lib/engine.dart'):read_pin(repo,name)
     need(len(audio)==18 and len({r['key'] for r in audio})==18,'exact source visual audio metadata')
-    result={'schema':13,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    personal_box,box_noise,personal_meta=project_personal_box(repo)
+    result={'schema':14,'personalBox':personal_meta,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
     (output/'PreparationSupine.webp').write_bytes(supine)
+    (output/'PersonalBox.bin').write_bytes(personal_box)
+    (output/'BoxNoise.rgba').write_bytes(box_noise)
     (output/'PathsNoise.rgba').write_bytes(noise)
     for name,data in {**cosmos_files,**falls_files,**sea_files,**woods_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()

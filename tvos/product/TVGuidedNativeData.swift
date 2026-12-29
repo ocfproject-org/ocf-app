@@ -4,6 +4,7 @@
 import Foundation
 import CryptoKit
 import CoreFoundation
+import ImageIO
 
 struct TVGuidedPayload: Decodable {
     struct BufferRange: Decodable { let offset: Int; let count: Int }
@@ -40,7 +41,16 @@ struct TVGuidedPayload: Decodable {
         let bufferSha: String; let bufferBytes: Int; let groups: [BoxGroup]
     }
     struct Box: Decodable {
-        let box: BoxAsset; let tokens: BoxAsset; let labels: [String:[String:String]]; let defaultSymbols: [String]
+        let box: Box
+    struct PersonalBox:Decodable {
+        struct Template:Decodable {let id:String;let names:[String];let body:String;let color:String;let label:[Double];let decor:String?}
+        struct Contract:Decodable {struct Expected:Decodable {let ids:[String];let chosen:[Int];let shape:String?};struct Fixture:Decodable {let input:String;let expected:Expected?};let importSHA:String;let fixtures:[Fixture]}
+        let contract:Contract;let noise:ModuleFiles.File;let groups:[BoxGroup];let bufferBytes:Int;let bufferSha:String;let templates:[Template];let skins:[[String]];let suggestions:[[String]];let labels:[String:[String:String]];let legacyCount:Int;let trayCapacity:Int;let personalCapacity:Int;let coinKernelSHA:String;let templateKernelSHA:String
+        func template(_ id:String)->Template?{templates.first{$0.id==id} ?? templates.first{$0.id=="card"}}
+        func label(_ id:String,locale:String)->String{labels[locale]?[id] ?? labels["en-US"]?[id] ?? id}
+        func name(_ id:String,locale:String)->String{guard let t=template(id),t.names.count==5 else{return id};return t.names[["en-US","es","pt-BR","fr","zh-Hans"].firstIndex(of:locale) ?? 0]}
+    }
+    let personalBox:PersonalBoxAsset; let tokens: BoxAsset; let labels: [String:[String:String]]; let defaultSymbols: [String]
         var symbols: [String] { tokens.groups.map(\.id) }
         func label(_ id: String, locale: String) -> String { labels[locale]?[id] ?? labels["en-US"]?[id] ?? id }
         func selection(_ saved: String) -> [String] {
@@ -104,6 +114,15 @@ struct TVGuidedPayload: Decodable {
     let catalogSha: String
     let poses: [String: Pose]
     let box: Box
+    struct PersonalBox:Decodable {
+        struct Template:Decodable {let id:String;let names:[String];let body:String;let color:String;let label:[Double];let decor:String?}
+        struct Contract:Decodable {struct Expected:Decodable {let ids:[String];let chosen:[Int];let shape:String?};struct Fixture:Decodable {let input:String;let expected:Expected?};let importSHA:String;let fixtures:[Fixture]}
+        let contract:Contract;let noise:ModuleFiles.File;let groups:[BoxGroup];let bufferBytes:Int;let bufferSha:String;let templates:[Template];let skins:[[String]];let suggestions:[[String]];let labels:[String:[String:String]];let legacyCount:Int;let trayCapacity:Int;let personalCapacity:Int;let coinKernelSHA:String;let templateKernelSHA:String
+        func template(_ id:String)->Template?{templates.first{$0.id==id} ?? templates.first{$0.id=="card"}}
+        func label(_ id:String,locale:String)->String{labels[locale]?[id] ?? labels["en-US"]?[id] ?? id}
+        func name(_ id:String,locale:String)->String{guard let t=template(id),t.names.count==5 else{return id};return t.names[["en-US","es","pt-BR","fr","zh-Hans"].firstIndex(of:locale) ?? 0]}
+    }
+    let personalBox:PersonalBox
     let modules:ModuleFiles
     let cueRecords: [Record]
     let preparationPlate:ModuleFiles.File
@@ -163,19 +182,19 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "1197bb1876690c9720ac08814687d1d564bbcb08f74e8490581772962272c5db"
+    static let manifestSHA = "fe7f8b4eebdf3f9f692f7124dc7a3156f69c68d9694b7251d7cf83eb341b2dcf"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 13,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 14,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
               payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60,payload.visualAudio.count==18,payload.visualAudio.allSatisfy({$0.valid}), payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
-              payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
+              payload.boxBuffer("box",root:root) != nil,payload.personalBox.groups.count==10,payload.personalBox.templates.count==10,payload.personalBox.trayCapacity==13,payload.personalBox.personalCapacity==12,payload.personalBuffer(root:root) != nil,payload.boxNoise(root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
               payload.poses.keys.allSatisfy({ payload.buffer($0, root: root) != nil }) else { return nil }
         return payload
     }
@@ -228,6 +247,8 @@ struct TVGuidedPayload: Decodable {
         for (i,l) in layers.enumerated(){guard l.file=="Paths-"+name+"-"+String(i)+".bin",l.vertices>0,l.vertices%3==0,l.bytes==l.vertices*32,l.offsets.count==49,l.offsets.first==0,l.offsets.last==l.vertices,l.offsets==l.offsets.sorted(),let data=try? Data(contentsOf:root.appendingPathComponent(l.file),options:.mappedIfSafe),data.count==l.bytes,digest(data)==l.sha else{return nil};result.append((data,l))};return result
     }
     func relaxationBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSupine.webp")),data.count==relaxationRing.plate.bytes,digest(data)==relaxationRing.plate.sha else{return nil};return data}
+    func boxNoise(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("BoxNoise.rgba")),data.count==512*512*4,data.count==personalBox.noise.bytes,digest(data)==personalBox.noise.sha else{return nil};return data}
+    func personalBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PersonalBox.bin"),options:.mappedIfSafe),data.count==personalBox.bufferBytes,digest(data)==personalBox.bufferSha else{return nil};return data}
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
@@ -502,5 +523,52 @@ enum TVVisualAudioLibrary {
 /// motion. Genuine background/covered/ended/disposed routes release.
 struct TVGuidedDisplayRetention {
     static func holds(foreground:Bool,visible:Bool,active:Bool,playing:Bool)->Bool{foreground && visible && active && playing}
+}
+/// Source-owned private conversion-box v2 design envelope. Decode only the
+/// explicit design supplied by its owner; never read/log unrelated private designs.
+struct TVBoxDesign:Equatable {
+    struct Paint:Equatable {var title="Celestial",shell="#154862",metal="#edb65d",inside="#153c52",grain="lapis",image=""
+        var json:[String:Any]{["title":title,"shell":shell,"metal":metal,"inside":inside,"grain":grain,"image":image]}}
+    struct Item:Equatable {var id:String;var label:String;var color:String?;var customLabel=false;var shape:String?;var inscription:String?;var glyph:String?;var image:String?
+        var json:[String:Any]{var m:[String:Any]=["id":id,"label":label,"color":color.map{$0 as Any} ?? NSNull()];if customLabel{m["customLabel"]=true};if let shape{m["shape"]=shape};if let inscription{m["inscription"]=inscription};if let glyph{m["glyph"]=glyph};if let image{m["image"]=image};return m}}
+    var paint=Paint();var catalog:[Item];var chosen:[Int]
+    static func defaults(_ payload:TVGuidedPayload,symbols:[String])->Self {let entries=payload.box.symbols.map{Item(id:$0,label:payload.box.label($0,locale:"en-US"))};return Self(catalog:entries,chosen:symbols.compactMap{key in entries.firstIndex{$0.id==key}})}
+    static func validImage(_ raw:String,maxDimension:Int)->Bool{
+        if raw.isEmpty{return true};guard raw.utf8.count<=5_000_000,raw.range(of:"^data:image/(webp|png);base64,[a-z0-9+/]+=*$",options:[.regularExpression,.caseInsensitive]) != nil,let comma=raw.firstIndex(of:","),let bytes=Data(base64Encoded:String(raw[raw.index(after:comma)...])),let source=CGImageSourceCreateWithData(bytes as CFData,nil),CGImageSourceGetCount(source)==1,let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],let width=props[kCGImagePropertyPixelWidth] as? NSNumber,let height=props[kCGImagePropertyPixelHeight] as? NSNumber,width.intValue>0,height.intValue>0,width.intValue<=16384,height.intValue<=16384,Int64(width.intValue)*Int64(height.intValue)<=64_000_000 else{return false}
+        let options=[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:maxDimension] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source,0,options) != nil
+    }
+    static func validLabel(_ s:String)->Bool{!s.isEmpty && s.utf16.count<=32}
+    static func validInscription(_ s:String)->Bool{s.utf16.count<=32 && !s.unicodeScalars.contains{$0.value<32}}
+    static func validGlyph(_ s:String)->Bool{s.utf16.count<=4}
+    func encode()->String? {let m:[String:Any]=["version":2,"paint":paint.json,"catalog":catalog.map{$0.json},"chosen":chosen];guard let data=try? JSONSerialization.data(withJSONObject:m,options:.sortedKeys),data.count<16*1024*1024 else{return nil};return String(data:data,encoding:.utf8)}
+    static func decode(_ raw:String,payload:TVGuidedPayload)->Self?{
+        guard let data=raw.data(using:.utf8),data.count<16*1024*1024,let m=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let version=TVPathsMap.integer(m["version"],1,2),let p=m["paint"] as? [String:Any],let array=m["catalog"] as? [[String:Any]],let indices=m["chosen"] as? [Any],let shell=p["shell"] as? String,let metal=p["metal"] as? String,let inside=p["inside"] as? String,[shell,metal,inside].allSatisfy(TVPathsRecipe.validHex),let grain=p["grain"] as? String,["lapis","wood","marble","custom"].contains(grain) else{return nil}
+        let base=payload.box.symbols,builtins=version==1 ? payload.personalBox.legacyCount:base.count,capacity=version==1 ? payload.personalBox.legacyCount:payload.personalBox.trayCapacity
+        guard array.count>=builtins,array.count<=builtins+payload.personalBox.personalCapacity,indices.count<=capacity,indices.allSatisfy({TVPathsMap.integer($0,0,array.count-1) != nil}) else{return nil}
+        var chosen=indices.compactMap{TVPathsMap.integer($0,0,array.count-1)};guard Set(chosen).count==chosen.count else{return nil};var items=[Item]()
+        for (i,row) in array.enumerated(){guard let id=row["id"] as? String,id==(i<builtins ? base[i]:"personal"),let label=row["label"] as? String,validLabel(label) else{return nil};var item=Item(id:id,label:label)
+            if let c=row["color"],!(c is NSNull){guard let hex=c as? String,TVPathsRecipe.validHex(hex) else{return nil};item.color=hex};item.customLabel=TVPathsMap.bool(row["customLabel"])==true
+            if let shape=row["shape"]{guard version==2,i>=builtins,let v=shape as? String,v.range(of:"^[a-z][a-z0-9_-]{0,31}$",options:.regularExpression) != nil else{return nil};item.shape=v}
+            if let inscription=row["inscription"]{guard version==2,i>=builtins,let v=inscription as? String,validInscription(v) else{return nil};item.inscription=v}
+            if i>=builtins{guard let glyph=row["glyph"] as? String,validGlyph(glyph) else{return nil};item.glyph=glyph;if let image=row["image"],!(image is NSNull){guard let v=image as? String,validImage(v,maxDimension:320) else{return nil};if !v.isEmpty{item.image=v}}};items.append(item)
+        }
+        if version==1{items.insert(contentsOf:base.dropFirst(builtins).map{Item(id:$0,label:payload.box.label($0,locale:"en-US"))},at:builtins);chosen=chosen.map{$0<builtins ? $0:$0+base.count-builtins}}
+        if let raw=p["image"],!(raw is NSNull),!(raw is String){return nil}
+        let image=p["image"] as? String ?? "",title=p["title"] as? String ?? "Saved design"
+        guard validImage(image,maxDimension:1024),grain != "custom" || !image.isEmpty else{return nil}
+        return Self(paint:Paint(title:title.utf16.count<=64 ? title:"Saved design",shell:shell,metal:metal,inside:inside,grain:grain,image:image),catalog:items,chosen:chosen)
+    }
+    mutating func toggle(_ i:Int,capacity:Int=13){guard catalog.indices.contains(i) else{return};if let n=chosen.firstIndex(of:i){chosen.remove(at:n)}else if chosen.count<capacity{chosen.append(i)}}
+    mutating func appendPersonal(_ item:Item,capacity:Int=13,personalCapacity:Int=12){guard item.id=="personal",catalog.count<13+personalCapacity else{return};catalog.append(item);if chosen.count<capacity{chosen.append(catalog.count-1)}}
+    mutating func remove(_ i:Int,payload:TVGuidedPayload){guard catalog.indices.contains(i) else{return};chosen.removeAll{$0==i};if i<payload.box.symbols.count{let id=payload.box.symbols[i];catalog[i]=Item(id:id,label:payload.box.label(id,locale:"en-US"))}else{catalog.remove(at:i);chosen=chosen.map{$0>i ? $0-1:$0}}}
+}
+/// App-private owner-controlled design persistence. Only the explicit Save
+/// action writes; no personal text/images are included in diagnostics.
+enum TVBoxDesignStore {
+    enum Read {case missing,invalid,valid(TVBoxDesign)}
+    static func file()->URL?{FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFVisualDesign",isDirectory:true).appendingPathComponent("conversion-box.json")}
+    static func read(_ payload:TVGuidedPayload)->Read{guard let url=file() else{return .invalid};guard FileManager.default.fileExists(atPath:url.path) else{return .missing};guard let f=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),f.isRegularFile==true,f.isSymbolicLink != true,let n=f.fileSize,n<16*1024*1024,let data=try? Data(contentsOf:url),let raw=String(data:data,encoding:.utf8),let design=TVBoxDesign.decode(raw,payload:payload) else{return .invalid};return .valid(design)}
+    static func save(_ design:TVBoxDesign,payload:TVGuidedPayload)->Bool{guard let file=file(),let raw=design.encode(),TVBoxDesign.decode(raw,payload:payload)==design,let data=raw.data(using:.utf8) else{return false};do{let directory=file.deletingLastPathComponent();try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700]);try data.write(to:file,options:.atomic);try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:file.path);return true}catch{return false}}
 }
 #endif

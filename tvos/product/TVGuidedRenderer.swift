@@ -5,6 +5,7 @@
 import SceneKit
 import SwiftUI
 import UIKit
+import ImageIO
 import simd
 
 @MainActor
@@ -18,8 +19,11 @@ final class TVGuidedSceneEngine {
     private var chakraCache="",systemCache="",barCache=""
     private var barBytes:Data?
     private var boxLoaded=false
-    private var tokenNodes:[String:SCNNode]=[:]
     private var chosenSymbols:[String]=[]
+    private var designNodes=[String:SCNNode](),designGroups=[String:TVGuidedPayload.BoxGroup]()
+    private var boxMaterials=[String:[SCNMaterial]]()
+    private var lastDesign:TVBoxDesign?
+    private var lastPaint:TVBoxDesign.Paint?
     private var loadedPose: String?
     private var pose: TVGuidedPayload.Pose?
     private var regions: [String] = []
@@ -56,7 +60,7 @@ final class TVGuidedSceneEngine {
         m.writesToDepthBuffer=false; m.isDoubleSided=true; return m
     }
     private static func clear(_ node: SCNNode) { node.childNodes.forEach { $0.removeFromParentNode() } }
-    private func meshNode(_ mesh: TVGuidedPayload.Mesh, bytes: Data) -> SCNNode? {
+    private func meshNode(_ mesh: TVGuidedPayload.Mesh, bytes: Data,uvMode:String?=nil) -> SCNNode? {
         func source(_ r: TVGuidedPayload.BufferRange, _ semantic: SCNGeometrySource.Semantic) -> SCNGeometrySource? {
             guard r.count > 0, r.count <= 300_000, r.offset >= 0, r.offset + r.count*12 <= bytes.count else { return nil }
             return SCNGeometrySource(data: bytes, semantic: semantic, vectorCount: r.count,
@@ -67,6 +71,21 @@ final class TVGuidedSceneEngine {
               mesh.indices.count>0, mesh.indices.count%3 == 0, mesh.indices.offset>=0,
               mesh.indices.offset+mesh.indices.count*2<=bytes.count else { return nil }
         var sources=[p,n]
+        if let mode=uvMode {
+            let coordinates=bytes.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->[CGPoint] in
+                func f(_ offset:Int)->Double{Double(Float(bitPattern:UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:offset,as:UInt32.self))))}
+                return (0..<mesh.position.count).map{ i in let a=mesh.position.offset+i*12,b=mesh.normal.offset+i*12,x=f(a),y=f(a+4),z=f(a+8),nx=f(b),ny=f(b+4)
+                    if mode=="stamp"{return CGPoint(x:x+0.5,y:0.5-y)}
+                    if abs(ny)>0.62{return CGPoint(x:x/3.14+0.5,y:(ny>=0 ? z:-z)/1.94+0.5)}
+                    if abs(nx)>0.68{return CGPoint(x:z/1.94+0.5,y:-(y-0.63)+0.5)}
+                    return CGPoint(x:x/3.14+0.5,y:-(y-0.63)+0.5)
+                }
+            };sources.append(SCNGeometrySource(textureCoordinates:coordinates))
+            if mode=="skin"{let baseCoordinates=bytes.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->[CGPoint] in
+                func f(_ offset:Int)->Double{Double(Float(bitPattern:UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:offset,as:UInt32.self))))}
+                return (0..<mesh.position.count).map{i in let a=mesh.position.offset+i*12,b=mesh.normal.offset+i*12,x=f(a),y=f(a+4),z=f(a+8),nx=f(b),ny=f(b+4);let v=abs(ny)>0.62 ? SIMD2(x,z):abs(nx)>0.68 ? SIMD2(z,y):SIMD2(x,y);return CGPoint(x:v.x/4+0.5,y:v.y/4+0.5)}
+            };sources.append(SCNGeometrySource(textureCoordinates:baseCoordinates))}
+        }
         if let r=mesh.color { guard let c=source(r,.color) else { return nil }; sources.append(c) }
         let indices=bytes.subdata(in: mesh.indices.offset..<(mesh.indices.offset+mesh.indices.count*2))
         let geometry=SCNGeometry(sources: sources,elements:[SCNGeometryElement(data:indices,primitiveType:.triangles,primitiveCount:mesh.indices.count/3,bytesPerIndex:2)])
@@ -153,41 +172,74 @@ final class TVGuidedSceneEngine {
     }
     private func prepareBox() -> Bool {
         if boxLoaded { return true }
-        guard let bytes=payload.boxBuffer("box",root:root),let tokenBytes=payload.boxBuffer("tokens",root:root) else { return false }
+        guard let bytes=payload.boxBuffer("box",root:root) else { return false }
         // Source chamber(): translate to real hinge, rotate -105°, translate back.
         let pivot=SIMD3<Float>(0,1.16,-1.01)
         boxLid.simdPosition=pivot
         for group in payload.box.box.groups {
             for mesh in group.meshes {
-                guard let node=meshNode(mesh,bytes:bytes) else {return false}
+                guard let node=meshNode(mesh,bytes:bytes,uvMode:(["shell","inset"].contains(mesh.name.lowercased()) ? "skin":nil)) else {return false}
+                if let material=node.geometry?.firstMaterial{boxMaterials[group.id,default:[]].append(material)}
                 if group.id.hasPrefix("Lid") { node.simdPosition = -pivot;boxLid.addChildNode(node) }
                 else { boxRoot.addChildNode(node) }
             }
         }
-        // Native instances preserve each exact symbol's source mesh materials,
-        // center and extent (no approximate proxy icons). Reuse nodes on seeks.
-        for group in payload.box.tokens.groups {
-            let node=SCNNode()
-            for mesh in group.meshes {
-                guard let part=meshNode(mesh,bytes:tokenBytes) else { return false }
-                part.simdPosition = -Self.vec(group.center);node.addChildNode(part)
-            }
-            tokenNodes[group.id]=node
-        }
         boxLoaded=true;return true
     }
-    private func renderBox(_ sample:TVGuidedSample, symbols:[String], yaw:Double,zoom:Double,reduced:Bool)->Bool {
+    private func configureDesign(_ design:TVBoxDesign)->Bool {
+        if lastDesign==design{return true}
+        guard prepareBox(),let tokens=payload.boxBuffer("tokens",root:root),let personal=payload.personalBuffer(root:root) else{return false}
+        designNodes.removeAll();designGroups.removeAll();Self.clear(boxTokens);chosenSymbols=[]
+        if lastPaint != design.paint {
+            let custom=design.paint.grain=="custom" ? TVBoxStamp.customSkin(design.paint):nil
+            if design.paint.grain=="custom" && custom==nil{return false}
+            guard let noise=payload.boxNoise(root:root) else{return false}
+            let shell=custom==nil ? TVBoxStamp.finish(design.paint,noise:noise,inset:false):custom
+            let inset=custom==nil ? TVBoxStamp.finish(design.paint,noise:noise,inset:true):TVBoxStamp.customSkin(design.paint,shade:0.78)
+            guard let shell,let inset else{return false}
+            for (key,materials) in boxMaterials {
+                for material in materials {
+                    if key.lowercased().contains("shell") || key.lowercased().contains("inset"){material.diffuse.contents=key.lowercased().contains("inset") ? inset:shell;material.diffuse.mappingChannel=custom==nil ? 1:0}
+                    else if key.lowercased().contains("lining"){material.diffuse.contents=Self.hex(design.paint.inside)}
+                    else if key.lowercased().contains("gold"){material.diffuse.contents=Self.hex(design.paint.metal)}
+                }
+            };lastPaint=design.paint
+        }
+        for i in design.chosen {
+            guard design.catalog.indices.contains(i) else{return false};let item=design.catalog[i],key="design-"+String(i),node=SCNNode()
+            let source:TVGuidedPayload.BoxGroup?,bytes:Data,template:TVGuidedPayload.PersonalBox.Template?
+            if item.id=="personal"{template=payload.personalBox.template(item.shape ?? "coin");source=payload.personalBox.groups.first{$0.id==template?.id};bytes=personal}else{template=nil;source=payload.box.tokens.groups.first{$0.id==item.id};bytes=tokens}
+            guard let source else{return false}
+            for mesh in source.meshes {
+                let stamp=mesh.name=="stamp" && item.id=="personal"
+                guard let part=meshNode(mesh,bytes:bytes,uvMode:stamp ? "stamp":nil) else{return false};part.simdPosition = -Self.vec(source.center)
+                if let material=part.geometry?.firstMaterial {
+                    if let color=item.color,!mesh.name.lowercased().contains("gold"),mesh.name != "Ink" {
+                        let base=mesh.material.baseColorFactor;let tint=Self.hex(color);var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0;tint.getRed(&r,green:&g,blue:&b,alpha:&a);let f=item.id=="personal" ? 1.0:0.78
+                        material.diffuse.contents=UIColor(red:base[0]*(1-f)+r*f,green:base[1]*(1-f)+g*f,blue:base[2]*(1-f)+b*f,alpha:1)
+                    }
+                    if stamp{guard let template,let image=TVBoxStamp.make(item,template:template,base:material.diffuse.contents as? UIColor ?? Self.color(mesh.material.baseColorFactor)) else{return false};material.diffuse.contents=image}
+                }
+                node.addChildNode(part)
+            }
+            designNodes[key]=node;designGroups[key]=source
+        }
+        lastDesign=design;return true
+    }
+    private func renderBox(_ sample:TVGuidedSample, symbols:[String], design:TVBoxDesign?=nil, yaw:Double,zoom:Double,reduced:Bool)->Bool {
         guard prepareBox() else { return false };boxRoot.isHidden=false
-        let choice=symbols.isEmpty ? payload.box.defaultSymbols : symbols
-        guard choice.count<=13,Set(choice).count==choice.count,choice.allSatisfy({tokenNodes[$0] != nil}) else { return false }
+        let current=design ?? TVBoxDesign.defaults(payload,symbols:symbols.isEmpty ? payload.box.defaultSymbols:symbols)
+        guard configureDesign(current) else{return false}
+        let choice=current.chosen.map{"design-"+String($0)}
+        guard choice.count<=13,Set(choice).count==choice.count,choice.allSatisfy({designNodes[$0] != nil}) else{return false}
         if chosenSymbols != choice {
             Self.clear(boxTokens); chosenSymbols=choice
-            for id in choice { if let node=tokenNodes[id] { boxTokens.addChildNode(node) } }
+            for id in choice { if let node=designNodes[id] { boxTokens.addChildNode(node) } }
         }
         let frame=TVGuidedBoxState.frame(phase:sample.phase,progress:sample.extent,count:choice.count,reduced:reduced)
         boxLid.eulerAngles.x=Float(-frame.openness*105*Double.pi/180)
         for (i,id) in choice.enumerated() {
-            guard let node=tokenNodes[id],let group=payload.box.tokens.groups.first(where:{$0.id==id}) else { return false }
+            guard let node=designNodes[id],let group=designGroups[id] else{return false}
             let t=frame.progresses[i];node.isHidden=t<=0
             if t<=0 {continue}
             let x=i<8 ? [-0.31,0.31,-0.93,0.93][i%4] : [-0.54,0.54,-1.08,1.08,0][i-8]
@@ -322,7 +374,7 @@ final class TVGuidedSceneEngine {
         }
         return true
     }
-    func renderManual(mode:String, pose name:String, seconds:Double, duration:Double, chakra:String, system:String, region:String, hand:String, closeup:Bool, yaw:Double,zoom:Double,symbols:[String],reduced:Bool)->Bool {
+    func renderManual(mode:String, pose name:String, seconds:Double, duration:Double, chakra:String, system:String, region:String, hand:String, closeup:Bool, yaw:Double,zoom:Double,symbols:[String],design:TVBoxDesign?=nil,reduced:Bool)->Bool {
         let t=reduced ? 0 : seconds
         var sample=TVGuidedSample(scene:.body,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])
         if mode=="rebal" {sample=TVGuidedSample(scene:.rebal,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])}
@@ -332,20 +384,20 @@ final class TVGuidedSceneEngine {
             sample=TVGuidedSample(scene:.energyBall,phase:"manual",extent:reduced ? (extent>=0.5 ? 1:0):extent,rebalOverlay:overlay,motionSeconds:t,regions:[])
         }
         if mode=="box" {
-            let p=min(1,max(0,seconds/duration))*Double(symbols.count+2)+min(1,max(0,seconds/duration))*0.5
-            let n=Double(symbols.count);let phase=p<1 ? "open" : p<n+1 ? "place":"close";let progress=phase=="open" ? p:phase=="place" ? (p-1)/n:(p-n-1)/1.5
+            let n=Double(design?.chosen.count ?? symbols.count),p=min(1,max(0,seconds/duration))*(n+2.5)
+            let phase=p<1 ? "open" : p<n+1 ? "place":"close";let progress=phase=="open" ? p:phase=="place" ? (p-1)/n:(p-n-1)/1.5
             sample=TVGuidedSample(scene:.conversionBox,phase:phase,extent:progress,rebalOverlay:false,motionSeconds:t,regions:[])
         }
-        guard render(sample,pose:name,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced) else{return false}
+        guard render(sample,pose:name,yaw:yaw,zoom:zoom,symbols:symbols,design:design,reduced:reduced) else{return false}
         if mode=="map" {return showMap(pose:name,mode:system,region:region)}
         if mode=="chakras" {return showChakras(pose:name,selected:chakra,seconds:seconds,reduced:reduced)}
         if mode=="bar" {return showBar(pose:name,hand:hand,seconds:seconds,reduced:reduced,closeup:closeup,yaw:yaw,zoom:zoom)}
         return true
     }
-    func render(_ sample:TVGuidedSample, pose name:String, yaw:Double, zoom:Double, symbols:[String], reduced:Bool) -> Bool {
+    func render(_ sample:TVGuidedSample, pose name:String, yaw:Double, zoom:Double, symbols:[String], design:TVBoxDesign?=nil,reduced:Bool) -> Bool {
         let visible=sample.scene == .body || sample.scene == .energyBall || sample.scene == .rebal
         for node in [body,sphere,torus,target,heart,boxRoot,chakras,systems,bar,barFilaments] { node.isHidden = true }
-        if sample.scene == .conversionBox { return renderBox(sample,symbols:symbols,yaw:yaw,zoom:zoom,reduced:reduced) }
+        if sample.scene == .conversionBox { return renderBox(sample,symbols:symbols,design:design,yaw:yaw,zoom:zoom,reduced:reduced) }
         guard visible else { return true }
         guard selectPose(name),let p=pose else { return false }
         body.isHidden=false; setRegions(sample.regions,pose:p);target.isHidden=sample.regions.isEmpty
@@ -376,6 +428,7 @@ struct TVGuidedSceneSurface: UIViewRepresentable {
     let yaw: Double
     let zoom: Double
     let symbols: [String]
+    var design:TVBoxDesign?=nil
     let reduced: Bool
     let onFailure: () -> Void
     func makeUIView(context: Context) -> SCNView {
@@ -384,7 +437,70 @@ struct TVGuidedSceneSurface: UIViewRepresentable {
         v.allowsCameraControl=false;v.isUserInteractionEnabled=false;return v
     }
     func updateUIView(_ view:SCNView,context:Context) {
-        if !engine.render(sample,pose:pose,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced) { DispatchQueue.main.async(execute:onFailure) };view.setNeedsDisplay()
+        if !engine.render(sample,pose:pose,yaw:yaw,zoom:zoom,symbols:symbols,design:design,reduced:reduced) { DispatchQueue.main.async(execute:onFailure) };view.setNeedsDisplay()
     }
+}
+/// Source objectSurface 512-square stamp, preserving safe area and original
+/// motif/ink/text/image semantics. Native font/raster and SceneKit light
+/// rendering may differ; original custom GL shading remains unqualified.
+private enum TVBoxStamp {
+    static func color(_ hex:String)->UIColor{let n=UInt32(hex.dropFirst(),radix:16) ?? 0xFFFFFF;return UIColor(red:CGFloat((n>>16)&255)/255,green:CGFloat((n>>8)&255)/255,blue:CGFloat(n&255)/255,alpha:1)}
+    static func image(_ raw:String,max:Int)->UIImage?{guard !raw.isEmpty,TVBoxDesign.validImage(raw,maxDimension:max),let comma=raw.firstIndex(of:","),let data=Data(base64Encoded:String(raw[raw.index(after:comma)...])),let src=CGImageSourceCreateWithData(data as CFData,nil),let cg=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:max] as CFDictionary) else{return nil};return UIImage(cgImage:cg)}
+    static func make(_ item:TVBoxDesign.Item,template:TVGuidedPayload.PersonalBox.Template,base:UIColor)->UIImage?{
+        guard template.label.count==4 else{return nil};let picture=item.image.flatMap{image($0,max:320)},inkBase=color(item.color ?? template.color);var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0;inkBase.getRed(&r,green:&g,blue:&b,alpha:&a)
+        if item.image != nil && picture==nil{return nil}
+        let light=picture != nil || 0.213*r+0.715*g+0.072*b<0.57,ink=color(light ? "#fff8e6":"#12283b"),format=UIGraphicsImageRendererFormat();format.scale=1;format.opaque=true
+        return UIGraphicsImageRenderer(size:CGSize(width:512,height:512),format:format).image{out in
+            let c=out.cgContext;base.setFill();c.fill(CGRect(x:0,y:0,width:512,height:512))
+            if let picture{let k=512/min(picture.size.width,picture.size.height);picture.draw(in:CGRect(x:(512-k*picture.size.width)/2,y:(512-k*picture.size.height)/2,width:k*picture.size.width,height:k*picture.size.height))}
+            else{
+                c.saveGState();c.setFillColor(ink.cgColor);c.setStrokeColor(ink.cgColor);c.setLineWidth(5);c.setLineCap(.round);c.setLineJoin(.round)
+                func circle(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat,_ color:UIColor){c.setFillColor(color.cgColor);c.fillEllipse(in:CGRect(x:x-r,y:y-r,width:2*r,height:2*r))}
+                switch template.decor {
+                case "eyelet":circle(91,256,24,color("#ffda90"));circle(91,256,14,color("#162433"))
+                case "list":c.fill(CGRect(x:188,y:41,width:136,height:22));for y in [148.0,244,340]{c.stroke(CGRect(x:102,y:y,width:32,height:32));c.beginPath();c.move(to:CGPoint(x:111,y:y+14));c.addLine(to:CGPoint(x:120,y:y+24));c.addLine(to:CGPoint(x:140,y:y-6));c.strokePath()}
+                case "bricks":c.setAlpha(0.25);for i in 0..<5{let y=66+i*95;c.fill(CGRect(x:0,y:y,width:512,height:5));for x in stride(from:(i%2)*85,to:512,by:170){c.fill(CGRect(x:x,y:y,width:5,height:95))}}
+                case "moon":circle(256,111,47,color("#ffdc94"));circle(277,93,39,base);for (x,y,r) in [(331.0,125.0,6.0),(306,82,4),(177,154,5),(171,118,3),(268,429,4)]{circle(x,y,r,color("#ffdc94"))}
+                default:break
+                };c.restoreGState()
+            }
+            let inscription=item.inscription?.trimmingCharacters(in:.whitespacesAndNewlines) ?? "",text=inscription.isEmpty ? (picture==nil ? item.glyph ?? "✦":""):inscription
+            if text.isEmpty{return}
+            let w=template.label[2]*512,h=template.label[3]*512,cx=256+template.label[0]*512,cy=256-template.label[1]*512
+            func width(_ text:String,_ font:UIFont)->Double{(text as NSString).size(withAttributes:[.font:font]).width}
+            var lines=[text],font=UIFont.boldSystemFont(ofSize:12),spacing=14.0,found=false
+            for split in [false,true] {
+                if found{break};for size in stride(from:min(150,Int(floor(h*0.85))),through:split ? 8:32,by:-2){let f=UIFont.boldSystemFont(ofSize:CGFloat(size));var candidates=[String](),line="",failed=false
+                    for word in text.split(whereSeparator:{$0.isWhitespace}).map(String.init){let joined=line.isEmpty ? word:line+" "+word;if width(joined,f)<=w{line=joined;continue};if !line.isEmpty{candidates.append(line)};if width(word,f)<=w{line=word;continue};if !split{failed=true;break};line="";for glyph in word{let next=line+String(glyph);if !line.isEmpty && width(next,f)>w{candidates.append(line);line=""};line+=String(glyph)}}
+                    if !line.isEmpty{candidates.append(line)};if !failed && candidates.count<=3 && Double(candidates.count*size)*1.17<=h{lines=candidates;font=f;spacing=Double(size)*1.17;found=true;break}
+                }
+            }
+            if picture != nil{UIColor(red:5/255,green:15/255,blue:30/255,alpha:0.78).setFill();out.cgContext.fill(CGRect(x:cx-w/2-4,y:cy-spacing*Double(lines.count)/2-6,width:w+8,height:spacing*Double(lines.count)+12))}
+            let shadow=NSShadow();shadow.shadowColor=light ? UIColor.black.withAlphaComponent(0.65):UIColor.white.withAlphaComponent(0.35);shadow.shadowBlurRadius=4;shadow.shadowOffset=CGSize(width:0,height:2)
+            for (i,line) in lines.enumerated(){let attrs:[NSAttributedString.Key:Any]=[.font:font,.foregroundColor:ink,.shadow:shadow],measured=(line as NSString).size(withAttributes:attrs),y=cy+(Double(i)-Double(lines.count-1)/2)*spacing;let drawWidth=min(w,measured.width);c.saveGState();c.translateBy(x:cx-drawWidth/2,y:y-measured.height/2);if measured.width>0{c.scaleBy(x:drawWidth/measured.width,y:1)};(line as NSString).draw(at:.zero,withAttributes:attrs);c.restoreGState()}
+        }
+    }
+    /// Actual authored finish() albedo equations sampled on native material
+    /// UV grid with the exact original 512×512 noise. CPU level-zero grid
+    /// sampling replaces WebGL derivative-selected mip levels; full native
+    /// shading/pixel equivalence remains a device gate.
+    static func finish(_ paint:TVBoxDesign.Paint,noise:Data,inset:Bool)->UIImage?{
+        guard noise.count==512*512*4,["lapis","wood","marble"].contains(paint.grain) else{return nil};let side=512
+        func rgb(_ hex:String)->SIMD3<Double>{let n=UInt32(hex.dropFirst(),radix:16) ?? 0xffffff;return SIMD3(Double((n>>16)&255)/255,Double((n>>8)&255)/255,Double(n&255)/255)}
+        let albedo=rgb(paint.shell),metal=rgb(paint.metal),shade=inset ? 0.78:1.0
+        let values=noise.withUnsafeBytes{(p:UnsafeRawBufferPointer)->[UInt8] in
+            func sample(_ x:Double,_ y:Double)->SIMD4<Double>{let xx=x*512-0.5,yy=y*512-0.5,ix=Int(floor(xx)),iy=Int(floor(yy)),fx=xx-floor(xx),fy=yy-floor(yy);func at(_ x:Int,_ y:Int)->SIMD4<Double>{let offset=((y%512+512)%512*512+(x%512+512)%512)*4;return SIMD4(Double(p[offset]),Double(p[offset+1]),Double(p[offset+2]),Double(p[offset+3]))/255};let a=at(ix,iy)*(1-fx)+at(ix+1,iy)*fx,b=at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx;return a*(1-fy)+b*fy}
+            func smooth(_ edge0:Double,_ edge1:Double,_ n:Double)->Double{let t=min(1,max(0,(n-edge0)/(edge1-edge0)));return t*t*(3-2*t)}
+            var out=[UInt8]();out.reserveCapacity(side*side*4)
+            for iy in 0..<side{for ix in 0..<side{let x=(Double(ix)+0.5)/Double(side)*4-2,y=(Double(iy)+0.5)/Double(side)*4-2,f=sample(x*0.234+0.29,y*0.234+0.29),g=sample(x*0.41+0.07*f.x,y*0.41+0.07*f.z);var c:SIMD3<Double>
+                if paint.grain=="lapis"{let lapis=pow(abs(f.x-0.52)*1.89,2),star=smooth(0.91,0.985,g.w+0.024*f.y);c=albedo*(0.68+0.65*f.y+0.41*lapis)+star*metal*0.49}
+                else if paint.grain=="wood"{let gy=y*0.71+0.035*f.x+0.067*f.z+0.013*g.x,a=sample(x*0.04,gy),ring=sin(gy*139+a.y*5+g.z*2);c=albedo*(0.6+0.67*a.x+0.21*a.w+0.094*ring)+SIMD3(repeating:0.026*f.x)}
+                else{let vein=abs(sin(3.6*x+y*4+f.z*4+g.x*2.2+0.3*f.w));c=albedo*(0.73+0.44*f.x+0.19*g.x)+0.23*metal*exp(-vein*12)}
+                for v in [c.x,c.y,c.z]{out.append(UInt8((min(1,max(0,v*shade))*255).rounded()))};out.append(255)
+            }};return out
+        }
+        guard let source=CGDataProvider(data:Data(values) as CFData),let cs=CGColorSpace(name:CGColorSpace.sRGB),let image=CGImage(width:side,height:side,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:side*4,space:cs,bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:source,decode:nil,shouldInterpolate:true,intent:.defaultIntent) else{return nil};return UIImage(cgImage:image)
+    }
+    static func customSkin(_ paint:TVBoxDesign.Paint,shade:CGFloat=1)->UIImage?{guard let picture=image(paint.image,max:1024) else{return nil};let format=UIGraphicsImageRendererFormat();format.scale=1;format.opaque=true;return UIGraphicsImageRenderer(size:CGSize(width:1024,height:1024),format:format).image{out in color(paint.shell).setFill();out.cgContext.fill(CGRect(x:0,y:0,width:1024,height:1024));let k=1024/min(picture.size.width,picture.size.height);picture.draw(in:CGRect(x:(1024-k*picture.size.width)/2,y:(1024-k*picture.size.height)/2,width:k*picture.size.width,height:k*picture.size.height));if shade<1{UIColor.black.withAlphaComponent(1-shade).setFill();out.cgContext.fill(CGRect(x:0,y:0,width:1024,height:1024))}}}
 }
 #endif

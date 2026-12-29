@@ -16,10 +16,10 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
-    if digest(payload/'Manifest.json')!='1197bb1876690c9720ac08814687d1d564bbcb08f74e8490581772962272c5db':
+    if digest(payload/'Manifest.json')!='fe7f8b4eebdf3f9f692f7124dc7a3156f69c68d9694b7251d7cf83eb341b2dcf':
         raise ValueError('manifest mismatch')
     index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
-    expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PathsNoise.rgba','Paths-Falls.metal'} | set(index['modules']['systems']) | {f'Cosmos-{name}.{suffix}' for name in index['cosmos'] for suffix in ('webp','bin')} | {layer['file'] for layers in index['falls']['scenes'].values() for layer in layers} | set(index['sea']['files']) | {'Paths-Woods.metal','Paths-WoodsAtlas.json'} | {l['file'] for v in index['woods']['scenes'].values() for l in v}
+    expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal'} | set(index['modules']['systems']) | {f'Cosmos-{name}.{suffix}' for name in index['cosmos'] for suffix in ('webp','bin')} | {layer['file'] for layers in index['falls']['scenes'].values() for layer in layers} | set(index['sea']['files']) | {'Paths-Woods.metal','Paths-WoodsAtlas.json'} | {l['file'] for v in index['woods']['scenes'].values() for l in v}
     if {p.name for p in payload.iterdir()}!=expected or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
         raise ValueError('unexpected native payload membership')
     if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
@@ -35,6 +35,10 @@ def stage(payload, app):
     if plate.stat().st_size!=index['preparationPlate']['bytes'] or digest(plate)!=index['preparationPlate']['sha']: raise ValueError('preparation plate mismatch')
     supine=payload/'PreparationSupine.webp'
     if supine.stat().st_size!=index['relaxationRing']['plate']['bytes'] or digest(supine)!=index['relaxationRing']['plate']['sha']:raise ValueError('Relaxation ring plate mismatch')
+    personal=payload/'PersonalBox.bin'
+    if personal.stat().st_size!=index['personalBox']['bufferBytes'] or digest(personal)!=index['personalBox']['bufferSha']:raise ValueError('Personal box source geometry mismatch')
+    box_noise=payload/'BoxNoise.rgba'
+    if box_noise.stat().st_size!=index['personalBox']['noise']['bytes'] or digest(box_noise)!=index['personalBox']['noise']['sha']:raise ValueError('Box finish source noise mismatch')
     noise=payload/'PathsNoise.rgba'
     if noise.stat().st_size!=index['paths']['noise']['bytes'] or digest(noise)!=index['paths']['noise']['sha']: raise ValueError('Paths noise mismatch')
     for name,row in index['cosmos'].items():

@@ -44,6 +44,9 @@ struct TVGuidedOverlay: View {
     private func cycleAmbient(){let next=(choiceIndex+1)%ambientChoices.count;ambientChoice=ambientChoices[next];loadCosmic(next==0 ? "stars":ambientChoices[next])}
     @AppStorage("ocftv.guided.box.symbols") private var boxSelection = ""
     @State private var editingBox = false
+    @State private var boxDesign:TVBoxDesign?;@State private var invalidBox=false
+    private func loadBox(){switch TVBoxDesignStore.read(payload){case .valid(let design):boxDesign=design;invalidBox=false;case .missing:boxDesign=TVBoxDesign.defaults(payload,symbols:symbols);invalidBox=false;case .invalid:boxDesign=nil;invalidBox=true}}
+    private func saveBox(_ design:TVBoxDesign)->Bool{guard TVBoxDesignStore.save(design,payload:payload) else{return false};boxDesign=design;invalidBox=false;renderFailed=false;return true}
     @FocusState private var focus: Int?
     private let poses=["seated","standing","supine"]
     private var local: [String] {
@@ -71,7 +74,7 @@ struct TVGuidedOverlay: View {
     private var sceneLabel: String {
         if player.seeking { return copy["seeking"] }
         if let name=cosmicName {return cosmicFields[name]==nil ? local[13] : choiceIndex==0 ? local[2]+" · "+ambientNames[1] : ambientNames[4]}
-        if renderFailed || (sample.preparation && (sample.scene == .relaxation ? relaxationPlate == nil:preparationPlate == nil)) { return local[13] }
+        if renderFailed || (sample.scene == .conversionBox && invalidBox) || (sample.preparation && (sample.scene == .relaxation ? relaxationPlate == nil:preparationPlate == nil)) { return local[13] }
         switch sample.scene {
         case .gap: return local[2]
         case .unsupported: return local[3]
@@ -79,8 +82,8 @@ struct TVGuidedOverlay: View {
         case .conversionBox:
             if sample.phase=="open" { return payload.box.label("open_the_lid",locale:copy.locale) }
             if sample.phase=="close" { return payload.box.label("close_the_lid",locale:copy.locale) }
-            let i=min(symbols.count-1,Int(sample.extent*Double(symbols.count)))
-            return local[20]+": "+payload.box.label(symbols[max(0,i)],locale:copy.locale)
+            if let design=boxDesign,!design.chosen.isEmpty{let i=min(design.chosen.count-1,Int(sample.extent*Double(design.chosen.count))),item=design.catalog[design.chosen[i]];return local[20]+": "+(item.id=="personal" || item.customLabel ? item.label:payload.box.label(item.id,locale:copy.locale))}
+            return local[20]
         case .energyBall, .rebal: return local[15]
         case .focusTen: return ["es":"Enfoque 10","pt-BR":"Foco 10","fr":"Focus 10","zh-Hans":"焦点 10"][copy.locale] ?? "Focus Ten"
         case .resonantTuning: return ["es":"Sintonización resonante","pt-BR":"Sintonia ressonante","fr":"Accord résonant","zh-Hans":"共振调谐"][copy.locale] ?? "Resonant tuning"
@@ -108,19 +111,10 @@ struct TVGuidedOverlay: View {
                 control(local[1],0,"guidedClose",action:close)
             }
             if editingBox {
-                VStack(alignment:.leading,spacing:14) {
-                    Text(local[17]).font(.system(size:36,weight:.semibold))
-                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:16),count:4),spacing:14) {
-                        ForEach(Array(payload.box.symbols.enumerated()),id:\.element) { pair in
-                            let id=pair.element
-                            control((symbols.contains(id) ? "✓ " : "")+payload.box.label(id,locale:copy.locale),30+pair.offset,"guidedBoxSymbol-"+id){toggleSymbol(id)}
-                        }
-                    }
-                    HStack {
-                        control(local[19],44,"guidedBoxDefaults"){boxSelection=""}
-                        control(local[18],45,"guidedBoxDone"){editingBox=false;focus=12}
-                    }
-                }.frame(maxWidth:.infinity,maxHeight:.infinity)
+                TVGuidedBoxEditor(payload:payload,copy:copy,initial:boxDesign,invalid:invalidBox,onSave:saveBox,close:{editingBox=false;focus=12})
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if sample.scene == .conversionBox && invalidBox {
+                Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if let name=cosmicName {
                 if let (plate,field)=cosmicFields[name] {TVGuidedCosmicArtwork(name:name,seconds:effectiveReduced ? 0:player.elapsed,plate:plate,field:field).accessibilityIdentifier("guidedCosmicSurface").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 else {Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)}
@@ -135,7 +129,7 @@ struct TVGuidedOverlay: View {
                     }else{preparationArt(plate,transparent:false).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
             } else if let engine, !renderFailed {
-                TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols, reduced:effectiveReduced, onFailure:{renderFailed=true})
+                TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols,design:boxDesign, reduced:effectiveReduced, onFailure:{renderFailed=true})
                     .accessibilityIdentifier("guidedDetailedSurface")
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
             } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
@@ -166,8 +160,8 @@ struct TVGuidedOverlay: View {
             }
         }
         .padding(.horizontal,90).padding(.vertical,42)
-        .onAppear { loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=runtimePlate(payload.preparationBuffer(root:root));relaxationPlate=runtimePlate(payload.relaxationBuffer(root:root)); if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
-        .onExitCommand { if editingBox {editingBox=false;focus=12} else {close()} }
+        .onAppear { loadBox();loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=runtimePlate(payload.preparationBuffer(root:root));relaxationPlate=runtimePlate(payload.relaxationBuffer(root:root)); if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
+        .onExitCommand { if !editingBox {close()} }
         .onPlayPauseCommand { if !player.seeking { toggle() } }
     }
 }
@@ -349,6 +343,66 @@ struct TVGuidedCosmicArtwork:View {
             if tunnel{glow(center,short*0.128,0xffffe9bf,0.58);rays(center,short*0.0048,0xfff9efff,0.92);let r=short*(0.125+0.015*sin(t*0.127));ctx.fill(Path(ellipseIn:CGRect(x:center.x-r,y:center.y-r,width:2*r,height:2*r)),with:.radialGradient(Gradient(stops:[.init(color:rgb(0x00cdefff),location:0),.init(color:rgb(0x13faffff),location:0.87),.init(color:rgb(0x0acdefff),location:0.89),.init(color:rgb(0x00cdefff),location:1)]),center:center,startRadius:0,endRadius:r))}
             ctx.fill(Path(CGRect(origin:.zero,size:size)),with:.radialGradient(Gradient(stops:[.init(color:rgb(0x16040918),location:0),.init(color:rgb(0x18040918),location:0.54),.init(color:rgb(0x7b040918),location:1)]),center:CGPoint(x:cx,y:cy),startRadius:0,endRadius:0.54*sqrt(long*long+short*short)))
         }.background(Color(red:5/255,green:8/255,blue:26/255)).clipped()
+    }
+}
+/// Source personal template editor, shared by independent practice and exact
+/// recording cue renderer. No personal fields are printed, sent, or logged.
+@MainActor
+struct TVGuidedBoxEditor:View {
+    let payload:TVGuidedPayload;let copy:TVContent;let initial:TVBoxDesign?;let invalid:Bool;let onSave:(TVBoxDesign)->Bool;let close:()->Void
+    @State private var design:TVBoxDesign?;@State private var index=0;@State private var name="";@State private var shape="coin";@State private var inscription="";@State private var glyph="";@State private var tint="#3eafbf";@State private var recolor=false;@State private var suggestion=0;@State private var digit=0;@State private var paintField=0;@State private var skin=0;@State private var failed=false
+    @FocusState private var focus:String?
+    private var localized:Int{["en-US","es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) ?? 0}
+    private func tr(_ key:String)->String{payload.personalBox.label(key,locale:copy.locale)}
+    private func label(_ item:TVBoxDesign.Item)->String{item.id=="personal" || item.customLabel ? item.label:payload.box.label(item.id,locale:copy.locale)}
+    private var item:TVBoxDesign.Item?{guard let design,design.catalog.indices.contains(index) else{return nil};return design.catalog[index]}
+    private var personal:Bool{item?.id=="personal"}
+    private var sourceShapeName:String{payload.personalBox.name(shape,locale:copy.locale)}
+    private var pendingNote:String{["es":"Texturas y transferencia de fotos: falta verificar en Apple TV.","pt-BR":"Texturas e transferência de fotos: falta verificar na Apple TV.","fr":"Textures et transfert de photos : vérification Apple TV nécessaire.","zh-Hans":"纹理和照片传输仍需 Apple TV 验证。"][copy.locale] ?? "Native texture/shader quality and photo file transfer still require Apple TV verification."}
+    private func control(_ title:String,_ id:String,action:@escaping()->Void)->some View {Button(action:action){Text(title).font(.system(size:25,weight:.semibold)).lineLimit(2)}.buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("boxEditor-"+id)}
+    private func load(_ i:Int){guard let design,design.catalog.indices.contains(i) else{return};index=i;let item=design.catalog[i];name=label(item);shape=item.shape ?? "coin";inscription=item.inscription ?? "";glyph=item.glyph ?? "";tint=item.color ?? "#3eafbf";recolor=item.color != nil;failed=false}
+    private func commit()->Bool {
+        guard var design,design.catalog.indices.contains(index),TVPathsRecipe.validHex(tint) else{failed=true;return false}
+        var item=design.catalog[index];let trimmed=name.trimmingCharacters(in:.whitespacesAndNewlines),newName=trimmed.isEmpty ? (item.id=="personal" && !inscription.isEmpty ? inscription:item.label):trimmed;guard TVBoxDesign.validLabel(newName) else{failed=true;return false};if newName != label(item){item.label=newName;if item.id != "personal"{item.customLabel=true}}
+        item.color=recolor ? tint:nil
+        if item.id=="personal"{guard TVBoxDesign.validInscription(inscription),TVBoxDesign.validGlyph(glyph) else{failed=true;return false};item.shape=shape;item.inscription=inscription;item.glyph=glyph}
+        design.catalog[index]=item;self.design=design;failed=false;return true
+    }
+    private func move(_ d:Int){guard let design,commit() else{return};load((index+d+design.catalog.count)%design.catalog.count);focus="item"}
+    private func newPersonal(duplicate:Bool=false){guard var design,design.catalog.count<13+payload.personalBox.personalCapacity else{failed=true;return};if duplicate{guard personal,commit(),let item else{failed=true;return};design=self.design ?? design;design.appendPersonal(item)}else{design.appendPersonal(TVBoxDesign.Item(id:"personal",label:tr("personal_number")+" "+String(design.catalog.count-13+1),shape:"coin",inscription:"",glyph:"✦"))};self.design=design;load(design.catalog.count-1);focus="name"}
+    private func remove(){guard var design else{return};design.remove(index,payload:payload);self.design=design;load(min(index,design.catalog.count-1));focus="item"}
+    private func changeShape(){let a=payload.personalBox.templates.map{$0.id};let i=a.firstIndex(of:shape) ?? 0;shape=a[(i+1)%a.count]}
+    private func applySuggestion(){let a=payload.personalBox.suggestions;guard !a.isEmpty,a[suggestion].count==6 else{return};let row=a[suggestion];shape=row[0];inscription=row[localized+1];suggestion=(suggestion+1)%a.count}
+    private func changeHex(_ value:String,_ delta:Int)->String{var chars=Array(value.lowercased().dropFirst()),digits=Array("0123456789abcdef");guard chars.count==6 else{return value};let old=digits.firstIndex(of:chars[digit]) ?? 0;chars[digit]=digits[(old+delta+16)%16];return "#"+String(chars)}
+    private var paintHex:String{guard let design else{return "#000000"};return [design.paint.shell,design.paint.metal,design.paint.inside][paintField]}
+    private func changePaint(_ delta:Int){guard var design else{return};let next=changeHex(paintHex,delta);if paintField==0{design.paint.shell=next}else if paintField==1{design.paint.metal=next}else{design.paint.inside=next};design.paint.title="Custom";self.design=design}
+    private func chooseSkin(){guard var design,!payload.personalBox.skins.isEmpty else{return};let row=payload.personalBox.skins[skin];guard row.count==5 else{return};design.paint=TVBoxDesign.Paint(title:row[0],shell:row[1],metal:row[2],inside:row[3],grain:row[4]);skin=(skin+1)%payload.personalBox.skins.count;self.design=design}
+    private func save(){guard commit(),let design,onSave(design) else{failed=true;return};close()}
+    private func reset(){design=TVBoxDesign.defaults(payload,symbols:payload.box.defaultSymbols);load(0);focus="item"}
+    var body:some View {
+        VStack(alignment:.leading,spacing:12){
+            HStack{Text(tr("save_symbol")).font(.system(size:36,weight:.semibold));Spacer();control(payload.paths.label("done",locale:copy.locale),"done",action:save).disabled(design==nil);control(payload.paths.label("restart",locale:copy.locale),"reset",action:reset);control(copy["stop"],"cancel",action:close)}
+            if let design {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:18){
+                        LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:10),count:5),spacing:10){ForEach(design.catalog.indices,id:\.self){i in control((design.chosen.contains(i) ? "✓ ":"")+label(design.catalog[i]),"tray-\(i)"){var next=self.design!;next.toggle(i,capacity:payload.personalBox.trayCapacity);self.design=next}}}
+                        HStack{Text("\(design.chosen.count) / 13").font(.system(size:26));control(tr("new_object"),"new"){newPersonal()}.disabled(design.catalog.count>=25);control(tr("duplicate"),"duplicate"){newPersonal(duplicate:true)}.disabled(!personal || design.catalog.count>=25);control(tr("remove"),"remove",action:remove)}
+                        HStack{control("←","previous"){move(-1)};Text(label(design.catalog[index])).font(.system(size:29));control("→","item"){move(1)};Text("\(index+1) / \(design.catalog.count)").font(.system(size:24))}
+                        HStack{Text(tr("label"));TextField(tr("label_hint"),text:$name).focused($focus,equals:"name").onSubmit{focus="commit"}.accessibilityIdentifier("boxEditor-name")}
+                        if personal {
+                            HStack{control(tr("object_shape")+": "+sourceShapeName,"shape",action:changeShape);control(payload.paths.label("extra",locale:copy.locale),"suggestion",action:applySuggestion);control(tr("use_label"),"useLabel"){inscription=name}}
+                            HStack{Text(tr("text_on_object"));TextField(tr("text_on_object"),text:$inscription).focused($focus,equals:"inscription").onSubmit{focus="commit"}.accessibilityIdentifier("boxEditor-inscription");TextField("✦",text:$glyph).focused($focus,equals:"glyph").onSubmit{focus="commit"}.accessibilityIdentifier("boxEditor-glyph")}
+                            if item?.image != nil{control(tr("remove_picture"),"removePicture"){var next=self.design!;next.catalog[index].image=nil;self.design=next}}
+                        }
+                        HStack{control(tr("symbol_color")+(recolor ? " ✓":""),"recolor"){recolor.toggle()};Text(tint);control("←","hexPrev"){digit=(digit+5)%6};Text("\(digit+1)/6");control("→","hexNext"){digit=(digit+1)%6};control("−","tintDown"){tint=changeHex(tint,-1);recolor=true};control("+","tintUp"){tint=changeHex(tint,1);recolor=true};control(tr("save_symbol"),"commit"){_ = commit()}}
+                        HStack{control(tr("surface")+": "+design.paint.title,"skin",action:chooseSkin);control(tr("surface")+": "+design.paint.grain,"grain"){var d=self.design!;let a=d.paint.image.isEmpty ? ["lapis","wood","marble"]:["lapis","wood","marble","custom"],i=a.firstIndex(of:d.paint.grain) ?? 0;d.paint.grain=a[(i+1)%a.count];d.paint.title="Custom";self.design=d};control(tr("hex_label")+" \(paintField+1)","paintField"){paintField=(paintField+1)%3};Text(paintHex);control("−","paintDown"){changePaint(-1)};control("+","paintUp"){changePaint(1)}}
+                        Text(pendingNote).font(.system(size:23)).lineLimit(2)
+                    }.padding(.horizontal,10)
+                }.focusSection()
+            }else{Text(invalid ? tr("design_unsupported"):tr("no_private_design"));control(tr("reset"),"restoreInvalid",action:reset)}
+            if failed{Text(tr("design_save_failed")).foregroundStyle(.secondary)}
+        }.onAppear{design=initial;if initial != nil{load(0);focus="item"}else{focus="restoreInvalid"}}
+        .onExitCommand{if ["name","inscription","glyph"].contains(focus ?? ""){focus="commit"}else{close()}}
     }
 }
 #endif

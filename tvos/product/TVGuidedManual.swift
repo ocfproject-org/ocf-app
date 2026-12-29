@@ -9,7 +9,7 @@ struct TVGuidedManualSurface:UIViewRepresentable {
     let engine:TVGuidedSceneEngine
     let mode:String;let pose:String;let seconds:Double;let duration:Double
     let chakra:String;let system:String;let region:String;let hand:String;let closeup:Bool
-    let yaw:Double;let zoom:Double;let symbols:[String];let reduced:Bool
+    let yaw:Double;let zoom:Double;let symbols:[String];var design:TVBoxDesign?=nil;let reduced:Bool
     let failure:()->Void
     func makeUIView(context:Context)->SCNView {
         let v=SCNView(frame:.zero);v.scene=engine.scene;v.pointOfView=engine.camera
@@ -17,7 +17,7 @@ struct TVGuidedManualSurface:UIViewRepresentable {
         v.isUserInteractionEnabled=false;return v
     }
     func updateUIView(_ view:SCNView,context:Context){
-        if !engine.renderManual(mode:mode,pose:pose,seconds:seconds,duration:duration,chakra:chakra,system:system,region:region,hand:hand,closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced){DispatchQueue.main.async(execute:failure)}
+        if !engine.renderManual(mode:mode,pose:pose,seconds:seconds,duration:duration,chakra:chakra,system:system,region:region,hand:hand,closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:design,reduced:reduced){DispatchQueue.main.async(execute:failure)}
         view.setNeedsDisplay()
     }
 }
@@ -56,6 +56,9 @@ struct TVGuidedManualView:View {
     @State private var yaw=0.0
     @State private var zoom=1.0
     @State private var editSymbols=false
+    @State private var boxDesign:TVBoxDesign?;@State private var invalidBox=false
+    private func loadBox(){switch TVBoxDesignStore.read(payload){case .valid(let design):boxDesign=design;invalidBox=false;case .missing:boxDesign=TVBoxDesign.defaults(payload,symbols:symbols);invalidBox=false;case .invalid:boxDesign=nil;invalidBox=true}}
+    private func saveBox(_ design:TVBoxDesign)->Bool{guard TVBoxDesignStore.save(design,payload:payload) else{return false};boxDesign=design;invalidBox=false;failed=false;return true}
     @FocusState private var focus:Int?
     private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach","forest","meadow","paths-map"]
     private let poses=["seated","standing","supine"]
@@ -134,14 +137,10 @@ struct TVGuidedManualView:View {
             HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){if clock.running{toggleClock()};visualActivity(false);audioPresented=true};control(local[2],0,"manualDetailedClose",action:close)}
             Text(local[1]).font(.system(size:26)).foregroundStyle(.secondary)
             if editSymbols {
-                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:12),count:4),spacing:12){
-                    ForEach(Array(payload.box.symbols.enumerated()),id:\.offset){ pair in
-                        control((symbols.contains(pair.element) ? "✓ ":"")+payload.box.label(pair.element,locale:copy.locale),30+pair.offset,"manualDetailedSymbol-"+pair.element){
-                            var chosen=symbols;if let i=chosen.firstIndex(of:pair.element){chosen.remove(at:i)}else{chosen.append(pair.element)};boxSelection=chosen.joined(separator:",")
-                        }
-                    }
-                }
-                control(local[24],44,"manualDetailedSymbolDone"){editSymbols=false;focus=18}
+                TVGuidedBoxEditor(payload:payload,copy:copy,initial:boxDesign,invalid:invalidBox,onSave:saveBox,close:{editSymbols=false;focus=18})
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if mode==5 && invalidBox {
+                Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if mode==6 {
                 if let aurora,!failed {
                     TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -159,7 +158,7 @@ struct TVGuidedManualView:View {
                     TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if let engine,!failed {
-                TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced,failure:{failed=true})
+                TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:boxDesign,reduced:reduced,failure:{failed=true})
                     .accessibilityIdentifier("manualDetailedSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
             } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             if mode==4,cueCopy.count==2 {
@@ -211,7 +210,7 @@ struct TVGuidedManualView:View {
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
-        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
+        .onAppear{loadBox();if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
         .task {
             while !Task.isCancelled {
                 if clock.running {refreshClock()}
@@ -223,7 +222,7 @@ struct TVGuidedManualView:View {
         .onChange(of:editSymbols){_,editing in visualActivity(clock.running && !editing && !audioPresented)}
         .onChange(of:scenePhase){_,phase in if phase == .background,clock.running {toggleClock();visualActivity(false)}}
         .onDisappear{visualActivity(false)}
-        .onExitCommand {if editSymbols{editSymbols=false;focus=18}else{close()}}
+        .onExitCommand {if !editSymbols{close()}}
         .onPlayPauseCommand {toggleClock()}
         }
     }
