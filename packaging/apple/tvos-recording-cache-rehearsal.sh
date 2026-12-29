@@ -21,7 +21,23 @@ xcrun --sdk macosx swiftc -parse-as-library \
 }
 # Preserve and rerun the original four real product tests and native SDK
 # builds; no relaxation of the existing native visual/catalog gates.
-bash "$root/packaging/apple/tvos-product-rehearsal.sh" "$out/prior-product" > "$evidence/prior-product.txt" 2>&1
+# Keep raw nested stdout outside the uploaded evidence. Copy only the actual
+# bounded compiler witness and a fixed status on failure; preserve exit code.
+set +e
+bash "$root/packaging/apple/tvos-product-rehearsal.sh" "$out/prior-product" > "$out/prior-product.log" 2>&1
+prior_status=$?
+set -e
+if [[ "$prior_status" -ne 0 ]]; then
+  printf 'FAIL prior product rehearsal (exit %d); native gate remains terminal.\n' "$prior_status" > "$evidence/prior-product.txt" || true
+  diagnostics="$out/prior-product/evidence/compiler-diagnostics.json"
+  if [[ -f "$diagnostics" && ! -L "$diagnostics" ]]; then
+    cp "$diagnostics" "$evidence/prior-product-diagnostics.json" || true
+  fi
+  exit "$prior_status"
+fi
+# Keep the actual prior success marker, rather than inferring success from a
+# possibly incomplete log or substituting any of the original native gates.
+grep -Fx 'OCF_TVOS_PRODUCT_REHEARSAL_PASS' "$out/prior-product.log" > "$evidence/prior-product.txt"
 for sdk in appletvos appletvsimulator; do
   app="$out/prior-product/product-$sdk/OCFTVProduct.app"
   cmp "$root/tvos/product/Resources/Recordings.json" "$app/Recordings.json"

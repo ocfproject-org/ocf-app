@@ -12,11 +12,14 @@ test -z "$(ls -A "$out")"
 mkdir "$out/evidence"
 evidence="$out/evidence"
 report_failure() {
-  for log in "$evidence"/configure-*.txt "$evidence"/native-*.txt "$evidence"/xcode-*.txt; do
-    if [[ -f "$log" ]]; then printf '\n--- %s ---\n' "$(basename "$log")"; tail -70 "$log"; fi
-  done
+  local status="$1"
+  # The actual early compiler diagnostics can precede a long Xcode tail.
+  # Preserve only a bounded sanitized structured witness, not raw log output.
+  if [[ ! -f "$evidence/compiler-diagnostics.json" ]]; then
+    python3 "$root/packaging/apple/tvos-compiler-diagnostics.py" --root "$root" --evidence "$evidence" --exit-status "$status" || true
+  fi
 }
-trap report_failure ERR
+trap 'report_failure "$?"' ERR
 xcodebuild -version > "$evidence/xcode.txt"
 cmake --version > "$evidence/cmake.txt"
 git -C "$root" rev-parse HEAD > "$evidence/source.txt"
@@ -126,7 +129,7 @@ if [[ -d "$result" ]]; then
     if [[ -f "$out/attachments/manifest.json" ]]; then cp "$out/attachments/manifest.json" "$evidence/attachment-manifest.json"; fi
   fi
 fi
-if [[ "$status" -ne 0 ]]; then report_failure; exit "$status"; fi
+if [[ "$status" -ne 0 ]]; then report_failure "$status"; exit "$status"; fi
 test -s "$evidence/test-summary.json"
 python3 - "$evidence/test-summary.json" <<'PY'
 import json,sys

@@ -109,6 +109,43 @@ Apple SDK is available on the authorized Pop!_OS, so local source checks and
 portable projection tests do not imply actual Swift parse or native pass.
 No new hosted qualification initiated by this held correction.
 
+**Actual dual SDK Swift grammar pass and missing compiler diagnostic:**
+exact #574 `17f0a7900f7b82674f197ca39e2dc8cb85e72f0e`, run `52524548607`,
+native job `162503039173`: source projection/shared mixer passed and exact
+payload verified, both device/Simulator actual Xcode Swift grammar preflights
+passed all 15 files, native cache model passed, and appletvos CMake native
+engine built. Actual ordinary `OCFTVProduct` Release device Xcode build then
+exited 65; its summary names `OCFTVProduct.swift` and a four-file Swift
+batch (`TVVisualPracticeView.swift`, `OCFTVProduct.swift`, `TVContent.swift`,
+`TVPlayback.swift`). Native evidence artifact `18147045671` (4,684 bytes,
+SHA-256 `b75cd429f22ac62773302e3575ca81f9bc0e7f186155ed79b36a9f2367c3f779`)
+contains only the old 70-line per-log tail: no actual source-located compiler
+error or warning, only a generic traditional-headermap warning and failed
+command summary. The hosted step log likewise has no compiler diagnostic.
+Prior native product, remote, guided model/Metal/remote gates remain failed
+or unreached; neither grammar nor the source projection is a native pass.
+
+No actual known type or API cause can be identified from that terminal
+receipt, and this correction intentionally changes **no Swift product,
+feature flags, source geometry, clock, or native build/test settings**.
+The prior native product failure handler now scans the complete owned
+configure/native/Xcode logs for recognized single-line compiler errors and
+warnings (up to 64 errors and 24 warnings, max 600 characters per message),
+prioritizes errors even if long warning/command tails follow, keeps
+source-relative locations and strips external paths/URLs/credential-like
+values. It records exact nonzero exit, counts and omitted/duplicate totals
+in `compiler-diagnostics.json`; an empty diagnostic list is explicitly
+not a fabricated error. The nested recording rehearsal keeps raw subprocess
+stdout outside uploaded evidence, copying only the bounded receipt and fixed
+prior-failure status; original nonzero exit is preserved and the original
+actual product success marker is required on the success path. Existing native
+product, cache, model, Metal, simulator, resource, signature absence and remote
+gates are unchanged. Portable synthetic fixtures exercise early-error
+retention, redaction, warning bounds, missing diagnostics, shell trap exit
+65, nested receipt-only handoff and success marker; they are not actual
+Apple compiler proof. The next authorized native run must provide the real
+compiler diagnosis if it fails again. No rerun or remote action in this patch.
+
 **Held native UI test source:** `Tests/TVRemoteTests.swift` includes `testHeldGuidedOriginalSceneRemoteSmoke` only with explicit `OCF_TV_GUIDED_TEST` test compilation flag. On a fresh unsigned simulator with exact staged payload, use real Siri Remote inputs across all 14 detailed manual body/field/box/Paths modes, require real scene crop pixels rather than missing-renderer labels, preserve pause/focus and independent clock, use synthetic-only personal design editor focus-exit/Save, and test Paths map return. Existing default/recording gate test count unchanged. Real selected recording cue/ring and true physical screen-awake/audio/runtime quality still require their own actual private-device evidence; the held UI smoke does not establish them.
 
 **Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.
