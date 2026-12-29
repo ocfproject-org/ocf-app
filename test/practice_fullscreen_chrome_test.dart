@@ -1,9 +1,60 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/practice_fullscreen_chrome.dart';
+import 'package:ocf_preview/tv_presentation.dart';
+
+import 'tv_outline_pixel_probe.dart';
 
 void main() {
+  testWidgets('TV guided chrome has no passive stage outline and keeps actionable focus', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960,540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const capture = Key('guided-tv-composited-frame');
+    const canvas = Key('guided-tv-art');
+    final buttonFocus = FocusNode(debugLabel:'test actual guided control');
+    addTearDown(buttonFocus.dispose);
+    var toggles=0;
+    await tester.pumpWidget(RepaintBoundary(key:capture, child:MaterialApp(
+      builder: (_,child) => TelevisionPresentation(child: child!),
+      home: PracticeFullscreenChrome(fullscreen:true,builder: (_,visible) => Scaffold(
+        body:Stack(fit:StackFit.expand,children:[
+          const ColoredBox(key:canvas,color:Color(0xff191923)),
+          Align(alignment:Alignment.topRight,child:PracticeChromeVisibility(
+            visible:visible,child:FilledButton(focusNode:buttonFocus,
+              onPressed:()=>toggles++,child:const Text('Toggle audio')))),
+        ]),
+      )),
+    )));
+    await tester.pumpAndSettle();
+    final artBounds=tester.getRect(find.byKey(canvas));
+    final artElement=tester.element(find.byKey(canvas));
+    await tester.pump(const Duration(seconds:4));
+    await tester.pump(const Duration(milliseconds:260));
+    expect(find.text('Toggle audio').hitTestable(),findsNothing);
+    expect(FocusManager.instance.primaryFocus?.debugLabel,'Guided visual practice');
+    expect(await brightFocusEdge(tester,capture),0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Toggle audio').hitTestable(),findsOneWidget);
+    expect(toggles,0,reason:'Reveal is not a transport action');
+    buttonFocus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(buttonFocus.hasPrimaryFocus,isTrue);
+    expect(await brightFocusEdge(tester,capture),greaterThan(0));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(toggles,1);
+    await tester.pump(const Duration(seconds:4));
+    expect(find.text('Toggle audio').hitTestable(),findsOneWidget);
+    expect(tester.element(find.byKey(canvas)),same(artElement));
+    expect(tester.getRect(find.byKey(canvas)),artBounds);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+
   testWidgets('fullscreen practice hides only chrome, keeps gestures, dialogs and safe exit', (tester) async {
     var full = true;
     late StateSetter change;

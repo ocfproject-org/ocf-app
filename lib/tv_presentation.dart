@@ -158,10 +158,69 @@ class _TelevisionFocusOutlineState extends State<_TelevisionFocusOutline>
       );
 }
 
+/// A passive full-screen key sink, not a visible actionable control. The
+/// focus node still owns keyboard/remote events; only its own TV outline is
+/// omitted. Focusable descendants continue to receive the normal cue.
+final class TelevisionPassiveSurfaceFocusNode extends FocusNode {
+  TelevisionPassiveSurfaceFocusNode({super.debugLabel});
+}
+
+/// Explicit visual parts of the application's TV rail destinations. The
+/// Material hit target and focus traversal remain untouched; its trailing
+/// inter-destination spacing is not part of the painted outline.
+class TelevisionRailOutlineScope extends InheritedWidget {
+  const TelevisionRailOutlineScope({super.key, required this.parts, required super.child});
+
+  final List<({GlobalKey icon, GlobalKey label})> parts;
+
+  @override
+  bool updateShouldNotify(TelevisionRailOutlineScope oldWidget) => parts != oldWidget.parts;
+}
+
+Rect _televisionRailVisualBounds(
+  BuildContext focusContext,
+  Rect target,
+  Rect Function(RenderObject) localBounds,
+) {
+  try {
+    final scope = focusContext.getInheritedWidgetOfExactType<TelevisionRailOutlineScope>();
+    if (scope == null) return target;
+    final matches = <Rect>[];
+    for (final part in scope.parts) {
+      final icon = part.icon.currentContext?.findRenderObject();
+      final label = part.label.currentContext?.findRenderObject();
+      if (icon is! RenderBox || label is! RenderBox ||
+          !icon.attached || !label.attached || !icon.hasSize || !label.hasSize) continue;
+      final iconBounds = localBounds(icon);
+      final labelBounds = localBounds(label);
+      if (!iconBounds.isFinite || !labelBounds.isFinite ||
+          iconBounds.isEmpty || labelBounds.isEmpty) continue;
+      final visual = iconBounds.expandToInclude(labelBounds);
+      // Both explicit parts must be wholly inside the actual focused
+      // destination. Do not infer an item by index, text, or rail dimensions.
+      if (visual.left < target.left || visual.right > target.right ||
+          visual.top < target.top || visual.bottom > target.bottom) continue;
+      final top = visual.top - target.top;
+      final bottom = target.bottom - visual.bottom;
+      final padding = top < bottom ? top : bottom;
+      // Keep the full destination width and the real icon + label. Balance
+      // only the vertical breathing space; never expand beyond the hit area.
+      matches.add(Rect.fromLTRB(target.left, visual.top - padding,
+          target.right, visual.bottom + padding));
+    }
+    return matches.length == 1 ? matches.single : target;
+  } on FlutterError {
+    // An inactive route/rail may be between layout and focus notifications.
+    return target;
+  }
+}
+
 ({Rect rect, Rect clip})? _televisionOutlineGeometry(GlobalKey paintKey) {
   final node = FocusManager.instance.primaryFocus;
   final context = node?.context;
-  if (node is FocusScopeNode || context == null || !context.mounted)
+  if (node is FocusScopeNode ||
+      node is TelevisionPassiveSurfaceFocusNode ||
+      context == null || !context.mounted)
     return null;
   RenderObject? focus, root;
   // A route can be removed between focus notification and this paint;
@@ -191,7 +250,8 @@ class _TelevisionFocusOutlineState extends State<_TelevisionFocusOutline>
     );
   }
 
-  final rect = localBounds(focus);
+  final target = localBounds(focus);
+  final rect = _televisionRailVisualBounds(context, target, localBounds);
   if (!rect.isFinite || rect.width < 8 || rect.height < 8) return null;
   var clip = Offset.zero & rootBox.size;
   var withinRoot = false;

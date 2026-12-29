@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
 /// Window chrome is owned only by the current, foreground fullscreen route.
@@ -205,7 +207,7 @@ class PracticeFullscreenChrome extends StatefulWidget {
 }
 
 class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
-  final _focus = FocusNode(debugLabel: 'Guided visual practice');
+  final _focus = TelevisionPassiveSurfaceFocusNode(debugLabel: 'Guided visual practice');
   final _pointers = <int>{};
   Timer? _timer, _interactionGuard;
   bool _visible = true, _accessible = false, _current = true;
