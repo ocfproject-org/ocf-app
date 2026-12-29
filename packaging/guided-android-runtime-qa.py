@@ -49,7 +49,23 @@ def nodes():
     data = adb('exec-out', 'cat', path)
     assert data.startswith(b'<?xml'), data[:100]
     (EVIDENCE / 'last-ui.xml').write_bytes(data)
-    return [n.attrib for n in ET.fromstring(data).iter('node')]
+    return hierarchy(data)
+
+
+def hierarchy(data):
+    """Retain actual native WebView ancestry and Flutter semantic parent bounds."""
+    out = []
+    def visit(node, in_web=False, parent_bounds=''):
+        a = dict(node.attrib)
+        web = in_web or a.get('class') == 'android.webkit.WebView'
+        if node.tag == 'node':
+            a['_in_web'] = web
+            a['_parent_bounds'] = parent_bounds
+            out.append(a)
+        for child in node:
+            visit(child, web, a.get('bounds', parent_bounds))
+    visit(ET.fromstring(data))
+    return out
 
 
 def label(n):
@@ -117,10 +133,56 @@ def screenshot_native(name):
     return im, rect
 
 
-def slider(fraction, index=0):
-    n = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar' and n.get('enabled') == 'true']
-    assert len(n) > index, n
-    point(n[index], fraction)
+def seek_geometry(items, fraction, role):
+    """Select only the real Flutter seek thumb, excluding offscreen DOM nodes.
+
+    Android's Flutter semantics expose a small thumb rectangle, not the full
+    track; the parent rect spans the track plus thumb hit padding. Drag the
+    thumb along that verified parent track, never tap a fraction inside it.
+    """
+    role_pattern = r'^\d+%,\s*\d+:\d{2}$' if role == 'guide' else r'^\d+%,\s*\d+(?:\.\d+)?\s*s$'
+    eligible = []
+    for n in items:
+        if (n.get('_in_web') or n.get('class') != 'android.widget.SeekBar' or
+            n.get('enabled') != 'true' or not re.fullmatch(role_pattern, n.get('content-desc', ''))):
+            continue
+        try:
+            thumb = bounds(n)
+            track = bounds({'bounds': n['_parent_bounds']})
+        except (AssertionError, KeyError):
+            continue
+        if not (track[0] <= thumb[0] < thumb[2] <= track[2] and track[1] <= thumb[1] < thumb[3] <= track[3]):
+            continue
+        eligible.append((n,thumb,track))
+    assert len(eligible) == 1, ('Expected exactly one actual Flutter seek role',role,eligible)
+    n,thumb,track = eligible[0]
+    x1,y1,x2,y2 = thumb
+    # On the exact Material Flutter app, the guide slider semantics thumb is
+    # 96 px wide, inside an 868 px parent at 900x1600 and density 320. The
+    # thumb center and parent geometry are measured, not blind coordinates.
+    assert track[2]-track[0] > 2*(x2-x1), (thumb,track)
+    inset = (x2-x1)/2
+    start = round((x1+x2)/2); y = round((y1+y2)/2)
+    left,right=track[0]+inset,track[2]-inset
+    actual = (start-left)/(right-left)
+    reported = int(n['content-desc'].split('%')[0])/100
+    assert abs(actual-reported) <= .04, (actual,reported,thumb,track)
+    target=round(left+(right-left)*fraction)
+    return start,y,target,reported
+
+
+def slider(fraction, role='guide'):
+    start,y,target,before = seek_geometry(nodes(),fraction,role)
+    shell('input','swipe',str(start),str(y),str(target),str(y),'550')
+    # Require a fresh semantic acknowledgement of the requested position.
+    until=time.monotonic()+15
+    while time.monotonic()<until:
+        _,_,_,actual=seek_geometry(nodes(),fraction,role)
+        if abs(actual-fraction)<=.05:
+            print('SEEK',role,before,'->',actual,flush=True)
+            return
+        time.sleep(.3)
+    raise AssertionError(('Flutter seek did not reach requested position',role,fraction,actual))
 
 
 def make_samples():
@@ -201,7 +263,7 @@ def main():
     tap('Play optional audio'); find('Pause audio and visuals',timeout=60)
     capture('audio-visual-playing')
     tap('Pause audio and visuals'); find('Resume audio and visuals')
-    slider(.55); find('Let the field circulate',timeout=30)
+    slider(.55, role='audio'); find('Let the field circulate',timeout=30)
     capture('audio-visual-paused-seek')
     tap('Resume audio and visuals'); find('Pause audio and visuals'); tap('Pause audio and visuals')
     tap('Stop audio'); find('Play optional audio')
