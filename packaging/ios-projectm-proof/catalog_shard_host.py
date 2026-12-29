@@ -155,7 +155,8 @@ def environment(flutter):
     sdk=command('xcrun','--sdk','iphonesimulator','--show-sdk-version')
     require(sdk=='26.5','pinned-ios-sdk')
     raw=decode(command('xcrun','simctl','list','runtimes','-j'))
-    runtimes=[r for r in raw['runtimes'] if r.get('isAvailable') is True and r.get('version')=='26.5']
+    # Other installed simulator platforms may also report version 26.5.
+    runtimes=[r for r in raw['runtimes'] if r.get('identifier')=='com.apple.CoreSimulator.SimRuntime.iOS-26-5' and r.get('isAvailable') is True and r.get('version')=='26.5']
     require(len(runtimes)==1,'exact-ios-simulator-runtime')
     r=runtimes[0]
     result={'arch':'x86_64','xcode':'26.5','xcodeBuild':'17F42','sdk':sdk,

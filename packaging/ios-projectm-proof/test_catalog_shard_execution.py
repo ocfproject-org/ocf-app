@@ -149,6 +149,31 @@ class Route(unittest.TestCase):
         self.assertNotIn('testWidgets(',source.split('  shard:\n',1)[1])
 
 
+class RuntimeIdentity(unittest.TestCase):
+    def test_exact_ios_26_5_among_other_platforms_and_fail_closed(self):
+        ios={'identifier':'com.apple.CoreSimulator.SimRuntime.iOS-26-5','version':'26.5','isAvailable':True,'buildversion':'23F1'}
+        tv={**ios,'identifier':'com.apple.CoreSimulator.SimRuntime.tvOS-26-5'}
+        watch={**ios,'identifier':'com.apple.CoreSimulator.SimRuntime.watchOS-26-5'}
+        old={**ios,'identifier':'com.apple.CoreSimulator.SimRuntime.iOS-26-4','version':'26.4'}
+        def invoke(rows):
+            def command(*args):
+                if args==('uname','-m'):return 'x86_64'
+                if args==('xcodebuild','-version'):return 'Xcode 26.5\nBuild version 17F42'
+                if args[0]=='git':return H.FLUTTER
+                if args==('xcrun','--sdk','iphonesimulator','--show-sdk-version'):return '26.5'
+                if args==('xcrun','simctl','list','runtimes','-j'):return json.dumps({'runtimes':rows})
+                if args==('sw_vers','-buildVersion'):return '25F1'
+                raise AssertionError(args)
+            with mock.patch.object(H,'command',side_effect=command):return H.environment('/fixture/flutter')
+        self.assertEqual(invoke([tv,ios,watch,old])['runtime'],ios['identifier'])
+        for rows in ([tv,watch,old],[ios,ios],[{**ios,'isAvailable':False},tv],[{**ios,'version':'26.4'}]):
+            with self.assertRaises(ValueError):invoke(rows)
+    def test_environment_preflight_before_expensive_build(self):
+        source=(ROOT/'.github/workflows/ios-projectm-catalog-shards-held.yml').read_text()
+        self.assertLess(source.index('catalog-environment-preflight.json'),source.index('flutter build ios'))
+        self.assertIn('cmp "$RUNNER_TEMP/catalog-environment-preflight.json" "$RUNNER_TEMP/catalog-environment.json"',source)
+
+
 class Candidate(unittest.TestCase):
     def test_exact_bundle_roundtrip_and_wrong_source(self):
         with tempfile.TemporaryDirectory() as td:

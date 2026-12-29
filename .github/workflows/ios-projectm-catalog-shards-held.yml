@@ -80,6 +80,7 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$sdk" "$RUNNER_TEMP/catalog-environment-preflight.json"
           src="$RUNNER_TEMP/projectm-proof-source"
           git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
           git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
@@ -115,6 +116,7 @@ jobs:
           xcrun lipo "$app/Runner" -verify_arch x86_64
           xcrun lipo "$app/Frameworks/projectM.framework/projectM" -verify_arch x86_64
           python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$RUNNER_TEMP/flutter" "$RUNNER_TEMP/catalog-environment.json"
+          cmp "$RUNNER_TEMP/catalog-environment-preflight.json" "$RUNNER_TEMP/catalog-environment.json"
           mkdir "$RUNNER_TEMP/catalog-candidate"
           python3 packaging/ios-projectm-proof/catalog_shard_host.py candidate "$app" "$RUNNER_TEMP/catalog-candidate" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$RUNNER_TEMP/catalog-environment.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
