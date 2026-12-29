@@ -1,0 +1,1 @@
+Android TV and Google TV show a high-contrast outline for remote focus. Move past text fields without opening the keyboard; press Select to edit. Fullscreen Visualizer controls stay visible while focused and can be shown, used and hidden with the remote.
