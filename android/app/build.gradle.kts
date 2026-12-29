@@ -124,14 +124,20 @@ android {
             check(providers.gradleProperty("disable-abi-filtering").orNull == "true") {
                 "Store build requires explicit ABI filtering."
             }
-            check(providers.gradleProperty("target-platform").orNull == "android-arm64,android-x64") {
-                "Store build requires matching ARM64 and x86_64 Flutter targets."
+            val playArmv7 = providers.gradleProperty("ocf-play-armv7-rehearsal").orNull == "true"
+            val targets = if (playArmv7) "android-arm,android-arm64,android-x64" else "android-arm64,android-x64"
+            check(providers.gradleProperty("target-platform").orNull == targets) {
+                "Store build requires the exact explicitly selected Flutter targets."
             }
-            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+            check(!playArmv7 || (labsNativeLibs != null && regularLocaleChannel == "play")) {
+                "ARMv7 Play rehearsal requires native renderer and exact locale payload."
+            }
+            ndk { abiFilters += if (playArmv7) listOf("armeabi-v7a", "arm64-v8a", "x86_64") else listOf("arm64-v8a", "x86_64") }
         }
         if (previewUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
             val abis = when (targets) {
+                "android-arm" -> listOf("armeabi-v7a")
                 "android-arm64" -> listOf("arm64-v8a")
                 "android-x64" -> listOf("x86_64")
                 "android-arm64,android-x64" -> listOf("arm64-v8a", "x86_64")

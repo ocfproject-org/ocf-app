@@ -157,10 +157,13 @@ PublicUpdateResponse _inventory(List<Object?> releases) =>
 void main() {
   test('local identity accepts only pinned Preview, supported ABI and SDK', () {
     expect(parseInstalledAndroidPreview(_device)?.version, '0.1.0-alpha.222');
+    expect(parseInstalledAndroidPreview({..._device, 'abi': 'armeabi-v7a'})?.channel.architecture, 'armeabi-v7a');
     for (final edit in [
       {'identity': 'org.ocfproject.ocf'},
       {'identity': 'org.ocfproject.ocf.labs'},
-      {'abi': 'armeabi-v7a'},
+      {'abi': 'x86'},
+      {'abi': 'armeabi'},
+      {'abi': 'arm64'},
       {'signerSha256': 'b' * 64},
       {'build': 2222.0},
       {'minimumSdk': 36},
@@ -168,6 +171,45 @@ void main() {
     ]) {
       expect(parseInstalledAndroidPreview({..._device, ...edit}), isNull);
     }
+  });
+
+  test('ARMv7 transport uses only the separate receipt and pinned package', () async {
+    final arm = parseInstalledAndroidPreview({..._device, 'abi': 'armeabi-v7a'})!.channel;
+    const armFile = 'ocf-preview_0.1.0-alpha.225_android_armv7.apk';
+    final body = utf8.encode(jsonEncode({
+      'schema': 1,
+      'tag': _tag,
+      'assets': [{
+        'file': armFile, 'package': arm.identity, 'abi': arm.architecture,
+        'build': 2225, 'minimumSdk': 24, 'signerSha256': _cert,
+        'bytes': 12345, 'sha256': _apkHash,
+      }],
+    }));
+    final requests = <Uri>[];
+    Future<DirectUpdateOffer?> check({required bool includeArm}) async {
+      final checker = AndroidPreviewUpdateChecker(get: (uri, _, _) async {
+        requests.add(uri);
+        if (uri.host == 'api.github.com') {
+          return _inventory([_release(_tag, [
+            _asset(_file, _apkHash, 12345),
+            _asset(androidUpdateReceiptName, sha256.convert(_receiptBody).toString(), _receiptBody.length),
+            if (includeArm) ...[
+              _asset(armFile, _apkHash, 12345),
+              _asset(androidArmv7UpdateReceiptName, sha256.convert(body).toString(), body.length),
+            ],
+          ], body: _notes)]);
+        }
+        expect(uri.toString(), '$_releaseHost/$_tag/$androidArmv7UpdateReceiptName');
+        return _reply(body: body);
+      });
+      return checker.check(arm);
+    }
+    expect(await check(includeArm: false), isNull, reason: 'No cross-ABI legacy fallback');
+    requests.clear();
+    final offer = await check(includeArm: true);
+    expect(offer?.asset.architecture, 'armeabi-v7a');
+    expect(offer?.asset.file, armFile);
+    expect(requests, hasLength(2));
   });
 
   test(

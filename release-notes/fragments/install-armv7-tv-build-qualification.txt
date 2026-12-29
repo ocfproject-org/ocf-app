@@ -1,0 +1,1 @@
+Android TV build qualification now checks 32-bit ARMv7 alongside ARM64 and x64. The ARMv7 Preview update receipt stays separate from the existing 64-bit pair, and the three-ABI Play bundle must pass its own verification before distribution.
