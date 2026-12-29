@@ -303,3 +303,72 @@ receipts to bind the exact separate framework, source, notice/rights
 materials, all native exports, locale/documentation and version-specific
 release notes. Do not reserve a release number or pre-register translated
 notes for this unadmitted candidate.
+
+## Bounded Intel catalog throughput and dormant shard contract (held)
+
+Exact `872b090a358a243485b064fc37fa9519b73305e3`, Intel run
+`52526270147`, job `162508031732`, artifact `18150961398` (924 bytes,
+SHA-256 `934b9f4257f7bdb9e619fc870968eefe16e6cbc0678a49e4014b177e0b87c7fc`):
+ordinary negative proof passed. The actual marked app's exact-source progress
+was `stage:catalog, ordinal:131, accepted:131, catalogPhase:pcm,
+elapsedMs:1102236, step:558`; driver discovered VM service, confirmed health,
+and never observed integration response. The exact scoped job log recorded
+`Flutter drive: total phase timeout` at 13:49:54 UTC. No actual native error
+at ordinal 131 was retained. This establishes completion of ordinals 0–130
+according to the unchanged test assertions, and progression beyond the old
+ordinal-1 selection error in this run, not a fully qualified catalog or a
+known error inside ordinal 131. The earlier app route completed in this run,
+but cold, corruption, redownload and terminal success were not reached.
+
+The 1140-second bounded host phase is inside a 60-minute whole job budget.
+The observed total elapsed / completed ordinal ratio is about 8.41 seconds;
+linear extrapolation at that aggregate rate gives about 77 minutes for 552
+before later phases (not a per-preset benchmark; setup and UI are included,
+and the unobserved presets may be faster or slower). The catalog loop itself
+has no scheduled delay or tester pump: each preset sends serial native
+selection and eight genuine 512-stereo-frame PCM calls. The selected frame
+and each PCM render run actual ProjectM GL, synchronous readback and buffer
+publication on the native worker; each call waits for the main-queue result.
+The three `proofFrame` requests hash real published pixels. Selection may
+retry a busy buffer (up to three 16ms waits). Four small progress writes per
+ordinal are atomic without fsync. There is no evidence allowing us to
+attribute the observed time to GL, shader loading, readback, platform channel,
+main queue, hashing, or the small checkpoint writes individually. A future
+marked-only bounded phase histogram could quantify these costs without
+removing a render, PCM call, pixel check or deadline. Do not parallelize PCM
+calls: the bridge explicitly drops overlapping busy/selecting calls. Do not
+reduce eight calls, disable motion/GL errors, or change product for speed.
+
+For review only, `catalog_shard_contract.py` and its synthetic tests define
+an **inactive** receipt-shape proposal: eight 69-core-ordinal batches, with
+one preceding ordinal repeated in batches 1–7. Actual order would be 0–68,
+68–137, 137–206, 206–275, 275–344, 344–413, 413–482, 482–551. Thus 552
+unique core admissions + 7 explicitly repeated boundary selections = 559
+ordinal visits, each with all eight genuine PCM calls, real native selection
+and new published native frame/PCM counters, unchanged 160x128 geometry,
+pixel hash witness and exact pack identities (552/67). No inference from
+partial progress or previous source, no synthetic receipt may qualify.
+Within each shard, actual same renderer identity and nonregressing counters
+must hold. Repeating the prior ordinal does not prove the state of the
+previous renderer instance or the original full-run history. Eight distinct
+sessions are explicit; this is not a continuous same-instance 552 proof.
+
+A future implementation must independently derive exact manifest-order
+identity from the authenticated, pinned archive (native order, canonical
+encoding documented before execution), bind every receipt to the exact
+candidate executable/framework image and exact SDK/toolchain/architecture,
+verify unique actual owned simulator/run/job/test terminal response with
+provider artifacts and closed source-bound ordinal evidence, and retain
+separate exact existing ordinary negative, real full UI/playback/consent,
+remove/redownload, cold and corruption receipts. The candidate is not a
+store build. The proposed shape validator cannot authenticate any input,
+does not launch a runner, accesses no archive or media, and always returns
+`runtimeQualified:false` and `continuousRendererProved:false`; tests use
+fabricated structurally valid counters only to test rejection logic. A
+missing, partial, duplicated, reordered, drifted or failed shard must remain
+held. Source-only shape completeness is not actual coverage. Before any
+workflow implementation or release admission, supervisor review must settle
+whether independently proven shards are supplemental and how to obtain the
+still-mandatory full 552 same-instance consecutive native proof. All previous
+full sequential, actual UI/export, cold/corrupt, physical and release gates
+remain unchanged, no native dispatch or activation.
