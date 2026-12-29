@@ -190,9 +190,17 @@ else
   python3 "$packaging/check-standard-play-locale.py" "$bundle" --english-source "$PWD"
   # Default Play must retain its existing identity and never inherit Preview's
   # installer. Use the actual manifest rather than inferring from Gradle flags.
-  bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
-  test -n "$bundletool_cp"
-  java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump manifest "--bundle=$bundle" > "$verify/manifest.xml"
+  if [[ -n ${BUNDLETOOL_JAR:-} ]]; then
+    bundletool=(java -jar "$(realpath -e -- "$BUNDLETOOL_JAR")")
+  elif [[ -n ${BUNDLETOOL_CLASSPATH:-} ]]; then
+    bundletool=(java -cp "$BUNDLETOOL_CLASSPATH" com.android.tools.build.bundletool.BundleToolMain)
+  else
+    bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
+    test -n "$bundletool_cp"
+    bundletool=(java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain)
+  fi
+  [[ $("${bundletool[@]}" version) == 1.18.3 ]] || { echo 'Expected bundletool 1.18.3.' >&2; exit 1; }
+  "${bundletool[@]}" dump manifest "--bundle=$bundle" > "$verify/manifest.xml"
   python3 "$packaging/check-android-installer-manifest.py" --channel play "$verify/manifest.xml"
   python3 - "$verify/manifest.xml" "$version_name" "$version_code" <<'PY'
 import sys, xml.etree.ElementTree as ET
