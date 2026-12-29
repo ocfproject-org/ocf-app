@@ -140,6 +140,16 @@
         "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
         "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
       }
+    },
+    "fix-reuse-morning-locale-startup.txt": {
+      "source_sha256": "7d36d2c198ac8478f20778592a2988c17dabf135662700cbdb8160755cdafc5c",
+      "text": "Reduce startup work by reusing verified localized My Morning cue projections instead of recomputing them for each language, while preserving all locale validation.",
+      "locales": {
+        "es": "Reduce el trabajo al iniciar reutilizando las proyecciones verificadas de las claves traducidas de Mi mañana en lugar de recalcularlas para cada idioma, conservando toda la validación regional.",
+        "pt-BR": "Reduz o trabalho na inicialização reutilizando as projeções verificadas das pistas traduzidas de Minha Manhã em vez de recalculá-las para cada idioma, mantendo toda a validação de idiomas.",
+        "fr": "Réduit le travail au démarrage en réutilisant les projections vérifiées des indices localisés de Mon matin au lieu de les recalculer pour chaque langue, tout en conservant l’intégralité de la validation linguistique.",
+        "zh-Hans": "启动时复用已经验证的本地化“我的早晨”提示映射，避免为每种语言重复计算，同时保留全部语言验证检查。"
+      }
     }
   }
 }
