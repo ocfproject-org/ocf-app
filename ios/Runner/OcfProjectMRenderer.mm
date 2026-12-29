@@ -3,6 +3,8 @@
 #import <TargetConditionals.h>
 
 #if defined(OCF_IOS_PROJECTM_PROOF) && OCF_IOS_PROJECTM_PROOF
+// Diagnostic numbers only, exported by the disposable pinned framework.
+extern "C" int ocf_projectm_proof_render_stage() noexcept;
 @interface OcfProjectMTexture ()
 - (void)publish:(CVPixelBufferRef)buffer;
 - (void)selectionPhase:(NSString *)phase;
@@ -68,6 +70,7 @@
   CVPixelBufferRelease(buffer);
   return @{@"sequence": @(sequence), @"width": @(width), @"height": @(height),
            @"selectionPhase": phase,
+           @"rendererStage": @(ocf_projectm_proof_render_stage()),
            @"hash": [NSString stringWithFormat:@"%016llx", (unsigned long long)hash],
            @"lit": @(lit), @"varying": @(varying)};
 }

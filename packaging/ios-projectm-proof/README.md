@@ -65,6 +65,38 @@ The committed product dependency lock and Debug xcconfig are unchanged.
 Do not describe a zero-download cold cache proof as airplane-mode testing
 unless the actual test also independently excludes network access.
 
+## First original selection and fixed terminal witness (held)
+
+Exact Intel attempt 2 at `db0e0cbf48c263a77c27f71340769f708165310d`
+completed both Xcode builds and the initial native frame (texture ID zero,
+sequence 1, lit/varying pixels), but the first actual original selection
+remained inside `projectm_opengl_render_frame`. The UI intentionally keeps the
+startup placeholder hidden while preparing originals; passive PCM and texture
+presentation cannot begin until selection completes. This is not evidence of a
+PCM transport failure or a texture-ID-zero failure. The exact operation inside
+ProjectM remains unknown from that terminal log.
+
+A first successfully selected visible original replaces the never-visible
+placeholder directly; no initial blend from an artificial starter scene. All
+later real original selections/rotation still use the existing smooth
+transition, and the first selected preset itself still runs animated normally
+with real playback PCM. The all-552 renderer proof retains its existing
+explicit direct-selection behavior. The integration test independently asserts
+initial vs subsequent transition behavior, while retaining actual PCM,
+changing pixels, texture, gallery persistence and every prior gate.
+
+The disposable framework's lock-free numeric `rendererStage` is a diagnostic
+only. 1/2 = timers/audio; 100–109 = active preset; 200–209 = transitioning
+preset. The last digit is entry/resize/per-frame evaluation/previous-frame
+flip/warp mesh/blur/shapes and waveforms/final flip/composite/framebuffer swap.
+300 = host framebuffer setup; 310 = transition draw; 320 = output copy;
+400 = returned from upstream render body. The existing outer `selectionPhase`
+still distinguishes subsequent readback/publish failures. No data, path, raw
+pixels or renderer internals beyond these fixed stage numbers are exposed.
+This is a hypothesis-directed correction and instrumentation, not verified
+native recovery; only the next exact serial marked test can prove it. No
+release or real-device gate has changed.
+
 ## Distribution and relinkability are independent release gates
 
 - [Pinned ProjectM COPYING](https://github.com/projectM-visualizer/projectm/blob/4967dc003e5206d7df3ff447287f7609c47d2343/COPYING)

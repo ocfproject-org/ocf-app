@@ -302,6 +302,10 @@ void main() {
       textureId = tester.widget<Texture>(texture).textureId;
       expect(first['textureId'], textureId);
       expect(first['failed'], false);
+      // Hidden initial placeholder never requires blend; real gallery changes do.
+      final initialSelection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
+      expect(initialSelection?['firstOriginalAccepted'], true);
+      expect(initialSelection?['firstOriginalSmoothTransition'], false);
       visualPhase = 'changing-pixels';
       await waitFor(() async => (await frame())['hash'] != first['hash'], 'real changing presented native pixels');
     } catch (_) {
@@ -312,8 +316,8 @@ void main() {
       final current = await renderer.invokeMapMethod<Object?, Object?>('proofFrame');
       final inline = find.byType(LabsProjectMInline);
       final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
-      final selectionWitness = {for (final key in ['state', 'requests', 'ordinal', 'foreground', 'hasSession', 'selecting', 'failed']) key: selection?[key]};
-      final frameWitness = {for (final key in ['textureId', 'sequence', 'selectionPhase', 'acceptedPCMFrames', 'animate', 'failed', 'width', 'height', 'lit', 'varying']) key: current?[key]};
+      final selectionWitness = {for (final key in ['state', 'requests', 'ordinal', 'foreground', 'hasSession', 'selecting', 'failed', 'smoothTransition', 'firstOriginalAccepted', 'firstOriginalSmoothTransition']) key: selection?[key]};
+      final frameWitness = {for (final key in ['textureId', 'sequence', 'selectionPhase', 'rendererStage', 'acceptedPCMFrames', 'animate', 'failed', 'width', 'height', 'lit', 'varying']) key: current?[key]};
       final fields = <String, Object?>{
         'phase': visualPhase,
         for (final field in openWitness.entries) 'open.${field.key}': field.value,
@@ -367,6 +371,7 @@ void main() {
         return state == 'accepted' &&
             await pack.invokeMethod<String>('lastOriginal') == requestedOriginal;
       }, 'actual gallery choice persists', seconds: 30);
+      expect(selection?['smoothTransition'], true);
     } catch (_) {
       selection = await renderer.invokeMapMethod<Object?, Object?>('proofSelectionState');
       final remembered = await pack.invokeMethod<String>('lastOriginal');
@@ -377,8 +382,8 @@ void main() {
         'previousOrdinal': names.indexOf(previousOriginal!),
         'requestsBefore': requestsBefore,
         for (final key in ['state', 'requests', 'ordinal', 'foreground', 'hasSession',
-          'selecting', 'failed']) 'selection.$key': selection?[key],
-        for (final key in ['sequence', 'selectionPhase', 'acceptedPCMFrames', 'animate',
+          'selecting', 'failed', 'smoothTransition']) 'selection.$key': selection?[key],
+        for (final key in ['sequence', 'selectionPhase', 'rendererStage', 'acceptedPCMFrames', 'animate',
           'textureId', 'failed', 'width', 'height', 'lit', 'varying']) 'frame.$key': current?[key],
         'galleryStillVisible': search.evaluate().isNotEmpty,
         'selectionRemembered': remembered == requestedOriginal,

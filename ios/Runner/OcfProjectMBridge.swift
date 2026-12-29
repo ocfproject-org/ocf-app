@@ -42,6 +42,10 @@ final class OcfProjectMBridge {
     // Other fields are platform (main) thread only.
     var animate = false, busy = false, selecting = false, failed = false, opening = true
     var acceptedPCMFrames = 0
+    // The initial native placeholder is never exposed by the original-pack UI.
+    // Only a later actual user/rotation change should blend from an original.
+    var presentedOriginal = false
+    var firstOriginalSmoothTransition = false
     init(id: Int64, texture: OcfProjectMTexture) {
       self.id = id; self.texture = texture
     }
@@ -60,6 +64,7 @@ final class OcfProjectMBridge {
   private var proofSelectionState = "not-requested"
   private var proofSelectionRequests = 0
   private var proofSelectionOrdinal = -1
+  private var proofSelectionSmoothTransition = false
   private var previousIdleTimer: Bool?
   private var observers = [NSObjectProtocol]()
 
@@ -196,7 +201,9 @@ final class OcfProjectMBridge {
     }
     if call.method == "proofSelectionState" {
       let witness: [String: Any] = ["state": proofSelectionState, "requests": proofSelectionRequests,
-                                    "ordinal": proofSelectionOrdinal,
+                                    "ordinal": proofSelectionOrdinal, "smoothTransition": proofSelectionSmoothTransition,
+                                    "firstOriginalAccepted": active?.presentedOriginal ?? false,
+                                    "firstOriginalSmoothTransition": active?.firstOriginalSmoothTransition ?? false,
                                     "foreground": foreground, "hasSession": active != nil,
                                     "selecting": active?.selecting ?? false, "failed": active?.failed ?? false]
       result(witness)
@@ -312,12 +319,20 @@ final class OcfProjectMBridge {
         if isOriginalSelection { proofSelectionState = "choice-unresolved" }
         result(false); return
       }
-      if isOriginalSelection { proofSelectionState = "native-selecting" }
+      // Preserve all later genuine original-to-original smooth transitions.
+      // A first original is an initial scene, not a transition from the
+      // internal initial frame hidden by the preparing UI. This also avoids
+      // rendering the hidden placeholder and random transition shader.
+      let smoothOriginalTransition = call.method == "setPackPreset" && session.presentedOriginal
+      if isOriginalSelection {
+        proofSelectionState = "native-selecting"
+        proofSelectionSmoothTransition = smoothOriginalTransition
+      }
       session.selecting = true
       worker.async { [weak self] in
         var selected = false
         if let renderer = session.renderer {
-          selected = choice.1.map { renderer.select(file: choice.0, textures: $0, animate: call.method != "proofSetPackPreset") } ??
+          selected = choice.1.map { renderer.select(file: choice.0, textures: $0, animate: smoothOriginalTransition) } ??
             renderer.select(preset: choice.0)
         }
         var frame = selected ? (session.renderer?.render(pcm: nil) ?? -1) : 0
@@ -332,6 +347,10 @@ final class OcfProjectMBridge {
           guard let self, self.active === session else { result(false); return }
           if isOriginalSelection {
             self.proofSelectionState = !selected ? "renderer-rejected" : frame < 0 ? "frame-rejected" : "accepted"
+          }
+          if call.method == "setPackPreset", selected && frame >= 0, !session.presentedOriginal {
+            session.firstOriginalSmoothTransition = smoothOriginalTransition
+            session.presentedOriginal = true
           }
           if frame == 1 && self.foreground { self.registry.textureFrameAvailable(session.id) }
           if frame < 0 { self.reportFailure(session) }

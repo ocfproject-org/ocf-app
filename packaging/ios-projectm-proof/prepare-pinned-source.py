@@ -75,6 +75,57 @@ replace("src/libprojectM/Renderer/Framebuffer.cpp",
         "glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentType, GL_TEXTURE_2D, 0, 0);\n"
         "    m_attachments.at(framebufferIndex).erase(attachmentType);\n"
         "    UpdateDrawBuffers(framebufferIndex);")
+# A fixed, numeric, lock-free terminal witness from the isolated proof-only
+# framework. No render behavior, callback, preset data or audio is changed.
+# Role 100 = active preset, 200 = transitioning preset. Marks inside the
+# MilkDrop renderer identify the next operation, not that it completed.
+replace("src/libprojectM/ProjectM.cpp", "#include <Audio/PCM.hpp>",
+        "#include <Audio/PCM.hpp>\n#include <atomic>")
+replace("src/libprojectM/ProjectM.cpp", "namespace libprojectM {\n\nProjectM::ProjectM()",
+        "namespace libprojectM {\n\n"
+        "static_assert(ATOMIC_INT_LOCK_FREE == 2, \"Proof stage requires lock-free int atomic\");\n"
+        "static std::atomic<int> ocfProofStage{0};\n"
+        "static thread_local int ocfProofRole = 0;\n"
+        "extern \"C\" __attribute__((visibility(\"default\"))) int ocf_projectm_proof_render_stage() noexcept\n"
+        "{ return ocfProofStage.load(std::memory_order_relaxed); }\n"
+        "void ocfProofRenderMark(int stage) noexcept\n"
+        "{ ocfProofStage.store(ocfProofRole + stage, std::memory_order_relaxed); }\n\n"
+        "ProjectM::ProjectM()")
+replace("src/libprojectM/ProjectM.cpp", "    // Update FPS and other timer values.",
+        "    ocfProofRole = 0;\n    ocfProofRenderMark(1);\n    // Update FPS and other timer values.")
+replace("src/libprojectM/ProjectM.cpp", "    // Update and retrieve audio data",
+        "    ocfProofRenderMark(2);\n    // Update and retrieve audio data")
+replace("src/libprojectM/ProjectM.cpp", "            m_transitioningPreset->RenderFrame(audioData, renderContext);",
+        "            ocfProofRole = 200;\n            ocfProofRenderMark(0);\n"
+        "            m_transitioningPreset->RenderFrame(audioData, renderContext);")
+replace("src/libprojectM/ProjectM.cpp", "    m_activePreset->RenderFrame(audioData, renderContext);",
+        "    ocfProofRole = 100;\n    ocfProofRenderMark(0);\n"
+        "    m_activePreset->RenderFrame(audioData, renderContext);\n"
+        "    ocfProofRole = 0;\n    ocfProofRenderMark(300);")
+replace("src/libprojectM/ProjectM.cpp", "        m_transition->Draw(*m_activePreset, *m_transitioningPreset, renderContext, audioData);",
+        "        ocfProofRenderMark(310);\n"
+        "        m_transition->Draw(*m_activePreset, *m_transitioningPreset, renderContext, audioData);")
+replace("src/libprojectM/ProjectM.cpp", "        m_textureCopier->Draw(m_activePreset->OutputTexture(), false, false);",
+        "        ocfProofRenderMark(320);\n"
+        "        m_textureCopier->Draw(m_activePreset->OutputTexture(), false, false);")
+replace("src/libprojectM/ProjectM.cpp", "    m_previousFrameVolume = audioData.vol;",
+        "    m_previousFrameVolume = audioData.vol;\n    ocfProofRenderMark(400);")
+replace("src/libprojectM/MilkdropPreset/MilkdropPreset.cpp", "namespace libprojectM {\nnamespace MilkdropPreset {",
+        "namespace libprojectM {\nvoid ocfProofRenderMark(int stage) noexcept;\nnamespace MilkdropPreset {")
+for anchor, mark in [
+    ("    // Update framebuffer and u/v texture size if needed", 1),
+    ("    PerFrameUpdate();", 2),
+    ("    // y-flip the previous frame and assign the flipped texture as", 3),
+    ("    m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);", 4),
+    ("    // Update blur textures", 5),
+    ("    // Draw audio-data-related stuff", 6),
+    ("    // y-flip the image for final compositing again", 7),
+    ("    m_finalComposite.Draw(m_state, m_perFrameContext);", 8),
+    ("    // Swap framebuffer IDs for the next frame.", 9),
+]:
+    replace("src/libprojectM/MilkdropPreset/MilkdropPreset.cpp", anchor,
+            f"    ocfProofRenderMark({mark});\n" + anchor)
+
 # Keep the exact upstream patches visible in hosted proof logs.
 subprocess.run(["git", "-C", str(root), "-c", "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol", "diff", "--check"], check=True)
 subprocess.run(["git", "-C", str(root), "diff"], check=True)
