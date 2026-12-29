@@ -91,21 +91,22 @@ class Route(unittest.TestCase):
         with self.assertRaises(ValueError):H.verify_route(event,live,S,R,1,'b'*40)
 
     def test_metadata_token_closed_scope_and_no_redirect(self):
-        for value in ('','bad token','x'*300):
+        for value in ('','bad token','x'*300,'ghs_123_bad.part','ghs_123_a.b.c\n','ghs_123_a.b.'+'x'*8192):
             with mock.patch.dict(H.os.environ,{'OCF_CATALOG_METADATA_TOKEN':value},clear=True), mock.patch.object(H.urllib.request,'build_opener') as opener:
                 with self.assertRaises(ValueError):H.public_json('pulls/573')
                 opener.assert_not_called()
-        with mock.patch.dict(H.os.environ,{'OCF_CATALOG_METADATA_TOKEN':'ghs_'+'x'*32},clear=True), mock.patch.object(H.urllib.request,'build_opener') as opener:
-            with self.assertRaises(ValueError):H.public_json('pulls/574')
-            opener.assert_not_called()
-            response=opener.return_value.open.return_value.__enter__.return_value
-            response.status=200
-            response.geturl.return_value='https://api.github.com/repos/'+H.REPO+'/pulls/573'
-            response.read.return_value=b'{}'
-            self.assertEqual(H.public_json('pulls/573'),{})
-            req=opener.return_value.open.call_args.args[0]
-            self.assertEqual(req.get_header('Authorization'),'Bearer ghs_'+'x'*32)
-            with self.assertRaises(ValueError):H.RejectMetadataRedirect().redirect_request(req,None,302,'',{},'https://other.invalid')
+        for synthetic_token in ('ghs_'+'x'*32,'ghs_123_'+'a'*50+'.'+'b'*300+'.'+'c'*400):
+            with mock.patch.dict(H.os.environ,{'OCF_CATALOG_METADATA_TOKEN':synthetic_token},clear=True), mock.patch.object(H.urllib.request,'build_opener') as opener:
+                with self.assertRaises(ValueError):H.public_json('pulls/574')
+                opener.assert_not_called()
+                response=opener.return_value.open.return_value.__enter__.return_value
+                response.status=200
+                response.geturl.return_value='https://api.github.com/repos/'+H.REPO+'/pulls/573'
+                response.read.return_value=b'{}'
+                self.assertEqual(H.public_json('pulls/573'),{})
+                req=opener.return_value.open.call_args.args[0]
+                self.assertEqual(req.get_header('Authorization'),'Bearer '+synthetic_token)
+                with self.assertRaises(ValueError):H.RejectMetadataRedirect().redirect_request(req,None,302,'',{},'https://other.invalid')
     def test_separate_bounded_workflow_static(self):
         source=(ROOT/H.WORKFLOW).read_text()
         self.assertIn('types: [edited]',source)

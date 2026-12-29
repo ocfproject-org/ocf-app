@@ -107,7 +107,13 @@ def public_json(path):
     require(re.fullmatch(r'pulls/573|actions/runs/[1-9][0-9]{0,19}(?:/attempts/1/jobs\?per_page=100|/artifacts\?per_page=100)?',path),'fixed-public-api')
     url=f'https://api.github.com/repos/{REPO}/{path}'
     token=os.environ.get('OCF_CATALOG_METADATA_TOKEN','')
-    require(re.fullmatch(r'[A-Za-z0-9_]{20,256}',token),'missing-or-invalid-readonly-metadata-token')
+    # GitHub began rolling out ghs_APPID_JWT installation tokens in April 2026.
+    # Reject whitespace/control characters and unexpected formats; the fixed HTTPS
+    # API, not a local token-shape check, authenticates the scoped bearer.
+    legacy=re.fullmatch(r'[A-Za-z0-9_]{20,256}',token)
+    stateless=(len(token)<=8192 and re.fullmatch(
+        r'ghs_[A-Za-z0-9]{1,32}_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+',token))
+    require(legacy or stateless,'missing-or-invalid-readonly-metadata-token')
     req=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','User-Agent':'OCF-held-catalog-proof',
         'Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'})
     opener=urllib.request.build_opener(RejectMetadataRedirect())
