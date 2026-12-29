@@ -49,6 +49,10 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+# Separate, held detailed desktop WebGL proof; ordinary packages stay unmarked.
+include("${CMAKE_CURRENT_SOURCE_DIR}/../native/guided_desktop/assets.cmake")
+ocf_guided_desktop_gate("${FLUTTER_MANAGED_DIR}")
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
@@ -73,6 +77,14 @@ endif()
 
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
+
+ocf_guided_desktop_install("${INSTALL_BUNDLE_DATA_DIR}")
+if(OCF_GUIDED_DESKTOP_ENABLED)
+  install(FILES "${PROJECT_BINARY_DIR}/runner/guided-webview2-sdk/LICENSE.webview2.txt"
+    "${PROJECT_BINARY_DIR}/runner/guided-webview2-sdk/source-receipt.json"
+    DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/ocf_guided/notices/webview2" COMPONENT Runtime)
+endif()
+
 
 install(TARGETS ${BINARY_NAME} ocf_engine RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)

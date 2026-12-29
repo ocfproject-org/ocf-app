@@ -1,6 +1,9 @@
 #include "my_application.h"
 #include "stall_monitor.h"
 #include "ocf_reminder_route.h"
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+#include "ocf_linux_guided_host.h"
+#endif
 #ifdef OCF_EYES_OPEN_LINUX
 #include "ocf_linux_visualizer.h"
 #include "ocf_linux_pack_channel.h"
@@ -15,6 +18,9 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   FlMethodChannel* stall_channel;
   FlMethodChannel* locale_channel;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  FlMethodChannel* guided_channel;
+#endif
 #ifdef OCF_EYES_OPEN_LINUX
   FlMethodChannel* visualizer_channel;
   FlMethodChannel* original_channel;
@@ -142,6 +148,11 @@ static void my_application_activate(GApplication* application) {
   self->visualizer_channel = ocf_linux_attach_visualizer(fl_view_get_engine(view));
 #endif
 
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  g_clear_object(&self->guided_channel);
+  self->guided_channel=ocf_linux_attach_guided_host(fl_view_get_engine(view));
+#endif
+
   ocf_reminder_route_attach(fl_view_get_engine(view));
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
@@ -202,6 +213,9 @@ static void my_application_dispose(GObject* object) {
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->stall_channel);
   g_clear_object(&self->locale_channel);
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  g_clear_object(&self->guided_channel);
+#endif
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

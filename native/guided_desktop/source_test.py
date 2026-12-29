@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Portable held-source gate; does not claim native browser/Flutter pixels."""
+import base64
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[2]
+HERE=Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location("sdk_stage", ROOT/"packaging/stage-windows-guided-webview2.py")
+SDK=importlib.util.module_from_spec(spec);spec.loader.exec_module(SDK)
+
+class SourceTests(unittest.TestCase):
+    def test_sdk_staging_only_reviewed_members_and_hash(self):
+        with tempfile.TemporaryDirectory() as d:
+            d=Path(d);archive=d/"test.nupkg";out=d/"staged"
+            nuspec=f"<package><metadata><id>Microsoft.Web.WebView2</id><version>{SDK.VERSION}</version></metadata></package>"
+            with zipfile.ZipFile(archive,"w") as z:
+                z.writestr(SDK.NUSPEC,nuspec)
+                # Synthetic marker only. This is NOT a real signed NuGet archive.
+                z.writestr(".signature.p7s","test fixture not signature")
+                for source in SDK.FILES:z.writestr(source,"fixture byte identity "+source)
+                z.writestr("LICENSE.txt","fixture attribution")
+                z.writestr("build/untrusted-script.ps1","do not extract")
+            sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+            with self.assertRaises(ValueError):SDK.stage(archive,"0"*64,out)
+            self.assertFalse(out.exists())
+            receipt=SDK.stage(archive,sha,out)
+            self.assertFalse(receipt["distribution_authorized"])
+            self.assertFalse(receipt["signature_verified_by_this_script"])
+            self.assertEqual(receipt,SDK.stage(archive,sha,out))
+            self.assertFalse((out/"build").exists())
+            (out/"include/WebView2.h").write_text("tampered")
+            with self.assertRaises(ValueError):SDK.stage(archive,sha,out)
+
+    def test_cmake_matching_proof_markers_and_exact_assets(self):
+        with tempfile.TemporaryDirectory() as d:
+            d=Path(d);(d/"flutter").mkdir()
+            a=base64.b64encode(b"OCF_DESKTOP_GUIDED_HOST_PROOF=true").decode()
+            b=base64.b64encode(b"OCF_MAIN_GUIDED_VISUALS=true").decode()
+            (d/"flutter/CMakeLists.txt").write_text(f'set(FLUTTER_TOOL_ENVIRONMENT "DART_DEFINES={a},{b}")\n')
+            (d/"CMakeLists.txt").write_text(f"""cmake_minimum_required(VERSION 3.13)
+project(ocf_guided_asset_fixture LANGUAGES CXX)
+add_subdirectory(flutter)
+include("{HERE}/assets.cmake")
+ocf_guided_desktop_gate("${{CMAKE_CURRENT_SOURCE_DIR}}/flutter")
+add_executable(fixture "{HERE}/protocol_test.cpp")
+target_compile_features(fixture PRIVATE cxx_std_17)
+ocf_guided_desktop_assets(fixture)
+ocf_guided_desktop_install("${{CMAKE_INSTALL_PREFIX}}/data")
+""")
+            env=os.environ.copy();env.pop("OCF_DESKTOP_GUIDED_HOST_PROOF",None)
+            def cmake(*args,check=True):
+                return subprocess.run(["cmake",*args],env=env,check=check,capture_output=True,text=True)
+            self.assertNotEqual(cmake("-S",str(d),"-B",str(d/"reject"),check=False).returncode,0)
+            env["OCF_DESKTOP_GUIDED_HOST_PROOF"]="1"
+            output=d/"output"
+            cmake("-S",str(d),"-B",str(d/"build"),f"-DCMAKE_INSTALL_PREFIX={output}")
+            cmake("--build",str(d/"build"),"--parallel","1")
+            subprocess.run([str(d/"build/fixture")],check=True,capture_output=True)
+            cmake("--install",str(d/"build"))
+            for source,target in [("stillwater","stillwater.html"),("stillwater-light-box","light-box.html"),("stillwater-paths","paths.html")]:
+                self.assertEqual(
+                  (ROOT/"android/app/src/stillwater/assets"/source/"index.html").read_bytes(),
+                  (output/"data/ocf_guided"/target).read_bytes())
+            self.assertTrue((output/"data/ocf_guided/notices/stillwater-paths/OFL-DM-Sans.txt").is_file())
+            # Unmarked rebuild removes only stale proof assets, never user data.
+            (d/"flutter/CMakeLists.txt").write_text('set(FLUTTER_TOOL_ENVIRONMENT "")\n')
+            env.pop("OCF_DESKTOP_GUIDED_HOST_PROOF")
+            (output/"data/independent.fixture").write_text("retain")
+            cmake("-S",str(d),"-B",str(d/"ordinary"),f"-DCMAKE_INSTALL_PREFIX={output}")
+            cmake("--install",str(d/"ordinary"))
+            self.assertFalse((output/"data/ocf_guided").exists())
+            self.assertEqual((output/"data/independent.fixture").read_text(),"retain")
+
+if __name__=="__main__":unittest.main()

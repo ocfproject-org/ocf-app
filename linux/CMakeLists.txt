@@ -50,6 +50,10 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+# Separate, held detailed desktop WebGL proof; ordinary packages stay unmarked.
+include("${CMAKE_CURRENT_SOURCE_DIR}/../native/guided_desktop/assets.cmake")
+ocf_guided_desktop_gate("${FLUTTER_MANAGED_DIR}")
+
 # Keep the two halves of the optional Linux build in sync. The ordinary
 # release has neither a native renderer nor a Dart entry point.
 get_directory_property(OCF_FLUTTER_ENV DIRECTORY ${FLUTTER_MANAGED_DIR}
@@ -121,6 +125,8 @@ install(CODE "
 
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}/lib")
+
+ocf_guided_desktop_install("${INSTALL_BUNDLE_DATA_DIR}")
 
 install(TARGETS ${BINARY_NAME} ocf_reminder_helper RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)

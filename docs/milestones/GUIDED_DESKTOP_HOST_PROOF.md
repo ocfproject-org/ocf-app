@@ -1,0 +1,166 @@
+# Detailed Guided Visual Meditation: Windows and Linux held host proof
+
+**Status: source qualification only.** Parent guided migration source
+20f97a09b816f167647a574cba9b3d7e72f18d5f (#589). This is not an enabled desktop
+feature, release, native compile, installed runtime, or performance claim. No
+user settings, audio files, signing material, raw source kit or previews are
+included. The ordinary lightweight route remains independently available; it is
+not an equivalent substitute for Detailed 3D.
+
+## Why external textures
+
+Pinned Flutter's Windows/Linux runner APIs provide external textures, not the
+Android native platform-view compositor. A windowed child WebView overlay would
+obscure the foreground, top/bottom Flutter chrome, dialogs and accessibility
+controls when the detailed background fills the stage. This candidate uses the
+**same actual immutable, full WebGL HTML** (including the three authored pose
+meshes, energy/bar/body/box/flight effects and Paths scenery) from the admitted
+Android assets instead. WebKitGTK and WebView2 render the actual local page into
+an offscreen native view; bounded asynchronous snapshots enter Flutter's pixel
+texture interface. Flutter composes the result behind foreground and chrome.
+No renderer is synthesized from a smaller visual demo.
+
+- Linux: GTK3 offscreen window, WebKitGTK 4.1 (>=2.40) ephemeral context, custom
+  secure local URI, per-view GDK input, Cairo snapshot to RGBA texture. Existing
+  Flutter renderer and audio are not changed. The target dependency is distro
+  WebKitGTK; no package download or system installation by the source/build
+  helper.
+- Windows: WebView2 Win32, ephemeral per-view profile (InPrivate), fixed synthetic
+  HTTPS response, hidden off-desktop no-activate window and CapturePreview into
+  WIC RGBA texture. The native input route exposes only two fixed WebView2
+  DevTools input methods with bounded validated pointer/key data in the owned
+  immutable page, not a caller-selectable browser, debug command, or script.
+  Escape returns input to Flutter. The SDK archive is explicitly staged, not
+  downloaded during a build; existing Evergreen Runtime must be installed.
+- Both use distinct per-view channels with the existing Stillwater,
+  LightBox/Energy Conversion Box and Paths command names. The input/command
+  language is closed and JSON bytes are encoded as hex before passing a fixed
+  script. All scene bounds are validated by the app-owned bridge; no arbitrary
+  JavaScript method, URL, path, or external resource admission.
+- The renderer never reads the player/mixer, controls the audio engine, opens
+  network content or creates a second audio clock. Both native browsers are
+  muted. Only the existing guided scene sends an absolute visual position;
+  pause, suspend, resume and transport are independent of app audio.
+- Existing Flutter file selector handles explicit document picks. Paths maps and
+  LightBox designs use bounded exact schemas; images are decoded/re-encoded as
+  bounded PNG and only data URL bytes/chunks cross the WebView boundary. Private
+  design writes use the existing managed local root/portable store and atomic
+  stage, and exported documents use the user-selected path and same-volume
+  atomic replacement. Native hosts forward only closed design operations to
+  the Dart service. No file chooser, browser persistence or remote URL is
+  exposed to the embedded page.
+
+## Local proof markers and dependency provenance
+
+Both `OCF_MAIN_GUIDED_VISUALS=true` and `OCF_DESKTOP_GUIDED_HOST_PROOF=true`
+Dart defines plus the separate native environment marker
+`OCF_DESKTOP_GUIDED_HOST_PROOF=1` are required for this candidate. A one-sided
+marker fails CMake configuration. Normal builds omit the native renderer and
+assets, and retain neither an accidental stale proof folder nor an updater
+change. This source adds **no** publication automation.
+
+Runtime SHA256 pins are checked by CMake against the existing audited receipts,
+and the native file reader independently hashes exact installed asset bytes.
+Only the three runtime HTML and the app-authored bridge are copied, along with
+the existing attribution and OFL notices. Any intentional change to a runtime
+requires a separately reviewed receipt/pin update. WebGL documents are served
+from one exact origin/path with restrictive CSP; native navigation, resource
+routing, permission, popup, download and file-selection controls reject
+unapproved content. A missing asset/dependency or unavailable WebGL is reported,
+not represented by a ready texture.
+
+Windows proof uses official Microsoft.Web.WebView2 SDK **1.0.2903.40**, x64
+only in the current Windows product lane. For a later controlled native proof,
+provide a local official `.nupkg` and independently recorded artifact SHA256
+through `OCF_GUIDED_WEBVIEW2_NUPKG` and
+`OCF_GUIDED_WEBVIEW2_NUPKG_SHA256`. Independently verify the official NuGet
+signature (including trust/revocation as applicable) before supplying the
+digest; the local staging helper verifies the exact archive hash, package
+identity/version, regular unique member boundaries and staged header/static
+loader/license bytes. Its receipt expressly records that it did **not**
+authenticate the signature, approve redistribution or install a runtime.
+Do not set these flags with an arbitrary unpacked SDK or package.
+
+The native Windows runtime discovery checks Microsoft's documented Evergreen
+registry identity and SDK version query; runtime absence or injected WebView2
+environment overrides fail closed. No browser download, bootstrapper, runtime
+installation, or system settings mutation occurs. Actual signed redistribution
+rights, static loader package provenance, security/update/support policy and an
+offline installer dependency for systems lacking the Evergreen Runtime are
+separate admission tasks. Validate the WebView2 profile's lifecycle/cleanup
+after normal exit, process loss, error, and restart; InPrivate mode is not proof
+of zero residual profile data. Native browser service telemetry and external
+network behavior must be checked on an isolated native runtime, not inferred
+from Web page CSP.
+
+Linux production install would require the reviewed distro runtime dependency
+(`libwebkit2gtk-4.1-0` on supported Ubuntu/Pop versions), ABI and package
+availability plus source/licenses/notices and offline installation guidance.
+The development requirement is WebKitGTK 4.1 headers (>=2.40), GTK3 headers,
+and normal Flutter Linux dependencies. Do not silently pull or ship a different
+browser runtime. No dependence on the work GPUs or cloud backend.
+
+Primary technical references (source architecture, not a runtime result):
+
+- Flutter platform-view/texture architecture:
+  https://docs.flutter.dev/resources/architectural-overview
+- WebKitGTK 4.1 asynchronous snapshot:
+  https://webkitgtk.org/reference/webkit2gtk/2.40.5/method.WebView.get_snapshot.html
+- WebKitGTK context/ephemeral origin:
+  https://webkitgtk.org/reference/webkit2gtk/2.36.8/WebKitWebContext.html
+- Microsoft WebView2 Win32 CapturePreview and resource response API:
+  https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2
+- WebView2 Runtime / offline distribution:
+  https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution
+- Official SDK package:
+  https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40
+
+## Verified source proof and explicit holds
+
+The portable C++ protocol test, JavaScript closed-schema/command and exact
+asset receipt tests, CMake matching-marker/exact asset and unmarked stale-asset
+test, synthetic staged-SDK wrong-hash/identity/membership/retention tests,
+pinned Dart analyzer and focused Flutter design/texture-channel widget tests
+are locally runnable. They do not load either native browser.
+
+Native detailed parity remains **held**. Before integrating the shared scene
+entrypoints, wire `DesktopGuidedViewport` and `desktopGuidedHostAvailable()`
+through the existing shared native viewport capability (including
+`onUnavailable`, selected Paths document picker and proof build flags); do not
+replace the Android or Apple implementations. Before enabling the ordinary
+desktop build, require actual per-platform compiler/link/package validation
+with the reviewed dependencies and all existing app gates. On actual installed
+candidates prove:
+
+1. WebGL1 and WebGL2 real changing native pixels for all three exact assets;
+   distinguish actual texture frames from cold/blank/black/fallback states.
+2. Seated, standing, lying poses, all seven symbolic centers, REBAL/ball,
+   living-body layers, Energy Bar hand/lesson controls, conversion box and
+   editable objects, flight colors, every Paths landscape, foreground/background,
+   actual spoken/timeline cue synchronization, independent audio gain/control.
+3. Fullscreen chrome and composition, pointer orbit/zoom, hover/buttons/text,
+   tab and Escape, scrolling, saved preferences, private design & Paths
+   migration and rollback; explicit cancel/success for texture/photo/file
+   operations, no unexpected writes or provider requests. Test multi-language
+   keyboard text and real IME composition, file dialog lifecycle and accessible
+   HTML interaction; texture composition currently lacks a proven accessibility
+   tree/IME bridge. Maintain five-language actual renderer controls; existing
+   Stillwater detailed locale fallback must not be advertised as native parity.
+4. Measured frame rate and latency on ordinary hardware, two simultaneous
+   surfaces, low resources, reduced-motion mode, minimize/background/route
+   transitions, WebGL process loss and controlled failure; audio clock remains
+   continuous. Snapshot copies are intentionally bounded to at most one
+   pending capture per view, two active views and 1920×1080 pixels per texture,
+   but this is **not** a performance guarantee. If actual capture throughput
+   misses the product requirements, implement a validated GPU texture path
+   rather than reducing the content or calling a still frame equivalent.
+5. Offline network isolation and negative resource/navigation/permission tests,
+   ephemeral-profile cleanup, complete compiled UI, no hidden dependency fetch,
+   retained settings/session data, signed installer upgrade/rollback, package
+   notices/history, tested feature parity for each individually admitted ABI.
+
+The available Pop!_OS host has the WebKitGTK runtime but not the GTK/WebKitGTK
+development headers. No Windows SDK is present locally. No new dependency
+downloads, runtime installation, native desktop compile/pixel or physical
+acceptance claim is part of this source-only candidate; those are real gates
+for follow-through once native resources and provenance are verified.
