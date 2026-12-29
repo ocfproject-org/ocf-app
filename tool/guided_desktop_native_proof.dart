@@ -103,6 +103,10 @@ class _NativeProofState extends State<NativeProof> {
           );
           await Future<void>.delayed(const Duration(milliseconds: 100));
         } while (true);
+        Future<Map<String, dynamic>> state(String method) async =>
+            jsonDecode((await view.invokeMethod<String>(method))!)
+                as Map<String, dynamic>;
+        Map<String, dynamic>? cueState;
         if (scene == 'stillwater') {
           require(
             await view.invokeMethod<bool>(
@@ -112,31 +116,55 @@ class _NativeProofState extends State<NativeProof> {
                 true,
             'appearance',
           );
+          require(
+            (await state('snapshot'))['tint'] == 'gold',
+            'appearance readback',
+          );
           if (args['mode'] == 'energyBar') {
             require(
               await view.invokeMethod<bool>('lessonPosition', 12000) == true,
               'lesson cue',
             );
+            cueState = await state('status');
+            require(
+              cueState['energyBar'] == true &&
+                  ((cueState['clock'] as num) - 12).abs() < 1,
+              'lesson readback',
+            );
           }
         } else if (scene == 'light-and-box') {
-          require(
-            await view.invokeMethod<bool>('focus', {
-                  'level': 15,
-                  'progress': .5,
-                }) ==
-                true,
-            'focus cue',
-          );
+          final mode = args['mode'];
+          if (mode == 'box') {
+            require(
+              await view.invokeMethod<bool>('position', 20) == true,
+              'box cue',
+            );
+          } else {
+            require(
+              await view.invokeMethod<bool>('focus', {
+                    'level': 15,
+                    'progress': .5,
+                  }) ==
+                  true,
+              'trip cue',
+            );
+          }
+          cueState = await state('status');
+          require(cueState['mode'] == mode, 'actual box/trip mode retained');
+          if (mode == 'trip')
+            require(cueState['level'] == 15, 'trip focus readback');
         } else {
           require(
             await view.invokeMethod<bool>('sync', {
                   'slot': 'focus.10',
                   'seconds': 120,
-                  'running': true,
+                  'running': false,
                 }) ==
                 true,
             'paths cue',
           );
+          cueState = await state('state');
+          require(cueState['slot'] == 'focus.10', 'paths cue readback');
         }
         for (final (kind, x, pressed) in [
           ('down', .45, 1),
@@ -154,6 +182,14 @@ class _NativeProofState extends State<NativeProof> {
                 }) ==
                 true,
             'native input',
+          );
+        }
+        if (scene == 'paths') {
+          final after = await state('state');
+          require(
+            after['yaw'] != cueState!['yaw'] ||
+                after['pitch'] != cueState['pitch'],
+            'actual Paths camera responds to pointer',
           );
         }
         final changed = await awaitPixels(
@@ -197,6 +233,8 @@ class _NativeProofState extends State<NativeProof> {
           'resized': resized,
           'disposed': removed,
           'syntheticFetch': offline,
+          'cueReadback': true,
+          'pathsCameraReadback': scene == 'paths',
         });
       }
       write(true);

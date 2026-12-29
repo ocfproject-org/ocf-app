@@ -47,8 +47,10 @@ jobs:
           proof="$RUNNER_TEMP/guided-linux-proof.json"
           export OCF_DESKTOP_PROOF_RECEIPT="$proof"
           export LIBGL_ALWAYS_SOFTWARE=1
+          export HOME="$RUNNER_TEMP/guided-proof-home"
+          mkdir -p "$HOME"
           # New network namespace only for native test, never a local system change.
-          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,LIBGL_ALWAYS_SOFTWARE unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
+          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); assert r["passed"] and r["completed"]==5' "$proof"
   windows:
     runs-on: windows-2022

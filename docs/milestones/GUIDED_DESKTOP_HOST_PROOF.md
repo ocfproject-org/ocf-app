@@ -183,7 +183,7 @@ The held proof-only executable runs the actual Flutter viewport and native
 adapter over the three exact approved renderer HTMLs, including ordinary
 Stillwater, Energy Bar, Light trip, Conversion Box and Paths modes. It waits
 for native pixel evidence and JS readiness, applies typed visual settings/cue
-commands, dispatches pointer events to the native host, verifies a changing
+commands with native renderer mode/state readback, dispatches pointer events to the native host, verifies a changing
 nonblank RGBA capture and stops/restarts capture across visibility, exercises
 physical texture resize and disposal, and reports only counters (no pixel
 bytes or private source data). An immutable reserved invalid synthetic fetch
@@ -194,7 +194,7 @@ This is not a successful hosted result yet. The source and portable counter
 test have been checked; neither platform native compile/runtime has run here.
 Even a passing native-host harness would not qualify ordinary application
 navigation, independently verify actual on-screen Flutter compositor pixels,
-prove pointer-caused DOM state changes versus incidental animation, full
+prove pointer-caused DOM state changes beyond the explicit Paths camera readback, full
 keyboard/IME, accessibility, saved native documents or settings, private
 profile cleanup, physical GPU and device variants, multi-hour playback, or
 packaging/install/update/uninstall behavior. Full real app route and
