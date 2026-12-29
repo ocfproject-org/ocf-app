@@ -401,3 +401,91 @@ shape, count drift, duration bounds and zero-driver success checks; Dart
 host-level tests validate call/error preservation and persistence only at
 an existing checkpoint. No native timing or throughput improvement is
 claimed. No change to existing deadlines, source admission, or deployment.
+
+## Exact measured continuous Intel budget alternative (held, no dispatch)
+
+The actual Intel run `52544236757`, job `162569656986`, exact source
+`e9d983331d9c76d957bd18f3a9997b80263ef80b`, retained artifact `18156438630`
+(1064 bytes; SHA-256
+`e840e2b424e9d96a8b35e4cf939b3c84d9542b5f8d4de73b2247c0bd3fc281d6`).
+Its exact source-bound schema-2 checkpoint recorded 142 fully accepted
+ordinals, ordinal 142 `select` in progress, elapsed 1082.496 s. The real
+completed catalog wall-call aggregates were:
+
+| Phase | Calls | Total seconds |
+|---|---:|---:|
+| Native selection | 142 | 327.246665 |
+| Native PCM | 1136 | 541.737939 |
+| Published frame/hash observation | 427 | 0.467025 |
+| Native selection state | 142 | 0.058959 |
+
+The total measured calls are 869.510588 s; estimated 552 at that
+aggregate completed rate is about 3380 s. The elapsed non-call remainder
+is about 213 s (setup, ordinary UI, cache and diagnostic/control overhead,
+not an isolated stage benchmark). Extrapolated first catalog completion
+~3593 s (~60 minutes) precedes later actual removal and redownload.
+These are measured call times inclusive of native work, readback,
+scheduling/transport, not native substage profiling. No evidence supports
+changing the original catalog, renderer, PCM count, frame dimensions or
+error rejection to claim a speedup. The actual total job completed after
+44m15s: exact unmarked build 9m35s, marked build/launch/first phase
+33m42s; the existing 19-minute wrapper was the observed terminal bound.
+The unseen originals can be faster/slower; no full qualification yet.
+
+Ordinary codec run `52579496067`, actual `macos` job `162692715586`,
+completed at 17:54:14 UTC (six actual successful steps including native
+AudioToolbox AAC/ALAC seek). Its runner log explicitly stated
+`Image: macos-26-arm64`, image release `20261215.0569`. That shows
+recent intermittent available Apple Silicon capacity, not an iOS proof:
+its same-run `ios-simulator` job `162692715722` cancelled with zero steps;
+the previous codec run `52573714876` also had zero-step macOS and iOS
+cancellations. Prefer one serial actual arm64 full proof when capacity
+returns, using the existing pinned SDK and ordinary gates, not repeated
+blind dispatches. A distinct held Intel alternative is available if owner
+and supervisor decide to spend one longer serial runner slot.
+
+This alternative **requires both** the existing exact held draft Intel
+queue marker and the additional `ocf-ios-projectm-intel-continuous: queue`
+marker; neither has been set here. The existing Intel queue alone retains
+60-minute whole job, 35-minute test, ordinary 1200-second response,
+900-second Flutter drive and 1140-second wrapper. Arm64 workflow and
+other Apple driver templates are unchanged. Only the marked long Intel
+first phase uses:
+
+| Independent bound | Fixed long budget |
+|---|---:|
+| actual Flutter test | 85 min |
+| integrationDriver requestData | 87 min (5220 s) |
+| Flutter drive CLI | 90 min (5400 s) |
+| host wrapper absolute | 92 min (5520 s) |
+| whole hosted job | 170 min |
+
+85 minutes provides ~25 minutes over the measured extrapolation for
+unseen original variability and later actual removal/redownload. The
+whole budget allows observed ~26-minute setup/build/boot + 92-minute
+first phase + two unchanged 19-minute cold/corrupt wrapper bounds and
+teardown reserve. These are fixed hard upper limits, not predictions
+or a retry policy. The existing startup discovery deadline (240 s),
+all native per-call and UI waits, real GL/readback/publish/error checks,
+full sequential 552/67 actual PCM and pixel checks, same-process catalog,
+ordinary negative, actual UI, removal/redownload and exact terminal
+first/cold/corrupt receipts are untouched. A longer test-config timeout
+is compiled only into the marked Intel candidate; actual cold/corrupt
+outer/response/CLI budgets remain unchanged, even in that build.
+
+The long wrapper additionally polls the existing exact verified disposable
+app progress file at most once a second, only after VM discovery; no
+extra native call or app write. Missing, invalid, foreign, replayed or
+nonadvancing step/elapsed evidence does not renew the 300-second
+no-progress watchdog. 300 s bounds the existing longest checkpoint gap
+(eight consecutive 30-second PCM-call deadlines plus observation margin).
+The absolute 5520-second phase cap is never renewed. The capture host
+accepts elapsed above 60m only for exact-source first-phase explicit
+long budget, capped at 5520s, and all existing closed schema/count/final
+stage checks remain. A stall/timeout/false native result is a failure with
+bounded evidence and established disposable cleanup, never a partial pass.
+No source-only optimization, sharding, synthetic qualification or protective
+error-gate change is claimed. The independently marked real rotation
+supplement is a separate proof, not a replacement for continuous catalog,
+actual cold/corrupt, physical device or release admission. No remote,
+provider, device, signing or publication action was performed here.

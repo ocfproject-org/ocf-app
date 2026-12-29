@@ -52,7 +52,8 @@ def unique(pairs):
     return row
 
 
-def validate(row,source,phase):
+def validate(row,source,phase,*,continuous_intel=False):
+    if continuous_intel and phase!='first':raise ValueError('long budget first phase only')
     keys={'schema','source','mode','stage','step','elapsedMs','ordinal','accepted','catalogPhase','runtimeQualified','catalogTiming'}
     if type(row) is not dict or set(row)!=keys or type(row['schema']) is not int or row['schema']!=2 or row['source']!=source or row['runtimeQualified'] is not False:
         raise ValueError('wrong scope')
@@ -61,7 +62,7 @@ def validate(row,source,phase):
     if stage not in COMMON:
         if phase=='cold' and not stage.startswith('cold-') or phase=='corrupt' and not stage.startswith('corrupt-') or phase=='first' and stage.startswith(('cold-','corrupt-')):
             raise ValueError('wrong route')
-    if type(row['step']) is not int or not 1<=row['step']<=4096 or type(row['elapsedMs']) is not int or not 0<=row['elapsedMs']<=3600000:
+    if type(row['step']) is not int or not 1<=row['step']<=4096 or type(row['elapsedMs']) is not int or not 0<=row['elapsedMs']<=(5520000 if continuous_intel else 3600000):
         raise ValueError('invalid counter')
     validate_timing(row['catalogTiming'],row['elapsedMs'],mode)
     o,a,c=row['ordinal'],row['accepted'],row['catalogPhase']
@@ -84,7 +85,7 @@ def validate(row,source,phase):
     return row
 
 
-def capture(container,source,phase,exitcode):
+def capture(container,source,phase,exitcode,*,continuous_intel=False):
     result={'schema':1,'source':source,'driver_phase':phase,'driver_exit':exitcode,'state':'absent','checkpoint':None,'native_runtime_qualified':False}
     tmp=container/'tmp'; path=tmp/NAME
     # Only this exact disposable tmp entry, never arbitrary tree traversal or
@@ -98,7 +99,7 @@ def capture(container,source,phase,exitcode):
         if not 0<path.stat().st_size<=2048:raise ValueError('bounds')
         with path.open('rb') as f: raw=f.read(2049)
         if len(raw)>2048:raise ValueError('bounds')
-        row=validate(json.loads(raw,object_pairs_hook=unique),source,phase)
+        row=validate(json.loads(raw,object_pairs_hook=unique),source,phase,continuous_intel=continuous_intel)
         result.update(state='verified-diagnostic',checkpoint=row)
     except (ValueError,TypeError,KeyError,OSError):result['state']='invalid'
     # Remove only this owned regular diagnostic before the next disposable
@@ -112,9 +113,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--container',type=Path,required=True);p.add_argument('--source',required=True)
     p.add_argument('--phase',choices=('first','cold','corrupt'),required=True);p.add_argument('--driver-exit',type=int,required=True)
-    p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--budget',choices=('standard','continuous-intel'),default='standard');a=p.parse_args()
+    long_budget=a.budget=='continuous-intel'
+    if long_budget and a.phase!='first':p.error('long budget first phase only')
     if not re.fullmatch(r'[0-9a-f]{40}',a.source) or not 0<=a.driver_exit<=255:p.error('invalid exact proof arguments')
-    result=capture(a.container,a.source,a.phase,a.driver_exit)
+    result=capture(a.container,a.source,a.phase,a.driver_exit,continuous_intel=long_budget)
     with a.output.open('x') as f:json.dump(result,f,sort_keys=True,indent=2);f.write('\n')
     print('OCF app progress witness: '+json.dumps(result,sort_keys=True))
     # A successful driver must also leave its exact final-stage diagnostic;

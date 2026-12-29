@@ -65,6 +65,17 @@ class CaptureProgressTest(unittest.TestCase):
         final['catalogTiming']['pcm']=[0]*9
         with self.assertRaises(ValueError):M.validate(final,SOURCE,'first')
 
+    def test_long_first_capture_bound_does_not_apply_to_default_or_other_phases(self):
+        row=fixture(ordinal=131,accepted=131,phase='pcm')
+        row['elapsedMs']=4000000
+        with self.assertRaises(ValueError):M.validate(row,SOURCE,'first')
+        self.assertEqual(M.validate(row,SOURCE,'first',continuous_intel=True),row)
+        row['elapsedMs']=5520001
+        with self.assertRaises(ValueError):M.validate(row,SOURCE,'first',continuous_intel=True)
+        cold=fixture(stage='cold-receipt',mode='cold',ordinal=None,accepted=None,phase=None)
+        with self.assertRaises(ValueError):M.validate(cold,SOURCE,'cold',continuous_intel=True)
+        self.assertEqual(M.validate(cold,SOURCE,'cold'),cold)
+
     def test_symlink_refused_without_following_or_unlinking(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'tmp').mkdir();target=root/'other';target.write_text('private')
@@ -87,7 +98,10 @@ class CaptureProgressTest(unittest.TestCase):
         self.assertIn("default=240",driver);self.assertIn("default=1140",driver)
         for name in ('ios-projectm-intel-diagnostic.yml','ios-projectm-product-proof.yml'):
             wf=(root/'.github/workflows'/name).read_text()
-            self.assertIn('--timeout=900',wf);self.assertIn('--start-paused',wf)
+            if name=='ios-projectm-intel-diagnostic.yml':
+                self.assertIn('cli_seconds=900',wf);self.assertIn('--timeout="$cli_seconds"',wf)
+            else:self.assertIn('--timeout=900',wf)
+            self.assertIn('--start-paused',wf)
             self.assertIn('if [[ "$drive_status" != 0 ]]; then exit "$drive_status"; fi',wf)
 
     def test_zero_driver_exit_requires_exact_final_stage_and_consumes_file(self):

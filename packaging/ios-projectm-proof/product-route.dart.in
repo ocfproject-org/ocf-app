@@ -22,6 +22,9 @@ import 'package:ocf_preview/welcome.dart';
 import '../test/support/projectm_fullscreen_witness.dart';
 import '../test/support/projectm_proof_progress.dart';
 
+// Test-only, off by default; only the separately marked Intel continuous job.
+const continuousIntelProof=bool.fromEnvironment('OCF_IOS_PROJECTM_CONTINUOUS_INTEL');
+
 const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 const motion = MethodChannel('org.ocfproject.ocf.labs/original-motion');
@@ -681,5 +684,5 @@ void main() {
     progress.mark('first-receipt');
     binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5,
       'presetsRendered': 552, 'preservedPlayback': true, 'removeRedownload': true};
-  }, timeout: const Timeout(Duration(minutes: 35)));
+  }, timeout: const Timeout(Duration(minutes: continuousIntelProof ? 85 : 35)));
 }

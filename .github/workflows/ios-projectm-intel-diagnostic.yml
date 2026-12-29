@@ -35,7 +35,13 @@ jobs:
       github.event.pull_request.draft == true &&
       contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-intel-diagnostic: queue -->')
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    # Long budget is separately held; the existing diagnostic marker alone
+    # retains all original bounds. Both owner-reviewed markers are required.
+    timeout-minutes: >-
+      ${{ contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-intel-continuous: queue -->') && 170 || 60 }}
+    env:
+      OCF_IOS_PROJECTM_CONTINUOUS_INTEL: >-
+        ${{ contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-intel-continuous: queue -->') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -82,6 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$OCF_IOS_PROJECTM_CONTINUOUS_INTEL" == true || "$OCF_IOS_PROJECTM_CONTINUOUS_INTEL" == false ]]
           git apply --check packaging/apple/integration-test-dependencies.patch
           git apply packaging/apple/integration-test-dependencies.patch
           lock_before=$(shasum -a 256 pubspec.lock)
@@ -90,7 +97,7 @@ jobs:
           python3 packaging/ios-projectm-proof/prepare-simulator.py "$PWD" "$RUNNER_TEMP/projectm-proof-source"
           mkdir -p integration_test
           cp packaging/ios-projectm-proof/product-route.dart.in integration_test/ios_projectm_product_test.dart
-          cp packaging/apple/apple_official_offline_driver.dart.template integration_test/ios_projectm_driver.dart
+          cp packaging/ios-projectm-proof/intel-continuous-driver.dart.in integration_test/ios_projectm_driver.dart
           # A failed marked build must never let flutter drive attach to the
           # previously built ordinary app. Explicitly build and verify the
           # test-target bundle before starting any driver phase.
@@ -100,6 +107,7 @@ jobs:
           flutter build ios --debug --simulator --no-codesign --no-pub \
             --target=integration_test/ios_projectm_product_test.dart \
             --dart-define=OCF_IOS_PROJECTM_PROOF=true \
+            --dart-define="OCF_IOS_PROJECTM_CONTINUOUS_INTEL=$OCF_IOS_PROJECTM_CONTINUOUS_INTEL" \
             --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
             --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
             --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
@@ -130,6 +138,18 @@ jobs:
           test -n "$container"
           test ! -e "$container/Library/Application Support/$bundle_id/.ocf-ios-projectm-proof-stage"
           for phase in first cold corrupt; do
+            # Exact fixed long first-phase budget only; later cold/corrupt
+            # deadlines unchanged, no retries and no split catalog.
+            wrapper_seconds=1140
+            cli_seconds=900
+            export OCF_IOS_PROJECTM_RESPONSE_SECONDS=1200
+            capture_budget=standard
+            if [[ "$OCF_IOS_PROJECTM_CONTINUOUS_INTEL" == true && "$phase" == first ]]; then
+              wrapper_seconds=5520
+              cli_seconds=5400
+              export OCF_IOS_PROJECTM_RESPONSE_SECONDS=5220
+              capture_budget=continuous-intel
+            fi
             export OCF_PARITY_RECEIPT="$RUNNER_TEMP/projectm-$phase.json"
             test ! -e "$OCF_PARITY_RECEIPT"
             test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
@@ -143,12 +163,20 @@ jobs:
               sleep 1
             done
             test "$ready" = true
+            # Long-only watchdog uses the already verified exact container.
+            # Build an argument list with a nonempty first element for macOS Bash.
+            drive_budget=(--budget "$capture_budget")
+            if [[ "$capture_budget" == continuous-intel ]]; then
+              drive_budget+=(--progress-container "$container")
+            fi
             if python3 packaging/ios-projectm-proof/bounded-drive.py \
+              "${drive_budget[@]}" \
               --log "$RUNNER_TEMP/projectm-$phase-drive.log" \
+              --total-seconds "$wrapper_seconds" \
               --catalog-evidence "$RUNNER_TEMP/projectm-$phase-catalog-witness.json" \
               --source "$(git rev-parse HEAD)" --phase "$phase" -- \
               flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
-              --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
+              --use-existing-app="http://127.0.0.1:$port/" --timeout="$cli_seconds" \
               --driver=integration_test/ios_projectm_driver.dart \
               --target=integration_test/ios_projectm_product_test.dart; then drive_status=0; else drive_status=$?; fi
             test -n "$container"
@@ -158,6 +186,7 @@ jobs:
             # The existing post-success container identity check remains.
             python3 packaging/ios-projectm-proof/capture-proof-progress.py \
               --container "$container" --source "$(git rev-parse HEAD)" --phase "$phase" \
+              --budget "$capture_budget" \
               --driver-exit "$drive_status" --output "$RUNNER_TEMP/projectm-$phase-app-progress.json"
             if [[ "$drive_status" != 0 ]]; then exit "$drive_status"; fi
             test -n "$container"

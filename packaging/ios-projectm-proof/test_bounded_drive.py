@@ -20,6 +20,31 @@ class BoundedDriveTest(unittest.TestCase):
             result = M.run([sys.executable, '-u', '-c', code], startup, total, log)
             return result, output.getvalue(), log.read_text()
 
+    def test_continuous_watchdog_is_bounded_and_stale_data_never_renews(self):
+        row={'step':1,'elapsedMs':1000}
+        watch=M.ContinuousProgressWatchdog(lambda:row)
+        self.assertFalse(watch.stale(0));self.assertFalse(watch.stale(299))
+        self.assertTrue(watch.stale(300))
+        row.update(step=2,elapsedMs=300000)
+        self.assertFalse(watch.stale(301))
+        row.update(step=3,elapsedMs=0)
+        self.assertFalse(watch.stale(600));self.assertTrue(watch.stale(601))
+        absent=M.ContinuousProgressWatchdog(lambda:None)
+        self.assertFalse(absent.stale(0));self.assertTrue(absent.stale(300))
+
+    def test_continuous_watchdog_reads_only_valid_closed_source_checkpoint(self):
+        source='a'*40
+        fixture={'schema':2,'source':source,'mode':'first','stage':'catalog','step':1,'elapsedMs':4000000,
+                 'ordinal':0,'accepted':0,'catalogPhase':'before','runtimeQualified':False,
+                 'catalogTiming':{key:[0]*9 for key in ('selection','pcm','frame','selectionState')}}
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);(root/'tmp').mkdir();file=root/'tmp'/'ocf-ios-projectm-proof-progress-v1.json'
+            file.write_text(json.dumps(fixture))
+            watch=M.continuous_watchdog(root,source)
+            self.assertFalse(watch.stale(0));self.assertEqual(watch.step,1);self.assertTrue(file.exists())
+            fixture['step']=2;fixture['source']='b'*40;file.write_text(json.dumps(fixture))
+            self.assertTrue(watch.stale(300));self.assertEqual(watch.step,1)
+
     def test_actual_discovery_and_success(self):
         result, output, _ = self.check("print('VM Service URL on device: http://127.0.0.1:1234/private/')")
         self.assertEqual(result, 0)

@@ -4,6 +4,7 @@
 import argparse
 import collections
 import json
+import importlib.util
 import os
 from pathlib import Path
 import queue
@@ -101,7 +102,40 @@ def catalog_record(line, evidence):
     return True
 
 
-def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None):
+class ContinuousProgressWatchdog:
+    """Long first phase only: unchanged absolute cap + bounded no-progress.
+
+    Existing catalog PCM checkpoint may span eight serial 30s calls. 300s
+    allows that existing maximum plus observation margin; advancing source-
+    bound checkpoints never extend the outer phase deadline.
+    """
+    def __init__(self, read_checkpoint):
+        self.read_checkpoint=read_checkpoint
+        self.last_time=None
+        self.next_poll=0
+        self.step=0
+        self.elapsed_ms=0
+
+    def stale(self, now):
+        if self.last_time is None:self.last_time=now
+        if now>=self.next_poll:
+            self.next_poll=now+1
+            try:row=self.read_checkpoint()
+            except OSError:row=None
+            if row is not None and row['step']>self.step and row['elapsedMs']>=self.elapsed_ms:
+                self.step=row['step'];self.elapsed_ms=row['elapsedMs'];self.last_time=now
+        return now-self.last_time>=300
+
+
+def continuous_watchdog(container,source):
+    # Reuse the exact existing closed bounded capture validator; exitcode 1
+    # means read-only diagnostic access, never remove the app's witness.
+    spec=importlib.util.spec_from_file_location('capture_progress',Path(__file__).with_name('capture-proof-progress.py'))
+    reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
+    return ContinuousProgressWatchdog(lambda:reader.capture(container,source,'first',1,continuous_intel=True)['checkpoint'])
+
+
+def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None, progress_watchdog=None):
     started = time.monotonic()
     catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES),
                'vm_service_discovered':False,'driver_health_connected':False,'integration_response_observed':False}
@@ -161,6 +195,9 @@ def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, sour
                     break
                 if not discovered and elapsed >= startup_seconds:
                     reason = 'VM service discovery timeout before actual driver'
+                    break
+                if discovered and progress_watchdog is not None and progress_watchdog.stale(time.monotonic()):
+                    reason = 'continuous proof progress stalled for 300 seconds'
                     break
                 try:
                     line = lines.get(timeout=0.25)
@@ -250,6 +287,8 @@ def main():
     parser.add_argument('--catalog-evidence', type=Path)
     parser.add_argument('--source')
     parser.add_argument('--phase', choices=('first','cold','corrupt'))
+    parser.add_argument('--budget',choices=('standard','continuous-intel'),default='standard')
+    parser.add_argument('--progress-container',type=Path)
     parser.add_argument('--startup-seconds', type=float, default=240)
     parser.add_argument('--total-seconds', type=float, default=1140)
     parser.add_argument('command', nargs=argparse.REMAINDER)
@@ -261,8 +300,17 @@ def main():
         parser.error('Require a command and positive ordered startup/total deadlines')
     if args.catalog_evidence is not None and (not args.source or not re.fullmatch(r'[0-9a-f]{40}',args.source) or not args.phase):
         parser.error('Catalog evidence requires exact source and driver phase')
+    watchdog=None
+    if args.budget=='continuous-intel':
+        if (args.phase!='first' or args.total_seconds!=5520 or args.startup_seconds!=240 or
+                args.progress_container is None or args.catalog_evidence is None or
+                args.source is None or not re.fullmatch(r'[0-9a-f]{40}',args.source)):
+            parser.error('Continuous Intel proof requires fixed first-phase budget and exact owned progress container')
+        watchdog=continuous_watchdog(args.progress_container,args.source)
+    elif args.progress_container is not None:
+        parser.error('Progress monitor requires continuous Intel budget')
     raise SystemExit(run(command, args.startup_seconds, args.total_seconds, args.log,
-        catalog_path=args.catalog_evidence,source=args.source,phase=args.phase))
+        catalog_path=args.catalog_evidence,source=args.source,phase=args.phase,progress_watchdog=watchdog))
 
 
 if __name__ == '__main__':
