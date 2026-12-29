@@ -10,6 +10,15 @@ import 'desktop_guided_viewport.dart';
 
 const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
 const _appleChannel = MethodChannel('org.ocfproject.ocf/guided-apple');
+const _appleDelivery = String.fromEnvironment('OCF_APPLE_GUIDED_DELIVERY');
+const _appleDeliveryPurpose = String.fromEnvironment('OCF_APPLE_GUIDED_DELIVERY_PURPOSE');
+
+@visibleForTesting
+bool appleGuidedDeliveryMatches(String expected, String purpose, Map<String, String>? native) =>
+    expected.isEmpty && purpose.isEmpty ? native == null :
+    RegExp(r'^[a-f0-9]{64}$').hasMatch(expected) &&
+    (purpose == 'delivery' || purpose == 'owner-rehearsal') &&
+    native?.length == 2 && native?['digest'] == expected && native?['purpose'] == purpose;
 bool _appleReady = false;
 bool _desktopReady = false;
 bool get _desktop => Platform.isLinux || Platform.isWindows;
@@ -18,14 +27,21 @@ bool get _apple => Platform.isIOS || Platform.isMacOS;
 /// The native Apple mark and exact bundled runtime bytes must agree with the
 /// Flutter mark. Unmarked or failed Apple views are not claimed as detailed.
 Future<bool> initializeAppleGuidedViewport() async {
+  _appleReady = false;
   if (!_marked || !_apple) return false;
   try {
     _appleReady = await _appleChannel.invokeMethod<bool>('available').timeout(const Duration(seconds: 15)) == true;
+    if (_appleReady) {
+      final native = await _appleChannel.invokeMapMethod<String, String>('deliveryBinding').timeout(const Duration(seconds: 15));
+      _appleReady = appleGuidedDeliveryMatches(_appleDelivery, _appleDeliveryPurpose, native);
+    }
   } on PlatformException {
     _appleReady = false;
   } on MissingPluginException {
     _appleReady = false;
   } on TimeoutException {
+    _appleReady = false;
+  } on TypeError {
     _appleReady = false;
   }
   return _appleReady;

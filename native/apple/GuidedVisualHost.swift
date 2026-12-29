@@ -16,6 +16,9 @@ import AppKit
 private let guidedAppleQualification = false
 // Independent host-proof-only mark: never set for any distributed package.
 private let guidedAppleHostProof = false
+// Distinct installed delivery binding. No normal candidate is admitted by a
+// host-proof mark or a qualification mark alone on the production identity.
+private let guidedAppleDelivery: (bundle: String, version: String, build: String, purpose: String, digest: String)? = nil
 
 private enum GuidedRuntime: String, CaseIterable {
     case model = "stillwater"
@@ -588,7 +591,17 @@ final class GuidedAppleRegistration {
     func register(messenger: FlutterBinaryMessenger, root: @escaping () throws -> URL, factory registerFactory: (FlutterPlatformViewFactory, String) -> Void) {
         var assets = [GuidedRuntime: Data]()
         let identity = Bundle.main.bundleIdentifier ?? ""
-        if guidedAppleQualification && ["org.ocfproject.ocf", "org.ocfproject.ocfPreview"].contains(identity) {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        var deliveryBinding: [String: String]?
+        if let binding = guidedAppleDelivery,
+           !guidedAppleHostProof, ["delivery", "owner-rehearsal"].contains(binding.purpose),
+           identity == binding.bundle, version == binding.version,
+           build == binding.build, ["org.ocfproject.ocf", "org.ocfproject.ocfPreview"].contains(identity) {
+            deliveryBinding = ["digest": binding.digest, "purpose": binding.purpose]
+        }
+        let previewQualification = guidedAppleDelivery == nil && identity == "org.ocfproject.ocfPreview"
+        if guidedAppleQualification && (previewQualification || deliveryBinding != nil) {
             for runtime in GuidedRuntime.allCases { if let raw = runtime.verifiedData() { assets[runtime] = raw } }
         }
         let available = assets.count == GuidedRuntime.allCases.count
@@ -596,6 +609,8 @@ final class GuidedAppleRegistration {
         capability?.setMethodCallHandler { call, result in
             if call.method == "available" && call.arguments == nil {
                 if available { GuidedOfflineRules.shared.load { result($0 != nil) } } else { result(false) }
+            } else if call.method == "deliveryBinding" && call.arguments == nil {
+                result(available ? deliveryBinding : nil)
             } else { result(FlutterMethodNotImplemented) }
         }
         guard available else { return }

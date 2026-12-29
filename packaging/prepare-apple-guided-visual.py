@@ -16,6 +16,7 @@ RUNTIMES = ('stillwater', 'stillwater-light-box', 'stillwater-paths')
 HOST = 'native/apple/GuidedVisualHost.swift'
 MARK = 'private let guidedAppleQualification = false'
 PROOF_MARK = 'private let guidedAppleHostProof = false'
+DELIVERY_MARK = 'private let guidedAppleDelivery: (bundle: String, version: String, build: String, purpose: String, digest: String)? = nil'
 ASSET = 'assets/guided-apple/'
 
 def require(condition, message):
@@ -50,6 +51,7 @@ def prepare(root, host_proof=False):
     require(not (root/ASSET).exists(), 'Refusing previous native guided stage')
     source = regular(root, HOST, 256*1024).decode()
     pubspec = regular(root, 'pubspec.yaml', 256*1024).decode()
+    require(source.count(DELIVERY_MARK)==1, 'Delivery-bound source cannot be staged as qualification')
     require(source.count(MARK)==1 and source.count(PROOF_MARK)==1 and 'guidedAppleQualification = true' not in source and 'guidedAppleHostProof = true' not in source, 'Unexpected or already bound native mark')
     require(pubspec.count('  assets:\n')==1 and ASSET not in pubspec, 'Unexpected or already bound asset declaration')
     assets = expected(root)
@@ -62,11 +64,13 @@ def prepare(root, host_proof=False):
     (root/HOST).write_text(source, encoding='utf-8')
     return len(assets)
 
-def verify(root, flutter_assets, marked, host_proof=False):
+def verify(root, flutter_assets, marked, host_proof=False, *, delivery_marker=None):
     require(marked or not host_proof, "Unmarked package cannot be a proof package")
     native = regular(root, HOST, 256*1024).decode()
     require(native.count(MARK.replace("false", "true") if marked else MARK)==1, "Incorrect native qualification mark in source archive")
     require(native.count(PROOF_MARK.replace("false", "true") if host_proof else PROOF_MARK)==1, "Proof-only source must not be admitted as normal package")
+    require(delivery_marker is None or (marked and not host_proof), "Delivery cannot be unmarked or host-proof")
+    require(native.count(DELIVERY_MARK if delivery_marker is None else delivery_marker)==1, "Source delivery marker mismatch")
     assets = expected(root)
     stage = flutter_assets/ASSET
     if not marked:
