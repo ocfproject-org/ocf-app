@@ -1,11 +1,8 @@
 name: Held ordinary guided Android runtime qualification
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [edited]
     branches: [main]
-    paths:
-      - '.github/workflows/guided-android-runtime-qualification.yml'
-      - 'packaging/guided-android-runtime-qa.py'
 
 permissions:
   contents: read
@@ -17,16 +14,55 @@ env:
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
 
 jobs:
-  runtime-qa:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/guided-visual-main'
+  route:
+    # Same exclusive current-head marker as Apple/desktop. Normal updates,
+    # historical #589, forks and unrelated PRs cannot allocate a native job.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 591 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, 'ocf-guided-native-proof:')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.select.outputs.platform }}
+      source: ${{ steps.select.outputs.source }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select one newly authorized exact live draft marker
+        id: select
+        env:
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
+          python3 packaging/route-guided-native-proof.py
+  runtime-qa:
+    needs: route
+    if: needs.route.outputs.platform == 'android'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify current exact held source before native work
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android
       - name: Require disposable hardware-accelerated runner
         run: |
           set -euo pipefail
@@ -74,11 +110,10 @@ jobs:
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
       - name: Build a synthetic-signed exact ordinary qualification APK
         shell: bash
-        env:
-          SOURCE: 7d3c62bcd6aa36bbaf798eb065b190fceb5d694b
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "$SOURCE" HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android
           sdk="$ANDROID_HOME"
           "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$sdk/emulator/emulator" -accel-check
@@ -88,12 +123,11 @@ jobs:
           mkdir "$work" "$evidence"
           git archive "$SOURCE" | tar -xf - -C "$work"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
-          # Strict reviewed publication history currently rejects this held
-          # intermediate history (run 52449508654). Never bypass that gate for
-          # release. This credential-free native test retains the archived
-          # original CHANGELOG byte-for-byte and generates no release notes.
+          # Credential-free synthetic runtime qualification only. Retain
+          # the exact archived CHANGELOG byte-for-byte; release history and
+          # publication gates are independent and never bypassed here.
           test "$(sha256sum "$work/CHANGELOG.md" | cut -d' ' -f1)" = "$(git show "$SOURCE:CHANGELOG.md" | sha256sum | cut -d' ' -f1)"
-          printf 'Archived CHANGELOG only; non-release runtime QA; reviewed history not admitted.\n' > "$evidence/qualification-scope.txt"
+          printf 'Exact archived CHANGELOG; synthetic non-release runtime QA; no publication admission.\n' > "$evidence/qualification-scope.txt"
           bash "$work/packaging/stage-android-projectm.sh" "$stage" x64 --fetch
           bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" 0.1.0-alpha.990022 990022 x64 --guided-qualification
           # Reviewed exact-recording cue metadata binding is proven separately;
@@ -116,6 +150,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android
           sdk="$ANDROID_HOME"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-avd"
           export ANDROID_USER_HOME="$RUNNER_TEMP/guided-android-home"

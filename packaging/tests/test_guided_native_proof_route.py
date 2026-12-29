@@ -27,11 +27,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux'):
+        for platform in ('ios','macos','linux','android'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','android') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -50,7 +50,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('ios'),line('macos',OLD),
+        for extra in (line('linux'),line('ios'),line('android'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -67,7 +67,7 @@ class NativeProofMarker(unittest.TestCase):
             self.assertIsNone(M.route(e,'1'))
 
     def test_wrong_repository_branch_pr_or_state_never_routes(self):
-        for key,value in [('number',590),('draft',False),('state','closed')]:
+        for key,value in [('number',589),('number',590),('draft',False),('state','closed')]:
             e=event();e['pull_request'][key]=value
             self.assertIsNone(M.route(e,'1'))
         e=event();e['number']=590;self.assertIsNone(M.route(e,'1'))
@@ -119,7 +119,7 @@ class NativeProofMarker(unittest.TestCase):
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
-        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml']
+        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml']
         for name in files:
             data=(root/'.github/workflows'/name).read_text()
             self.assertIn('types: [edited]',data)
@@ -137,6 +137,17 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIn("needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''",desktop)
         self.assertIn('nuget verify -Signatures',desktop)
         self.assertNotIn('inputs.webview2_sha256',desktop)
+
+        android=(root/'.github/workflows'/files[2]).read_text()
+        self.assertIn("needs.route.outputs.platform == 'android'",android)
+        self.assertIn('SOURCE: ${{ needs.route.outputs.source }}',android)
+        self.assertIn('git archive "$SOURCE"',android)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$SOURCE"',android)
+        self.assertNotIn('git merge-base --is-ancestor',android)
+        self.assertIn('--expect-platform android',android)
+        self.assertIn('--guided-qualification',android)
+        self.assertIn('Publish only synthetic QA observations, never APK or key',android)
+        self.assertNotIn('7d3c62bcd6aa36bbaf798eb065b190fceb5d694b',android)
 
 if __name__=='__main__':
     unittest.main()
