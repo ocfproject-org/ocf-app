@@ -233,12 +233,19 @@ def followed_audio_clock(items, pace_seconds):
 def verify_followed_phase(pace_seconds, phase):
     until = time.monotonic()+20
     scrolls=0
+    def observe(clock, visible, qualified):
+        (EVIDENCE/f'followed-phase-{pace_seconds}.json').write_text(json.dumps({
+            'pace_seconds':pace_seconds,'expected_phase':phase,
+            'observed_clock':clock,'visible_phases':visible,'caption_scrolls':scrolls,
+            'qualified':qualified,
+        },sort_keys=True,indent=2)+'\n')
     while time.monotonic() < until:
         items = nodes()
         clock = followed_audio_clock(items, pace_seconds)
         visible = visible_phases(items)
         if clock is not None and abs(clock[0]/300-.55) <= .05:
             if phase in visible:
+                observe(clock,visible,True)
                 print('VERIFIED audio/visual clocks', clock, 'cycle', pace_seconds, phase, flush=True)
                 return
             # After selecting custom pacing the real Flutter controls panel
@@ -252,11 +259,7 @@ def verify_followed_phase(pace_seconds, phase):
                     own()
                     shell('input','swipe',*(str(v) for v in gesture),'380')
                     scrolls+=1
-        (EVIDENCE/f'followed-phase-{pace_seconds}.json').write_text(json.dumps({
-            'pace_seconds':pace_seconds,'expected_phase':phase,
-            'observed_clock':clock,'visible_phases':visible,'caption_scrolls':scrolls,
-            'qualified':False,
-        },sort_keys=True,indent=2)+'\n')
+        observe(clock,visible,False)
         time.sleep(.3)
     raise AssertionError(('Actual guide did not follow committed audio seek', pace_seconds, phase))
 
