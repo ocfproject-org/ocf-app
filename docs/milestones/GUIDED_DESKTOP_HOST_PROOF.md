@@ -254,3 +254,32 @@ NuGet metadata or unexpected output still fails before the SDK archive is
 fetched. Actual SDK archive signature validation, online revocation, author
 and repository timestamp/chain checks, source pin and native product
 admission remain unchanged and held until a separately reviewed success.
+
+Signature-only run 52478552497 / job 162347232656 at exact 7207e8e1 now
+identified the failure as `metadata-probe-timeout`, not Authenticode: its
+candidate SHA256 was 9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7,
+location `runner-chocolatey-package-payload`, artifact 18127740009.
+It stopped before any SDK fetch and before the actual Windows trust call.
+The earlier 30-second timeout may have been the same legacy subprocess
+startup problem; that is inference, not a verified cause or signer rejection.
+The unchanged diagnostic job specifies windows-2022 and its own working
+`shell: pwsh` PowerShell 7 host, but Python previously spawned Windows
+PowerShell 5.1 instead (even for local version metadata).
+
+The next held diagnostic selects the fixed preinstalled PowerShell 7 MSI
+path, excludes PATH alternatives, disables profiles and explicitly closes
+stdin. Microsoft's [installation documentation](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)
+identifies this path; its [compatibility documentation](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/migrating-from-windows-powershell-51-to-powershell-7)
+explains the separate engines. A ten-second bounded startup marker checks
+PowerShell Core major version 7 without candidate access or trust work; the
+existing 20-second metadata deadline then uses .NET FileVersionInfo directly,
+instead of Get-Item. The same strict Windows-only
+[Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature)
+cmdlet, explicitly qualified to the built-in module, retains its separate
+120-second bound and requires Status=Valid, Microsoft Corporation signer and
+valid SHA256 certificate fingerprint. No alternate trust provider or raised
+metadata/trust timeout, no change to the exact archive SHA256/SHA512,
+NuGet signer/timestamp/online revocation checks, route or held source pin.
+Startup, metadata or trust uncertainty still stops before the package fetch.
+Only a new independently reviewed actual hosted signature receipt can resolve
+this diagnostic; portable synthetic tests do not establish native trust.

@@ -130,9 +130,28 @@ def trusted_candidate():
     return p, location
 
 
+def hosted_powershell():
+    # This workflow already runs with the preinstalled PowerShell 7 host on
+    # windows-2022. Do not start the unrelated legacy Windows PowerShell 5.1
+    # engine that twice timed out before reading even file version metadata.
+    # No PATH search, install, alternate executable or trust fallback.
+    root = Path(os.environ['ProgramFiles'])/'PowerShell'/'7'
+    ps=root/'pwsh.exe'
+    modules=root/'Modules'
+    if (not ps.is_absolute() or ps.is_symlink() or not ps.is_file()
+            or not modules.is_dir() or modules.is_symlink()
+            or any(getattr(os.path,'isjunction',lambda _:False)(p) for p in (root,ps,modules))):
+        raise ValueError('preinstalled-powershell7-missing')
+    return ps, modules
+
+
 def probe_json(ps, command, env, timeout):
-    result=subprocess.run([str(ps),'-NoProfile','-NonInteractive','-Command',command],
-                          env=env,capture_output=True,timeout=timeout,check=True)
+    # Explicitly close stdin so a noninteractive helper cannot wait on the
+    # outer workflow's inherited input stream. The fixed shell receives no
+    # GitHub credentials, profile or user-provided module search paths.
+    result=subprocess.run([str(ps),'-NoLogo','-NoProfile','-NonInteractive','-Command',command],
+                          env=env,stdin=subprocess.DEVNULL,capture_output=True,
+                          timeout=timeout,check=True)
     if not 0 < len(result.stdout) <= 8192:
         raise ValueError('verifier-probe-output-bounds')
     value=json.loads(result.stdout.decode('utf-8',errors='strict'))
@@ -158,12 +177,34 @@ def trusted_executable(receipt):
     except OSError as exc:
         receipt['verifier_preflight_status']='candidate-read-failed'
         raise ValueError('verifier candidate read failed') from exc
-    ps = Path(os.environ['SystemRoot'])/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
-    env=dict(verifier_environment(),OCF_GUIDED_NUGET_EXE=str(p))
-    metadata = ("$ErrorActionPreference='Stop';"
-                "$i=Get-Item -LiteralPath $env:OCF_GUIDED_NUGET_EXE;"
-                "[pscustomobject]@{Company=$i.VersionInfo.CompanyName;Product=$i.VersionInfo.ProductName;"
-                "Version=$i.VersionInfo.FileVersion}|ConvertTo-Json -Compress")
+    try:
+        ps, modules=hosted_powershell()
+    except (KeyError,OSError,ValueError) as exc:
+        receipt['verifier_preflight_status']='preinstalled-powershell7-missing'
+        raise ValueError('expected preinstalled PowerShell 7 host') from exc
+    receipt['verifier_probe_host']='runner-preinstalled-powershell7'
+    env=dict(verifier_environment(),OCF_GUIDED_NUGET_EXE=str(p),
+             PSModulePath=str(modules),OCF_GUIDED_PS_MODULES=str(modules),POWERSHELL_TELEMETRY_OPTOUT='1',
+             POWERSHELL_UPDATECHECK='Off')
+    # This stage cannot read the candidate or call Windows trust. A timeout
+    # here identifies child shell startup/IPC, not metadata or Authenticode.
+    try:
+        ready=probe_json(ps,"if($PSVersionTable.PSEdition -ne 'Core' -or $PSVersionTable.PSVersion.Major -ne 7){exit 1};[Console]::Write('{\"Ready\":true}')",env,10)
+        if ready != {'Ready':True}:
+            raise ValueError('unexpected startup marker')
+    except subprocess.TimeoutExpired as exc:
+        receipt['verifier_preflight_status']='powershell7-startup-timeout'
+        raise ValueError('preinstalled PowerShell startup timeout') from exc
+    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+        receipt['verifier_preflight_status']='powershell7-startup-failed'
+        raise ValueError('preinstalled PowerShell startup failed') from exc
+    receipt['verifier_probe_startup_verified']=True
+    # FileVersionInfo reads file resources, not executable code, and avoids
+    # the filesystem provider and its module initialization in Get-Item.
+    metadata = ("$ErrorActionPreference='Stop';$env:PSModulePath=$env:OCF_GUIDED_PS_MODULES;"
+                "$i=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:OCF_GUIDED_NUGET_EXE);"
+                "[pscustomobject]@{Company=$i.CompanyName;Product=$i.ProductName;"
+                "Version=$i.FileVersion}|Microsoft.PowerShell.Utility\\ConvertTo-Json -Compress")
     try:
         info=probe_json(ps,metadata,env,20)
     except subprocess.TimeoutExpired as exc:
@@ -186,13 +227,13 @@ def trusted_executable(receipt):
     # Native Windows trust provider can need network revocation checks. The
     # previous 30s aggregate probe held before archive download. Give this
     # separate trust-only operation a bounded 120s, never disable validation.
-    auth = ("$ErrorActionPreference='Stop';"
-            "$s=Get-AuthenticodeSignature -LiteralPath $env:OCF_GUIDED_NUGET_EXE;"
+    auth = ("$ErrorActionPreference='Stop';$env:PSModulePath=$env:OCF_GUIDED_PS_MODULES;"
+            "$s=Microsoft.PowerShell.Security\\Get-AuthenticodeSignature -LiteralPath $env:OCF_GUIDED_NUGET_EXE;"
             "$cert=$s.SignerCertificate;"
             "$fingerprint=if($cert){[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($cert.RawData)).Replace('-','').ToLowerInvariant()}else{''};"
             "[pscustomobject]@{Status=$s.Status.ToString();"
             "MicrosoftSigner=[bool]($cert -and $cert.Subject -match '(^|,\\s*)CN=Microsoft Corporation(,|$)');"
-            "Fingerprint=$fingerprint}|ConvertTo-Json -Compress")
+            "Fingerprint=$fingerprint}|Microsoft.PowerShell.Utility\\ConvertTo-Json -Compress")
     try:
         result=probe_json(ps,auth,env,120)
     except subprocess.TimeoutExpired as exc:
