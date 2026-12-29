@@ -14,11 +14,14 @@ function model(){
     lessonPosition:f('lessonPosition'),lessonReducedMotion:f('lessonReducedMotion'),lessonTiming:f('lessonTiming'),lessonOptions:f('lessonOptions'),lessonGuided:f('lessonGuided')};
  return [runtime,calls];
 }
-function host(type,params,api){
+function bridgeHost(api){
  const document={title:'',querySelector:()=>null,getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
  const window={...api};
  vm.runInNewContext(bridge,{window,document});
- const h=window.__ocfDesktopHost;
+ return window.__ocfDesktopHost;
+}
+function host(type,params,api){
+ const h=bridgeHost(api);
  assert.equal(h.initialize({viewType:sceneBase+type,creationParams:params}),true);
  assert.equal(h.initialize({viewType:sceneBase+type,creationParams:params}),false);
  return h;
@@ -72,6 +75,11 @@ function host(type,params,api){
  const p={init:()=>true,ready:()=>true,state:()=>({}),setMap:()=>true,sync:(...args)=>(calls.push(args),true),pause:()=>true,resetCamera:()=>true};
  const view={id:'falls',speed:1,flow:1,light:'rainbow',hex:'#abcdef'};
  const map={version:1,last:'free',duration:120,loop:false,sway:true,reduced:false,guide:true,resolution:'high',weights:[1,1,1,1,1,1],pins:{prep:null,focus:null},views:{free:view}};
+ // Reproduce the observed old proof defect: an object fails before kit init.
+ let oldCalls=0;
+ const old=bridgeHost({OCFPathsHost:{init:()=>{oldCalls++;return true;}}});
+ assert.equal(old.initialize({viewType:sceneBase+'paths',creationParams:{map,slot:'free',seconds:0}}),false);
+ assert.equal(oldCalls,0);
  const h=host('paths',{map:JSON.stringify(map),slot:'free',seconds:0},{OCFPathsHost:p});
  assert.equal(h.invoke('setMap',JSON.stringify(map)),true);
  assert.equal(h.invoke('setMap',JSON.stringify({...map,views:{free:{...view,id:'https://example.com'}}})),false);
@@ -80,6 +88,24 @@ function host(type,params,api){
  assert.equal(h.invoke('sync',{slot:'free',seconds:124,running:true}),true);
  assert.equal(calls.at(-1)[2],false);
  assert.equal(h.invoke('sync',{slot:'focus.50',seconds:0,running:false}),false);
+}
+if(process.argv[2]==='--actual-proof-paths'){
+ // stdin is emitted by the pure-Dart test of the actual proof scene list.
+ // Run the unchanged real bridge on that exact creation payload.
+ const params=JSON.parse(fs.readFileSync(0,'utf8'));
+ assert.equal(typeof params.map,'string');
+ let calls=0;
+ const p={init:(map,slot,seconds)=>{
+   calls++;
+   assert.deepEqual(JSON.parse(JSON.stringify(map)),JSON.parse(params.map));
+   assert.equal(slot,'free');assert.equal(seconds,0);return true;
+ }};
+ const old=bridgeHost({OCFPathsHost:p});
+ assert.equal(old.initialize({viewType:sceneBase+'paths',
+   creationParams:{...params,map:JSON.parse(params.map)}}),false);
+ assert.equal(calls,0);
+ host('paths',params,{OCFPathsHost:p});
+ assert.equal(calls,1);
 }
 for(const scene of ['stillwater','stillwater-light-box','stillwater-paths']){
  const raw=fs.readFileSync(path.join(root,'android/app/src/stillwater/assets',scene,'index.html'));

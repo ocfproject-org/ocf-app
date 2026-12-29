@@ -72,6 +72,10 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
           "$sdk/bin/flutter" pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
+      - name: Exact native proof scene creation protocol regression
+        run: |
+          set -o pipefail
+          dart native/guided_desktop/proof_scenes_test.dart | node native/guided_desktop/protocol_test.cjs --actual-proof-paths
       - name: Build actual native host only
         run: flutter build linux --release --no-pub --target tool/guided_desktop_native_proof.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
       - name: Run real Linux renderer without network

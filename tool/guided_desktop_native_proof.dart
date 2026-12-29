@@ -9,18 +9,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/desktop_guided_viewport.dart';
 import 'package:ocf_preview/guided_native_viewport.dart';
-import 'package:ocf_preview/paths_model.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
+
+import 'guided_desktop_proof_scenes.dart';
 
 const prefix = 'org.ocfproject.ocf.labs/';
 final root = desktopGuidedHostChannel;
-final scenes = <(String, Map<String, Object>)>[
-  ('stillwater', {'locale': 'en'}),
-  ('stillwater', {'locale': 'en', 'mode': 'energyBar'}),
-  ('light-and-box', {'locale': 'en', 'mode': 'trip'}),
-  ('light-and-box', {'locale': 'en', 'mode': 'box'}),
-  ('paths', {'map': PathsMap().kitJson(), 'slot': 'free', 'seconds': 0}),
-];
 
 void require(bool ok, String stage) {
   if (!ok) throw StateError(stage);

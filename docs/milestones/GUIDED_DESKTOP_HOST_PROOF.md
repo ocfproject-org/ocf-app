@@ -358,3 +358,31 @@ No config synchronization, user/global config or OS trust store edits,
 package install, source pin or native product activation. NU3034 alone
 is not a vendor-signature verdict; only the actual next independently
 reviewed hosted signature receipt can establish package trust.
+
+Run 52484305619 / job 162366431555 at exact 017cbeb6 produced the first
+bounded Linux observation artifact 18130025879. Actual Stillwater, Energy
+Bar, Light trip and Conversion Box completed the native proof (real
+pixels, cue, input, resize, dispose, synthetic offline rejection).
+Fifth Paths failed in initial-pixels: the custom URI was served once,
+loadEvent=3, initAttempts=1, initResult=0, failedCode=3, actual GTK
+allocation 640x360 and realized=1, no snapshot attempted/returned/errored,
+no frames. It was not a demonstrated generic GL or snapshot failure.
+
+Exact source reveals a deterministic **proof payload** mismatch. The
+ordinary PathsSurface already supplies a serialized kit JSON string for
+creationParams.map; Paths bridge pathMap validates a bounded string and
+rejects all objects. The previous proof supplied PathsMap().kitJson()
+as a nested object. It is rejected before OCFPathsHost.init, consistent
+with the actual observation. The corrected proof sends
+jsonEncode(PathsMap().kitJson()), matching the ordinary product contract.
+It shares the exact creation scene list with a pure-Dart portable test
+that checks all five original scene/mode entries, exact default kit JSON
+string, its bound and the same free-slot initial clock. The unchanged
+real JS bridge is exercised with that emitted proof payload; the old
+nested-object form is explicitly rejected before renderer init, the
+string form invokes init with the exact validated map. The existing
+three actual HTML SHA256 receipts are also checked. No product scene
+source, native renderer, bridge, document asset, pixel or camera
+assertion, cue, pointer, or offline gate changed. The next actual held
+Linux run must still prove fifth-scene native pixels, camera response
+and all original gates; a portable protocol fixture is not that proof.
