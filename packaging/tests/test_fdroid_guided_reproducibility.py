@@ -2,6 +2,7 @@
 """Held F-Droid candidate content and reproducibility boundary fixtures."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -78,18 +79,39 @@ class FdroidHeldTests(unittest.TestCase):
         _,p=gate.policy(ROOT)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);tool=root/'tool';tool.write_bytes(b'synthetic test-only tool');tool.chmod(0o700)
+            sdk=root/'sdk';signer=sdk/'build-tools/36.0.0/apksigner';signer.parent.mkdir(parents=True);signer.write_bytes(b'synthetic SDK signer');signer.chmod(0o700)
             p={**p,'apksigcopier_tool':{'version':'1.2.3','executable_sha256':gate.digest_file(tool),'reviewed_distribution_sha256':'c'*64}}
             upstream=root/'upstream.apk';rebuilt=root/'rebuilt.apk';signed=root/'signed.apk'
             upstream.write_bytes(b'unsigned exact');rebuilt.write_bytes(b'unsigned exact');signed.write_bytes(b'signed fixture')
             def inspect(path,*args,**kwargs):return {'apk_sha256':gate.digest_file(path),'admitted':False,'publication_authorized':False}
-            with patch.object(gate,'policy',return_value=(b'fixture',p)),patch.object(gate,'output',return_value='1.2.3'),patch.object(gate,'inspect',side_effect=inspect),patch.object(gate.subprocess,'run') as run:
-                result=gate.compare_reproduced(upstream,rebuilt,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,Path('/sdk'),tool)
+            with patch.object(gate.shutil,'which',return_value=str(signer)),patch.object(gate,'policy',return_value=(b'fixture',p)),patch.object(gate,'output',return_value='1.2.3'),patch.object(gate,'inspect',side_effect=inspect),patch.object(gate.subprocess,'run') as run:
+                result=gate.compare_reproduced(upstream,rebuilt,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,sdk,tool)
                 self.assertTrue(result['reproducibility_verified']);self.assertFalse(result['independent_build_verified']);self.assertFalse(result['admitted']);self.assertFalse(result['publication_authorized'])
                 run.assert_called_once();self.assertEqual(run.call_args.args[0],[str(tool),'compare',str(signed),'--unsigned',str(rebuilt)])
+                self.assertEqual(run.call_args.kwargs['env'],{'PATH':f'/usr/bin:/bin:{signer.parent}','LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})
                 run.reset_mock();rebuilt.write_bytes(b'different')
-                with self.assertRaisesRegex(ValueError,'bytes differ'):gate.compare_reproduced(upstream,rebuilt,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,Path('/sdk'),tool)
+                with self.assertRaisesRegex(ValueError,'bytes differ'):gate.compare_reproduced(upstream,rebuilt,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,sdk,tool)
                 run.assert_not_called()
-                with self.assertRaisesRegex(ValueError,'same file'):gate.compare_reproduced(upstream,upstream,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,Path('/sdk'),tool)
+                with self.assertRaisesRegex(ValueError,'same file'):gate.compare_reproduced(upstream,upstream,signed,SOURCE,VERSION,BUILD,self.renderer,self.notes,self.notes_sha,sdk,tool)
+
+    def test_selected_sdk_signer_binding_and_override_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk=Path(tmp)/'sdk';signer=sdk/'build-tools/36.0.0/apksigner'
+            signer.parent.mkdir(parents=True);signer.write_bytes(b'fixture');signer.chmod(0o700)
+            inherited={'PATH':'/unreviewed/bin','JAVA_TOOL_OPTIONS':'bad','PYTHONPATH':'/unreviewed/python'}
+            with patch.dict(os.environ,inherited,clear=True),patch.object(gate.shutil,'which',return_value=str(signer)) as lookup:
+                pinned,env=gate.signer_environment(sdk)
+                self.assertEqual(pinned,signer)
+                self.assertEqual(env,{'PATH':f'/usr/bin:/bin:{signer.parent}','LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})
+                lookup.assert_called_once_with('apksigner',path=env['PATH'])
+                for key in ('APKSIGCOPIER_EXCLUDE_ALL_META','APKSIGCOPIER_COPY_EXTRA_BYTES','APKSIGCOPIER_SKIP_REALIGNMENT','APKSIGCOPIER_FUTURE_OVERRIDE'):
+                    with patch.dict(os.environ,{key:''}),self.assertRaisesRegex(ValueError,'override'):
+                        gate.signer_environment(sdk)
+            with patch.object(gate.shutil,'which',return_value='/usr/bin/apksigner'),self.assertRaisesRegex(ValueError,'lookup differs'):
+                gate.signer_environment(sdk)
+            signer.unlink();signer.symlink_to('/usr/bin/true')
+            with self.assertRaisesRegex(ValueError,'selected SDK'):
+                gate.signer_environment(sdk)
 
     def test_distinct_recipe_native_mark_and_no_default_workflow(self):
         old=(ROOT/'packaging/fdroid/build-unsigned.sh').read_text();new=(ROOT/'packaging/fdroid/build-guided-qualification.sh').read_text();workflow=(ROOT/'.github/workflows/app-release-candidates.yml').read_text();gradle=(ROOT/'android/app/build.gradle.kts').read_text()

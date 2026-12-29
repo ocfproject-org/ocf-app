@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -173,7 +174,23 @@ def verify_payload(root,apk,source,version,build,renderer,frozen,frozen_sha,*,si
     return expected
 
 
-def output(argv):return subprocess.check_output([str(x) for x in argv],text=True,stderr=subprocess.DEVNULL)
+def output(argv,*,env=None):return subprocess.check_output([str(x) for x in argv],text=True,stderr=subprocess.DEVNULL,env=env)
+
+
+def signer_environment(sdk):
+    # The reviewed comparator invokes apksigner by name. Do not inherit a
+    # caller-controlled PATH, Python/Java injection or comparator overrides.
+    require(not any(k.startswith('APKSIGCOPIER_') for k in os.environ),'Unexpected APKSIGCOPIER override environment')
+    tools=(sdk/'build-tools/36.0.0').resolve(strict=True)
+    signer=tools/'apksigner'
+    require(signer.is_file() and not signer.is_symlink() and os.access(signer,os.X_OK),'Expected selected SDK 36.0.0 apksigner executable')
+    require(os.pathsep not in str(tools) and '\n' not in str(tools),'Invalid selected SDK tool path')
+    # System Python/Java and shell helpers take precedence over SDK sibling
+    # filenames. If a system apksigner exists, refuse instead of silently
+    # selecting it in the comparator child.
+    env={'PATH':os.pathsep.join(('/usr/bin','/bin',str(tools))),'LANG':'C.UTF-8','LC_ALL':'C.UTF-8'}
+    require(shutil.which('apksigner',path=env['PATH'])==str(signer),'Comparator apksigner lookup differs from selected SDK')
+    return signer,env
 
 
 def verify_native(root,apk,sdk,version,build,renderer,*,signed=False):
@@ -182,7 +199,8 @@ def verify_native(root,apk,sdk,version,build,renderer,*,signed=False):
     parsed=ET.fromstring(raw);manifest._check_root(parsed,'fdroid');a=manifest.ANDROID
     require(parsed.get(a+'versionName')==version and parsed.get(a+'versionCode')==str(build) and parsed.find('uses-sdk').get(a+'minSdkVersion')=='24' and parsed.find('uses-sdk').get(a+'targetSdkVersion')=='36','Wrong F-Droid Android identity/version/SDK')
     subprocess.run([str(tools/'zipalign'),'-c','-P','16','4',str(apk)],check=True,stdout=subprocess.DEVNULL)
-    verify=subprocess.run([str(tools/'apksigner'),'verify','--verbose','--print-certs',str(apk)],capture_output=True,text=True)
+    signer,signer_env=signer_environment(sdk)
+    verify=subprocess.run([str(signer),'verify','--verbose','--print-certs',str(apk)],capture_output=True,text=True,env=signer_env)
     if signed:
         _,p=policy(root);certs=re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',verify.stdout,re.M)
         require(verify.returncode==0 and certs==[p['draft_developer_signer_sha256']] and re.search(r'^Verified using v(?:2|3) scheme .+: true$',verify.stdout,re.M),'Signed reference must match the single draft-pinned developer certificate and APK v2/v3 signature')
@@ -220,7 +238,9 @@ def compare_reproduced(upstream_unsigned,rebuilt_unsigned,developer_signed,sourc
     _,p=policy(ROOT); tool=p['apksigcopier_tool']
     require(tool is not None,'Held: independently review and source-pin actual apksigcopier distribution/executable before reproducibility verification')
     require(apksigcopier.is_file() and not apksigcopier.is_symlink() and os.access(apksigcopier,os.X_OK) and digest_file(apksigcopier)==tool['executable_sha256'],'F-Droid comparison executable differs from exact reviewed source pin')
-    version_output=output([apksigcopier,'--version']).strip()
+    apksigcopier=apksigcopier.resolve(strict=True)
+    signer,env=signer_environment(sdk)
+    version_output=output([apksigcopier,'--version'],env=env).strip()
     require(re.fullmatch(r'(?:apksigcopier(?:, version)?\s+)?'+re.escape(tool['version']),version_output),'F-Droid comparison tool version differs')
     require(not os.path.samefile(upstream_unsigned,rebuilt_unsigned),'Two independent build outputs required; cannot reuse same file')
     first=inspect(upstream_unsigned,source,version,build,renderer,frozen,frozen_sha,sdk)
@@ -229,7 +249,8 @@ def compare_reproduced(upstream_unsigned,rebuilt_unsigned,developer_signed,sourc
     require(first['apk_sha256']==other['apk_sha256'],'Independent unsigned APK bytes differ; solve reproducibility, do not copy signature yet')
     # compare verifies developer signatures against an unsigned rebuild; it
     # does not access a key, produce a distribution artifact, or publish.
-    subprocess.run([str(apksigcopier),'compare',str(developer_signed),'--unsigned',str(rebuilt_unsigned)],check=True,stdout=subprocess.DEVNULL)
+    require(signer_environment(sdk)==(signer,env),'Comparator tool binding changed during inspection')
+    subprocess.run([str(apksigcopier),'compare',str(developer_signed),'--unsigned',str(rebuilt_unsigned)],check=True,stdout=subprocess.DEVNULL,env=env)
     require(digest_file(upstream_unsigned)==first['apk_sha256'] and digest_file(rebuilt_unsigned)==other['apk_sha256'] and digest_file(developer_signed)==signed['apk_sha256'],'Reproducibility input changed during verification')
     return {**first,'reference_signed_apk_sha256':signed['apk_sha256'],'developer_signature_verified':True,'reproducibility_verified':True,'independent_build_verified':False,'qualification_note':'Exact APK byte and signature comparison only; actual independent builder provenance, signer/channel approval, installed runtime and source licensing/metadata review remain separately held.','publication_authorized':False,'admitted':False}
 

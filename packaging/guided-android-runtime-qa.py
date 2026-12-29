@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 from guided_android_qa_storage import checked_run, wait_external_storage, push_verified_fixture
+from guided_android_qa_home import actual_home, close_launcher_anr
+from guided_android_qa_phase import visible_phases, phase_scroll_gesture
 
 APK, EVIDENCE = map(Path, sys.argv[1:])
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
@@ -230,14 +232,34 @@ def followed_audio_clock(items, pace_seconds):
 
 def verify_followed_phase(pace_seconds, phase):
     until = time.monotonic()+20
+    scrolls=0
+    def observe(clock, visible, qualified):
+        (EVIDENCE/f'followed-phase-{pace_seconds}.json').write_text(json.dumps({
+            'pace_seconds':pace_seconds,'expected_phase':phase,
+            'observed_clock':clock,'visible_phases':visible,'caption_scrolls':scrolls,
+            'qualified':qualified,
+        },sort_keys=True,indent=2)+'\n')
     while time.monotonic() < until:
         items = nodes()
         clock = followed_audio_clock(items, pace_seconds)
-        if (clock is not None and abs(clock[0]/300-.55) <= .05 and
-                any(phase in label(n).splitlines() and n.get('package') == PACKAGE and not n.get('_in_web')
-                    for n in items)):
-            print('VERIFIED audio/visual clocks', clock, 'cycle', pace_seconds, phase, flush=True)
-            return
+        visible = visible_phases(items)
+        if clock is not None and abs(clock[0]/300-.55) <= .05:
+            if phase in visible:
+                observe(clock,visible,True)
+                print('VERIFIED audio/visual clocks', clock, 'cycle', pace_seconds, phase, flush=True)
+                return
+            # After selecting custom pacing the real Flutter controls panel
+            # can be scrolled just past the phase caption while both clocks
+            # remain correct. Expose it through the same actual user scroll
+            # surface; require the expected text AND both clocks afterwards.
+            # Never scroll away a different visible phase or accept its absence.
+            if not visible and scrolls<2:
+                gesture=phase_scroll_gesture(items)
+                if gesture is not None:
+                    own()
+                    shell('input','swipe',*(str(v) for v in gesture),'380')
+                    scrolls+=1
+        observe(clock,visible,False)
         time.sleep(.3)
     raise AssertionError(('Actual guide did not follow committed audio seek', pace_seconds, phase))
 
@@ -398,9 +420,51 @@ def pick_fixture(heading, fixture):
     verify_app_selection(heading,fixture)
 
 
+launcher_anr_recovered = False
+
 def home():
-    shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
-    find('Visual practice', True, timeout=90)
+    global launcher_anr_recovered
+    own()
+    launch = shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
+    (EVIDENCE/'ordinary-launch.txt').write_bytes(launch[:4096])
+    until = time.monotonic() + 90
+    ready = False
+    while time.monotonic() < until:
+        try:
+            rows = nodes()
+        except (subprocess.SubprocessError, ValueError, AssertionError):
+            time.sleep(.4)
+            continue
+        close = close_launcher_anr(rows)
+        if close is not None:
+            # Only the exact already-observed unrelated launcher dialog on
+            # this owned disposable AVD. Record it and dismiss once across
+            # the entire runtime test. Any repeated or OCF ANR fails.
+            if launcher_anr_recovered:
+                raise AssertionError('Repeated Pixel Launcher ANR during ordinary guided home')
+            own()
+            capture('owned-guest-pixel-launcher-anr')
+            (EVIDENCE/'launcher-anr-recovery.json').write_text(json.dumps({
+                'scope':'owned-disposable-API35-Pixel-Launcher-dialog',
+                'title':"Pixel Launcher isn't responding",
+                'action':'exact android:id/aerr_close once; relaunch OCF',
+                'installed_runtime_verified':False,
+            },indent=2)+'\n')
+            launcher_anr_recovered=True
+            point(close)
+            own()
+            remaining=until-time.monotonic()
+            if remaining<=0:
+                raise TimeoutError('Ordinary guided home deadline expired')
+            relaunched=shell('am','start','-W','-n',PACKAGE+'/.MainActivity',timeout=min(30,remaining))
+            (EVIDENCE/'ordinary-relaunch.txt').write_bytes(relaunched[:4096])
+            continue
+        if actual_home(rows):
+            ready=True
+            break
+        time.sleep(.4)
+    if not ready:
+        raise AssertionError('Actual ordinary OCF Visual practice home not present before deadline')
     for name in ['Dismiss','Hide stereo tip']:
         if any(name in label(n).splitlines() for n in nodes()):
             tap(name)
