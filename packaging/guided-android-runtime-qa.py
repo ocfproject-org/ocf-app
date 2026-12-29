@@ -244,7 +244,7 @@ def verify_followed_phase(pace_seconds, phase):
     while time.monotonic() < until:
         items = nodes()
         clock = followed_audio_clock(items, pace_seconds)
-        visible = visible_phases(items)
+        visible = visible_phases(items, package=PACKAGE)
         if clock is not None and abs(clock[0]/300-.55) <= .05:
             if phase in visible:
                 observe(clock,visible,True)
@@ -256,7 +256,7 @@ def verify_followed_phase(pace_seconds, phase):
             # surface; require the expected text AND both clocks afterwards.
             # Never scroll away a different visible phase or accept its absence.
             if not visible and scrolls<2:
-                gesture=phase_scroll_gesture(items)
+                gesture=phase_scroll_gesture(items, package=PACKAGE)
                 if gesture is not None:
                     own()
                     shell('input','swipe',*(str(v) for v in gesture),'380')
