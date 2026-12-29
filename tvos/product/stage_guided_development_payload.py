@@ -16,10 +16,10 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
-    if digest(payload/'Manifest.json')!='506311fa04aad4acda0a8f14ff59b72fbc3be943011f1b43f57acf0ce8654b8d':
+    if digest(payload/'Manifest.json')!='e9218dd8f51d8d33cf4227f4f84229645b2b2334b8faf86fb21f0f9f381c501d':
         raise ValueError('manifest mismatch')
     index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
-    expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba'} | set(index['modules']['systems'])
+    expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba'} | set(index['modules']['systems']) | {f'Cosmos-{name}.{suffix}' for name in index['cosmos'] for suffix in ('webp','bin')}
     if {p.name for p in payload.iterdir()}!=expected or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
         raise ValueError('unexpected native payload membership')
     if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
@@ -35,6 +35,10 @@ def stage(payload, app):
     if plate.stat().st_size!=index['preparationPlate']['bytes'] or digest(plate)!=index['preparationPlate']['sha']: raise ValueError('preparation plate mismatch')
     noise=payload/'PathsNoise.rgba'
     if noise.stat().st_size!=index['paths']['noise']['bytes'] or digest(noise)!=index['paths']['noise']['sha']: raise ValueError('Paths noise mismatch')
+    for name,row in index['cosmos'].items():
+        for suffix,kind in [('webp','plate'),('bin','geometry')]:
+            f=payload/f'Cosmos-{name}.{suffix}'
+            if f.stat().st_size!=row[kind]['bytes'] or digest(f)!=row[kind]['sha']: raise ValueError('Cosmos source mismatch')
     shutil.copytree(payload,dest)
     if any(digest(p)!=digest(dest/p.name) for p in payload.iterdir()): raise ValueError('copy mismatch')
     print('Verified exact native guided payload staged into unsigned development bundle only')

@@ -21,12 +21,18 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'506311fa04aad4acda0a8f14ff59b72fbc3be943011f1b43f57acf0ce8654b8d')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'e9218dd8f51d8d33cf4227f4f84229645b2b2334b8faf86fb21f0f9f381c501d')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual({k:v['seed'] for k,v in m['cosmos'].items()},p.COSMOS_SEEDS)
+            self.assertEqual({k:v['geometry']['sha'] for k,v in m['cosmos'].items()},{'stars':'42272b3d360a5aff25a90d37ce9c5143d168ee4b79828e1d2f2a21a9675c9f9a','nebula':'fa917e184ec0af33a42c8d298fd6f9ca0038ac4449551f57b4e00b6813cdcd75','lightTunnel':'5b1d7c59cdd314dd02a896e8903c5c44cb2f94423d8e065b2a45599b5976fe42'})
+            for name,row in m['cosmos'].items():
+                self.assertEqual(p.sha((out/f'Cosmos-{name}.webp').read_bytes()),row['plate']['sha'])
+                self.assertEqual(p.sha((out/f'Cosmos-{name}.bin').read_bytes()),row['geometry']['sha'])
+                self.assertEqual(row['geometry']['bytes'],32904)
             self.assertEqual(p.sha((out/'PathsNoise.rgba').read_bytes()),m['paths']['noise']['sha'])
             self.assertEqual(m['paths']['noise']['bytes'],512*512*4)
             self.assertEqual(m['paths']['skyKernelSHA'],'b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e')
@@ -91,6 +97,9 @@ class Projection(unittest.TestCase):
             noise=out/'PathsNoise.rgba'; original=noise.read_bytes();noise.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'Paths noise mismatch'): m.stage(out,app)
             noise.write_bytes(original)
+            field=out/'Cosmos-stars.bin';original=field.read_bytes();field.write_bytes(original[:-1]+bytes([original[-1]^1]))
+            with self.assertRaisesRegex(ValueError,'Cosmos source mismatch'): m.stage(out,app)
+            field.write_bytes(original)
             with contextlib.redirect_stdout(io.StringIO()): m.stage(out,app)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in (app/'GuidedNative').iterdir()})
             with self.assertRaisesRegex(ValueError,'refuse replacing'): m.stage(out,app)

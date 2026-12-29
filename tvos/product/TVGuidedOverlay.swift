@@ -2,6 +2,7 @@
 #if OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
 import SwiftUI
 import UIKit
+import ImageIO
 
 /// Source-held couch controls. This is the actual selected recording's native
 /// position, not the separate manual TVVisualClock or an independent player.
@@ -21,6 +22,21 @@ struct TVGuidedOverlay: View {
     @AppStorage("ocftv.guided.zoom") private var zoom = 1.0
     @State private var renderFailed = false
     @State private var preparationPlate:UIImage?
+    @AppStorage("ocftv.guided.ambientChoice") private var ambientChoice="automatic"
+    @State private var cosmicFields:[String:(UIImage,TVGuidedPayload.CosmicField)]=[:]
+    private let ambientChoices=["automatic","stars","nebula","lightTunnel"]
+    private var choiceIndex:Int{ambientChoices.firstIndex(of:ambientChoice) ?? 0}
+    private var cosmicName:String? {
+        guard player.recordingActive,!player.seeking,player.guidedVerifiedOffer.map({record.matches($0)})==true else{return nil}
+        if choiceIndex != 0 {return ambientChoices[choiceIndex]}
+        return sample.scene == .gap ? "stars":nil
+    }
+    private var ambientNames:[String]{["es":["Automático","Estrellas","Nebulosa","Túnel de luz","Visual ambiental · no sincronizado con la narración"],"pt-BR":["Automático","Estrelas","Nebulosa","Túnel de luz","Visual ambiental · não sincronizado com a narração"],"fr":["Automatique","Étoiles","Nébuleuse","Tunnel de lumière","Visuel ambiant · non synchronisé à la narration"],"zh-Hans":["自动","星空","星云","光隧道","环境画面 · 未与旁白同步"]][copy.locale] ?? ["Automatic","Stars","Nebula","Light tunnel","Ambient visual · not synchronized to narration"]}
+    private func loadCosmic(_ name:String){
+        guard cosmicFields[name]==nil,let (data,field)=payload.cosmic(name,root:root),let source=CGImageSourceCreateWithData(data as CFData,nil),let image=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:1152] as CFDictionary) else{return}
+        cosmicFields[name]=(UIImage(cgImage:image),field)
+    }
+    private func cycleAmbient(){let next=(choiceIndex+1)%ambientChoices.count;ambientChoice=ambientChoices[next];loadCosmic(next==0 ? "stars":ambientChoices[next])}
     @AppStorage("ocftv.guided.box.symbols") private var boxSelection = ""
     @State private var editingBox = false
     @FocusState private var focus: Int?
@@ -48,8 +64,9 @@ struct TVGuidedOverlay: View {
     private var selection: Int { (0...3).contains(poseChoice) ? poseChoice : 3 }
     private var actualPose: String { selection == 3 ? (sample.scene == .body ? "supine" : "seated") : poses[selection] }
     private var sceneLabel: String {
-        if renderFailed || (sample.preparation && preparationPlate == nil) { return local[13] }
         if player.seeking { return copy["seeking"] }
+        if let name=cosmicName {return cosmicFields[name]==nil ? local[13] : choiceIndex==0 ? local[2]+" · "+ambientNames[1] : ambientNames[4]}
+        if renderFailed || (sample.preparation && preparationPlate == nil) { return local[13] }
         switch sample.scene {
         case .gap: return local[2]
         case .unsupported: return local[3]
@@ -92,6 +109,9 @@ struct TVGuidedOverlay: View {
                         control(local[18],45,"guidedBoxDone"){editingBox=false;focus=12}
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if let name=cosmicName {
+                if let (plate,field)=cosmicFields[name] {TVGuidedCosmicArtwork(name:name,seconds:reduceMotion ? 0:player.elapsed,plate:plate,field:field).accessibilityIdentifier("guidedCosmicSurface").frame(maxWidth:.infinity,maxHeight:.infinity)}
+                else {Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if sample.preparation {
                 if let plate=preparationPlate {
                     TVPreparationArtwork(sample:sample,plate:plate).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -104,6 +124,7 @@ struct TVGuidedOverlay: View {
             HStack {
                 Text(sceneLabel).font(.system(size:31,weight:.medium)).accessibilityIdentifier("guidedSourceScene")
                 Spacer()
+                control(ambientNames[choiceIndex],13,"guidedAmbientChoice",action:cycleAmbient)
                 Text("\(local[4]): \(Int(max(0,player.elapsed))/60):\(String(format:"%02d",Int(max(0,player.elapsed))%60))").font(.system(size:28,design:.monospaced))
                     .accessibilityIdentifier("guidedSourcePosition")
             }
@@ -118,16 +139,16 @@ struct TVGuidedOverlay: View {
                 control("+",6,"guidedVolumeUp"){volume=min(100,volume+5)}.disabled(volume==100)
             }
             HStack(spacing:16) {
-                control(local[7]+": "+(selection==3 ? local[16] : local[10+selection]),7,"guidedPose"){poseChoice=(selection+1)%4}.disabled(sample.preparation)
-                control(local[5],8,"guidedRotateLeft"){yaw -= .pi/12}.disabled(sample.preparation)
-                control(local[6],9,"guidedRotateRight"){yaw += .pi/12}.disabled(sample.preparation)
+                control(local[7]+": "+(selection==3 ? local[16] : local[10+selection]),7,"guidedPose"){poseChoice=(selection+1)%4}.disabled(sample.preparation || cosmicName != nil)
+                control(local[5],8,"guidedRotateLeft"){yaw -= .pi/12}.disabled(sample.preparation || cosmicName != nil)
+                control(local[6],9,"guidedRotateRight"){yaw += .pi/12}.disabled(sample.preparation || cosmicName != nil)
                 control(local[17],12,"guidedBoxChoose"){editingBox=true;focus=30}
-                control(local[8],10,"guidedZoomOut"){zoom=max(0.75,zoom-0.15)}.disabled(zoom<=0.75 || sample.preparation)
-                control(local[9],11,"guidedZoomIn"){zoom=min(1.9,zoom+0.15)}.disabled(zoom>=1.9 || sample.preparation)
+                control(local[8],10,"guidedZoomOut"){zoom=max(0.75,zoom-0.15)}.disabled(zoom<=0.75 || sample.preparation || cosmicName != nil)
+                control(local[9],11,"guidedZoomIn"){zoom=min(1.9,zoom+0.15)}.disabled(zoom>=1.9 || sample.preparation || cosmicName != nil)
             }
         }
         .padding(.horizontal,90).padding(.vertical,42)
-        .onAppear { preparationPlate=payload.preparationBuffer(root:root).flatMap { UIImage(data:$0) }; if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
+        .onAppear { loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=payload.preparationBuffer(root:root).flatMap { UIImage(data:$0) }; if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
         .onExitCommand { if editingBox {editingBox=false;focus=12} else {close()} }
         .onPlayPauseCommand { if !player.seeking { toggle() } }
     }
@@ -185,6 +206,52 @@ private struct PreparationStage {
         seatRings(290,violet,t/18);motes(violet,311);seated(h,top,violet);glow(0,heart,62+39*progress,honey,0.43+0.23*progress);spark(0,heart,5+5*progress,ivory,0.96)
         c.fill(Path(CGRect(x:-1.2,y:light,width:2.4,height:heart-light)),with:.linearGradient(Gradient(stops:[.init(color:ivory.opacity(0.8),location:0),.init(color:honey.opacity(0.24),location:0.55),.init(color:ivory.opacity(0.74),location:1)]),startPoint:CGPoint(x:0,y:light),endPoint:CGPoint(x:0,y:heart)))
         for i in 0..<3{let u=mod(Double(i)/3+t/16);spark(0,light+(heart-light)*u,3.7,ivory,0.8*sin(.pi*u))}
+    }
+}
+/// Original CosmicArtPainter source fields and plates, sourced from the
+/// approved runtime, with matching sampled transport time and depth geometry.
+struct TVGuidedCosmicArtwork:View {
+    let name:String;let seconds:Double;let plate:UIImage;let field:TVGuidedPayload.CosmicField
+    var body:some View {
+        Canvas { ctx,size in
+            let t=seconds.isFinite ? max(0,seconds):0,long=max(size.width,size.height),short=min(size.width,size.height)
+            guard long>0,short>0 else{return}
+            let scale=min(2.6,max(0.70,sqrt(long*short)/530)),cx=size.width/2,cy=size.height/2,tunnel=name=="lightTunnel",nebula=name=="nebula"
+            let center=CGPoint(x:cx+sin(t*0.017)*0.029*short,y:cy+sin(t*0.011-0.82)*0.029*short)
+            let rotation=tunnel ? (t*0.017).truncatingRemainder(dividingBy:2*Double.pi) : 0.048*sin(t*0.011)
+            let edge=tunnel ? sqrt(long*long+short*short)+0.10*short : long*abs(cos(rotation))+short*abs(sin(rotation))+0.10*short+0.038*long*(1+sin(t*0.009))
+            var image=ctx;image.translateBy(x:center.x,y:center.y);image.rotate(by:.radians(rotation));image.draw(Image(uiImage:plate),in:CGRect(x:-edge/2,y:-edge/2,width:edge,height:edge))
+            func mod(_ n:Double)->Double{n.truncatingRemainder(dividingBy:1)}
+            func rgb(_ color:UInt32,mix:Double=0,alpha:Double?=nil)->Color{
+                let r=Double((color>>16)&255)/255,g=Double((color>>8)&255)/255,b=Double(color&255)/255
+                return Color(red:r+(1-r)*mix,green:g+(1-g)*mix,blue:b+(1-b)*mix,opacity:alpha ?? Double((color>>24)&255)/255)
+            }
+            func dot(_ p:CGPoint,_ r:Double,_ color:Color){ctx.fill(Path(ellipseIn:CGRect(x:p.x-r,y:p.y-r,width:r*2,height:r*2)),with:.color(color))}
+            func line(_ p:CGPoint,_ q:CGPoint,_ color:Color,_ weight:Double){var path=Path();path.move(to:p);path.addLine(to:q);ctx.stroke(path,with:.color(color),style:StrokeStyle(lineWidth:weight,lineCap:.round))}
+            func glow(_ p:CGPoint,_ r:Double,_ color:UInt32,_ bright:Double){
+                ctx.fill(Path(ellipseIn:CGRect(x:p.x-r,y:p.y-r,width:2*r,height:2*r)),with:.radialGradient(Gradient(stops:[.init(color:rgb(color,alpha:bright),location:0),.init(color:rgb(color,alpha:bright*0.42),location:0.15),.init(color:rgb(color,alpha:bright*0.10),location:0.46),.init(color:rgb(color,alpha:0),location:1)]),center:p,startRadius:0,endRadius:r))
+            }
+            func rays(_ p:CGPoint,_ r:Double,_ color:UInt32,_ alpha:Double){
+                let points=[(0.0,-7.0),(0.40,-0.40),(11,0),(0.40,0.40),(0,7),(-0.40,0.40),(-11,0),(-0.40,-0.40)];var path=Path();for (i,v) in points.enumerated(){let xy=CGPoint(x:p.x+v.0*r,y:p.y+v.1*r);if i==0{path.move(to:xy)}else{path.addLine(to:xy)}};path.closeSubpath();ctx.fill(path,with:.color(rgb(color,mix:0.57,alpha:0.79*alpha)))
+            }
+            for (i,dust) in field.dust.enumerated(){
+                let plane=Double(i),dx=sin(t*0.021+plane)*0.017*(plane+1)*long,dy=cos(t*0.014+plane)*0.017*(plane+1)*long,s=long*(1+0.04*sin(t*0.02+plane)),r=Double(dust.size)*scale/2
+                var c=ctx;c.translateBy(x:center.x+dx,y:center.y+dy);if tunnel{c.rotate(by:.radians(((0.004+0.004*plane)*t).truncatingRemainder(dividingBy:2*Double.pi)))}
+                var cloud=Path();for pt in dust.points{cloud.addEllipse(in:CGRect(x:Double(pt.x)*s-r,y:Double(pt.y)*s-r,width:2*r,height:2*r))};c.fill(cloud,with:.color(rgb(dust.argb)))
+            }
+            if tunnel {for star in field.stars.prefix(194){let u=mod(star.initial+t*0.047*star.rate),r=long*(0.026+0.76*u*u),angle=star.x*2*Double.pi+t*0.017+0.71*u,dx=cos(angle),dy=sin(angle),tail=r*(0.013+0.13*star.intensity*u),alpha=0.71*sin(.pi*u)*(0.24+0.76*star.intensity);let end=CGPoint(x:center.x+dx*r,y:center.y+dy*r);line(end,CGPoint(x:end.x-(dx-0.34*dy)*tail,y:end.y-(dy+0.34*dx)*tail),rgb(star.argb,mix:0.33,alpha:alpha),scale*(0.48+0.63*star.intensity));if star.intensity>0.64{dot(end,scale*(0.63+0.68*u),Color.white.opacity(alpha))}}}
+            let speed=tunnel ? 0.031 : nebula ? 0.006 : 0.009,dx=sin(t*0.026)*short*0.015,dy=cos(t*0.019)*short*0.015,margin=30*scale
+            for star in field.stars {
+                let u=mod(star.initial+t*speed*star.rate),z=1.03-0.91*u,rx=(star.x*size.width+dx)/z,ry=(star.y*size.height+dy)/z,p=CGPoint(x:center.x+rx,y:center.y+ry)
+                guard p.x >= -margin,p.x <= size.width+margin,p.y >= -margin,p.y <= size.height+margin else{continue}
+                let fade=min(1,u*8,(1-u)*9),alpha=fade*(0.88+0.10*sin(2*Double.pi*star.initial+0.31*t)),r=scale*(0.52+star.intensity*star.intensity*0.97)/sqrt(z),strong=star.intensity>0.86
+                if strong{glow(p,r*11,star.argb,0.55*alpha);glow(p,r*3.7,star.argb,0.78*alpha);if star.intensity>(tunnel ? 0.981:0.956){rays(p,r,star.argb,alpha)}}
+                if tunnel{let x=rx*0.022*u/z,y=ry*0.022*u/z;if x*x+y*y>1{line(p,CGPoint(x:p.x-x,y:p.y-y),rgb(star.argb,alpha:0.33*alpha),scale*0.8)}}
+                let opacity=alpha*(0.65+0.35*star.intensity);dot(p,r,strong ? Color.white.opacity(opacity):rgb(star.argb,mix:0.33,alpha:opacity))
+            }
+            if tunnel{glow(center,short*0.128,0xffffe9bf,0.58);rays(center,short*0.0048,0xfff9efff,0.92);let r=short*(0.125+0.015*sin(t*0.127));ctx.fill(Path(ellipseIn:CGRect(x:center.x-r,y:center.y-r,width:2*r,height:2*r)),with:.radialGradient(Gradient(stops:[.init(color:rgb(0x00cdefff),location:0),.init(color:rgb(0x13faffff),location:0.87),.init(color:rgb(0x0acdefff),location:0.89),.init(color:rgb(0x00cdefff),location:1)]),center:center,startRadius:0,endRadius:r))}
+            ctx.fill(Path(CGRect(origin:.zero,size:size)),with:.radialGradient(Gradient(stops:[.init(color:rgb(0x16040918),location:0),.init(color:rgb(0x18040918),location:0.54),.init(color:rgb(0x7b040918),location:1)]),center:CGPoint(x:cx,y:cy),startRadius:0,endRadius:0.54*sqrt(long*long+short*short)))
+        }.background(Color(red:5/255,green:8/255,blue:26/255)).clipped()
     }
 }
 #endif

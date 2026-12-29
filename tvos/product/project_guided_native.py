@@ -12,6 +12,9 @@ import hashlib
 import json
 import math
 import pathlib
+import os
+import shutil
+import tempfile
 import re
 import struct
 import subprocess
@@ -24,6 +27,10 @@ PINS = {
     'assets/labs/poses/seated.webp': '5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058',
     'android/app/src/stillwater/assets/stillwater-paths/index.html': '0ef8fbdf70c0021f4c28a32ed061848efcc1b02af9894229ab06a1b049ba65f4',
     'docs/third-party/stillwater-paths/runtime-receipt.json': 'd58aa9ba0a16e70ef1e6528a84e20f84bf308b44d837fd87f97c878dd4214295',
+    'lib/cosmic_art.dart': '4c32edf3f40747cf3d7d9da714da56c671e04c14d0da041d95bb08757ae68825',
+    'assets/labs/cosmos/stars.webp': '9d971ee8787568f183edf8ce81e956e754f5fd10991fe5d81cf30993b253f880',
+    'assets/labs/cosmos/nebula.webp': '28e9b7e2e94ef157304dca06343e9fb88b338249edec397aae891311365d15ff',
+    'assets/labs/cosmos/lightTunnel.webp': 'f4e44847e492fbc1eecf8dd2c5c020e9ee659e5bcd490a8afb87a57d756c2c10',
     'lib/preparation_art.dart': 'c573c46ae6cc6a90781d88bbeed358554e261aced3f25b6aa135f715e0fad62e',
     'lib/lightweight_art.dart': '674886ddf8d06c36d5d73f8e154e197bb1618ec7bfe82c51e60db26fbe67a844',
     'lib/guided_playback.dart': '7266767b561d63418ea607bb8b92f8c138e2bd9034f089f804de8f23b91d9c49',
@@ -237,7 +244,45 @@ def project_paths(repo):
     # Preserve authoring contract for unsupported families, never stage tiles as substitutes.
     return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora'})}
 
-def project(repo, output):
+COSMOS_SEEDS={'stars':7331,'nebula':3017,'lightTunnel':9135}
+def project_cosmos(repo,dart=None):
+    # Execute only the original exact seeded geometry constructors from the
+    # approved Dart runtime using the already installed pinned SDK. No packages,
+    # private design source, Flutter UI, network, or alternative PRNG.
+    dart=dart or os.getenv('OCF_GUIDED_DART') or shutil.which('dart') or str(pathlib.Path.home()/'.local/opt/ocf-m1/flutter-3.50.1/bin/cache/dart-sdk/bin/dart')
+    version=subprocess.check_output([dart,'--version'],stderr=subprocess.STDOUT).decode()
+    need(version.startswith('Dart SDK version: 3.14.0 (stable)'),'exact Dart SDK for seeded geometry')
+    raw=read_pin(repo,'lib/cosmic_art.dart').decode()
+    source=raw[raw.index('class _Dust {'):raw.index('// Share a normalized tapered flare')]
+    colors=raw[raw.index('const _ice ='):raw.index('/// Original procedurally rendered color fields')]
+    script="""import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:convert';
+class Color {const Color(this.argb);final int argb;static Color? lerp(Color a,Color b,double t)=>throw UnsupportedError('Only exact base colors are projected');}
+class Colors {static const white=Color(0xffffffff);}
+"""+colors+source+"""
+void main(){for(final seed in [7331,3017,9135]){final f=_Field(seed);print(jsonEncode({'seed':seed,'dust':f.dust.map((d)=>{'points':d.points,'size':d.size,'argb':d.color.argb}).toList(),'stars':f.stars.map((s)=>{'x':s.x,'y':s.y,'initial':s.initial,'rate':s.rate,'intensity':s.intensity,'argb':s.hue.argb}).toList()}));}}
+"""
+    with tempfile.TemporaryDirectory(prefix='ocf-source-cosmos-') as scratch:
+        script_file=pathlib.Path(scratch)/'projection.dart';script_file.write_text(script)
+        out=subprocess.check_output([dart,str(script_file)],cwd=scratch,timeout=30).decode().splitlines()
+    fields={json.loads(x)['seed']:json.loads(x) for x in out}
+    need(set(fields)==set(COSMOS_SEEDS.values()),'cosmic field seeds')
+    files={};meta={}
+    for name,seed in COSMOS_SEEDS.items():
+        plate=read_pin(repo,f'assets/labs/cosmos/{name}.webp');need(plate[:4]==b'RIFF' and plate[8:12]==b'WEBP','approved cosmos plate')
+        field=fields[seed];need([len(d['points']) for d in field['dust']]==[2660,880,440] and len(field['stars'])==385,'exact seeded cosmic geometry counts')
+        # Fixed small typed binary layout, not megabytes of JSON per frame.
+        b=struct.pack('<I',seed)
+        for d in field['dust']:
+            b+=struct.pack('<IfI',len(d['points'])//2,d['size'],d['argb'])+struct.pack('<'+'f'*len(d['points']),*d['points'])
+        b+=struct.pack('<I',len(field['stars']))
+        for z in field['stars']: b+=struct.pack('<5dI',*(z[k] for k in ('x','y','initial','rate','intensity')),z['argb'])
+        p=f'Cosmos-{name}.webp';g=f'Cosmos-{name}.bin';files[p]=plate;files[g]=b
+        meta[name]={'seed':seed,'plate':{'sha':sha(plate),'bytes':len(plate)},'geometry':{'sha':sha(b),'bytes':len(b)}}
+    return files,meta
+
+def project(repo, output, dart=None):
     need(not output.exists(),'refuse existing output')
     raw=read_pin(repo, next(iter(PINS)))
     assets=json.loads(re.search(rb'<script id="assets" type="application/json">(.*?)</script>',raw,re.S)[1])
@@ -259,16 +304,18 @@ def project(repo, output):
     for p in ('lib/preparation_art.dart','lib/lightweight_art.dart','lib/guided_playback.dart'): read_pin(repo,p)
     need(plate[:4]==b'RIFF' and plate[8:12]==b'WEBP','reviewed seated plate')
     noise,paths=project_paths(repo)
-    result={'schema':5,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    cosmos_files,cosmos=project_cosmos(repo,dart)
+    result={'schema':6,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
     (output/'PathsNoise.rgba').write_bytes(noise)
+    for name,data in cosmos_files.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
 
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve())
+    ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); ap.add_argument('--dart',help='Existing Dart 3.14.0 SDK executable'); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve(),x.dart)

@@ -109,17 +109,40 @@ struct TVGuidedPayload: Decodable {
         let noise:ModuleFiles.File;let skyKernelSHA:String;let guide:Guide;let unsupportedScenes:[String]
     }
     let paths:Paths
+    struct CosmicAsset:Decodable {let seed:Int;let plate:ModuleFiles.File;let geometry:ModuleFiles.File}
+    let cosmos:[String:CosmicAsset]
+    struct CosmicField {
+        struct Dust {let points:[SIMD2<Float>];let size:Float;let argb:UInt32}
+        struct Star {let x:Double;let y:Double;let initial:Double;let rate:Double;let intensity:Double;let argb:UInt32}
+        let dust:[Dust];let stars:[Star]
+        static func read(_ bytes:Data,seed:Int)->Self? {
+            bytes.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->Self? in
+                var i=0
+                func word()->UInt32?{guard i+4<=raw.count else{return nil};defer{i+=4};return UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:i,as:UInt32.self))}
+                func double()->Double?{guard i+8<=raw.count else{return nil};defer{i+=8};let value=Double(bitPattern:UInt64(littleEndian:raw.loadUnaligned(fromByteOffset:i,as:UInt64.self)));return value.isFinite ? value:nil}
+                guard word()==UInt32(seed) else{return nil};var dust=[Dust](),stars=[Star]()
+                for count in [1330,440,220] {
+                    guard word()==UInt32(count),let sizeBits=word(),let color=word() else{return nil};let size=Float(bitPattern:sizeBits);guard size.isFinite,size>0 else{return nil};var points=[SIMD2<Float>]()
+                    for _ in 0..<count {guard let x=word(),let y=word() else{return nil};let a=Float(bitPattern:x),b=Float(bitPattern:y);guard a.isFinite,b.isFinite,abs(a)<=0.67,abs(b)<=0.67 else{return nil};points.append(SIMD2(a,b))}
+                    dust.append(Dust(points:points,size:size,argb:color))
+                }
+                guard word()==385 else{return nil}
+                for _ in 0..<385 {guard let x=double(),let y=double(),let initial=double(),let rate=double(),let intensity=double(),let color=word(),abs(x)<=0.53,abs(y)<=0.53,initial>=0,initial<1,rate>=0.8,rate<=1.15,intensity>=0,intensity<1 else{return nil};stars.append(Star(x:x,y:y,initial:initial,rate:rate,intensity:intensity,argb:color))}
+                guard i==raw.count else{return nil};return Self(dust:dust,stars:stars)
+            }
+        }
+    }
 
-    static let manifestSHA = "506311fa04aad4acda0a8f14ff59b72fbc3be943011f1b43f57acf0ce8654b8d"
+    static let manifestSHA = "e9218dd8f51d8d33cf4227f4f84229645b2b2334b8faf86fb21f0f9f381c501d"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 5,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 6,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil, Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -153,6 +176,10 @@ struct TVGuidedPayload: Decodable {
     }
     func pathsNoise(root:URL)->Data? {
         guard let data=try? Data(contentsOf:root.appendingPathComponent("PathsNoise.rgba")),data.count==512*512*4,data.count==paths.noise.bytes,digest(data)==paths.noise.sha else{return nil};return data
+    }
+    func cosmic(_ name:String,root:URL)->(Data,CosmicField)? {
+        guard let asset=cosmos[name],let plate=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".webp")),let data=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".bin")),plate.count==asset.plate.bytes,digest(plate)==asset.plate.sha,data.count==asset.geometry.bytes,digest(data)==asset.geometry.sha,let field=CosmicField.read(data,seed:asset.seed) else{return nil}
+        return (plate,field)
     }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
