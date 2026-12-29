@@ -39,8 +39,25 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool Â
                  'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
                  'Restart visuals','Reset camera','pixel-sample','seek-slider'}
 
+PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
+                      'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
+SCOPE_COMPONENTS = {'work','bundle','display','network','profile','app','scope',*PROFILE_COMPONENTS.values()}
+SCOPE_REASONS = {'identity-mismatch','env-mismatch','directory-missing','symlink',
+                 'owner-mismatch','mode-mismatch','not-empty','io-failure'}
+
 class Held(ValueError):
     pass
+
+class ScopeHeld(Held):
+    def __init__(self,component,reason):
+        if component not in SCOPE_COMPONENTS or reason not in SCOPE_REASONS:
+            raise ValueError('Invalid closed scope diagnostic')
+        super().__init__('observed-gate-failed')
+        self.component,self.reason=component,reason
+
+def require_scope(ok,component,reason):
+    if not ok:
+        raise ScopeHeld(component,reason)
 
 def require(ok):
     if not ok:
@@ -83,32 +100,82 @@ def silent_monitor(raw):
     require(peak<=8)
     return {'samples':len(raw)//2,'peak':peak}
 
-def scope(work, bundle, source, out):
+def authorized_checkpoint(source, out):
+    # Before scope diagnostics may write anything, independently require the
+    # exact fresh hosted destination and the same strict first-attempt,
+    # proof-only authorization. Unsafe/foreign destinations remain unwritten.
     temp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
-    require(sys.platform=='linux' and os.geteuid()!=0 and re.fullmatch(r'[a-f0-9]{40}',source) is not None
-            and work.resolve()==temp/'ocf-guided-ordinary-app'
-            and bundle.resolve()==work.resolve()/'source/build/linux/x64/release/bundle'
-            and out.resolve()==temp/'guided-linux-ordinary-ui-checkpoint.json'
-            and not out.exists() and not out.is_symlink())
+    expected=temp/'guided-linux-ordinary-ui-checkpoint.json'
+    require(sys.platform=='linux' and os.geteuid()!=0
+            and re.fullmatch(r'[a-f0-9]{40}',source) is not None
+            and out.resolve()==expected and not out.exists() and not out.is_symlink())
     require(all(os.environ.get(k)==v for k,v in {
         'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
         'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_RUN_ATTEMPT':'1',
         'OCF_DESKTOP_GUIDED_HOST_PROOF':'1','OCF_GUIDED_ORDINARY_UI_PROOF':'1',
         'REVIEWED_SOURCE':source}.items())
         and not os.environ.get('OCF_DESKTOP_GUIDED_PRODUCTION')
-        and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION')
-        and re.fullmatch(r':[0-9]+(?:\.0)?',os.environ.get('DISPLAY','')) is not None
-        and os.environ.get('DBUS_SESSION_BUS_ADDRESS','').startswith('unix:')
-        and isolated_network(Path('/proc/net/dev').read_text()))
-    for key,leaf in (('HOME','home'),('XDG_CONFIG_HOME','config'),('XDG_DATA_HOME','data'),
-                     ('XDG_CACHE_HOME','cache'),('XDG_RUNTIME_DIR','runtime')):
-        expected=work/'profile'/leaf
-        require(Path(os.environ[key]).resolve()==expected and expected.is_dir()
-                and not expected.is_symlink() and expected.stat().st_uid==os.geteuid())
+        and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION'))
+    return expected
+
+def profile_scope(work, environment, uid):
+    # A canonical exact work directory is provided by scope. Check the
+    # actual dirs with lstat, never repair permissions, follow links, adopt
+    # an existing profile or guess which setting the privilege boundary used.
+    profile=work/'profile'
+    def owned_directory(path,component):
+        try:
+            info=path.lstat()
+        except FileNotFoundError:
+            raise ScopeHeld(component,'directory-missing') from None
+        except OSError:
+            raise ScopeHeld(component,'io-failure') from None
+        require_scope(not stat.S_ISLNK(info.st_mode),component,'symlink')
+        require_scope(stat.S_ISDIR(info.st_mode),component,'directory-missing')
+        require_scope(info.st_uid==uid,component,'owner-mismatch')
+        require_scope(stat.S_IMODE(info.st_mode)==0o700,component,'mode-mismatch')
+    owned_directory(profile,'profile')
+    for key,leaf in PROFILE_COMPONENTS.items():
+        expected=profile/leaf
+        owned_directory(expected,leaf)
+        raw=environment.get(key)
+        require_scope(isinstance(raw,str) and Path(raw)==expected,leaf,'env-mismatch')
+        require_scope(expected.resolve(strict=True)==expected,leaf,'symlink')
+        entries={p.name for p in expected.iterdir()}
+        # A freshly started private dbus-run-session may create its own
+        # XDG_RUNTIME_DIR/dbus-1/services scaffolding. Accept only the exact
+        # observed empty, owner-only directory structure, never service
+        # definitions, existing sockets, symlinks or arbitrary runtime state.
+        if leaf=='runtime' and entries=={'dbus-1'}:
+            dbus=expected/'dbus-1'
+            owned_directory(dbus,leaf)
+            require_scope({p.name for p in dbus.iterdir()}=={'services'},leaf,'not-empty')
+            services=dbus/'services'
+            owned_directory(services,leaf)
+            require_scope(not any(services.iterdir()),leaf,'not-empty')
+        else:
+            require_scope(not entries,leaf,'not-empty')
+    require_scope({p.name for p in profile.iterdir()}==set(PROFILE_COMPONENTS.values()),
+                  'profile','not-empty')
+
+def scope(work, bundle, source, out):
+    temp=authorized_checkpoint(source,out).parent
+    require_scope(not work.is_symlink() and work.resolve()==temp/'ocf-guided-ordinary-app'
+                  and work.is_dir(),'work','identity-mismatch')
+    work=work.resolve(strict=True)
+    require_scope(bundle.resolve()==work/'source/build/linux/x64/release/bundle'
+                  and not bundle.is_symlink(),'bundle','identity-mismatch')
+    require_scope(re.fullmatch(r':[0-9]+(?:\.0)?',os.environ.get('DISPLAY','')) is not None
+                  and os.environ.get('DBUS_SESSION_BUS_ADDRESS','').startswith('unix:'),
+                  'display','identity-mismatch')
+    require_scope(isolated_network(Path('/proc/net/dev').read_text()),
+                  'network','identity-mismatch')
+    profile_scope(work,os.environ,os.geteuid())
     app=bundle/'ocf_preview'
-    require(app.is_file() and not app.is_symlink() and os.access(app,os.X_OK)
-            and 0<app.stat().st_size<=128<<20)
-    require(b'org.ocfproject.ocf/desktop-guided-native' in app.read_bytes())
+    require_scope(app.is_file() and not app.is_symlink() and os.access(app,os.X_OK)
+                  and 0<app.stat().st_size<=128<<20,'app','identity-mismatch')
+    require_scope(b'org.ocfproject.ocf/desktop-guided-native' in app.read_bytes(),
+                  'app','identity-mismatch')
     return app
 
 def saved_json(path):
@@ -118,7 +185,8 @@ def saved_json(path):
 
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
-            'terminal':False,'error':None,'lastControl':None,'networkIsolated':False,'scenes':[],
+            'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
+            'lastControl':None,'networkIsolated':False,'scenes':[],
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -147,6 +215,12 @@ def validate(raw, source, code):
         require(isinstance(monitor,dict) and set(monitor)=={'samples','peak'}
                 and type(monitor['samples']) is int and 4800<=monitor['samples']<=384000
                 and type(monitor['peak']) is int and 0<=monitor['peak']<=8)
+    if v['scopeComponent'] is not None or v['scopeReason'] is not None:
+        require(v['scopeComponent'] in SCOPE_COMPONENTS and v['scopeReason'] in SCOPE_REASONS
+                and v['phase']=='scope' and v['terminal'] and not v['passed']
+                and v['error']=='observed-gate-failed' and v['lastControl'] is None
+                and not v['scenes'] and monitor is None
+                and all(not v[k] for k in flags if k not in ('terminal',)))
     if v['passed']:
         require(monitor is not None and v['terminal'] and v['error'] is None and v['phase']=='complete'
                 and len(v['scenes'])==5 and all(v[k] for k in ('networkIsolated',
@@ -394,16 +468,30 @@ def main():
         with a.out.open('x') as f:json.dump(result,f,sort_keys=True)
         return 0 if result['passed'] else 1
     report=empty_receipt(a.source);driver=None
-    # Guard before creating any profile, opening the display or launching app.
-    app=scope(a.work,a.bundle,a.source,a.out)
+    # Guard the destination and hosted identity before writing even a
+    # scope failure receipt; a foreign/unsafe destination is never touched.
+    try:
+        out=authorized_checkpoint(a.source,a.out)
+    except (OSError,KeyError,ValueError,RuntimeError):
+        return 1
+    # Validate every prelaunch component before opening display or starting app.
+    try:
+        app=scope(a.work,a.bundle,a.source,out)
+    except (OSError,KeyError,ValueError,RuntimeError) as error:
+        component,reason=(error.component,error.reason) if isinstance(error,ScopeHeld) else ('scope','io-failure')
+        report.update(terminal=True,error='observed-gate-failed',
+                      scopeComponent=component,scopeReason=reason)
+        with out.open('x',encoding='utf-8') as f:
+            json.dump(report,f,sort_keys=True)
+        return 1
     report['networkIsolated']=True
     try:
-        driver=Driver(a.work,app,a.out,report);driver.run();return 0
+        driver=Driver(a.work.resolve(),app,out,report);driver.run();return 0
     except Exception as error:
         report.update(terminal=True,passed=False,error='observed-gate-failed' if isinstance(error,Held) else 'timeout-or-ui-error')
         if driver:driver.checkpoint()
         else:
-            with a.out.open('x') as f:json.dump(report,f,sort_keys=True)
+            with out.open('x') as f:json.dump(report,f,sort_keys=True)
         return 1
     finally:
         if driver:

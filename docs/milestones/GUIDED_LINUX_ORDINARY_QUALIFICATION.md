@@ -164,3 +164,47 @@ reviewed controller-signed build-only candidate scope versus release of the
 same independently reviewed final bytes; do not remove the current
 production preflight or substitute fixture hashes. No such controller,
 new package route or signing authority is implemented here.
+
+### Actual held prelaunch profile failure and narrow correction
+
+Actual ordinary UI run 52496682220 / job 162408052423 at exact b21c34
+passed live authorization, hosted prerequisites, actual ordinary main-app
+release proof build, exact renderer bundle assets and native link checks.
+It exited before opening the app at linux-guided-ordinary-ui.py line 106:
+the compound HOME/XDG path and profile-directory ownership guard.
+Artifact 18135445173 was only a null checkpoint (ZIP SHA256
+e000f11e2536fca8d80dc25bf8c26c28207546eb54cc519a6690acc00876295b).
+The actual failed component and observed environment value were not
+retained. Ubuntu's [sudoers policy](https://manpages.ubuntu.com/manpages/noble/man5/sudoers.5.html)
+can reset HOME, and the previous compound guard also compared resolved
+environment paths with a possibly lexical work path. These are plausible
+causes, not assertions of unobserved runner values.
+
+The narrow follow-up canonicalizes the fixed exact RUNNER_TEMP work
+directory and explicitly sets every HOME/XDG profile assignment
+**after** util-linux [unshare uid/gid drop](https://man7.org/linux/man-pages/man1/unshare.1.html)
+via /usr/bin/env before the
+[private dbus-run-session](https://dbus.freedesktop.org/doc/dbus-run-session.1.html).
+It no longer asks sudo to preserve the profile paths. All existing exact
+host/repo/source/first-attempt/proof-only, no-production, isolated display,
+private D-Bus and loopback-only network gates remain. Every profile
+component must be an exact real nonlinked fresh owner-only (0700) directory.
+A portable temporary **text-only** D-Bus fixture (without sudo, unshare,
+GUI, audio or native app) simulates reset HOME/XDG then applies explicit
+post-boundary assignments. It also observes the fresh private daemon
+creates runtime/dbus-1/services, two empty own 0700 directories. Only
+that exact empty scaffolding or an empty runtime directory is accepted;
+no service file, symlink, unexpected socket or stale state. All other
+fresh profile directories must be empty. Reset environment, foreign
+aliases, symlink, wrong owner/mode and stale contents are rejected.
+
+Before any bounded scope failure checkpoint may be written, the
+independent exact hosted first-attempt proof-only and fixed fresh
+RUNNER_TEMP checkpoint destination must pass. Safe prelaunch failures
+report only a closed component/reason pair, not paths, raw exception
+messages or profile data. Foreign/unsafe destination or authorization
+failure remains unwritten and cannot pass the independent result check.
+The portable tests and isolated temporary session do not prove actual
+ordinary app execution. The next actual hosted route still must perform
+all original real UI/pixel/control/saved-setting and synthetic silence
+observations. No actual GUI/native rerun, package or admission here.

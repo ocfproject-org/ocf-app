@@ -173,13 +173,16 @@ jobs:
           OCF_GUIDED_ORDINARY_UI_PROOF: '1'
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/ocf-guided-ordinary-app"
+          work="$(realpath -e -- "$RUNNER_TEMP/ocf-guided-ordinary-app")"
           mkdir -m700 "$work/profile"
           mkdir -m700 "$work/profile/"{home,config,data,cache,runtime}
-          export HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime"
           export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
+          # Sudo policy may replace HOME; set only the exact fresh profile
+          # environment after unshare has dropped uid/gid, before private D-Bus.
           set +e
-          xvfb-run -a -s '-screen 0 1440x1700x24' sudo --preserve-env=DISPLAY,XAUTHORITY,RUNNER_TEMP,RUNNER_ENVIRONMENT,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_RUN_ATTEMPT,REVIEWED_SOURCE,OCF_GUIDED_ORDINARY_UI_PROOF,OCF_DESKTOP_GUIDED_HOST_PROOF,HOME,XDG_CONFIG_HOME,XDG_DATA_HOME,XDG_CACHE_HOME,XDG_RUNTIME_DIR,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 600 dbus-run-session -- /usr/bin/python3 "$work/source/packaging/test/linux-guided-ordinary-ui.py" run "$work" "$work/source/build/linux/x64/release/bundle" "$RUNNER_TEMP/guided-linux-ordinary-ui-checkpoint.json" "$REVIEWED_SOURCE"
+          xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,RUNNER_TEMP,RUNNER_ENVIRONMENT,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_RUN_ATTEMPT,REVIEWED_SOURCE,OCF_GUIDED_ORDINARY_UI_PROOF,OCF_DESKTOP_GUIDED_HOST_PROOF,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+            HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime" \
+            timeout 600 dbus-run-session -- /usr/bin/python3 "$work/source/packaging/test/linux-guided-ordinary-ui.py" run "$work" "$work/source/build/linux/x64/release/bundle" "$RUNNER_TEMP/guided-linux-ordinary-ui-checkpoint.json" "$REVIEWED_SOURCE"
           result=$?
           set -e
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"

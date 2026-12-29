@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 spec=importlib.util.spec_from_file_location('ordinary',Path(__file__).resolve().parents[1]/'test/linux-guided-ordinary-ui.py')
 M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
@@ -71,6 +76,114 @@ class OrdinaryUIProof(unittest.TestCase):
         self.assertFalse(M.isolated_network('lo: 0\n eth0: 0'))
         self.assertFalse(M.isolated_network(''))
 
+    def make_profile(self,work):
+        profile=work/'profile';profile.mkdir(mode=0o700);profile.chmod(0o700)
+        result={}
+        for key,leaf in M.PROFILE_COMPONENTS.items():
+            path=profile/leaf;path.mkdir(mode=0o700);path.chmod(0o700)
+            result[key]=str(path)
+        return result
+
+    def test_exact_fresh_profile_rejects_reset_env_alias_owner_and_state(self):
+        with tempfile.TemporaryDirectory() as d:
+            work=Path(d).resolve()
+            env=self.make_profile(work);uid=os.geteuid()
+            M.profile_scope(work,env,uid)
+            for key,leaf in M.PROFILE_COMPONENTS.items():
+                with self.subTest(key=key):
+                    # Simulated sudo reset: the actual runner did not reveal
+                    # the failing component. Never accept a foreign HOME/XDG.
+                    changed={**env,key:str(work/'foreign')}
+                    with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,changed,uid)
+                    self.assertEqual((error.exception.component,error.exception.reason),(leaf,'env-mismatch'))
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid+1)
+            self.assertEqual((error.exception.component,error.exception.reason),('profile','owner-mismatch'))
+            home=work/'profile/home';home.chmod(0o755)
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('home','mode-mismatch'))
+            home.chmod(0o700)
+            (home/'stale').write_text('synthetic old state')
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('home','not-empty'))
+            (home/'stale').unlink()
+            alias=work/'alias';alias.symlink_to(home,target_is_directory=True)
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,{**env,'HOME':str(alias)},uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('home','env-mismatch'))
+            home.rmdir();home.symlink_to(work/'profile/data',target_is_directory=True)
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('home','symlink'))
+
+    def test_private_dbus_scaffolding_is_exact_empty_and_owned(self):
+        with tempfile.TemporaryDirectory() as d:
+            work=Path(d).resolve();env=self.make_profile(work);uid=os.geteuid()
+            dbus=work/'profile/runtime/dbus-1';dbus.mkdir(mode=0o700);dbus.chmod(0o700)
+            services=dbus/'services';services.mkdir(mode=0o700);services.chmod(0o700)
+            M.profile_scope(work,env,uid)
+            (services/'stale.service').write_text('synthetic stale service')
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('runtime','not-empty'))
+            (services/'stale.service').unlink();services.rmdir()
+            services.symlink_to(work/'profile/data',target_is_directory=True)
+            with self.assertRaises(M.ScopeHeld) as error:M.profile_scope(work,env,uid)
+            self.assertEqual((error.exception.component,error.exception.reason),('runtime','symlink'))
+
+    def test_explicit_profile_environment_survives_private_dbus_session(self):
+        # No sudo, GUI, namespace changes, real audio or user's session.
+        # Simulate a privilege boundary resetting every profile env variable,
+        # then model the exact after-drop /usr/bin/env assignment followed by
+        # a real isolated temporary dbus-run-session (no app execution).
+        bus=shutil.which('dbus-run-session')
+        if bus is None:self.skipTest('Private D-Bus executable unavailable')
+        with tempfile.TemporaryDirectory() as d:
+            work=Path(d).resolve();env=self.make_profile(work)
+            simulated={'PATH':os.defpath,'PYTHONDONTWRITEBYTECODE':'1',**{k:str(work/'foreign') for k in env}}
+            script=('import importlib.util,os,pathlib,sys;'
+                    's=importlib.util.spec_from_file_location("fixture",sys.argv[1]);'
+                    'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+                    'assert os.environ["DBUS_SESSION_BUS_ADDRESS"].startswith("unix:");'
+                    'm.profile_scope(pathlib.Path(sys.argv[2]),os.environ,os.geteuid())')
+            args=['/usr/bin/env',*[f'{k}={v}' for k,v in env.items()],bus,'--',
+                  sys.executable,'-c',script,str(Path(M.__file__).resolve()),str(work)]
+            proc=subprocess.run(args,env=simulated,capture_output=True,timeout=15)
+            self.assertEqual(proc.returncode,0,'Isolated post-boundary private D-Bus profile guard failed')
+
+    def test_checkpoint_scope_preserves_exact_host_first_attempt_and_no_production(self):
+        with tempfile.TemporaryDirectory() as d:
+            temp=Path(d).resolve()
+            out=temp/'guided-linux-ordinary-ui-checkpoint.json'
+            env={'RUNNER_TEMP':str(temp),'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+                 'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_RUN_ATTEMPT':'1',
+                 'OCF_DESKTOP_GUIDED_HOST_PROOF':'1','OCF_GUIDED_ORDINARY_UI_PROOF':'1',
+                 'REVIEWED_SOURCE':SOURCE}
+            with mock.patch.dict(M.os.environ,env,clear=True),mock.patch.object(M.os,'geteuid',return_value=1000),mock.patch.object(M.sys,'platform','linux'):
+                self.assertEqual(M.authorized_checkpoint(SOURCE,out),out)
+                for changed in ({'GITHUB_RUN_ATTEMPT':'2'},{'REVIEWED_SOURCE':'b'*40},
+                                {'GITHUB_REPOSITORY':'foreign/repo'},{'OCF_DESKTOP_GUIDED_PRODUCTION':'1'},
+                                {'OCF_DESKTOP_GUIDED_HOST_PRODUCTION':'1'}):
+                    with mock.patch.dict(M.os.environ,changed):
+                        with self.assertRaises(M.Held):M.authorized_checkpoint(SOURCE,out)
+                with self.assertRaises(M.Held):M.authorized_checkpoint(SOURCE,temp/'foreign.json')
+                out.write_text('synthetic preexisting')
+                with self.assertRaises(M.Held):M.authorized_checkpoint(SOURCE,out)
+                self.assertEqual(out.read_text(),'synthetic preexisting')
+
+    def test_named_scope_failure_writes_only_after_authorized_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);out=root/'guided-linux-ordinary-ui-checkpoint.json'
+            argv=['driver','run',str(root),str(root),str(out),SOURCE]
+            with mock.patch.object(M.sys,'argv',argv),mock.patch.object(M,'authorized_checkpoint',return_value=out),mock.patch.object(M,'scope',side_effect=M.ScopeHeld('home','env-mismatch')),mock.patch.object(M,'Driver') as driver:
+                self.assertEqual(M.main(),1)
+                driver.assert_not_called()
+            v=M.checked_result(out,SOURCE,'1')
+            self.assertFalse(v['passed']);self.assertEqual(v['observation']['scopeComponent'],'home')
+            self.assertEqual(v['observation']['scopeReason'],'env-mismatch')
+            bad={**v['observation'],'scopeReason':'/private/path'}
+            out.write_text(json.dumps(bad));self.assertIsNone(M.checked_result(out,SOURCE,'1')['observation'])
+            out.unlink()
+            with mock.patch.object(M.sys,'argv',argv),mock.patch.object(M,'authorized_checkpoint',side_effect=M.Held()),mock.patch.object(M,'scope') as scope:
+                self.assertEqual(M.main(),1);scope.assert_not_called()
+            self.assertFalse(out.exists())
+
     def test_workflow_real_main_app_no_installer_or_release_activation(self):
         root=Path(__file__).resolve().parents[2]
         raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
@@ -84,3 +197,11 @@ class OrdinaryUIProof(unittest.TestCase):
                           'OCF_OFFICIAL_GITHUB_LINUX_DEB','continue-on-error:'):
             self.assertNotIn(forbidden,job)
         self.assertIn("steps.native_linux_app.outcome == 'failure'",job)
+        boundary=job.split('unshare --net --setuid',1)[1]
+        after=boundary.split('-- /usr/bin/env',1)[1]
+        for key in M.PROFILE_COMPONENTS:
+            self.assertIn(key+'="$work/profile/',after)
+        self.assertLess(after.index('HOME='),after.index('dbus-run-session'))
+        preserve=job.split('sudo -n --preserve-env=',1)[1].split(' unshare ',1)[0]
+        for key in M.PROFILE_COMPONENTS:
+            self.assertNotIn(key,preserve)
