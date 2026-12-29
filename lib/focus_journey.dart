@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'audio_source_roles.dart';
 import 'media.dart';
+import 'guided_visual_slots.dart';
 import 'mix.dart';
 import 'official_focus_beds.dart';
 import 'session_pack.dart';
@@ -740,7 +741,10 @@ class FocusJourneyDraft {
           title: preparationLabel?.call(step.part),
         )) {
           prep.add(
-            preparationBeds[step.part]?.apply(block, catalog, library) ?? block,
+            withGuidedPreparationSlot(
+              preparationBeds[step.part]?.apply(block, catalog, library) ?? block,
+              GuidedPreparationSlot.values.byName(step.part.name),
+            ),
           );
         }
       } on FormatException catch (error) {
@@ -827,12 +831,15 @@ class FocusJourneyDraft {
             : null;
         if (hold.level == 20) {
           blocks.add(
-            SessionSegment(
-              title: label,
-              voices: const [],
-              fixedFrames: duration,
-              focusLevel: 20,
-              userSweepDirection: user,
+            withGuidedFocusLevel(
+              SessionSegment(
+                title: label,
+                voices: const [],
+                fixedFrames: duration,
+                focusLevel: 20,
+                userSweepDirection: user,
+              ),
+              hold.level,
             ),
           );
           cursor += duration;
@@ -880,17 +887,20 @@ class FocusJourneyDraft {
                 ? '$label · User-selected bed'
                 : pinned?.preset?.title ?? label);
         blocks.add(
-          SessionSegment(
-            title: descriptiveLabel,
-            bedKey: media.key,
-            loopBed: true,
-            bedGain: hold.bedGain,
-            voices: voices,
-            fixedFrames: duration,
-            focusLevel: eligible ? hold.level : null,
-            sweepToNext: legacy,
-            userSweepDirection: user,
-            intervalCue:hold.intervalCue,
+          withGuidedFocusLevel(
+            SessionSegment(
+              title: descriptiveLabel,
+              bedKey: media.key,
+              loopBed: true,
+              bedGain: hold.bedGain,
+              voices: voices,
+              fixedFrames: duration,
+              focusLevel: eligible ? hold.level : null,
+              sweepToNext: legacy,
+              userSweepDirection: user,
+              intervalCue:hold.intervalCue,
+            ),
+            hold.level,
           ),
         );
         cursor += duration;

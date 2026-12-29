@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "input_zip_sha256": "0caf3d09139c3c92433e6ba69e35036e1907144eb74197d17df83d330e4432e4",
+  "runtime_html_sha256": "bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773",
+  "runtime_html_bytes": 8738094,
+  "reviewed_source_sha256": {
+    "source/viewer.html": "0a942da942b895d33524901910f93dc7cdad0cd4e16f4f0dc4e128e66fe4f84b",
+    "source/viewer.js": "67d14548c2f471b8e2d2364d4849371b614090e8155c3c5c368826d544d894d9",
+    "source/systems.js": "f5eff8273e22d281f1b363a2f296f623c0438c45056cccfe8922bb882be6a273",
+    "models/anchors.json": "c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8",
+    "models/seated.glb": "c25e336297509a004f09e385c21e17f6e83a5c025c4f8b8e56dbb2c7580762c6",
+    "models/standing.glb": "e5296ad0bbab26254aab420c6e5a936b6fb5e117987f320e1d5989932cc66c2b",
+    "models/supine.glb": "1661e3f7e5154fede2250224dcb5c1e52399d4118cf1da50a3dae100e750d23d"
+  },
+  "license": "User-confirmed redistributable under existing OCF Labs project license",
+  "packaged_path": "assets/stillwater/index.html",
+  "energy_bar": {
+    "kit_sha256": "ac3d6ef1a8b25f2c019c96e2bb52b4f8c2c93a059f28840a0009858e6b9183b1",
+    "kernel_sha256": "56121618df0c7f62790116df70ff7e2994995f176bf9be7765b0642702d5e080",
+    "lesson_sha256": "40a02dae79d35d161214ade8d6b7dcd5ae92f25c8bdbc2c4f1fd4de5a4ef13bc",
+    "base_html_sha256": "04d9b2e630fd351b01099a7532dc12a8c7cee9d0a4497a892e98e2cbf94fda06",
+    "viewer_source_sha256": "6bfcc1181f150fbc15f579bae362f1d1b499a1824fbad9a06cec1b2eb0e9644f",
+    "translations_sha256": "e0474ecaec0fd8f46fd25b6f9e9cd472703af7abc037f8f84b58fd16e41b1572",
+    "redistribution": "User confirmed public redistribution under existing OCF Labs project license (2026-12-26)"
+  },
+  "frame_pacing_adapter_sha256": "453f7b29ff194566514dd03491f0ccbc0966fb44b9af2a737c58b9037a3c7195",
+  "opal": {
+    "upstream_runtime_sha256": "8ba51135ff5c5b7cc3ca2454cdb49d1a95b7cf9d6a5352acab2ef4ee3c3cab35",
+    "shader_sha256": "5d56d6d525672ee38b7d38f329bc728f2b14fe91804f8f6bd092fc5398a35dc2",
+    "source_glb_sha256": {
+      "models/seated.glb": "481a539197b425c1abc8622dcddba81e212c19d834aa276663ad636340c55bec",
+      "models/standing.glb": "b87d74df3cbef07f51afb8e98c72b5a017af4e9ad6e9821e1b00bc911a2a3f85",
+      "models/supine.glb": "ce4d5234ee7372870003340a31dd8023dcc5c4a8ae7997e24f1252615508c365"
+    }
+  },
+  "energy_ball_geometry": {
+    "base_runtime_sha256": "7904228d02f0f0339b22180195d83ba508dd6298a567489062e1ee2fec1b8330",
+    "adapter_sha256": "cf4fee490adaec971fef197f5db02f3658a794debaa69a6779ff6d4d2c33dc0b"
+  }
+}

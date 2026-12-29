@@ -5,12 +5,13 @@
 # This script never reads a key, signs, uploads, or allocates a release version.
 set -euo pipefail
 [[ $# -ge 1 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--guided-qualification] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 source_dir=$1
 shift
 offline=()
+guided=()
 renderer_stage=
 locale_payload=
 locale_revision=
@@ -19,6 +20,11 @@ while [[ $# -gt 0 ]]; do
     --offline)
       [[ ${#offline[@]} == 0 ]]
       offline=(--offline)
+      shift
+      ;;
+    --guided-qualification)
+      [[ ${#guided[@]} == 0 ]]
+      guided=(-Pocf-main-guided-visuals=true)
       shift
       ;;
     --experimental-visualizer-stage)
@@ -65,6 +71,9 @@ export SOURCE_DATE_EPOCH ANDROID_HOME CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 unset OCF_ANDROID_SIGNING_DIR OCF_ANDROID_DIRECT_GITHUB_INSTALL OCF_LABS_NATIVE_LIBS OCF_PROJECTM_NOTICES
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_STORE_BUILD=true)"
+if [[ ${#guided[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_MAIN_GUIDED_VISUALS=true)"
+fi
 renderer=()
 if [[ -n $renderer_stage ]]; then
   (cd "$renderer_stage" && sha256sum --strict -c SHA256SUMS.txt)
@@ -101,13 +110,13 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
@@ -179,5 +188,8 @@ assert root.get(a + "versionName") == sys.argv[2]
 assert root.get(a + "versionCode") == sys.argv[3]
 assert root.find("application").get(a + "label") == "Open Consciousness Functions"
 PY
+fi
+if [[ ${#guided[@]} -ne 0 ]]; then
+  python3 "$packaging/check-guided-android-assets.py" "$bundle" --channel aab --marked
 fi
 sha256sum "$bundle"

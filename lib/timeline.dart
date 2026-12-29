@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'media.dart';
+import 'guided_visual_slots.dart';
 import 'session_artwork.dart';
 import 'template_origin.dart';
 import 'portable_store_access.dart';
@@ -293,7 +294,7 @@ class SessionSegment {
       _copy(bed: bed, voice: voice);
 
   SessionSegment _copy({String? title, double? bed, double? voice}) =>
-      SessionSegment(
+      copyGuidedBlockIdentity(SessionSegment(
         title: title ?? this.title,
         bedKey: bedKey,
         loopBed: loopBed,
@@ -315,7 +316,7 @@ class SessionSegment {
         userSweepDirection: userSweepDirection,
         intervalCue: intervalCue,
         exitSignalFrames: exitSignalFrames,
-      );
+      ), this);
 
   Iterable<String> get sources sync* {
     if (bedKey != null) yield bedKey!;
@@ -378,7 +379,7 @@ class SessionSegment {
         data.containsKey('sweepToNext') && data['sweepToNext'] is! bool) {
       throw const FormatException('This segment has invalid loop settings.');
     }
-    return SessionSegment(
+    final segment = SessionSegment(
       title: _title(data['title']),
       bedKey: data['bed'] == null ? null : _source(data['bed']),
       loopBed: data['loopBed'] as bool,
@@ -413,7 +414,30 @@ class SessionSegment {
           ? _frames(data['exitSignalFrames'], min: timelineRate)
           : null,
     );
+    if (data.containsKey('visualPreparation') || data.containsKey('visualFocusLevel')) {
+      throw const FormatException('Unversioned visual block identity.');
+    }
+    if (!data.containsKey('visualGuidance')) return segment;
+    final visual = data['visualGuidance'];
+    if (!persistGuidedVisualMetadata || visual is! Map<String, Object?> ||
+        visual['schemaVersion'] != 1 ||
+        visual.keys.any((key) => !const {'schemaVersion', 'preparation', 'focusLevel'}.contains(key)) ||
+        (!visual.containsKey('preparation') && !visual.containsKey('focusLevel'))) {
+      throw const FormatException('Unsupported visual block identity.');
+    }
+    final prep = visual['preparation'];
+    final slot = GuidedPreparationSlot.values.where((slot) => slot.name == prep).firstOrNull;
+    final visualFocus = visual['focusLevel'];
+    if (visual.containsKey('preparation') && slot == null ||
+        visual.containsKey('focusLevel') && (visualFocus is! int || visualFocus < 1 || visualFocus > 49 ||
+            segment.focusLevel != null && segment.focusLevel != visualFocus)) {
+      throw const FormatException('Invalid visual block identity.');
+    }
+    return withGuidedFocusLevel(withGuidedPreparationSlot(segment, slot), visualFocus as int?);
   }
+
+  bool get hasGuidedVisualMetadata => persistGuidedVisualMetadata &&
+      (guidedPreparationSlot(this) != null || guidedFocusLevel(this) != null);
 
   Map<String, Object?> toJson() => {
     'title': title,
@@ -428,6 +452,12 @@ class SessionSegment {
     'fixedFrames': fixedFrames,
     'tailFrames': tailFrames,
     if (focusLevel != null) 'focusLevel': focusLevel,
+    if (hasGuidedVisualMetadata)
+      'visualGuidance': {
+        'schemaVersion': 1,
+        if (guidedPreparationSlot(this) case final slot?) 'preparation': slot.name,
+        if (guidedFocusLevel(this) case final level?) 'focusLevel': level,
+      },
     if (sweepToNext) 'sweepToNext': true,
     if (userSweepDirection != null)
       'userSweepDirection': userSweepDirection!.name,
@@ -545,6 +575,9 @@ class SessionTimeline {
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasUserSweeps => blocks.any((b) => b.userSweepDirection != null);
+  bool get hasGuidedVisualMetadata => persistGuidedVisualMetadata &&
+      (blocks.any((b) => b.hasGuidedVisualMetadata) ||
+       (arrangement?.definitions.any((d) => d.hasGuidedVisualMetadata) ?? false));
   bool get hasIntervalCues => arrangement?.hasIntervalSettings ??
       blocks.any((b)=>b.intervalCue!=null);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);

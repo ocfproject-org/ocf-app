@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "tag": "audio-0.3.0",
+  "manifestSha256": "d8570d6083d7253a47da93f3cc6a819c19c8e1af7a21d9f4024bb8286793bab0",
+  "captionVttSha256": "adf216aa9e8427cfe140954b21415a0faae976da92404e5176db3d79edd09ef0",
+  "captionSrtSha256": "4f422137a1e59a930bad258ecc876b83dcc6a90bf3d5e12f7143ec787997b49d",
+  "technicalReceiptSha256": "2cd8947447e80e050eb35eaa17969758094c77bc80b2e3867f95e9644100e170",
+  "captionEventCount": 237,
+  "reviewMethod": "Explicit measured caption boundary review; optional narration is an illustrative example, not a claim about user choices; gaps not inferred. No audio downloaded.",
+  "rows": [
+    {
+      "scene": "conversionBox",
+      "phase": "open",
+      "startMs": 49480,
+      "endMs": 75520
+    },
+    {
+      "scene": "conversionBox",
+      "phase": "place",
+      "startMs": 75520,
+      "endMs": 119880
+    },
+    {
+      "scene": "conversionBox",
+      "phase": "close",
+      "startMs": 119880,
+      "endMs": 146080
+    },
+    {
+      "scene": "energyBall",
+      "phase": "heart",
+      "startMs": 678519,
+      "endMs": 705969
+    },
+    {
+      "scene": "energyBall",
+      "phase": "expand",
+      "startMs": 705969,
+      "endMs": 722069
+    },
+    {
+      "scene": "energyBall",
+      "phase": "surround",
+      "startMs": 722069,
+      "endMs": 739019
+    },
+    {
+      "scene": "energyBall",
+      "phase": "breath-expand",
+      "startMs": 739019,
+      "endMs": 757309
+    },
+    {
+      "scene": "energyBall",
+      "phase": "circulate",
+      "startMs": 757309,
+      "endMs": 970819
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-withdraw",
+      "startMs": 970819,
+      "endMs": 987019
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-expand",
+      "startMs": 1006659,
+      "endMs": 1012419
+    },
+    {
+      "scene": "energyBall",
+      "phase": "circulate",
+      "startMs": 1016179,
+      "endMs": 1230998
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-expand",
+      "startMs": 1435058,
+      "endMs": 1441458
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-withdraw",
+      "startMs": 1467058,
+      "endMs": 1478818
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-expand",
+      "startMs": 1507338,
+      "endMs": 1513738
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-withdraw",
+      "startMs": 1539338,
+      "endMs": 1551098
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-expand",
+      "startMs": 1864877,
+      "endMs": 1871277
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-withdraw",
+      "startMs": 1896877,
+      "endMs": 1908637
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-expand",
+      "startMs": 1982157,
+      "endMs": 1988557
+    },
+    {
+      "scene": "energyBall",
+      "phase": "optional-withdraw",
+      "startMs": 2014157,
+      "endMs": 2025917
+    }
+  ]
+}
