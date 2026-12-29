@@ -21,6 +21,7 @@ import 'local_storage.dart';
 import 'media.dart';
 import 'official.dart';
 import 'official_farfield_presets.dart';
+import 'tv_presentation.dart';
 
 class OfficialFocusBed {
   const OfficialFocusBed._(
@@ -1046,7 +1047,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
             children: [
               Text(copy.ofbedHelp),
               if (widget.searchable)
-                TextField(
+                TelevisionSearchField(
                   enabled: !_checking && _transfer == null,
                   decoration: InputDecoration(labelText: copy.quickPresetSearch),
                   onChanged: (value) => setState(() => _query = _focusSearchKey(value, copy)),

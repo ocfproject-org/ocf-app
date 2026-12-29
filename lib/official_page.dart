@@ -8,6 +8,8 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'diagnostics.dart';
 import 'engine.dart';
 import 'function_cue_style.dart';
@@ -1311,13 +1313,20 @@ class _OfficialPageState extends State<OfficialPage> {
                           ],
                         ),
                       ),
-                      TextFormField(
-                        initialValue: _query,
-                        decoration: InputDecoration(
-                          labelText: l10n.browseSearch,
+                      if (MediaQuery.navigationModeOf(context) == NavigationMode.directional)
+                        TelevisionSearchField(
+                          initialValue: _query,
+                          decoration: InputDecoration(labelText: l10n.browseSearch),
+                          onChanged: (value) => setState(() => _query = value),
+                        )
+                      else
+                        TextFormField(
+                          initialValue: _query,
+                          decoration: InputDecoration(
+                            labelText: l10n.browseSearch,
+                          ),
+                          onChanged: (value) => setState(() => _query = value),
                         ),
-                        onChanged: (value) => setState(() => _query = value),
-                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: DropdownButtonFormField<OfficialBrowseFilter>(

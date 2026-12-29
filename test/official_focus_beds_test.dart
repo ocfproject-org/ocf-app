@@ -13,6 +13,7 @@ import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
+import 'package:ocf_preview/tv_presentation.dart';
 
 Map<String, Object> _row(int level) => {
   'level': level,
@@ -51,6 +52,59 @@ Widget _localized(Locale locale, Widget screen) => MaterialApp(
 );
 
 void main() {
+  testWidgets('TV preset search releases D-pad focus and selects the filtered result', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960, 540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final beds = OfficialFocusBed.decode(_catalog([_row(3), _row(10), _row(11)]));
+    final queue = QuickPresetDownloads(android: false);
+    addTearDown(queue.dispose);
+    final downloaded = <int>[];
+    final saved = <LocalAudio>[];
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => TelevisionPresentation(child: child!),
+      home: Scaffold(body: Center(child: OfficialFocusBedButton(
+        library: _EmptyLibrary(saved),
+        searchable: true,
+        quickDownloads: queue,
+        load: () async => beds,
+        onSelected: (_, _) {},
+        save: (bed, _, __) async {
+          downloaded.add(bed.level);
+          final item = LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+          saved.add(item);
+          return item;
+        },
+      ))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose an official Focus bed'));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    await tester.tap(field);
+    await tester.enterText(field, 'Focus 11');
+    await tester.pumpAndSettle();
+    expect(editor.focusNode.hasFocus, isTrue);
+    expect(find.text(beds.last.title), findsOneWidget);
+    expect(find.text(beds.first.title), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(editor.focusNode.hasFocus, isFalse, reason: 'Down must leave the editor');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(editor.focusNode.hasFocus, isTrue, reason: 'Up must return to search');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(editor.focusNode.hasFocus, isFalse, reason: 'IME Search must leave the editor');
+    expect(downloaded, isEmpty, reason: 'Moving focus must not activate downloads');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(downloaded, [11], reason: 'D-pad selects only the filtered row, not bulk');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('named Quick Play download remains active when the picker closes',
       (tester) async {
     final beds = OfficialFocusBed.decode(_catalog([_row(10)]));

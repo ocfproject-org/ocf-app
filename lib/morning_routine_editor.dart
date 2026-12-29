@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'function_cue_style.dart';
 import 'l10n/practice_boundary_copy.dart';
 import 'l10n/strings.dart';
@@ -371,7 +373,7 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: TextField(
+              child: TelevisionSearchField(
                 onChanged: (value) =>
                     setState(() => _query = value.trim().toLowerCase()),
                 decoration: InputDecoration(

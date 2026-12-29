@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
 import 'engine.dart';
@@ -731,7 +733,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: TextField(
+              child: TelevisionSearchField(
                 decoration: InputDecoration(
                   labelText: copy.pfSearch,
                   prefixIcon: const Icon(Icons.search),

@@ -172,6 +172,56 @@ void main() {
     },
   );
 
+  testWidgets('single-line TV search keeps cursor editing and exits both ways', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960, 540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final above = FocusNode();
+    final below = FocusNode();
+    final controller = TextEditingController();
+    addTearDown(above.dispose);
+    addTearDown(below.dispose);
+    addTearDown(controller.dispose);
+    for (final tv in [false, true]) {
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(tv),
+        builder: (_, child) => tv ? TelevisionPresentation(child: child!) : child!,
+        home: Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          FilledButton(focusNode: above, onPressed: () {}, child: const Text('Above')),
+          SizedBox(width: 480, child: TelevisionSearchField(
+            controller: controller,
+            decoration: const InputDecoration(labelText: 'Search'),
+            onChanged: (_) {},
+          )),
+          FilledButton(focusNode: below, onPressed: () {}, child: const Text('Below')),
+        ]))),
+      ));
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField);
+      await tester.tap(field);
+      await tester.enterText(field, 'Focus 11');
+      await tester.pumpAndSettle();
+      final editor = tester.widget<EditableText>(find.byType(EditableText));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(editor.focusNode.hasFocus, isTrue);
+      expect(controller.text, 'Focus 11');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      if (tv) {
+        expect(below.hasFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(editor.focusNode.hasFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(above.hasFocus, isTrue);
+      } else {
+        expect(editor.focusNode.hasFocus, isTrue, reason: 'ordinary editing stays unchanged');
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('four-way remote adjusts slider and exits using Up or Down', (
     tester,
   ) async {
