@@ -23,7 +23,9 @@ void require(bool ok, String stage) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!desktopGuidedHostProof ||
-      Platform.environment['OCF_DESKTOP_PROOF_RECEIPT'] == null) {
+      Platform.environment['OCF_DESKTOP_PROOF_RECEIPT'] == null ||
+      !RegExp(r'^[a-f0-9]{40}$')
+          .hasMatch(Platform.environment['OCF_DESKTOP_PROOF_SOURCE'] ?? '')) {
     exit(2);
   }
   runApp(MaterialApp(home: const NativeProof()));
@@ -307,7 +309,7 @@ class _NativeProofState extends State<NativeProof> {
     pending.writeAsStringSync(
       jsonEncode({
         'schema': 1,
-        'source': Platform.environment['OCF_DESKTOP_PROOF_SOURCE'] ?? '',
+        'source': Platform.environment['OCF_DESKTOP_PROOF_SOURCE']!,
         'terminal': terminal,
         'passed': passed,
         'completed': receipts.length,

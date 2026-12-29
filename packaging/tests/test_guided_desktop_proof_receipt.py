@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import base64
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -31,7 +33,83 @@ def receipt(complete):
             'activeScene':4 if complete else 1, 'failure':None,
             'lastEvidence':pixels(frames=0, copyMissing=6, initResult=-1)}
 
+def windows_receipt(complete):
+    # Pure fixture with the exact Windows counter fields, not an actual
+    # hosted native witness or a repaired historical empty-source receipt.
+    row = receipt(complete)
+    def wp(value):
+        return {k:v for k,v in value.items() if k in M.PIXELS}
+    for scene in row['receipts']:
+        for key in ('before','changed','resized'):
+            scene[key] = wp(scene[key])
+    row['lastEvidence'] = wp(row['lastEvidence'])
+    return row
+
 class DesktopReceipt(unittest.TestCase):
+    def test_windows_exact_source_all_five_and_actual_exit(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'proof.json'
+            v=windows_receipt(True)
+            p.write_text(json.dumps(v))
+            good=M.result(p,SOURCE,'0','windows')
+            self.assertTrue(good['passed'])
+            self.assertEqual(base64.b64decode(good["originalBase64"],validate=True),p.read_bytes())
+            self.assertEqual(good['originalSha256'],hashlib.sha256(p.read_bytes()).hexdigest())
+            self.assertEqual(good['observations'],v)
+            self.assertEqual(good['platform'],'windows')
+            self.assertFalse(M.result(p,SOURCE,'0','linux')['passed'])
+            for code in ('1','124','','-2147483648','2147483647','-0','00','2147483648'):
+                r=M.result(p,SOURCE,code,'windows')
+                self.assertFalse(r['passed'])
+            self.assertEqual(M.result(p,SOURCE,'-1073741819','windows')['nativeProcessExitCode'],-1073741819)
+            for source in ('','b'*40):
+                v=windows_receipt(True);v['source']=source
+                p.write_text(json.dumps(v))
+                bad=M.result(p,SOURCE,'0','windows')
+                self.assertIsNone(bad['originalBase64'])
+                self.assertIsNone(bad['originalSha256'])
+                self.assertEqual(bad['status'],'invalid-checkpoint')
+                self.assertIsNone(bad['observations'])
+            for field,value in [('syntheticFetch','accepted'),('cueReadback',False),
+                                ('disposed',False),('pathsCameraReadback',False)]:
+                v=windows_receipt(True);v['receipts'][4][field]=value
+                p.write_text(json.dumps(v))
+                self.assertFalse(M.result(p,SOURCE,'0','windows')['passed'])
+
+    def test_windows_closed_failure_and_foreign_counters(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'proof.json'
+            for terminal in (False,True):
+                v=windows_receipt(False);v['terminal']=terminal
+                v['failure']='assertion' if terminal else None
+                p.write_text(json.dumps(v))
+                r=M.result(p,SOURCE,'1' if terminal else '124','windows')
+                self.assertFalse(r['passed'])
+                self.assertEqual(r['observations'],v)
+            for bad in (receipt(True),{**windows_receipt(False),'raw_error':'private'},
+                        {**windows_receipt(False),'lastEvidence':{'path':'private'}}):
+                p.write_text(json.dumps(bad))
+                self.assertIsNone(M.result(p,SOURCE,'1','windows')['observations'])
+            v=windows_receipt(True);v['receipts'][0]['before']['varied']=20
+            p.write_text(json.dumps(v))
+            self.assertFalse(M.result(p,SOURCE,'0','windows')['passed'])
+
+    def test_windows_workflow_exact_source_and_always_bounded_retention(self):
+        root=Path(__file__).resolve().parents[2]
+        data=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text().split('  windows:\n',1)[1].split('  windows-sdk:\n',1)[0]
+        self.assertIn('$env:OCF_DESKTOP_PROOF_SOURCE = $env:REVIEWED_SOURCE',data)
+        self.assertIn('(git rev-parse HEAD) -cne $env:REVIEWED_SOURCE',data)
+        self.assertIn('if (!$proc.WaitForExit(240000))',data)
+        self.assertIn('exit_code=$result',data)
+        self.assertEqual(data.count("steps.native_windows.outcome == 'failure'"),2)
+        self.assertIn('--platform windows',data)
+        self.assertIn('guided-windows-proof-result.json',data)
+        self.assertNotIn('ConvertFrom-Json',data)
+        self.assertNotIn('continue-on-error:',data)
+        dart=(root/'tool/guided_desktop_native_proof.dart').read_text()
+        self.assertIn("Platform.environment['OCF_DESKTOP_PROOF_SOURCE']!",dart)
+        self.assertIn("RegExp(r'^[a-f0-9]{40}$')",dart)
+
     def test_success_requires_actual_zero_exit_and_every_scene(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'proof.json'

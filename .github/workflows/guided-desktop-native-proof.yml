@@ -266,16 +266,47 @@ jobs:
       - name: Build actual native host only
         run: flutter build windows --release --no-pub --target tool/guided_desktop_native_proof.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
       - name: Run real Windows renderer with built-in synthetic CSP rejection test
+        id: native_windows
         shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
         run: |
-          $env:OCF_DESKTOP_PROOF_RECEIPT = Join-Path $env:RUNNER_TEMP guided-windows-proof.json
-          $app = Join-Path $PWD build/windows/x64/runner/Release/ocf_preview.exe
-          $proc = Start-Process -FilePath $app -PassThru
-          if (!$proc.WaitForExit(240000)) { Stop-Process -Id $proc.Id -Force; throw 'Native test deadline' }
-          if ($proc.ExitCode -ne 0) { throw 'Native renderer failed' }
-          $receipt = Get-Content -Raw $env:OCF_DESKTOP_PROOF_RECEIPT | ConvertFrom-Json
-          $receipt | ConvertTo-Json -Depth 8
-          if (!$receipt.passed -or $receipt.completed -ne 5) { throw 'Native evidence incomplete' }
+          $result = $null
+          try {
+            if ($env:REVIEWED_SOURCE -cnotmatch '^[a-f0-9]{40}$' -or (git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+            $env:OCF_DESKTOP_PROOF_SOURCE = $env:REVIEWED_SOURCE
+            $env:OCF_DESKTOP_PROOF_RECEIPT = Join-Path $env:RUNNER_TEMP guided-windows-proof.json
+            if (Test-Path -LiteralPath $env:OCF_DESKTOP_PROOF_RECEIPT) { throw 'Expected fresh native checkpoint' }
+            $app = Join-Path $PWD build/windows/x64/runner/Release/ocf_preview.exe
+            $proc = Start-Process -FilePath $app -PassThru
+            if (!$proc.WaitForExit(240000)) {
+              $result = 124
+              Stop-Process -Id $proc.Id -Force
+              if (!$proc.WaitForExit(5000)) { throw 'Native proof did not stop' }
+              throw 'Native test deadline'
+            }
+            $result = $proc.ExitCode
+          } finally {
+            "exit_code=$result" >> $env:GITHUB_OUTPUT
+          }
+          if ($null -eq $result -or $result -ne 0) { throw 'Native renderer failed' }
+      - name: Validate bounded Windows proof even on native failure
+        if: always() && (steps.native_windows.outcome == 'success' || steps.native_windows.outcome == 'failure')
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          NATIVE_EXIT: ${{ steps.native_windows.outputs.exit_code }}
+        run: |
+          python packaging/verify-guided-desktop-proof-receipt.py "$env:RUNNER_TEMP/guided-windows-proof.json" "$env:RUNNER_TEMP/guided-windows-proof-result.json" --source "$env:REVIEWED_SOURCE" --exit-code="$env:NATIVE_EXIT" --platform windows
+          if ($LASTEXITCODE -ne 0) { throw 'Native evidence incomplete' }
+      - name: Retain only bounded synthetic Windows proof observation
+        if: always() && (steps.native_windows.outcome == 'success' || steps.native_windows.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-native-proof-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/guided-windows-proof-result.json
+          if-no-files-found: error
+          retention-days: 7
   windows-sdk:
     # Diagnostic only: separate from held native Windows proof and production admission.
     needs: route
