@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
