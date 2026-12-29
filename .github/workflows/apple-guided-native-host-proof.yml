@@ -1,0 +1,74 @@
+name: Apple guided native host proof (held, credential-free)
+on:
+  pull_request:
+    types: [edited]
+    paths:
+      - 'native/apple/GuidedVisual*.swift'
+      - 'lib/guided_native_viewport.dart'
+      - 'packaging/apple/*guided*'
+      - 'packaging/prepare-apple-guided-visual.py'
+      - '.github/workflows/apple-guided-native-host-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ocf-guided-apple-host-serial-${{ github.repository }}
+  cancel-in-progress: false
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  host-proof:
+    # Root must queue exactly one platform and this exact draft head, only
+    # after the separate Apple native lane is free. Edits with stale markers,
+    # normal pushes/synchronizes, forks and ordinary PRs allocate no jobs.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'supervisor/guided-apple-hosts-held') &&
+      github.event.pull_request.draft == true &&
+      (contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) !=
+       contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: macos:{0} -->', github.event.pull_request.head.sha)))
+    runs-on: >-
+      ${{ contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 80
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      PLATFORM: >-
+        ${{ contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) && 'ios' || 'macos' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and pinned native SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          if [[ "$PLATFORM" == ios ]]; then
+            test "$(uname -m)" = x86_64
+            test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = '26.5'
+          else
+            test "$(uname -m)" = arm64
+            test "$(xcrun --sdk macosx --show-sdk-version)" = '26.5'
+          fi
+          sdk="$RUNNER_TEMP/flutter-guided"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Run marked and unmarked actual host proof, no signing identity or publishing
+        shell: bash
+        run: bash packaging/apple/apple-guided-native-host-proof.sh
+      - name: Preserve only bounded public-safe actual native proof receipt
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-guided-native-${{ env.PLATFORM }}-${{ env.EXPECTED_HEAD }}
+          path: ${{ runner.temp }}/ocf-guided-apple-host-receipt.json
+          if-no-files-found: error
+          retention-days: 7

@@ -53,6 +53,26 @@ class AppleGuidedQualification(unittest.TestCase):
             self.assertFalse((root/MODULE.ASSET).exists())
             self.assertIn(MODULE.MARK,(root/MODULE.HOST).read_text())
 
+    def test_serial_workflow_requires_explicit_exact_head_marker(self):
+        workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
+        self.assertIn('types: [edited]',workflow)
+        self.assertNotIn('workflow_dispatch:',workflow)
+        self.assertNotIn('push:',workflow)
+        self.assertIn('github.event.pull_request.draft == true',workflow)
+        self.assertIn('github.event.pull_request.head.repo.full_name == github.repository',workflow)
+        self.assertIn("format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)",workflow)
+        self.assertIn("format('<!-- ocf-guided-apple-host: macos:{0} -->', github.event.pull_request.head.sha)",workflow)
+        self.assertIn('permissions:\n  contents: read',workflow)
+        self.assertIn('persist-credentials: false',workflow)
+        self.assertNotIn('secrets.',workflow)
+        self.assertIn('retention-days: 7',workflow)
+        script=(ROOT/'packaging/apple/apple-guided-native-host-proof.sh').read_text()
+        self.assertIn('for phase in unmarked marked',script)
+        self.assertIn('git -C "$root" archive "$EXPECTED_HEAD"',script)
+        self.assertIn('simctl create OCF-Guided-Host-Disposable',script)
+        self.assertIn('simctl delete "$udid"',script)
+        self.assertIn('verify-guided-native-host-receipt.py',script)
+
     def test_platform_sources_and_typed_bridge_wired(self):
         for target in ('ios','macos'):
             project=(ROOT/f'{target}/Runner.xcodeproj/project.pbxproj').read_text()

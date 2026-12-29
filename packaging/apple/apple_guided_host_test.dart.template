@@ -17,11 +17,15 @@ import 'package:ocf_preview/visual_practice_modules.dart';
 const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
 const _proof = bool.fromEnvironment('OCF_APPLE_GUIDED_HOST_PROOF');
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding=IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('actual marked Apple platform views load the closed runtime and obey typed transport', (tester) async {
     expect(Platform.isIOS || Platform.isMacOS, isTrue);
     expect(await initializeAppleGuidedViewport(), _marked);
-    if (!_marked) return; // Independently verify unmarked package refusal.
+    final platform=Platform.isIOS ? 'ios' : 'macos';
+    if (!_marked) {
+      binding.reportData={'schema':1,'platform':platform,'marked':false,'nativeAvailable':false};
+      return; // Independently verify unmarked package refusal.
+    }
     expect(_proof,isTrue,reason:'Use an explicitly marked disposable host proof, never an installable release.');
     Future<MethodChannel> show(String type, Map<String, Object> recipe) async {
       final id = Completer<int>();
@@ -40,6 +44,7 @@ void main() {
     }
     Future<Object?> request(MethodChannel ch, String method, [Object? args]) => ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
     Future<void> clear() async { await tester.pumpWidget(const SizedBox()); await tester.pump(); }
+    final witnesses=<Map<String,Object?>>[];
     Future<String> pixels(MethodChannel ch, String runtime) async {
       await tester.pump(const Duration(milliseconds: 350));
       final raw = await request(ch,'qualificationPixelWitness');
@@ -49,6 +54,7 @@ void main() {
       expect(m['width'],greaterThanOrEqualTo(16)); expect(m['height'],greaterThanOrEqualTo(16));
       expect(m['colors'],greaterThanOrEqualTo(12)); expect(m['nonDark'],greaterThanOrEqualTo(32)); expect(m['opaque'],greaterThanOrEqualTo(128));
       final hash = m['sha256'] as String; expect(hash,matches(RegExp(r'^[a-f0-9]{64}$')));
+      witnesses.add({for(final key in ['runtime','width','height','colors','nonDark','opaque','sha256']) key:m[key]});
       debugPrint('GUIDED_APPLE_PIXEL $runtime ${m['width']}x${m['height']} colors=${m['colors']} nonDark=${m['nonDark']} sha256=$hash');
       return hash;
     }
@@ -129,6 +135,9 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed); await tester.pump(const Duration(milliseconds:350));
     expect(find.byType(GuidedNativeViewport),findsOneWidget); await clear();
     expect((await store.load()).pose,'standing');
+    binding.reportData={'schema':1,'platform':platform,'marked':true,'nativeAvailable':true,
+      'pixels':witnesses,'privateDesignRestored':true,'ordinaryModuleControls':true,
+      'flutterLifecycle':true,'physicalVerified':false,'distributionAuthorized':false};
     debugPrint('GUIDED_APPLE_NATIVE_HOST_PASS model/energyBar/box/trip/paths actual pixels, typed operations, private design restore and ordinary module controls');
   });
 }
