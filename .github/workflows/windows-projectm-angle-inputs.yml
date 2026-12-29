@@ -1,0 +1,124 @@
+name: Windows ANGLE held native input witness (no publishing)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'packaging/windows-projectm-proof/**'
+      - '.github/workflows/windows-projectm-angle-inputs.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ocf-windows-projectm-angle-inputs-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  VCPKG_BINARY_SOURCES: clear
+  VCPKG_MAX_CONCURRENCY: 3
+jobs:
+  source-tests:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/windows-renderer-distribution-prerequisites'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: python3 -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
+      - run: python3 -m unittest discover -s packaging/test -p 'test_windows_renderer_source.py'
+  native-angle-inputs:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/windows-renderer-distribution-prerequisites' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, '<!-- ocf-windows-angle-inputs: queue -->')
+    needs: source-tests
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install hash-locked codegen dependencies offline and rebuild actual native renderer
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -ne $env:EXPECTED_HEAD) { throw 'Wrong exact proof source' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Expected native VS 18 instance' }
+          $generators = cmake --help | Out-String
+          if (!$generators.Contains('Visual Studio 18 2026')) { throw 'Actual host CMake lacks the required VS 18 generator' }
+          cmake --version
+          $src = Join-Path $env:RUNNER_TEMP 'projectm-product-proof-source'
+          $vcpkg = Join-Path $env:RUNNER_TEMP 'ocf-projectm-vcpkg'
+          $build = Join-Path $env:RUNNER_TEMP 'ocf-projectm-product-native'
+          $proof = Join-Path $env:GITHUB_WORKSPACE 'packaging/windows-projectm-proof'
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git $src
+          git -C $src checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C $src submodule update --init --recursive
+          python "$proof/prepare-pinned-source.py" $src
+          $baseline = (Get-Content "$src/vcpkg-configuration.json" | ConvertFrom-Json).'default-registry'.baseline
+          if ($baseline -ne '7147ac1294ef9647e8679e1183ac440a5d0a63b7') { throw 'Wrong upstream baseline' }
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/vcpkg.git $vcpkg
+          git -C $vcpkg checkout --detach $baseline
+          if ((git -C $vcpkg rev-parse HEAD) -ne $baseline) { throw 'Wrong dependency registry' }
+          $angle = Get-Content "$vcpkg/ports/angle/portfile.cmake" -Raw
+          if (-not $angle.Contains('d9fc4a372074b1079c193c422fc4a180e79b6636') -or
+              -not $angle.Contains('483f29b6eaac5c657a3aeb238e5da48b9dd92aaa0b5eb3b4f95ebd771360cea84249ef6870dac9e1fc3b6f6c8686fa46a7a45a89a912f9b4fc258575065a28c7')) { throw 'Wrong angle source' }
+          $archive = Get-Content "$vcpkg/ports/libarchive/portfile.cmake" -Raw
+          if ((Get-Content "$vcpkg/ports/libarchive/vcpkg.json" | ConvertFrom-Json).version -ne '3.8.7' -or
+              -not $archive.Contains('de485dbca636803fce6720dede7d0a6c3315cb209489c94167dd9388ebe56ba8819d3118045308f05b935c954950202d0adb0485bc074bc04ca8c47877f1fe60')) { throw 'Wrong libarchive source' }
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'ocf-codegen-wheelhouse'
+          python "$proof/stage-codegen-wheels.py" --output $wheelhouse
+          python "$proof/prepare-offline-vcpkg.py" --vcpkg $vcpkg --wheelhouse $wheelhouse
+          $changed = @(git -C $vcpkg diff --name-only)
+          if ($changed.Count -ne 1 -or $changed[0] -ne 'ports/vcpkg-get-python-packages/x_vcpkg_get_python_packages.cmake') { throw 'Unexpected registry patch scope' }
+          & "$vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          cmake -G 'Visual Studio 18 2026' -A x64 -S $proof -B $build `
+            "-DCMAKE_GENERATOR_INSTANCE=$vs" `
+            "-DCMAKE_TOOLCHAIN_FILE=$vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_OVERLAY_TRIPLETS=$proof/triplets" `
+            "-DVCPKG_TARGET_TRIPLET=x64-windows-projectm-release" `
+            "-DPROJECTM_SOURCE=$src" -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE
+          cmake --build $build --config Release --target ocf_projectm_qualification --parallel 3
+          git -C "$src/vendor/projectm-eval" diff --exit-code
+          $evidence = Join-Path $env:RUNNER_TEMP 'ocf-codegen-offline-evidence'
+          New-Item -ItemType Directory $evidence | Out-Null
+          $actualGraph = Join-Path $evidence 'ocf-codegen-graph.json'
+          python "$proof/capture-native-codegen.py" --vcpkg $vcpkg --output $actualGraph
+          $graphHash = (Get-FileHash $actualGraph -Algorithm SHA256).Hash.ToLower()
+          $lockHash = (Get-FileHash "$wheelhouse/wheel-lock.json" -Algorithm SHA256).Hash.ToLower()
+          if ($graphHash -ne '64de84ae79208bbb41a31bb12425355b32f00ab8abec8f7846fa62f4e33f3f87' -or
+              $lockHash -ne '00ada501bfd986cf35b0b19a5f38705b241f9ce47a5deb382da2195adbb2b9e6') { throw 'Offline-built actual graph/lock differ from reviewed native graph' }
+          $dll = Join-Path $build 'projectm/src/libprojectM/Release/projectM-4.dll'
+          if (!(Test-Path $dll -PathType Leaf)) { throw 'Actual native DLL missing' }
+          $receipt = @{
+            schema = 1; source = $env:EXPECTED_HEAD; registry = $baseline;
+            graph_sha256 = $graphHash; wheel_lock_sha256 = $lockHash;
+            renderer_sha256 = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower();
+            offline_codegen_rebuild_verified = $true; distribution_authorized = $false;
+          }
+          $receipt | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$evidence/receipt.json"
+          $prefix = Join-Path $env:RUNNER_TEMP 'ocf-angle-input-prefix'
+          python "$proof/stage_prefix.py" $src $build $vcpkg $prefix
+          $sdkRoot = Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10
+          if (!$sdkRoot -or !(Test-Path (Join-Path $sdkRoot 'Lib') -PathType Container)) { throw 'Expected installed Windows SDK' }
+          python "$proof/capture-angle-inputs.py" --vcpkg $vcpkg --prefix $prefix --native-build $build --sdk-root $sdkRoot --vs-root $vs --output "$evidence/angle-input-witness.json"
+          $witness = Get-Content "$evidence/angle-input-witness.json" -Raw | ConvertFrom-Json
+          if ($witness.source -ne $env:EXPECTED_HEAD -or $witness.distribution_authorized -ne $false) { throw 'Wrong held input witness identity' }
+          Write-Host 'Actual ANGLE Ninja declared input and compiler-dependency witness captured; this is not legal or distribution admission.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-held-angle-input-evidence
+          path: ${{ runner.temp }}/ocf-codegen-offline-evidence
+          retention-days: 7
+          if-no-files-found: error

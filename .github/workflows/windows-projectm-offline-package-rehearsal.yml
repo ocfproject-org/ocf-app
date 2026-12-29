@@ -1,0 +1,319 @@
+name: Windows ProjectM held offline-codegen package rehearsal (no publishing)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'native/windows_projectm/**'
+      - 'windows/**'
+      - 'lib/labs_*'
+      - 'packaging/windows-projectm-proof/**'
+      - 'packaging/build-windows-preview.ps1'
+      - 'packaging/test-windows-setup*.ps1'
+      - '.github/workflows/windows-projectm-offline-package-rehearsal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ocf-windows-projectm-offline-package-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  VCPKG_BINARY_SOURCES: clear
+  VCPKG_MAX_CONCURRENCY: 3
+jobs:
+  source-tests:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/windows-renderer-distribution-prerequisites'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: python3 -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
+      - name: Parse exact PowerShell package and Setup scripts without executing them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @('packaging/build-windows-preview.ps1', 'packaging/test-windows-setup-standard-host.ps1', 'packaging/test-windows-setup.ps1')) {
+            $tokens = $null; $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $path).Path, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -ne 0) { $errors | Write-Host; throw "PowerShell syntax invalid: $path" }
+          }
+      - name: Pinned Flutter analyzer and targeted ordinary-default capability regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$sdk/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          flutter analyze --no-pub
+          flutter test --no-pub test/windows_projectm_proof_capability_test.dart
+  windows-package-proof:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/windows-renderer-distribution-prerequisites' &&
+      contains(github.event.pull_request.body, '<!-- ocf-windows-projectm-offline-package-proof: queue -->')
+    needs: source-tests
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and pinned Flutter
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -ne $env:EXPECTED_HEAD) { throw 'Wrong exact proof source' }
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ((git -C $sdk rev-parse HEAD) -ne $env:FLUTTER_REVISION) { throw 'Wrong Flutter' }
+          "$sdk/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Ordinary unmarked Windows package has no renderer or test endpoint
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          # Keep the exact source checkout pristine for the real staged
+          # locale builder, even if Flutter regenerates tracked plugin files.
+          $plain = Join-Path $env:RUNNER_TEMP 'ocf-unmarked-source'
+          $tar = Join-Path $env:RUNNER_TEMP 'ocf-unmarked-source.tar'
+          New-Item -ItemType Directory -Path $plain | Out-Null
+          git archive --format=tar "--output=$tar" HEAD
+          tar -xf $tar -C $plain
+          Push-Location $plain
+          try {
+            $lock = (Get-FileHash -LiteralPath pubspec.lock).Hash
+            flutter pub get --enforce-lockfile
+            if ((Get-FileHash -LiteralPath pubspec.lock).Hash -ne $lock) { throw 'Unmarked dependency lock changed' }
+            flutter analyze --no-pub
+            python -m unittest discover -s packaging/windows-projectm-proof -p 'test_*.py'
+            flutter build windows --release --no-pub
+          } finally { Pop-Location }
+          $bundle = Join-Path $plain 'build/windows/x64/runner/Release'
+          if (-not (Test-Path "$bundle/ocf_preview.exe") -or -not (Test-Path "$bundle/ocf_engine.dll")) { throw 'Ordinary package absent' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = Get-ChildItem "$vs/VC/Tools/MSVC" -Directory |
+            Sort-Object {[version]$_.Name} -Descending |
+            ForEach-Object { Join-Path $_.FullName 'bin/Hostx64/x64/dumpbin.exe' } |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $dumpbin) { throw 'No Visual Studio dumpbin' }
+          "OCF_DUMPBIN=$dumpbin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & $dumpbin /EXPORTS "$bundle/ocf_engine.dll" | Set-Content "$env:RUNNER_TEMP/ordinary-exports.txt"
+          if ((Get-Content "$env:RUNNER_TEMP/ordinary-exports.txt" -Raw) -match 'ocf_labs_|ocf_test_resume_output|ocf_temporary_duck') { throw 'Ordinary package leaked optional/test endpoint' }
+          Get-ChildItem $bundle -File -Filter '*.dll' | ForEach-Object { $_.Name.ToLowerInvariant() } | Set-Content "$env:RUNNER_TEMP/ordinary-dlls.txt"
+          & $dumpbin /DEPENDENTS "$bundle/flutter_windows.dll" | Set-Content "$env:RUNNER_TEMP/flutter-dependents.txt"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Public frozen .355 history and baseline .353 identity (read only)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $api = 'https://api.github.com/repos/ocfproject-org/ocf-app'
+          $tagJson = Join-Path $env:RUNNER_TEMP 'ocf-355-tag.json'
+          $releaseJson = Join-Path $env:RUNNER_TEMP 'ocf-355-release.jsonl'
+          $frozen = Join-Path $env:RUNNER_TEMP 'ocf-355-frozen'
+          $release = Invoke-RestMethod "$api/releases/tags/v0.1.0-alpha.355"
+          if ($release.id -ne 500472258 -or $release.draft -ne $false -or !$release.published_at) { throw 'Exact .355 public release unavailable' }
+          $release | ConvertTo-Json -Depth 100 -Compress | Set-Content -Encoding utf8NoBOM -LiteralPath $releaseJson
+          (Invoke-WebRequest "$api/git/ref/tags/v0.1.0-alpha.355").Content | Set-Content -Encoding utf8NoBOM -LiteralPath $tagJson
+          npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+          python packaging/replay-preview-release.py --tag v0.1.0-alpha.355 --source c007a12925c213aa76748149d08d4afbb2a8dd52 --tag-json $tagJson --release-jsonl $releaseJson --output $frozen
+          $history = Join-Path $frozen 'bundled-changelog.md'
+          if ((Get-FileHash -LiteralPath $history).Hash -ne '4344ac6690f58a636795b79b71d6364ecc06f188f0b7a6c81c8d1b90d47267a7' -or
+              (Get-FileHash -LiteralPath (Join-Path $frozen 'release-notes.md')).Hash -ne 'fa1ddcdcd37b62ee3bd702dbcf351043841770ed43a23f277d947826a4339c8d') { throw 'Frozen note mismatch' }
+          $baseline = Join-Path $env:RUNNER_TEMP 'official-353-setup.exe'
+          $old = Invoke-RestMethod "$api/releases/tags/v0.1.0-alpha.353"
+          $asset = @($old.assets | Where-Object name -ceq 'ocf-preview_0.1.0-alpha.353_windows-x64-setup.exe')
+          if ($old.id -ne 500332146 -or $old.draft -ne $false -or $old.target_commitish -cne 'f3440486ff9b4fee32dea03356c5fae5df0917d8' -or $asset.Count -ne 1 -or
+              $asset[0].digest -cne 'sha256:cebc49feb5f06634eb2e24dd02bd3cd70d9301d51be5a56af3fc248b32c3a70c' -or $asset[0].size -ne 37983157) { throw 'Exact public baseline changed' }
+          Invoke-WebRequest 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.353/ocf-preview_0.1.0-alpha.353_windows-x64-setup.exe' -OutFile $baseline
+          if ((Get-Item -LiteralPath $baseline).Length -ne 37983157 -or
+              (Get-FileHash -LiteralPath $baseline).Hash -ne 'cebc49feb5f06634eb2e24dd02bd3cd70d9301d51be5a56af3fc248b32c3a70c') { throw 'Baseline Setup bytes differ' }
+          "OCF_HELD_HISTORY=$history" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "OCF_HELD_BASELINE=$baseline" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Prepare exact ordinary desktop locale projector dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          python -c 'import sys,importlib.metadata as md,yaml,jsonschema,referencing,attrs,jsonschema_specifications,rpds,typing_extensions; assert sys.version_info[:2] == (3,12); expected={"PyYAML":"6.0.3","jsonschema":"4.26.0","referencing":"0.37.0","attrs":"26.1.0","jsonschema-specifications":"2025.9.1","rpds-py":"2026.9.1","typing-extensions":"4.16.0"}; actual={name:md.version(name) for name in expected}; assert actual == expected, actual; print(sys.executable,actual)'
+          python -m pip check
+      - name: Verify actual held staged locale and frozen notes before native work
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:EXPECTED_HEAD --channel github-windows-preview --version 0.1.0-alpha.355 --build 60002 --notes $env:OCF_HELD_HISTORY --notes-sha 4344ac6690f58a636795b79b71d6364ecc06f188f0b7a6c81c8d1b90d47267a7 -- python packaging/regular-locale-payload.py --channel github-windows-preview --app-revision $env:EXPECTED_HEAD --version-name 0.1.0-alpha.355 --version-code 60002 verify-desktop-tree .
+          if (git status --porcelain --untracked-files=all) { throw 'Exact staged source checkout is dirty' }
+      - name: Build exact native qualification prefix from offline codegen inputs
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          # The actual Windows-2025-vs2026 package host uses VS 18, not
+          # the older VS17 runner used for the independent paced proof.
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs -or -not ($env:OCF_DUMPBIN.StartsWith("$vs\VC\Tools\MSVC\", [StringComparison]::OrdinalIgnoreCase))) { throw 'Expected the same native VS 18 instance as ordinary Release' }
+          $generators = cmake --help | Out-String
+          if (!$generators.Contains('Visual Studio 18 2026')) { throw 'Actual host CMake lacks the required VS 18 generator' }
+          cmake --version
+          $src = Join-Path $env:RUNNER_TEMP 'projectm-product-proof-source'
+          $vcpkg = Join-Path $env:RUNNER_TEMP 'ocf-projectm-vcpkg'
+          $build = Join-Path $env:RUNNER_TEMP 'ocf-projectm-product-native'
+          $prefix = Join-Path $env:RUNNER_TEMP 'ocf-projectm-proof-prefix'
+          $proof = Join-Path $env:GITHUB_WORKSPACE 'packaging/windows-projectm-proof'
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git $src
+          git -C $src checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C $src submodule update --init --recursive
+          python "$proof/prepare-pinned-source.py" $src
+          $baseline = (Get-Content "$src/vcpkg-configuration.json" | ConvertFrom-Json).'default-registry'.baseline
+          if ($baseline -ne '7147ac1294ef9647e8679e1183ac440a5d0a63b7') { throw 'Wrong upstream baseline' }
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/vcpkg.git $vcpkg
+          git -C $vcpkg checkout --detach $baseline
+          if ((git -C $vcpkg rev-parse HEAD) -ne $baseline) { throw 'Wrong dependency registry' }
+          $angle = Get-Content "$vcpkg/ports/angle/portfile.cmake" -Raw
+          if (-not $angle.Contains('d9fc4a372074b1079c193c422fc4a180e79b6636') -or
+              -not $angle.Contains('483f29b6eaac5c657a3aeb238e5da48b9dd92aaa0b5eb3b4f95ebd771360cea84249ef6870dac9e1fc3b6f6c8686fa46a7a45a89a912f9b4fc258575065a28c7')) { throw 'Wrong angle source' }
+          $archive = Get-Content "$vcpkg/ports/libarchive/portfile.cmake" -Raw
+          if ((Get-Content "$vcpkg/ports/libarchive/vcpkg.json" | ConvertFrom-Json).version -ne '3.8.7' -or
+              -not $archive.Contains('de485dbca636803fce6720dede7d0a6c3315cb209489c94167dd9388ebe56ba8819d3118045308f05b935c954950202d0adb0485bc074bc04ca8c47877f1fe60')) { throw 'Wrong libarchive source' }
+          $wheelhouse = Join-Path $env:RUNNER_TEMP 'ocf-codegen-wheelhouse'
+          python "$proof/stage-codegen-wheels.py" --output $wheelhouse
+          python "$proof/prepare-offline-vcpkg.py" --vcpkg $vcpkg --wheelhouse $wheelhouse
+          $changed = @(git -C $vcpkg diff --name-only)
+          if ($changed.Count -ne 1 -or $changed[0] -ne 'ports/vcpkg-get-python-packages/x_vcpkg_get_python_packages.cmake') { throw 'Unexpected registry patch scope' }
+          & "$vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          cmake -G 'Visual Studio 18 2026' -A x64 -S $proof -B $build `
+            "-DCMAKE_GENERATOR_INSTANCE=$vs" `
+            "-DCMAKE_TOOLCHAIN_FILE=$vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_OVERLAY_TRIPLETS=$proof/triplets" `
+            "-DVCPKG_TARGET_TRIPLET=x64-windows-projectm-release" `
+            "-DPROJECTM_SOURCE=$src" -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE
+          cmake --build $build --config Release --target ocf_projectm_qualification --parallel 3
+          git -C "$src/vendor/projectm-eval" diff --exit-code
+          $offline = Join-Path $env:RUNNER_TEMP 'ocf-package-offline-evidence'
+          New-Item -ItemType Directory $offline | Out-Null
+          $actualGraph = Join-Path $offline 'ocf-codegen-graph.json'
+          python "$proof/capture-native-codegen.py" --vcpkg $vcpkg --output $actualGraph
+          $graphHash = (Get-FileHash $actualGraph -Algorithm SHA256).Hash.ToLower()
+          $lockHash = (Get-FileHash "$wheelhouse/wheel-lock.json" -Algorithm SHA256).Hash.ToLower()
+          if ($graphHash -ne '64de84ae79208bbb41a31bb12425355b32f00ab8abec8f7846fa62f4e33f3f87' -or
+              $lockHash -ne '00ada501bfd986cf35b0b19a5f38705b241f9ce47a5deb382da2195adbb2b9e6') { throw 'Offline-built actual graph/lock differ from reviewed native graph' }
+          $dll = Join-Path $build 'projectm/src/libprojectM/Release/projectM-4.dll'
+          if (!(Test-Path $dll -PathType Leaf)) { throw 'Actual native DLL missing' }
+          $offlineReceipt = @{
+            schema = 1; source = $env:EXPECTED_HEAD; registry = $baseline;
+            graph_sha256 = $graphHash; wheel_lock_sha256 = $lockHash;
+            renderer_sha256 = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower();
+            offline_codegen_rebuild_verified = $true; distribution_authorized = $false;
+          }
+          $offlineReceipt | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$offline/receipt.json"
+          python "$proof/stage_prefix.py" $src $build $vcpkg $prefix
+          "OCF_HELD_OFFLINE=$offline" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "OCF_HELD_WHEELHOUSE=$wheelhouse" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $ordinary = Get-Content "$env:RUNNER_TEMP/ordinary-dlls.txt"
+          $flutter = Get-Content "$env:RUNNER_TEMP/flutter-dependents.txt" -Raw
+          foreach ($dll in Get-ChildItem "$prefix/bin" -File -Filter '*.dll') {
+            if ($ordinary -contains $dll.Name.ToLowerInvariant() -or $flutter -match [regex]::Escape($dll.Name)) {
+              throw "Candidate DLL collides with the ordinary Flutter package: $($dll.Name)"
+            }
+          }
+          "OCF_WINDOWS_PROJECTM_PROOF_PREFIX=$prefix" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exact source witness and compatible independently modified DLL (local only)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $src = Join-Path $env:RUNNER_TEMP 'projectm-product-proof-source'
+          $vcpkg = Join-Path $env:RUNNER_TEMP 'ocf-projectm-vcpkg'
+          $build = Join-Path $env:RUNNER_TEMP 'ocf-projectm-product-native'
+          $chromium = Join-Path $env:RUNNER_TEMP 'ocf-angle-chromium-zlib'
+          $prefix = $env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX
+          $witness = Join-Path $env:RUNNER_TEMP 'ocf-source-witness'
+          git init $chromium
+          git -C $chromium fetch --depth=1 'https://chromium.googlesource.com/chromium/src/third_party/zlib' 4028ebf8710ee39d2286cb0f847f9b95c59f84d8
+          git -C $chromium checkout --detach FETCH_HEAD
+          $glm = Join-Path $env:RUNNER_TEMP 'ocf-glm-notice-source'
+          git init $glm
+          git -C $glm fetch --depth=1 'https://github.com/g-truc/glm.git' fe7c7b5ac15ba8d5c9c45984831dc2e830726b33
+          git -C $glm checkout --detach FETCH_HEAD
+          python packaging/windows-projectm-proof/augment-package-notices.py $src $vcpkg $chromium $glm $prefix
+          python packaging/windows-projectm-proof/collect-source-witness.py $src $vcpkg $chromium $prefix (Get-Location).Path $witness --offline-evidence $env:OCF_HELD_OFFLINE --wheelhouse $env:OCF_HELD_WHEELHOUSE
+          $file = Join-Path $src 'src/libprojectM/ProjectMCWrapper.cpp'
+          $pristine = [IO.File]::ReadAllBytes($file)
+          $replacement = Join-Path $env:RUNNER_TEMP 'compatible-projectM-4.dll'
+          try {
+            [IO.File]::AppendAllText($file, [Environment]::NewLine + 'extern "C" __declspec(dllexport) unsigned int ocf_projectm_relink_witness() { return 0x4f4346u; }' + [Environment]::NewLine)
+            cmake --build $build --config Release --target ocf_projectm_qualification --parallel 3
+            $matches = @(Get-ChildItem "$build/projectm" -Recurse -File -Filter projectM-4.dll)
+            if ($matches.Count -ne 1) { throw 'Ambiguous replacement library' }
+            Copy-Item -LiteralPath $matches[0].FullName -Destination $replacement
+          } finally { [IO.File]::WriteAllBytes($file, $pristine) }
+          if ((Get-FileHash -LiteralPath $replacement).Hash -eq (Get-FileHash -LiteralPath "$prefix/bin/projectM-4.dll").Hash) { throw 'Replacement did not differ' }
+          & $env:OCF_DUMPBIN /EXPORTS "$prefix/bin/projectM-4.dll" | Set-Content "$env:RUNNER_TEMP/original-projectm-exports.txt"
+          & $env:OCF_DUMPBIN /EXPORTS $replacement | Set-Content "$env:RUNNER_TEMP/modified-projectm-exports.txt"
+          python packaging/windows-projectm-proof/check_replacement_exports.py "$env:RUNNER_TEMP/original-projectm-exports.txt" "$env:RUNNER_TEMP/modified-projectm-exports.txt"
+          "OCF_HELD_WITNESS=$witness" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "OCF_HELD_REPLACEMENT=$replacement" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Actual ordinary desktop builder and unsigned Setup rehearsal (never publish)
+        env:
+          OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL: '1'
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -ne $env:EXPECTED_HEAD) { throw 'Wrong exact held source' }
+          if (git status --porcelain --untracked-files=all) { throw 'Exact staged source checkout is dirty' }
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-held-windows-355-60002'
+          python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:EXPECTED_HEAD --channel github-windows-preview --version 0.1.0-alpha.355 --build 60002 --notes $env:OCF_HELD_HISTORY --notes-sha 4344ac6690f58a636795b79b71d6364ecc06f188f0b7a6c81c8d1b90d47267a7 -- pwsh -NoProfile -NonInteractive -File packaging/build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion '0.1.0-alpha.355+60002' -SmokeLaunch -SmokeNativeAudio -StagedLocaleSource -ProjectMPackageRehearsal
+          $zip = Join-Path $out 'ocf-preview_0.1.0-alpha.355_windows-x64.zip'
+          $receipt = Join-Path $out 'held-package-receipt.json'
+          python packaging/windows-projectm-proof/verify-package-rehearsal.py $zip $env:OCF_WINDOWS_PROJECTM_PROOF_PREFIX $env:OCF_HELD_WITNESS $env:EXPECTED_HEAD $receipt --version 0.1.0-alpha.355+60002
+          $extract = Join-Path $env:RUNNER_TEMP 'ocf-held-zip-inspection'
+          Expand-Archive -LiteralPath $zip -DestinationPath $extract
+          & $env:OCF_DUMPBIN /EXPORTS "$extract/ocf_engine.dll" | Set-Content "$env:RUNNER_TEMP/package-exports.txt"
+          python packaging/windows-projectm-proof/check_native_exports.py "$env:RUNNER_TEMP/ordinary-exports.txt" "$env:RUNNER_TEMP/package-exports.txt" --mode package
+          python packaging/regular-locale-payload.py --channel github-windows-preview --app-revision $env:EXPECTED_HEAD --version-name 0.1.0-alpha.355 --version-code 60002 verify-desktop-tree "$extract/data/flutter_assets"
+          if ((Get-FileHash -LiteralPath "$extract/data/flutter_assets/CHANGELOG.md").Hash -ne '4344ac6690f58a636795b79b71d6364ecc06f188f0b7a6c81c8d1b90d47267a7') { throw 'Packaged frozen history differs' }
+          ./packaging/build-windows-setup.ps1 -Zip $zip -ZipSha256 (Get-FileHash -LiteralPath $zip).Hash -PlannedVersion '0.1.0-alpha.355+60002' -OutputDirectory $out
+          $setup = Join-Path $out 'ocf-preview_0.1.0-alpha.355_windows-x64-setup.exe'
+          ./packaging/test-windows-setup-standard-host.ps1 -BaselineSetup $env:OCF_HELD_BASELINE -CandidateSetup $setup -CandidateZip $zip -BaselineVersion '0.1.0-alpha.353+353' -CandidateVersion '0.1.0-alpha.355+60002' -ProjectMRehearsal -ReplacementProjectM $env:OCF_HELD_REPLACEMENT
+          Get-Content -LiteralPath $receipt
+          Get-FileHash -LiteralPath $setup
+          Write-Host 'HELD only: real non-paced Release package and standard-account Setup upgrade/replacement proved. No physical audio/ordinary feature/release authorization.'
+          python packaging/windows-projectm-proof/review-source-inventory.py $env:OCF_HELD_WITNESS $receipt $env:EXPECTED_HEAD "$env:RUNNER_TEMP/ocf-held-source-review-inventory.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-held-source-review-inventory
+          path: ${{ runner.temp }}/ocf-held-source-review-inventory.json
+          retention-days: 7
+          if-no-files-found: error

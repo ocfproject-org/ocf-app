@@ -104,3 +104,59 @@ class DesktopPromotionTest(unittest.TestCase):
             promote(TAG, SOURCE, {PACKAGE: DIGEST, RECEIPT: DIGEST}, lambda _: state,
                     lambda *_: self.fail("asset uploaded"),
                     lambda _: self.fail("draft published"), lambda _: None)
+
+
+    def test_prerequisites_read_back_before_binary_and_retry_is_idempotent(self):
+        source_asset = "z-corresponding-source.zip"
+        source_receipt = "z-corresponding-source.sha256"
+        binary = "a-renderer.zip"
+        setup = "b-renderer-setup.exe"
+        expected = {name: DIGEST for name in (source_asset, source_receipt, binary, setup)}
+        requirements = {binary: (source_asset, source_receipt), setup: (binary,)}
+        state = dict(release(), id=4, draft=False, immutable=False, published_at="already")
+        calls = []
+
+        def upload(_, name):
+            calls.append(name)
+            current = {item["name"] for item in state["assets"]}
+            self.assertTrue(set(requirements.get(name, ())) <= current)
+            state["assets"] += (asset(name),)
+
+        for _ in range(2):
+            promote(TAG, SOURCE, expected, lambda _: state, upload,
+                    lambda _: self.fail("Existing release republished"), lambda _: None,
+                    prerequisites=requirements)
+        self.assertEqual(calls, [source_receipt, source_asset, binary, setup])
+
+    def test_failed_source_readback_prevents_binary_and_setup(self):
+        source_asset, binary, setup = "z-source", "a-binary", "b-setup"
+        expected = {name: DIGEST for name in (source_asset, binary, setup)}
+        state = dict(release(), id=4, draft=True)
+        calls = []
+        with self.assertRaisesRegex(ValueError, "not confirmed"):
+            promote(TAG, SOURCE, expected, lambda _: state,
+                    lambda _, name: calls.append(name),
+                    lambda _: self.fail("Incomplete draft published"), lambda _: None,
+                    prerequisites={binary: (source_asset,), setup: (binary,)})
+        self.assertEqual(calls, [source_asset])
+
+    def test_existing_public_binary_with_missing_source_is_not_repaired(self):
+        expected = {"a-binary": DIGEST, "z-source": DIGEST}
+        state = dict(release(asset("a-binary")), id=4, draft=False,
+                     immutable=False, published_at="already")
+        with self.assertRaisesRegex(ValueError, "lacks verified prerequisites"):
+            promote(TAG, SOURCE, expected, lambda _: state,
+                    lambda *_: self.fail("Orphan release mutated"),
+                    lambda _: self.fail("Orphan release published"), lambda _: None,
+                    prerequisites={"a-binary": ("z-source",)})
+
+    def test_invalid_prerequisite_graph_rejected_before_any_read_or_write(self):
+        expected = {"a": DIGEST, "b": DIGEST}
+        for requirements in ({"a": ("b",), "b": ("a",)}, {"a": ("a",)},
+                             {"a": ("unknown",)}, {"unknown": ("a",)},
+                             {"a": "b"}, {"a": ("b", "b")}, {"a": ()}):
+            with self.subTest(requirements=requirements), self.assertRaises(ValueError):
+                promote(TAG, SOURCE, expected, lambda _: self.fail("Read invalid graph"),
+                        lambda *_: self.fail("Uploaded invalid graph"),
+                        lambda _: self.fail("Published invalid graph"), lambda _: None,
+                        prerequisites=requirements)

@@ -80,6 +80,16 @@
         "fr": "La maintenance des versions ajoute une vérification en lecture seule qui compare l’historique du dépôt et les journaux des modifications traduits de l’application avec la version publiée et vérifiée avant de proposer des mises à jour.",
         "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
       }
+    },
+    "install-windows-renderer-distribution-proof.txt": {
+      "source_sha256": "52cb5931b0fd25bc754828baa2f14c79d92df91e458832008fdc1c101775faba",
+      "text": "Prepared Windows MilkDrop packaging, compatible library replacement and source verification tests. Ordinary Windows builds remain unchanged until native, physical and source-distribution checks pass.",
+      "locales": {
+        "es": "Se prepararon las pruebas de empaquetado de MilkDrop para Windows, sustitución de bibliotecas compatibles y verificación del código fuente. Las compilaciones habituales de Windows no cambian hasta superar las pruebas nativas, físicas y de distribución del código fuente.",
+        "pt-BR": "Foram preparados os testes de empacotamento do MilkDrop para Windows, substituição de bibliotecas compatíveis e verificação do código-fonte. As versões comuns para Windows não mudam até a aprovação dos testes nativos, físicos e de distribuição do código-fonte.",
+        "fr": "Les tests de préparation des paquets MilkDrop pour Windows, de remplacement des bibliothèques compatibles et de vérification du code source ont été préparés. Les versions Windows habituelles restent inchangées jusqu’à la validation des tests natifs, physiques et de distribution du code source.",
+        "zh-Hans": "已准备 Windows MilkDrop 打包、兼容库替换和源代码验证测试。在原生、实体设备及源代码分发检查通过之前，常规 Windows 构建保持不变。"
+      }
     }
   }
 }

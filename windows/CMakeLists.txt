@@ -49,10 +49,17 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows-projectm-proof/admission.cmake")
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
 add_dependencies(${BINARY_NAME} ocf_engine)
+if(OCF_WINDOWS_PROJECTM_PACED_NULL)
+  # This disposable hosted qualification uses the real mixer/callback with
+  # the existing explicit clock-paced null endpoint, never normal output.
+  target_compile_definitions(ocf_engine PRIVATE OCF_TEST_PACED_NULL_AUDIO)
+endif()
 
 
 # Generated plugin build rules, which manage building the plugins and adding
@@ -76,6 +83,27 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 
 install(TARGETS ${BINARY_NAME} ocf_engine RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
+if(OCF_WINDOWS_PROJECTM_PROOF)
+  # No renderer DLL may replace an ordinary Flutter/plugin dependency.
+  foreach(candidate IN LISTS OCF_WINDOWS_PROJECTM_DLLS)
+    get_filename_component(candidate_name "${candidate}" NAME)
+    string(TOLOWER "${candidate_name}" candidate_lower)
+    foreach(existing IN LISTS FLUTTER_LIBRARY PLUGIN_BUNDLED_LIBRARIES)
+      get_filename_component(existing_name "${existing}" NAME)
+      string(TOLOWER "${existing_name}" existing_lower)
+      if(candidate_lower STREQUAL existing_lower)
+        message(FATAL_ERROR "Candidate renderer dependency collides with existing Flutter: ${candidate_name}")
+      endif()
+    endforeach()
+  endforeach()
+  install(FILES ${OCF_WINDOWS_PROJECTM_DLLS} DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)
+  if(OCF_WINDOWS_PROJECTM_PACKAGE_REHEARSAL)
+    install(DIRECTORY "${OCF_WINDOWS_PROJECTM_PREFIX}/licenses/"
+      DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/OCF-ProjectM" COMPONENT Runtime)
+    install(FILES "${OCF_WINDOWS_PROJECTM_PREFIX}/receipt.json"
+      DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/OCF-ProjectM" COMPONENT Runtime)
+  endif()
+endif()
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)

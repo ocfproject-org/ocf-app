@@ -1,0 +1,3 @@
+# Exact byte receipts; disable platform checkout newline conversion.
+runner-graph.json -text
+wheel-lock.json -text
