@@ -723,6 +723,50 @@ class QuickPresetDownloadStatus extends StatelessWidget {
   );
 }
 
+/// Open the same verified catalog route directly when it is the only preset
+/// destination. Loading and failure stay on that route; Back cancels without
+/// selecting, and the existing download/audition ownership is unchanged.
+Future<(OfficialFocusBed, LocalAudio)?> pickOfficialFocusBed(
+  BuildContext context, {
+  required ManagedLibrary library,
+  int? level,
+  Future<List<OfficialFocusBed>> Function() load = loadOfficialFocusBeds,
+  SaveOfficialFocusBed? save,
+  bool searchable = false,
+  QuickPresetDownloads? quickDownloads,
+}) {
+  quickDownloads?.bedAudition?.stopCurrent();
+  final available = load();
+  return Navigator.of(context).push<(OfficialFocusBed, LocalAudio)>(
+    MaterialPageRoute(builder: (context) => FutureBuilder(
+      future: available,
+      builder: (context, snapshot) {
+        final choices = snapshot.data?.where(
+          (bed) => level == null || bed.level == level,
+        ).toList();
+        if (choices != null && choices.isNotEmpty) {
+          return _FocusBedPicker(
+            choices: choices, searchable: searchable,
+            quickDownloads: quickDownloads, library: library,
+            save: save ?? (bed, transfer, progress) =>
+                installOfficialFocusBed(library, bed, transfer, progress),
+          );
+        }
+        final copy = ocfStrings(context);
+        return Scaffold(
+          appBar: AppBar(title: Text(searchable ? copy.quickPresetPicker : copy.ofbedTitle)),
+          body: SafeArea(child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: snapshot.connectionState == ConnectionState.done
+                ? Text(copy.ofbedListError)
+                : LinearProgressIndicator(semanticsLabel: copy.ofbedChecking),
+          )),
+        );
+      },
+    )),
+  );
+}
+
 class OfficialFocusBedButton extends StatefulWidget {
   const OfficialFocusBedButton({
     super.key,

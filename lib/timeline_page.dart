@@ -1440,19 +1440,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         _ => false,
       },
       resolveAudition: (choice) => verifyStandaloneBedForAudition(widget.library, choice.value.key),
-      presetPicker: !bed ? null : (choose) => OfficialFocusBedButton(
-        quickDownloads: widget.focusDownloads,
-        library: widget.library,
-        load: widget.loadFocusBeds,
-        save: widget.saveFocusBed,
-        onSelected: (official, item) {
-          if (!eligible(item)) return;
-          widget.media[item.key] = item;
-          choose(AudioSourceChoice(
-            (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
-            item.title, AudioSourceKind.preset));
-        },
-      ),
+      choosePreset: !bed ? null : (context) async {
+        final picked = await pickOfficialFocusBed(context,
+          quickDownloads: widget.focusDownloads, library: widget.library,
+          load: widget.loadFocusBeds, save: widget.saveFocusBed,
+        );
+        if (!context.mounted || picked == null) return null;
+        final (official, item) = picked;
+        if (!eligible(item)) return null;
+        widget.media[item.key] = item;
+        return AudioSourceChoice(
+          (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
+          item.title, AudioSourceKind.preset);
+      },
       chooseFile: () async {
         final item = await widget.library.pickAndImport(bed ? MediaRole.signalBed : MediaRole.narration);
         if (item == null) return null;

@@ -255,7 +255,7 @@ void main() {
       expect(find.byType(QuickPlayPage), findsOneWidget);
       expect(primaryLevel, findsNothing);
       await tap(sourceAction('Presets'));
-      await tap(find.text('Choose a Focus bed or Farfield preset'));
+      expect(find.byType(AlertDialog), findsNothing);
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,
@@ -405,7 +405,7 @@ void main() {
       await tester.pump();
       await tap(quick);
       await tap(sourceAction('Presets'));
-      await tap(find.text('Choose a Focus bed or Farfield preset'));
+      expect(find.byType(AlertDialog), findsNothing);
       await tap(find.text('Focus 12 · Farfield'));
       await waitFor(
         () => find.byType(QuickPlayPage).evaluate().length == 1,

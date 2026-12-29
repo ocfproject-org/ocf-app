@@ -211,7 +211,7 @@ void main() {
         matching: find.text('Presets'),
       );
       await tap(presetsButton);
-      await tap(find.text('Choose a Focus bed or Farfield preset'));
+      expect(find.byType(AlertDialog), findsNothing);
       final bed = find.text('Focus 12 · Farfield');
       await waitFor(() => bed.evaluate().length == 1, 'cached bed appears');
       await saveCapture('focus-bed-audition-picker');
