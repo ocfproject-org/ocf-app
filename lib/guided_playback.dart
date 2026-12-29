@@ -480,7 +480,9 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                     if (prepForeground)
                       IgnorePointer(
                         child: _SampledVisual(
-                          key: ValueKey('guided-prep-$slot'),
+                          key: slot == 'part.relaxation' && recordingPhase != null
+                              ? ValueKey(('guided-prep-$slot', cue!.startFrame))
+                              : ValueKey('guided-prep-$slot'),
                           seconds: reduced ? 0 : prepTime,
                           running: running && !reduced && recordingPhase != 'hold',
                           builder: (time) => CustomPaint(

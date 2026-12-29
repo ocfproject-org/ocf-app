@@ -219,6 +219,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('reviewed 36:38 recording ring follows live transport and reduced motion', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-ring-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final offer = OfficialAudio.browse(File('assets/catalog/catalog.json').readAsBytesSync())
+        .singleWhere((o) => o.functionId == 'OCF-EXP-007' && o.edition == '0.3.0');
+    final record = reviewedRecordingCuesFor(offer, OfficialRecordingFormat.mp3)!;
+    final plan = GuidedPlaybackPlan.fromRecording(record);
+    GuidedTransport clock = (seconds: 255, active: true, playing: true);
+    Widget page({bool reduced = false}) => MaterialApp(
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: reduced), child: child!),
+      home: GuidedPlaybackPage(root: root, plan: plan, forceLightweight: true, readTransport: () => clock),
+    );
+    await tester.pumpWidget(page());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+    await tester.pump();
+    PreparationArtPainter painter() => tester.widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter).whereType<PreparationArtPainter>().single;
+    expect(painter().recordingPhase, 'relax-jaw-neck');
+    Future<void> tick(double seconds, {bool playing = false}) async {
+      clock = (seconds: seconds, active: true, playing: playing);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump();
+    }
+    final relax = record.cues.where((c) => c.scene == RecordingVisualScene.relaxation);
+    for (final region in relax) {
+      await tick(region.startMs / 1000, playing: true);
+      expect(painter().recordingPhase, region.phase);
+      expect(painter().seconds, closeTo(0, .0001));
+      await tick((region.endMs - 1) / 1000);
+      expect(painter().recordingPhase, region.phase);
+      final paused = painter().seconds;
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(painter().seconds, paused);
+    }
+    await tick(255); // Backwards seek to the reported jaw / neck moment.
+    expect(painter().recordingPhase, 'relax-jaw-neck');
+    await tester.pumpWidget(page(reduced: true));
+    expect(painter().reduced, isTrue);
+    expect(painter().seconds, 0);
+    await tick(402, playing: true);
+    expect(painter().recordingPhase, 'relax-lower-legs-feet');
+    expect(painter().seconds, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('actual Preparation Learning regular recording renderer and explicit unsynced fallback', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-preparation-actual-')))!;
     addTearDown(() => root.delete(recursive:true));

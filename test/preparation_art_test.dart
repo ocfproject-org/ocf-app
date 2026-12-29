@@ -87,6 +87,35 @@ void main() {
     }
   });
 
+  testWidgets('reviewed body regions render the original animated ring at the matching depth', (t) async {
+    await t.runAsync(() async {
+      await PracticePlate.watch(HumanoidPose.supine).load();
+      // Original Labs ring landmarks (unchanged drawing), not recording times.
+      const landmarks = [47.0, 120.0, 192.0, 257.0, 329.0, 386.0,
+        464.0, 560.0, 719.0, 862.0, 958.0];
+      const regions = {'face': 70.0, 'jaw-neck': 138.0, 'shoulders': 190.0,
+        'arms': 363.0, 'chest': 238.0, 'abdomen-back': 368.0,
+        'hips-thighs': 565.0, 'lower-legs-feet': 839.0};
+      for (final entry in regions.entries) {
+        final i = landmarks.indexWhere((y) => y >= entry.value) - 1;
+        final p = (i + (entry.value - landmarks[i]) /
+            (landmarks[i + 1] - landmarks[i])) / (landmarks.length - 1);
+        for (final seconds in [1.0, 4.5]) {
+          for (final size in [const Size(186, 274), const Size(274, 186)]) {
+            final original = _art('part.relaxation', seconds,
+                duration: seconds / p, transparent: true);
+            final recording = _art('part.relaxation', seconds,
+                recordingPhase: 'relax-${entry.key}', transparent: true);
+            final orientation = size.width > size.height ? 'wide' : 'portrait';
+            expect(await _capture(recording, size: size,
+                    name: 'reviewed-ring-${entry.key}-$orientation-$seconds'),
+                await _capture(original, size: size), reason: entry.key);
+          }
+        }
+      }
+    });
+  });
+
   testWidgets('reviewed relaxation areas remain distinct, including reduced motion',
     (t) async {
       await t.runAsync(() async {

@@ -90,6 +90,16 @@
         "fr": "Prépare l’intégration ordinaire de la méditation visuelle guidée, les repères temporels revus et le mixage audio indépendant ; la qualification détaillée multiplateforme, télévision et mise à niveau reste en attente.",
         "zh-Hans": "准备在普通版集成引导视觉冥想、经审核的提示时间和独立音频混音；详细的跨平台、电视和升级验证仍待完成。"
       }
+    },
+    "fix-guided-relaxation-ring.txt": {
+      "source_sha256": "cb47543b0075b8efbc8245f3a93045147c01dc9da422ce46677f1b74bcd6c4f4",
+      "text": "Restore the original animated relaxation ring, synchronized to reviewed recording body-region cues, including pause, seek and reduced motion.",
+      "locales": {
+        "es": "Restaura el anillo animado original de relajación, sincronizado con las indicaciones revisadas de las regiones corporales de la grabación, incluso al pausar, cambiar la posición de reproducción y reducir el movimiento.",
+        "pt-BR": "Restaura o anel animado original de relaxamento, sincronizado com as indicações revisadas das regiões corporais da gravação, inclusive ao pausar, mudar a posição de reprodução e reduzir o movimento.",
+        "fr": "Rétablit l’anneau animé original de relaxation, synchronisé avec les repères corporels vérifiés de l’enregistrement, y compris en pause, lors d’un déplacement de la lecture et en mouvement réduit.",
+        "zh-Hans": "恢复原有的动态放松光环，与录音中经过审核的身体部位提示同步，包括暂停、跳转和减少动态效果时。"
+      }
     }
   }
 }

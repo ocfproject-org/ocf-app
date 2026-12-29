@@ -18,8 +18,8 @@ const _navy = Color(0xff061230);
 const _seated = PracticePose(HumanoidPose.seated);
 const _resting = PracticePose(HumanoidPose.supine);
 
-/// Four symbolic animations for typed preparation blocks. These illustrations
-/// follow elapsed block time and make no assumptions about spoken cue times.
+/// Four symbolic animations for typed preparation blocks. User-authored blocks
+/// follow elapsed block time; recorded relaxation uses reviewed body groups.
 /// No audio, timer, mutable phase or random state is owned by this painter.
 class PreparationArtPainter extends CustomPainter {
   PreparationArtPainter({
@@ -110,11 +110,7 @@ class PreparationArtPainter extends CustomPainter {
           final settle = reduced ? 1.0 : _ease(t / math.min(total * .45, 8.0));
           stage.settle(settle);
         case 'part.relaxation':
-          if (recordingPhase == null) {
-            stage.unwind(progress);
-          } else {
-            stage.relaxationArea(recordingPhase!);
-          }
+          stage.unwind(progress, recordingPhase: recordingPhase);
         case 'part.resonant-tuning':
           stage.resonate();
         case 'part.focus-ten':
@@ -323,49 +319,11 @@ class _Stage {
     }
   }
 
-  /// A verified caption describes one body-region group. Dwell at that
-  /// group instead of interpolating between body regions. Overview/unknown
-  /// phases have a neutral whole-body wash, not an invented highlight.
-  void relaxationArea(String phase) {
-    final horizontal = size.width >= size.height;
-    final length = math.min(size.longestSide * .87, 1810.0);
-    c.save();
-    try {
-      if (horizontal) c.rotate(-math.pi / 2);
-      c.scale(length / 1000);
-      c.translate(0, -500);
-      final pulse = swell;
-      glow(const Offset(0, 490), 216, _aqua, .24, aspect: 2.5);
-      final targets = switch (phase) {
-        'relax-face' => const [(Offset(0, 70), 65.0, 1.0)],
-        'relax-jaw-neck' => const [(Offset(0, 138), 55.0, 1.0)],
-        'relax-shoulders' => const [(Offset(0, 190), 125.0, .39)],
-        'relax-arms' => const [
-          (Offset(-125, 363), 44.0, 3.7),
-          (Offset(125, 363), 44.0, 3.7),
-        ],
-        'relax-chest' => const [(Offset(0, 238), 94.0, .69)],
-        'relax-abdomen-back' => const [(Offset(0, 368), 90.0, 1.1)],
-        'relax-hips-thighs' => const [(Offset(0, 565), 101.0, 1.8)],
-        'relax-lower-legs-feet' => const [(Offset(0, 839), 100.0, 1.7)],
-        _ => const <(Offset, double, double)>[],
-      };
-      _resting.draw(c);
-      if (targets.isEmpty) {
-        glow(const Offset(0, 490), 154, _mint, .22 + .12 * pulse, aspect: 3.2);
-      }
-      for (final (at, radius, aspect) in targets) {
-        glow(at, radius, _mint, .51 + .16 * pulse, aspect: aspect);
-        glow(at, radius * .67, _ivory, .27, aspect: aspect);
-      }
-    } finally {
-      c.restore();
-    }
-  }
-
-  /// A soft wash travels from head through the shoulders, palms, hips,
-  /// knees and feet. Resting art uses the longest axis of the viewport.
-  void unwind(double progress) {
+  /// Original Labs ring visual: the illustrative sequence sweeps through
+  /// landmarks, while exact reviewed recording cues pin the same ring to
+  /// the named body-region group. Overview has no invented local target.
+  /// Resting art uses the longest axis of the viewport.
+  void unwind(double progress, {String? recordingPhase}) {
     final horizontal = size.width >= size.height;
     final length = math.min(size.longestSide * .87, 1810.0);
     c.save();
@@ -390,7 +348,24 @@ class _Stage {
     final p = progress * (landmarks.length - 1);
     final segment = math.min(landmarks.length - 2, p.floor());
     final f = p - segment;
-    final depth = ui.lerpDouble(landmarks[segment], landmarks[segment + 1], f)!;
+    final sweepDepth = ui.lerpDouble(
+      landmarks[segment], landmarks[segment + 1], f,
+    )!;
+    // The caption receipt gives groups (not separate words within a group).
+    // Reuse the original body's coordinates from the reviewed region mapping;
+    // never interpolate to another part while one group is being narrated.
+    final depth = switch (recordingPhase) {
+      null => sweepDepth,
+      'relax-face' => 70.0,
+      'relax-jaw-neck' => 138.0,
+      'relax-shoulders' => 190.0,
+      'relax-arms' => 363.0,
+      'relax-chest' => 238.0,
+      'relax-abdomen-back' => 368.0,
+      'relax-hips-thighs' => 565.0,
+      'relax-lower-legs-feet' => 839.0,
+      _ => null,
+    };
     final reach = 196 + 12 * breath;
     glow(const Offset(0, 490), reach + 50, _aqua, .26, aspect: 2.5);
     glow(const Offset(0, 65), 138, _mint, .42, aspect: .76);
@@ -403,6 +378,13 @@ class _Stage {
         height: 1008 + i * 23.0,
       );
       c.drawOval(ring, _line(_mint, .28 - i * .07, 1.15));
+    }
+    if (depth == null) {
+      // Whole-body / unknown phase: retain the original enclosure and body,
+      // but no narrow ring (which would imply an unverified body-part cue).
+      _resting.draw(c);
+      c.restore();
+      return;
     }
     // First draw the far arcs behind the body, then the near arcs over it.
     void waves(bool front) {
