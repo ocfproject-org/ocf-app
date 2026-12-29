@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include "../../native/guided_desktop/proof_pixels.h"
 #include "ocf_linux_guided_host.h"
 
 #include <webkit2/webkit2.h>
@@ -144,6 +145,8 @@ struct View : std::enable_shared_from_this<View> {
   uint32_t width,height;
   bool closed=false,failed=false,initialized=false,seen_frame=false;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
+  ocf::guided::ProofPixels proof;
+  int64_t proof_inputs=0;
   unsigned capture_failures=0;
   int pressed=0;
 
@@ -389,6 +392,7 @@ struct View : std::enable_shared_from_this<View> {
       }
     }
     cairo_surface_destroy(surface);
+    proof.Observe(frame->width,frame->height,frame->rgba);
     {std::lock_guard guard(texture->buffer->mutex);texture->buffer->pending=std::move(frame);}
     seen_frame=true;
     fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture));
@@ -493,7 +497,15 @@ struct Host {
       if(w&&*w>=2&&*w<=kMaxWidth&&h&&*h>=2&&*h<=kMaxHeight){v->Resize(*w,*h);Reply(call,true);return;}
     }else if(method=="visibility"&&Keys(args,{"id","visible"})){
       if(auto visible=Bool(Get(args,"visible"))){v->Visibility(*visible);Reply(call,true);return;}
-    }else if(method=="input"){Reply(call,v->Input(args));return;}
+    }else if(method=="input"){bool accepted=v->Input(args);if(accepted)v->proof_inputs++;Reply(call,accepted);return;}
+    else if(method=="proofEvidence"&&Keys(args,{"id"})){
+      g_autoptr(FlValue) result=fl_value_new_map();
+      auto put=[&](const char* k,int64_t n){fl_value_set_string_take(result,k,fl_value_new_int(n));};
+      const auto& p=v->proof;
+      put("frames",p.frames);put("changes",p.changes);put("width",p.width);put("height",p.height);
+      put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
+      fl_method_call_respond_success(call,result,nullptr);return;
+    }
     else if(method=="documentEvent"&&Keys(args,{"id","name","value"})&&v->scene==Scene::kBox){
       auto name=Str(Get(args,"name"),16);auto value=Get(args,"value");
       if(name&&((*name=="manual"&&fl_value_get_type(value)==FL_VALUE_TYPE_NULL)||

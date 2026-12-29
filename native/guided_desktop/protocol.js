@@ -160,12 +160,23 @@
       default:return false;
     }
   }
+  let offlineProof="not-started";
   window.__ocfDesktopHost=Object.freeze({
     initialize: init,
     invoke(method,p=null){
       try{
         if(!initialized||typeof method!=='string')return false;
         if(method==='ready')return p===null&&ready();
+        // One immutable synthetic, reserved invalid origin; no caller-supplied URI.
+        // The CSP blocks connect-src before any network request.
+        if(method==='proofOfflineStart'){
+          if(p!==null||offlineProof!=="not-started")return false;
+          offlineProof="pending";
+          fetch("https://guided.ocf.invalid/proof-denied",{credentials:"omit",cache:"no-store"})
+            .then(()=>offlineProof="unexpected-response",()=>offlineProof="rejected");
+          return true;
+        }
+        if(method==='proofOfflineResult')return p===null?offlineProof:null;
         if(method==='suspend'){if(p!==null)return false;suspended=true;return pause();}
         if(method==='resume'){if(p!==null)return false;suspended=false;return true;}
         if(method==='pause')return p===null&&pause();

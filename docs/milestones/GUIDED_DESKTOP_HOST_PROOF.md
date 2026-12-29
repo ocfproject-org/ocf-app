@@ -164,3 +164,38 @@ development headers. No Windows SDK is present locally. No new dependency
 downloads, runtime installation, native desktop compile/pixel or physical
 acceptance claim is part of this source-only candidate; those are real gates
 for follow-through once native resources and provenance are verified.
+
+### Held native qualification workflow (not dispatched)
+
+`.github/workflows/guided-desktop-native-proof.yml` is manual dispatch only;
+it refuses an unreviewed/different commit hash and requires an independently
+reviewed official NuGet archive SHA-256 for Windows. Checkout credentials are
+not persisted; permissions are read-only, no signing/store secret or publishing
+step, no artifact uploads. Linux runs on ephemeral Ubuntu 24.04 with official
+GTK/WebKitGTK development packages, Mesa software rendering and Xvfb, then
+launches the native app in a separate network namespace. Windows 2022 downloads
+the exact pinned official SDK, verifies independent digest and NuGet signature,
+and relies on an installed supported Evergreen WebView2 runtime. Missing
+runtime, native build, WebGL, or texture proof is a failure, not a reason to
+silently omit the detailed view. Runtime versions and receipt are synthetic.
+
+The held proof-only executable runs the actual Flutter viewport and native
+adapter over the three exact approved renderer HTMLs, including ordinary
+Stillwater, Energy Bar, Light trip, Conversion Box and Paths modes. It waits
+for native pixel evidence and JS readiness, applies typed visual settings/cue
+commands, dispatches pointer events to the native host, verifies a changing
+nonblank RGBA capture and stops/restarts capture across visibility, exercises
+physical texture resize and disposal, and reports only counters (no pixel
+bytes or private source data). An immutable reserved invalid synthetic fetch
+must be rejected by the renderer; Linux has OS-level network isolation as
+well. Windows application-level denial is not independent packet capture.
+
+This is not a successful hosted result yet. The source and portable counter
+test have been checked; neither platform native compile/runtime has run here.
+Even a passing native-host harness would not qualify ordinary application
+navigation, independently verify actual on-screen Flutter compositor pixels,
+prove pointer-caused DOM state changes versus incidental animation, full
+keyboard/IME, accessibility, saved native documents or settings, private
+profile cleanup, physical GPU and device variants, multi-hour playback, or
+packaging/install/update/uninstall behavior. Full real app route and
+device/package validation remains mandatory, and ordinary builds remain gated.

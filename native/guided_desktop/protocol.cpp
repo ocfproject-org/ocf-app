@@ -36,7 +36,7 @@ std::string_view AssetName(Scene s) {
   return {};
 }
 bool IsCommand(Scene s, std::string_view m) {
-  if (In(m, {"ready", "pause", "suspend", "resume"})) return true;
+  if (In(m, {"ready", "pause", "suspend", "resume", "proofOfflineStart", "proofOfflineResult"})) return true;
   if (s == Scene::kModel)
     return In(m, {"appearance", "frame", "presentationFullscreen",
         "lessonPosition", "lessonTiming", "lessonOptions", "lessonGuided",
