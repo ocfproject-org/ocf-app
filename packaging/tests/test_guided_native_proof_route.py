@@ -29,11 +29,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','linux-app','android','android-tv','android-migration','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
+        for platform in ('ios','macos','linux','linux-app','android','android-tv','android-migration','android-migration-full','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','linux-app','android','android-tv','android-migration','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','linux-app','android','android-tv','android-migration','android-migration-full','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -52,7 +52,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-tv'),line('android-migration'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-tv'),line('android-migration'),line('android-migration-full'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -478,6 +478,47 @@ class NativeProofMarker(unittest.TestCase):
                 with mock.patch.dict(M.os.environ,env|proof_env|mut,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=now),mock.patch.object(M,'read_live_bounded') as reader:
                     with self.assertRaises(SystemExit):M.main()
                     reader.assert_not_called()
+
+    def test_witness_lane_exclusive_and_authenticated_phase_bound(self):
+        lane='android-migration-full'
+        e=event(lane);selected=M.route(e,'1');self.assertEqual(selected['platform'],lane)
+        self.assertEqual(M.ROUTE_LANES[lane],frozenset((lane,)))
+        for other in ('apple','desktop','android','android-splits','android-migration'):
+            self.assertNotIn(lane,M.ROUTE_LANES[other])
+        for other in ('android-migration','android-migration-box','android','android-tv','linux-app','ios'):
+            mixed=event(lane);mixed['pull_request']['body']+='\n'+line(other)
+            self.assertIsNone(M.route(mixed,'1'))
+        self.assertTrue(M.live_matches(e['pull_request'],selected));self.assertIsNone(M.route(e,'2'))
+        e['changes']['body']['from']=line(lane);self.assertIsNone(M.route(e,'1'))
+        token='opaque.synthetic._~-+/=='
+        with tempfile.TemporaryDirectory() as d:
+            ep=Path(d)/'event.json';out=Path(d)/'output';ep.write_text(json.dumps(event(lane)))
+            env={'GITHUB_EVENT_PATH':str(ep),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1','GITHUB_RUN_ID':'12345','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':M.REPO,'GITHUB_EVENT_NAME':'pull_request'}
+            with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',['router','--route-lane',lane,'--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded',return_value=event(lane)['pull_request']) as reader,contextlib.redirect_stdout(io.StringIO()) as log:
+                M.main();reader.assert_called_once_with(token);self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ);self.assertNotIn(token,log.getvalue());self.assertNotIn(token,out.read_text())
+            ep.write_text(json.dumps(event('android-migration')))
+            with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',['router','--route-lane',lane,'--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded') as reader:
+                M.main();reader.assert_not_called()
+            ep.write_text(json.dumps(event(lane)))
+            for phase in ('build','guest'):
+                out.write_text('')
+                with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',['router','--expect-platform',lane,'--use-job-pr-read-token','--migration-live-phase',phase]),mock.patch.object(M,'read_live_bounded',return_value=event(lane)['pull_request']) as reader,mock.patch.object(M.time,'time',return_value=1000),contextlib.redirect_stdout(io.StringIO()) as log:
+                    M.main();reader.assert_called_once_with(token);self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ);self.assertNotIn(token,log.getvalue())
+                proof=dict(x.split('=',1) for x in out.read_text().splitlines());self.assertEqual(proof['live_platform'],lane);self.assertNotIn(token,out.read_text())
+                self.assertEqual(set(proof),{'live_platform','live_source','live_phase','live_run_id','live_attempt','live_verified_epoch'})
+                proof_env={'OCF_HELD_LIVE_'+k.removeprefix('live_').upper():v for k,v in proof.items()}
+                argv=['router','--expect-platform',lane,'--check-migration-phase-proof',phase]
+                with mock.patch.dict(M.os.environ,env|proof_env,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=1001),mock.patch.object(M,'read_live_bounded') as reader:
+                    M.main();reader.assert_not_called()
+                for mut,now in [({'OCF_HELD_LIVE_PLATFORM':'android-migration'},1001),({'OCF_HELD_LIVE_PLATFORM':'android-migration-box'},1001),({'OCF_HELD_LIVE_PLATFORM':''},1001),({'OCF_HELD_LIVE_SOURCE':OLD},1001),({'OCF_HELD_LIVE_PHASE':'wrong'},1001),({'OCF_HELD_LIVE_RUN_ID':'99999'},1001),({'OCF_HELD_LIVE_ATTEMPT':'2'},1001),({M.JOB_PR_TOKEN_ENV:token},1001),({},1181),({},999)]:
+                    with mock.patch.dict(M.os.environ,env|proof_env|mut,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=now),mock.patch.object(M,'read_live_bounded') as reader:
+                        with self.assertRaises(SystemExit):M.main()
+                        reader.assert_not_called()
+                ep.write_text(json.dumps(event('android-migration')))
+                with mock.patch.dict(M.os.environ,env|proof_env,clear=True),mock.patch('sys.argv',['router','--expect-platform','android-migration','--check-migration-phase-proof',phase]),mock.patch.object(M.time,'time',return_value=1001),mock.patch.object(M,'read_live_bounded') as reader:
+                    with self.assertRaises(SystemExit):M.main()
+                    reader.assert_not_called()
+                ep.write_text(json.dumps(event(lane)))
 
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]

@@ -17,7 +17,7 @@ PR = 591
 BASE = 'main'
 MARKER = 'ocf-guided-native-proof:'
 MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
-PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|linux-app|windows|android|android-tv|android-migration|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|linux-app|windows|android|android-tv|android-migration|android-migration-full|windows-sdk|android-splits|android-splits-play-arm64|android-splits-play-only):([0-9a-f]{40}) -->$', re.M)
 # Held native qualification ONLY: exact official Microsoft.Web.WebView2
 # 1.0.2903.40 bytes independently reviewed after actual signature-only run
 # 52486333349 / job 162373248038 (source eb63bf1, artifact 18130376575).
@@ -37,6 +37,7 @@ ROUTE_LANES = {
     'desktop': frozenset(('linux', 'linux-app', 'windows', 'windows-sdk')),
     'android': frozenset(('android','android-tv')),
     'android-migration': frozenset(('android-migration',)),
+    'android-migration-full': frozenset(('android-migration-full',)),
     'android-splits': frozenset(ANDROID_SPLIT_MODES),
 }
 
@@ -97,6 +98,7 @@ def live_matches(current, selected):
 
 JOB_PR_TOKEN_ENV = 'OCF_HELD_PR_READ_TOKEN'
 MIGRATION_PHASES = ('build', 'guest')
+MIGRATION_PLATFORMS = frozenset(('android-migration','android-migration-full'))
 MAX_PHASE_AGE_SECONDS = 180
 
 
@@ -136,7 +138,7 @@ def migration_job_token(args,env):
         if token is not None:
             raise SystemExit('Held: unexpected job PR token outside explicit metadata step')
         return None
-    if (args.expect_platform!='android-migration' and args.route_lane!='android-migration') or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
+    if (args.expect_platform not in MIGRATION_PLATFORMS and args.route_lane not in MIGRATION_PLATFORMS) or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
         raise SystemExit('Held: job PR token is restricted to exact migration metadata steps')
     if token is None or token=='':
         raise SystemExit('Held: migration job PR read token missing')
@@ -151,8 +153,13 @@ def migration_job_token(args,env):
 def migration_phase_valid(selected,phase,env,now):
     # A nonsecret receipt from the immediately preceding reviewed metadata
     # step. Re-evaluate the exact event independently in main() before use.
-    if selected['platform']!='android-migration' or phase not in MIGRATION_PHASES:
+    if selected['platform'] not in MIGRATION_PLATFORMS or phase not in MIGRATION_PHASES:
         return False
+    # The staged receipt stays byte-for-byte compatible. New independent
+    # witnesses must present their own lane-bound receipt, never a staged
+    # or different witness receipt even at the same source/run/phase.
+    platform=env.get('OCF_HELD_LIVE_PLATFORM')
+    if platform != (None if selected['platform']=='android-migration' else selected['platform']):return False
     run_id=env.get('GITHUB_RUN_ID','');attempt=env.get('GITHUB_RUN_ATTEMPT','');stamp=env.get('OCF_HELD_LIVE_VERIFIED_EPOCH','')
     if not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1' or not re.fullmatch(r'[0-9]{1,12}',stamp):return False
     return (env.get('GITHUB_ACTIONS')=='true' and env.get('GITHUB_REPOSITORY')==REPO and env.get('GITHUB_EVENT_NAME')=='pull_request'
@@ -163,13 +170,15 @@ def migration_phase_valid(selected,phase,env,now):
 
 def write_migration_phase(selected,phase,env):
     run_id=env.get('GITHUB_RUN_ID','');attempt=env.get('GITHUB_RUN_ATTEMPT','')
-    if selected['platform']!='android-migration' or phase not in MIGRATION_PHASES or not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1':
+    if selected['platform'] not in MIGRATION_PLATFORMS or phase not in MIGRATION_PHASES or not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1':
         raise SystemExit('Held: invalid migration phase receipt identity')
     # Deliberately only public/review identity and timestamp, never token,
     # PR content, raw response or credential. GitHub step output is scoped to
     # this run and consumed by its immediately following token-free step.
     with Path(env['GITHUB_OUTPUT']).open('a',encoding='utf-8') as out:
         out.write(f'live_source={selected["source"]}\nlive_phase={phase}\nlive_run_id={run_id}\nlive_attempt={attempt}\nlive_verified_epoch={int(time.time())}\n')
+        if selected['platform']!='android-migration':
+            out.write(f'live_platform={selected["platform"]}\n')
 
 # One server-directed retry at most, bounded by the runner's proof deadline.
 # GitHub REST rate-limit guidance requires honoring both Retry-After and reset.
@@ -232,16 +241,16 @@ def read_live_bounded(token=None):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--expect-platform', choices=['ios','macos','linux','linux-app','windows','android','android-tv','android-migration','windows-sdk',*ANDROID_SPLIT_MODES])
+    mode.add_argument('--expect-platform', choices=['ios','macos','linux','linux-app','windows','android','android-tv','android-migration','android-migration-full','windows-sdk',*ANDROID_SPLIT_MODES])
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     p.add_argument('--expect-split-mode', choices=ANDROID_SPLIT_MODES['android-splits'])
     p.add_argument('--use-job-pr-read-token', action='store_true')
     p.add_argument('--migration-live-phase', choices=MIGRATION_PHASES)
     p.add_argument('--check-migration-phase-proof', choices=MIGRATION_PHASES)
     args = p.parse_args()
-    if args.migration_live_phase and (not args.use_job_pr_read_token or args.expect_platform!='android-migration' or args.check_migration_phase_proof):
+    if args.migration_live_phase and (not args.use_job_pr_read_token or args.expect_platform not in MIGRATION_PLATFORMS or args.check_migration_phase_proof):
         p.error('Migration phase receipt requires its explicit authenticated metadata step')
-    if args.check_migration_phase_proof and (args.use_job_pr_read_token or args.expect_platform!='android-migration' or args.migration_live_phase):
+    if args.check_migration_phase_proof and (args.use_job_pr_read_token or args.expect_platform not in MIGRATION_PLATFORMS or args.migration_live_phase):
         p.error('Migration phase check is token-free and exact migration only')
     token=migration_job_token(args,os.environ)
     if args.expect_platform in ('android-splits-play-arm64','android-splits-play-only') and args.expect_split_mode is None:

@@ -1,0 +1,129 @@
+import re
+# SPDX-License-Identifier: Apache-2.0
+"""Offline full-scope plan/selector/source guard tests, not runtime proof."""
+import copy,importlib.util,json,sys,tempfile,unittest
+from pathlib import Path
+P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
+import guided_android_full_migration_plan as F
+from guided_android_migration_fixture import SLOTS,audit_preferences
+spec=importlib.util.spec_from_file_location('full_qa',P/'guided-android-full-migration-qa.py');D=importlib.util.module_from_spec(spec);spec.loader.exec_module(D)
+
+# Synthetic in-memory test objects only; never pushed to app or used as the
+# actual source/receiver export. Actual witness must create every UI slot.
+def synthetic_wire():
+    r={'selected_keys':{'bed':'b','narration':'n','ambience':'a'}};src={'energyBall':{'color':'lilac','size':'open'},'conversionBox':{'style':'stoneCoffer','material':'metal'},'rebal':{'direction':'leftToRight'},'centers':{'mode':'progressive'},'stillwater':{'pose':'standing'},'paths':{'schema':'ocf-paths-private-v1','map':{'last':'free','duration':300,'views':{'free':{'id':'forest'}},'pins':{'prep':{'id':'forest'}}},'off':['focus.10'],'foreground':{'part.energy-ball':'forest'}},'motion.box':{'schema':1,'reduce':True},'motion.trip':{'schema':1,'reduce':True}}
+    for scene,(minutes,loop) in F.PACE.items():src['pacing.'+scene]={'schema':1,'seconds':minutes*60,'loop':loop}
+    for scene,targets in F.AUDIO.items():src['audio.'+scene]={'schema':2,**r['selected_keys'],**dict(zip(F.GAINS,targets)),'durationSeconds':targets[4]*60}
+    pre={'energyBall':{'color':'white','size':'close'}};return src,pre,r
+
+def node(text,cls='android.view.View',pkg=None,enabled=True,checked=None,b='[10,10][190,80]',web=False,parent='[0,0][200,100]'):
+    n={'package':pkg or D.RECEIVER_PACKAGE,'class':cls,'content-desc':text,'bounds':b,'enabled':str(enabled).lower(),'clickable':'true','_web':web,'_parent':parent}
+    if checked is not None:n['checked']=str(checked).lower()
+    return n
+
+class FullWitnessTests(unittest.TestCase):
+    def test_exact_22_unique_rows_and_nine_distinct_pacing_plans(self):
+        self.assertEqual(len(SLOTS),22);self.assertEqual(len({F.row_label(x) for x in SLOTS}),22);self.assertEqual(len(F.PACE),9);self.assertEqual(len(set(F.PACE.values())),9);self.assertEqual(len(F.AUDIO),5)
+        self.assertEqual(F.row_label('audio.conversionBox3D'),'Detailed conversion box · Audio choices');self.assertEqual(F.row_label('motion.box'),'Energy Conversion Box · Motion')
+    def test_actual_source_plan_rejects_missing_wrong_role_scene_duration_or_paths(self):
+        src,pre,r=synthetic_wire();self.assertTrue(F.audit_source(src,r)['actual_source_plan_verified']);self.assertEqual(set(src),SLOTS)
+        for bad in (dict(src,**{'audio.paths':dict(src['audio.paths'],bed='wrong')}),dict(src,**{'audio.focusFlight':dict(src['audio.focusFlight'],durationSeconds=999)}),dict(src,**{'pacing.cueExample':{'schema':1,'seconds':600,'loop':True}}),dict(src,**{'motion.box':{'schema':1,'reduce':False}}),dict(src,**{'paths':dict(src['paths'],foreground={})}),dict(src,**{'audio.energyBar':dict(src['audio.energyBar'],masterGain=1)})):
+            with self.assertRaises(AssertionError):F.audit_source(bad,r)
+        missing=dict(src);del missing['pacing.rebal']
+        with self.assertRaises(AssertionError):F.audit_source(missing,r)
+    def test_review_missing_cancel_existing_retry_exact_counts(self):
+        src,pre,r=synthetic_wire();first=F.audit_destination_pre(src,pre);self.assertEqual(sum(x['state']==F.MISSING for x in first.values()),5);self.assertEqual(sum(x['state']==F.NEW for x in first.values()),16);self.assertEqual(first['energyBall']['state'],F.EXISTING)
+        ready=F.expected_review(src,pre,True);self.assertEqual(sum(x['state']==F.NEW for x in ready.values()),21);self.assertEqual(sum(x['state']==F.MISSING for x in ready.values()),0)
+        before=dict(pre,**{'pacing.energyBall':src['pacing.energyBall']});review=F.expected_review(src,before,True);self.assertEqual(review['pacing.energyBall']['state'],F.IDENTICAL);self.assertEqual(sum(x['state']==F.NEW for x in review.values()),20)
+        for bad in (dict(pre,**{'audio.paths':src['audio.paths']}),{'energyBall':src['energyBall']}):
+            with self.assertRaises(AssertionError):F.expected_review(src,bad,False)
+    def test_exact_wire_union_cold_and_old_source_audit_is_not_prefilled_app_data(self):
+        src,pre,r=synthetic_wire();after=src|pre
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);paths=[]
+            for i,obj in enumerate((src,pre,after,after,src)):
+                p=root/f'{i}.json';p.write_text(json.dumps({'format':'ocf-guided-preferences','version':1,'preferences':obj}));paths.append(p)
+            self.assertTrue(audit_preferences(r,*paths)['verified'])
+            paths[3].write_text(json.dumps({'format':'ocf-guided-preferences','version':1,'preferences':src}))
+            with self.assertRaises(ValueError):audit_preferences(r,*paths)
+    def test_full_review_selector_exact_state_enabled_checked_role(self):
+        src,pre,_=synthetic_wire();exp=F.expected_review(src,pre,False)['audio.paths'];good=node(exp['label']+'\n'+exp['state'],'android.widget.CheckBox',enabled=False,checked=False)
+        self.assertIs(D.review_node([good],D.RECEIVER_PACKAGE,exp),good)
+        for bad in [dict(good,checked='true'),dict(good,enabled='true'),dict(good,package=D.LABS_PACKAGE),dict(good,**{'content-desc':'Paths · Appearance / scene\n'+exp['state']}),dict(good,bounds='[0,0][0,0]')]:
+            with self.assertRaises(AssertionError):D.review_node([bad],D.RECEIVER_PACKAGE,exp)
+    def test_real_pacing_level_duration_selector_positive_nonweb_only(self):
+        pace=node('Practice pacing · 15:00');self.assertIs(D.pacing_node([pace],D.RECEIVER_PACKAGE),pace)
+        lvl=node('Focus bed level, 42 percent','android.widget.SeekBar');self.assertEqual(D.level_value([lvl],D.RECEIVER_PACKAGE,'Focus bed level'),42)
+        duration=node('7%, 5 min','android.widget.SeekBar');self.assertEqual(D.duration_value([duration],D.RECEIVER_PACKAGE),5)
+        for bad in [dict(lvl,_web=True),dict(lvl,package=D.LABS_PACKAGE),dict(lvl,enabled='false')]:
+            with self.assertRaises(AssertionError):D.level_value([bad],D.RECEIVER_PACKAGE,'Focus bed level')
+    def test_scene_actual_audio_clock_never_paths_visual_or_wrong_duration(self):
+        e=node('12.1 / 300 s · synthetic lesson phase');self.assertEqual(D.native_audio_clock([e],D.RECEIVER_PACKAGE,'energyBar',300),(12.1,300.0))
+        audio=node('0:04 / 6:00');visual=node('0:10 / 30:00');self.assertEqual(D.native_audio_clock([audio,visual],D.RECEIVER_PACKAGE,'focusFlight',360),(4,360))
+        with self.assertRaises(AssertionError):D.native_audio_clock([visual],D.RECEIVER_PACKAGE,'focusFlight',360)
+        with self.assertRaises(AssertionError):D.native_audio_clock([audio,dict(audio)],D.RECEIVER_PACKAGE,'focusFlight',360)
+        with self.assertRaises(AssertionError):D.native_audio_clock([visual],D.RECEIVER_PACKAGE,'paths',360)
+        with self.assertRaises(AssertionError):D.native_audio_clock([e,node('Audio unavailable.')],D.RECEIVER_PACKAGE,'energyBar',300)
+    def test_seek_exact_actual_audio_role_and_measured_track(self):
+        a=node('50%, 150.0 s','android.widget.SeekBar',b='[90,20][110,60]');visual=node('50%, 2:30','android.widget.SeekBar',b='[90,20][110,60]')
+        self.assertEqual(D.audio_seek([a,visual],D.RECEIVER_PACKAGE,'energyBar',150,300),(100,40,109,.5))
+        for rows in ([visual],[a,dict(a)],[dict(a,_web=True)]):
+            with self.assertRaises(AssertionError):D.audio_seek(rows,D.RECEIVER_PACKAGE,'energyBar',150,300)
+        with self.assertRaises(AssertionError):D.audio_seek([a],D.RECEIVER_PACKAGE,'paths',150,300)
+    def test_source_contract_actual_controls_and_no_paths_audio_seek_substitution(self):
+        root=P.parent;lib=root/'lib';read=lambda name:(lib/name).read_text()
+        ball=read('visual_practice_labs.dart');modules=read('visual_practice_modules.dart');centers=read('visual_practice_centers.dart');pace=read('visual_guided_pacing.dart');audio=read('energy_bar_audio.dart');energy=read('energy_bar_labs.dart');light=read('light_box_labs.dart');paths=read('paths_labs.dart');pcopy=read('paths_copy.dart');pf=read('paths_foreground.dart');model=read('paths_model.dart');transfer=read('guided_preference_transfer_page.dart')
+        for token in ('Lilac','White','Close','Open','Save appearance','part.energy-ball'):self.assertIn(token,ball)
+        for token in ('Stone coffer','Metal','Left to right','Detailed 3D style'):self.assertIn(token,modules)
+        for token in ('All seven (timed or manual)','Try timed visual cues','GuidedPracticeScene.cueExample'):self.assertIn(token,centers)
+        for token in ('Practice pacing','Repeat visual cycle','Custom minutes','GuidedPracticeScene'):self.assertIn(token,pace)
+        for token in ('Focus sound bed','Optional narration','Optional background ambience','Save audio choices','Audio duration (minutes)','Live audio mix','Individual audio levels','setVisualPracticeGain'):self.assertIn(token,audio)
+        for token in ('Play lesson with audio','Resume / replay','energy-bar-guided-position','lesson.duration'):self.assertIn(token,energy)
+        for token in ('Play optional audio','Pause audio','Resume / replay audio','practiceClock(_audioElapsed)','Reduce motion'):self.assertIn(token,light)
+        for token in ('Background assignments','Sunlit forest','Pin one view across all six preparation steps','Choose audio','Start audio','Pause audio','Resume audio','Stop audio'):self.assertIn(token,pcopy)
+        self.assertIn("'off': offSlots.toList()",model);self.assertIn("'foreground': foreground",model);self.assertIn('setForeground(widget.slot, decision)',pf)
+        # The native Paths audio controls contain state buttons, not elapsed or
+        # seek. Its separate visual slider is identified as paths-seek.
+        section=paths[paths.index('Widget _audioControls()'):paths.index('void dispose()',paths.index('Widget _audioControls()'))]
+        self.assertIn("t('audioSettings')",section);self.assertIn("'startAudio'",section);self.assertNotIn('Slider(',section);self.assertIn("Key('paths-seek')",paths)
+        for token in ('Existing preference kept','Audio missing or has another role','New preference','Add selected new preferences','New preferences imported:'):self.assertIn(token,transfer)
+        html=(root/'android/app/src/stillwater/assets/stillwater/index.html').read_text();self.assertIn('<button data-p="standing">Standing</button>',html)
+
+    def test_mandatory_full_runtime_receipt_refuses_absent_terminal_evidence(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);inputs=root/'inputs';evidence=root/'evidence';inputs.mkdir();evidence.mkdir()
+            with self.assertRaises((AssertionError,ValueError,OSError)):
+                D.full_receipt(inputs,evidence,'a'*40)
+            self.assertFalse((evidence/'full-runtime-witness.json').exists())
+
+    def test_latest_level_semantics_and_file_backed_program(self):
+        self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'34 percent, Background volume'))
+        self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'Background volume, 34 percent'))
+        runner=(P/'run-android-full-migration-hosted-qa.sh').read_text()
+        self.assertIn('guest-program.sh',runner)
+        self.assertIn('</dev/null',runner)
+        self.assertIn('guided-android-full-migration-qa.py" --verify-evidence',runner)
+        self.assertIn('M.level_visible',(P/'guided-android-full-migration-qa.py').read_text())
+
+    def test_separate_exclusive_current_source_and_no_box_or_old_userns(self):
+        workflow=(P.parent/'.github/workflows/guided-android-full-migration-qualification.yml').read_text();runner=(P/'run-android-full-migration-hosted-qa.sh').read_text();driver=(P/'guided-android-full-migration-qa.py').read_text()
+        for t in ('android-migration-full:','--expect-platform android-migration-full','ocf-guided-native-host-serial','persist-credentials: false','guided-hosted-isolated-netns.sh --preflight'):
+            self.assertIn(t,workflow)
+        for t in ('workflow_dispatch:','pull_request_target:','secrets.','--map-root-user'):
+            self.assertNotIn(t,workflow)
+        self.assertEqual(workflow.count('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}'),4)
+        self.assertEqual(workflow.count('OCF_HELD_LIVE_PLATFORM:'),2)
+        self.assertIn('--migration-live-phase build',workflow);self.assertIn('--migration-live-phase guest',workflow)
+        self.assertIn('--build "$SOURCE"',workflow);self.assertIn('--guest "$SOURCE"',workflow)
+        self.assertIn('kvm_snapshot before-provision',workflow);self.assertIn('kvm_snapshot after-provision',workflow)
+        self.assertLess(workflow.index('sudo apt-get install'),workflow.index('sudo chmod a+rw /dev/kvm'))
+        self.assertIn('kvm_snapshot after-existing-permission-step',workflow)
+        self.assertIn('--check-migration-phase-proof "$mode"',runner)
+        self.assertIn('Lane=android-migration-full',runner);self.assertIn('signed-pair.sha256',runner)
+        self.assertIn('credential unexpectedly inherited',runner);self.assertIn('44c1de29e870832e87d13637b13bc97449d2361a',runner)
+        self.assertNotIn('--use-job-pr-read-token',runner)
+        self.assertIn('base=cbab113ecfbaae64ed3e528cdee5f1c0e0a00e11',runner);self.assertIn('bafda0d0f35ae2c841bb07abb52933a64fa3f660',runner);self.assertNotIn('-no-accel',runner)
+        for t in ('actual-cancelled-review-destination-preserved','actual-native-media-and-take-collision-union','actual-full22-import-union','actual-cold-restored-','both-packages-preserved','self.live_mix','assert cold==expected','Paths independent visual clock is NOT audio elapsed'):
+            self.assertIn(t,driver)
+        self.assertNotIn('run-as',driver)
+if __name__=='__main__':unittest.main()
