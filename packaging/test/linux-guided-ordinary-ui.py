@@ -46,14 +46,17 @@ SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','V
                   'Energy Conversion Box','Paths · Guided backgrounds')
 ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
 SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact',
-               'sensitiveExact','selectedExact','boundedExact','uniqueBounds','preferredBounds',
+               'sensitiveExact','enabledExact','actionableExact','selectedExact','boundedExact','extentErrors','zeroExtent',
+               'uniqueBounds','preferredBounds',
                'playExact','playShown','playSelected')
 MAX_ATSPI_ROOTS=128
 MAX_ATSPI_NODES=1200
 HOME_REQUIRED=('OCF Preview','Listen','Play','Visual practice')
 PRACTICE_MARKERS=('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
                   'Energy Conversion Box','Paths · Guided backgrounds')
-COMPLETE_ACTIONS={'accessible-complete','pointer-complete'}
+SUPPORTED_ACTIONS={'click','activate','press','tap'}
+ACTION_STATES={'not-queried','available','unavailable','lookup-error','ambiguous'}
+TARGET_ROLES={'unknown','push-button','page-tab','radio-button','check-box','other'}
 
 PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
                       'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
@@ -221,20 +224,37 @@ def selected_play_home(scan):
     return (scan['caption']=='Play' and active_play_home(scan)
             and scan['exact']==scan['shownExact']==scan['selectedExact']==1)
 
+def semantic_target(scan):
+    return (scan['appRoots']==1 and not scan['rootOverflow'] and scan['targetPidMatched']
+            and scan['targetRole']!='unknown'
+            and scan['exact']==scan['shownExact']==scan['sensitiveExact']==
+                scan['enabledExact']==scan['actionableExact']==1)
+
 def unique_action(scan,caption):
     return (scan['caption']==caption and scan['appRoots']==1 and not scan['rootOverflow']
-            and scan['uniqueBounds']==1 and scan['shownExact']==scan['sensitiveExact']==1
-            and scan['stage'] in COMPLETE_ACTIONS)
+            and scan['targetPidMatched']
+            and scan['shownExact']==scan['sensitiveExact']==scan['enabledExact']==scan['actionableExact']==1
+            and ((scan['stage']=='accessible-complete' and scan['actionOffer']=='available'
+                  and (scan['uniqueBounds']==1 or semantic_target(scan)))
+                 or (scan['stage']=='pointer-complete' and scan['actionOffer']=='unavailable'
+                     and scan['uniqueBounds']==1)))
 
 def validate_diagnostic(diagnostic,caption):
     require(isinstance(diagnostic,dict)
-            and set(diagnostic)=={'stage','caption','screen','rootOverflow',*SCAN_COUNTS}
+            and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
+                              'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
             and diagnostic['caption'] in CONTROL_NAMES
             and diagnostic['caption'] not in ('pixel-sample','seek-slider')
             and diagnostic['caption'] is not None
             and type(diagnostic['rootOverflow']) is bool
+            and type(diagnostic['targetPidMatched']) is bool
+            and diagnostic['targetRole'] in TARGET_ROLES
+            and diagnostic['actionOffer'] in ACTION_STATES
+            and type(diagnostic['actionRechecked']) is bool
+            and type(diagnostic['actionMatches']) is int and 0<=diagnostic['actionMatches']<=64
+            and (diagnostic['actionName'] is None or diagnostic['actionName'] in SUPPORTED_ACTIONS)
             and isinstance(diagnostic['screen'],dict)
             and set(diagnostic['screen'])==set(SCREEN_MARKERS)
             and all(type(x) is bool for x in diagnostic['screen'].values())
@@ -246,8 +266,10 @@ def validate_diagnostic(diagnostic,caption):
             and diagnostic['exact']+diagnostic['partial']<=diagnostic['visited']
             and diagnostic['shownExact']<=min(diagnostic['showing'],diagnostic['exact'])
             and diagnostic['sensitiveExact']<=diagnostic['shownExact']
+            and diagnostic['enabledExact']<=diagnostic['shownExact']
+            and diagnostic['actionableExact']<=min(diagnostic['sensitiveExact'],diagnostic['enabledExact'])
             and diagnostic['selectedExact']<=diagnostic['shownExact']
-            and diagnostic['boundedExact']<=diagnostic['shownExact']
+            and diagnostic['boundedExact']+diagnostic['extentErrors']+diagnostic['zeroExtent']<=diagnostic['shownExact']
             and diagnostic['preferredBounds']<=diagnostic['uniqueBounds']<=diagnostic['boundedExact']
             and diagnostic['playExact']<=diagnostic['visited']
             and diagnostic['playShown']<=min(diagnostic['playExact'],diagnostic['showing'])
@@ -259,9 +281,28 @@ def validate_diagnostic(diagnostic,caption):
         require(diagnostic['desktopRoots']==MAX_ATSPI_ROOTS and diagnostic['appRoots']==0)
     if diagnostic['appRoots']!=1:
         require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
-                and not any(diagnostic['screen'].values()))
-    if diagnostic['stage'] in ('action-lookup','accessible-action','accessible-complete','pointer-action',
-                                'pointer-complete','visible'):
+                and not any(diagnostic['screen'].values()) and not diagnostic['targetPidMatched']
+                and diagnostic['targetRole']=='unknown')
+    offer=diagnostic['actionOffer']
+    if offer=='available':
+        require(diagnostic['actionRechecked'] and diagnostic['actionMatches']==1
+                and diagnostic['actionName'] in SUPPORTED_ACTIONS)
+    elif offer=='ambiguous':
+        require(diagnostic['actionMatches']>=2 and diagnostic['actionName'] is None)
+    else:
+        require(diagnostic['actionMatches']==0 and diagnostic['actionName'] is None)
+    if diagnostic['stage'] in ('action-lookup','accessible-action','accessible-complete'):
+        require(diagnostic['targetPidMatched']
+                and diagnostic['shownExact']==diagnostic['sensitiveExact']==
+                    diagnostic['enabledExact']==diagnostic['actionableExact']==1
+                and (diagnostic['uniqueBounds']>0 or semantic_target(diagnostic)))
+    if diagnostic['stage'] in ('accessible-action','accessible-complete'):
+        require(offer=='available')
+    if diagnostic['stage'] in ('pointer-action','pointer-complete'):
+        require(diagnostic['targetPidMatched'] and diagnostic['uniqueBounds']>0 and offer=='unavailable'
+                and diagnostic['shownExact']==diagnostic['sensitiveExact']==
+                    diagnostic['enabledExact']==diagnostic['actionableExact']==1)
+    if diagnostic['stage']=='visible':
         require(diagnostic['uniqueBounds']>0)
     if diagnostic['stage']=='selected-home':
         require(selected_play_home(diagnostic))
@@ -424,7 +465,8 @@ class Driver:
     def mark_control(self,caption):
         require(caption in CONTROL_NAMES)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
-    def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False):
+    def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False,
+                       allow_semantic=False,action_offer='not-queried'):
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
@@ -432,8 +474,10 @@ class Driver:
         scan={k:0 for k in SCAN_COUNTS}
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
                     pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
+                    targetRole='unknown',targetPidMatched=False,actionOffer=action_offer,
+                    actionMatches=0,actionName=None,actionRechecked=False,
                     screen={k:False for k in SCREEN_MARKERS})
-        found,preferred={},{}
+        found,preferred={},{};semantic=[]
         for node,names,state in self.app_walk(roots):
             scan['visited']+=1
             showing=state.contains(self.a.STATE_SHOWING)
@@ -453,53 +497,118 @@ class Driver:
             if not showing:continue
             scan['shownExact']+=1
             is_sensitive=state.contains(self.a.STATE_SENSITIVE)
+            enabled=state.contains(self.a.STATE_ENABLED)
             if is_sensitive:scan['sensitiveExact']+=1
+            if enabled:scan['enabledExact']+=1
+            actionable=is_sensitive and enabled
+            if actionable:scan['actionableExact']+=1
             if state.contains(self.a.STATE_SELECTED):scan['selectedExact']+=1
             try:
                 box=self.extent(node)
-                if not box:continue
-                scan['boundedExact']+=1
-                if sensitive and not is_sensitive:continue
-                found.setdefault(box,node)
+                if box:scan['boundedExact']+=1
+                else:scan['zeroExtent']+=1
+            except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
+                box=None;scan['extentErrors']+=1
+            if actionable:semantic.append((node,box))
+            if not box or (sensitive and not actionable):continue
+            found.setdefault(box,node)
+            try:
                 if button and node.getRole()==self.a.ROLE_PUSH_BUTTON:preferred.setdefault(box,node)
             except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
         scan['uniqueBounds']=len(found);scan['preferredBounds']=len(preferred)
+        # Exact node identity, not a rectangle, is enough for a supported
+        # semantic action. No partially matching name, disabled node or
+        # duplicate exact node can use this geometry-independent path.
+        target=None
+        valid_home=(not home or (active_play_home(scan) and
+                    scan['shownExact']==scan['sensitiveExact']==scan['enabledExact']==scan['actionableExact']==1))
+        valid_unselected=(not unselected or (scan['selectedExact']==0 and
+                    scan['exact']==scan['shownExact']==scan['sensitiveExact']==scan['enabledExact']==scan['actionableExact']==1
+                    and scan['screen']['OCF Preview'] and scan['screen']['Play']))
+        valid_action=(not sensitive or scan['shownExact']==scan['sensitiveExact']==
+                      scan['enabledExact']==scan['actionableExact']==1)
+        if valid_home and valid_unselected and valid_action:
+            if (allow_semantic and scan['exact']==scan['shownExact']==scan['actionableExact']==1
+                    and len(semantic)==1):
+                target=semantic[0]
+            elif not unique or len(found)==1:
+                # Original real observed rectangle preference remains for
+                # geometry: a unique preferred push button or unique box.
+                for pool in (preferred,found):
+                    if len(pool)==1:
+                        box,node=next(iter(pool.items()));target=node,box;break
+        if target is not None:
+            node,box=target
+            try:
+                scan['targetPidMatched']=node.get_process_id()==self.proc.pid
+                role=node.getRole()
+                scan['targetRole']=next((label for attr,label in (
+                    ('ROLE_PUSH_BUTTON','push-button'),('ROLE_PAGE_TAB','page-tab'),
+                    ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
+                    if role==getattr(self.a,attr,object())),
+                    'unknown' if role is None or role==getattr(self.a,'ROLE_UNKNOWN',object()) else 'other')
+            except (LookupError,AttributeError,RuntimeError,self.g.Error):
+                scan['targetRole']='unknown'
+            if not scan['targetPidMatched'] or (box is None and not semantic_target(scan)):
+                target=None
         if self.r['controlDiagnostic']!=scan:
             self.r['controlDiagnostic']=scan;self.checkpoint()
-        # Same preference and exact unique-rectangle target as before: no
-        # guessing from partial captions, selected state or fixed coordinates.
-        if ((unique and len(found)!=1) or (home and (not active_play_home(scan) or scan['shownExact']!=1
-                              or scan['sensitiveExact']!=1))
-                or (unselected and (scan['selectedExact']!=0 or scan['exact']!=1
-                                    or scan['shownExact']!=1 or scan['sensitiveExact']!=1
-                                    or not scan['screen']['OCF Preview'] or not scan['screen']['Play']))):
-            return None
-        for pool in (preferred,found):
-            if len(pool)==1:
-                box,node=next(iter(pool.items()));return node,box
-        return None
+        return target
     def control_stage(self,stage):
         diagnostic=self.r['controlDiagnostic']
         require(diagnostic is not None and stage in CONTROL_STAGES)
         self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
-        target=self.until(lambda:self.control_target(caption,button,True,'locate',unique,home))
+        target=self.until(lambda:self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True))
         self.activate_control(caption,button,target,unique,home)
+    def action_offer(self,offer,matches=0,name=None):
+        require(offer in ACTION_STATES)
+        self.r['controlDiagnostic']={**self.r['controlDiagnostic'],'actionOffer':offer,
+                                     'actionMatches':matches,'actionName':name}
+        self.checkpoint()
     def activate_control(self,caption,button,target,unique=False,home=False,unselected=False):
         node,box=target
-        # Prefer actual accessible action; only fall back to fresh observed
-        # geometry if an action is unavailable, never replay an action error.
+        # Actual AT-SPI action is independent of component geometry. Recheck
+        # the node's own PID, exact caption, showing, enabled and sensitive
+        # state immediately before inspecting the closed actual action list.
         self.control_stage('action-lookup')
         try:
+            state=node.getState()
+            require(node.get_process_id()==self.proc.pid and caption in (node.name or '').splitlines()
+                    and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE)))
+        except (Held,LookupError,AttributeError,RuntimeError,self.g.Error):
+            self.action_offer('lookup-error');raise Held('observed-gate-failed') from None
+        self.r['controlDiagnostic']={**self.r['controlDiagnostic'],'actionRechecked':True}
+        self.checkpoint()
+        try:
             actions=node.queryAction()
-            idx=next((i for i in range(actions.nActions) if actions.getName(i).lower() in ('click','activate','press','tap')),None)
-        except (NotImplementedError,self.g.Error):idx=None
-        if idx is not None:
+            count=actions.nActions
+            if type(count) is not int or not 0<=count<=64:
+                self.action_offer('lookup-error');raise Held('observed-gate-failed')
+            supported=[]
+            for i in range(count):
+                raw=actions.getName(i)
+                name=raw.lower() if isinstance(raw,str) else None
+                if name in SUPPORTED_ACTIONS:supported.append((i,name))
+        except NotImplementedError:
+            supported=[]
+        except (LookupError,AttributeError,RuntimeError,self.g.Error):
+            self.action_offer('lookup-error');raise Held('observed-gate-failed') from None
+        if len(supported)>1:
+            self.action_offer('ambiguous',len(supported));raise Held('observed-gate-failed')
+        if supported:
+            idx,name=supported[0]
+            self.action_offer('available',1,name)
             self.control_stage('accessible-action')
             require(actions.doAction(idx))
             self.control_stage('accessible-complete');return
-        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',unique,home,unselected))
+        self.action_offer('unavailable')
+        # No geometry-free pointer fallback and no pointer replay after an
+        # actual action failure or ambiguous/erroring action query.
+        require(box is not None)
+        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
+                    unique,home,unselected,action_offer='unavailable'))
         self.control_stage('pointer-action')
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
@@ -563,7 +672,7 @@ class Driver:
         # PID-owned root AND the distinct ordinary Play home screen markers.
         self.mark_control('Play')
         def decision():
-            target=self.control_target('Play',True,True,'locate',unique=True)
+            target=self.control_target('Play',True,True,'locate',unique=True,allow_semantic=True)
             scan=self.r['controlDiagnostic']
             if selected_play_home(scan):return 'already-selected',None
             if (target is not None and scan['exact']==scan['shownExact']==1

@@ -31,7 +31,7 @@ def complete():
 
 class FakeAccessible:
     """Pure synthetic tree, never a real AT-SPI/desktop session."""
-    def __init__(self,name='',pid=100,children=(),states=('showing','sensitive'),
+    def __init__(self,name='',pid=100,children=(),states=('showing','sensitive','enabled'),
                  role='button',box=(10,10,40,20),action=True):
         self.name,self.pid,self.children=name,pid,list(children)
         self.states,self.role,self.box=states,role,box
@@ -55,7 +55,7 @@ class FakeAccessible:
 def fixture_driver(*roots):
     d=M.Driver.__new__(M.Driver)
     a=SimpleNamespace(Registry=SimpleNamespace(getDesktop=lambda _:FakeAccessible(children=roots)),
-                      STATE_SHOWING='showing',STATE_SENSITIVE='sensitive',STATE_SELECTED='selected',
+                      STATE_SHOWING='showing',STATE_SENSITIVE='sensitive',STATE_ENABLED='enabled',STATE_SELECTED='selected',
                       ROLE_PUSH_BUTTON='button',DESKTOP_COORDS=0)
     d.a,d.g=a,SimpleNamespace(Error=type('FakeGLibError',(Exception,),{}))
     d.r=M.empty_receipt(SOURCE);d.r['phase']='home'
@@ -68,7 +68,7 @@ def fixture_driver(*roots):
     return d
 
 def home_fixture(selected=True):
-    play=FakeAccessible('Play',states=('showing','selected') if selected else ('showing','sensitive'),
+    play=FakeAccessible('Play',states=('showing','selected') if selected else ('showing','sensitive','enabled'),
                         box=(0,0,0,0) if selected else (10,10,40,20))
     listen=FakeAccessible('Listen',role='label')
     practice=FakeAccessible('Visual practice',box=(100,100,200,40))
@@ -103,6 +103,86 @@ class OrdinaryUIProof(unittest.TestCase):
         self.assertTrue(all(target['screen'][k] for k in M.HOME_REQUIRED))
         self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
         self.assertEqual(M.validate(json.dumps(d.r).encode(),SOURCE,0)['observation']['homeEntries'],[entry])
+
+    def test_observed_unique_visual_practice_zero_extent_invokes_actual_tap(self):
+        d,app,play,practice=home_fixture()
+        practice.box=(0,0,0,0)
+        practice.queryAction=lambda:SimpleNamespace(nActions=1,getName=lambda _:'Tap',doAction=practice.do_action)
+        d.home()
+        self.assertEqual(play.action_calls,0);self.assertEqual(practice.action_calls,1)
+        witness=d.r['homeEntries'][0]['practiceAction']
+        self.assertEqual((witness['exact'],witness['shownExact'],witness['sensitiveExact'],
+                          witness['enabledExact'],witness['actionableExact']),(1,1,1,1,1))
+        self.assertEqual((witness['boundedExact'],witness['uniqueBounds'],witness['zeroExtent']),(0,0,1))
+        self.assertEqual((witness['targetRole'],witness['actionOffer'],witness['actionName'],
+                          witness['actionMatches'],witness['stage']),
+                         ('push-button','available','tap',1,'accessible-complete'))
+        self.assertTrue(witness['targetPidMatched']);self.assertTrue(witness['actionRechecked'])
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
+        d.x.assert_not_called()
+        M.validate(json.dumps(d.r).encode(),SOURCE,0)
+
+    def test_zero_extent_disabled_duplicate_foreign_and_unsupported_action_reject(self):
+        for scenario in ('disabled','duplicate','duplicate-bounded','foreign-child','hidden','wrong-screen','no-action',
+                         'ambiguous-action','lookup-error','action-false'):
+            with self.subTest(scenario=scenario):
+                d,app,play,practice=home_fixture();practice.box=(0,0,0,0)
+                if scenario=='disabled':practice.states=('showing','sensitive')
+                elif scenario=='duplicate':
+                    app.children.append(FakeAccessible('Visual practice',box=(0,0,0,0)))
+                elif scenario=='duplicate-bounded':
+                    practice.box=(100,100,200,40)
+                    app.children.append(FakeAccessible('Visual practice',box=practice.box))
+                elif scenario=='foreign-child':practice.pid=999
+                elif scenario=='hidden':practice.states=('sensitive','enabled')
+                elif scenario=='wrong-screen':app.children=[play,practice]
+                elif scenario=='no-action':
+                    practice.queryAction=lambda:SimpleNamespace(nActions=1,getName=lambda _:'LongPress',doAction=practice.do_action)
+                elif scenario=='ambiguous-action':
+                    practice.queryAction=lambda:SimpleNamespace(nActions=2,getName=lambda i:('Tap','click')[i],doAction=practice.do_action)
+                elif scenario=='lookup-error':
+                    practice.queryAction=mock.Mock(side_effect=RuntimeError('private detail'))
+                elif scenario=='action-false':practice.action=False
+                with self.assertRaises(M.Held):d.home()
+                self.assertEqual(play.action_calls,0)
+                self.assertEqual(practice.action_calls,1 if scenario=='action-false' else 0)
+                d.x.assert_not_called()
+                diag=d.r['controlDiagnostic']
+                if scenario=='disabled':
+                    self.assertEqual((diag['sensitiveExact'],diag['enabledExact']), (1,0))
+                if scenario=='no-action':self.assertEqual(diag['actionOffer'],'unavailable')
+                if scenario=='ambiguous-action':self.assertEqual(diag['actionOffer'],'ambiguous')
+                if scenario=='lookup-error':self.assertEqual(diag['actionOffer'],'lookup-error')
+                if scenario=='action-false':
+                    self.assertEqual((diag['actionOffer'],diag['stage']),('available','accessible-action'))
+                if scenario=='foreign-child':self.assertFalse(diag['targetPidMatched'])
+                self.assertNotIn('private detail',json.dumps(diag))
+
+    def test_missing_extent_interface_and_changed_pid_before_action(self):
+        d,app,play,practice=home_fixture()
+        practice.queryComponent=mock.Mock(side_effect=NotImplementedError('private'))
+        d.home()
+        witness=d.r['homeEntries'][0]['practiceAction']
+        self.assertEqual((witness['extentErrors'],witness['uniqueBounds']),(1,0))
+        self.assertEqual(practice.action_calls,1)
+        d,app,play,practice=home_fixture();practice.box=(0,0,0,0)
+        def change(*args):
+            diag=d.r['controlDiagnostic']
+            if diag and diag['caption']=='Visual practice' and diag['stage']=='action-lookup':
+                practice.pid=200
+        d.checkpoint.side_effect=change
+        with self.assertRaises(M.Held):d.home()
+        self.assertEqual(practice.action_calls,0);d.x.assert_not_called()
+        self.assertEqual(d.r['controlDiagnostic']['actionOffer'],'lookup-error')
+        self.assertFalse(d.r['controlDiagnostic']['actionRechecked'])
+
+    def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
+        d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
+        for update in ({'enabledExact':0},{'targetPidMatched':False},{'targetRole':'unknown'},
+                       {'actionName':'LongPress'},{'actionMatches':0},{'actionOffer':'unavailable'},{'actionRechecked':False},
+                       {'exact':2},{'stage':'pointer-complete'}):
+            v=json.loads(json.dumps(d.r));v['homeEntries'][0]['practiceAction'].update(update)
+            with self.assertRaises(ValueError):M.validate(json.dumps(v).encode(),SOURCE,0)
 
     def test_genuine_unselected_play_click_then_observed_selected_home_and_practice(self):
         d,app,play,practice=home_fixture(selected=False)
@@ -167,7 +247,7 @@ class OrdinaryUIProof(unittest.TestCase):
     def test_actual_pid_root_excludes_foreign_portal_and_requires_click(self):
         # Old global scan cannot uniquely pick two identical sensitive Play
         # buttons exposed by distinct applications.
-        play=FakeAccessible('Play\nTab 1 of 4',states=('showing','sensitive','selected'))
+        play=FakeAccessible('Play\nTab 1 of 4',states=('showing','sensitive','enabled','selected'))
         foreign=FakeAccessible('Play',pid=200,box=(100,10,40,20))
         app=FakeAccessible('OCF Preview',children=[play,FakeAccessible('Listen',role='label')])
         portal=FakeAccessible('private portal name',pid=200,children=[foreign])

@@ -388,3 +388,74 @@ five module markers. Wrong screen, hidden/foreign/duplicate Play,
 hidden/disabled/duplicate practice target, stale selected state
 and absent action evidence all fail portable tests. These tests
 do not prove the next actual hosted ordinary route or any package.
+
+### Actual unique Visual practice target lacks component bounds
+
+Actual ordinary run 52533882852 / job 162534145052 at exact cba7ab31
+passed held source/prerequisites and the actual main-app release build,
+then held before opening Visual practice. Artifact 18150362468
+(965 bytes, independently rehashed SHA256
+`d4be7c00158bfeff3bd6aa41c04fc5a703454418a111326f1885722096ea6aaa`)
+now retains the actual selected initial Play home entry with no
+pretend Play action. Current Visual practice locate observation:
+one exact launched app root, zero PID errors, 46 visited/36 showing,
+caption exact=1/showing=1/sensitive=1, bounded=0/uniqueBounds=0;
+Play exact=1/showing=1/selected=1, actual home markers visible.
+No practice action was attempted. This is evidence of a missing
+positive accessible component extent, not evidence that the app's
+actual control lacks an actionable semantics interface. The old
+receipt had no enabled-bit or action-list observation.
+
+The exact pinned Flutter SDK revision
+[ae9b586f Linux accessible-node source](https://github.com/flutter/flutter/blob/ae9b586f34a8443573f82ef57c3bf914a908cbf7/engine/src/flutter/shell/platform/linux/fl_accessible_node.cc)
+separates its ATK component extent implementation from its action
+implementation. The latter maps the framework tap semantic to the
+ATK action named Tap and dispatches the actual view/node semantic
+action, without using component coordinates. Importantly, that
+source reports sensitivity for a nonempty enabled tristate, but
+enabled only for the true state. Therefore the previous actual
+sensitive observation is not by itself sufficient to assert enabled.
+The public [AT-SPI Action API](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/iface.Action.html)
+likewise exposes actual named actions and their invocation separately
+from rectangles. Its true result is an invocation result, not proof
+that the next app route actually appeared.
+
+The narrow harness correction permits a geometry-independent
+semantic action only on the exact unique showing node in the actual
+PID-owned application tree, with both actual ENABLED and SENSITIVE
+states, actual target PID and known role, and an independently
+observed single supported explicit action (Tap/click/activate/press).
+It rechecks own PID, exact caption and live showing/enabled/sensitive
+state immediately before querying the action, stores only bounded
+role/action availability/name/count/recheck and extent-error/zero
+counters, then invokes the real action and requires its true return.
+A missing action and no rectangle, disabled-sensitive node, duplicate
+showing node (even sharing a rectangle), foreign PID, ambiguous
+action, lookup error or actual action failure remains held. The only
+pointer fallback is the existing fresh positive actual rectangle
+and own focused-window check, when no supported action exists;
+never retry a failed or errored actual action with a pointer. No
+raw action strings, screen data, PID, coordinate or error message
+is retained.
+
+The initial and cold Play entry evidence must still include the
+actual selected ordinary home, actual simultaneous selected Play
+in the Visual practice target scan, a real practice action, and
+the downstream original module visibility checks. Actual detailed
+viewport geometry and real compositor pixels, actual five scene
+controls/cues, saved and cold options, and private synthetic silence
+are unchanged requirements. Geometry is not assumed for the viewport
+or slider just because the action API can work without it. No
+timeout, product code, native renderer or package/production gate
+change.
+
+The exact cba harness red/new green pure fixture reproduces the
+actual observed unique zero-bounds Visual practice shape, supplies
+the additionally required synthetic enabled state and actual
+supported synthetic Tap, verifies the action invoked once and
+all five synthetic downstream module markers. Portable tests also
+reject missing or ambiguous action, disabled-but-sensitive and
+foreign/changed PID nodes, duplicate or hidden controls, stale/wrong
+home, forged evidence and pointer fallback without real geometry.
+This validates the action-path implementation, not the unobserved
+actual enabled/action states or the next hosted ordinary app result.
