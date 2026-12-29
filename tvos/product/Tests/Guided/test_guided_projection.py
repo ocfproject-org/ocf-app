@@ -24,9 +24,14 @@ class Projection(unittest.TestCase):
             expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'55d2cdb55d20adef0b9950f952002cfd0797df446d644e672b55b30761e7aad3')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'2935b777fbc3110dac72f008ec46f9c2aeea1823208a4238cf033126fde4785b')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(len(m['visualAudio']),18)
+            self.assertEqual(sum(x['origin']=='official' and x['role']=='signalBed' for x in m['visualAudio']),17)
+            self.assertEqual([x['sha'] for x in m['visualAudio'] if x['origin']=='bundledRain'],['df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e'])
+            self.assertEqual({x['role'] for x in m['visualAudio']},{'signalBed','ambience'})
+            self.assertTrue({r['assetSha'] for r in m['cueRecords']}.isdisjoint({r['sha'] for r in m['visualAudio']}))
             ring=m['relaxationRing']
             self.assertEqual(ring['source'],'0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e')
             self.assertEqual(ring['original'],'ef10646b1c5ca598677c5988609e955d74872234')

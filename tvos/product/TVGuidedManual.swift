@@ -24,7 +24,9 @@ struct TVGuidedManualSurface:UIViewRepresentable {
 
 @MainActor
 struct TVGuidedManualView:View {
-    let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool;let close:()->Void
+    let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool
+    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let close:()->Void
+    @State private var audioPresented=false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("ocftv.manualDetailed.mode") private var storedMode=0
     @AppStorage("ocftv.manualDetailed.pose") private var storedPose=0
@@ -123,11 +125,13 @@ struct TVGuidedManualView:View {
         if let shader=payload.fallsShader(root:root),let noise=payload.pathsNoise(root:root),let layers=payload.fallsLayers(modes[mode],root:root){falls=TVGuidedFallsRenderer(name:modes[mode],shader:shader,noise:noise,layers:layers)}else{falls=nil}
     }
     var body:some View {
-        if mode==14 {
-            TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,close:{storedMode=6})
+        if audioPresented {
+            TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:mode==4 ? "energyBar":mode==5 ? "conversionBox3D":"stillwater",close:{audioPresented=false})
+        }else if mode==14 {
+            TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,player:player,volume:$volume,close:{storedMode=6})
         }else{
         VStack(alignment:.leading,spacing:12) {
-            HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(local[2],0,"manualDetailedClose",action:close)}
+            HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){audioPresented=true};control(local[2],0,"manualDetailedClose",action:close)}
             Text(local[1]).font(.system(size:26)).foregroundStyle(.secondary)
             if editSymbols {
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:12),count:4),spacing:12){
@@ -535,7 +539,9 @@ struct TVPathsSceneHost:View {
 /// map. Independent preview clock is never used as narration cue evidence.
 @MainActor
 private struct TVGuidedPathsStudio:View {
-    let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool;let close:()->Void
+    let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool
+    @ObservedObject var player:TVPlayback;@Binding var volume:Int;let close:()->Void
+    @State private var audioPresented=false
     @AppStorage("ocftv.paths.map.private.v1") private var saved=""
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var focus:String?
@@ -561,8 +567,11 @@ private struct TVGuidedPathsStudio:View {
     private func setHex(_ direction:Int){let digits=Array("0123456789abcdef");var hex=Array(selected.hex.lowercased().dropFirst());guard hex.count==6 else{return};let i=digits.firstIndex(of:hex[hexIndex]) ?? 0;hex[hexIndex]=digits[(i+direction+digits.count)%digits.count];assign{$0.hex="#"+String(hex);$0.light="custom"}}
     private func value(_ n:Double)->String{String(format:"%.2f",n)}
     var body:some View {
+        if audioPresented {
+            TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"paths",close:{audioPresented=false})
+        }else{
         VStack(alignment:.leading,spacing:16) {
-            HStack{Text(label("title")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close)}
+            HStack{Text(label("title")).font(.system(size:42,weight:.bold));Spacer();control(label("audioSettings"),"audioSettings"){audioPresented=true};control(label("done"),"close",action:close)}
             if invalidStored {
                 Text(label("failure")).font(.system(size:28));control(label("restart"),"resetBad"){invalidStored=false;map=TVPathsMap();clock=TVPathsPlanClock();saved=map.encode() ?? "";focus="mode"}
             }else if selector != 0 {
@@ -600,6 +609,55 @@ private struct TVGuidedPathsStudio:View {
         .onChange(of:scenePhase){_,phase in if phase != .active{refresh();clock.pause()}}
         .onExitCommand{if selector != 0{selector=0;focus=edit ? "slot":"mode"}else if edit{edit=false;focus="settings"}else{clock.pause();close()}}
         .onPlayPauseCommand{if !edit && selector==0{toggle()}}
+        }
+    }
+}
+/// Explicit independent source audio settings shared with the one app-owned
+/// TVPlayback engine. Native composite playback is never split/reclassified.
+@MainActor
+private struct TVGuidedAudioPanel:View {
+    let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void
+    @AppStorage private var saved:String
+    @State private var prefs=TVVisualAudioPreferences();@State private var sources=[TVVisualAudioLocal]();@State private var busy=false;@State private var failed=false;@State private var invalid=false
+    @FocusState private var focus:String?
+    init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
+    private func label(_ key:String)->String{payload.paths.label(key,locale:copy.locale)}
+    private var owned:Bool{player.guidedMixActive && player.guidedMixScene==scene}
+    private var laneLabels:[String]{["es":["Fondo Focus","Narración","Ambiente","Volumen general"],"pt-BR":["Base Focus","Narração","Ambiente","Volume geral"],"fr":["Fond Focus","Narration","Ambiance","Volume général"],"zh-Hans":["Focus 音床","旁白","环境音","总音量"]][copy.locale] ?? ["Focus bed","Narration","Ambience","Overall volume"]}
+    private var sourceUnavailable:String{["es":"No hay archivos locales verificados para este tipo","pt-BR":"Não há arquivos locais verificados para este tipo","fr":"Aucun fichier local vérifié pour ce type","zh-Hans":"此类型没有已验证的本地文件"][copy.locale] ?? "No verified local files for this source type"}
+    private func control(_ title:String,_ id:String,action:@escaping()->Void)->some View{Button(action:action){Text(title).font(.system(size:28,weight:.semibold)).lineLimit(2)}.buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("guidedAudio-"+id)}
+    private var canSelect:Bool{!owned && !busy}
+    private func persist(){if !invalid,let json=prefs.encode(){saved=json}}
+    private func selection(_ lane:Int)->[TVVisualAudioLocal]{sources.filter{$0.offer.lane==lane}}
+    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.offer.key==key}?.offer.title ?? label("failure")}
+    private func cycle(_ lane:Int){let choices:[String?]=[nil]+selection(lane).map{Optional($0.offer.key)};let index=choices.firstIndex(of:prefs.key(lane)) ?? 0;prefs.setKey(lane,choices[(index+1)%choices.count]);persist()}
+    private func gain(_ lane:Int,_ delta:Double){let next=min(1,max(0,prefs.gain(lane)+delta));if owned,!player.setGuidedMixGain(lane,next,scene:scene){failed=true;return};prefs.setGain(lane,next);persist()}
+    private func master(_ delta:Int){let old=Int((prefs.masterGain ?? Double(volume)/100)*100),next=min(100,max(0,old+delta));prefs.masterGain=Double(next)/100;if owned{volume=next};persist()}
+    private func toggle(){
+        if owned{if player.transport == .playing{player.pause()}else if player.transport == .paused{player.resume()};return}
+        guard !player.active,!busy,prefs.hasAudio else{return};busy=true;failed=false
+        let snapshot=prefs,local=sources,scene=scene,minimum=scene=="energyBar" ? 80.0:26.0
+        Task {let verified=await Task.detached(priority:.utility){TVVisualAudioLibrary.verify(local,preferences:snapshot,minimum:minimum)}.value
+            guard let verified,!player.active else{busy=false;failed=true;return}
+            if let master=snapshot.masterGain{volume=Int((master*100).rounded())}
+            failed = !player.startGuidedMix(verified,prefs:snapshot,scene:scene,volume:volume);busy=false
+        }
+    }
+    var body:some View {
+        VStack(alignment:.leading,spacing:25){
+            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close)}
+            Text(label("chooseAudioNote")).font(.system(size:28)).lineLimit(3)
+            if invalid{Text(label("failure"));control(label("restart"),"reset"){prefs=TVVisualAudioPreferences();invalid=false;persist()}}
+            else{
+                ForEach(0..<3,id:\.self){lane in
+                    HStack{Text(laneLabels[lane]).font(.system(size:32,weight:.semibold));control(title(lane),"source-\(lane)"){cycle(lane)}.disabled(!canSelect || selection(lane).isEmpty && prefs.key(lane)==nil);Text("\(Int((prefs.gain(lane)*100).rounded()))%").font(.system(size:27));control("−","gainDown-\(lane)"){gain(lane,-0.05)}.disabled(busy);control("+","gainUp-\(lane)"){gain(lane,0.05)}.disabled(busy);if selection(lane).isEmpty{Text(sourceUnavailable).font(.system(size:23)).lineLimit(2)}}
+                }
+                HStack{Text(laneLabels[3]);Text("\(Int(((prefs.masterGain ?? Double(volume)/100)*100).rounded()))%");control("−","masterDown"){master(-5)};control("+","masterUp"){master(5)};control(label("resetSlot"),"masterReset"){prefs.masterGain=nil;persist()}.disabled(owned)}
+                HStack{Text(label("duration")+": \(prefs.durationSeconds/60) "+label("minutes"));control("−","durationDown"){prefs.durationSeconds=max(60,prefs.durationSeconds-60);persist()}.disabled(!canSelect);control("+","durationUp"){prefs.durationSeconds=min(3600,prefs.durationSeconds+60);persist()}.disabled(!canSelect)}
+                HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || !owned && (player.active || !prefs.hasAudio));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
+            }
+            Spacer()
+        }.padding(.horizontal,86).padding(.vertical,40).onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy{close()}}.onPlayPauseCommand{toggle()}
     }
 }
 #endif

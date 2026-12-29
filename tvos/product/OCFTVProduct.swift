@@ -75,7 +75,7 @@ struct TVProductView: View {
             Group {
                 #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
                 if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
-                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled) {
+                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume) {
                         guidedManualPresented=false; focus = .guidedManual
                     }
                 } else if guidedPresented, let payload=TVGuidedPayload.available,

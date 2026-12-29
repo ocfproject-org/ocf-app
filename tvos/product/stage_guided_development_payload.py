@@ -16,7 +16,7 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
-    if digest(payload/'Manifest.json')!='55d2cdb55d20adef0b9950f952002cfd0797df446d644e672b55b30761e7aad3':
+    if digest(payload/'Manifest.json')!='2935b777fbc3110dac72f008ec46f9c2aeea1823208a4238cf033126fde4785b':
         raise ValueError('manifest mismatch')
     index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
     expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PathsNoise.rgba','Paths-Falls.metal'} | set(index['modules']['systems']) | {f'Cosmos-{name}.{suffix}' for name in index['cosmos'] for suffix in ('webp','bin')} | {layer['file'] for layers in index['falls']['scenes'].values() for layer in layers} | set(index['sea']['files']) | {'Paths-Woods.metal','Paths-WoodsAtlas.json'} | {l['file'] for v in index['woods']['scenes'].values() for l in v}

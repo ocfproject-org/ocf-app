@@ -65,6 +65,12 @@ for trace in p.relaxationRing.trace {
 for r in p.cueRecords{for c in r.cues where c.scene=="relaxation"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .relaxation && a.regions.isEmpty && abs(a.motionSeconds-(mid-Double(c.startMs)/1000))<0.000001);precondition(b.motionSeconds==0 && b.regions.isEmpty && TVRelaxationRing(phase:b.phase,time:0).depth==TVRelaxationRing(phase:a.phase,time:a.motionSeconds).depth)}}
 let jawTrack=p.cueRecords.first{$0.assetId=="asset-6f093329c04d5da66924438f083d7fe68ef4a1496ae0125c7e58e2a176426e7e"}!
 let jaw=TVGuidedSample.at(jawTrack,elapsed:255,reducedMotion:false);precondition(jaw.phase=="relax-jaw-neck" && TVRelaxationRing(phase:jaw.phase,time:jaw.motionSeconds).depth==138)
+var audio=TVVisualAudioPreferences();precondition(!audio.hasAudio && audio.bedGain==0.65 && audio.narrationGain==1 && audio.ambienceGain==0.25)
+let rain=p.visualAudio.first{$0.origin=="bundledRain"}!;audio.ambience=rain.key;audio.masterGain=0.4;audio.durationSeconds=400
+precondition(TVVisualAudioPreferences.decode(audio.encode()!)==audio)
+precondition(TVVisualAudioPreferences.decode(audio.encode()!.replacingOccurrences(of:rain.key,with:"file:///arbitrary.flac"))==nil)
+precondition(p.visualAudio.filter{$0.lane==0}.count==17 && p.visualAudio.filter{$0.lane==1}.isEmpty)
+precondition(TVVisualAudioLibrary.verify([],preferences:audio)==nil)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

@@ -100,6 +100,7 @@ struct TVGuidedPayload: Decodable {
     let schema: Int
     let source: String
     let previousSource:String
+    let visualAudio:[TVVisualAudioOffer]
     let catalogSha: String
     let poses: [String: Pose]
     let box: Box
@@ -162,17 +163,17 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "55d2cdb55d20adef0b9950f952002cfd0797df446d644e672b55b30761e7aad3"
+    static let manifestSHA = "2935b777fbc3110dac72f008ec46f9c2aeea1823208a4238cf033126fde4785b"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 11,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 12,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
               payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
-              payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
+              payload.cueRecords.count == 60,payload.visualAudio.count==18,payload.visualAudio.allSatisfy({$0.valid}), payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
               payload.poses.keys.allSatisfy({ payload.buffer($0, root: root) != nil }) else { return nil }
@@ -430,5 +431,69 @@ struct TVPathsPlanClock {
     mutating func pause(){running=false}
     mutating func change(_ next:TVPathsMap){if next.duration != map.duration{cumulative=position/map.duration*next.duration};map=next}
     func slot(_ override:String?=nil)->String{let mode=override ?? map.last;if mode=="journey"{return "focus.\(15+min(6,max(0,Int((position/map.duration*7).rounded(.down)))))"};if mode != "prep"{return TVPathsMap.slots.contains(mode) ? mode:"free"};let target=position/map.duration*Double(map.weights.reduce(0,+));var total=0;for (i,w) in map.weights.enumerated(){total+=w;if target<Double(total){return TVPathsMap.prepSlots[i]}};return TVPathsMap.prepSlots.last!}
+}
+/// Source role metadata only. No official audio is fetched; a selected source
+/// must already be installed as an authorized local managed file or bundle.
+struct TVVisualAudioOffer:Decodable,Equatable,Sendable,Identifiable {
+    let key:String;let title:String;let role:String;let sha:String;let bytes:Int64;let seconds:Double;let origin:String
+    var id:String{key}
+    var lane:Int?{switch role{case "signalBed":return 0;case "narration":return 1;case "ambience":return 2;default:return nil}}
+    var valid:Bool{key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil && key.hasPrefix(sha+".") && sha.count==64 && bytes>0 && seconds.isFinite && seconds>0 && lane != nil && !title.isEmpty && title.count<=120 && ["official","bundledRain","managed"].contains(origin)}
+}
+struct TVVisualAudioPreferences:Equatable {
+    var bed:String?,narration:String?,ambience:String?,bedGain=0.65,narrationGain=1.0,ambienceGain=0.25,masterGain:Double?,durationSeconds=300
+    var hasAudio:Bool{bed != nil || narration != nil || ambience != nil}
+    func key(_ lane:Int)->String?{lane==0 ? bed:lane==1 ? narration:ambience}
+    func gain(_ lane:Int)->Double{lane==0 ? bedGain:lane==1 ? narrationGain:ambienceGain}
+    mutating func setKey(_ lane:Int,_ key:String?){switch lane{case 0:bed=key;case 1:narration=key;case 2:ambience=key;default:break}}
+    mutating func setGain(_ lane:Int,_ v:Double){let value=min(1,max(0,v));switch lane{case 0:bedGain=value;case 1:narrationGain=value;case 2:ambienceGain=value;default:masterGain=value}}
+    func encode()->String?{let m:[String:Any]=["schema":2,"bed":bed.map{$0 as Any} ?? NSNull(),"narration":narration.map{$0 as Any} ?? NSNull(),"ambience":ambience.map{$0 as Any} ?? NSNull(),"bedGain":bedGain,"narrationGain":narrationGain,"ambienceGain":ambienceGain,"masterGain":masterGain.map{$0 as Any} ?? NSNull(),"durationSeconds":durationSeconds];guard let data=try? JSONSerialization.data(withJSONObject:m,options:.sortedKeys),data.count<=1024 else{return nil};return String(data:data,encoding:.utf8)}
+    static func decode(_ raw:String)->Self?{
+        guard raw.count<=1024,let data=raw.data(using:.utf8),let m=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let schema=TVPathsMap.integer(m["schema"],1,2) else{return nil}
+        let base=Set(["schema","bed","narration","bedGain","narrationGain"]),extra=Set(["ambience","ambienceGain","masterGain"]),keys=Set(m.keys),allowed=base.union(extra).union(["durationSeconds"])
+        guard base.isSubset(of:keys),keys.isSubset(of:allowed),(schema==1 ? extra.isDisjoint(with:keys):Set(["ambience","ambienceGain"]).isSubset(of:keys)),let bedGain=TVPathsMap.number(m["bedGain"],0,1),let narrationGain=TVPathsMap.number(m["narrationGain"],0,1) else{return nil}
+        var result=Self();result.bedGain=bedGain;result.narrationGain=narrationGain
+        for (i,name) in ["bed","narration","ambience"].enumerated(){guard let value=m[name],!(value is NSNull) else{continue};guard let key=value as? String,key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil else{return nil};result.setKey(i,key)}
+        if schema==2{guard let g=TVPathsMap.number(m["ambienceGain"],0,1) else{return nil};result.ambienceGain=g}
+        if let m=m["masterGain"],!(m is NSNull){guard let g=TVPathsMap.number(m,0,1) else{return nil};result.masterGain=g}
+        if let m=m["durationSeconds"],!(m is NSNull){guard let d=TVPathsMap.integer(m,60,3600) else{return nil};result.durationSeconds=d};return result
+    }
+}
+struct TVVisualAudioLocal:Sendable {let offer:TVVisualAudioOffer;let url:URL}
+struct TVVisualAudioVerified:Sendable {
+    let bed:TVVisualAudioLocal?;let narration:TVVisualAudioLocal?;let ambience:TVVisualAudioLocal?;let duration:Double
+}
+enum TVVisualAudioLibrary {
+    /// The native TV product has no managed-importer admission yet. This is
+    /// a closed app-owned local receipt boundary, not arbitrary path access.
+    static var root:URL?{FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFVisualAudio",isDirectory:true)}
+    static func regular(_ url:URL,bytes:Int64)->Bool {guard let r=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),r.isRegularFile==true,r.isSymbolicLink != true,let n=r.fileSize,Int64(n)==bytes else{return false};return true}
+    static func catalog(_ payload:TVGuidedPayload)->[TVVisualAudioLocal]{
+        var result=[TVVisualAudioLocal]();let managed=root
+        let official=Set(payload.visualAudio.filter{$0.origin=="official"}.map{$0.key})
+        for row in payload.visualAudio where row.valid {
+            let url:URL?=row.origin=="bundledRain" ? Bundle.main.url(forResource:"rain",withExtension:"flac"):managed?.appendingPathComponent(row.key)
+            if let url,regular(url,bytes:row.bytes){result.append(TVVisualAudioLocal(offer:row,url:url))}
+        }
+        if let managed,let raw=try? Data(contentsOf:managed.appendingPathComponent("library.json")),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),m["schema"] as? String=="ocf-tvos-managed-visual-audio-v1",let rows=m["entries"] as? [[String:Any]],rows.count<=500 {
+            for row in rows {
+                guard Set(row.keys)==Set(["key","title","role","sha","bytes","seconds","standalone","scriptedTake"]),TVPathsMap.bool(row["standalone"])==true,TVPathsMap.bool(row["scriptedTake"])==false,let key=row["key"] as? String,!official.contains(key),let title=row["title"] as? String,let role=row["role"] as? String,let sha=row["sha"] as? String,let bytes=TVPathsMap.number(row["bytes"],1,10_000_000_000),bytes.rounded()==bytes,let seconds=TVPathsMap.number(row["seconds"],0.001,86400) else{continue}
+                let offer=TVVisualAudioOffer(key:key,title:title,role:role,sha:sha,bytes:Int64(bytes),seconds:seconds,origin:"managed"),url=managed.appendingPathComponent(key)
+                guard offer.valid,regular(url,bytes:offer.bytes) else{continue};result.append(TVVisualAudioLocal(offer:offer,url:url))
+            }
+        }
+        // Duplicate role claims fail closed, never reclassify an existing asset.
+        let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.title<$1.offer.title}
+    }
+    static func verify(_ items:[TVVisualAudioLocal],preferences:TVVisualAudioPreferences,minimum:Double=26)->TVVisualAudioVerified?{
+        guard preferences.hasAudio else{return nil};var selected=[TVVisualAudioLocal?](repeating:nil,count:3)
+        for lane in 0..<3{guard let key=preferences.key(lane) else{continue};guard let source=items.first(where:{$0.offer.key==key && $0.offer.lane==lane}),regular(source.url,bytes:source.offer.bytes),let file=try? FileHandle(forReadingFrom:source.url) else{return nil}
+            defer{try? file.close()};var hash=SHA256();var count:Int64=0
+            do{while let chunk=try file.read(upToCount:1<<20),!chunk.isEmpty{hash.update(data:chunk);count+=Int64(chunk.count)}}catch{return nil}
+            guard count==source.offer.bytes,hash.finalize().map({String(format:"%02x",$0)}).joined()==source.offer.sha,regular(source.url,bytes:source.offer.bytes) else{return nil};selected[lane]=source
+        }
+        let duration=max(Double(preferences.durationSeconds),selected[1]?.offer.seconds ?? 0);guard duration>=minimum,duration<=3600 else{return nil}
+        return TVVisualAudioVerified(bed:selected[0],narration:selected[1],ambience:selected[2],duration:duration)
+    }
 }
 #endif

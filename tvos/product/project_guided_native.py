@@ -36,6 +36,12 @@ PINS = {
     'assets/labs/cosmos/nebula.webp': '28e9b7e2e94ef157304dca06343e9fb88b338249edec397aae891311365d15ff',
     'assets/labs/cosmos/lightTunnel.webp': 'f4e44847e492fbc1eecf8dd2c5c020e9ee659e5bcd490a8afb87a57d756c2c10',
     'lib/paths_copy.dart': '024c4e3c5ababba2e6b716dd6a47f720880607a431c69ba4fab4d2603ce75aa5',
+    'assets/focus/official-beds.json': 'af1ca8e58820f9eea8cf774cb7118a95b3ff086447c652524d751b9403eb8d95',
+    'assets/focus/farfield-presets.json': '06c1a08553ed599cc08c7951dd1780428361c2e7fb4e7d7970f92ea944607359',
+    'assets/ambience/rain.flac': 'df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e',
+    'lib/energy_bar_audio.dart': 'bb58d26c142e575fec53374494594b586fe9d9fe7fc6e706e3a4f25d699bfe8d',
+    'lib/audio_source_roles.dart': '863b625e8ed47d407e038df5c1358ca5fe7467fc6920cc4897ea980638f0b15a',
+    'lib/engine.dart': '50a01e01d12d95681a8625f055bf4e4883b4d11b6231de1445de687cae0c816e',
     'lib/paths_model.dart': 'a7f5f638d609c4bcb17484574bf5ab45022aefdc324c2b69990ae3f919869302',
     'lib/preparation_art.dart': 'c573c46ae6cc6a90781d88bbeed358554e261aced3f25b6aa135f715e0fad62e',
     'lib/lightweight_art.dart': '674886ddf8d06c36d5d73f8e154e197bb1618ec7bfe82c51e60db26fbe67a844',
@@ -657,7 +663,16 @@ def project(repo, output, dart=None):
         old=subprocess.check_output(['git','-C',str(repo),'show',PREVIOUS_SOURCE+':'+name]);need(sha(old)==digest,'previous reviewed source mismatch: '+name)
     paths['copy']=project_paths_copy(repo,dart)
     supine,ring=project_relaxation_ring(repo,dart)
-    result={'schema':11,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    audio=[]
+    for row in json.loads(read_pin(repo,'assets/focus/official-beds.json'))['beds']:
+        audio.append({'key':row['sha256']+'.flac','title':f"Focus {row['level']} · Farfield",'role':'signalBed','sha':row['sha256'],'bytes':row['bytes'],'seconds':row['seconds'],'origin':'official'})
+    for row in json.loads(read_pin(repo,'assets/focus/farfield-presets.json'))['presets']:
+        audio.append({'key':row['sha256']+'.flac','title':row['title']+' · Farfield','role':'signalBed','sha':row['sha256'],'bytes':row['bytes'],'seconds':row['seconds'],'origin':'official'})
+    rain=read_pin(repo,'assets/ambience/rain.flac');need(len(rain)==1198252,'existing bundled rain source')
+    audio.append({'key':sha(rain)+'.flac','title':'Rain','role':'ambience','sha':sha(rain),'bytes':len(rain),'seconds':12,'origin':'bundledRain'})
+    for name in ('lib/energy_bar_audio.dart','lib/audio_source_roles.dart','lib/engine.dart'):read_pin(repo,name)
+    need(len(audio)==18 and len({r['key'] for r in audio})==18,'exact source visual audio metadata')
+    result={'schema':12,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)

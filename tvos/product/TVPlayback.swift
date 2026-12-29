@@ -11,6 +11,9 @@ final class TVPlayback: ObservableObject {
         case none, lesson, stereo
         #if OCF_TV_RECORDING_DEV
         case recording
+        #if OCF_TV_GUIDED_DEV
+        case guidedMix
+        #endif
         #endif
     }
     static let duration = 60.0
@@ -31,6 +34,27 @@ final class TVPlayback: ObservableObject {
     @Published private(set) var recordingDuration = 0.0
     #if OCF_TV_GUIDED_DEV
     @Published private(set) var guidedVerifiedOffer: TVRecordingOffer?
+    @Published private(set) var guidedMixScene:String?
+    @Published private(set) var guidedMixDuration=0.0
+    var guidedMixActive:Bool{source == .guidedMix && active}
+    private func optionalCString<R>(_ value:String?,_ body:(UnsafePointer<CChar>?)->R)->R{if let value{return value.withCString{body($0)}};return body(nil)}
+    /// Exact #591 shared engine visual mix, one owned native output. Explicit
+    /// audio start only; never replace a recording or other playing route.
+    func startGuidedMix(_ mix:TVVisualAudioVerified,prefs:TVVisualAudioPreferences,scene:String,volume:Int)->Bool{
+        guard !active,let engine,prefs.hasAudio,mix.duration.isFinite,mix.duration>=26,mix.duration<=3600,(prefs.bed==nil)==(mix.bed==nil),(prefs.narration==nil)==(mix.narration==nil),(prefs.ambience==nil)==(mix.ambience==nil) else{return false}
+        for row in [mix.bed,mix.narration,mix.ambience].compactMap({$0}) {let seconds=row.url.path.withCString{ocf_file_duration($0)};guard seconds.isFinite,seconds>0,abs(seconds-row.offer.seconds)<=0.005 else{return false}}
+        stop();ocf_master(engine,Float(prefs.masterGain ?? Double(volume)/100))
+        let result=optionalCString(mix.bed?.url.path){bedPath in optionalCString(mix.narration?.url.path){voicePath in optionalCString(mix.ambience?.url.path){ambiencePath in
+            let voices:[ocf_timeline_voice]=voicePath.map{[ocf_timeline_voice(path:$0,start_frame:0,gain:Float(prefs.narrationGain))]} ?? []
+            return voices.withUnsafeBufferPointer { buffer in
+                var block=ocf_timeline_block(bed:bedPath,frames:UInt64((mix.duration*Double(Self.rate)).rounded()),voices:buffer.baseAddress,voice_count:UInt32(buffer.count),bed_repeat:bedPath==nil ? 0:1,bed_gain:Float(prefs.bedGain),bed_offset:0,bed_window_start:0,bed_original_frames:0)
+                return ocf_play_guided_visual_mix_v1(engine,&block,ambiencePath,Float(prefs.ambienceGain))
+            }
+        }}}
+        guard result==0,abs(ocf_timeline_duration(engine)-mix.duration)<0.01 else{fail();return false}
+        source = .guidedMix;transport = .playing;elapsed=0;guidedMixScene=scene;guidedMixDuration=mix.duration;refresh();return true
+    }
+    func setGuidedMixGain(_ lane:Int,_ value:Double,scene:String)->Bool{guard guidedMixActive,guidedMixScene==scene,let engine,(0...2).contains(lane),value.isFinite,value>=0,value<=1 else{return false};return ocf_guided_visual_mix_gain_v1(engine,UInt32(lane),Float(value))==0}
     #endif
     var recordingActive: Bool { source == .recording && active }
 
@@ -152,6 +176,12 @@ final class TVPlayback: ObservableObject {
             if state == Int32(OCF_SEEK_FAILED) { fail(); return }
             if state == Int32(OCF_SEEK_IDLE) { seeking = false }
         }
+        #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        if source == .guidedMix {
+            let actual=ocf_timeline_elapsed(engine);if actual.isFinite,actual>=0{elapsed=min(guidedMixDuration,actual)}
+            switch ocf_state(engine){case Int32(OCF_PLAYING):transport = .playing;case Int32(OCF_PAUSED):transport = .paused;case Int32(OCF_FAILED):fail();case Int32(OCF_IDLE),Int32(OCF_EXPIRED):let natural=elapsed>=guidedMixDuration-0.05 || ocf_state(engine)==Int32(OCF_EXPIRED) || ocf_take_whole_timeline_receipt(engine)==1;_ = ocf_stop(engine);source = .none;seeking=false;if natural{elapsed=guidedMixDuration;transport = .finished}else{transport = .stopped};default:fail()};return
+        }
+        #endif
         if source == .lesson {
             let actual = ocf_timeline_elapsed(engine)
             if actual.isFinite, actual >= 0 { elapsed = min(Self.duration, actual) }
@@ -208,6 +238,7 @@ final class TVPlayback: ObservableObject {
         recordingDuration = 0
         #if OCF_TV_GUIDED_DEV
         guidedVerifiedOffer = nil
+        guidedMixScene=nil;guidedMixDuration=0
         #endif
         #endif
         transport = .stopped
