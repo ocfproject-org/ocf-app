@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 from guided_android_qa_storage import checked_run, wait_external_storage, push_verified_fixture
+from guided_android_qa_home import actual_home, close_launcher_anr
 
 APK, EVIDENCE = map(Path, sys.argv[1:])
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Hosted disposable runner only'
@@ -398,9 +399,51 @@ def pick_fixture(heading, fixture):
     verify_app_selection(heading,fixture)
 
 
+launcher_anr_recovered = False
+
 def home():
-    shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
-    find('Visual practice', True, timeout=90)
+    global launcher_anr_recovered
+    own()
+    launch = shell('am','start','-W','-n',PACKAGE+'/.MainActivity')
+    (EVIDENCE/'ordinary-launch.txt').write_bytes(launch[:4096])
+    until = time.monotonic() + 90
+    ready = False
+    while time.monotonic() < until:
+        try:
+            rows = nodes()
+        except (subprocess.SubprocessError, ValueError, AssertionError):
+            time.sleep(.4)
+            continue
+        close = close_launcher_anr(rows)
+        if close is not None:
+            # Only the exact already-observed unrelated launcher dialog on
+            # this owned disposable AVD. Record it and dismiss once across
+            # the entire runtime test. Any repeated or OCF ANR fails.
+            if launcher_anr_recovered:
+                raise AssertionError('Repeated Pixel Launcher ANR during ordinary guided home')
+            own()
+            capture('owned-guest-pixel-launcher-anr')
+            (EVIDENCE/'launcher-anr-recovery.json').write_text(json.dumps({
+                'scope':'owned-disposable-API35-Pixel-Launcher-dialog',
+                'title':"Pixel Launcher isn't responding",
+                'action':'exact android:id/aerr_close once; relaunch OCF',
+                'installed_runtime_verified':False,
+            },indent=2)+'\n')
+            launcher_anr_recovered=True
+            point(close)
+            own()
+            remaining=until-time.monotonic()
+            if remaining<=0:
+                raise TimeoutError('Ordinary guided home deadline expired')
+            relaunched=shell('am','start','-W','-n',PACKAGE+'/.MainActivity',timeout=min(30,remaining))
+            (EVIDENCE/'ordinary-relaunch.txt').write_bytes(relaunched[:4096])
+            continue
+        if actual_home(rows):
+            ready=True
+            break
+        time.sleep(.4)
+    if not ready:
+        raise AssertionError('Actual ordinary OCF Visual practice home not present before deadline')
     for name in ['Dismiss','Hide stereo tip']:
         if any(name in label(n).splitlines() for n in nodes()):
             tap(name)
