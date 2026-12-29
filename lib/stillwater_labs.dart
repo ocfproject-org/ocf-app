@@ -15,6 +15,7 @@ import 'practice_fullscreen_chrome.dart';
 import 'visual_scene_cues.dart';
 import 'energy_ball_cycle.dart';
 import 'energy_bar_audio.dart';
+import 'visual_audio_seek.dart';
 import 'engine.dart';
 
 const stillwaterLabsBuild = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
@@ -414,6 +415,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   bool _lightweightOpen = false;
   double _audioPosition = 0, _audioDuration = 300;
   PlaybackState _audioState = PlaybackState.stopped;
+  final _audioSeek = VisualAudioSeekQueue();
 
   @override
   void initState() {
@@ -551,6 +553,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         _audioStarting ||
         !_audioSettings.hasAudio)
       return;
+    _audioSeek.reset();
     setState(() {
       _audioStarting = true;
       _audioError = false;
@@ -625,6 +628,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       final previousState = _audioState;
       final previousPosition = _audioPosition;
       final state = access.engine.state;
+      final seekable = state == PlaybackState.playing || state == PlaybackState.paused;
+      if (!seekable) _audioSeek.reset();
+      final seekFailed = seekable && _audioSeek.poll(
+        access.engine.seekStatus,
+        (value) => !_backgrounded && access.engine.tryVisualPracticeSeek(value),
+      );
       _audioState = state;
       final elapsed = access.engine.timelineElapsed;
       if (elapsed.isFinite && elapsed >= 0)
@@ -650,12 +659,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         if (_clock.value != value) _clock.value = value;
         _queue(force: state != previousState);
       }
-      if (state == PlaybackState.failed) _audioError = true;
+      if (state == PlaybackState.failed || seekFailed) _audioError = true;
       if (state == PlaybackState.stopped ||
           state == PlaybackState.expired ||
           state == PlaybackState.failed)
         _audioTimer?.cancel();
-      final changed =
+      final changed = seekFailed ||
           state != previousState ||
           (state == PlaybackState.playing
               ? _audioPosition.floor() != previousPosition.floor()
@@ -691,6 +700,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   Future<void> _stopAudio() async {
     if (!_canUseChrome) return;
     if (!_audioActive) return;
+    _audioSeek.reset();
     final wasFollowing = _usingAudioClock;
     final lastPosition = _playback.positionMs;
     _audioTimer?.cancel();
@@ -710,10 +720,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seekAudio(double value) {
+    if (!mounted || _backgrounded || ModalRoute.of(context)?.isCurrent == false) return;
     if (!_canUseChrome) return;
     if (!_audioActive) return;
     try {
-      widget.audio?.engine.seekTo(value);
+      _audioSeek.request(value);
       _startAudioPoll();
     } catch (_) {
       if (mounted) setState(() => _audioError = true);
@@ -1012,6 +1023,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     _generation++;
     WidgetsBinding.instance.removeObserver(this);
     _pending = null;
+    _audioSeek.reset();
     _audioTimer?.cancel();
     if (_audioActive) {
       try {
@@ -1172,14 +1184,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                       ],
                     ),
                     if (_audioActive) ...[
-                      Slider(
-                        key: const Key('stillwater-audio-position'),
-                        value: _audioPosition
-                            .clamp(0, _audioDuration)
-                            .toDouble(),
-                        max: _audioDuration,
-                        onChanged: _seekAudio,
-                        label: '${_audioPosition.toStringAsFixed(1)} s',
+                      VisualAudioPositionSlider(
+                        sliderKey: const Key('stillwater-audio-position'),
+                        position: _audioPosition,
+                        duration: _audioDuration,
+                        onSeek: _seekAudio,
                       ),
                       Text(
                         '${_audioPosition.toStringAsFixed(1)} / ${_audioDuration.toStringAsFixed(0)} s',

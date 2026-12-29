@@ -9,6 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/energy_bar_audio.dart';
 import 'package:ocf_preview/energy_bar_labs.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/visual_audio_seek.dart';
+import 'package:ocf_preview/visual_guided_pacing.dart';
+import 'package:ocf_preview/stillwater_labs.dart';
+import 'package:ocf_preview/visual_scene_cues.dart';
+import 'package:ocf_preview/energy_ball_cycle.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/media.dart';
@@ -116,6 +121,56 @@ MaterialApp host(Widget page, [Locale locale = const Locale('en')]) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('300s actual three-lane paused seek uses last committed target; independent visual cycle and resume', () async {
+    final dir = Directory.systemTemp.createTempSync('visual-seek-native-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final engine = NativeEngine(independent: true);
+    addTearDown(engine.dispose);
+    final files = [
+      await waveFile(dir, 'bed', 1000),
+      await waveFile(dir, 'voice', 2000),
+      await waveFile(dir, 'ambience', 3000),
+    ];
+    engine.playVisualPracticeMix(energyBarAudioBlock(
+      settings: const EnergyBarAudioPreferences(bedKey: 'bed', narrationKey: 'voice', ambienceKey: 'ambience'),
+      duration: 300, scene: VisualAudioScene.stillwater,
+      bedPath: files[0].path, narrationPath: files[1].path,
+    ), ambiencePath: files[2].path, ambienceGain: .8);
+    engine.pause();
+    expect(engine.state, PlaybackState.paused);
+    engine.setVisualPracticeGain(0, .4);
+    engine.setVisualPracticeGain(1, .6);
+    final q = VisualAudioSeekQueue();
+    q.request(15);
+    expect(q.poll(engine.seekStatus, engine.tryVisualPracticeSeek), isFalse);
+    q.request(90);
+    q.request(165.1);
+    for (var i = 0; i < 400; i++) {
+      expect(q.poll(engine.seekStatus, engine.tryVisualPracticeSeek), isFalse);
+      if (engine.seekStatus == 0 && (engine.timelineElapsed - 165.1).abs() < .001) break;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(engine.timelineElapsed, closeTo(165.1, .001));
+    expect(engine.state, PlaybackState.paused);
+    final playback = VisualCuePlayback(stillwaterPracticeTrack(StillwaterGuide.rebal));
+    for (final (pacing, phase) in [
+      (const GuidedPracticePacing(), EnergyBallPhase.expanding),
+      (const GuidedPracticePacing(seconds: 300), EnergyBallPhase.retained),
+    ]) {
+      applyStillwaterAudioPosition(playback,
+        visualCyclePosition(engine.timelineElapsed, pacing) / pacing.seconds * playback.track.durationMs / 1000,
+        playing: false);
+      expect(EnergyBallCycle.atPosition(playback.positionMs).phase, phase);
+    }
+    engine.resume();
+    for (var i = 0; i < 100 && engine.timelineElapsed <= 165.2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(engine.state, PlaybackState.playing);
+    expect(engine.timelineElapsed, greaterThan(165.2));
+    engine.stop();
+    expect(engine.state, PlaybackState.stopped);
+  }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
   // Imports real WAV files through NativeEngine. The dedicated paced-null
   // native test lane runs this test; the default no-engine host suite cannot.
   testWidgets('Populated visual audio Save is reachable and actually saves above Android insets', (tester) async {

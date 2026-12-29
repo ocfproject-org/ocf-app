@@ -11,6 +11,7 @@ import 'guided_native_viewport.dart';
 import 'guided_tv_remote.dart';
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
+import 'visual_audio_seek.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'engine.dart';
 import 'visual_guided_pacing.dart';
@@ -112,6 +113,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   int? _pendingFrame, _lastHostFrame;
   bool _backgrounded = false;
   PlaybackState _guidedState = PlaybackState.stopped;
+  final _audioSeek = VisualAudioSeekQueue();
   int _generation = 0;
   bool _ready = false,
       _simple = false,
@@ -228,6 +230,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       return;
     _stop();
     if (!mounted) return;
+    _audioSeek.reset();
     setState(() {
       _audioStarting = true;
       _audioError = false;
@@ -300,11 +303,18 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       final previousState = _guidedState;
       final previousPosition = _position;
       final state = access.engine.state;
+      final seekable = state == PlaybackState.playing || state == PlaybackState.paused;
+      if (!seekable) _audioSeek.reset();
+      final seekFailed = seekable && _audioSeek.poll(
+        access.engine.seekStatus,
+        (value) => !_backgrounded && access.engine.tryVisualPracticeSeek(value),
+      );
       _guidedState = state;
       final elapsed = access.engine.timelineElapsed;
       if (elapsed.isFinite && elapsed >= 0)
         _position = elapsed.clamp(0, lesson.duration).toDouble();
       if (state == PlaybackState.expired) _position = lesson.duration;
+      if (seekFailed) _audioError = true;
       if (state == PlaybackState.failed) {
         _audioError = true;
         _audioTimer?.cancel();
@@ -312,7 +322,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       _queueHostFrame();
       // Native frames retain sub-second precision, visible/accessibility
       // clocks update once per second playing and exactly when paused.
-      if (state != previousState ||
+      if (seekFailed || state != previousState ||
           (state == PlaybackState.playing
               ? _position.floor() != previousPosition.floor()
               : (_position - previousPosition).abs() >= .001))
@@ -378,6 +388,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   Future<void> _stopAudio() async {
     final access = widget.audio;
     if (!_audioActive || access == null) return;
+    _audioSeek.reset();
     _audioTimer?.cancel();
     _audioTimer = null;
     try {
@@ -398,10 +409,11 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   }
 
   void _seekAudio(double value) {
+    if (!mounted || _backgrounded || ModalRoute.of(context)?.isCurrent == false) return;
     final access = widget.audio;
     if (!_audioActive || access == null) return;
     try {
-      access.engine.seekTo(value);
+      _audioSeek.request(value);
       _startAudioPoll();
     } catch (_) {
       setState(() => _audioError = true);
@@ -573,6 +585,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
 
   @override
   void dispose() {
+    _audioSeek.reset();
     _tvRemote.dispose();
     _generation++;
     _stop();
@@ -754,12 +767,11 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                         ),
                       ),
                     if (_audioActive) ...[
-                      Slider(
-                        key: const Key('energy-bar-guided-position'),
-                        value: _position.clamp(0, lesson.duration).toDouble(),
-                        max: lesson.duration,
-                        label: '${_position.toStringAsFixed(1)} s',
-                        onChanged: _seekAudio,
+                      VisualAudioPositionSlider(
+                        sliderKey: const Key('energy-bar-guided-position'),
+                        position: _position,
+                        duration: lesson.duration,
+                        onSeek: _seekAudio,
                       ),
                       Text(
                         '${_position.toStringAsFixed(1)} / ${lesson.duration.toStringAsFixed(0)} s · ${lesson.caption(lesson.cueIndex(_position), base.language, 0)}',

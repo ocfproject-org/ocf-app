@@ -358,6 +358,17 @@ final class NativeEngine {
         : _seek(_ptr, seconds),
   );
 
+  /// Visual routes serialize committed seeks while native prebuffering is
+  /// pending. A racing MA_BUSY is backpressure; every other error is real.
+  bool tryVisualPracticeSeek(double seconds) {
+    // Visual audio always owns a native timeline. Do not redirect a stale
+    // visual request to an unrelated single-track transport.
+    final code = _timelineSeek(_ptr, seconds);
+    if (code == -19) return false; // MA_BUSY
+    _check(code);
+    return true;
+  }
+
   void playNoise(NoiseColor color, double seconds, double fade) {
     if (color.isNatural) throw ArgumentError.value(color, 'color');
     _check(_play(_ptr, color.nativeCode, seconds, fade));

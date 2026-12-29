@@ -10,6 +10,7 @@ import 'guided_native_viewport.dart';
 
 import 'guided_tv_remote.dart';
 import 'energy_bar_audio.dart';
+import 'visual_audio_seek.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'engine.dart';
 import 'visual_guided_pacing.dart';
@@ -256,6 +257,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   LightBoxStatus? _status;
   EnergyBarAudioPreferences _audio = const EnergyBarAudioPreferences();
   PlaybackState _audioState = PlaybackState.stopped;
+  final _audioSeek = VisualAudioSeekQueue();
   double _audioElapsed = 0, _audioDuration = 0;
 
   String t(String en, String es, String pt, String fr, String zh) =>
@@ -624,6 +626,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   Future<void> _startAudio() async {
     final a = widget.audio;
     if (a == null || _audioOwned || _audioStarting || !_audio.hasAudio) return;
+    _audioSeek.reset();
     setState(() {
       _audioStarting = true;
       _audioFailed = false;
@@ -665,14 +668,22 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     if (!mounted || !_audioOwned || a == null) return;
     try {
       final state = a.engine.state, elapsed = a.engine.timelineElapsed;
-      if (state != _audioState ||
-          (elapsed.isFinite && elapsed.floor() != _audioElapsed.floor())) {
+      final seekable = state == PlaybackState.playing || state == PlaybackState.paused;
+      if (!seekable) _audioSeek.reset();
+      final seekFailed = seekable && _audioSeek.poll(
+        a.engine.seekStatus,
+        (value) => !_audioBackgrounded && a.engine.tryVisualPracticeSeek(value),
+      );
+      if (seekFailed || state != _audioState ||
+          (elapsed.isFinite && (state == PlaybackState.playing
+              ? elapsed.floor() != _audioElapsed.floor()
+              : (elapsed - _audioElapsed).abs() >= .001))) {
         setState(() {
           _audioState = state;
           if (elapsed.isFinite)
             _audioElapsed = elapsed.clamp(0.0, _audioDuration);
           if (state == PlaybackState.expired) _audioElapsed = _audioDuration;
-          if (state == PlaybackState.failed) _audioFailed = true;
+          if (state == PlaybackState.failed || seekFailed) _audioFailed = true;
         });
       }
       if (state == PlaybackState.expired ||
@@ -710,6 +721,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   }
 
   void _stopAudio() {
+    _audioSeek.reset();
     _audioTimer?.cancel();
     if (_audioOwned) {
       try {
@@ -726,9 +738,10 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   }
 
   void _seekAudio(double seconds) {
+    if (!mounted || _audioBackgrounded || ModalRoute.of(context)?.isCurrent == false) return;
     if (!_audioOwned) return;
     try {
-      widget.audio?.engine.seekTo(seconds);
+      _audioSeek.request(seconds);
       _audioPoll();
     } catch (_) {
       if (mounted) setState(() => _audioFailed = true);
@@ -772,6 +785,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
 
   @override
   void dispose() {
+    _audioSeek.reset();
     _tvRemote.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _generation++;
@@ -998,10 +1012,11 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
           ],
         ),
         if (_audioOwned && !_full && !compact && _audioDuration > 0)
-          Slider(
-            value: _audioElapsed.clamp(0.0, _audioDuration),
-            max: _audioDuration,
-            onChanged: _seekAudio,
+          VisualAudioPositionSlider(
+            position: _audioElapsed,
+            duration: _audioDuration,
+            onSeek: _seekAudio,
+            showLabel: false,
           ),
         if (_audioOwned)
           Text(
