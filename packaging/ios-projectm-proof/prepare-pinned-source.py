@@ -62,6 +62,19 @@ replace("src/libprojectM/ProjectM.cpp",
 replace("src/libprojectM/ProjectM.cpp",
         "GLenum backBuf = GL_BACK;",
         "GLenum backBuf = ocfHostFramebuffer ? GL_COLOR_ATTACHMENT0 : GL_BACK;")
+# GLES framebuffer draw-buffer routing must not target a detached texture.
+# The pinned RemoveAttachment method refreshed the draw-buffer list before
+# removing the attachment from its map. Presets that remove the motion-vector
+# target could then draw with the stale color attachment enabled (native
+# simulator frame GL_INVALID_FRAMEBUFFER_OPERATION, 0x0506). Update the real
+# attachment map first; retain all underlying texture/rendering logic.
+replace("src/libprojectM/Renderer/Framebuffer.cpp",
+        "glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentType, GL_TEXTURE_2D, 0, 0);\n"
+        "    UpdateDrawBuffers(framebufferIndex);\n\n"
+        "    m_attachments.at(framebufferIndex).erase(attachmentType);",
+        "glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentType, GL_TEXTURE_2D, 0, 0);\n"
+        "    m_attachments.at(framebufferIndex).erase(attachmentType);\n"
+        "    UpdateDrawBuffers(framebufferIndex);")
 # Keep the exact upstream patches visible in hosted proof logs.
 subprocess.run(["git", "-C", str(root), "-c", "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol", "diff", "--check"], check=True)
 subprocess.run(["git", "-C", str(root), "diff"], check=True)
