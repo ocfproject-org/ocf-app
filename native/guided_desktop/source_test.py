@@ -73,6 +73,31 @@ class SourceTests(unittest.TestCase):
         for mask in range(8):
             self.assertEqual(json.loads(json.dumps(float(mask))),mask)
 
+    def test_windows_guided_registrar_links_supported_plugin_wrapper(self):
+        wrapper=(ROOT/"windows/flutter/CMakeLists.txt").read_text()
+        runner=(ROOT/"windows/runner/CMakeLists.txt").read_text()
+        host=(ROOT/"windows/runner/guided_desktop_host.cpp").read_text()
+        window=(ROOT/"windows/runner/flutter_window.cpp").read_text()
+        # Flutter's existing plugin wrapper implements the public
+        # PluginRegistrar; its app wrapper deliberately omits that source.
+        self.assertTrue('list(APPEND CPP_WRAPPER_SOURCES_PLUGIN\n  "plugin_registrar.cc"\n)' in wrapper)
+        self.assertTrue("add_library(flutter_wrapper_plugin STATIC\n  ${CPP_WRAPPER_SOURCES_CORE}\n  ${CPP_WRAPPER_SOURCES_PLUGIN}" in wrapper)
+        self.assertTrue("add_library(flutter_wrapper_app STATIC\n  ${CPP_WRAPPER_SOURCES_CORE}\n  ${CPP_WRAPPER_SOURCES_APP}" in wrapper)
+        ordinary,guided=runner.split("if(OCF_GUIDED_DESKTOP_ENABLED)",1)
+        self.assertTrue("target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)" in ordinary)
+        self.assertTrue("flutter_wrapper_plugin" not in ordinary)
+        self.assertTrue("target_link_libraries(${BINARY_NAME} PRIVATE flutter_wrapper_plugin)" in guided,
+                        "Guided host must link the supported Flutter plugin registrar wrapper")
+        # Preserve the host-owned public wrapper and destruction order, not
+        # private engine handles, an ABI shim or manager ownership change.
+        self.assertTrue("std::unique_ptr<flutter::PluginRegistrar> registrar;" in host)
+        self.assertTrue('engine->GetRegistrarForPlugin("OCFGuidedDesktopHost")' in host)
+        self.assertTrue("registrar=std::make_unique<flutter::PluginRegistrar>(plugin)" in host)
+        self.assertTrue("registrar->texture_registrar()" in host)
+        self.assertTrue("registrar->messenger()" in host)
+        destroy=window.split("void FlutterWindow::OnDestroy() {",1)[1].split("LRESULT",1)[0]
+        self.assertLess(destroy.index("guided_host_.reset();"),destroy.index("flutter_controller_ = nullptr;"))
+
     def test_exact_runtime_checkout_bytes(self):
         # Real checkout conversion, not a synthetic LF->CRLF replacement.
         # The immutable reviewed HTML hashes and protocol bytes must not

@@ -505,3 +505,26 @@ for a validated intended conversion. No warning suppression or compiler
 flag change. The portable source regression fails before and passes
 after the correction; an actual next held MSVC native build and real
 five-scene runtime are still required.
+
+Actual Windows run 52495114468 / job 162402820597 on exact 4b4296d
+advanced through the C++ compilation gate, then linked with LNK2019
+(unresolved public flutter::PluginRegistrar constructor from
+WindowsHost::Impl::Attach) and LNK1120 (one unresolved external).
+The complete actual job log contained no additional distinct primary
+compiler/linker failure. The pinned Flutter SDK
+ae9b586f34a8443573f82ef57c3bf914a908cbf7 defines this constructor in
+engine/src/flutter/shell/platform/common/client_wrapper/plugin_registrar.cc
+(SHA256 253fe7fe1888557a92123c52b7e4382219819fe44afab597cd09e6c71e225b4c).
+The exact existing Windows Flutter CMake wrapper defines the supported
+static flutter_wrapper_plugin target with plugin_registrar.cc; the
+flutter_wrapper_app target includes only the core and app wrapper
+sources, not that implementation. The runner already links the app
+wrapper. The narrow successor links the existing plugin wrapper
+**only in the marked guided host block**. No manual source copying,
+private engine handle, ABI shim, link flag, production marker or
+ordinary unmarked target change. The actual WindowsHost still owns
+its public registrar and its messenger/texture wrapper, closes views
+before destruction, and FlutterWindow destroys the guided host before
+the controller/engine. The source regression fails on the old missing
+target and passes after the correction; actual native linking and
+runtime remain a separate held proof.

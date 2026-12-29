@@ -77,6 +77,9 @@ if(OCF_GUIDED_DESKTOP_ENABLED)
     message(FATAL_ERROR "Unknown guided desktop host mode")
   endif()
   target_sources(${BINARY_NAME} PRIVATE guided_desktop_host.cpp)
+  # The host owns a public PluginRegistrar. Flutter's plugin wrapper supplies
+  # its implementation (plugin_registrar.cc); the app wrapper alone does not.
+  target_link_libraries(${BINARY_NAME} PRIVATE flutter_wrapper_plugin)
   target_include_directories(${BINARY_NAME} PRIVATE "${webview_sdk}/include")
   target_link_libraries(${BINARY_NAME} PRIVATE
     "${webview_sdk}/lib/WebView2LoaderStatic.lib" bcrypt.lib shlwapi.lib windowscodecs.lib runtimeobject.lib windowsapp.lib version.lib)
