@@ -50,6 +50,18 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('sway:motion && map.sway && recipe.speed>0',overlay)
         self.assertIn('.animation(motion ? .easeInOut(duration:0.85):nil',overlay)
 
+    def test_guided_payload_box_shape_and_static_digest_dispatch(self):
+        source=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
+        box=source.split('    struct Box: Decodable {',1)[1].split('    struct SystemArtwork:Decodable {',1)[0]
+        self.assertIn('let box: BoxAsset; let tokens: BoxAsset;',box)
+        self.assertNotIn('struct PersonalBox:',box)
+        self.assertNotIn('PersonalBoxAsset',source)
+        self.assertEqual(source.count('struct PersonalBox:Decodable {'),1)
+        self.assertIn('let personalBox:PersonalBox',source)
+        instance=source.split('    func buffer(_ name: String, root: URL) -> Data? {',1)[1].split('    func reviewed(_ offer:',1)[0]
+        self.assertNotRegex(instance,r'(?<!Self\.)\bdigest\(')
+        self.assertEqual(instance.count('Self.digest('),17)
+
     def test_default_remote_target_and_explicit_smoke(self):
         t=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text();self.assertIn('#if OCF_TV_GUIDED_TEST',t);self.assertIn('testHeldGuidedOriginalSceneRemoteSmoke',t)
         p=(ROOT/'tvos/product/OCFTVProduct.xcodeproj/project.pbxproj').read_text()

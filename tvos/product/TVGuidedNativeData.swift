@@ -41,16 +41,7 @@ struct TVGuidedPayload: Decodable {
         let bufferSha: String; let bufferBytes: Int; let groups: [BoxGroup]
     }
     struct Box: Decodable {
-        let box: Box
-    struct PersonalBox:Decodable {
-        struct Template:Decodable {let id:String;let names:[String];let body:String;let color:String;let label:[Double];let decor:String?}
-        struct Contract:Decodable {struct Expected:Decodable {let ids:[String];let chosen:[Int];let shape:String?};struct Fixture:Decodable {let input:String;let expected:Expected?};let importSHA:String;let fixtures:[Fixture]}
-        let contract:Contract;let noise:ModuleFiles.File;let groups:[BoxGroup];let bufferBytes:Int;let bufferSha:String;let templates:[Template];let skins:[[String]];let suggestions:[[String]];let labels:[String:[String:String]];let legacyCount:Int;let trayCapacity:Int;let personalCapacity:Int;let coinKernelSHA:String;let templateKernelSHA:String
-        func template(_ id:String)->Template?{templates.first{$0.id==id} ?? templates.first{$0.id=="card"}}
-        func label(_ id:String,locale:String)->String{labels[locale]?[id] ?? labels["en-US"]?[id] ?? id}
-        func name(_ id:String,locale:String)->String{guard let t=template(id),t.names.count==5 else{return id};return t.names[["en-US","es","pt-BR","fr","zh-Hans"].firstIndex(of:locale) ?? 0]}
-    }
-    let personalBox:PersonalBoxAsset; let tokens: BoxAsset; let labels: [String:[String:String]]; let defaultSymbols: [String]
+        let box: BoxAsset; let tokens: BoxAsset; let labels: [String:[String:String]]; let defaultSymbols: [String]
         var symbols: [String] { tokens.groups.map(\.id) }
         func label(_ id: String, locale: String) -> String { labels[locale]?[id] ?? labels["en-US"]?[id] ?? id }
         func selection(_ saved: String) -> [String] {
@@ -204,53 +195,53 @@ struct TVGuidedPayload: Decodable {
     static let available: TVGuidedPayload? = bundleRoot.flatMap { load($0) }
     func buffer(_ name: String, root: URL) -> Data? {
         guard let p = poses[name], let data = try? Data(contentsOf: root.appendingPathComponent(name + ".bin"), options: .mappedIfSafe),
-              data.count == p.bufferBytes, digest(data) == p.bufferSha else { return nil }
+              data.count == p.bufferBytes, Self.digest(data) == p.bufferSha else { return nil }
         return data
     }
     func boxBuffer(_ name:String, root:URL) -> Data? {
         guard name=="box" || name=="tokens" else { return nil }
         let asset=name=="box" ? box.box : box.tokens
         guard let data=try? Data(contentsOf:root.appendingPathComponent(name+".bin"),options:.mappedIfSafe),
-              data.count==asset.bufferBytes,digest(data)==asset.bufferSha else { return nil }
+              data.count==asset.bufferBytes,Self.digest(data)==asset.bufferSha else { return nil }
         return data
     }
     func bodyMap(_ pose:String,_ mode:String,root:URL)->SystemArtwork? {
         let name="Systems-"+pose+"-"+mode+".json"
-        guard let item=modules.systems[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==item.bytes,digest(data)==item.sha else{return nil}
+        guard let item=modules.systems[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==item.bytes,Self.digest(data)==item.sha else{return nil}
         return try? JSONDecoder().decode(SystemArtwork.self,from:data)
     }
     func barBuffer(root:URL)->Data? {
-        guard let data=try? Data(contentsOf:root.appendingPathComponent("EnergyBar.bin"),options:.mappedIfSafe),data.count==modules.barBytes,digest(data)==modules.barSha else {return nil};return data
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("EnergyBar.bin"),options:.mappedIfSafe),data.count==modules.barBytes,Self.digest(data)==modules.barSha else {return nil};return data
     }
     func preparationBuffer(root:URL)->Data? {
-        guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSeated.webp")),data.count==preparationPlate.bytes,digest(data)==preparationPlate.sha else{return nil};return data
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSeated.webp")),data.count==preparationPlate.bytes,Self.digest(data)==preparationPlate.sha else{return nil};return data
     }
     func pathsNoise(root:URL)->Data? {
-        guard let data=try? Data(contentsOf:root.appendingPathComponent("PathsNoise.rgba")),data.count==512*512*4,data.count==paths.noise.bytes,digest(data)==paths.noise.sha else{return nil};return data
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("PathsNoise.rgba")),data.count==512*512*4,data.count==paths.noise.bytes,Self.digest(data)==paths.noise.sha else{return nil};return data
     }
     func cosmic(_ name:String,root:URL)->(Data,CosmicField)? {
-        guard let asset=cosmos[name],let plate=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".webp")),let data=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".bin")),plate.count==asset.plate.bytes,digest(plate)==asset.plate.sha,data.count==asset.geometry.bytes,digest(data)==asset.geometry.sha,let field=CosmicField.read(data,seed:asset.seed) else{return nil}
+        guard let asset=cosmos[name],let plate=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".webp")),let data=try? Data(contentsOf:root.appendingPathComponent("Cosmos-"+name+".bin")),plate.count==asset.plate.bytes,Self.digest(plate)==asset.plate.sha,data.count==asset.geometry.bytes,Self.digest(data)==asset.geometry.sha,let field=CosmicField.read(data,seed:asset.seed) else{return nil}
         return (plate,field)
     }
     func fallsShader(root:URL)->String? {
-        guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Falls.metal")),data.count==falls.shader.bytes,digest(data)==falls.shader.sha else{return nil};return String(data:data,encoding:.utf8)
+        guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Falls.metal")),data.count==falls.shader.bytes,Self.digest(data)==falls.shader.sha else{return nil};return String(data:data,encoding:.utf8)
     }
     func fallsLayers(_ name:String,root:URL)->[(Data,Int)]? {
         guard let layers=falls.scenes[name],layers.count==3 else{return nil};var result=[(Data,Int)]()
-        for (i,layer) in layers.enumerated(){guard layer.file=="Paths-"+name+"-"+String(i)+".bin",layer.vertices>0,layer.vertices%3==0,layer.bytes==layer.vertices*48,let data=try? Data(contentsOf:root.appendingPathComponent(layer.file),options:.mappedIfSafe),data.count==layer.bytes,digest(data)==layer.sha else{return nil};result.append((data,layer.vertices))};return result
+        for (i,layer) in layers.enumerated(){guard layer.file=="Paths-"+name+"-"+String(i)+".bin",layer.vertices>0,layer.vertices%3==0,layer.bytes==layer.vertices*48,let data=try? Data(contentsOf:root.appendingPathComponent(layer.file),options:.mappedIfSafe),data.count==layer.bytes,Self.digest(data)==layer.sha else{return nil};result.append((data,layer.vertices))};return result
     }
     func seaFile(_ name:String,root:URL)->Data? {
-        guard let asset=sea.files[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==asset.bytes,digest(data)==asset.sha else{return nil};return data
+        guard let asset=sea.files[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==asset.bytes,Self.digest(data)==asset.sha else{return nil};return data
     }
-    func woodsShader(root:URL)->String?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Woods.metal")),data.count==woods.shader.bytes,digest(data)==woods.shader.sha else{return nil};return String(data:data,encoding:.utf8)}
-    func woodsAtlas(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-WoodsAtlas.json")),data.count==woods.atlas.bytes,digest(data)==woods.atlas.sha else{return nil};return data}
+    func woodsShader(root:URL)->String?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Woods.metal")),data.count==woods.shader.bytes,Self.digest(data)==woods.shader.sha else{return nil};return String(data:data,encoding:.utf8)}
+    func woodsAtlas(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-WoodsAtlas.json")),data.count==woods.atlas.bytes,Self.digest(data)==woods.atlas.sha else{return nil};return data}
     func woodsLayers(_ name:String,root:URL)->[(Data,Woods.Layer)]?{
         guard let layers=woods.scenes[name],layers.count==3 else{return nil};var result=[(Data,Woods.Layer)]()
-        for (i,l) in layers.enumerated(){guard l.file=="Paths-"+name+"-"+String(i)+".bin",l.vertices>0,l.vertices%3==0,l.bytes==l.vertices*32,l.offsets.count==49,l.offsets.first==0,l.offsets.last==l.vertices,l.offsets==l.offsets.sorted(),let data=try? Data(contentsOf:root.appendingPathComponent(l.file),options:.mappedIfSafe),data.count==l.bytes,digest(data)==l.sha else{return nil};result.append((data,l))};return result
+        for (i,l) in layers.enumerated(){guard l.file=="Paths-"+name+"-"+String(i)+".bin",l.vertices>0,l.vertices%3==0,l.bytes==l.vertices*32,l.offsets.count==49,l.offsets.first==0,l.offsets.last==l.vertices,l.offsets==l.offsets.sorted(),let data=try? Data(contentsOf:root.appendingPathComponent(l.file),options:.mappedIfSafe),data.count==l.bytes,Self.digest(data)==l.sha else{return nil};result.append((data,l))};return result
     }
-    func relaxationBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSupine.webp")),data.count==relaxationRing.plate.bytes,digest(data)==relaxationRing.plate.sha else{return nil};return data}
-    func boxNoise(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("BoxNoise.rgba")),data.count==512*512*4,data.count==personalBox.noise.bytes,digest(data)==personalBox.noise.sha else{return nil};return data}
-    func personalBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PersonalBox.bin"),options:.mappedIfSafe),data.count==personalBox.bufferBytes,digest(data)==personalBox.bufferSha else{return nil};return data}
+    func relaxationBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSupine.webp")),data.count==relaxationRing.plate.bytes,Self.digest(data)==relaxationRing.plate.sha else{return nil};return data}
+    func boxNoise(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("BoxNoise.rgba")),data.count==512*512*4,data.count==personalBox.noise.bytes,Self.digest(data)==personalBox.noise.sha else{return nil};return data}
+    func personalBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PersonalBox.bin"),options:.mappedIfSafe),data.count==personalBox.bufferBytes,Self.digest(data)==personalBox.bufferSha else{return nil};return data}
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
