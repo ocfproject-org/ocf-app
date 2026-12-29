@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import XCTest
+#if OCF_TV_GUIDED_TEST
+import UIKit
+#endif
 
 @MainActor
 final class TVRemoteTests: XCTestCase {
@@ -462,4 +465,64 @@ final class TVRemoteTests: XCTestCase {
     }
     #endif
 
+    #if OCF_TV_GUIDED_TEST
+    /// Explicit held-only test. Compile with OCF_TV_GUIDED_TEST and stage the
+    /// exact GuidedNative manifest into a fresh unsigned simulator app before
+    /// running. This is not part of the existing ordinary/recording test gate.
+    private func guidedElement(_ identifier:String)->XCUIElement {
+        app.descendants(matching:.any).matching(identifier:identifier).firstMatch
+    }
+    private func guidedCrop(_ element:XCUIElement)->Data? {
+        guard element.exists, !element.frame.isEmpty, let cg=app.screenshot().image.cgImage else{return nil}
+        let frame=app.frame,scaleX=CGFloat(cg.width)/max(1,frame.width),scaleY=CGFloat(cg.height)/max(1,frame.height),r=element.frame
+        // Only the native scene, not buttons, labels or changing clock text.
+        let rect=CGRect(x:(r.minX-frame.minX)*scaleX,y:(r.minY-frame.minY)*scaleY,width:r.width*scaleX,height:r.height*scaleY).insetBy(dx:2,dy:2).integral
+        guard let crop=cg.cropping(to:rect) else{return nil};return UIImage(cgImage:crop).pngData()
+    }
+    func testHeldGuidedOriginalSceneRemoteSmoke() {
+        app.launch()
+        let open=app.buttons["openManualDetailedVisual"]
+        XCTAssertTrue(open.waitForExistence(timeout:12),"Exact staged guided data must expose the native practice route")
+        focusViaRemote(open,preferVertical:true);remote.press(.select)
+        let mode=app.buttons["manualDetailedMode"],transport=app.buttons["manualDetailedTransport"]
+        let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]
+        for (i,identifier) in identifiers.enumerated(){
+            let surface=guidedElement(identifier)
+            XCTAssertTrue(surface.waitForExistence(timeout:15),"Actual native detailed scene must be ready for mode \(i); never accept missing-renderer text")
+            guard let before=guidedCrop(surface) else{XCTFail("Missing actual native scene pixel evidence for mode \(i)");return}
+            XCTAssertGreaterThan(before.count,128)
+            screenshot("guided-native-manual-mode-\(i)-paused")
+            focusViaRemote(transport,preferVertical:true);remote.press(.select)
+            Thread.sleep(forTimeInterval:2.0)
+            guard let after=guidedCrop(surface) else{XCTFail("Missing running scene pixels for mode \(i)");return}
+            XCTAssertGreaterThan(after.count,128)
+            // Source Energy Ball spends the initial seconds in a retained
+            // heart seed and source box starts with a closed lid; do not
+            // mistake an intentionally still phase for a frozen renderer.
+            if [0,2,4,6,7,8,9,10,11,12,13].contains(i){XCTAssertNotEqual(before,after,"Expected genuine changing scene pixels, not clock/label changes, mode \(i)")}
+            focusViaRemote(transport,preferVertical:true);remote.press(.select)
+            screenshot("guided-native-manual-mode-\(i)-playing-paused")
+            if i==5 {
+                let editor=app.buttons["manualDetailedChooseBoxSymbols"];focusViaRemote(editor,preferVertical:true);remote.press(.select)
+                let add=app.buttons["boxEditor-new"];XCTAssertTrue(add.waitForExistence(timeout:8));focusViaRemote(add,preferVertical:true);remote.press(.select)
+                let field=app.textFields["boxEditor-name"];XCTAssertTrue(field.waitForExistence(timeout:8))
+                // Native menu must escape the focused field without closing
+                // the whole visual route; source user report was a focus trap.
+                remote.press(.menu);waitFocus(app.buttons["boxEditor-commit"])
+                remote.press(.select);focusViaRemote(app.buttons["boxEditor-done"],preferVertical:true);remote.press(.select)
+                XCTAssertTrue(surface.waitForExistence(timeout:8));screenshot("guided-box-synthetic-personal-object-return")
+            }
+            focusViaRemote(mode,preferVertical:true);remote.press(.select)
+        }
+        let studioSurface=guidedElement("pathsStudioSurface");XCTAssertTrue(studioSurface.waitForExistence(timeout:15))
+        focusViaRemote(app.buttons["pathsStudio-play"],preferVertical:true);remote.press(.select)
+        let position=guidedElement("pathsStudioPosition");let before=position.label;waitUntil({position.label != before},timeout:8)
+        remote.press(.playPause);let paused=position.label;Thread.sleep(forTimeInterval:1.2);XCTAssertEqual(position.label,paused,"Independent visual pause must hold actual source preview clock")
+        focusViaRemote(app.buttons["pathsStudio-settings"],preferVertical:true);remote.press(.select)
+        let slot=app.buttons["pathsStudio-slot"];XCTAssertTrue(slot.waitForExistence(timeout:8));focusViaRemote(slot,preferVertical:true);remote.press(.select)
+        XCTAssertTrue(app.buttons["pathsStudio-choice-free"].waitForExistence(timeout:8));focusViaRemote(app.buttons["pathsStudio-choice-free"],preferVertical:true);remote.press(.select)
+        focusViaRemote(app.buttons["pathsStudio-finishEdit"],preferVertical:true);remote.press(.select)
+        XCTAssertTrue(studioSurface.waitForExistence(timeout:8));screenshot("guided-native-paths-map-return")
+    }
+    #endif
 }
