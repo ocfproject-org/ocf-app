@@ -122,6 +122,42 @@ class OrdinaryUIProof(unittest.TestCase):
         d.x.assert_not_called()
         M.validate(json.dumps(d.r).encode(),SOURCE,0)
 
+    def test_actual_practice_presence_without_extent_is_not_pointer_action(self):
+        d,app,play,practice=home_fixture()
+        original=practice.do_action
+        def navigate(i):
+            result=original(i)
+            app.children[0].queryComponent=mock.Mock(side_effect=NotImplementedError('no geometry'))
+            return result
+        practice.do_action=navigate
+        d.home()
+        self.assertEqual(practice.action_calls,1)
+        self.assertEqual(app.children[0].action_calls,0)
+        d.x.assert_not_called()
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
+        M.validate(json.dumps(d.r).encode(),SOURCE,0)
+
+    def test_presence_requires_unique_showing_same_pid_and_does_not_fake_geometry(self):
+        for scenario in ('ok','duplicate','hidden','foreign-child','partial'):
+            with self.subTest(scenario=scenario):
+                tile=FakeAccessible('Detailed 3D',box=(0,0,0,0))
+                app=FakeAccessible('Visual practice',children=[tile])
+                if scenario=='duplicate':app.children.append(FakeAccessible('Detailed 3D',box=(0,0,0,0)))
+                elif scenario=='hidden':tile.states=('enabled','sensitive')
+                elif scenario=='foreign-child':tile.pid=999
+                elif scenario=='partial':tile.name='Detailed 3D style'
+                d=fixture_driver(app);d.mark_control('Detailed 3D')
+                result=d.control_target('Detailed 3D',False,False,'await-visible',presence=True)
+                if scenario=='ok':
+                    self.assertIsNotNone(result);self.assertIsNone(result[1]);d.control_stage('visible')
+                    self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+                    M.validate_diagnostic(d.r['controlDiagnostic'],'Detailed 3D')
+                    for change in ({'targetPidMatched':False},{'shownExact':0},{'exact':2},{'actionOffer':'available'}):
+                        with self.assertRaises(ValueError):M.validate_diagnostic({**d.r['controlDiagnostic'],**change},'Detailed 3D')
+                    self.assertIsNone(d.match(lambda n:'Detailed 3D' in n))
+                else:self.assertIsNone(result)
+                self.assertEqual(tile.action_calls,0);d.x.assert_not_called()
+
     def test_zero_extent_disabled_duplicate_foreign_and_unsupported_action_reject(self):
         for scenario in ('disabled','duplicate','duplicate-bounded','foreign-child','hidden','wrong-screen','no-action',
                          'ambiguous-action','lookup-error','action-false'):

@@ -303,7 +303,10 @@ def validate_diagnostic(diagnostic,caption):
                 and diagnostic['shownExact']==diagnostic['sensitiveExact']==
                     diagnostic['enabledExact']==diagnostic['actionableExact']==1)
     if diagnostic['stage']=='visible':
-        require(diagnostic['uniqueBounds']>0)
+        # This is a presence-only observation, not an invocation or pointer.
+        require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
+                and diagnostic['targetPidMatched'] and diagnostic['exact']==diagnostic['shownExact']==1
+                and offer=='not-queried' and not diagnostic['actionRechecked'])
     if diagnostic['stage']=='selected-home':
         require(selected_play_home(diagnostic))
 
@@ -466,7 +469,7 @@ class Driver:
         require(caption in CONTROL_NAMES)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
     def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False,
-                       allow_semantic=False,action_offer='not-queried'):
+                       allow_semantic=False,action_offer='not-queried',presence=False):
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
@@ -477,7 +480,7 @@ class Driver:
                     targetRole='unknown',targetPidMatched=False,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
                     screen={k:False for k in SCREEN_MARKERS})
-        found,preferred={},{};semantic=[]
+        found,preferred={},{};semantic=[];shown=[]
         for node,names,state in self.app_walk(roots):
             scan['visited']+=1
             showing=state.contains(self.a.STATE_SHOWING)
@@ -509,6 +512,7 @@ class Driver:
                 else:scan['zeroExtent']+=1
             except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
                 box=None;scan['extentErrors']+=1
+            shown.append((node,box))
             if actionable:semantic.append((node,box))
             if not box or (sensitive and not actionable):continue
             found.setdefault(box,node)
@@ -528,7 +532,10 @@ class Driver:
         valid_action=(not sensitive or scan['shownExact']==scan['sensitiveExact']==
                       scan['enabledExact']==scan['actionableExact']==1)
         if valid_home and valid_unselected and valid_action:
-            if (allow_semantic and scan['exact']==scan['shownExact']==scan['actionableExact']==1
+            if presence:
+                require(stage=='await-visible' and not sensitive and not button and not allow_semantic)
+                if scan['exact']==scan['shownExact']==1 and len(shown)==1:target=shown[0]
+            elif (allow_semantic and scan['exact']==scan['shownExact']==scan['actionableExact']==1
                     and len(semantic)==1):
                 target=semantic[0]
             elif not unique or len(found)==1:
@@ -549,7 +556,7 @@ class Driver:
                     'unknown' if role is None or role==getattr(self.a,'ROLE_UNKNOWN',object()) else 'other')
             except (LookupError,AttributeError,RuntimeError,self.g.Error):
                 scan['targetRole']='unknown'
-            if not scan['targetPidMatched'] or (box is None and not semantic_target(scan)):
+            if not scan['targetPidMatched'] or (box is None and not presence and not semantic_target(scan)):
                 target=None
         if self.r['controlDiagnostic']!=scan:
             self.r['controlDiagnostic']=scan;self.checkpoint()
@@ -705,7 +712,7 @@ class Driver:
         entry['practiceAction']=practice;self.checkpoint()
         for title in ('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Paths · Guided backgrounds','Energy Conversion Box'):
             self.mark_control(title)
-            self.until(lambda:self.control_target(title,False,False,'await-visible'))
+            self.until(lambda:self.control_target(title,False,False,'await-visible',presence=True))
             self.control_stage('visible')
     def back(self):
         self.click('Back')
