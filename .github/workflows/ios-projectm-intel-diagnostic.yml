@@ -102,7 +102,8 @@ jobs:
             --dart-define=OCF_IOS_PROJECTM_PROOF=true \
             --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
             --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
-            --dart-define=OCF_LABS_ORIGINAL_MOTION=true
+            --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+            --dart-define="OCF_IOS_PROJECTM_PROOF_SOURCE=$(git rev-parse HEAD)"
           test -f "$app/Runner"
           test -f "$app/Frameworks/projectM.framework/projectM"
           otool -L "$app/Runner" | grep -F '@rpath/projectM.framework/projectM'
@@ -142,14 +143,23 @@ jobs:
               sleep 1
             done
             test "$ready" = true
-            python3 packaging/ios-projectm-proof/bounded-drive.py \
+            if python3 packaging/ios-projectm-proof/bounded-drive.py \
               --log "$RUNNER_TEMP/projectm-$phase-drive.log" \
               --catalog-evidence "$RUNNER_TEMP/projectm-$phase-catalog-witness.json" \
               --source "$(git rev-parse HEAD)" --phase "$phase" -- \
               flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
               --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
               --driver=integration_test/ios_projectm_driver.dart \
-              --target=integration_test/ios_projectm_product_test.dart
+              --target=integration_test/ios_projectm_product_test.dart; then drive_status=0; else drive_status=$?; fi
+            test -n "$container"
+            # Retain only a validated test-owned tmp progress checkpoint from
+            # the exact container already verified before launch. Do not call
+            # a potentially unresponsive simulator service again on failure.
+            # The existing post-success container identity check remains.
+            python3 packaging/ios-projectm-proof/capture-proof-progress.py \
+              --container "$container" --source "$(git rev-parse HEAD)" --phase "$phase" \
+              --driver-exit "$drive_status" --output "$RUNNER_TEMP/projectm-$phase-app-progress.json"
+            if [[ "$drive_status" != 0 ]]; then exit "$drive_status"; fi
             test -n "$container"
             test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle_id" data)"
             xcrun simctl terminate "$udid" "$bundle_id"
@@ -196,6 +206,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ios-projectm-catalog-witness-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/projectm-*-catalog-witness.json
+          path: |
+            ${{ runner.temp }}/projectm-*-catalog-witness.json
+            ${{ runner.temp }}/projectm-*-app-progress.json
           retention-days: 7
           if-no-files-found: ignore

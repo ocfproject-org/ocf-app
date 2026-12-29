@@ -20,6 +20,7 @@ import 'package:ocf_preview/stereo_prompt.dart';
 import 'package:ocf_preview/visual_focus_reference.dart';
 import 'package:ocf_preview/welcome.dart';
 import '../test/support/projectm_fullscreen_witness.dart';
+import '../test/support/projectm_proof_progress.dart';
 
 const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
@@ -61,14 +62,25 @@ Future<int> sequence() async => (await frame())['sequence']! as int;
 Future<int> pcmFrames() async => (await frame())['acceptedPCMFrames']! as int;
 
 void main() {
+  // Only this marked integration target writes its own disposable tmp file.
+  if (!Platform.isIOS || !iosProjectMProofEnabled) throw StateError('Marked iOS proof target required');
+  final progress = ProjectMProofProgress(Directory.systemTemp,
+      const String.fromEnvironment('OCF_IOS_PROJECTM_PROOF_SOURCE'));
+  progress.mark('dart-entry');
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  progress.mark('binding-ready');
   testWidgets('actual installed iOS ordinary app visualizer proof', (tester) async {
+    progress.mark('test-entry');
     expect(Platform.isIOS, isTrue);
     expect(iosProjectMProofEnabled, isTrue);
+    progress.mark('capability-probe');
     expect(await detectIOSProjectMProof(), isTrue);
+    progress.mark('capability-ready');
+    progress.mark('library-open');
     final library = await ManagedLibrary.open();
     final stage = File('${library.root.path}/.ocf-ios-projectm-proof-stage');
     final mode = await stage.exists() ? await stage.readAsString() : 'first';
+    progress.mark('library-ready', mode: mode);
 
     Future<void> waitFor(Future<bool> Function() ready, String step,
         {int seconds = 15}) async {
@@ -82,8 +94,11 @@ void main() {
     }
 
     // These methods are actual app-native channels, not mocked plugin results.
+    progress.mark('cache-reopen');
     await waitFor(() async => (await status())['state'] != 'working', 'cache reopen', seconds: 60);
+    progress.mark('cache-ready');
     if (mode == 'cold') {
+      progress.mark('cold-check');
       final restored = await status();
       expect(restored['state'], 'ready');
       expect(restored['names'], hasLength(552));
@@ -96,18 +111,22 @@ void main() {
       // launch must fail closed even though explicit consent is still saved.
       final archive = File('${library.root.parent.path}/ocf-visualizer-pack/.milkdrop-active-v1/textures.zip');
       expect(await archive.exists(), isTrue);
+      progress.mark('cold-corrupt-write');
       await archive.writeAsBytes([0], mode: FileMode.append, flush: true);
       await stage.writeAsString('corrupt', flush: true);
+      progress.mark('cold-receipt');
       binding.reportData = {'stage': 'cold', 'presets': 552, 'textures': 67, 'downloadStarts': 0, 'settingsPreserved': true};
       return;
     }
     if (mode == 'corrupt') {
+      progress.mark('corrupt-check');
       final invalid = await status();
       expect(invalid['state'], 'error');
       expect(invalid['names'], isEmpty);
       expect(invalid['proofDownloadsStarted'], 0);
       expect(await motion.invokeMethod<bool>('accepted'), isTrue);
       print('PASS: altered cached archive rejected, no automatic download and consent remains separate');
+      progress.mark('corrupt-receipt');
       binding.reportData = {'stage': 'corrupt', 'rejected': true, 'downloadStarts': 0, 'consentRetained': true};
       return;
     }
@@ -117,6 +136,7 @@ void main() {
     expect((await status())['proofDownloadsStarted'], 0);
     expect(await motion.invokeMethod<bool>('accepted'), isFalse);
 
+    progress.mark('first-fixture');
     final fixture = File('${library.root.path}/synthetic-201-205.wav');
     await fixture.writeAsBytes(stereoWav(), flush: true);
     final selected = await library.importFile(fixture, 'Synthetic 201-205.wav', MediaRole.completeRecording);
@@ -124,7 +144,9 @@ void main() {
     await LocalWelcomeStore(root: library.root).dismiss();
     await LocalStereoPromptStore(root: library.root).dismiss();
     await LocalLanguageStore(root: library.root).save(OcfLanguage.english);
+    progress.mark('app-main');
     await app.main();
+    progress.mark('app-main-returned');
 
     Future<void> tap(Finder finder) async {
       if (finder.evaluate().isEmpty) {
@@ -189,7 +211,9 @@ void main() {
       // Fixed counters/booleans only, never print arbitrary widgets/paths.
       fail('Ordinary Play startup witness: ${startupWitness()}');
     }
+    progress.mark('startup-ready');
     print('OCF proof stage: ordinary Play home ready');
+    progress.mark('playback-start');
     await tap(quick);
     await tap(find.descendant(of: find.byKey(const ValueKey('quick-primary-source')),
         matching: find.text('Library')));
@@ -246,6 +270,8 @@ void main() {
         for (final field in fields.entries) 'OCF quick witness ${field.key}=${field.value}',
       ].join('\n'));
     }
+    progress.mark('playback-ready');
+    progress.mark('consent-decline');
     await tap(find.text('Visualizer'));
     expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
     await tap(find.text('Not now'));
@@ -253,8 +279,10 @@ void main() {
     expect((await status())['proofDownloadsStarted'], 0);
     expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
     expect(find.byTooltip('Pause'), findsOneWidget);
+    progress.mark('consent-accept');
     await tap(find.text('Visualizer'));
     await tap(find.text('Start visuals'));
+    progress.mark('pack-wait');
     // Preserve exact content and deadline gates. A native failure is a
     // terminal result, not a generic three-minute timeout. Only fixed proof
     // status fields are reported: no local paths, URLs or raw exceptions.
@@ -276,6 +304,7 @@ void main() {
       final openWitness = {for (final key in ['state', 'foreground', 'consent', 'hasSession']) key: open?[key]};
       fail('Original pack terminal witness: $packWitness; native open: $openWitness');
     }
+    progress.mark('pack-ready');
     print('OCF proof stage: original pack ready');
     final names = List<String>.from((await status())['names']! as List);
     expect(names, hasLength(552));
@@ -285,6 +314,7 @@ void main() {
     // offscreen. Bring the actual post-download native texture into view,
     // just as a user would; do not alter audio, motion or renderer state.
     final texture = find.byKey(const ValueKey('labs-projectm-texture'));
+    progress.mark('texture-pcm');
     late final int textureId;
     var revealed = false;
     var visualPhase = 'texture-and-pcm';
@@ -338,10 +368,12 @@ void main() {
       ].join('\n'));
     }
 
+    progress.mark('pixel-ready');
     print('OCF proof stage: native changing pixels and PCM observed');
     await tap(find.byTooltip(words.labsPresetRotation));
     await tap(find.text(words.labsRotationOff));
     expect(await pack.invokeMethod<int>('originalRotation'), 0);
+    progress.mark('gallery');
     print('OCF proof stage: gallery selection');
     final previousOriginal = await pack.invokeMethod<String>('lastOriginal');
     expect(names, contains(previousOriginal));
@@ -395,7 +427,9 @@ void main() {
     }
 
     await tap(find.byTooltip(words.labsVisualSource));
+    progress.mark('gallery-ready');
     print('OCF proof stage: named gallery persistence verified');
+    progress.mark('source-modes');
     await tap(find.text(words.labsVisualSourceIndependent));
     final independent = await pcmFrames();
     await waitFor(() async => await pcmFrames() > independent, 'independent source actual renderer');
@@ -422,6 +456,7 @@ void main() {
     await tap(find.text(words.labsVisualSourceAudio));
     await waitFor(() async => await pcmFrames() > flow, 'real audio source resumes');
 
+    progress.mark('visual-pause-resume');
     await tap(find.byTooltip(words.labsPauseVisuals));
     await tester.pump(const Duration(milliseconds: 200));
     final paused = await sequence();
@@ -434,6 +469,7 @@ void main() {
     // 200 ms tap helper can return while both presentation widgets still
     // refer to the *same* renderer. Wait for route ownership, never a new ID
     // or a generic pumpAndSettle with the actual PCM/frame timer active.
+    progress.mark('fullscreen');
     final beforeFullscreen = await frame();
     final beforeFullscreenSequence = beforeFullscreen['sequence']! as int;
     final beforeFullscreenPCM = beforeFullscreen['acceptedPCMFrames']! as int;
@@ -493,6 +529,8 @@ void main() {
         for (final field in fields.entries) 'OCF fullscreen witness ${field.key}=${field.value}',
       ].join('\n'));
     }
+    progress.mark('fullscreen-ready');
+    progress.mark('audio-pause-resume');
     await tap(find.byTooltip('Pause'));
     await waitFor(() async => find.byTooltip('Resume').evaluate().isNotEmpty, 'native audio pause');
     final audioPaused = await sequence();
@@ -504,8 +542,10 @@ void main() {
     expect(find.byTooltip('Pause'), findsOneWidget);
     expect(await renderer.invokeMethod<Object?>('proofFrame'), isNull);
     await tap(find.byTooltip('Stop'));
+    progress.mark('native-ui-complete');
     print('PASS: actual Now Playing consent, full pack, native texture/PCM, five sources, gallery/rotation, fullscreen, pause/resume and close preserve audio');
 
+    progress.mark('catalog-open');
     print('OCF proof stage: complete native catalog probe');
     // Distinct exact renderer-catalog probe after ordinary playback stops.
     // Hard cuts ensure every actual selected preset renders its own frames;
@@ -528,7 +568,10 @@ void main() {
     const presetPackSha = '4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d';
     const texturePackSha = '38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a';
     Map<Object?, Object?>? verifiedPack;
-    void checkpoint() => print('OCF catalog checkpoint ordinal=$ordinal accepted=$rendered phase=$catalogPhase');
+    void checkpoint() {
+      progress.mark('catalog',ordinal:ordinal,accepted:rendered,catalogPhase:catalogPhase);
+      print('OCF catalog checkpoint ordinal=$ordinal accepted=$rendered phase=$catalogPhase');
+    }
     bool catalogFailed = false;
     try {
       checkpoint();
@@ -573,6 +616,7 @@ void main() {
       }
       catalogPhase = 'complete'; checkpoint();
       expect(rendered, 552);
+      progress.mark('catalog-complete');
       print('PASS: actual pinned original catalog 552/552 accepted and rendered with exact texture cache');
     } catch (_) {
       catalogFailed = true;
@@ -599,6 +643,7 @@ void main() {
       try { await renderer.invokeMethod<void>('close', {'id': id}).timeout(const Duration(seconds: 10)); }
       catch (_) { if (!catalogFailed) rethrow; }
     }
+    progress.mark('second-playback');
     // Actual inline gallery removal must first retire its live renderer,
     // not delete textures from a working native surface or stop listening.
     await tap(quick);
@@ -613,6 +658,7 @@ void main() {
         find.byType(Texture).evaluate().length == 1, 'verified cache reuse');
     expect((await status())['proofDownloadsStarted'], 1);
     await tap(find.byTooltip('Original MilkDrop presets'));
+    progress.mark('cache-remove');
     await tap(find.text('Remove downloaded pack'));
     expect(find.textContaining('Your audio keeps playing.'), findsOneWidget);
     await tap(find.widgetWithText(FilledButton, 'Remove downloaded pack'));
@@ -623,6 +669,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byTooltip('Pause'), findsOneWidget);
     await tap(find.text('Visualizer'));
+    progress.mark('redownload');
     await waitFor(() async => (await status())['state'] == 'ready' &&
         find.byType(Texture).evaluate().length == 1, 'actual redownload after removal', seconds: 180);
     expect((await status())['proofDownloadsStarted'], 2);
@@ -631,6 +678,7 @@ void main() {
     print('PASS: confirmed close releases reader before cache removal, playback and consent preserved, explicit redownload succeeds');
 
     await stage.writeAsString('cold', flush: true);
+    progress.mark('first-receipt');
     binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5,
       'presetsRendered': 552, 'preservedPlayback': true, 'removeRedownload': true};
   }, timeout: const Timeout(Duration(minutes: 35)));

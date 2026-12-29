@@ -216,6 +216,52 @@ native run can determine whether this resolves the observed failure. No
 renderer installation, external media, native build, signer or publication
 is performed by the portable probe.
 
+## Driver health vs actual app progress witness (held)
+
+Exact Intel run `52511522331`, job `162458217074`, source
+`deac330cbf6ea04d460d8e8a181e38e49c6737c3`: unmarked negative and marked build
+passed, boot/launch/loopback reached the Driver. The first driver phase hit its
+existing total deadline at 12:16:41 UTC. Actual bounded artifact `18143676267`
+(479 bytes, SHA-256
+`d9f8301240a5d2f7a0454629a01477b5209030fefa3a6c1382ffb7ace16faa40`) has
+`driver_success:false`, checkpoint null, terminal empty. Last driver lines:
+isolate paused at start, attempted resume, connected. In exact pinned Flutter
+`packages/flutter_driver/lib/src/driver/vmservice_driver.dart`, the latter
+line is emitted only after the real extension is available and `checkHealth`
+returns OK. `integration_test_driver.dart` then awaits `requestData` before
+printing the terminal test response; app-side `print`s need not stream to the
+host (previous actual ordinal-1 failure had a terminal witness but null
+checkpoint). Thus this is not evidence of failed isolate attachment, proof
+that the test body never began, or a new renderer error. The last completed
+actual app phase and reason for the unfinished request remain unknown. No
+retry/relaunch, deadline inflation or product/gl changes are justified.
+
+The marked test-only target now records a fixed, exact-source checkpoint in
+its **disposable app temp** directory before binding initialization and at
+real test/native capability/storage/ordinary playback/consent/pack/texture/
+fullscreen/catalog/removal and cold/corrupt milestones. The 552-catalog
+checkpoint remains ordinal/accepted/phase only; native actual evidence gates
+are unchanged. A small same-directory atomic replace (no fsync per frame)
+retains the latest record without relying on stdout or a terminal response.
+No arbitrary UI strings, media, file paths, user data or credentials are in
+it. It explicitly cannot qualify runtime or publication.
+
+Both existing host workflows pass their exact source to the marked test
+build, keep their existing deadlines/launch/teardown, and retain the driver
+exit code. Before any failure exit, the host reads only the fixed owned tmp
+entry from the exact prelaunch-verified disposable container, validates closed
+schema/source/phase/counters, and retains a bounded JSON diagnostic alongside
+the existing catalog witness. Missing/stale/redirected/invalid is explicitly
+unknown; a nonzero driver never admits. A zero driver exit additionally needs
+the matching final checkpoint (`first-receipt`, `cold-receipt` or
+`corrupt-receipt`) and the existing actual integration/receipt/export gates;
+this progress file alone never qualifies the app. The driver artifact now
+separately records VM-service discovery, exact extension health-connected log,
+and terminal integration response observed. Failure teardown uses the same
+owned simulator, no additional install or retry. Actual next native evidence
+is required; source-only portable tests are not proof of device/renderer
+recovery.
+
 ## Distribution and relinkability are independent release gates
 
 - [Pinned ProjectM COPYING](https://github.com/projectM-visualizer/projectm/blob/4967dc003e5206d7df3ff447287f7609c47d2343/COPYING)

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: Apache-2.0
+// Test-only disposable iOS progress witness. No product data or native proof
+// verdict is written here; existing integration assertions/receipts decide it.
+import 'dart:convert';
+import 'dart:io';
+
+const projectmProgressName = 'ocf-ios-projectm-proof-progress-v1.json';
+const projectmProgressStages = {
+  'dart-entry','binding-ready','test-entry','capability-probe','capability-ready',
+  'library-open','library-ready','cache-reopen','cache-ready','first-fixture',
+  'app-main','app-main-returned','startup-ready','playback-start','playback-ready',
+  'consent-decline','consent-accept','pack-wait','pack-ready','texture-pcm','pixel-ready',
+  'gallery','gallery-ready','source-modes','visual-pause-resume','fullscreen',
+  'fullscreen-ready','audio-pause-resume','native-ui-complete','catalog-open','catalog',
+  'catalog-complete','second-playback','cache-remove','redownload','first-receipt',
+  'cold-check','cold-corrupt-write','cold-receipt','corrupt-check','corrupt-receipt',
+};
+const _modes = {'unknown','first','cold','corrupt'};
+const _catalogPhases = {'before','select','pcm','frame','complete'};
+
+class ProjectMProofProgress {
+  ProjectMProofProgress(Directory directory, this.source)
+      : _file = File('${directory.path}/$projectmProgressName'),
+        _next = File('${directory.path}/$projectmProgressName.next') {
+    if (!RegExp(r'^[0-9a-f]{40}$').hasMatch(source) ||
+        !directory.existsSync() ||
+        FileSystemEntity.typeSync(_file.path,followLinks:false) != FileSystemEntityType.notFound ||
+        FileSystemEntity.typeSync(_next.path,followLinks:false) != FileSystemEntityType.notFound) {
+      throw StateError('Invalid or existing disposable proof progress witness');
+    }
+  }
+  final String source;
+  final File _file, _next;
+  final Stopwatch _clock = Stopwatch()..start();
+  String _mode = 'unknown';
+  int _step = 0;
+  void mark(String stage, {String? mode, int? ordinal, int? accepted, String? catalogPhase}) {
+    if (!projectmProgressStages.contains(stage) ||
+        (mode != null && !_modes.contains(mode)) ||
+        (mode != null && _mode != 'unknown' && _mode != mode)) {
+      throw StateError('Invalid proof progress stage');
+    }
+    if (stage == 'catalog') {
+      if (ordinal == null || accepted == null || catalogPhase == null ||
+          ordinal < -1 || ordinal > 551 || accepted < 0 || accepted > 552 ||
+          !_catalogPhases.contains(catalogPhase) ||
+          !(catalogPhase == 'complete' && accepted == 552 && ordinal == 551 ||
+            catalogPhase != 'complete' && (accepted == ordinal ||
+             catalogPhase == 'before' && ordinal == -1 && accepted == 0))) {
+        throw StateError('Invalid catalog checkpoint');
+      }
+    } else if (ordinal != null || accepted != null || catalogPhase != null) {
+      throw StateError('Unexpected catalog fields');
+    }
+    _mode = mode ?? _mode;
+    if (FileSystemEntity.typeSync(_next.path,followLinks:false) != FileSystemEntityType.notFound ||
+        (_step > 0 && FileSystemEntity.typeSync(_file.path,followLinks:false) != FileSystemEntityType.file)) {
+      throw StateError('Unsafe proof progress path');
+    }
+    final row = {'schema':1,'source':source,'mode':_mode,'stage':stage,
+      'step':++_step,'elapsedMs':_clock.elapsedMilliseconds,
+      'ordinal':ordinal,'accepted':accepted,'catalogPhase':catalogPhase,
+      'runtimeQualified':false};
+    // Atomic replacement makes the last complete bounded record available to
+    // the host even if the driver times out. No fsync per frame: this is an
+    // in-run diagnostic, not an approval or durable user setting.
+    _next.writeAsStringSync(jsonEncode(row));
+    _next.renameSync(_file.path);
+  }
+}

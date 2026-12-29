@@ -103,7 +103,8 @@ def catalog_record(line, evidence):
 
 def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None):
     started = time.monotonic()
-    catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES)}
+    catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES),
+               'vm_service_discovered':False,'driver_health_connected':False,'integration_response_observed':False}
     def save_catalog():
         if catalog_path is not None:
             staged=catalog_path.with_name(catalog_path.name+'.tmp')
@@ -183,6 +184,15 @@ def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, sour
                     classified = exception_classification(line)
                     if classified and classified not in exception_context and len(exception_context) < 16:
                         exception_context.append(classified)
+                if 'VMServiceFlutterDriver: Connected to Flutter application.' in line:
+                    # Pinned VMServiceFlutterDriver emits this only after
+                    # extension availability and successful checkHealth().
+                    catalog['driver_health_connected']=True
+                    save_catalog()
+                driver_text = _VERBOSE_PREFIX.sub('',line.strip(),count=1)
+                if driver_text == 'All tests passed.' or driver_text.startswith('Failure Details:'):
+                    catalog['integration_response_observed']=True
+                    save_catalog()
                 # Exact trace in pinned Flutter protocol_discovery.dart.
                 # The first install reports protocol discovery. Cold attach
                 # deliberately reuses an already running loopback service, so
@@ -190,6 +200,8 @@ def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, sour
                 if not discovered and ('VM Service URL on device:' in line or
                                        'VMServiceFlutterDriver: Connected to Flutter application.' in line):
                     discovered = True
+                    catalog['vm_service_discovered']=True
+                    save_catalog()
                     print('Actual simulator VM service discovery observed.', flush=True)
             if reason:
                 print('Flutter drive: ' + reason, flush=True)

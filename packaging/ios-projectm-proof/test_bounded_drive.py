@@ -154,6 +154,19 @@ class BoundedDriveTest(unittest.TestCase):
             row=json.loads(path.read_text());self.assertIsNone(row['checkpoint']);self.assertEqual(row['terminal'],{})
             self.assertFalse(row['driver_success']);self.assertFalse(row['native_catalog_qualified'])
 
+    def test_driver_health_and_response_are_distinct_from_catalog_progress(self):
+        for response in (False,True):
+            code=("import sys; print('VMServiceFlutterDriver: Isolate is paused at start.'); "
+                  "print('VMServiceFlutterDriver: Connected to Flutter application.'); " +
+                  ("print('Failure Details:'); " if response else "") + "sys.exit(1)")
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+                path=Path(temp)/'catalog.json'
+                result=M.run([sys.executable,'-u','-c',code],2,3,Path(temp)/'drive.log',catalog_path=path,source='1'*40,phase='first')
+                row=json.loads(path.read_text());self.assertEqual(result,1)
+                self.assertTrue(row['vm_service_discovered']);self.assertTrue(row['driver_health_connected'])
+                self.assertEqual(row['integration_response_observed'],response)
+                self.assertIsNone(row['checkpoint']);self.assertFalse(row['native_catalog_qualified'])
+
     def test_total_deadline_after_debug_discovery(self):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
         self.assertEqual(result, 1)
