@@ -280,3 +280,62 @@ does not admit a fabricated successful receipt. A separate closed lifecycle
 receipt schema and workflow with no binary upload are still necessary.
 Until that review, this is not a package route and ordinary production
 admission remains inactive.
+
+### Actual held ordinary home failure and PID-scoped diagnosis
+
+Actual run 52520319731 / job 162487909120 at exact 17cb9b48
+passed live authorization, native prerequisites, actual ordinary
+`lib/main.dart` release proof build, asset/link checks and the corrected
+profile scope. The actual bounded artifact 18143139446 (ZIP SHA256
+`e4878736daa666312b3478bb12ee8dfe151579d5714d9ee4022b5392049c9216`)
+records private synthetic sink ready, network isolation true, phase
+`home`, last control `Play`, terminal observed gate failure, zero
+completed scenes, and no scope component/reason. The actual native app
+requested the private accessibility bus at 12:29:13.979 UTC; the
+portal GTK process requested the AT-SPI registry at 12:29:14.044;
+the driver exited at 12:29:41.000. This interval is consistent with the
+existing 25-second lookup timeout, but neither the actual accessible-tree
+contents nor the specific lookup/action failure was retained. There is
+no evidence yet that the ordinary app's Play control is broken.
+
+The reviewed source renders Play as the ordinary adaptive navigation
+rail's first destination, and starts on that tab. Clicking Play and
+then Visual practice still must actually succeed; do not skip the
+action just because that is the expected default. The old harness
+searched every desktop AT-SPI application, including independently
+started portals, and accepted only a unique showing/sensitive exact
+caption rectangle with push-button preference. The observed portal
+registration proves other processes were present, not that their
+controls caused the actual failure.
+
+The narrow harness follow-up uses the actual launched process PID
+(already checked by the X window lookup) for the single AT-SPI
+application root, via the documented
+[AT-SPI accessible process identity](https://gnome.pages.gitlab.gnome.org/gtk/atspi2/method.Accessible.get_process_id.html).
+That API returns the D-Bus connection process identity; the local
+GI binding declaration was inspected without connecting to a desktop.
+No absent/multiple root, unknown PID, partial caption, selected-state
+guess, foreign portal node or fixed coordinate can drive an action.
+The same exact unique bounds and push-button preference remain.
+Accessible action failure is not retried with pointer input; the
+existing fresh observed-geometry fallback also verifies the launched
+window still owns focus. The same real five route entries, actual
+detailed pixels/actions, saved/cold settings and private silence
+checks remain mandatory, with unchanged timeouts.
+
+Next actual checkpoints retain only closed numeric root counts/unknown
+or error counts, visited/showing/exact/partial/sensitive/selected
+match counts, valid/unique/preferred rectangle counts, a finite list
+of exact allowlisted visible screen-marker booleans, and locate/action
+lookup/action/geometry or actual module visibility phase. No raw
+accessible name, PID, path, coordinate, screen image, or exception
+message leaves the hosted runner. A missing/multiple root cannot
+contain observed screen markers or descendants in the receipt.
+The exact previous source reproduces a held lookup against a purely
+synthetic two-app duplicate Play fixture; the new PID-rooted source
+selects and actually invokes only the synthetic launched app's
+control. Tests cover missing/duplicate roots, unknown PID, hidden,
+partial, insensitive and ambiguous geometry, failed action and
+wrong-window pointer fallback. That red/green fixture establishes
+the harness bug, not the actual hosted root cause or successful
+ordinary app execution. No physical device or GUI was used locally.

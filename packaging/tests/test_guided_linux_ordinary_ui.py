@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
+from types import SimpleNamespace
 
 spec=importlib.util.spec_from_file_location('ordinary',Path(__file__).resolve().parents[1]/'test/linux-guided-ordinary-ui.py')
 M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
@@ -24,7 +25,131 @@ def complete():
              'pixels':{'samples':2304,'lit':100,'varied':200,'distinct':10,'changed':30}})
     return v
 
+class FakeAccessible:
+    """Pure synthetic tree, never a real AT-SPI/desktop session."""
+    def __init__(self,name='',pid=100,children=(),states=('showing','sensitive'),
+                 role='button',box=(10,10,40,20),action=True):
+        self.name,self.pid,self.children=name,pid,list(children)
+        self.states,self.role,self.box=states,role,box
+        self.action=action;self.action_calls=0;self.name_reads=0
+    @property
+    def childCount(self):return len(self.children)
+    def getChildAtIndex(self,i):return self.children[i]
+    def get_process_id(self):return self.pid
+    def getState(self):
+        self.name_reads+=1
+        return SimpleNamespace(contains=lambda value:value in self.states)
+    def getRole(self):return self.role
+    def queryComponent(self):
+        x,y,w,h=self.box
+        return SimpleNamespace(getExtents=lambda _:SimpleNamespace(x=x,y=y,width=w,height=h))
+    def queryAction(self):
+        return SimpleNamespace(nActions=1,getName=lambda _:'click',doAction=self.do_action)
+    def do_action(self,_):
+        self.action_calls+=1;return self.action
+
+def fixture_driver(*roots):
+    d=M.Driver.__new__(M.Driver)
+    a=SimpleNamespace(Registry=SimpleNamespace(getDesktop=lambda _:FakeAccessible(children=roots)),
+                      STATE_SHOWING='showing',STATE_SENSITIVE='sensitive',STATE_SELECTED='selected',
+                      ROLE_PUSH_BUTTON='button',DESKTOP_COORDS=0)
+    d.a,d.g=a,SimpleNamespace(Error=type('FakeGLibError',(Exception,),{}))
+    d.r=M.empty_receipt(SOURCE);d.r['phase']='home'
+    d.proc=SimpleNamespace(pid=100,poll=lambda:None)
+    d.checkpoint=mock.Mock()
+    d.window='synthetic-window';d.x=mock.Mock(return_value=d.window)
+    def until(f):
+        value=f();M.require(value);return value
+    d.until=until
+    return d
+
 class OrdinaryUIProof(unittest.TestCase):
+    def test_actual_pid_root_excludes_foreign_portal_and_requires_click(self):
+        # Old global scan cannot uniquely pick two identical sensitive Play
+        # buttons exposed by distinct applications.
+        play=FakeAccessible('Play\nTab 1 of 4',states=('showing','sensitive','selected'))
+        foreign=FakeAccessible('Play',pid=200,box=(100,10,40,20))
+        app=FakeAccessible('OCF Preview',children=[play,FakeAccessible('Listen',role='label')])
+        portal=FakeAccessible('private portal name',pid=200,children=[foreign])
+        d=fixture_driver(portal,app)
+        d.click('Play')
+        self.assertEqual(play.action_calls,1)
+        self.assertEqual(foreign.action_calls,0)
+        self.assertEqual(portal.name_reads,0)
+        self.assertEqual(foreign.name_reads,0)
+        diag=d.r['controlDiagnostic']
+        self.assertEqual(diag['stage'],'accessible-complete')
+        self.assertEqual((diag['desktopRoots'],diag['appRoots']),(2,1))
+        self.assertEqual((diag['exact'],diag['selectedExact'],diag['uniqueBounds']),(1,1,1))
+        self.assertTrue(diag['screen']['Listen'])
+        self.assertNotIn('private portal name',json.dumps(diag))
+        d.x.assert_not_called()
+        self.assertEqual(M.validate(json.dumps(d.r).encode(),SOURCE,1)['observation']['controlDiagnostic'],diag)
+
+    def test_missing_duplicate_hidden_and_partial_controls_never_guess(self):
+        play=FakeAccessible('Play')
+        portal=FakeAccessible('private',pid=200,children=[play])
+        for roots,expected_count in (([portal],0),([FakeAccessible(children=[play]),FakeAccessible(children=[play])],2)):
+            d=fixture_driver(*roots)
+            with self.assertRaises(M.Held):d.click('Play')
+            diag=d.r['controlDiagnostic'];self.assertEqual(diag['appRoots'],expected_count)
+            self.assertEqual(diag['visited'],0);self.assertEqual(diag['stage'],'locate')
+            self.assertEqual(play.action_calls,0);d.x.assert_not_called()
+        hidden=FakeAccessible('Play',states=('sensitive',))
+        insensitive=FakeAccessible('Play',states=('showing',))
+        partial=FakeAccessible('Quick Play')
+        d=fixture_driver(FakeAccessible(children=[hidden,insensitive,partial]))
+        with self.assertRaises(M.Held):d.click('Play')
+        diag=d.r['controlDiagnostic']
+        self.assertEqual((diag['exact'],diag['partial'],diag['shownExact'],diag['sensitiveExact']),(2,1,1,0))
+        self.assertEqual(diag['uniqueBounds'],0)
+        # Missing/unknown PID API is distinguishable from no matching app
+        # registration, and still cannot select a foreign control.
+        broken=FakeAccessible(children=[play]);broken.get_process_id=mock.Mock(side_effect=RuntimeError('private detail'))
+        unknown=FakeAccessible(pid=0,children=[play])
+        d=fixture_driver(broken,unknown)
+        with self.assertRaises(M.Held):d.click('Play')
+        diag=d.r['controlDiagnostic']
+        self.assertEqual((diag['desktopRoots'],diag['appRoots'],diag['pidErrors'],diag['pidUnknown']),(2,0,1,1))
+        self.assertNotIn('private detail',json.dumps(diag))
+        a,b=FakeAccessible('Play'),FakeAccessible('Play',box=(90,10,40,20))
+        d=fixture_driver(FakeAccessible(children=[a,b]))
+        with self.assertRaises(M.Held):d.click('Play')
+        self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],2)
+        self.assertEqual(a.action_calls+b.action_calls,0)
+
+    def test_accessible_action_failure_not_retried_as_pointer(self):
+        play=FakeAccessible('Play',action=False)
+        d=fixture_driver(FakeAccessible(children=[play]))
+        with self.assertRaises(M.Held):d.click('Play')
+        self.assertEqual(play.action_calls,1)
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'accessible-action')
+        d.x.assert_not_called()
+        v=d.r;v.update(terminal=True,error='observed-gate-failed')
+        self.assertFalse(M.validate(json.dumps(v).encode(),SOURCE,1)['passed'])
+
+    def test_geometry_fallback_requires_fresh_exact_control_and_own_window_focus(self):
+        play=FakeAccessible('Play')
+        play.queryAction=lambda:SimpleNamespace(nActions=0)
+        d=fixture_driver(FakeAccessible(children=[play]))
+        d.click('Play')
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'pointer-complete')
+        self.assertEqual(d.x.call_args_list,[mock.call('getwindowfocus'),mock.call('mousemove',30,20,'click','1')])
+        d=fixture_driver(FakeAccessible(children=[play]));d.x.return_value='foreign-window'
+        with self.assertRaises(M.Held):d.click('Play')
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'pointer-action')
+        d.x.assert_called_once_with('getwindowfocus')
+
+    def test_bounded_diagnostics_reject_foreign_schema_and_inconsistent_counts(self):
+        d=fixture_driver(FakeAccessible(children=[FakeAccessible('Play')]))
+        d.click('Play')
+        for changes in ({'stage':'private text'}, {'caption':'private text'}, {'visited':1201},
+                        {'appRoots':0}, {'preferredBounds':999},
+                        {'screen':{'raw private text':True}}, {'path':'private path'}):
+            v={**d.r,'controlDiagnostic':{**d.r['controlDiagnostic'],**changes}}
+            with self.assertRaises(ValueError):M.validate(json.dumps(v).encode(),SOURCE,0)
+        d.mark_control('pixel-sample');self.assertIsNone(d.r['controlDiagnostic'])
+
     def test_real_pixel_threshold_rejects_black_flat_and_static(self):
         black=[(0,0,0)]*2304
         self.assertFalse(M.valid_pixels(M.pixel_summary(black,black),False))

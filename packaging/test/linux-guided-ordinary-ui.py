@@ -39,6 +39,17 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
                  'Restart visuals','Reset camera','pixel-sample','seek-slider'}
 
+CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
+                  'pointer-action','pointer-complete','await-visible','visible'}
+SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','Visual practice',
+                  'Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
+                  'Energy Conversion Box','Paths · Guided backgrounds')
+ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
+SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact',
+               'sensitiveExact','selectedExact','boundedExact','uniqueBounds','preferredBounds')
+MAX_ATSPI_ROOTS=128
+MAX_ATSPI_NODES=1200
+
 PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
                       'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
 SCOPE_COMPONENTS = {'work','bundle','display','network','profile','app','scope',*PROFILE_COMPONENTS.values()}
@@ -186,7 +197,7 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'networkIsolated':False,'scenes':[],
+            'lastControl':None,'controlDiagnostic':None,'networkIsolated':False,'scenes':[],
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -202,6 +213,38 @@ def validate(raw, source, code):
             and v['phase'] in PHASES and v['error'] in (None,'observed-gate-failed','timeout-or-ui-error')
             and (v['lastControl'] is None or v['lastControl'] in CONTROL_NAMES)
             and isinstance(v['scenes'],list) and len(v['scenes'])<=5)
+    diagnostic=v['controlDiagnostic']
+    if diagnostic is not None:
+        require(isinstance(diagnostic,dict)
+                and set(diagnostic)=={'stage','caption','screen','rootOverflow',*SCAN_COUNTS}
+                and diagnostic['stage'] in CONTROL_STAGES
+                and diagnostic['caption']==v['lastControl']
+                and diagnostic['caption'] in CONTROL_NAMES
+                and diagnostic['caption'] not in ('pixel-sample','seek-slider')
+                and diagnostic['caption'] is not None
+                and type(diagnostic['rootOverflow']) is bool
+                and isinstance(diagnostic['screen'],dict)
+                and set(diagnostic['screen'])==set(SCREEN_MARKERS)
+                and all(type(x) is bool for x in diagnostic['screen'].values())
+                and all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=
+                        (MAX_ATSPI_ROOTS if k in ROOT_COUNTS else MAX_ATSPI_NODES)
+                        for k in SCAN_COUNTS)
+                and diagnostic['appRoots']+diagnostic['pidErrors']+diagnostic['pidUnknown']<=diagnostic['desktopRoots']
+                and diagnostic['showing']<=diagnostic['visited']
+                and diagnostic['exact']+diagnostic['partial']<=diagnostic['visited']
+                and diagnostic['shownExact']<=min(diagnostic['showing'],diagnostic['exact'])
+                and diagnostic['sensitiveExact']<=diagnostic['shownExact']
+                and diagnostic['selectedExact']<=diagnostic['shownExact']
+                and diagnostic['boundedExact']<=diagnostic['shownExact']
+                and diagnostic['preferredBounds']<=diagnostic['uniqueBounds']<=diagnostic['boundedExact'])
+        if diagnostic['rootOverflow']:
+            require(diagnostic['desktopRoots']==MAX_ATSPI_ROOTS and diagnostic['appRoots']==0)
+        if diagnostic['appRoots']!=1:
+            require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
+                    and not any(diagnostic['screen'].values()))
+        if diagnostic['stage'] in ('action-lookup','accessible-action','accessible-complete','pointer-action',
+                                    'pointer-complete','visible'):
+            require(diagnostic['uniqueBounds']>0)
     flags=[k for k,x in template.items() if type(x) is bool]
     require(all(type(v[k]) is bool for k in flags))
     require(all(v[x] is False for x in ('independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized')))
@@ -219,6 +262,7 @@ def validate(raw, source, code):
         require(v['scopeComponent'] in SCOPE_COMPONENTS and v['scopeReason'] in SCOPE_REASONS
                 and v['phase']=='scope' and v['terminal'] and not v['passed']
                 and v['error']=='observed-gate-failed' and v['lastControl'] is None
+                and diagnostic is None
                 and not v['scenes'] and monitor is None
                 and all(not v[k] for k in flags if k not in ('terminal',)))
     if v['passed']:
@@ -266,16 +310,38 @@ class Driver:
             if value:=f():return value
             time.sleep(.2)
         raise Held('observed-gate-failed')
-    def elements(self):
-        queue=[self.a.Registry.getDesktop(0)]
-        for _ in range(1200):
+    def app_roots(self):
+        # The private session can also start portal GTK processes. Never
+        # search, click or screenshot their accessible controls; match the
+        # PID of the actual launched runner (also checked by xdotool).
+        desktop=self.a.Registry.getDesktop(0)
+        count=desktop.childCount
+        if not 0<=count<=MAX_ATSPI_ROOTS or self.proc is None:
+            return min(MAX_ATSPI_ROOTS,max(0,count)),[],0,0,count>MAX_ATSPI_ROOTS
+        roots=[];errors=unknown=0
+        for i in range(count):
+            try:
+                node=desktop.getChildAtIndex(i)
+                pid=node.get_process_id()
+                if pid==self.proc.pid:roots.append(node)
+                elif not isinstance(pid,int) or pid<=0:unknown+=1
+            except (LookupError,AttributeError,RuntimeError,self.g.Error):errors+=1
+        return count,roots,errors,unknown,False
+    def app_walk(self,roots):
+        if len(roots)!=1:return
+        queue=[roots[0]]
+        for _ in range(MAX_ATSPI_NODES):
             if not queue:break
             node=queue.pop()
             try:
-                if node.getState().contains(self.a.STATE_SHOWING):
-                    yield node,(node.name or '').splitlines()
-                queue.extend(reversed([node.getChildAtIndex(i) for i in range(node.childCount)]))
+                state=node.getState()
+                yield node,(node.name or '').splitlines(),state
+                queue.extend(reversed([node.getChildAtIndex(i) for i in range(min(MAX_ATSPI_NODES,node.childCount))]))
             except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+    def elements(self):
+        _,roots,_,_,_=self.app_roots()
+        for node,names,state in self.app_walk(roots):
+            if state.contains(self.a.STATE_SHOWING):yield node,names
     def extent(self,node):
         e=node.queryComponent().getExtents(self.a.DESKTOP_COORDS)
         if e.width>0 and e.height>0:return (int(e.x),int(e.y),int(e.width),int(e.height))
@@ -295,26 +361,75 @@ class Driver:
         return self.until(lambda:self.match(lambda n:caption in n))
     def x(self,*args):
         return subprocess.run(['xdotool',*map(str,args)],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
-    def click(self,caption,button=True):
+    def mark_control(self,caption):
         require(caption in CONTROL_NAMES)
-        self.r['lastControl']=caption;self.checkpoint()
-        predicate=lambda n:caption in n
-        def target():
-            if button:
-                preferred=self.match(predicate,True,self.a.ROLE_PUSH_BUTTON)
-                if preferred:return preferred
-            return self.match(predicate,True)
-        node,box=self.until(target)
+        self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
+    def control_target(self,caption,button,sensitive,stage):
+        # Actual current AT-SPI observation. Counters and exact allowlisted
+        # screen-marker booleans only: no accessible strings or geometry are
+        # persisted. Partial text matches are diagnostic, NEVER a target.
+        count,roots,errors,unknown,overflow=self.app_roots()
+        scan={k:0 for k in SCAN_COUNTS}
+        scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
+                    pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
+                    screen={k:False for k in SCREEN_MARKERS})
+        found,preferred={},{}
+        for node,names,state in self.app_walk(roots):
+            scan['visited']+=1
+            showing=state.contains(self.a.STATE_SHOWING)
+            if showing:
+                scan['showing']+=1
+                for marker in SCREEN_MARKERS:
+                    if marker in names:scan['screen'][marker]=True
+            if caption not in names:
+                if any(caption in name for name in names):scan['partial']+=1
+                continue
+            scan['exact']+=1
+            if not showing:continue
+            scan['shownExact']+=1
+            is_sensitive=state.contains(self.a.STATE_SENSITIVE)
+            if is_sensitive:scan['sensitiveExact']+=1
+            if state.contains(self.a.STATE_SELECTED):scan['selectedExact']+=1
+            try:
+                box=self.extent(node)
+                if not box:continue
+                scan['boundedExact']+=1
+                if sensitive and not is_sensitive:continue
+                found.setdefault(box,node)
+                if button and node.getRole()==self.a.ROLE_PUSH_BUTTON:preferred.setdefault(box,node)
+            except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+        scan['uniqueBounds']=len(found);scan['preferredBounds']=len(preferred)
+        if self.r['controlDiagnostic']!=scan:
+            self.r['controlDiagnostic']=scan;self.checkpoint()
+        # Same preference and exact unique-rectangle target as before: no
+        # guessing from partial captions, selected state or fixed coordinates.
+        for pool in (preferred,found):
+            if len(pool)==1:
+                box,node=next(iter(pool.items()));return node,box
+        return None
+    def control_stage(self,stage):
+        diagnostic=self.r['controlDiagnostic']
+        require(diagnostic is not None and stage in CONTROL_STAGES)
+        self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
+    def click(self,caption,button=True):
+        self.mark_control(caption)
+        node,box=self.until(lambda:self.control_target(caption,button,True,'locate'))
         # Prefer actual accessible action; only fall back to fresh observed
         # geometry if an action is unavailable, never replay an action error.
+        self.control_stage('action-lookup')
         try:
             actions=node.queryAction()
             idx=next((i for i in range(actions.nActions) if actions.getName(i).lower() in ('click','activate','press','tap')),None)
         except (NotImplementedError,self.g.Error):idx=None
         if idx is not None:
-            require(actions.doAction(idx));return
-        _,(x,y,w,h)=self.until(target)
+            self.control_stage('accessible-action')
+            require(actions.doAction(idx))
+            self.control_stage('accessible-complete');return
+        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate'))
+        self.control_stage('pointer-action')
+        require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
+        self.control_stage('pointer-complete')
     def clock(self):
         def get():
             values={n for _,names in self.elements() for n in names if CLOCK.fullmatch(n)}
@@ -371,7 +486,9 @@ class Driver:
         self.click('Play')
         self.click('Visual practice')
         for title in ('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Paths · Guided backgrounds','Energy Conversion Box'):
-            self.find(title)
+            self.mark_control(title)
+            self.until(lambda:self.control_target(title,False,False,'await-visible'))
+            self.control_stage('visible')
     def back(self):
         self.click('Back')
     def sample(self):
@@ -384,7 +501,7 @@ class Driver:
         image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
         return [image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
     def witness(self,moving):
-        self.r['lastControl']='pixel-sample';self.checkpoint()
+        self.mark_control('pixel-sample')
         first=self.sample()
         def check():
             summary=pixel_summary(first,self.sample())
@@ -439,7 +556,7 @@ class Driver:
         self.r['pathsOptionsSaved']=True
         self.click('Play visuals');p=self.witness(True);self.observe_silent_visuals();self.click('Pause visuals')
         before=self.clock()
-        self.r['lastControl']='seek-slider';self.checkpoint()
+        self.mark_control('seek-slider')
         def slider():
             return self.match(lambda _:True,True,self.a.ROLE_SLIDER)
         _,(x,y,w,h)=self.until(slider)
