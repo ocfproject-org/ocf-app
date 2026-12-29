@@ -29,6 +29,22 @@ struct TVGuidedPayload: Decodable {
         let meshes: [Mesh]; let boundsMin: [Double]; let boundsMax: [Double]
         let sphereBound: Double; let frame: Frame; let points: [String: Point]
     }
+    struct BoxGroup: Decodable {
+        let id: String; let center: [Double]; let extent: [Double]; let rest: Double; let meshes: [Mesh]
+    }
+    struct BoxAsset: Decodable {
+        let bufferSha: String; let bufferBytes: Int; let groups: [BoxGroup]
+    }
+    struct Box: Decodable {
+        let box: BoxAsset; let tokens: BoxAsset; let labels: [String:[String:String]]; let defaultSymbols: [String]
+        var symbols: [String] { tokens.groups.map(\.id) }
+        func label(_ id: String, locale: String) -> String { labels[locale]?[id] ?? labels["en-US"]?[id] ?? id }
+        func selection(_ saved: String) -> [String] {
+            var seen=Set<String>()
+            let chosen=saved.split(separator:",").map(String.init).filter { symbols.contains($0) && seen.insert($0).inserted }
+            return chosen.isEmpty ? defaultSymbols : chosen
+        }
+    }
     struct Cue: Decodable {
         let scene: String; let phase: String; let startMs: Int; let endMs: Int
         func fraction(_ ms: Int) -> Double { Double(max(0, min(endMs-startMs, ms-startMs))) / Double(endMs-startMs) }
@@ -49,17 +65,20 @@ struct TVGuidedPayload: Decodable {
     let source: String
     let catalogSha: String
     let poses: [String: Pose]
+    let box: Box
     let cueRecords: [Record]
 
-    static let manifestSHA = "3a2759f35fbf42d038e67d44ec3ab28f13ed4e5690d142e8874a6fbddf3c6874"
+    static let manifestSHA = "ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 256 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 1,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 2,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
-              payload.cueRecords.count == 60,
+              payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
+              Set(payload.box.symbols).count == 13,
+              payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
               payload.poses.keys.allSatisfy({ payload.buffer($0, root: root) != nil }) else { return nil }
         return payload
     }
@@ -70,13 +89,20 @@ struct TVGuidedPayload: Decodable {
               data.count == p.bufferBytes, digest(data) == p.bufferSha else { return nil }
         return data
     }
-    func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
+    func boxBuffer(_ name:String, root:URL) -> Data? {
+        guard name=="box" || name=="tokens" else { return nil }
+        let asset=name=="box" ? box.box : box.tokens
+        guard let data=try? Data(contentsOf:root.appendingPathComponent(name+".bin"),options:.mappedIfSafe),
+              data.count==asset.bufferBytes,digest(data)==asset.bufferSha else { return nil }
+        return data
+    }
+        func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
 /// The renderer consumes the *selected verified encoding's* real native clock.
 /// An uncovered cue is not replaced with a guessed timed exercise.
 struct TVGuidedSample: Equatable {
-    enum Scene: Equatable { case body, energyBall, rebal, unsupported, gap }
+    enum Scene: Equatable { case body, energyBall, rebal, conversionBox, unsupported, gap }
     let scene: Scene
     let phase: String
     let extent: Double
@@ -102,6 +128,8 @@ struct TVGuidedSample: Equatable {
         switch cue.scene {
         case "settle", "relaxation":
             return Self(scene: .body, phase: cue.phase, extent: 0, rebalOverlay: false, motionSeconds: 0, regions: relaxationRegions[cue.phase] ?? [])
+        case "conversionBox":
+            return Self(scene:.conversionBox,phase:cue.phase,extent:f,rebalOverlay:false,motionSeconds:reducedMotion ? 0 : elapsed,regions:[])
         case "energyBall":
             // Same reviewed phase boundaries as GuidedBlockCue.ballPosition
             // and EnergyBallCycle; holds are not stretched across a sequence.
@@ -124,4 +152,20 @@ struct TVGuidedSample: Equatable {
         }
     }
 }
+/// Exact sequence(fraction) + guidedRecordingBoxPosition from the reviewed
+/// light-box runtime. Symbol choice is local, never inferred from words.
+struct TVGuidedBoxState {
+    let openness: Double
+    let progresses: [Double]
+    static func clamp(_ n:Double)->Double { min(1,max(0,n)) }
+    static func ease(_ n:Double)->Double { let t=clamp(n); return t*t*(3-2*t) }
+    static func frame(phase:String,progress:Double,count:Int,reduced:Bool)->Self {
+        let n=Double(count),f=clamp(progress),p:Double
+        switch phase { case "open": p=f;case "place":p=1+n*f;case "close":p=n+1+1.5*f;default:p=0 }
+        let extent=ease(p)*(1-ease(p-n-1.15))
+        return Self(openness: reduced ? (extent>0.5 ? 1 : 0) : extent,
+                    progresses:(0..<count).map{clamp(p-1-Double($0))})
+    }
+}
+
 #endif

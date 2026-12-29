@@ -20,12 +20,16 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin'}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin'}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'3a2759f35fbf42d038e67d44ec3ab28f13ed4e5690d142e8874a6fbddf3c6874')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(len(m['box']['box']['groups']),12)
+            self.assertEqual(len(m['box']['tokens']['groups']),13)
+            self.assertEqual(set(m['box']['labels']),{'en-US','es','pt-BR','fr','zh-Hans'})
+            for key in ['box','tokens']: self.assertEqual(p.sha((out/(key+'.bin')).read_bytes()),m['box'][key]['bufferSha'])
             self.assertEqual(sum(len(r['cues']) for r in m['cueRecords']),1161)
             for pose,n in m['poses'].items():
                 self.assertEqual(p.sha((out/(pose+'.bin')).read_bytes()),n['bufferSha'])

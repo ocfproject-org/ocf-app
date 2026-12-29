@@ -22,6 +22,7 @@ PINS = {
     'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
     'lib/reviewed_preparation_cues.dart': '165a210c9e5f393091a8b5808b7b064912fe3113971e26c7ac48fe1b7d94e984',
     'lib/visual_recording_cues.dart': 'e8e0d820b8ef472b5e620bc85086887a3c6a111a7d6dcfb3699bdd193826a990',
+    'android/app/src/stillwater/assets/stillwater-light-box/index.html': '4826431a67106b44db1de0187001afc1f6f6ed42fca7cc8549f390eaa9dbc952',
 }
 GLB = {'seated':'c25e336297509a004f09e385c21e17f6e83a5c025c4f8b8e56dbb2c7580762c6',
        'standing':'e5296ad0bbab26254aab420c6e5a936b6fb5e117987f320e1d5989932cc66c2b',
@@ -74,6 +75,59 @@ def project_mesh(raw, pose, sphere_center):
     bound=max(math.dist(x,center) for x in limits)
     return buf, {'glbSha':sha(raw),'bufferSha':sha(buf),'bufferBytes':len(buf),'meshes':meshes,'boundsMin':lo,'boundsMax':hi,'sphereBound':bound}
 
+BOX_GROUPS = ['Body_shell','Body_lining','Body_gold','Body_shadow','Body_inset','Body_gem',
+              'Lid_gold','Lid_shell','Lid_inset','Lid_shadow','Lid_gem','Lid_lining']
+SYMBOLS = ['thought','concern','distraction','pain','physical','money','work','stress','fear','time','relationship','memory','expectations']
+BOX_GLB = {'box':'bd9e1152168f6a22d16442158bf186ac28fe4be5eaf82f80174d3508d787dd5c',
+           'tokens':'c3cad06e0987f357e7e79ab64fded1d503ffee5a935e6f9ca381b51b7ffbea41'}
+
+def project_box_mesh(raw, name):
+    need(sha(raw)==BOX_GLB[name], 'box source hash')
+    magic, version, size = struct.unpack_from('<4sII',raw)
+    need((magic,version,size)==(b'glTF',2,len(raw)), 'box GLB header')
+    n, kind=struct.unpack_from('<I4s',raw,12)
+    need(kind==b'JSON' and 20+n+8<=len(raw),'box JSON')
+    g=json.loads(raw[20:20+n]); length,kind=struct.unpack_from('<I4s',raw,20+n); buf=raw[28+n:]
+    need(kind==b'BIN\0' and length==len(buf) and len(g['buffers'])==1 and 'uri' not in g['buffers'][0],'box BIN')
+    expected=BOX_GROUPS if name=='box' else SYMBOLS
+    need([x['name'] for x in g['nodes']]==expected and len(g['meshes'])==len(expected),'box node identity')
+    def accessor(i, typ, comp):
+        a=g['accessors'][i]; v=g['bufferViews'][a['bufferView']]; width=12 if typ=='VEC3' else 2
+        count=a['count']; off=v.get('byteOffset',0)+a.get('byteOffset',0)
+        need(a['type']==typ and a['componentType']==comp and not a.get('sparse') and not a.get('normalized') and v['buffer']==0 and v.get('byteStride',width)==width and 0<count<=300000 and 0<=off<=len(buf)-count*width and a.get('byteOffset',0)+count*width<=v['byteLength'],'box accessor bounds')
+        return {'offset':off,'count':count}
+    groups=[]
+    for i,node in enumerate(g['nodes']):
+        need(node['mesh']==i and not set(node)&{'children','matrix','translation','rotation','scale','skin'},'box node transform')
+        group=[]; points=[]
+        for part in g['meshes'][i]['primitives']:
+            attrs=part['attributes']; need(set(attrs)=={'POSITION','NORMAL'} and part.get('mode',4)==4,'box primitive')
+            pos=accessor(attrs['POSITION'],'VEC3',5126); norm=accessor(attrs['NORMAL'],'VEC3',5126); idx=accessor(part['indices'],'SCALAR',5123)
+            need(pos['count']==norm['count'] and idx['count']%3==0 and all(v[0]<pos['count'] for v in struct.iter_unpack('<H',buf[idx['offset']:idx['offset']+idx['count']*2])),'box indices')
+            pts=list(struct.iter_unpack('<fff',buf[pos['offset']:pos['offset']+pos['count']*12]));need(all(all(math.isfinite(z) for z in v) for v in pts),'box points');points.extend(pts)
+            material=g['materials'][part['material']]; group.append({'name':material['name'],'position':pos,'normal':norm,'color':None,'indices':idx,'material':material['pbrMetallicRoughness']})
+        lo=[min(v[k] for v in points) for k in range(3)];hi=[max(v[k] for v in points) for k in range(3)]
+        center=[(a+b)*.5 for a,b in zip(lo,hi)];extent=[b-a for a,b in zip(lo,hi)];need(max(extent)>0,'box degenerate')
+        # Exact original chamber() resting token calculation at -0.65 rad.
+        lowest=min(math.cos(.65)*(v[1]-center[1])+math.sin(.65)*(v[2]-center[2]) for v in points)
+        rest=.498-.381*lowest/max(extent)
+        groups.append({'id':node['name'],'center':center,'extent':extent,'rest':rest,'meshes':group})
+    return buf,{'glbSha':sha(raw),'bufferSha':sha(buf),'bufferBytes':len(buf),'groups':groups}
+
+def box_resources(raw):
+    data=json.JSONDecoder().raw_decode(raw.decode()[raw.decode().index('const data={')+11:])[0]
+    need(set(data)=={'box','tokens','noise'},'box source data map')
+    text=raw.decode(); locales=json.JSONDecoder().raw_decode(text[text.index('const localeCatalog=')+len('const localeCatalog='):])[0]
+    translated={}
+    for lang,source_lang in [('en-US','en'),('es','es'),('pt-BR','pt'),('fr','fr'),('zh-Hans','zh')]:
+        row=locales[source_lang]; translated[lang]={id:row['symbol_'+id] for id in SYMBOLS}
+        translated[lang].update({k:row[k] for k in ['open_the_lid','close_the_lid','leave_here']})
+    binaries={}; metadata={}
+    for name in ['box','tokens']:
+        binaries[name], metadata[name]=project_box_mesh(base64.b64decode(data[name],validate=True),name)
+    metadata.update({'labels':translated,'defaultSymbols':['thought','distraction','money','stress']})
+    return binaries,metadata
+
 def cues(raw, catalog):
     receipt=re.search(rb"reviewedPreparationCueReceiptSha = '([0-9a-f]{64})'",raw)[1].decode()
     groups=[json.loads(x) for x in re.findall(rb"r'''(.*?)'''",raw,re.S)]
@@ -112,12 +166,13 @@ def project(repo, output):
         a=anchor['poses'][pose]; need(len(a['points'])==63,'anchor cardinality')
         payloads[pose], meta[pose]=project_mesh(base64.b64decode(data,validate=True),pose,a['points']['energy-ball-center']['position'])
         meta[pose].update(a)
-    result={'schema':1,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue}
+    box_payloads, box_meta=box_resources(read_pin(repo,'android/app/src/stillwater/assets/stillwater-light-box/index.html'))
+    result={'schema':2,'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta}
     output.mkdir(parents=True)
-    for pose, data in payloads.items(): (output/(pose+'.bin')).write_bytes(data)
+    for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
-    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
+    print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('--repo',type=pathlib.Path,required=True); ap.add_argument('--output',type=pathlib.Path,required=True); x=ap.parse_args(); project(x.repo.resolve(),x.output.resolve())

@@ -20,8 +20,14 @@ let h=TVGuidedSample.at(record,elapsed:Double(hold.startMs+hold.endMs)/2000,redu
 precondition(h.extent==1 && h.rebalOverlay)
 precondition(TVGuidedSample.at(record,elapsed:middle,reducedMotion:false)==a) // backward seek
 let box=record.cues.first{$0.scene=="conversionBox"}!
-precondition(TVGuidedSample.at(record,elapsed:Double(box.startMs+box.endMs)/2000,reducedMotion:false).scene == .unsupported)
+precondition(TVGuidedSample.at(record,elapsed:Double(box.startMs+box.endMs)/2000,reducedMotion:false).scene == .conversionBox)
 precondition(TVGuidedSample.at(record,elapsed:-1,reducedMotion:false) == .gap)
 precondition(TVGuidedSample.at(record,elapsed:Double(record.durationMs)/1000,reducedMotion:false) == .gap)
-print("Exact cue phase boundary, seek, reduced-motion and unsupported-scene model passed")
+let opening = TVGuidedBoxState.frame(phase:"open",progress:1,count:4,reduced:false)
+precondition(opening.openness==1 && opening.progresses==[0,0,0,0])
+let placement = TVGuidedBoxState.frame(phase:"place",progress:0.5,count:4,reduced:false)
+precondition(placement.openness==1 && placement.progresses==[1,1,0,0])
+let closed = TVGuidedBoxState.frame(phase:"close",progress:1,count:4,reduced:false)
+precondition(closed.openness==0 && closed.progresses==[1,1,1,1])
+print("Exact cue phase boundary, seek, reduced-motion and source box timeline model passed")
 #endif

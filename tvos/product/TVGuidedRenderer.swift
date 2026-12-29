@@ -13,6 +13,10 @@ final class TVGuidedSceneEngine {
     let camera = SCNNode()
     private let body = SCNNode(), sphere = SCNNode(), torus = SCNNode(), target = SCNNode()
     private let heart = SCNNode()
+    private let boxRoot=SCNNode(), boxLid=SCNNode(), boxTokens=SCNNode()
+    private var boxLoaded=false
+    private var tokenNodes:[String:SCNNode]=[:]
+    private var chosenSymbols:[String]=[]
     private var loadedPose: String?
     private var pose: TVGuidedPayload.Pose?
     private var regions: [String] = []
@@ -22,7 +26,8 @@ final class TVGuidedSceneEngine {
     init(payload: TVGuidedPayload, root: URL) {
         self.payload = payload; self.root = root
         scene.background.contents = UIColor(red: 0.018, green: 0.028, blue: 0.075, alpha: 1)
-        for node in [body,sphere,torus,target,heart,camera] { scene.rootNode.addChildNode(node) }
+        for node in [body,sphere,torus,target,heart,boxRoot,camera] { scene.rootNode.addChildNode(node) }
+        boxRoot.addChildNode(boxLid);boxRoot.addChildNode(boxTokens);boxRoot.isHidden=true
         camera.camera = SCNCamera(); camera.camera?.usesOrthographicProjection = true
         camera.camera?.zNear = 0.01; camera.camera?.zFar = 30
         let aim = SCNNode(); aim.position = SCNVector3(0,0.5,0); scene.rootNode.addChildNode(aim)
@@ -64,7 +69,7 @@ final class TVGuidedSceneEngine {
         let geometry=SCNGeometry(sources: sources,elements:[SCNGeometryElement(data:indices,primitiveType:.triangles,primitiveCount:mesh.indices.count/3,bytesPerIndex:2)])
         let material=SCNMaterial(); material.lightingModel = .physicallyBased
         material.diffuse.contents=Self.color(mesh.material.baseColorFactor)
-        material.metalness.contents=mesh.material.metallicFactor; material.roughness.contents=mesh.material.roughnessFactor
+        material.metalness.contents=mesh.material.metallicFactor; material.roughness.contents=mesh.material.roughnessFactor; material.isDoubleSided=true
         geometry.materials=[material]; let node=SCNNode(geometry:geometry); node.name=mesh.name; return node
     }
     private func selectPose(_ name: String) -> Bool {
@@ -143,9 +148,65 @@ final class TVGuidedSceneEngine {
             let node=SCNNode(geometry:shape);node.simdPosition=Self.vec(point.position);target.addChildNode(node)
         }
     }
-    func render(_ sample:TVGuidedSample, pose name:String, yaw:Double, zoom:Double) -> Bool {
+    private func prepareBox() -> Bool {
+        if boxLoaded { return true }
+        guard let bytes=payload.boxBuffer("box",root:root),let tokenBytes=payload.boxBuffer("tokens",root:root) else { return false }
+        // Source chamber(): translate to real hinge, rotate -105°, translate back.
+        let pivot=SIMD3<Float>(0,1.16,-1.01)
+        boxLid.simdPosition=pivot
+        for group in payload.box.box.groups {
+            for mesh in group.meshes {
+                guard let node=meshNode(mesh,bytes:bytes) else {return false}
+                if group.id.hasPrefix("Lid") { node.simdPosition = -pivot;boxLid.addChildNode(node) }
+                else { boxRoot.addChildNode(node) }
+            }
+        }
+        // Native instances preserve each exact symbol's source mesh materials,
+        // center and extent (no approximate proxy icons). Reuse nodes on seeks.
+        for group in payload.box.tokens.groups {
+            let node=SCNNode()
+            for mesh in group.meshes {
+                guard let part=meshNode(mesh,bytes:tokenBytes) else { return false }
+                part.simdPosition = -Self.vec(group.center);node.addChildNode(part)
+            }
+            tokenNodes[group.id]=node
+        }
+        boxLoaded=true;return true
+    }
+    private func renderBox(_ sample:TVGuidedSample, symbols:[String], yaw:Double,zoom:Double,reduced:Bool)->Bool {
+        guard prepareBox() else { return false };boxRoot.isHidden=false
+        let choice=symbols.isEmpty ? payload.box.defaultSymbols : symbols
+        guard choice.count<=13,Set(choice).count==choice.count,choice.allSatisfy({tokenNodes[$0] != nil}) else { return false }
+        if chosenSymbols != choice {
+            Self.clear(boxTokens); chosenSymbols=choice
+            for id in choice { if let node=tokenNodes[id] { boxTokens.addChildNode(node) } }
+        }
+        let frame=TVGuidedBoxState.frame(phase:sample.phase,progress:sample.extent,count:choice.count,reduced:reduced)
+        boxLid.eulerAngles.x=Float(-frame.openness*105*Double.pi/180)
+        for (i,id) in choice.enumerated() {
+            guard let node=tokenNodes[id],let group=payload.box.tokens.groups.first(where:{$0.id==id}) else { return false }
+            let t=frame.progresses[i];node.isHidden=t<=0
+            if t<=0 {continue}
+            let x=i<8 ? [-0.31,0.31,-0.93,0.93][i%4] : [-0.54,0.54,-1.08,1.08,0][i-8]
+            let z=i<4 ? -0.48 : i<8 ? 0 : 0.48
+            let fly=reduced ? 1 : TVGuidedBoxState.ease((t-0.40)/0.60)
+            let size=(0.87+(0.381-0.87)*fly)*(reduced ? 1 : TVGuidedBoxState.ease(t/0.24))
+            let factor=Float(Swift.max(0.0001,size)/(group.extent.max() ?? 1))
+            node.simdPosition=SIMD3(Float(x*fly),Float(1.93+(group.rest-1.93)*fly+0.09*sin(fly*Double.pi)),Float(0.37+(z-0.37)*fly))
+            node.simdScale=SIMD3(repeating:factor)
+            let turn=Float(-yaw*(1-fly)-0.34*sin(2*Double.pi*t)*(1-fly))
+            node.simdOrientation=simd_quatf(angle:turn,axis:SIMD3(0,1,0))*simd_quatf(angle:Float(-0.23-0.42*fly),axis:SIMD3(1,0,0))
+        }
+        let angle=yaw-0.36,here=1-pow(1-frame.openness,2),center=SIMD3<Float>(0,Float(1+0.47*here),0)
+        camera.constraints?.forEach { ($0 as? SCNLookAtConstraint)?.target?.simdPosition=center }
+        camera.simdPosition=center+SIMD3(Float(sin(angle)*6),3.0,Float(cos(angle)*6))
+        camera.camera?.orthographicScale=(4.8+here)/zoom
+        return true
+    }
+    func render(_ sample:TVGuidedSample, pose name:String, yaw:Double, zoom:Double, symbols:[String], reduced:Bool) -> Bool {
         let visible=sample.scene == .body || sample.scene == .energyBall || sample.scene == .rebal
-        for node in [body,sphere,torus,target,heart] { node.isHidden = true }
+        for node in [body,sphere,torus,target,heart,boxRoot] { node.isHidden = true }
+        if sample.scene == .conversionBox { return renderBox(sample,symbols:symbols,yaw:yaw,zoom:zoom,reduced:reduced) }
         guard visible else { return true }
         guard selectPose(name),let p=pose else { return false }
         body.isHidden=false; setRegions(sample.regions,pose:p);target.isHidden=sample.regions.isEmpty
@@ -175,6 +236,8 @@ struct TVGuidedSceneSurface: UIViewRepresentable {
     let pose: String
     let yaw: Double
     let zoom: Double
+    let symbols: [String]
+    let reduced: Bool
     let onFailure: () -> Void
     func makeUIView(context: Context) -> SCNView {
         let v=SCNView(frame:.zero);v.scene=engine.scene;v.pointOfView=engine.camera
@@ -182,7 +245,7 @@ struct TVGuidedSceneSurface: UIViewRepresentable {
         v.allowsCameraControl=false;v.isUserInteractionEnabled=false;return v
     }
     func updateUIView(_ view:SCNView,context:Context) {
-        if !engine.render(sample,pose:pose,yaw:yaw,zoom:zoom) { DispatchQueue.main.async(execute:onFailure) };view.setNeedsDisplay()
+        if !engine.render(sample,pose:pose,yaw:yaw,zoom:zoom,symbols:symbols,reduced:reduced) { DispatchQueue.main.async(execute:onFailure) };view.setNeedsDisplay()
     }
 }
 #endif

@@ -16,13 +16,13 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
-    if {p.name for p in payload.iterdir()}!={'Manifest.json','seated.bin','standing.bin','supine.bin'} or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
+    if {p.name for p in payload.iterdir()}!={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin'} or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
         raise ValueError('unexpected native payload membership')
-    if digest(payload/'Manifest.json')!='3a2759f35fbf42d038e67d44ec3ab28f13ed4e5690d142e8874a6fbddf3c6874':
+    if digest(payload/'Manifest.json')!='ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de':
         raise ValueError('manifest mismatch')
     index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
     if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
-    for name, row in index['poses'].items():
+    for name, row in {**index['poses'],'box':index['box']['box'],'tokens':index['box']['tokens']}.items():
         p=payload/(name+'.bin')
         if p.stat().st_size!=row['bufferBytes'] or digest(p)!=row['bufferSha']: raise ValueError('mesh mismatch')
     shutil.copytree(payload,dest)

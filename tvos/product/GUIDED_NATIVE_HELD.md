@@ -102,3 +102,32 @@ serialization and follow-focus background options, full accessibility and
 settings migration remain distinct gates. The native scene rendering source
 here is not a claim that all these features work or that any tvOS installer is
 signed, published or available publicly.
+
+## Successor: detailed conversion-box geometry and timed placement
+
+The next held increment projects the exact admitted Light and Box runtime
+`4826431a67106b44db1de0187001afc1f6f6ed42fca7cc8549f390eaa9dbc952` from the
+same source object. Original box and token GLB hashes are
+`bd9e1152168f6a22d16442158bf186ac28fe4be5eaf82f80174d3508d787dd5c` and
+`c3cad06e0987f357e7e79ab64fded1d503ffee5a935e6f9ca381b51b7ffbea41`; 12
+body/lid groups and all 13 exact source symbolic meshes, materials, bounds
+and 5-language labels are retained. No raw kit/duplicate GLB or picture data
+is committed. Schema-2 resource manifest is
+`ea6643001bbd755a04a543096feab6efe95d20d79c663a111e9d50a7556e95de` (supersedes
+schema 1 above), exact development staging validates both new mesh buffers.
+
+The actual source hinge at `(0,1.16,-1.01)` rotates by 105 degrees; source
+`guidedRecordingBoxPosition`, `sequence`, `ease` and `chamber` placement
+formulas preserve open/place/close phase extent, ordered token placement,
+resting normalization, reduced motion, and default original four tokens.
+Remote symbol selection keeps all 13 source IDs and labels individually
+accessible, choices are saved independently; no picture or personal text is
+read or inferred from narration. Native source now covers 1,039 of 1,161
+measured cue rows, including all 180 conversion-box phases. Remaining 122
+(Focus Ten and resonant tuning) remain explicit unavailable visual adapters.
+The source box geometry port does not yet reproduce the exact original WebGL
+shadow/texture/grain shader; native personal text-shape editor, 10 reusable
+shape templates, editable inscriptions, picture input and design migration,
+all visual option parity, and native device proof remain held. Four portable
+projection/staging tests and 38 prior tvOS source guards pass (2 existing
+skips), but no native compile or rendering is claimed.
