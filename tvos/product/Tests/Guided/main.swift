@@ -46,6 +46,9 @@ precondition(p.fallsShader(root:root)?.contains("fallsOpaque")==true)
 precondition(p.sea.vertices==32319 && p.sea.indices==191760)
 precondition(p.seaFile("Paths-SeaGrid.bin",root:root)?.count==32319*8)
 precondition(p.seaFile("Paths-SeaIndex.bin",root:root)?.count==191760*2)
+precondition(p.woods.atlas.operations==87743)
+precondition(p.woodsLayers("forest",root:root)?.map{$0.1.vertices}==[77184,173088,148224])
+precondition(p.woodsLayers("meadow",root:root)?.map{$0.1.vertices}==[75714,38880,169920])
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

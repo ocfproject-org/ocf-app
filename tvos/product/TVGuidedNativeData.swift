@@ -121,6 +121,12 @@ struct TVGuidedPayload: Decodable {
         let sourceSHA:String;let files:[String:ModuleFiles.File];let vertices:Int;let indices:Int;let samples:[String:Sample]
     }
     let sea:Sea
+    struct Woods:Decodable {
+        struct Layer:Decodable {let file:String;let sha:String;let bytes:Int;let vertices:Int;let offsets:[Int];let range:Double;let near:Double}
+        struct Atlas:Decodable {let sha:String;let bytes:Int;let operations:Int}
+        let sourceSHA:String;let shader:ModuleFiles.File;let atlas:Atlas;let scenes:[String:[Layer]]
+    }
+    let woods:Woods
     struct CosmicField {
         struct Dust {let points:[SIMD2<Float>];let size:Float;let argb:UInt32}
         struct Star {let x:Double;let y:Double;let initial:Double;let rate:Double;let intensity:Double;let argb:UInt32}
@@ -143,16 +149,16 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "a0699b410f2f5330519ec3f022f09539dcc76cc59d2002b35d800ab6e34bca69"
+    static let manifestSHA = "4333d81f399f36a004489faf0f33de04d57f89e0bfd9e6a1250aefefbe5ae18b"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 8,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 9,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -200,6 +206,12 @@ struct TVGuidedPayload: Decodable {
     }
     func seaFile(_ name:String,root:URL)->Data? {
         guard let asset=sea.files[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==asset.bytes,digest(data)==asset.sha else{return nil};return data
+    }
+    func woodsShader(root:URL)->String?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-Woods.metal")),data.count==woods.shader.bytes,digest(data)==woods.shader.sha else{return nil};return String(data:data,encoding:.utf8)}
+    func woodsAtlas(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("Paths-WoodsAtlas.json")),data.count==woods.atlas.bytes,digest(data)==woods.atlas.sha else{return nil};return data}
+    func woodsLayers(_ name:String,root:URL)->[(Data,Woods.Layer)]?{
+        guard let layers=woods.scenes[name],layers.count==3 else{return nil};var result=[(Data,Woods.Layer)]()
+        for (i,l) in layers.enumerated(){guard l.file=="Paths-"+name+"-"+String(i)+".bin",l.vertices>0,l.vertices%3==0,l.bytes==l.vertices*32,l.offsets.count==49,l.offsets.first==0,l.offsets.last==l.vertices,l.offsets==l.offsets.sorted(),let data=try? Data(contentsOf:root.appendingPathComponent(l.file),options:.mappedIfSafe),data.count==l.bytes,digest(data)==l.sha else{return nil};result.append((data,l))};return result
     }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }

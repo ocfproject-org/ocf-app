@@ -21,12 +21,22 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls') for i in range(3)}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'a0699b410f2f5330519ec3f022f09539dcc76cc59d2002b35d800ab6e34bca69')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'4333d81f399f36a004489faf0f33de04d57f89e0bfd9e6a1250aefefbe5ae18b')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(m['woods']['sourceSHA'],'a1d59a131ebb6b34b6c1bc29d74915f6a440ad1a8598f80b1f5a67ad6d4ea4b0')
+            self.assertEqual(p.sha((out/'Paths-Woods.metal').read_bytes()),m['woods']['shader']['sha'])
+            self.assertEqual(p.sha((out/'Paths-WoodsAtlas.json').read_bytes()),m['woods']['atlas']['sha'])
+            self.assertEqual(m['woods']['atlas']['operations'],87743)
+            self.assertEqual({k:[x['vertices'] for x in v] for k,v in m['woods']['scenes'].items()},{'forest':[77184,173088,148224],'meadow':[75714,38880,169920]})
+            for layers in m['woods']['scenes'].values():
+                for layer in layers:
+                    self.assertEqual(p.sha((out/layer['file']).read_bytes()),layer['sha'])
+                    self.assertEqual(layer['bytes'],layer['vertices']*32)
+                    self.assertEqual(len(layer['offsets']),49)
             self.assertEqual(m['sea']['sourceSHA'],'7d2c8b30c096b25f470cb7db1d3662568105c8e5bafe76d0f9320333c6b90971')
             self.assertEqual((m['sea']['vertices'],m['sea']['indices']),(32319,191760))
             for name,row in m['sea']['files'].items():self.assertEqual(p.sha((out/name).read_bytes()),row['sha'])
@@ -48,7 +58,7 @@ class Projection(unittest.TestCase):
             self.assertEqual(p.sha((out/'PathsNoise.rgba').read_bytes()),m['paths']['noise']['sha'])
             self.assertEqual(m['paths']['noise']['bytes'],512*512*4)
             self.assertEqual(m['paths']['skyKernelSHA'],'b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e')
-            self.assertEqual(set(m['paths']['unsupportedScenes']),{'forest','meadow'})
+            self.assertEqual(set(m['paths']['unsupportedScenes']),set())
             self.assertEqual(m['paths']['guide']['defaults']['21'],'aurora')
             self.assertEqual(p.sha((out/'PreparationSeated.webp').read_bytes()),m['preparationPlate']['sha'])
             self.assertEqual(sum(c['scene'] in ('focusTen','resonantTuning') for r in m['cueRecords'] for c in r['cues']),122)
@@ -118,6 +128,9 @@ class Projection(unittest.TestCase):
             script=out/'Paths-Coast.js';original=script.read_bytes();script.write_bytes(original+b' ')
             with self.assertRaisesRegex(ValueError,'Sea source mismatch'): m.stage(out,app)
             script.write_bytes(original)
+            atlas=out/'Paths-WoodsAtlas.json';original=atlas.read_bytes();atlas.write_bytes(original+b' ')
+            with self.assertRaisesRegex(ValueError,'Woods source mismatch'): m.stage(out,app)
+            atlas.write_bytes(original)
             with contextlib.redirect_stdout(io.StringIO()): m.stage(out,app)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in (app/'GuidedNative').iterdir()})
             with self.assertRaisesRegex(ValueError,'refuse replacing'): m.stage(out,app)

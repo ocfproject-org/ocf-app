@@ -48,13 +48,14 @@ struct TVGuidedManualView:View {
     @AppStorage("ocftv.paths.sway") private var pathsSway=false
     @State private var falls:TVGuidedFallsRenderer?
     @State private var sea:TVGuidedSeaRenderer?
+    @State private var woods:TVGuidedWoodsRenderer?
     @State private var engine:TVGuidedSceneEngine?
     @State private var failed=false
     @State private var yaw=0.0
     @State private var zoom=1.0
     @State private var editSymbols=false
     @FocusState private var focus:Int?
-    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach"]
+    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach","forest","meadow"]
     private let poses=["seated","standing","supine"]
     private let chakraIDs=["all","chakra-root","chakra-sacral","chakra-solar-plexus","chakra-heart","chakra-throat","chakra-third-eye","chakra-crown"]
     private let layers=["nerves","circulation","muscles-bones","organs-glands","combined"]
@@ -76,9 +77,10 @@ struct TVGuidedManualView:View {
          "zh-Hans":["详细视觉练习","独立视觉计时器 · 不与音频同步","返回","REBAL","能量球","脉轮","活体身体图","能量棒工具","能量转换盒","坐姿","站姿","躺姿","所有中心","所有区域","模式","姿势","区域","左手","右手","特写","旋转","缩放","循环","选择符号","完成","详细渲染器不可用"]][copy.locale] ?? ["Detailed visual practice","Independent visual timer · not synchronized to audio","Return","REBAL","Energy Ball","Chakras","Living Body Map","Energy Bar Tool","Conversion Box","Seated","Standing","Lying down","All centers","All regions","Mode","Pose","Region","Left hand","Right hand","Close-up","Rotate","Zoom","Repeat","Choose symbols","Done","Detailed renderer unavailable"]
     }
     private var pathsMode:Bool{mode>=6}
-    private var pathsWalking:Bool{mode==7 || mode==8 || mode==11}
+    private var pathsWalking:Bool{mode==7 || mode==8 || [11,12,13].contains(mode)}
     private var pathsLabel:String {
         if mode==6{return auroraLabel}
+        if mode>=12{return (["es":["Bosque iluminado","Prado de flores silvestres"],"pt-BR":["Floresta ensolarada","Prado de flores silvestres"],"fr":["Forêt ensoleillée","Prairie de fleurs sauvages"],"zh-Hans":["阳光森林","野花草甸"]][copy.locale] ?? ["Sunlit forest","Wildflower meadow"])[min(1,mode-12)]}
         if mode>=10{return (["es":["Oleaje del océano","Línea de marea"],"pt-BR":["Ondas do oceano","Linha da maré"],"fr":["Houle de l’océan","Ligne de marée"],"zh-Hans":["海浪","潮线"]][copy.locale] ?? ["Ocean surf","Tide line"])[min(1,mode-10)]}
         let labels=["es":["Cueva de cristal","Paso tras el velo","Gruta de cascadas"],"pt-BR":["Caverna de cristal","Passagem pelo véu","Gruta da cachoeira"],"fr":["Grotte de cristal","Traversée du voile","Grotte de la cascade"],"zh-Hans":["水晶洞穴","穿过水帘","瀑布洞穴"]][copy.locale] ?? ["Crystal cave","Through the veil","Waterfall grotto"]
         return labels[max(0,min(2,mode-7))]
@@ -102,6 +104,12 @@ struct TVGuidedManualView:View {
     private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}
     private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;preparePaths()}
     private func preparePaths(){
+        if mode>=12 {
+            falls=nil;sea=nil;if auroraLight=="rainbow"{auroraLight="natural"}
+            guard woods?.name != modes[mode] else{return}
+            if let shader=payload.woodsShader(root:root),let atlas=payload.woodsAtlas(root:root),let noise=payload.pathsNoise(root:root),let layers=payload.woodsLayers(modes[mode],root:root){woods=TVGuidedWoodsRenderer(name:modes[mode],shader:shader,atlas:atlas,operations:payload.woods.atlas.operations,noise:noise,layers:layers)}else{woods=nil};return
+        }
+        woods=nil
         if mode>=10 {
             falls=nil;if auroraLight=="rainbow"{auroraLight="natural"}
             guard sea?.name != modes[mode] else{return}
@@ -128,6 +136,10 @@ struct TVGuidedManualView:View {
             } else if mode==6 {
                 if let aurora,!failed {
                     TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
+            } else if mode>=12 {
+                if let woods,!failed {
+                    TVGuidedWoodsSurface(renderer:woods,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsWoodsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=10 {
                 if let sea,!failed {
@@ -385,6 +397,90 @@ private struct TVGuidedSeaSurface:UIViewRepresentable {
         let walk=renderer.name=="beach",d=distance.isFinite && walk ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=walk && sway ? 0.019*sin(d*4.5):0;renderer.bob=walk && sway ? 0.011*sin(d*9):0
         renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1
         guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};view.setNeedsDisplay()
+    }
+}
+/// Replay every original botanical paint operation, in order, in native
+/// CoreGraphics. Same 1536-pixel atlas / seeded plant shapes, no alternate art.
+private enum TVWoodsAtlas {
+    static func texture(_ data:Data,operations:Int,device:MTLDevice,queue:MTLCommandQueue)->MTLTexture?{
+        let n=1536,bpr=n*4
+        guard let rows=(try? JSONSerialization.jsonObject(with:data)) as? [[Any]],rows.count==operations,rows.count<300000,let colorSpace=CGColorSpace(name:CGColorSpace.sRGB),let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:bpr,space:colorSpace,bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue) else{return nil}
+        ctx.clear(CGRect(x:0,y:0,width:n,height:n));ctx.translateBy(x:0,y:CGFloat(n));ctx.scaleBy(x:1,y:-1)
+        var saved=0
+        func color(_ s:String)->CGColor?{guard s.count==7,s.first=="#",let v=UInt32(s.dropFirst(),radix:16) else{return nil};return CGColor(red:CGFloat((v>>16)&255)/255,green:CGFloat((v>>8)&255)/255,blue:CGFloat(v&255)/255,alpha:1)}
+        for row in rows {
+            guard let op=row.first as? String else{return nil}
+            let nums=row.dropFirst().compactMap{($0 as? NSNumber)?.doubleValue};guard nums.allSatisfy({$0.isFinite}) else{return nil}
+            switch op {
+            case "fillStyle","strokeStyle":guard row.count==2,let s=row[1] as? String,let c=color(s) else{return nil};if op=="fillStyle"{ctx.setFillColor(c)}else{ctx.setStrokeColor(c)}
+            case "lineWidth":guard nums.count==1,nums[0]>0 else{return nil};ctx.setLineWidth(nums[0])
+            case "save":ctx.saveGState();saved+=1
+            case "restore":guard saved>0 else{return nil};ctx.restoreGState();saved-=1
+            case "translate":guard nums.count==2 else{return nil};ctx.translateBy(x:nums[0],y:nums[1])
+            case "scale":guard nums.count==2 else{return nil};ctx.scaleBy(x:nums[0],y:nums[1])
+            case "beginPath":ctx.beginPath()
+            case "moveTo":guard nums.count==2 else{return nil};ctx.move(to:CGPoint(x:nums[0],y:nums[1]))
+            case "lineTo":guard nums.count==2 else{return nil};ctx.addLine(to:CGPoint(x:nums[0],y:nums[1]))
+            case "quadraticCurveTo":guard nums.count==4 else{return nil};ctx.addQuadCurve(to:CGPoint(x:nums[2],y:nums[3]),control:CGPoint(x:nums[0],y:nums[1]))
+            case "rect":guard nums.count==4 else{return nil};ctx.addRect(CGRect(x:nums[0],y:nums[1],width:nums[2],height:nums[3]))
+            case "ellipse":guard nums.count==7,nums[2]>0,nums[3]>0 else{return nil};let path=CGMutablePath();let transform=CGAffineTransform(translationX:nums[0],y:nums[1]).rotated(by:nums[4]).scaledBy(x:nums[2],y:nums[3]);path.addArc(center:.zero,radius:1,startAngle:nums[5],endAngle:nums[6],clockwise:false,transform:transform);ctx.addPath(path)
+            case "clip":ctx.clip()
+            case "fill":ctx.fillPath()
+            case "stroke":ctx.strokePath()
+            default:return nil
+            }
+        }
+        guard saved==0,let raw=ctx.data else{return nil}
+        let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:n,height:n,mipmapped:true);d.usage=[.shaderRead];d.storageMode = .shared
+        guard let texture=device.makeTexture(descriptor:d),let command=queue.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder() else{return nil}
+        texture.replace(region:MTLRegionMake2D(0,0,n,n),mipmapLevel:0,withBytes:raw,bytesPerRow:bpr);blit.generateMipmaps(for:texture);blit.endEncoding();command.commit();return texture
+    }
+}
+private final class TVGuidedWoodsRenderer:NSObject,MTKViewDelegate {
+    let name:String;let device:MTLDevice;let queue:MTLCommandQueue;let states:[MTLRenderPipelineState];let depths:[MTLDepthStencilState];let noise:MTLTexture;let atlas:MTLTexture;let layers:[(MTLBuffer,TVGuidedPayload.Woods.Layer)];let samples:Int
+    var uniforms=Array(repeating:SIMD4<Float>(0,0,0,0),count:5),heading=0.0,pitch=0.0,flowTime=0.0,dist=0.0,sway=0.0,bob=0.0,tint=SIMD3<Float>(0,0,0),energy:Float=0
+    init?(name:String,shader:String,atlas:Data,operations:Int,noise:Data,layers:[(Data,TVGuidedPayload.Woods.Layer)]){
+        guard noise.count==512*512*4,layers.count==3,let device=MTLCreateSystemDefaultDevice(),let queue=device.makeCommandQueue(),let library=try? device.makeLibrary(source:shader,options:nil) else{return nil}
+        let samples=device.supportsTextureSampleCount(4) ? 4:1
+        var states=[MTLRenderPipelineState](),depths=[MTLDepthStencilState](),buffers=[(MTLBuffer,TVGuidedPayload.Woods.Layer)]()
+        for (i,pair) in [("woodsQuad","woodsHorizon"),("woodsSurfaceVertex","woodsSurfaceFragment"),("woodsMoteVertex","woodsMoteFragment"),("woodsQuad","woodsGlow")].enumerated(){
+            guard let v=library.makeFunction(name:pair.0),let f=library.makeFunction(name:pair.1) else{return nil}
+            let p=MTLRenderPipelineDescriptor();p.vertexFunction=v;p.fragmentFunction=f;p.depthAttachmentPixelFormat = .depth32Float;p.rasterSampleCount=samples;p.isAlphaToCoverageEnabled=i==1 && samples>1
+            if let c=p.colorAttachments[0]{c.pixelFormat = .bgra8Unorm;if i>=2{c.isBlendingEnabled=true;c.sourceRGBBlendFactor = .one;c.destinationRGBBlendFactor = .one;c.sourceAlphaBlendFactor = .one;c.destinationAlphaBlendFactor = .one}}
+            guard let state=try? device.makeRenderPipelineState(descriptor:p) else{return nil};states.append(state)
+        }
+        for i in 0..<3{let d=MTLDepthStencilDescriptor();d.depthCompareFunction=i==0 ? .always:.less;d.isDepthWriteEnabled=i==1;guard let state=device.makeDepthStencilState(descriptor:d) else{return nil};depths.append(state)}
+        for (bytes,row) in layers{guard let buffer=bytes.withUnsafeBytes({(raw:UnsafeRawBufferPointer)->MTLBuffer? in guard let base=raw.baseAddress else{return nil};return device.makeBuffer(bytes:base,length:bytes.count,options:.storageModeShared)}) else{return nil};buffers.append((buffer,row))}
+        let td=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:512,height:512,mipmapped:true);td.usage=[.shaderRead];td.storageMode = .shared
+        guard let field=device.makeTexture(descriptor:td),let command=queue.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder(),let plants=TVWoodsAtlas.texture(atlas,operations:operations,device:device,queue:queue) else{return nil}
+        noise.withUnsafeBytes{raw in if let base=raw.baseAddress{field.replace(region:MTLRegionMake2D(0,0,512,512),mipmapLevel:0,withBytes:base,bytesPerRow:512*4)}};blit.generateMipmaps(for:field);blit.endEncoding();command.commit()
+        self.name=name;self.device=device;self.queue=queue;self.states=states;self.depths=depths;self.noise=field;self.atlas=plants;self.layers=buffers;self.samples=samples;super.init()
+    }
+    func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+    func draw(in view:MTKView){
+        guard let drawable=view.currentDrawable,let desc=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:desc) else{return}
+        let a=Double(max(1,view.drawableSize.width)/max(1,view.drawableSize.height)),f=min(1.715,max(0.84,1.37*sqrt(a/1.27))),z=dist.truncatingRemainder(dividingBy:192),wave=2*Double.pi/192
+        func center(_ z:Double)->Double{4.5*sin(wave*z*2)+1.44*sin(wave*z*5+0.5)+0.58*sin(wave*z*9+2.8)}
+        func grade(_ z:Double)->Double{0.59*sin(wave*z*3+0.5)+0.89*cos(wave*z)}
+        let y=heading+atan((center(z+7)-center(z-1))/8),p=pitch-0.104+atan((grade(z+4)-grade(z-1))/5),meadow=name=="meadow"
+        uniforms[0]=SIMD4(meadow ? 1:0,Float(flowTime),Float(a),Float(f));uniforms[1]=SIMD4(energy,samples>1 ? 0.06:0.56,0,0)
+        uniforms[2]=SIMD4(Float(center(z)+sway),Float(grade(z)+1.56+bob),Float(z),0);uniforms[3]=SIMD4(tint.x,tint.y,tint.z,Float(view.drawableSize.height));uniforms[4]=SIMD4(Float(sin(y)),Float(cos(y)),Float(sin(p)),Float(cos(p)))
+        func bind(){uniforms.withUnsafeBufferPointer{u in if let base=u.baseAddress{let n=u.count*MemoryLayout<SIMD4<Float>>.stride;encoder.setVertexBytes(base,length:n,index:1);encoder.setFragmentBytes(base,length:n,index:0)}}}
+        encoder.setCullMode(.none);encoder.setFragmentTexture(noise,index:0);encoder.setFragmentTexture(atlas,index:1)
+        bind();encoder.setRenderPipelineState(states[0]);encoder.setDepthStencilState(depths[0]);encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+        encoder.setRenderPipelineState(states[1]);encoder.setDepthStencilState(depths[1]);let limit=abs(y)+atan(a/(f*cos(p)-abs(sin(p)))),behind=limit>=Double.pi/2 ? sin(min(Double.pi/2,limit-Double.pi/2)):0
+        for (buffer,row) in layers{encoder.setVertexBuffer(buffer,offset:0,index:0);for offset in [-192.0,0,192]{let start=max(0,Int(floor((z-offset-max(row.near,4+row.range*behind))/4))),end=min(48,Int(ceil((z-offset+row.range)/4)));if end<=start{continue};uniforms[1].z=Float(offset);uniforms[1].w=Float(row.range);bind();encoder.drawPrimitives(type:.triangle,vertexStart:row.offsets[start],vertexCount:row.offsets[end]-row.offsets[start])}}
+        bind();encoder.setRenderPipelineState(states[2]);encoder.setDepthStencilState(depths[2]);encoder.drawPrimitives(type:.point,vertexStart:0,vertexCount:meadow ? 960:1430)
+        encoder.setRenderPipelineState(states[3]);encoder.setDepthStencilState(depths[0]);encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);encoder.endEncoding();command.present(drawable);command.commit()
+    }
+}
+private struct TVGuidedWoodsSurface:UIViewRepresentable {
+    let renderer:TVGuidedWoodsRenderer;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let light:String;let tint:String
+    private final class SizedView:MTKView{override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
+    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.sampleCount=renderer.samples;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v}
+    func updateUIView(_ view:MTKView,context:Context){
+        let d=distance.isFinite ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=sway ? 0.019*sin(d*4.5):0;renderer.bob=sway ? 0.011*sin(d*9):0
+        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;view.setNeedsDisplay()
     }
 }
 #endif

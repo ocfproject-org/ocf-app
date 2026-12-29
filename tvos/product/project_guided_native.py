@@ -242,7 +242,7 @@ def project_paths(repo):
     shader_sha=sha(text[start:end].encode())
     need(shader_sha=='b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e','Paths sky source kernel')
     # Preserve authoring contract for unsupported families, never stage tiles as substitutes.
-    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora','cave','passage','falls','surf','beach'})}
+    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora','cave','passage','falls','surf','beach','forest','meadow'})}
 
 def falls_metal(source):
     # Mechanical shader adaptation of the two exact source programs to MSL.
@@ -425,6 +425,92 @@ function coast(index){if(!Number.isInteger(index)||index< -1||index>1000)throw E
     meta={'sourceSHA':sha(source.encode()),'files':{k:{'sha':sha(v),'bytes':len(v)} for k,v in files.items()},'vertices':len(uv)//2,'indices':len(indices),'samples':snapshots}
     return files,meta
 
+def woods_metal(source):
+    atmosphere=re.search(r'const atmosphere=`(.*?)`;',source,re.S)[1]
+    horizon=re.search(r'horizon=program\(quadVS,atmosphere\+`(.*?)`\);',source,re.S)[1]
+    surface=re.search(r'surface=program\(atmosphere\+`(.*?)`,atmosphere\+`(.*?)`\);',source,re.S)
+    motes=re.search(r'motes=program\(atmosphere\+`(.*?)`,atmosphere\+`(.*?)`\);',source,re.S)
+    glow=re.search(r'glow=program\(quadVS,atmosphere\+`(.*?)`\);',source,re.S)[1]
+    def args(text,name,declaration,call):
+        for match in reversed(list(re.finditer(r'\b'+name+r'\(',text))):
+            k=match.end();depth=1
+            while depth:
+                if text[k]=='(':depth+=1
+                if text[k]==')':depth-=1
+                k+=1
+            definition=text[k:].lstrip().startswith('{');text=text[:k-1]+(declaration if definition else call)+text[k-1:]
+        return text
+    def lang(x):
+        x=x.replace('sun()','sun(u)').replace('vec3 sun(u){','vec3 sun(constant WoodsUniform& u){')
+        for n,a,b in [('viewRay',',constant WoodsUniform& u',',u'),('hue',',constant WoodsUniform& u',',u'),('mist',',constant WoodsUniform& u',',u'),('ridge',',texture2d<float> noiseTex',',noiseTex')]:x=args(x,n,a,b)
+        x=re.sub(r'\bmat2\(([^,]+),([^,]+),([^,]+),([^\)]+)\)',r'float2x2(float2(\1,\2),float2(\3,\4))',x)
+        for a,b in [('vec2','float2'),('vec3','float3'),('vec4','float4'),('atan','atan2'),('mod','glmod')]:x=re.sub(r'\b'+a+r'\b',b,x)
+        x=x.replace('texture(texNoise,','noiseTex.sample(texSampler,').replace('texture(texPlant,(tile+uv)*.25,-.42)','plantTex.sample(texSampler,(tile+uv)*.25,bias(-.42))').replace('discard;','discard_fragment();')
+        return x
+    def split(x):
+        i=x.index('void main(){');j=x.rindex('}');prefix=x[:i]
+        prefix=re.sub(r'(?:layout\(location=\d+\)\s+)?\b(?:in|out|uniform)\s+\w+\s+[^;]+;', '',prefix)
+        return lang(prefix),lang(x[i+len('void main(){'):j])
+    header="""#include <metal_stdlib>
+using namespace metal;
+struct WoodsUniform {float4 a,b,c,d,e;};
+struct WoodsQuad {float4 position [[position]];float2 clip;};
+struct WoodsIn {packed_float3 point,info;packed_float2 paint;};
+struct WoodsOut {float4 position [[position]];float3 coords,infoOut,shade,ray;float fade;};
+struct WoodsMote {float4 position [[position]];float size [[point_size]];float amount;};
+constexpr sampler texSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+float glmod(float x,float y){return x-y*floor(x/y);}
+#define field u.a.x
+#define clock u.a.y
+#define aspect u.a.z
+#define focus u.a.w
+#define energy u.b.x
+#define alphaCut u.b.y
+#define offset u.b.z
+#define range u.b.w
+#define eye u.c.xyz
+#define tint u.d.xyz
+#define pixels u.d.w
+#define head u.e
+vertex WoodsQuad woodsQuad(uint id [[vertex_id]]){float2 clip=float2((id<<1)&2,id&2)*2.-1.;return {float4(clip,0,1),clip};}
+"""
+    a=atmosphere[atmosphere.index('    vec3 viewRay'):];result=header+lang(a)+'\n'
+    q,b=split(horizon);result+=q+'\nfragment float4 woodsHorizon(WoodsQuad v [[stage_in]],constant WoodsUniform& u [[buffer(0)]],texture2d<float> noiseTex [[texture(0)]]){float2 clip=v.clip;'+b.replace('frag=','return ')+'}\n'
+    q,b=split(surface[1]);b=b.replace('coords=','out.coords=').replace('infoOut=','out.infoOut=').replace('shade=','out.shade=').replace('ray=','out.ray=').replace('fade=','out.fade=').replace('gl_Position=','out.position=');result+=q+'\nvertex WoodsOut woodsSurfaceVertex(uint id [[vertex_id]],device const WoodsIn *verts [[buffer(0)]],constant WoodsUniform& u [[buffer(1)]]){WoodsOut out;float3 point=verts[id].point,info=verts[id].info;float2 paint=verts[id].paint;'+b+'out.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    q,b=split(surface[2]);result+=q+'\nfragment float4 woodsSurfaceFragment(WoodsOut v [[stage_in]],constant WoodsUniform& u [[buffer(0)]],texture2d<float> noiseTex [[texture(0)]],texture2d<float> plantTex [[texture(1)]]){float3 coords=v.coords,infoOut=v.infoOut,shade=v.shade,ray=v.ray;float fade=v.fade;'+b.replace('frag=','return ')+'}\n'
+    q,b=split(motes[1]);b=b.replace('gl_VertexID','id').replace('amount=','out.amount=').replace('gl_Position=','out.position=').replace('gl_PointSize=','out.size=');result+=q+'\nvertex WoodsMote woodsMoteVertex(uint id [[vertex_id]],constant WoodsUniform& u [[buffer(1)]]){WoodsMote out;'+b+'out.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    q,b=split(motes[2]);result+=q+'\nfragment float4 woodsMoteFragment(WoodsMote v [[stage_in]],float2 pointCoord [[point_coord]],constant WoodsUniform& u [[buffer(0)]]){float amount=v.amount;'+b.replace('gl_PointCoord','pointCoord').replace('frag=','return ')+'}\n'
+    q,b=split(glow);result+=q+'\nfragment float4 woodsGlow(WoodsQuad v [[stage_in]],constant WoodsUniform& u [[buffer(0)]],texture2d<float> noiseTex [[texture(0)]]){float2 clip=v.clip;'+b.replace('frag=','return ')+'}\n'
+    need(all(x not in result for x in ('gl_Position','gl_PointSize','gl_VertexID','gl_PointCoord','frag=','texture(texNoise','texture(texPlant','layout(location','uniform float','mat2(','out float4 frag')),'woods shader residual')
+    return result.encode()
+
+def project_woods(repo):
+    raw=read_pin(repo,'android/app/src/stillwater/assets/stillwater-paths/index.html').decode();source=raw[raw.index('const renderWoods = (() => {'):raw.index('// An alpine lake')]
+    need(sha(source.encode())=='a1d59a131ebb6b34b6c1bc29d74915f6a440ad1a8598f80b1f5a67ad6d4ea4b0','exact woods kernel')
+    helpers=raw[raw.index('const PI=Math.PI'):raw.index('function binary(str)')]+raw[raw.index('function rng(seed)'):raw.index('// Column vectors')]
+    atlas=source[source.index('    const random=rng(25055);'):source.index('    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);')]
+    capture="const calls=[];const ctx={};for(const n of ['beginPath','ellipse','fill','stroke','moveTo','lineTo','quadraticCurveTo','save','restore','translate','scale','rect','clip'])ctx[n]=(...a)=>calls.push([n,...a]);for(const n of ['fillStyle','strokeStyle','lineWidth'])Object.defineProperty(ctx,n,{set:v=>calls.push([n,v])});"
+    script="const fs=require('fs'),vm=require('vm');const input=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(vm.runInNewContext(input.source,{}, {timeout:20000})));"
+    calls=json.loads(subprocess.check_output(['node','-e',script],input=json.dumps({'source':helpers+capture+'const n=384;'+atlas+'calls;'}).encode(),timeout=30))
+    need(len(calls)>10000 and len(calls)<300000,'authored atlas operation count')
+    atlasData=(json.dumps(calls,separators=(',',':'))+'\n').encode()
+    geometry=source[source.index('  function center(z)'):source.index('      const vao=gl.createVertexArray();',source.index('  function bake(field)'))]+ '\nreturn {bytes,offsets,range:[field?123:67,45,18][i],near:[20,12,4][i]};});}\n'
+    prep=helpers+'\nconst length=192,wave=TAU/length,section=4;'+geometry
+    capture="const vm=require('vm'),fs=require('fs');const q=JSON.parse(fs.readFileSync(0,'utf8'));const batch=vm.runInNewContext(q.source,{}, {timeout:30000});const result=[];for(let i=0;i<batch.length;i++){const b=batch[i];fs.writeFileSync(q.dir+'/'+i+'.bin',Buffer.from(b.bytes.buffer));result.push({offsets:b.offsets,range:b.range,near:b.near})};console.log(JSON.stringify(result));"
+    files={'Paths-Woods.metal':woods_metal(source),'Paths-WoodsAtlas.json':atlasData};meta={}
+    for name,field in [('forest',False),('meadow',True)]:
+        with tempfile.TemporaryDirectory(prefix='ocf-source-woods-') as scratch:
+            req={'dir':scratch,'source':prep+'bake('+str(field).lower()+')'}
+            rows=json.loads(subprocess.check_output(['node','-e',capture],input=json.dumps(req).encode(),timeout=40))
+            need(len(rows)==3,'woods source layers');layers=[]
+            for i,row in enumerate(rows):
+                data=(pathlib.Path(scratch)/f'{i}.bin').read_bytes();count=row['offsets'][-1]
+                need(0<count<5_000_000 and count%3==0 and len(data)==count*32 and len(row['offsets'])==49 and row['offsets']==sorted(row['offsets']),'woods exact 192m section geometry')
+                need(all(math.isfinite(v[0]) for v in struct.iter_unpack('<f',data)),'woods finite source geometry')
+                f=f'Paths-{name}-{i}.bin';files[f]=data;layers.append({'file':f,'sha':sha(data),'bytes':len(data),'vertices':count,**row})
+            meta[name]=layers
+    return files,{'sourceSHA':sha(source.encode()),'shader':{'sha':sha(files['Paths-Woods.metal']),'bytes':len(files['Paths-Woods.metal'])},'atlas':{'sha':sha(atlasData),'bytes':len(atlasData),'operations':len(calls)},'scenes':meta}
+
 COSMOS_SEEDS={'stars':7331,'nebula':3017,'lightTunnel':9135}
 def project_cosmos(repo,dart=None):
     # Execute only the original exact seeded geometry constructors from the
@@ -488,14 +574,15 @@ def project(repo, output, dart=None):
     cosmos_files,cosmos=project_cosmos(repo,dart)
     falls_files,falls=project_falls(repo)
     sea_files,sea=project_sea(repo)
-    result={'schema':8,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    woods_files,woods=project_woods(repo)
+    result={'schema':9,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
     (output/'PathsNoise.rgba').write_bytes(noise)
-    for name,data in {**cosmos_files,**falls_files,**sea_files}.items(): (output/name).write_bytes(data)
+    for name,data in {**cosmos_files,**falls_files,**sea_files,**woods_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))
