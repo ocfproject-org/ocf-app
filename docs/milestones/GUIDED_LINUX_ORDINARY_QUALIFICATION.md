@@ -339,3 +339,52 @@ partial, insensitive and ambiguous geometry, failed action and
 wrong-window pointer fallback. That red/green fixture establishes
 the harness bug, not the actual hosted root cause or successful
 ordinary app execution. No physical device or GUI was used locally.
+
+### Actual selected Play home witness and corrected harness route
+
+The next actual run 52526274208 / job 162508132541 at exact e01a1c09
+passed reviewed live source, prerequisites and actual ordinary main-app
+release build, then held again before entering Visual practice.
+Bounded artifact 18145284885 (841 bytes; SHA256
+`4bea1b209c1a1942ebf7dd7f0f4d2a9d4f98cd6a8fde2fd40a8690b93756f50b`)
+reports two desktop roots, one exact launched app PID root, no PID
+errors, 50 visited/45 showing nodes; Play exact=1, shown=1,
+selected=1, sensitive=0, bounded=0, partial=2. The actual allowlisted
+OCF Preview, Listen, Play and Visual practice screen markers were
+showing, and the practice module markers were not. This resolves the
+previous ambiguity: the already-selected actual Play tab does not
+expose an actionable accessible rectangle. It is not evidence of a
+broken Play route, missing app accessibility registration, or a
+foreign portal selection.
+
+Correct only the harness's unnecessary click of an already-selected
+navigation destination. Require the actual single PID root and
+exactly one showing selected Play together with distinct ordinary
+home markers (OCF Preview, Listen, Play, Visual practice, not a
+practice-module screen). If Play is not selected, the actual unique
+showing/sensitive Play target must be invoked and the selected home
+then observed. An inaccessible, hidden, ambiguous or foreign
+unselected control remains held. No pretending a click happened on
+the observed already-selected tab.
+
+Next independently locate and invoke exactly one actual showing,
+sensitive, uniquely bounded Visual practice target. Its own fresh
+PID-rooted scan must simultaneously observe the same exact showing
+selected Play home; an earlier stale selected witness is not enough.
+The next actual module screen must still expose every original
+required entry. Both initial and cold route receipts retain closed
+selected-Play and actual practice-action snapshots, with a real Play
+action snapshot only in the unselected/clicked case. Full success
+requires both complete home entries, all five actual detailed pixel
+and control observations, persisted options, actual cold readback
+and private synthetic silence. Timeouts, strict source/host/profile
+isolation, native proof-only capability, production/package/admission
+gates and ordinary product code remain unchanged.
+
+The exact e01 harness red and corrected green synthetic fixture
+reproduces actual observed nonactionable selected Play, with a
+distinct actual synthetic Visual practice accessibility action and
+five module markers. Wrong screen, hidden/foreign/duplicate Play,
+hidden/disabled/duplicate practice target, stale selected state
+and absent action evidence all fail portable tests. These tests
+do not prove the next actual hosted ordinary route or any package.

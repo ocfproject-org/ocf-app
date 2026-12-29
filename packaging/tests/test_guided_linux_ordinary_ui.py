@@ -20,6 +20,10 @@ def complete():
     v.update(phase='complete',terminal=True,passed=True,networkIsolated=True,
              appearanceSaved=True,pathsOptionsSaved=True,coldAppearanceSaved=True,coldPathsOptionObserved=True,
              privateSyntheticSinkReady=True,silentVisualMonitor={'samples':4800,'peak':0})
+    for route in ('initial','cold'):
+        d,_,_,_=home_fixture()
+        d.home()
+        v['homeEntries'].append({**d.r['homeEntries'][0],'route':route})
     for scene in M.SCENES:
         v['scenes'].append({'scene':scene,'actions':list(M.ACTIONS[scene]),
              'pixels':{'samples':2304,'lit':100,'varied':200,'distinct':10,'changed':30}})
@@ -63,7 +67,103 @@ def fixture_driver(*roots):
     d.until=until
     return d
 
+def home_fixture(selected=True):
+    play=FakeAccessible('Play',states=('showing','selected') if selected else ('showing','sensitive'),
+                        box=(0,0,0,0) if selected else (10,10,40,20))
+    listen=FakeAccessible('Listen',role='label')
+    practice=FakeAccessible('Visual practice',box=(100,100,200,40))
+    app=FakeAccessible('OCF Preview',children=[play,listen,practice] if selected else [play])
+    def navigate_play(i):
+        result=FakeAccessible.do_action(play,i)
+        play.states=('showing','selected');play.box=(0,0,0,0)
+        app.children=[play,listen,practice]
+        return result
+    def navigate_practice(i):
+        result=FakeAccessible.do_action(practice,i)
+        app.children=[FakeAccessible(title,box=(100,100+n*45,200,40))
+                      for n,title in enumerate(M.PRACTICE_MARKERS)]
+        return result
+    play.do_action=navigate_play;practice.do_action=navigate_practice
+    return fixture_driver(app),app,play,practice
+
 class OrdinaryUIProof(unittest.TestCase):
+    def test_actual_observed_selected_play_nonactionable_then_real_practice(self):
+        d,app,play,practice=home_fixture()
+        d.home()
+        self.assertEqual(play.action_calls,0)
+        self.assertEqual(practice.action_calls,1)
+        self.assertEqual(len(d.r['homeEntries']),1)
+        entry=d.r['homeEntries'][0]
+        self.assertEqual(entry['mode'],'already-selected')
+        self.assertIsNone(entry['playAction'])
+        selected=entry['selectedPlay'];target=entry['practiceAction']
+        self.assertEqual((selected['exact'],selected['shownExact'],selected['selectedExact'],
+                          selected['sensitiveExact'],selected['boundedExact']),(1,1,1,0,0))
+        self.assertEqual((target['uniqueBounds'],target['playSelected'],target['stage']),(1,1,'accessible-complete'))
+        self.assertTrue(all(target['screen'][k] for k in M.HOME_REQUIRED))
+        self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
+        self.assertEqual(M.validate(json.dumps(d.r).encode(),SOURCE,0)['observation']['homeEntries'],[entry])
+
+    def test_genuine_unselected_play_click_then_observed_selected_home_and_practice(self):
+        d,app,play,practice=home_fixture(selected=False)
+        d.home()
+        self.assertEqual(play.action_calls,1);self.assertEqual(practice.action_calls,1)
+        entry=d.r['homeEntries'][0]
+        self.assertEqual(entry['mode'],'clicked')
+        self.assertEqual(entry['playAction']['stage'],'accessible-complete')
+        self.assertEqual(entry['playAction']['selectedExact'],0)
+        self.assertEqual(entry['selectedPlay']['selectedExact'],1)
+        self.assertEqual(entry['practiceAction']['playSelected'],1)
+        M.validate(json.dumps(d.r).encode(),SOURCE,0)
+
+    def test_selected_play_wrong_hidden_foreign_or_duplicate_never_skips(self):
+        for scenario in ('wrong-screen','hidden-play','foreign-root','duplicate-play','not-selected',
+                         'already-practice-screen','hidden-practice','disabled-practice','duplicate-practice'):
+            with self.subTest(scenario=scenario):
+                d,app,play,practice=home_fixture()
+                if scenario=='wrong-screen':app.children=[play,practice]
+                elif scenario=='hidden-play':play.states=('selected',)
+                elif scenario=='foreign-root':
+                    app.pid=200
+                elif scenario=='duplicate-play':
+                    app.children.append(FakeAccessible('Play',states=('showing','selected'),box=(0,0,0,0)))
+                elif scenario=='not-selected':play.states=('showing',)
+                elif scenario=='already-practice-screen':
+                    app.children.append(FakeAccessible(M.PRACTICE_MARKERS[0]))
+                elif scenario=='hidden-practice':practice.states=('sensitive',)
+                elif scenario=='disabled-practice':practice.states=('showing',)
+                elif scenario=='duplicate-practice':
+                    app.children.append(FakeAccessible('Visual practice',box=(400,100,100,40)))
+                with self.assertRaises(M.Held):d.home()
+                self.assertEqual(play.action_calls,0);self.assertEqual(practice.action_calls,0)
+
+    def test_practice_fresh_scan_must_still_observe_selected_play(self):
+        d,app,play,practice=home_fixture()
+        def after_entry(*args):
+            if d.r['homeEntries']:play.states=('showing',)
+        d.checkpoint.side_effect=after_entry
+        with self.assertRaises(M.Held):d.home()
+        self.assertEqual(practice.action_calls,0)
+        self.assertEqual(d.r['controlDiagnostic']['playSelected'],0)
+        self.assertIsNone(d.r['homeEntries'][0]['practiceAction'])
+
+    def test_receipt_requires_real_initial_and_cold_home_navigation_witnesses(self):
+        v=complete();self.assertTrue(M.validate(json.dumps(v).encode(),SOURCE,0)['passed'])
+        for update in ('missing','cold-missing','selected-missing','wrong-screen','unselected-practice',
+                       'practice-missing','fake-click','duplicate-practice','wrong-root'):
+            with self.subTest(update=update):
+                v=complete()
+                if update=='missing':v['homeEntries']=[]
+                elif update=='cold-missing':v['homeEntries'].pop()
+                elif update=='selected-missing':v['homeEntries'][0]['selectedPlay']['selectedExact']=0
+                elif update=='wrong-screen':v['homeEntries'][0]['selectedPlay']['screen']['Listen']=False
+                elif update=='unselected-practice':v['homeEntries'][0]['practiceAction']['playSelected']=0
+                elif update=='practice-missing':v['homeEntries'][1]['practiceAction']=None
+                elif update=='fake-click':v['homeEntries'][0]['mode']='clicked'
+                elif update=='duplicate-practice':v['homeEntries'][0]['practiceAction']['uniqueBounds']=2
+                elif update=='wrong-root':v['homeEntries'][0]['practiceAction']['appRoots']=0
+                with self.assertRaises((ValueError,TypeError)):M.validate(json.dumps(v).encode(),SOURCE,0)
+
     def test_actual_pid_root_excludes_foreign_portal_and_requires_click(self):
         # Old global scan cannot uniquely pick two identical sensitive Play
         # buttons exposed by distinct applications.

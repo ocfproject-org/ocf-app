@@ -40,15 +40,20 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Restart visuals','Reset camera','pixel-sample','seek-slider'}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
-                  'pointer-action','pointer-complete','await-visible','visible'}
+                  'pointer-action','pointer-complete','await-visible','visible','selected-home'}
 SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','Visual practice',
                   'Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
                   'Energy Conversion Box','Paths · Guided backgrounds')
 ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
 SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact',
-               'sensitiveExact','selectedExact','boundedExact','uniqueBounds','preferredBounds')
+               'sensitiveExact','selectedExact','boundedExact','uniqueBounds','preferredBounds',
+               'playExact','playShown','playSelected')
 MAX_ATSPI_ROOTS=128
 MAX_ATSPI_NODES=1200
+HOME_REQUIRED=('OCF Preview','Listen','Play','Visual practice')
+PRACTICE_MARKERS=('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
+                  'Energy Conversion Box','Paths · Guided backgrounds')
+COMPLETE_ACTIONS={'accessible-complete','pointer-complete'}
 
 PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
                       'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
@@ -197,12 +202,69 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'controlDiagnostic':None,'networkIsolated':False,'scenes':[],
+            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
             'independentAudioPlaybackVerified':False,'packageBuilt':False,
             'productionAdmission':False,'distributionAuthorized':False}
+
+def home_markers(scan):
+    return (scan['appRoots']==1 and not scan['rootOverflow']
+            and all(scan['screen'][name] for name in HOME_REQUIRED)
+            and not any(scan['screen'][name] for name in PRACTICE_MARKERS))
+
+def active_play_home(scan):
+    return (home_markers(scan) and scan['playExact']==scan['playShown']==scan['playSelected']==1)
+
+def selected_play_home(scan):
+    return (scan['caption']=='Play' and active_play_home(scan)
+            and scan['exact']==scan['shownExact']==scan['selectedExact']==1)
+
+def unique_action(scan,caption):
+    return (scan['caption']==caption and scan['appRoots']==1 and not scan['rootOverflow']
+            and scan['uniqueBounds']==1 and scan['shownExact']==scan['sensitiveExact']==1
+            and scan['stage'] in COMPLETE_ACTIONS)
+
+def validate_diagnostic(diagnostic,caption):
+    require(isinstance(diagnostic,dict)
+            and set(diagnostic)=={'stage','caption','screen','rootOverflow',*SCAN_COUNTS}
+            and diagnostic['stage'] in CONTROL_STAGES
+            and diagnostic['caption']==caption
+            and diagnostic['caption'] in CONTROL_NAMES
+            and diagnostic['caption'] not in ('pixel-sample','seek-slider')
+            and diagnostic['caption'] is not None
+            and type(diagnostic['rootOverflow']) is bool
+            and isinstance(diagnostic['screen'],dict)
+            and set(diagnostic['screen'])==set(SCREEN_MARKERS)
+            and all(type(x) is bool for x in diagnostic['screen'].values())
+            and all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=
+                    (MAX_ATSPI_ROOTS if k in ROOT_COUNTS else MAX_ATSPI_NODES)
+                    for k in SCAN_COUNTS)
+            and diagnostic['appRoots']+diagnostic['pidErrors']+diagnostic['pidUnknown']<=diagnostic['desktopRoots']
+            and diagnostic['showing']<=diagnostic['visited']
+            and diagnostic['exact']+diagnostic['partial']<=diagnostic['visited']
+            and diagnostic['shownExact']<=min(diagnostic['showing'],diagnostic['exact'])
+            and diagnostic['sensitiveExact']<=diagnostic['shownExact']
+            and diagnostic['selectedExact']<=diagnostic['shownExact']
+            and diagnostic['boundedExact']<=diagnostic['shownExact']
+            and diagnostic['preferredBounds']<=diagnostic['uniqueBounds']<=diagnostic['boundedExact']
+            and diagnostic['playExact']<=diagnostic['visited']
+            and diagnostic['playShown']<=min(diagnostic['playExact'],diagnostic['showing'])
+            and diagnostic['playSelected']<=diagnostic['playShown'])
+    if caption=='Play':
+        require((diagnostic['playExact'],diagnostic['playShown'],diagnostic['playSelected'])==
+                (diagnostic['exact'],diagnostic['shownExact'],diagnostic['selectedExact']))
+    if diagnostic['rootOverflow']:
+        require(diagnostic['desktopRoots']==MAX_ATSPI_ROOTS and diagnostic['appRoots']==0)
+    if diagnostic['appRoots']!=1:
+        require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
+                and not any(diagnostic['screen'].values()))
+    if diagnostic['stage'] in ('action-lookup','accessible-action','accessible-complete','pointer-action',
+                                'pointer-complete','visible'):
+        require(diagnostic['uniqueBounds']>0)
+    if diagnostic['stage']=='selected-home':
+        require(selected_play_home(diagnostic))
 
 def validate(raw, source, code):
     require(len(raw)<=MAX_RECEIPT)
@@ -215,36 +277,33 @@ def validate(raw, source, code):
             and isinstance(v['scenes'],list) and len(v['scenes'])<=5)
     diagnostic=v['controlDiagnostic']
     if diagnostic is not None:
-        require(isinstance(diagnostic,dict)
-                and set(diagnostic)=={'stage','caption','screen','rootOverflow',*SCAN_COUNTS}
-                and diagnostic['stage'] in CONTROL_STAGES
-                and diagnostic['caption']==v['lastControl']
-                and diagnostic['caption'] in CONTROL_NAMES
-                and diagnostic['caption'] not in ('pixel-sample','seek-slider')
-                and diagnostic['caption'] is not None
-                and type(diagnostic['rootOverflow']) is bool
-                and isinstance(diagnostic['screen'],dict)
-                and set(diagnostic['screen'])==set(SCREEN_MARKERS)
-                and all(type(x) is bool for x in diagnostic['screen'].values())
-                and all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=
-                        (MAX_ATSPI_ROOTS if k in ROOT_COUNTS else MAX_ATSPI_NODES)
-                        for k in SCAN_COUNTS)
-                and diagnostic['appRoots']+diagnostic['pidErrors']+diagnostic['pidUnknown']<=diagnostic['desktopRoots']
-                and diagnostic['showing']<=diagnostic['visited']
-                and diagnostic['exact']+diagnostic['partial']<=diagnostic['visited']
-                and diagnostic['shownExact']<=min(diagnostic['showing'],diagnostic['exact'])
-                and diagnostic['sensitiveExact']<=diagnostic['shownExact']
-                and diagnostic['selectedExact']<=diagnostic['shownExact']
-                and diagnostic['boundedExact']<=diagnostic['shownExact']
-                and diagnostic['preferredBounds']<=diagnostic['uniqueBounds']<=diagnostic['boundedExact'])
-        if diagnostic['rootOverflow']:
-            require(diagnostic['desktopRoots']==MAX_ATSPI_ROOTS and diagnostic['appRoots']==0)
-        if diagnostic['appRoots']!=1:
-            require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
-                    and not any(diagnostic['screen'].values()))
-        if diagnostic['stage'] in ('action-lookup','accessible-action','accessible-complete','pointer-action',
-                                    'pointer-complete','visible'):
-            require(diagnostic['uniqueBounds']>0)
+        validate_diagnostic(diagnostic,v['lastControl'])
+    entries=v['homeEntries']
+    require(isinstance(entries,list) and len(entries)<=2)
+    for i,entry in enumerate(entries):
+        require(isinstance(entry,dict) and set(entry)=={'route','mode','playAction','selectedPlay','practiceAction'}
+                and entry['route']==('initial','cold')[i]
+                and entry['mode'] in ('already-selected','clicked'))
+        selected=entry['selectedPlay']
+        validate_diagnostic(selected,'Play')
+        require(selected['stage']=='selected-home' and selected_play_home(selected))
+        action=entry['playAction']
+        if entry['mode']=='already-selected':
+            require(action is None)
+        else:
+            validate_diagnostic(action,'Play')
+            require(unique_action(action,'Play') and action['selectedExact']==0
+                    and action['exact']==action['shownExact']==1)
+        practice=entry['practiceAction']
+        if practice is None:
+            require(i==len(entries)-1 and not v['passed'])
+        else:
+            validate_diagnostic(practice,'Visual practice')
+            require(unique_action(practice,'Visual practice') and active_play_home(practice))
+    if v['scenes']:
+        require(entries and entries[0]['practiceAction'] is not None)
+    if len(entries)==2:
+        require(len(v['scenes'])==5)
     flags=[k for k,x in template.items() if type(x) is bool]
     require(all(type(v[k]) is bool for k in flags))
     require(all(v[x] is False for x in ('independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized')))
@@ -262,12 +321,13 @@ def validate(raw, source, code):
         require(v['scopeComponent'] in SCOPE_COMPONENTS and v['scopeReason'] in SCOPE_REASONS
                 and v['phase']=='scope' and v['terminal'] and not v['passed']
                 and v['error']=='observed-gate-failed' and v['lastControl'] is None
-                and diagnostic is None
+                and diagnostic is None and not entries
                 and not v['scenes'] and monitor is None
                 and all(not v[k] for k in flags if k not in ('terminal',)))
     if v['passed']:
         require(monitor is not None and v['terminal'] and v['error'] is None and v['phase']=='complete'
-                and len(v['scenes'])==5 and all(v[k] for k in ('networkIsolated',
+                and len(v['scenes'])==5 and len(entries)==2
+                and all(entry['practiceAction'] is not None for entry in entries) and all(v[k] for k in ('networkIsolated',
                   'appearanceSaved','pathsOptionsSaved','coldAppearanceSaved','coldPathsOptionObserved','privateSyntheticSinkReady')))
     elif v['terminal']:
         require(v['error'] is not None)
@@ -364,7 +424,7 @@ class Driver:
     def mark_control(self,caption):
         require(caption in CONTROL_NAMES)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
-    def control_target(self,caption,button,sensitive,stage):
+    def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False):
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
@@ -381,6 +441,11 @@ class Driver:
                 scan['showing']+=1
                 for marker in SCREEN_MARKERS:
                     if marker in names:scan['screen'][marker]=True
+            if 'Play' in names:
+                scan['playExact']+=1
+                if showing:
+                    scan['playShown']+=1
+                    if state.contains(self.a.STATE_SELECTED):scan['playSelected']+=1
             if caption not in names:
                 if any(caption in name for name in names):scan['partial']+=1
                 continue
@@ -403,6 +468,12 @@ class Driver:
             self.r['controlDiagnostic']=scan;self.checkpoint()
         # Same preference and exact unique-rectangle target as before: no
         # guessing from partial captions, selected state or fixed coordinates.
+        if ((unique and len(found)!=1) or (home and (not active_play_home(scan) or scan['shownExact']!=1
+                              or scan['sensitiveExact']!=1))
+                or (unselected and (scan['selectedExact']!=0 or scan['exact']!=1
+                                    or scan['shownExact']!=1 or scan['sensitiveExact']!=1
+                                    or not scan['screen']['OCF Preview'] or not scan['screen']['Play']))):
+            return None
         for pool in (preferred,found):
             if len(pool)==1:
                 box,node=next(iter(pool.items()));return node,box
@@ -411,9 +482,12 @@ class Driver:
         diagnostic=self.r['controlDiagnostic']
         require(diagnostic is not None and stage in CONTROL_STAGES)
         self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
-    def click(self,caption,button=True):
+    def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
-        node,box=self.until(lambda:self.control_target(caption,button,True,'locate'))
+        target=self.until(lambda:self.control_target(caption,button,True,'locate',unique,home))
+        self.activate_control(caption,button,target,unique,home)
+    def activate_control(self,caption,button,target,unique=False,home=False,unselected=False):
+        node,box=target
         # Prefer actual accessible action; only fall back to fresh observed
         # geometry if an action is unavailable, never replay an action error.
         self.control_stage('action-lookup')
@@ -425,7 +499,7 @@ class Driver:
             self.control_stage('accessible-action')
             require(actions.doAction(idx))
             self.control_stage('accessible-complete');return
-        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate'))
+        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',unique,home,unselected))
         self.control_stage('pointer-action')
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
@@ -483,8 +557,43 @@ class Driver:
         except subprocess.TimeoutExpired:self.proc.kill();self.proc.wait(timeout=5)
         self.proc=None;self.window=None
     def home(self):
-        self.click('Play')
-        self.click('Visual practice')
+        # A selected navigation destination is legitimately non-actionable
+        # (the actual hosted Play tab had no sensitive state or extent).
+        # Accept it only with an exact showing selected Play in the real
+        # PID-owned root AND the distinct ordinary Play home screen markers.
+        self.mark_control('Play')
+        def decision():
+            target=self.control_target('Play',True,True,'locate',unique=True)
+            scan=self.r['controlDiagnostic']
+            if selected_play_home(scan):return 'already-selected',None
+            if (target is not None and scan['exact']==scan['shownExact']==1
+                    and scan['selectedExact']==0 and scan['screen']['OCF Preview']
+                    and scan['screen']['Play']):
+                return 'clicked',target
+            return None
+        mode,target=self.until(decision)
+        play_action=None
+        if mode=='clicked':
+            self.activate_control('Play',True,target,unique=True,unselected=True)
+            play_action=self.r['controlDiagnostic']
+            require(unique_action(play_action,'Play') and play_action['selectedExact']==0)
+            self.mark_control('Play')
+            def selected():
+                self.control_target('Play',True,True,'locate',unique=True)
+                return selected_play_home(self.r['controlDiagnostic'])
+            self.until(selected)
+        self.control_stage('selected-home')
+        entry={'route':'initial' if not self.r['homeEntries'] else 'cold',
+               'mode':mode,'playAction':play_action,'selectedPlay':self.r['controlDiagnostic'],
+               'practiceAction':None}
+        self.r['homeEntries'].append(entry);self.checkpoint()
+        # Still require the actual distinct visible/sensitive uniquely
+        # bounded Visual practice target and invoke it on the observed home
+        # screen. No pretend Play click or blind bypass of the route.
+        self.click('Visual practice',unique=True,home=True)
+        practice=self.r['controlDiagnostic']
+        require(unique_action(practice,'Visual practice') and active_play_home(practice))
+        entry['practiceAction']=practice;self.checkpoint()
         for title in ('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Paths · Guided backgrounds','Energy Conversion Box'):
             self.mark_control(title)
             self.until(lambda:self.control_target(title,False,False,'await-visible'))
