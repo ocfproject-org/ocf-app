@@ -112,8 +112,8 @@ jobs:
           test -f "$app/Frameworks/projectM.framework/projectM"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = org.ocfproject.ocfPreview
           otool -L "$app/Runner" | grep -F '@rpath/projectM.framework/projectM'
-          xcrun lipo -verify_arch x86_64 "$app/Runner"
-          xcrun lipo -verify_arch x86_64 "$app/Frameworks/projectM.framework/projectM"
+          xcrun lipo "$app/Runner" -verify_arch x86_64
+          xcrun lipo "$app/Frameworks/projectM.framework/projectM" -verify_arch x86_64
           python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$RUNNER_TEMP/flutter" "$RUNNER_TEMP/catalog-environment.json"
           mkdir "$RUNNER_TEMP/catalog-candidate"
           python3 packaging/ios-projectm-proof/catalog_shard_host.py candidate "$app" "$RUNNER_TEMP/catalog-candidate" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$RUNNER_TEMP/catalog-environment.json"

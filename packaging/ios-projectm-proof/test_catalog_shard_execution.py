@@ -128,6 +128,10 @@ class Route(unittest.TestCase):
         self.assertIn('shard: [0, 1, 2, 3, 4, 5, 6, 7]',source)
         self.assertIn('needs: [route, build, shard]',source)
         self.assertEqual(source.count('flutter build ios'),1)
+        # Xcode lipo takes input before command; -verify_arch consumes following arguments.
+        self.assertIn('xcrun lipo "$app/Runner" -verify_arch x86_64',source)
+        self.assertIn('xcrun lipo "$app/Frameworks/projectM.framework/projectM" -verify_arch x86_64',source)
+        self.assertNotIn('lipo -verify_arch',source)
         shard=source.split('  shard:\n',1)[1].split('  aggregate:\n',1)[0]
         self.assertNotIn('flutter build ios',shard)
         self.assertIn('run-catalog-shard.sh',shard)
