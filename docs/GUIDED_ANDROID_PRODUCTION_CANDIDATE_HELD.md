@@ -17,3 +17,49 @@ The source activation above can only retain an exact **unsigned** production can
 A separate reviewed post-candidate admission must bind the actual immutable original-run signing input digest, source, package identity, version, ABI/channel, existing signer authorization, actual signed package/device runtime and update/rollback proof, to independently authorized channel release/readback. The final signed bytes cannot self-authorize by a digest embedded in their own pre-build source. Use existing exact protected Play candidate/provider and signing gates; no signer-key change, no direct updater on Play, no Store upload/review/publication conflation. Direct Preview must use actual original hosted artifacts only, preserve old pair/aliases and separate ARMv7 proof, sign with the existing authorized identity in a separate admitted action, verify same-certificate upgrade/rollback on real devices and retain independent exact digest and public readback. Existing ordinary release train, installer permissions, signing policies, note freezes and previous public receipts remain unchanged. This candidate step does not add or alter a provider writer, dispatch a workflow, or publish a guided app.
 
 Before any activation, reconcile #590 ABI/source package routing, including real triple ABI split checks and physical ARMv7 direct proof. Run all exact source gates on the integrated stack, including actual platform proof and final installer inspection, and keep the actual device/ABI/TV/upgrade/rollback/locale/asset/license/signing evidence. Retain the existing full guided user scope across Preview and Google Play; no lightweight substitution. The source reviewed note must truthfully describe the actually enabled feature in all required translations; a draft qualification note is not a production completion claim. See `GUIDED_INSTALLER_RELEASE_ADMISSION.md` for other OS paths and truthful delivered completion notice requirements.
+
+## Held local unsigned post-candidate consistency observation
+
+The standalone `packaging/guided_android_postcandidate.py` is a read-only,
+local consistency check for a future actual independently qualified
+protected-source unsigned input. It does not call the network, device,
+signer, provider or produce an update/publication receipt. Current held
+source refuses the source-scope gate. Existing authoritative original-run,
+actual full package, protected source and receipt checks must still be
+reverified; local matching hashes by themselves are not proof of origin.
+
+It consumes the actual existing unsigned-only Preview
+`preview-preparation.json` and separate
+`preview-armv7-preparation.json` directories, and a separate actual held
+Play staging observation with original artifact ZIP and unsigned AAB.
+It checks exact shared source/tag/run/release/frozen notes, original job
+and artifact identities, local per-ABI APK/AAB digests, actual embedded
+English notes/locale receipt and ABI path consistency, unsigned archive
+shape, and original local Play archive member digest. It rejects signed
+inputs, repeated identities, mismatched source/run/note/bytes, missing
+ABI and unexpected package files. It does not reconstruct or download
+any artifact. Legacy pair and separate ARMv7 evidence layout unchanged.
+
+For a future separately reviewed explicit read-only caller,
+`play/admission.py download(..., held_observation=True)` may retain
+`held-guided-play-unsigned-observation.json` inside the already verified
+private local staging directory **only after** the existing actual full
+guided Play package check. It still raises the same existing guided Hold
+before candidate/provider output. The default download call writes no
+held observation; ordinary historical behavior remains unchanged. No
+new workflow, CLI/provider path or activation exists.
+
+Future local-only invocation after the actual exact source policies and
+genuine private preparations have been independently qualified:
+
+```sh
+python3 packaging/guided_android_postcandidate.py --held-local-observation   --source "$EXACT_QUALIFIED_SOURCE" --preview-pair "$PRIVATE_PAIR"   --preview-armv7 "$PRIVATE_ARMV7" --play-stage "$PRIVATE_PLAY_STAGE"   --receipt "$PRIVATE_NEW_OBSERVATION"
+```
+
+The result is only local unsigned consistency and local source-policy shape,
+never authoritative live provenance, independent full package verification,
+private signing authorization, real signer/runtime/physical/rollback,
+store delivery or publication. A separate trusted externally reviewed
+artifact-bound private-sign-only authorization and post-sign actual
+device/delivery review remain required. No trust key, signing route,
+or production approval was implemented here.

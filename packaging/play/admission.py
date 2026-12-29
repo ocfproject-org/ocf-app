@@ -577,7 +577,25 @@ def historical_play_channel_scope(changelog, entry):
         return play_channel_scope(changelog,entry.version,product)
 
 
-def download(c, stage, *, predecessor=None, published_entries=None):
+def held_guided_delivery_boundary(guided_mode,c,stage,unsigned,selected,*,held_observation=False):
+    require(type(held_observation) is bool, 'Explicit held observation selection must be boolean')
+    if held_observation is True and guided_mode != guided_android.GUIDED:
+        raise Hold('Held guided Play observation is not an ordinary delivery route')
+    if guided_mode == guided_android.GUIDED:
+        if held_observation is True:
+            # Explicit future read-only caller only. Default production path
+            # does not retain this separate observation or change the Hold.
+            import guided_android_postcandidate as held
+            held.observe_play(c,stage,unsigned,selected)
+        # The new protected source route may retain an exact production signing
+        # input, but cannot send it to the existing automatic provider writer.
+        # A final artifact-bound signing/runtime/rollback authorization is
+        # deliberately a separate reviewed future admission, not a source flag.
+        raise Hold('Guided Play production candidate content verified; exact post-candidate delivery admission held')
+
+
+def download(c, stage, *, predecessor=None, published_entries=None, held_observation=False):
+    require(type(held_observation) is bool, 'Explicit held observation selection must be boolean')
     require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
     selected = android_abi.from_git(ROOT, c['source'])
     if selected == android_abi.TRIPLE_PROFILE:
@@ -632,12 +650,7 @@ def download(c, stage, *, predecessor=None, published_entries=None):
                 require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
         packs = packaged_locale_packs(c, product, z, changelog)
     guided_mode = guided_android.verify_package(ROOT,c['source'],product,unsigned,'play',c['version'],c['build'],changelog)
-    if guided_mode == guided_android.GUIDED:
-        # The new protected source route may retain an exact production signing
-        # input, but cannot send it to the existing automatic provider writer.
-        # A final artifact-bound signing/runtime/rollback authorization is
-        # deliberately a separate reviewed future admission, not a source flag.
-        raise Hold('Guided Play production candidate content verified; exact post-candidate delivery admission held')
+    held_guided_delivery_boundary(guided_mode,c,stage,unsigned,selected,held_observation=held_observation)
     if requires_staged_notes(c):
         # Never use the pre-activation Play-only maintenance projection.
         # Reconstruct from the exact prior attested Play predecessor, not merely

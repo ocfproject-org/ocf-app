@@ -29,11 +29,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','linux-app','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
+        for platform in ('ios','macos','linux','linux-app','android','android-tv','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','linux-app','android','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','linux-app','android','android-tv','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -52,7 +52,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-tv'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -361,6 +361,30 @@ class NativeProofMarker(unittest.TestCase):
                 with mock.patch('sys.argv',['router','--expect-platform',marker,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
                     M.main();read.assert_called_once();self.assertFalse(out.exists())
                 with mock.patch('sys.argv',['router','--expect-platform',marker,'--expect-split-mode','play']),mock.patch.object(M,'read_live_bounded',return_value=revoked) as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_called_once();self.assertFalse(out.exists())
+
+    def test_tv_marker_is_fresh_exact_and_exclusive_phone_unchanged(self):
+        e=event('android-tv')
+        selected=M.route(e,'1')
+        self.assertEqual(selected,{'platform':'android-tv','source':SHA,'webview2_sha256':''})
+        self.assertIn('android-tv',M.ROUTE_LANES['android'])
+        for lane in ('apple','desktop','android-splits'):self.assertNotIn('android-tv',M.ROUTE_LANES[lane])
+        self.assertIsNone(M.route(e,'2'))
+        stale=copy.deepcopy(e);stale['changes']['body']['from']=line('android-tv')
+        self.assertIsNone(M.route(stale,'1'))
+        self.assertFalse(M.live_matches(event('android')['pull_request'],selected))
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/'event.json';out=Path(d)/'output';f.write_text(json.dumps(e))
+            env={'GITHUB_EVENT_PATH':str(f),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1'}
+            with mock.patch.dict(M.os.environ,env,clear=True):
+                with mock.patch('sys.argv',['router','--route-lane','android']),mock.patch.object(M,'read_live_bounded',return_value=e['pull_request']) as read:
+                    M.main();read.assert_called_once();self.assertIn('platform=android-tv\n',out.read_text())
+                out.unlink()
+                with mock.patch('sys.argv',['router','--expect-platform','android']),mock.patch.object(M,'read_live_bounded') as read:
+                    with self.assertRaises(SystemExit):M.main()
+                    read.assert_not_called()
+                with mock.patch('sys.argv',['router','--expect-platform','android-tv']),mock.patch.object(M,'read_live_bounded',return_value=event('android')['pull_request']) as read:
                     with self.assertRaises(SystemExit):M.main()
                     read.assert_called_once();self.assertFalse(out.exists())
 

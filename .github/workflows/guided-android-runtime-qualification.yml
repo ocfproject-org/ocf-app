@@ -23,7 +23,8 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android:'))
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android:') ||
+       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-tv:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -188,5 +189,155 @@ jobs:
         with:
           name: held-guided-android-runtime-observations
           path: ${{ runner.temp }}/guided-evidence
+          if-no-files-found: warn
+          retention-days: 7
+  tv-reconnaissance:
+    needs: route
+    if: needs.route.outputs.platform == 'android-tv'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact held TV source before native work
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-tv
+      - name: Require disposable hardware-accelerated TV runner
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 python3-pil
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Pin actual Android TV image and build exact synthetic ordinary APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-tv
+          sdk="$ANDROID_HOME"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install 'emulator' 'platform-tools' 'system-images;android-36;android-tv;x86_64'
+          "$sdk/emulator/emulator" -accel-check
+          evidence="$RUNNER_TEMP/tv-disposable-evidence"
+          /usr/bin/python3 packaging/tv_disposable_recon.py --source "$SOURCE" --verify-image --evidence "$evidence"
+          work="$RUNNER_TEMP/guided-tv-source"
+          stage="$RUNNER_TEMP/guided-tv-native"
+          mkdir "$work"
+          git archive "$SOURCE" | tar -xf - -C "$work"
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
+          test "$(sha256sum "$work/CHANGELOG.md" | cut -d' ' -f1)" = "$(git show "$SOURCE:CHANGELOG.md" | sha256sum | cut -d' ' -f1)"
+          bash "$work/packaging/stage-android-projectm.sh" "$stage" x64 --fetch
+          bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" 0.1.0-alpha.990022 990022 x64 --guided-qualification
+          apk="$work/build/app/outputs/flutter-apk/app-release.apk"
+          printf 'Exact source %s\n' "$SOURCE" > "$evidence/tv-package-receipt.txt"
+          sha256sum "$apk" >> "$evidence/tv-package-receipt.txt"
+          tools="$sdk/build-tools/36.0.0"
+          key="$RUNNER_TEMP/guided-tv-disposable.p12"
+          pass=$(openssl rand -hex 16)
+          trap 'rm -f -- "$key"' EXIT
+          keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass "$pass" -keypass "$pass" -alias qa -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=OCF Disposable TV Reconnaissance QA' >/dev/null
+          cert=$(keytool -exportcert -keystore "$key" -storepass "$pass" -alias qa | sha256sum | cut -d' ' -f1)
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias qa --ks-pass "pass:$pass" --key-pass "pass:$pass" --out "$RUNNER_TEMP/guided-tv-qa.apk" "$apk"
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/guided-tv-qa.apk" >> "$evidence/tv-package-receipt.txt"
+          sha=$(sha256sum "$RUNNER_TEMP/guided-tv-qa.apk" | cut -d' ' -f1)
+          printf 'Synthetic signed SHA %s\nSynthetic certificate SHA %s\n' "$sha" "$cert" >> "$evidence/tv-package-receipt.txt"
+          { echo "TV_APK_SHA=$sha"; echo "TV_CERT_SHA=$cert"; } >> "$GITHUB_ENV"
+          rm -f -- "$key"
+      - name: Actual owned TV Home and direction-only reconnaissance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-tv
+          sdk="$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-tv-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/guided-tv-android-home"
+          export ANDROID_ADB_SERVER_PORT=5051 ADB_SERVER_SOCKET=tcp:127.0.0.1:5051
+          mkdir "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          adb="$sdk/platform-tools/adb"
+          "$adb" -P 5051 start-server
+          printf 'no\n' | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n ocf_tv_disposable_qa -k 'system-images;android-36;android-tv;x86_64' -d tv_1080p
+          evidence="$RUNNER_TEMP/tv-disposable-evidence"
+          /usr/bin/python3 packaging/tv_disposable_recon.py --source "$SOURCE" --verify-profile --evidence "$evidence"
+          gpu=swiftshader_indirect
+          if "$sdk/emulator/emulator" -help-gpu 2>&1 | grep -Eq '^[[:space:]]+swiftshader[[:space:]]'; then gpu=swiftshader; fi
+          "$sdk/emulator/emulator" -avd ocf_tv_disposable_qa -port 5570 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu "$gpu" -feature -Vulkan -accel on -memory 3072 -cores 2 > "$RUNNER_TEMP/tv-emulator.log" 2>&1 &
+          emu=$!
+          cleanup() {
+            rc=$?; trap - EXIT
+            "$adb" -P 5051 -s emulator-5570 emu kill || true
+            kill "$emu" 2>/dev/null || true
+            "$adb" -P 5051 kill-server || true
+            rm -f -- "$RUNNER_TEMP/guided-tv-qa.apk" "$RUNNER_TEMP/guided-tv-qa.apk.idsig"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$emu" || { echo 'TV emulator exited during boot'; exit 1; }
+            if [[ $("$adb" -P 5051 -s emulator-5570 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$("$adb" -P 5051 -s emulator-5570 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          /usr/bin/python3 packaging/tv_disposable_recon.py --source "$SOURCE" --recon --apk "$RUNNER_TEMP/guided-tv-qa.apk" --apk-sha256 "$TV_APK_SHA" --signer-sha256 "$TV_CERT_SHA" --evidence "$evidence"
+      - name: Remove only held TV synthetic package staging
+        if: always()
+        run: |
+          set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          rm -f -- "$RUNNER_TEMP/guided-tv-qa.apk" "$RUNNER_TEMP/guided-tv-qa.apk.idsig" "$RUNNER_TEMP/guided-tv-disposable.p12"
+      - name: Publish only bounded synthetic TV reconnaissance, never APK or key
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-guided-android-tv-reconnaissance
+          path: ${{ runner.temp }}/tv-disposable-evidence
           if-no-files-found: warn
           retention-days: 7
