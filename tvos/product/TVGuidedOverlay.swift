@@ -22,10 +22,11 @@ struct TVGuidedOverlay: View {
     @AppStorage("ocftv.guided.zoom") private var zoom = 1.0
     @State private var renderFailed = false
     @State private var preparationPlate:UIImage?
+    @State private var relaxationPlate:UIImage?
     @AppStorage("ocftv.guided.ambientChoice") private var ambientChoice="automatic"
     @AppStorage("ocftv.paths.map.private.v1") private var pathsStored=""
     private var pathsMap:TVPathsMap?{pathsStored.isEmpty ? TVPathsMap():TVPathsMap.decode(pathsStored)}
-    private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";default:return nil}}
+    private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";case .relaxation:return "part.relaxation";default:return nil}}
     @State private var cosmicFields:[String:(UIImage,TVGuidedPayload.CosmicField)]=[:]
     private let ambientChoices=["automatic","stars","nebula","lightTunnel"]
     private var choiceIndex:Int{ambientChoices.firstIndex(of:ambientChoice) ?? 0}
@@ -69,11 +70,11 @@ struct TVGuidedOverlay: View {
     private var sceneLabel: String {
         if player.seeking { return copy["seeking"] }
         if let name=cosmicName {return cosmicFields[name]==nil ? local[13] : choiceIndex==0 ? local[2]+" · "+ambientNames[1] : ambientNames[4]}
-        if renderFailed || (sample.preparation && preparationPlate == nil) { return local[13] }
+        if renderFailed || (sample.preparation && (sample.scene == .relaxation ? relaxationPlate == nil:preparationPlate == nil)) { return local[13] }
         switch sample.scene {
         case .gap: return local[2]
         case .unsupported: return local[3]
-        case .body: return local[14]
+        case .body,.relaxation: return local[14]
         case .conversionBox:
             if sample.phase=="open" { return payload.box.label("open_the_lid",locale:copy.locale) }
             if sample.phase=="close" { return payload.box.label("close_the_lid",locale:copy.locale) }
@@ -83,6 +84,13 @@ struct TVGuidedOverlay: View {
         case .focusTen: return ["es":"Enfoque 10","pt-BR":"Foco 10","fr":"Focus 10","zh-Hans":"焦点 10"][copy.locale] ?? "Focus Ten"
         case .resonantTuning: return ["es":"Sintonización resonante","pt-BR":"Sintonia ressonante","fr":"Accord résonant","zh-Hans":"共振调谐"][copy.locale] ?? "Resonant tuning"
         }
+    }
+    @ViewBuilder private func preparationArt(_ plate:UIImage,transparent:Bool)->some View{
+        if sample.scene == .relaxation{TVRelaxationArtwork(sample:sample,plate:plate,transparent:transparent)}
+        else{TVPreparationArtwork(sample:sample,plate:plate,transparent:transparent)}
+    }
+    private func runtimePlate(_ data:Data?)->UIImage?{
+        guard let data,let source=CGImageSourceCreateWithData(data as CFData,nil),let image=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:896] as CFDictionary) else{return nil};return UIImage(cgImage:image)
     }
     private func control(_ label:String,_ id:Int,_ identifier:String,action:@escaping ()->Void)->some View {
         Button(action:action){Text(label).font(.system(size:27,weight:.semibold)).lineLimit(2)}
@@ -116,14 +124,14 @@ struct TVGuidedOverlay: View {
                 if let (plate,field)=cosmicFields[name] {TVGuidedCosmicArtwork(name:name,seconds:reduceMotion ? 0:player.elapsed,plate:plate,field:field).accessibilityIdentifier("guidedCosmicSurface").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 else {Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if sample.preparation {
-                if let plate=preparationPlate {
+                if let plate=(sample.scene == .relaxation ? relaxationPlate:preparationPlate) {
                     if let map=pathsMap,let slot=prepSlot,!map.off(slot) {
                         let recipe=map.view(slot),motion=!(reduceMotion || map.reduced),light=recipe.resolvedLight(slot,guide:payload.paths.guide).0
                         ZStack {
                             TVPathsSceneHost(payload:payload,root:root,recipe:recipe,slot:slot,seconds:motion ? player.elapsed*recipe.flow:0,distance:motion ? player.elapsed*recipe.speed:0,yaw:0,pitch:0,sway:motion && map.sway && recipe.speed>0,quality:map.resolution,unavailable:local[13]).id(recipe.scene+":"+light+(light=="custom" ? recipe.hex:"")).transition(.opacity)
-                            TVPreparationArtwork(sample:sample,plate:plate,transparent:true)
+                            preparationArt(plate,transparent:true)
                         }.animation(motion ? .easeInOut(duration:0.85):nil,value:recipe.scene+light).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)
-                    }else{TVPreparationArtwork(sample:sample,plate:plate).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)}
+                    }else{preparationArt(plate,transparent:false).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
             } else if let engine, !renderFailed {
                 TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols, reduced:reduceMotion, onFailure:{renderFailed=true})
@@ -157,7 +165,7 @@ struct TVGuidedOverlay: View {
             }
         }
         .padding(.horizontal,90).padding(.vertical,42)
-        .onAppear { loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=payload.preparationBuffer(root:root).flatMap { UIImage(data:$0) }; if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
+        .onAppear { loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=runtimePlate(payload.preparationBuffer(root:root));relaxationPlate=runtimePlate(payload.relaxationBuffer(root:root)); if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
         .onExitCommand { if editingBox {editingBox=false;focus=12} else {close()} }
         .onPlayPauseCommand { if !player.seeking { toggle() } }
     }
@@ -181,6 +189,42 @@ private struct TVPreparationArtwork:View {
             let stage=PreparationStage(c:c,t:sample.motionSeconds,width:size.width/unit,plate:Image(uiImage:plate))
             if sample.scene == .resonantTuning {stage.resonate()} else {stage.threshold(TVGuidedBoxState.ease(sample.extent))}
         }.background(transparent ? Color.clear:Color(red:6/255,green:18/255,blue:48/255)).clipped()
+    }
+}
+/// Exact recovered original Labs ring: authored supine runtime plate, original
+/// three outer enclosure ellipses and five far/near moving arcs, source glows
+/// and sparks, reviewed group positions only. No anchor highlight substitute.
+private struct TVRelaxationArtwork:View {
+    let sample:TVGuidedSample;let plate:UIImage;let transparent:Bool
+    var body:some View {
+        Canvas { ctx,size in
+            let unit=min(size.width,size.height)/1000
+            guard unit>0 else{return}
+            let horizontal=size.width>=size.height,long=max(size.width,size.height)/unit,length=min(long*0.87,1810)
+            var c=ctx;c.translateBy(x:size.width/2,y:size.height/2);c.scaleBy(x:unit,y:unit)
+            let navy=Color(red:6/255,green:18/255,blue:48/255),mint=Color(red:112/255,green:1,blue:207/255)
+            if transparent {
+                var wash=c;if horizontal{wash.rotate(by:.radians(-Double.pi/2))};wash.scaleBy(x:1,y:min(long*0.51,1065)/460)
+                wash.fill(Path(ellipseIn:CGRect(x:-460,y:-460,width:920,height:920)),with:.radialGradient(Gradient(stops:[.init(color:navy.opacity(0.62),location:0),.init(color:navy.opacity(0.52),location:0.61),.init(color:navy.opacity(0),location:1)]),center:.zero,startRadius:0,endRadius:460))
+            }
+            if horizontal{c.rotate(by:.radians(-Double.pi/2))};c.scaleBy(x:length/1000,y:length/1000);c.translateBy(x:0,y:-500)
+            let ring=TVRelaxationRing(phase:sample.phase,time:sample.motionSeconds),r=ring.reach
+            let stage=PreparationStage(c:c,t:ring.time,width:size.width/unit,plate:Image(uiImage:plate))
+            func resting(){var image=c;image.rotate(by:.radians(Double.pi/2));image.draw(Image(uiImage:plate),in:CGRect(x:0,y:-1000/6.0,width:1000,height:1000/3.0))}
+            stage.glow(0,490,r+50,stage.aqua,0.26,aspect:2.5);stage.glow(0,65,138,mint,0.42,aspect:0.76);stage.glow(0,490,114,navy,0.50,aspect:4.35)
+            for i in 0..<3{let d=Double(i);stage.stroke(stage.ellipse(0,495,(r+d*21)*2,1008+d*23),mint,0.28-d*0.07,1.15)}
+            guard let depth=ring.depth else{resting();return}
+            func waves(front:Bool){
+                for i in 0..<5{guard let d=ring.waveDepth(i) else{continue};let a=front ? 0.0:Double.pi;var path=Path();let transform=CGAffineTransform(translationX:0,y:d).scaledBy(x:r,y:ring.waveHeight(i)/2)
+                    path.addArc(center:.zero,radius:1,startAngle:.radians(a),endAngle:.radians(a+Double.pi),clockwise:false,transform:transform)
+                    stage.stroke(path,i==2 ? stage.ivory:mint,0.7-Double(abs(i-2))*0.27,i==2 ? 2.3:1.25)
+                }
+            }
+            waves(front:false);resting()
+            stage.glow(0,depth-52,r+50,mint,0.28,aspect:0.67);stage.glow(0,depth,r+43,mint,0.58,aspect:0.38);stage.glow(0,depth,r,stage.ivory,0.36,aspect:0.22);waves(front:true)
+            for side in [-1.0,1.0]{stage.spark(r*side,depth,3.6,mint,0.96);for i in TVRelaxationRing.landmarks.indices{let strength=ring.strength(i);if abs(TVRelaxationRing.landmarks[i]-depth)<=145{stage.spark(side*TVRelaxationRing.widths[i],TVRelaxationRing.landmarks[i],5,stage.honey,strength)}}}
+            stage.glow(-1,230,40+24*ring.breath,mint,0.49)
+        }.background(transparent ? Color.clear:Color(red:6/255,green:18/255,blue:48/255)).clipped().accessibilityIdentifier("guidedOriginalRelaxationRing")
     }
 }
 private struct PreparationStage {

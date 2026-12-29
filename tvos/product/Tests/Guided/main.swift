@@ -57,6 +57,14 @@ let encoded=map.encode()!;precondition(TVPathsMap.decode(encoded)==map)
 precondition(TVPathsMap.decode(encoded.replacingOccurrences(of:"\"rainbow\"",with:"\"unsafe\""))==nil)
 var plan=TVPathsPlanClock();map.last="journey";map.duration=700;map.loop=false;plan.change(map);plan.play();plan.advance(100);precondition(plan.slot()=="focus.16");plan.seek(699);precondition(plan.slot()=="focus.21");plan.advance(2);precondition(!plan.running && plan.position==700)
 map.last="prep";map.duration=100;plan.change(map);plan.seek(10);precondition(plan.slot()=="part.preparation");plan.seek(25);precondition(plan.slot()=="part.relaxation")
+for trace in p.relaxationRing.trace {
+    let ring=TVRelaxationRing(phase:trace.phase,time:trace.time)
+    precondition(abs(ring.reach-trace.reach)<0.0000001 && ring.sparkCount==trace.spiralSparks)
+    if trace.phase=="relax-overview"{precondition(ring.depth==nil && trace.waveDepths.isEmpty)}else{for i in 0..<5{precondition(abs(ring.waveHeight(i)-trace.waveHeights[i])<0.0000001 && abs(ring.waveDepth(i)!-trace.waveDepths[i])<0.0000001)}}
+}
+for r in p.cueRecords{for c in r.cues where c.scene=="relaxation"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .relaxation && a.regions.isEmpty && abs(a.motionSeconds-(mid-Double(c.startMs)/1000))<0.000001);precondition(b.motionSeconds==0 && b.regions.isEmpty && TVRelaxationRing(phase:b.phase,time:0).depth==TVRelaxationRing(phase:a.phase,time:a.motionSeconds).depth)}}
+let jawTrack=p.cueRecords.first{$0.assetId=="asset-6f093329c04d5da66924438f083d7fe68ef4a1496ae0125c7e58e2a176426e7e"}!
+let jaw=TVGuidedSample.at(jawTrack,elapsed:255,reducedMotion:false);precondition(jaw.phase=="relax-jaw-neck" && TVRelaxationRing(phase:jaw.phase,time:jaw.motionSeconds).depth==138)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

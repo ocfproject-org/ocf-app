@@ -21,10 +21,13 @@ import subprocess
 
 SOURCE = 'ba04111c766a362b9075165db6119d0afa85c87f'
 PREVIOUS_SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
+RING_SOURCE = '0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e'
+ORIGINAL_RING_SOURCE = 'ef10646b1c5ca598677c5988609e955d74872234'
 PINS = {
     'android/app/src/stillwater/assets/stillwater/index.html': 'bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773',
     'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
     'lib/reviewed_preparation_cues.dart': '165a210c9e5f393091a8b5808b7b064912fe3113971e26c7ac48fe1b7d94e984',
+    'assets/labs/poses/supine.webp': 'dff6b96fd7d2fc97d42c99f1b7f41ae98683c833946ae0eb6bc0e64a611e1081',
     'assets/labs/poses/seated.webp': '5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058',
     'android/app/src/stillwater/assets/stillwater-paths/index.html': '0ef8fbdf70c0021f4c28a32ed061848efcc1b02af9894229ab06a1b049ba65f4',
     'docs/third-party/stillwater-paths/runtime-receipt.json': 'd58aa9ba0a16e70ef1e6528a84e20f84bf308b44d837fd87f97c878dd4214295',
@@ -561,6 +564,66 @@ def project_paths_copy(repo,dart=None):
     need(all(len(v)==5 and all(isinstance(x,str) and x for x in v) for v in words.values()),'complete five locale source copy')
     return words
 
+def project_relaxation_ring(repo,dart=None):
+    def source(commit,path,expected):
+        data=subprocess.check_output(['git','-C',str(repo),'show',commit+':'+path]);need(sha(data)==expected,'restored original ring source pin');return data
+    restored=source(RING_SOURCE,'lib/preparation_art.dart','fa74ada5aa466278e5b5b0506fb41cf0af44aa128f35adb2cc19585bfd2c695e').decode()
+    original=source(ORIGINAL_RING_SOURCE,'lib/preparation_art.dart','678eef2d1d277220c07d2661ca8a78e1ad2a6fc0d6fa6f1ee31458134c1e107e').decode()
+    clock=source(RING_SOURCE,'lib/guided_playback.dart','8b091bf3fa3db523c68e7184082f5510ed891fdcea3f77b1d73827a6a4882447').decode()
+    need("ValueKey(('guided-prep-$slot', cue!.startFrame))" in clock,'actual per-cue clock reanchor')
+    def unwind(s):return s[s.index('  void unwind('):s.index('  /// Concentric sound fronts',s.index('  void unwind('))]
+    a,b=unwind(original),unwind(restored)
+    motion_start='    // First draw the far arcs behind the body'
+    need(a[a.index(motion_start):]==b[b.index(motion_start):],'exact original ring arc/waves/sparks unchanged')
+    original_motion_sha=sha(a[a.index(motion_start):].encode())
+    need(a[a.index('    final reach ='):a.index(motion_start)]==b[b.index('    final reach ='):b.index('    if (depth == null)')],'exact original full-body enclosure unchanged')
+    depths={k:float(v) for k,v in re.findall(r"'(relax-[^']+)' => (\d+\.0),",b)}
+    need(depths=={'relax-face':70,'relax-jaw-neck':138,'relax-shoulders':190,'relax-arms':363,'relax-chest':238,'relax-abdomen-back':368,'relax-hips-thighs':565,'relax-lower-legs-feet':839},'exact recovered depth grouping')
+    need("_ => null" in b and 'if (depth == null)' in b,'neutral whole-body overview')
+    plate=source(RING_SOURCE,'assets/labs/poses/supine.webp',PINS['assets/labs/poses/supine.webp'])
+    need(plate==read_pin(repo,'assets/labs/poses/supine.webp'),'exact restored supine runtime plate')
+    # Run the actual verified restored and original unwind methods against a
+    # private trace canvas (no Flutter/GPU or alternate drawing). Exact motions
+    # can be compared with target-native geometry tests without guessing art.
+    dart=dart or os.getenv('OCF_GUIDED_DART') or shutil.which('dart') or str(pathlib.Path.home()/'.local/opt/ocf-m1/flutter-3.50.1/bin/cache/dart-sdk/bin/dart')
+    swell=restored[restored.index('  double get swell {'):restored.index('  void glow(')]
+    ease=restored[restored.index('double _ease(double fraction)'):restored.index('Paint _line(')]
+    stubs="""import 'dart:math' as math;
+import 'dart:convert';
+class Offset {const Offset(this.dx,this.dy);final double dx,dy;}
+class Size {const Size(this.width,this.height);final double width,height;double get longestSide=>math.max(width,height);}
+class Rect {const Rect.fromCenter({required this.center,required this.width,required this.height});final Offset center;final double width,height;}
+class Color {const Color(this.name);final String name;}
+const _aqua=Color('aqua'),_mint=Color('mint'),_navy=Color('navy'),_ivory=Color('ivory'),_honey=Color('honey');
+List<Object> _line(Color c,double alpha,double width)=>[c.name,alpha,width];
+double lerpDouble(double a,double b,double t)=>a+(b-a)*t;
+class Canvas {final trace=<List<Object>>[];void save(){}void restore(){}void rotate(double n){}void scale(double n){}void translate(double x,double y){}
+void drawOval(Rect r,List<Object> ink)=>trace.add(['oval',r.center.dx,r.center.dy,r.width,r.height,...ink]);
+void drawArc(Rect r,double start,double sweep,bool center,List<Object> ink)=>trace.add(['arc',r.center.dx,r.center.dy,r.width,r.height,start,sweep,...ink]);}
+class Rest{const Rest();void draw(Canvas c)=>c.trace.add(['body']);Offset at(int i)=>const Offset(-1,230);}
+const _resting=Rest();
+"""
+    def stage(name,method):
+        return f'class {name} {{ {name}(this.t);final double t;final c=Canvas();final size=const Size(1777.7777777777778,1000);'+swell+"void glow(Offset at,double r,Color color,double intensity,{double aspect=1})=>c.trace.add(['glow',at.dx,at.dy,r,color.name,intensity,aspect]);void spark(Offset at,double r,Color color,double opacity)=>c.trace.add(['spark',at.dx,at.dy,r,color.name,opacity]);"+method.replace('ui.lerpDouble','lerpDouble')+'}\n'
+    script=stubs+ease+stage('Restored',b)+stage('Original',a)+"""
+void main(){final depths={'relax-face':70.0,'relax-jaw-neck':138.0,'relax-shoulders':190.0,'relax-arms':363.0,'relax-chest':238.0,'relax-abdomen-back':368.0,'relax-hips-thighs':565.0,'relax-lower-legs-feet':839.0};final landmarks=[47.0,120.0,192.0,257.0,329.0,386.0,464.0,560.0,719.0,862.0,958.0];for(final t in [0.0,1.0,4.5,10.8]){for(final e in depths.entries){final i=landmarks.indexWhere((v)=>v>=e.value)-1;final progress=(i+(e.value-landmarks[i])/(landmarks[i+1]-landmarks[i]))/(landmarks.length-1);final orig=Original(t);orig.unwind(progress);final restored=Restored(t);restored.unwind(.5,recordingPhase:e.key);print(jsonEncode({'phase':e.key,'time':t,'original':orig.c.trace,'restored':restored.c.trace}));}final overview=Restored(t);overview.unwind(.5,recordingPhase:'relax-overview');print(jsonEncode({'phase':'relax-overview','time':t,'restored':overview.c.trace}));}}
+"""
+    with tempfile.TemporaryDirectory(prefix='ocf-source-ring-') as scratch:
+        file=pathlib.Path(scratch)/'trace.dart';file.write_text(script);rows=[json.loads(x) for x in subprocess.check_output([dart,str(file)],cwd=scratch,timeout=30).decode().splitlines()]
+    trace=[]
+    for row in rows:
+        a=row.get('original');b=row['restored']
+        if a is not None:
+            need(len(a)==len(b),'original exact ring trace length')
+            for x,y in zip(a,b):
+                need(len(x)==len(y) and all(abs(i-j)<1e-7 if isinstance(i,(int,float)) and isinstance(j,(int,float)) else i==j for i,j in zip(x,y)),'original exact ring trace geometry')
+        arcs=[x for x in b if x[0]=='arc'];ovals=[x for x in b if x[0]=='oval'];sparks=[x for x in b if x[0]=='spark']
+        need(len(ovals)==3 and len(arcs)==(0 if row['phase']=='relax-overview' else 10),'actual original arc grouping')
+        trace.append({'phase':row['phase'],'time':row['time'],'reach':ovals[0][3]/2,'waveHeights':[x[4] for x in arcs[:5]],'waveDepths':[x[2] for x in arcs[:5]],'spiralSparks':len(sparks)})
+    need(len(trace)==36,'complete original ring trace matrix')
+    meta={'trace':trace,'source':RING_SOURCE,'original':ORIGINAL_RING_SOURCE,'painterSHA':sha(restored.encode()),'originalPainterSHA':sha(original.encode()),'clockSHA':sha(clock.encode()),'originalMotionSHA':original_motion_sha,'depths':depths,'plate':{'sha':sha(plate),'bytes':len(plate)}}
+    return plate,meta
+
 def project(repo, output, dart=None):
     need(not output.exists(),'refuse existing output')
     raw=read_pin(repo, next(iter(PINS)))
@@ -593,12 +656,14 @@ def project(repo, output, dart=None):
     for name,digest in PINS.items():
         old=subprocess.check_output(['git','-C',str(repo),'show',PREVIOUS_SOURCE+':'+name]);need(sha(old)==digest,'previous reviewed source mismatch: '+name)
     paths['copy']=project_paths_copy(repo,dart)
-    result={'schema':10,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    supine,ring=project_relaxation_ring(repo,dart)
+    result={'schema':11,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
+    (output/'PreparationSupine.webp').write_bytes(supine)
     (output/'PathsNoise.rgba').write_bytes(noise)
     for name,data in {**cosmos_files,**falls_files,**sea_files,**woods_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()

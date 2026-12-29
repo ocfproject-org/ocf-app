@@ -106,6 +106,10 @@ struct TVGuidedPayload: Decodable {
     let modules:ModuleFiles
     let cueRecords: [Record]
     let preparationPlate:ModuleFiles.File
+    struct RelaxationRing:Decodable {
+        struct Trace:Decodable{let phase:String;let time:Double;let reach:Double;let waveHeights:[Double];let waveDepths:[Double];let spiralSparks:Int}
+        let trace:[Trace];let source:String;let original:String;let painterSHA:String;let originalPainterSHA:String;let clockSHA:String;let originalMotionSHA:String;let depths:[String:Double];let plate:ModuleFiles.File}
+    let relaxationRing:RelaxationRing
     struct Paths:Decodable {
         struct Guide:Decodable {
             struct Step:Decodable {let id:String;let name:String;let weight:Int;let text:String
@@ -158,16 +162,16 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "385a414002fc23d1466f81ced8dcc6b5b3db2f369a188db1b32317e710e42582"
+    static let manifestSHA = "55d2cdb55d20adef0b9950f952002cfd0797df446d644e672b55b30761e7aad3"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 10,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 11,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -222,13 +226,14 @@ struct TVGuidedPayload: Decodable {
         guard let layers=woods.scenes[name],layers.count==3 else{return nil};var result=[(Data,Woods.Layer)]()
         for (i,l) in layers.enumerated(){guard l.file=="Paths-"+name+"-"+String(i)+".bin",l.vertices>0,l.vertices%3==0,l.bytes==l.vertices*32,l.offsets.count==49,l.offsets.first==0,l.offsets.last==l.vertices,l.offsets==l.offsets.sorted(),let data=try? Data(contentsOf:root.appendingPathComponent(l.file),options:.mappedIfSafe),data.count==l.bytes,digest(data)==l.sha else{return nil};result.append((data,l))};return result
     }
+    func relaxationBuffer(root:URL)->Data?{guard let data=try? Data(contentsOf:root.appendingPathComponent("PreparationSupine.webp")),data.count==relaxationRing.plate.bytes,digest(data)==relaxationRing.plate.sha else{return nil};return data}
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }
 
 /// The renderer consumes the *selected verified encoding's* real native clock.
 /// An uncovered cue is not replaced with a guessed timed exercise.
 struct TVGuidedSample: Equatable {
-    enum Scene: Equatable { case body, energyBall, rebal, conversionBox, focusTen, resonantTuning, unsupported, gap }
+    enum Scene: Equatable { case body, relaxation, energyBall, rebal, conversionBox, focusTen, resonantTuning, unsupported, gap }
     let scene: Scene
     let phase: String
     let extent: Double
@@ -236,26 +241,22 @@ struct TVGuidedSample: Equatable {
     let motionSeconds: Double
     let regions: [String]
     var cueDuration:Double = 0
-    var preparation:Bool { scene == .focusTen || scene == .resonantTuning }
+    var preparation:Bool { scene == .focusTen || scene == .resonantTuning || scene == .relaxation }
     static let gap = Self(scene: .gap, phase: "", extent: 0, rebalOverlay: false, motionSeconds: 0, regions: [])
-    static let relaxationRegions: [String: [String]] = [
-        "relax-face": ["body-brow", "body-left-temple", "body-right-temple"],
-        "relax-jaw-neck": ["body-jaw", "body-neck"],
-        "relax-shoulders": ["body-left-shoulder", "body-right-shoulder"],
-        "relax-arms": ["body-left-upper-arm", "body-right-upper-arm", "body-left-forearm", "body-right-forearm", "body-left-palm", "body-right-palm"],
-        "relax-chest": ["body-sternum", "body-heart", "body-left-lung", "body-right-lung"],
-        "relax-abdomen-back": ["body-abdomen", "body-upper-spine", "body-mid-spine", "body-lower-spine"],
-        "relax-hips-thighs": ["body-left-hip", "body-right-hip", "body-left-thigh", "body-right-thigh"],
-        "relax-lower-legs-feet": ["body-left-calf", "body-right-calf", "body-left-foot", "body-right-foot"],
-    ]
     static func at(_ track: TVGuidedPayload.Record, elapsed: Double, reducedMotion: Bool) -> Self {
         guard elapsed.isFinite, elapsed >= 0, elapsed < Double(track.durationMs)/1000 else { return .gap }
         let ms = Int((elapsed * 1000).rounded(.down))
         guard let cue = track.at(ms) else { return .gap }
         let f = cue.fraction(ms)
         switch cue.scene {
-        case "settle", "relaxation":
-            return Self(scene: .body, phase: cue.phase, extent: 0, rebalOverlay: false, motionSeconds: 0, regions: relaxationRegions[cue.phase] ?? [])
+        case "settle":
+            return Self(scene:.body,phase:cue.phase,extent:0,rebalOverlay:false,motionSeconds:0,regions:[])
+        case "relaxation":
+            // Exact restored source uses cue-local time, not recording-wide
+            // motion, with depth fixed to the verified group. Unknown/overview
+            // stays full-body neutral; never render a green anchor highlight.
+            let duration=Double(cue.endMs-cue.startMs)/1000,time=reducedMotion ? 0:min(duration,max(0,elapsed-Double(cue.startMs)/1000))
+            return Self(scene:.relaxation,phase:cue.phase,extent:reducedMotion ? 0.5:time/duration,rebalOverlay:false,motionSeconds:time,regions:[],cueDuration:duration)
         case "conversionBox":
             return Self(scene:.conversionBox,phase:cue.phase,extent:f,rebalOverlay:false,motionSeconds:reducedMotion ? 0 : elapsed,regions:[])
         case "focusTen", "resonantTuning":
@@ -339,6 +340,19 @@ struct TVPathsWind {
 }
 /// Closed exact source Paths private-v1 map, or its authored bare kit v1.
 /// No arbitrary URLs, audio references, HTML, scripts or files accepted.
+struct TVRelaxationRing {
+    static let depths:[String:Double]=["relax-face":70,"relax-jaw-neck":138,"relax-shoulders":190,"relax-arms":363,"relax-chest":238,"relax-abdomen-back":368,"relax-hips-thighs":565,"relax-lower-legs-feet":839]
+    static let landmarks:[Double]=[47,120,192,257,329,386,464,560,719,862,958]
+    static let widths:[Double]=[23,29,84,95,108,122,131,143,48,57,70]
+    let time:Double;let depth:Double?
+    init(phase:String,time:Double){self.time=max(0,time);depth=Self.depths[phase]}
+    var breath:Double{let u=(time/10.8).truncatingRemainder(dividingBy:1);return TVGuidedBoxState.ease(u<0.42 ? u/0.42:(1-u)/0.58)}
+    var reach:Double{196+12*breath}
+    func waveHeight(_ i:Int)->Double{61+7*cos(time*0.6+Double(i)*0.4)}
+    func waveDepth(_ i:Int)->Double?{depth.map{$0+Double(i-2)*14}}
+    func strength(_ i:Int)->Double{guard let depth,Self.landmarks.indices.contains(i) else{return 0};let dist=abs(Self.landmarks[i]-depth);return dist<=145 ? TVGuidedBoxState.ease(1-dist/145):0}
+    var sparkCount:Int{guard let depth else{return 0};return 2+2*Self.landmarks.filter{abs($0-depth)<=145}.count}
+}
 struct TVPathsRecipe:Equatable {
     static let scenes=["surf","beach","forest","meadow","cave","passage","falls","aurora"]
     static let walkingScenes:Set<String>=["beach","forest","meadow","cave","passage"]

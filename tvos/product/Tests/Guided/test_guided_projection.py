@@ -21,12 +21,24 @@ class Projection(unittest.TestCase):
             out=Path(directory)/'payload'; other=Path(directory)/'repeat'
             with contextlib.redirect_stdout(io.StringIO()):
                 p.project(ROOT,out);p.project(ROOT,other)
-            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
+            expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'385a414002fc23d1466f81ced8dcc6b5b3db2f369a188db1b32317e710e42582')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'55d2cdb55d20adef0b9950f952002cfd0797df446d644e672b55b30761e7aad3')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            ring=m['relaxationRing']
+            self.assertEqual(ring['source'],'0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e')
+            self.assertEqual(ring['original'],'ef10646b1c5ca598677c5988609e955d74872234')
+            self.assertEqual(ring['originalMotionSHA'],'c34abd4688e4973a494c7e86b9bacdc2b3f40012e0c5cb18f20573b026860298')
+            self.assertEqual(p.sha((out/'PreparationSupine.webp').read_bytes()),ring['plate']['sha'])
+            self.assertEqual(len(ring['trace']),36)
+            self.assertEqual(sum(len(v['waveHeights'])==5 for v in ring['trace']),32)
+            self.assertEqual(sum(v['phase']=='relax-overview' and not v['waveDepths'] and v['spiralSparks']==0 for v in ring['trace']),4)
+            self.assertEqual(ring['depths']['relax-jaw-neck'],138)
+            known=next(r for r in m['cueRecords'] if r['assetId']=='asset-6f093329c04d5da66924438f083d7fe68ef4a1496ae0125c7e58e2a176426e7e')
+            self.assertEqual(next(c['phase'] for c in known['cues'] if c['startMs']<=255000<c['endMs']),'relax-jaw-neck')
+            self.assertEqual(sum(c['scene']=='relaxation' for r in m['cueRecords'] for c in r['cues']),780)
             self.assertEqual(m['source'],'ba04111c766a362b9075165db6119d0afa85c87f')
             self.assertEqual(m['previousSource'],'20f97a09b816f167647a574cba9b3d7e72f18d5f')
             self.assertTrue(all(len(row)==5 and all(row) for row in m['paths']['copy'].values()))
@@ -123,6 +135,9 @@ class Projection(unittest.TestCase):
             plate=out/'PreparationSeated.webp'; original=plate.read_bytes();plate.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'preparation plate mismatch'): m.stage(out,app)
             plate.write_bytes(original)
+            supine=out/'PreparationSupine.webp'; original=supine.read_bytes();supine.write_bytes(original[:-1]+bytes([original[-1]^1]))
+            with self.assertRaisesRegex(ValueError,'Relaxation ring plate mismatch'): m.stage(out,app)
+            supine.write_bytes(original)
             noise=out/'PathsNoise.rgba'; original=noise.read_bytes();noise.write_bytes(original[:-1]+bytes([original[-1]^1]))
             with self.assertRaisesRegex(ValueError,'Paths noise mismatch'): m.stage(out,app)
             noise.write_bytes(original)
