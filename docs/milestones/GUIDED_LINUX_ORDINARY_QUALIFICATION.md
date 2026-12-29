@@ -208,3 +208,75 @@ The portable tests and isolated temporary session do not prove actual
 ordinary app execution. The next actual hosted route still must perform
 all original real UI/pixel/control/saved-setting and synthetic silence
 observations. No actual GUI/native rerun, package or admission here.
+
+### Source-only package inventory preparation at d33eba6
+
+The existing builder has an early hard proof-marker rejection and common
+layout assembly inline; changing its assembly now would automatically
+trigger the separate renderer package rehearsal on PR path filters. No
+route change or assembly refactor is made here. None of the current exact
+selectors authorizes DEB construction or installed app testing. The UI
+scope currently requires a fresh uninstalled bundle under
+`RUNNER_TEMP/ocf-guided-ordinary-app/source/build/linux/x64/release/bundle`
+and explicitly records `packageBuilt=false`; its same-profile cold test
+happens in that one driver process. Simply symlinking an installed binary
+or arranging an existing profile to satisfy this fresh scope would not be
+valid. The actual ordinary UI proof must first pass its complete route
+before scheduling the independently reviewed installed-UI scope.
+
+A source-only reusable read-only inventory module is now prepared at
+`packaging/test/held-guided-deb-evidence.py`. It has no CLI, workflow,
+installation method, packaging authority or admission endpoint. It reads
+actual future DEB metadata/data tar without extraction; checks same package
+and architecture, reserved lower synthetic versions
+`0.1.0~alpha.900011-1` and `0.1.0~alpha.900012-1`, exact held-role/source
+metadata and unmistakable filenames, native browser dependency metadata
+only on the guided candidate, bounded root-owned regular payload, actual
+file hashes/modes, exact native bundle files against the build, actual
+reviewed proof HTML/protocol/notices against the exact source, and same
+static installer launcher/desktop/icon/notice files. Strictly rejects
+links, unsafe paths, unexpected members, production admission-summary
+and unknown files below the installed application tree. The portable
+tests use tiny synthetic tar/filesystem members only; no .deb is created
+and no native app is run. This initial module intentionally covers the
+current ordinary proof's unmarked (no optional projectM) baseline and
+guided sibling; a later full-distribution DEB must also cover whatever
+ProjectM/recipient-source inventory and locale/history are required by the
+actual selected production channel. It does not weaken any existing
+source or notice checks.
+
+The future driver must independently verify actual package state/versions
+via dpkg-query and exact linkage via readelf, no package-maintainer scripts
+or surprise dependencies, exact reviewed bundle marks, fresh hosted
+isolated profile (not existing user's state), installed prefix owner/mode,
+and call these inventory checks at each transition. Build two exact real
+ordinary main-app bundles from reviewed source; reserve synthetic build
+codes 900011/900012, no release channel/update marker. A future held wrapper
+can call the extracted common assembly only after the reviewed explicit
+live selector and exact proof checks; both baseline and guided packages
+need the held metadata. Pin/compare actual static/layout/bundle bytes
+before any package manager action. Prerequisites must be installed before
+network isolation; the actual app launch and package transitions require
+disposable runner offline namespace and no apt download, preferably
+`sudo -n unshare --net -- apt-get --no-download ...` in the reviewed
+workflow, with no use on Pop or user systems. Package installs/rollback
+are external operator fixture actions; do not confuse this with application
+self-update or interactive auth proof.
+
+The installed driver needs separate exact launcher scope (verify actual
+dpkg-owned `/usr/bin/ocf-preview` and matching installed native binary,
+launcher uses exec, same actual ordinary controls and real detailed pixels).
+Seed only a new guarded synthetic profile initially; after first actual
+guided save, snapshot the two persisted Guided files and independent user
+sentinel. On baseline rollback assert selected version and exact baseline
+inventory, stale guided path/links absent, and unchanged actual saved
+fingerprints. Re-upgrade and cold open the installed launcher without
+re-seeding; repeat the existing native Save appearance/Paths readback and
+real pixel evidence, then remove/purge and verify installed prefix and
+package static files gone and fingerprints unchanged. The inventory
+module supports those byte checks but has no authority to install or
+launch anything, cannot verify dpkg state itself, and deliberately
+does not admit a fabricated successful receipt. A separate closed lifecycle
+receipt schema and workflow with no binary upload are still necessary.
+Until that review, this is not a package route and ordinary production
+admission remains inactive.
