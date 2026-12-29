@@ -14,6 +14,7 @@ G=Q.gate
 SOURCE='a'*40
 VERSION='0.1.0-alpha.355'
 CODE=355
+HOST={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_RUN_ATTEMPT':'1'}
 
 class SyntheticQualification(unittest.TestCase):
     def fixture(self,d):
@@ -71,7 +72,7 @@ class SyntheticQualification(unittest.TestCase):
                     self.assertTrue(str(a.builder_b) in args[-1])
                     self.assertFalse(any(d.rglob('qa.p12')))
                 return b''
-            with patch.dict(os.environ,{'GITHUB_ACTIONS':'true','RUNNER_TEMP':str(d)},clear=True),patch.object(G,'clean_source'),patch.object(G,'policy',return_value=(b'',{'apksigcopier_tool':None,'draft_developer_signer_sha256':'f'*64})),patch.object(G,'inspect',side_effect=inspect),patch.object(G,'expected_receipt',return_value=expected),patch.object(G,'signer_environment',return_value=(signer,env)),patch.object(G,'verify_payload'),patch.object(Q,'TOOL_SHA256',G.digest_file(a.reviewed_tool)),patch.object(Q,'run',side_effect=run),patch.object(Q.os,'access',return_value=True),patch.object(Path,'is_file',autospec=True,side_effect=lambda p:True if p==Path('/usr/bin/keytool') else p.exists() and not p.is_dir()):
+            with patch.dict(os.environ,{**HOST,'RUNNER_TEMP':str(d)},clear=True),patch.object(G,'clean_source'),patch.object(G,'policy',return_value=(b'',{'apksigcopier_tool':None,'draft_developer_signer_sha256':'f'*64})),patch.object(G,'inspect',side_effect=inspect),patch.object(G,'expected_receipt',return_value=expected),patch.object(G,'signer_environment',return_value=(signer,env)),patch.object(G,'verify_payload'),patch.object(Q,'TOOL_SHA256',G.digest_file(a.reviewed_tool)),patch.object(Q,'run',side_effect=run),patch.object(Q.os,'access',return_value=True),patch.object(Path,'is_file',autospec=True,side_effect=lambda p:True if p==Path('/usr/bin/keytool') else p.exists() and not p.is_dir()):
                 r=Q.qualify(a)
                 self.assertTrue(r['synthetic_signature_equivalence_verified']);self.assertTrue(r['unsigned_apk_bytes_equal'])
                 for k in ('developer_signature_verified','independent_build_verified','publication_authorized','admitted','installed_runtime_verified','metadata_submission_verified'):
@@ -111,6 +112,29 @@ class SyntheticQualification(unittest.TestCase):
                 self.assertFalse(any(d.rglob('qa-reference.apk')))
                 self.assertFalse(any(d.rglob('qa.p12')))
 
+    def test_wrong_host_repo_attempt_and_production_env_stop_before_inspection_or_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp);a,_=self.fixture(d)
+            baseline={**HOST,'RUNNER_TEMP':str(d)}
+            bad=[{'GITHUB_ACTIONS':'false'},{'RUNNER_ENVIRONMENT':'self-hosted'},
+                 {'GITHUB_REPOSITORY':'wrong/repo'},{'GITHUB_RUN_ATTEMPT':'2'},
+                 {'GITHUB_RUN_ATTEMPT':'01'},{'GITHUB_EVENT_NAME':'push','GITHUB_REF':'refs/heads/main'}]
+            bad += [{k:''} for k in ('OCF_ANDROID_SIGNING_DIR','OCF_ANDROID_DIRECT_GITHUB_INSTALL',
+                'OCF_RELEASE_SOURCE','OCF_MAIN_GUIDED_RELEASE_CANDIDATE','OCF_GUIDED_RELEASE_POLICY_SHA256','GH_TOKEN','GITHUB_TOKEN')]
+            with patch.object(G,'clean_source') as clean,patch.object(G,'policy') as policy,patch.object(Q,'builder_input') as builder,patch.object(Q,'run') as run:
+                for change in bad:
+                    with self.subTest(change=change),patch.dict(os.environ,{**baseline,**change},clear=True),self.assertRaises(ValueError):
+                        Q.qualify(a)
+                for key in HOST:
+                    env={k:v for k,v in baseline.items() if k!=key}
+                    with self.subTest(missing=key),patch.dict(os.environ,env,clear=True),self.assertRaises(ValueError):
+                        Q.qualify(a)
+                clean.assert_not_called();policy.assert_not_called();builder.assert_not_called();run.assert_not_called()
+                self.assertFalse(a.receipt.exists())
+            with patch.dict(os.environ,baseline,clear=True),patch.object(G,'clean_source',side_effect=ValueError('wrong source')) as clean,patch.object(Q,'builder_input') as builder,patch.object(Q,'run') as run:
+                with self.assertRaisesRegex(ValueError,'wrong source'):Q.qualify(a)
+                clean.assert_called_once_with(SOURCE);builder.assert_not_called();run.assert_not_called()
+
     def test_mismatch_or_wrong_signer_cannot_admit(self):
         with tempfile.TemporaryDirectory() as tmp:
             d=Path(tmp);a,expected=self.fixture(d)
@@ -127,8 +151,8 @@ class SyntheticQualification(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'Separate actual'):Q.synthetic_signed_compare(left,right,SOURCE,VERSION,CODE,b'frozen fixture',a.frozen_notes_sha256,a.android_sdk,a.reviewed_tool,d,{}, {})
                 run.assert_not_called()
             with patch.dict(os.environ,{'GITHUB_ACTIONS':'false','RUNNER_TEMP':str(d)},clear=True):
-                with self.assertRaisesRegex(ValueError,'hosted-only'):Q.qualify(a)
-            with patch.dict(os.environ,{'GITHUB_ACTIONS':'true','RUNNER_TEMP':str(d)},clear=True),patch.object(G,'clean_source'),patch.object(G,'policy',return_value=(b'',{'apksigcopier_tool':{'real':'pin'}})):
+                with self.assertRaisesRegex(ValueError,'disposable GitHub-hosted repository'):Q.qualify(a)
+            with patch.dict(os.environ,{**HOST,'RUNNER_TEMP':str(d)},clear=True),patch.object(G,'clean_source'),patch.object(G,'policy',return_value=(b'',{'apksigcopier_tool':{'real':'pin'}})):
                 with self.assertRaisesRegex(ValueError,'cannot replace'):Q.qualify(a)
             self.assertFalse(a.receipt.exists())
 

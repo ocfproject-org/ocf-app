@@ -26,7 +26,10 @@ The existing exact offline builder and real developer-reference verifier are
 already sufficient once independently reviewed production inputs and actual
 developer signature exist. Before that, `compare-synthetic-qualification.py`
 is a **separate held hosted-only test** for two independently supplied actual
-unsigned builder-output directories. It never changes the production
+unsigned builder-output directories. It requires the first attempt of a GitHub-hosted
+runner in the exact OCF repository, rejects the production main push and known
+production-signing/provider environment, and checks the declared actual clean
+source before inspecting any builder output or generating a synthetic key. It never changes the production
 `apksigcopier_tool` pin (which must remain null here), draft certificate,
 metadata, production recipe, store updater, or signing policy.
 

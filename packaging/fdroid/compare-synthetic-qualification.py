@@ -119,8 +119,20 @@ def synthetic_signed_compare(first,second,source,version,code,frozen,frozen_sha,
     # key-generation/signing output. Only the receipt may survive this stage.
 
 
+def held_host_environment(env):
+    require(all(env.get(k)==v for k,v in {
+        'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+        'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_RUN_ATTEMPT':'1'
+    }.items()),'Held synthetic qualifier requires the exact first-attempt disposable GitHub-hosted repository')
+    require(not (env.get('GITHUB_EVENT_NAME')=='push' and env.get('GITHUB_REF')=='refs/heads/main'),
+            'Protected production push cannot run synthetic qualification')
+    require(not any(k in env for k in ('OCF_ANDROID_SIGNING_DIR','OCF_ANDROID_DIRECT_GITHUB_INSTALL',
+        'OCF_RELEASE_SOURCE','OCF_MAIN_GUIDED_RELEASE_CANDIDATE','OCF_GUIDED_RELEASE_POLICY_SHA256','GH_TOKEN','GITHUB_TOKEN')),
+        'Production or provider environment cannot run synthetic qualification')
+
+
 def qualify(a):
-    require(os.environ.get('GITHUB_ACTIONS')=='true','Held synthetic qualifier is disposable hosted-only')
+    held_host_environment(os.environ)
     runner=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
     require(re.fullmatch(r'0\.1\.0-alpha\.[1-9][0-9]{0,8}',a.version) and 0<a.build<=999999999,
             'Expected the existing held single-ordinal F-Droid version shape')
