@@ -29,11 +29,11 @@ def event(platform='linux'):
 
 class NativeProofMarker(unittest.TestCase):
     def test_each_nonwindows_platform_is_exclusive(self):
-        for platform in ('ios','macos','linux','linux-app','android','android-tv','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
+        for platform in ('ios','macos','linux','linux-app','android','android-tv','android-migration','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only'):
             result=M.route(event(platform),'1')
             self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
             self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
-            other=next(p for p in ('ios','macos','linux','linux-app','android','android-tv','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
+            other=next(p for p in ('ios','macos','linux','linux-app','android','android-tv','android-migration','windows-sdk','android-splits','android-splits-play-arm64','android-splits-play-only') if p!=platform)
             self.assertFalse(M.live_matches(event(other)['pull_request'],result))
 
     def test_normal_events_and_reruns_do_not_queue(self):
@@ -52,7 +52,7 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIsNone(M.route(e,'1'))
         e=event();e['changes']['body']['from']='Prior body\n'+line()
         self.assertIsNone(M.route(e,'1'))
-        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-tv'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
+        for extra in (line('linux'),line('linux-app'),line('ios'),line('android'),line('android-tv'),line('android-migration'),line('android-splits'),line('android-splits-play-arm64'),line('android-splits-play-only'),line('windows-sdk'),line('macos',OLD),
                       '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
                       '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
                       '<!-- ocf-guided-native-proof: invalid -->',
@@ -93,7 +93,7 @@ class NativeProofMarker(unittest.TestCase):
         selected=M.route(e,'1')
         self.assertEqual(selected,{'platform':'linux-app','source':SHA,'webview2_sha256':''})
         self.assertIn('linux-app',M.ROUTE_LANES['desktop'])
-        for lane in ('apple','android','android-splits'):
+        for lane in ('apple','android','android-migration','android-splits'):
             self.assertNotIn('linux-app',M.ROUTE_LANES[lane])
         self.assertTrue(M.live_matches(e['pull_request'],selected))
         revoked=copy.deepcopy(e['pull_request']);revoked['body']=line('linux')
@@ -388,10 +388,22 @@ class NativeProofMarker(unittest.TestCase):
                     with self.assertRaises(SystemExit):M.main()
                     read.assert_called_once();self.assertFalse(out.exists())
 
+    def test_migration_distinct_exclusive_new_marker(self):
+        e=event('android-migration'); selected=M.route(e,'1')
+        self.assertEqual(selected['platform'],'android-migration')
+        self.assertEqual(M.ROUTE_LANES['android-migration'],frozenset(('android-migration',)))
+        for lane in ('apple','desktop','android','android-splits'):
+            self.assertNotIn('android-migration',M.ROUTE_LANES[lane])
+        self.assertTrue(M.live_matches(e['pull_request'],selected))
+        for other in ('android','android-tv','android-splits','linux-app','ios'):
+            mixed=event('android-migration');mixed['pull_request']['body']+='\n'+line(other)
+            self.assertIsNone(M.route(mixed,'1'))
+        self.assertIsNone(M.route(e,'2'));e['changes']['body']['from']=line('android-migration');self.assertIsNone(M.route(e,'1'))
+
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
-        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml','guided-android-split-qualification.yml']
-        for name, lane in zip(files, ('apple','desktop','android','android-splits')):
+        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml','guided-android-split-qualification.yml','guided-android-migration-qualification.yml']
+        for name, lane in zip(files, ('apple','desktop','android','android-splits','android-migration')):
             data=(root/'.github/workflows'/name).read_text()
             self.assertIn('types: [edited]',data)
             self.assertNotIn('workflow_dispatch:',data)

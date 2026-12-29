@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Held exact hosted TV Home and direction-only reconnaissance, not qualification."""
 import argparse
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -23,6 +24,20 @@ HEX=re.compile(r'[0-9a-f]{64}\Z')
 SOURCE=re.compile(r'[0-9a-f]{40}\Z')
 MAX_XML=1_000_000
 SCOPE='held-disposable-android-tv-home-direction-reconnaissance'
+STAGES=frozenset({'owned-device-list','owned-avd-name','owned-boot-completed','owned-leanback-feature',
+    'owned-tv-characteristics','owned-sdk-abi','apk-sha256','apk-signer','apk-badging','fresh-package-state',
+    'guest-airplane-mode','guest-wifi-disable','install-deadline','synthetic-install','installed-single-base-path',
+    'installed-base-sha256','installed-version-abi','install-receipt-write','launch-home','home-observed','direction-home-observed'})
+
+
+def failure_kind(exc):
+    # Never serialize exceptions, subprocess output, file names, or guest data.
+    if isinstance(exc,(subprocess.TimeoutExpired,TimeoutError)):return 'timeout'
+    if isinstance(exc,subprocess.SubprocessError):return 'subprocess-failed'
+    if isinstance(exc,OSError):return 'io-failed'
+    if isinstance(exc,(UnicodeError,ET.ParseError,IndexError,KeyError,TypeError)):return 'unexpected-format'
+    return 'strict-check-failed'
+
 
 
 def require(ok,message):
@@ -89,15 +104,18 @@ def digest_file(path):
     return h.hexdigest()
 
 
-def verify_apk(path,sha,cert,sdk):
-    require(HEX.fullmatch(sha) and HEX.fullmatch(cert) and digest_file(path)==sha,'Exact synthetic signed APK digest differs')
+def verify_apk(path,sha,cert,sdk,gate=lambda _:nullcontext()):
+    with gate('apk-sha256'):
+        require(HEX.fullmatch(sha) and HEX.fullmatch(cert) and digest_file(path)==sha,'Exact synthetic signed APK digest differs')
     tools=sdk/'build-tools/36.0.0'
-    result=subprocess.check_output([str(tools/'apksigner'),'verify','--print-certs',str(path)],timeout=35).decode()
-    require(re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',result,re.M)==[cert],'Synthetic APK signer differs')
-    badging=subprocess.check_output([str(tools/'aapt2'),'dump','badging',str(path)],timeout=35).decode()
-    rows=[r for r in badging.splitlines() if r.startswith('package: ')]
-    require(len(rows)==1 and f"name='{PACKAGE}' versionCode='{CODE}' versionName='{VERSION}'" in rows[0]
-            and "android.permission.REQUEST_INSTALL_PACKAGES" not in badging,'Exact ordinary non-direct synthetic APK identity differs')
+    with gate('apk-signer'):
+        result=subprocess.check_output([str(tools/'apksigner'),'verify','--print-certs',str(path)],timeout=35).decode()
+        require(re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',result,re.M)==[cert],'Synthetic APK signer differs')
+    with gate('apk-badging'):
+        badging=subprocess.check_output([str(tools/'aapt2'),'dump','badging',str(path)],timeout=35).decode()
+        rows=[r for r in badging.splitlines() if r.startswith('package: ')]
+        require(len(rows)==1 and f"name='{PACKAGE}' versionCode='{CODE}' versionName='{VERSION}'" in rows[0]
+                and "android.permission.REQUEST_INSTALL_PACKAGES" not in badging,'Exact ordinary non-direct synthetic APK identity differs')
 
 
 def visible_rows(raw):
@@ -132,13 +150,31 @@ def write(path,row):
 
 class Recon(Driver):
     def __init__(self,source,apk_sha,evidence):
+        require(SOURCE.fullmatch(source) and HEX.fullmatch(apk_sha),'Exact diagnostic source and APK digests required')
         super().__init__({'source':source,'package':PACKAGE,'apk_sha256':apk_sha},evidence)
         self.deadline=time.monotonic()+300
+        self.last_completed=None
+
+    @contextmanager
+    def gate(self,stage):
+        require(stage in STAGES,'Unexpected diagnostic stage')
+        row={'schema':1,'scope':SCOPE,'source':self.plan['source'],'apk_sha256':self.plan['apk_sha256'],
+             'stage':stage,'last_completed':self.last_completed,'state':'started','failure_kind':None,
+             'production_signer_verified':False,'physical_tv_verified':False,'publication_authorized':False,'admitted':False}
+        path=self.evidence/'tv-recon-checkpoint.json'
+        write(path,row)
+        try:yield
+        except (ValueError,OSError,KeyError,IndexError,TypeError,ET.ParseError,subprocess.SubprocessError) as exc:
+            row.update(state='failed',failure_kind=failure_kind(exc));write(path,row);raise
+        else:
+            self.last_completed=stage
+            row.update(state='passed',last_completed=stage);write(path,row)
 
     def own_tv36(self):
         self.own()
-        require(self.call('shell','getprop','ro.build.version.sdk').strip()==b'36'
-                and self.call('shell','getprop','ro.product.cpu.abi').strip()==b'x86_64','Expected actual TV API36 x64 guest')
+        with self.gate('owned-sdk-abi'):
+            require(self.call('shell','getprop','ro.build.version.sdk').strip()==b'36'
+                    and self.call('shell','getprop','ro.product.cpu.abi').strip()==b'x86_64','Expected actual TV API36 x64 guest')
 
     def hierarchy(self):
         self.own_tv36();path='/sdcard/ocf-tv-recon.xml'
@@ -148,27 +184,35 @@ class Recon(Driver):
 
     def run_recon(self,apk,sha,cert,source):
         self.own_tv36()
-        verify_apk(apk,sha,cert,Path(os.environ['ANDROID_HOME']))
-        packages=self.call('shell','pm','list','packages',PACKAGE).decode().splitlines()
-        require('package:'+PACKAGE not in packages,'Expected fresh disposable TV app state')
-        self.call('shell','cmd','connectivity','airplane-mode','enable')
-        self.call('shell','svc','wifi','disable')
+        verify_apk(apk,sha,cert,Path(os.environ['ANDROID_HOME']),self.gate)
+        with self.gate('fresh-package-state'):
+            packages=self.call('shell','pm','list','packages',PACKAGE).decode().splitlines()
+            require('package:'+PACKAGE not in packages,'Expected fresh disposable TV app state')
+        with self.gate('guest-airplane-mode'):
+            self.call('shell','cmd','connectivity','airplane-mode','enable')
+        with self.gate('guest-wifi-disable'):
+            self.call('shell','svc','wifi','disable')
         self.own_tv36()
-        left=self.deadline-time.monotonic();require(left>0,'TV reconnaissance deadline')
-        installed=subprocess.check_output(self.adb+['-s',SERIAL,'install',str(apk)],timeout=min(120,left))
-        require(b'Success' in installed,'Synthetic TV install failed')
+        with self.gate('install-deadline'):
+            left=self.deadline-time.monotonic();require(left>0,'TV reconnaissance deadline')
+        with self.gate('synthetic-install'):
+            installed=subprocess.check_output(self.adb+['-s',SERIAL,'install',str(apk)],timeout=min(120,left))
+            require(b'Success' in installed,'Synthetic TV install failed')
         self.attest()
-        pkg=self.call('shell','dumpsys','package',PACKAGE).decode()
-        require(re.search(r'(?m)^\s*versionCode=992022(?:\s|$)',pkg)
-                and re.search(r'(?m)^\s*versionName=0\.1\.0-alpha\.990022\s*$',pkg)
-                and re.search(r'(?m)^\s*primaryCpuAbi=x86_64\s*$',pkg),'Actual installed TV package version or ABI differs')
-        write(self.evidence/'tv-install-receipt.json',{'source':source,'package':PACKAGE,'version_name':VERSION,'version_code':CODE,
-              'abi':'x86_64','sdk':36,'synthetic_signer_sha256':cert,'installed_apk_sha256':sha,'installed_bytes_verified':True,
-              'physical_tv_verified':False,'production_signer_verified':False,'publication_authorized':False})
+        with self.gate('installed-version-abi'):
+            pkg=self.call('shell','dumpsys','package',PACKAGE).decode()
+            require(re.search(r'(?m)^\s*versionCode=992022(?:\s|$)',pkg)
+                    and re.search(r'(?m)^\s*versionName=0\.1\.0-alpha\.990022\s*$',pkg)
+                    and re.search(r'(?m)^\s*primaryCpuAbi=x86_64\s*$',pkg),'Actual installed TV package version or ABI differs')
+        with self.gate('install-receipt-write'):
+            write(self.evidence/'tv-install-receipt.json',{'source':source,'package':PACKAGE,'version_name':VERSION,'version_code':CODE,
+                  'abi':'x86_64','sdk':36,'synthetic_signer_sha256':cert,'installed_apk_sha256':sha,'installed_bytes_verified':True,
+                  'physical_tv_verified':False,'production_signer_verified':False,'publication_authorized':False})
         self.own_tv36()
         # Launch exact app only; do not activate any controls, tap, type,
         # dismiss a dialog, jump to a screen or use a phone fallback.
-        self.call('shell','am','start','-W','-n',PACKAGE+'/.MainActivity')
+        with self.gate('launch-home'):
+            self.call('shell','am','start','-W','-n',PACKAGE+'/.MainActivity')
         until=time.monotonic()+90;last=None
         while time.monotonic()<until:
             try:last=snapshot(self.hierarchy())
@@ -176,14 +220,16 @@ class Recon(Driver):
             write(self.evidence/'last-home-observation.json',last)
             if last['actual_home_observed']:break
             time.sleep(.5)
-        require(last is not None and last['actual_home_observed'],'Actual ordinary TV Home not observed; no guessed navigation')
+        with self.gate('home-observed'):
+            require(last is not None and last['actual_home_observed'],'Actual ordinary TV Home not observed; no guessed navigation')
         write(self.evidence/'home-observation.json',last)
         for i,key in enumerate(DIRECTIONS):
             self.own_tv36()
             self.key(key)
             observed=snapshot(self.hierarchy());observed['direction']=key
             write(self.evidence/f'direction-{i+1}.json',observed)
-            require(observed['actual_home_observed'],'Direction left actual Home; stop without activation or fallback')
+            with self.gate('direction-home-observed'):
+                require(observed['actual_home_observed'],'Direction left actual Home; stop without activation or fallback')
         self.attest()
 
 
@@ -205,7 +251,8 @@ def main():
         if a.verify_profile:
             write(a.evidence/'tv-avd-profile.json',verify_profile(Path(os.environ['ANDROID_AVD_HOME'])));return
         require(os.environ.get('ANDROID_ADB_SERVER_PORT')==PORT and os.environ.get('ADB_SERVER_SOCKET')=='tcp:127.0.0.1:'+PORT
-                and a.apk is not None and a.apk.resolve(strict=True).is_relative_to(runner) and a.apk_sha256 and a.signer_sha256,
+                and a.apk is not None and a.apk.resolve(strict=True).is_relative_to(runner)
+                and HEX.fullmatch(a.apk_sha256 or '') and HEX.fullmatch(a.signer_sha256 or ''),
                 'Expected exact owned TV ADB and local synthetic APK')
         result={'schema':1,'scope':SCOPE,'source':a.source,'apk_sha256':a.apk_sha256,
                 'home_direction_observations_complete':False,'actual_dpad_control_qualification':False,
@@ -215,7 +262,7 @@ def main():
             Recon(a.source,a.apk_sha256,a.evidence).run_recon(a.apk,a.apk_sha256,a.signer_sha256,a.source)
             result['home_direction_observations_complete']=True
         finally:write(a.evidence/'tv-recon-summary.json',result)
-    except (ValueError,OSError,KeyError,TypeError,ET.ParseError,subprocess.SubprocessError):
+    except (ValueError,OSError,KeyError,IndexError,TypeError,ET.ParseError,subprocess.SubprocessError):
         p.error('Held TV reconnaissance stopped; no qualification or publication.')
 
 

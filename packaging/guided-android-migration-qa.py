@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Actual staged, one-scene synthetic two-package Android migration proof.
+
+Never a full 22-slot/5-scene/Box admission. No app-private reads/writes, no
+owner data, no media downloads. Only exact user-visible native controls.
+"""
+import argparse, hashlib, io, json, os, re, subprocess, time
+from pathlib import Path
+import xml.etree.ElementTree as ET
+from PIL import Image, ImageStat
+from guided_android_qa_storage import wait_external_storage, checked_run
+from guided_android_migration_fixture import (fixture, receipt, audit_backup, prefs, LABS_PACKAGE, RECEIVER_PACKAGE)
+
+DOCS={'com.android.documentsui','com.google.android.documentsui'}
+HEADINGS=('Focus sound bed','Optional narration','Optional background ambience')
+TITLES=('OCF QA migration bed','OCF QA migration narration','OCF QA migration ambience')
+LEVELS=('Focus bed level','Narration volume','Background volume')
+ROW='Detailed 3D · Audio choices'
+MISSING='Audio missing or has another role. Add eligible audio, then review again.'
+SCENE='audio.stillwater'
+
+def label(n):return '\n'.join(filter(None,(n.get('text'),n.get('content-desc'))))
+def bounds(n):
+    b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+    return b if len(b)==4 and b[2]>b[0] and b[3]>b[1] else None
+
+def hierarchy(raw,pkg):
+    out=[]
+    def visit(node,web=False,parent='',role=None,role_bounds=''):
+        n=dict(node.attrib);web=web or n.get('class')=='android.webkit.WebView'
+        if node.tag=='node':
+            roles=[h for h in HEADINGS if h in label(n).splitlines()] if n.get('package')==pkg and not web else []
+            assert len(roles)<=1
+            if roles:role,role_bounds=roles[0],n.get('bounds','')
+            n.update(_web=web,_parent=parent,_role=role,_role_bounds=role_bounds);out.append(n)
+        for child in node:visit(child,web,n.get('bounds',parent),role,role_bounds)
+    visit(ET.fromstring(raw));return out
+
+def exact_nodes(rows,text,packages,enabled=True,cls=None,contains=False):
+    return [n for n in rows if n.get('package') in packages and bounds(n) and (enabled is None or n.get('enabled')==str(enabled).lower()) and (not cls or n.get('class')==cls) and (text in label(n) if contains else text in label(n).splitlines())]
+
+def one(rows,what):
+    assert len(rows)==1,(what,len(rows));return rows[0]
+
+def document(rows,name):
+    return one([n for n in rows if n.get('package') in DOCS and n.get('class')=='android.widget.TextView' and n.get('text')==name and n.get('enabled')=='true' and bounds(n)],'exact document filename')
+
+def role_library(rows,pkg,heading):
+    app=[n for n in rows if n.get('package')==pkg and not n['_web'] and bounds(n)]
+    sections=[n for n in app if heading in label(n).splitlines()]
+    assert len(sections)<=1, 'Ambiguous actual role section'
+    if not sections:return None
+    section=sections[0];h=bounds(section)
+    hits=[]
+    for n in app:
+        b=bounds(n)
+        if n['_role']==heading and n['_role_bounds']==section['bounds'] and n.get('class')=='android.widget.Button' and n.get('enabled')=='true' and 'Library' in label(n).splitlines() and h[0]<=b[0]<b[2]<=h[2] and h[1]<=b[1]<b[3]<=h[3]:hits.append(n)
+    assert len(hits)<=1,'Ambiguous exact role Library button'
+    return hits[0] if hits else None
+
+def selected_role(rows,pkg,heading,title):
+    return any(n.get('package')==pkg and n['_role']==heading and title in label(n).splitlines() and bounds(n) for n in rows)
+
+def review_row(rows,pkg,status,enabled):
+    # Flutter CheckboxListTile merges the title and state; never accept a
+    # generic status belonging to another row or on a separate page.
+    hits=[n for n in rows if n.get('package')==pkg and bounds(n) and n.get('class')=='android.widget.CheckBox' and ROW in label(n).splitlines() and status in label(n).splitlines() and n.get('enabled')==str(enabled).lower() and n.get('checked')==str(enabled).lower()]
+    return one(hits,'actual Stillwater audio review row')
+
+def slider_geometry(rows,pkg,pattern,fraction):
+    hits=[]
+    for n in rows:
+        if n.get('package')!=pkg or n['_web'] or n.get('class')!='android.widget.SeekBar' or n.get('enabled')!='true':continue
+        m=re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()); b=bounds(n);t=bounds({'bounds':n['_parent']})
+        if m and b and t and t[0]<=b[0]<b[2]<=t[2] and t[1]<=b[1]<b[3]<=t[3] and t[2]-t[0]>2*(b[2]-b[0]):hits.append((m,b,t))
+    m,b,t=one(hits,'actual Flutter slider role and track');inset=(b[2]-b[0])/2;left,right=t[0]+inset,t[2]-inset; x=round((b[0]+b[2])/2);y=round((b[1]+b[3])/2);before=int(m[1])/100
+    assert abs((x-left)/(right-left)-before)<=.06,'Slider thumb does not match actual semantic value'
+    return x,y,round(left+(right-left)*fraction),before
+
+def actual_audio_seconds(rows,pkg):
+    matches=[]
+    for n in rows:
+        if n.get('package')!=pkg or n['_web'] or n.get('class')!='android.widget.SeekBar' or n.get('enabled')!='true' or not bounds(n):continue
+        m=re.fullmatch(r'(\d+)%,\s*(\d+(?:\.\d+)?)\s*s',(n.get('content-desc') or n.get('text','')).strip())
+        if m:matches.append(float(m[2]))
+    return one(matches,'actual enabled native audio clock')
+
+def later_audio_seconds(rows,pkg,first):
+    value=actual_audio_seconds(rows,pkg)
+    return value if value>first+.5 else None
+
+MAX_QA_APK_BYTES=128*1024*1024
+
+def single_base_apk(raw,pkg):
+    # API35 monolithic disposable QA input only, never read split or arbitrary
+    # paths. Android generates randomized base paths with the package prefix.
+    assert pkg in (LABS_PACKAGE,RECEIVER_PACKAGE)
+    rows=raw.decode('ascii').splitlines();assert len(rows)==1,'Expected one installed monolithic base APK'
+    pattern=r'package:(/data/app/(?:[A-Za-z0-9_~=-]+/)*'+re.escape(pkg)+r'-[A-Za-z0-9_~=-]+/base\.apk)'
+    m=re.fullmatch(pattern,rows[0]);assert m,'Unexpected installed base APK path';return m[1]
+
+def installed_package_identity(dump,uid_rows,pkg,version,code,guest_abi):
+    assert pkg in (LABS_PACKAGE,RECEIVER_PACKAGE) and guest_abi=='x86_64'
+    assert re.search(r'^\s*Package \['+re.escape(pkg)+r'\]\s*\(',dump,re.M),'Installed package identity mismatch'
+    assert re.search(r'^\s*versionCode='+re.escape(code)+r'\b',dump,re.M) and re.search(r'^\s*versionName='+re.escape(version)+r'\s*$',dump,re.M),'Installed version mismatch'
+    assert re.search(r'^\s*primaryCpuAbi=x86_64\s*$',dump,re.M),'Installed primary native ABI mismatch'
+    secondary=re.findall(r'^\s*secondaryCpuAbi=(\S+)\s*$',dump,re.M);assert not secondary or all(x=='null' for x in secondary),'Unexpected secondary installed ABI'
+    rows=[line.strip() for line in uid_rows.decode('ascii').splitlines() if line.strip()];assert len(rows)==1,'Unexpected package UID rows'
+    m=re.fullmatch(r'package:'+re.escape(pkg)+r' uid:(\d+)',rows[0]);assert m,'Installed package UID unavailable'
+    return {'package':pkg,'version':version,'version_code':int(code),'primary_abi':'x86_64','guest_abi':guest_abi,'uid':m[1]}
+
+def verify_base_bytes(expected_size,expected_sha,raw):
+    assert 0<expected_size<=MAX_QA_APK_BYTES and len(raw)==expected_size,'Installed base readback size mismatch'
+    actual=hashlib.sha256(raw).hexdigest();assert actual==expected_sha,'Installed base SHA differs from signed QA input'
+    return {'base_apk_count':1,'signed_input_sha256':expected_sha,'installed_base_sha256':actual,'readback_bytes':len(raw),'match':True}
+
+class QA:
+    def __init__(self,args):
+        assert os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('OCF_MIGRATION_HOSTED_QA')=='yes'
+        self.e=args.evidence; self.inputs=args.inputs; self.package=LABS_PACKAGE; self.stage='boot'; self.adb_base=[str(Path(os.environ['ANDROID_HOME'])/'platform-tools/adb'),'-P','5049'];self.ns=args.namespace
+        assert self.e.is_dir() and self.inputs.is_dir() and self.e.parent==Path(os.environ['RUNNER_TEMP'])
+        self.r=receipt(args.inputs/'fixtures/fixture-receipt.json');self.installed={}
+    def run(self,cmd,timeout=45):return checked_run(cmd,timeout,self.e)
+    def adb(self,*args,timeout=45):return self.run(self.adb_base+['-s','emulator-5568',*map(str,args)],timeout)
+    def shell(self,*args,timeout=45):return self.adb('shell',*args,timeout=timeout)
+    def own(self,timeout=15):
+        assert os.readlink('/proc/self/ns/net')==self.ns and not self.run(['ip','route','show','default']).strip(), 'Wrong or connected network namespace'
+        rows=self.run(self.adb_base+['devices'],timeout).decode().splitlines()[1:];assert [r.split()[:2] for r in rows if r.strip()]==[['emulator-5568','device']]
+        assert self.adb('emu','avd','name',timeout=timeout).decode().splitlines()[0]=='ocf_guided_migration_qa'
+        assert self.shell('getprop','sys.boot_completed',timeout=timeout).strip()==b'1'
+        for service in ('package','activity'):assert self.shell('service','check',service,timeout=timeout).strip()==f'Service {service}: found'.encode()
+    def nodes(self):
+        self.own(); path='/sdcard/ocf-migration-qa.xml';self.shell('rm','-f',path);self.shell('uiautomator','dump',path,timeout=35);raw=self.adb('exec-out','cat',path)
+        assert raw.startswith(b'<?xml'),'Fresh actual UI hierarchy unavailable';(self.e/'last-ui.xml').write_bytes(raw);return hierarchy(raw,self.package)
+    def snap(self,name):
+        rows=self.nodes();(self.e/(name+'.xml')).write_bytes((self.e/'last-ui.xml').read_bytes());png=self.adb('exec-out','screencap','-p');im=Image.open(io.BytesIO(png)).convert('RGB');assert max(ImageStat.Stat(im).stddev)>3,'Blank synthetic screenshot';(self.e/(name+'.png')).write_bytes(png);return rows,im
+    def mark(self,name,details=None):
+        self.stage=name;(self.e/'progress.json').write_text(json.dumps({'scope':'staged single Stillwater audio scene, no full migration or release admission','completed':name,'details':details or {}},indent=2)+'\n');print('STAGE',name,flush=True)
+    def wait(self,fn,timeout=90):
+        end=time.monotonic()+timeout;last=None
+        while time.monotonic()<end:
+            try:
+                result=fn(self.nodes())
+                if result is not None and result is not False:return result
+            except (AssertionError,subprocess.SubprocessError,ValueError,ET.ParseError) as ex:last=type(ex).__name__
+            time.sleep(.4)
+        raise AssertionError('Bounded actual UI condition not met: '+str(last))
+    def find(self,text,pkgs=None,enabled=True,cls=None,contains=False,timeout=90):
+        return self.wait(lambda rows: one(exact_nodes(rows,text,pkgs or {self.package},enabled,cls,contains),text),timeout)
+    def point(self,n):
+        b=bounds(n);assert b; self.shell('input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2));time.sleep(.5)
+    def tap(self,text,**kw):self.point(self.find(text,**kw));print('TAP',text,flush=True)
+    def swipe(self,down=True):self.shell('input','swipe','440','1390' if down else '500','440','1000' if down else '1100','380');time.sleep(.4)
+    def scroll_find(self,text,**kwargs):
+        for _ in range(12):
+            rows=self.nodes(); hits=exact_nodes(rows,text,kwargs.get('pkgs',{self.package}),kwargs.get('enabled',True),kwargs.get('cls'),kwargs.get('contains',False))
+            if hits:return one(hits,text)
+            self.swipe()
+        raise AssertionError('Actual scroll target unavailable: '+text)
+    def back(self):self.shell('input','keyevent','4');time.sleep(.5)
+    def launch(self,pkg,cold=False):
+        assert pkg in {LABS_PACKAGE,RECEIVER_PACKAGE};self.package=pkg
+        if cold:self.shell('am','force-stop',pkg)
+        self.shell('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1',timeout=90)
+        self.find('OCF Labs' if pkg==LABS_PACKAGE else 'OCF Preview',timeout=120);self.find('Play')
+    def download_root(self):
+        def at_download(rows):return exact_nodes(rows,'Downloads',DOCS,True,'android.widget.TextView')
+        if not at_download(self.nodes()):
+            self.tap('Show roots',pkgs=DOCS);self.tap('Downloads',pkgs=DOCS,cls='android.widget.TextView')
+        self.wait(lambda rows:bool(at_download(rows)))
+    def open_doc(self,filename):
+        self.download_root();node=self.wait(lambda rows:document(rows,filename));self.point(node)
+    def save_doc(self,filename):
+        assert re.fullmatch(r'[a-zA-Z0-9-]+\.(ocfbackup|json)',filename)
+        self.download_root()
+        item=self.wait(lambda rows:one([n for n in rows if n.get('package') in DOCS and n.get('class')=='android.widget.EditText' and n.get('enabled')=='true' and bounds(n)],'actual save name field'))
+        self.point(item);self.shell('input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A');self.shell('input','text',filename)
+        self.find(filename,pkgs=DOCS,cls='android.widget.EditText');self.tap('SAVE',pkgs=DOCS,cls='android.widget.Button')
+    def read_export(self,filename):
+        assert re.fullmatch(r'[a-zA-Z0-9-]+\.(ocfbackup|json)',filename); target=self.inputs/filename
+        assert not target.exists();self.adb('pull','/sdcard/Download/'+filename,target,timeout=90);assert 0<target.stat().st_size<16*1024*1024
+        return target
+    def backup_page(self):
+        self.launch(self.package,cold=True);self.tap('Settings');self.point(self.scroll_find('App backup and restore'));self.find('Open an app backup')
+    def restore(self,filename,expected_takes,conflicts=False):
+        self.backup_page();self.tap('Open an app backup');self.open_doc(filename);self.find('Review: '+filename,timeout=150)
+        self.find(f'{expected_takes} new reusable voice take',contains=True)
+        self.find('1 conflicting file group' if conflicts else '0 conflicting file groups',contains=True)
+        self.find('1 conflicting take' if conflicts else '0 conflicting takes',contains=True)
+        self.snap(filename.replace('.ocfbackup','')+'-review');self.tap('Restore reviewed data');self.find('Restore finished.',contains=True,timeout=150);self.snap(filename.replace('.ocfbackup','')+'-restore')
+    def export_backup(self,filename,phase):
+        self.backup_page();self.tap('Prepare an app backup');n=self.find('All portable data',cls='android.widget.CheckBox');assert n.get('checked')=='true';self.tap('Choose save location');self.save_doc(filename)
+        self.find('Saved and verified '+filename+'.',contains=True,timeout=180);self.snap(phase+'-saved');path=self.read_export(filename);q=audit_backup(path,self.r,phase);(self.e/(phase+'-audit.json')).write_text(json.dumps(q,indent=2)+'\n');return path
+    def visual(self,scene=True):
+        self.launch(self.package,cold=True);self.tap('Visual practice (Labs)' if self.package==LABS_PACKAGE else 'Visual practice');self.find('Detailed 3D')
+        if scene:self.tap('Energy Ball / REBAL guided practice');self.find('Play visuals',timeout=120)
+    def source_settings(self):
+        self.visual();self.tap('Audio settings');self.find('Visual practice audio settings')
+    def reset_scroll(self):
+        for _ in range(5):self.swipe(False)
+    def choose_role(self,heading,title):
+        self.reset_scroll()
+        for _ in range(12):
+            n=role_library(self.nodes(),self.package,heading)
+            if n:break
+            self.swipe()
+        else:raise AssertionError('Actual role-specific Library control unavailable: '+heading)
+        self.point(n);self.find('Library');self.tap(title);self.wait(lambda rows:selected_role(rows,self.package,heading,title))
+    def adjust(self,name,target):
+        self.reset_scroll();pattern=re.escape(name)+r'[,\n ]+(\d+) percent'
+        for _ in range(12):
+            rows=self.nodes()
+            if any(n.get('package')==self.package and n.get('class')=='android.widget.SeekBar' and re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()) and bounds(n) for n in rows):break
+            self.swipe()
+        else:raise AssertionError('Actual level slider role unavailable: '+name)
+        x,y,tx,_=slider_geometry(rows,self.package,pattern,target);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(slider_geometry(rows,self.package,pattern,target)[3]-target)<=.06)
+    def transfer(self):
+        self.visual(False);self.point(self.scroll_find('Export visual preferences' if self.package==LABS_PACKAGE else 'Transfer visual preferences'));self.find('Transfer visual preferences')
+    def export_prefs(self,filename):
+        self.transfer();self.tap('Export visual preferences');self.save_doc(filename);self.find('Visual preferences exported.',timeout=90);self.snap(filename.replace('.json','')+'-saved');return prefs(self.read_export(filename))
+    def review(self,filename,missing,source_count):
+        self.transfer();self.tap('Review a transfer file');self.open_doc(filename);self.wait(lambda rows:review_row(rows,self.package,MISSING if missing else 'New preference',not missing));self.snap('missing-media-first' if missing else 're-review-eligible')
+        if missing:
+            if source_count==1:self.find('Add selected new preferences',enabled=False)
+            # Do not apply any other row, even if eligible. Back discards review.
+            self.back();return
+        self.point(self.scroll_find('Add selected new preferences'));self.find('New preferences imported:',contains=True,timeout=90);self.snap('reviewed-preferences-applied')
+    def install(self):
+        self.own();self.shell('cmd','connectivity','airplane-mode','enable');self.shell('svc','wifi','disable');self.shell('wm','size','900x1600');self.shell('wm','density','320');self.shell('input','keyevent','82')
+        wait_external_storage(self.shell,self.adb,self.own,self.e,seconds=90)
+        guest_abi=self.shell('getprop','ro.product.cpu.abi').decode().strip();assert guest_abi=='x86_64'
+        for pair,pkg,version,code in [('labs',LABS_PACKAGE,'0.1.0-labs.30','5030'),('ordinary',RECEIVER_PACKAGE,'0.1.0-alpha.990022','992022')]:
+            local=self.inputs/(pair+'-qa.apk');expected_size=local.stat().st_size;assert 0<expected_size<=MAX_QA_APK_BYTES
+            with local.open('rb') as stream:expected_sha=hashlib.file_digest(stream,'sha256').hexdigest()
+            assert not self.shell('pm','list','packages',pkg).strip();assert b'Success' in self.adb('install','--no-incremental',local,timeout=180)
+            self.own();dump=self.shell('dumpsys','package',pkg).decode()
+            identity=installed_package_identity(dump,self.shell('cmd','package','list','packages','-U',pkg),pkg,version,code,guest_abi)
+            base=single_base_apk(self.shell('pm','path',pkg),pkg)
+            size_raw=self.shell('stat','-c','%s',base).decode().strip();assert size_raw.isdigit() and int(size_raw)==expected_size,'Installed base stat differs from signed input'
+            # Read at most the known exact signed size plus one byte. Never
+            # persist installed APK bytes or expose the random installed path.
+            raw=self.adb('exec-out','head','-c',str(expected_size+1),base,timeout=180)
+            readback=verify_base_bytes(expected_size,expected_sha,raw);del raw
+            self.installed[pkg]=identity['uid'];(self.e/(pair+'-installed-base-readback.json')).write_text(json.dumps(identity|readback,indent=2)+'\n')
+        self.package_receipt('installed-pair');
+        for name in ('labs-seed.ocfbackup','ordinary-collision-seed.ocfbackup','qa-box-marker.png'):
+            f=self.inputs/'fixtures'/name
+            dest='/sdcard/Download/'+name;self.adb('push',f,dest,timeout=90);raw=self.adb('exec-out','cat',dest,timeout=90);assert hashlib.sha256(raw).hexdigest()==self.r['fixture_sha256'][name]
+    def package_receipt(self,name):
+        raw=self.shell('cmd','package','list','packages','-U','org.ocfproject.ocf').decode().splitlines();pairs={}
+        for line in raw:
+            m=re.fullmatch(r'package:(org\.ocfproject\.ocf\.(?:labs|preview)) uid:(\d+)',line.strip())
+            if m:pairs[m[1]]=m[2]
+        assert set(pairs)=={LABS_PACKAGE,RECEIVER_PACKAGE} and len(set(pairs.values()))==2 and pairs==self.installed,'Installed package UIDs changed or are not distinct';(self.e/(name+'.json')).write_text(json.dumps(pairs,indent=2)+'\n')
+    def playback(self):
+        self.visual();rows,im=self.snap('restored-detailed-native');web=[bounds(n) for n in rows if n.get('class')=='android.webkit.WebView' and n.get('package')==self.package and bounds(n)];assert web,'Missing actual native WebView';rect=max(web,key=lambda b:(b[2]-b[0])*(b[3]-b[1]));crop=im.crop(rect);assert crop.width>=100 and crop.height>=100 and max(ImageStat.Stat(crop).stddev)>5,'Native visual surface blank'
+        follow=self.scroll_find('Follow optional audio playback clock');assert follow.get('checked') in ('true','false'),'Unknown actual clock toggle state'
+        if follow.get('checked')=='false':self.point(follow)
+        self.tap('Play optional audio');self.find('Pause audio and visuals',timeout=60)
+        first=self.wait(lambda rows:actual_audio_seconds(rows,self.package));second=self.wait(lambda rows: later_audio_seconds(rows,self.package,first));assert second>first+.5
+        self.snap('restored-audio-playing');self.tap('Pause audio and visuals');self.find('Resume audio and visuals')
+        paused=self.wait(lambda rows:actual_audio_seconds(rows,self.package));time.sleep(1);assert abs(self.wait(lambda rows:actual_audio_seconds(rows,self.package))-paused)<=.4,'Actual audio did not pause'
+        pattern=r'(\d+)%,\s*\d+(?:\.\d+)?\s*s';x,y,tx,_=slider_geometry(self.nodes(),self.package,pattern,.55);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(slider_geometry(rows,self.package,pattern,.55)[3]-.55)<=.05);self.snap('restored-audio-paused-seek');self.tap('Resume audio and visuals');self.find('Pause audio and visuals');self.tap('Pause audio and visuals');self.tap('Stop audio');self.find('Play optional audio')
+    def runall(self):
+        self.install();self.mark('side-by-side-installed')
+        self.package=LABS_PACKAGE;self.restore('labs-seed.ocfbackup',3);self.export_backup('labs-export.ocfbackup','labs-export');self.mark('actual-labs-native-export-audit')
+        self.source_settings()
+        for heading,title in zip(HEADINGS,TITLES):self.choose_role(heading,title)
+        for name,target in [('Volume',.72),(LEVELS[0],.42),(LEVELS[1],.81),(LEVELS[2],.34)]:self.adjust(name,target)
+        self.point(self.scroll_find('Save audio choices'));self.find('Play optional audio');src=self.export_prefs('labs-guided.json');audit_scene(src,self.r);self.mark('actual-labs-saved-audio-preferences')
+        self.package=RECEIVER_PACKAGE;self.restore('ordinary-collision-seed.ocfbackup',1);self.export_backup('ordinary-before.ocfbackup','ordinary-before');self.review('labs-guided.json',True,len(src));self.mark('actual-missing-media-first')
+        self.restore('labs-export.ocfbackup',2,True);self.export_backup('ordinary-post.ocfbackup','ordinary-post');self.mark('actual-native-union-and-collisions')
+        self.review('labs-guided.json',False,len(src));after=self.export_prefs('ordinary-guided.json');assert after==src,'Actual transferred preference equality failed';self.mark('actual-re-review-applied')
+        self.playback();self.mark('actual-restored-playback-pause-seek')
+        cold=self.export_prefs('ordinary-cold.json');assert cold==src;self.package=LABS_PACKAGE;old=self.export_prefs('labs-post.json');assert old==src;self.package_receipt('both-packages-preserved');self.mark('staged-one-scene-pass',{'audio_scene':SCENE,'full_22_slots_and_box':'NOT TESTED','actual_native_archive_union':True,'old_labs_guided_choices_unchanged':True})
+
+def audit_scene(src,r):
+    assert {k for k in src if k.startswith('audio.')}=={SCENE},'Staged run expects exactly one actual saved audio scene, not full admission'
+    item=src[SCENE];assert item.get('schema')==2 and all(item.get(k)==v for k,v in r['selected_keys'].items()),'Wrong actual managed audio identity'
+    for key,target in [('bedGain',.42),('narrationGain',.81),('ambienceGain',.34),('masterGain',.72)]:assert type(item.get(key)) in (float,int) and abs(item[key]-target)<=.07,('Actual saved gain mismatch',key,item.get(key))
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('inputs',type=Path);p.add_argument('evidence',type=Path);p.add_argument('namespace');a=p.parse_args();q=QA(a)
+    try:q.runall()
+    except Exception as exc:
+        (q.e/'failure.json').write_text(json.dumps({'last_completed_stage':q.stage,'error_type':type(exc).__name__,'scope':'staged only; no release/full migration admission'},indent=2)+'\n');raise
+if __name__=='__main__':main()

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Held hosted TV-only driver. Does not create an AVD, install or sign an APK."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import io
 import json
@@ -112,29 +113,40 @@ class Driver:
         return subprocess.check_output(self.adb+([] if global_call else ['-s',SERIAL])+list(args),
                                        timeout=min(35,left))
 
+    def gate(self,stage):
+        # Standalone reviewed full-plan driver retains the exact original checks.
+        return nullcontext()
+
     def own(self):
-        rows=self.call('devices',global_call=True).decode().splitlines()[1:]
-        if [r.split()[:2] for r in rows if r.strip()] != [[SERIAL,'device']]:
-            raise ValueError('Expected only owned disposable emulator')
-        if self.call('emu','avd','name').decode().splitlines()[0]!=AVD:
-            raise ValueError('Wrong AVD')
-        if self.call('shell','getprop','sys.boot_completed').strip()!=b'1':
-            raise ValueError('Boot incomplete')
-        features=self.call('shell','pm','list','features')
-        if b'feature:android.software.leanback' not in features.splitlines():
-            raise ValueError('Actual leanback system feature absent')
-        chars=self.call('shell','getprop','ro.build.characteristics').decode().strip().split(',')
-        if 'tv' not in chars:
-            raise ValueError('Actual TV system image required')
+        with self.gate('owned-device-list'):
+            rows=self.call('devices',global_call=True).decode().splitlines()[1:]
+            if [r.split()[:2] for r in rows if r.strip()] != [[SERIAL,'device']]:
+                raise ValueError('Expected only owned disposable emulator')
+        with self.gate('owned-avd-name'):
+            if self.call('emu','avd','name').decode().splitlines()[0]!=AVD:
+                raise ValueError('Wrong AVD')
+        with self.gate('owned-boot-completed'):
+            if self.call('shell','getprop','sys.boot_completed').strip()!=b'1':
+                raise ValueError('Boot incomplete')
+        with self.gate('owned-leanback-feature'):
+            features=self.call('shell','pm','list','features')
+            if b'feature:android.software.leanback' not in features.splitlines():
+                raise ValueError('Actual leanback system feature absent')
+        with self.gate('owned-tv-characteristics'):
+            chars=self.call('shell','getprop','ro.build.characteristics').decode().strip().split(',')
+            if 'tv' not in chars:
+                raise ValueError('Actual TV system image required')
 
     def attest(self):
         self.own()
-        paths=self.call('shell','pm','path',self.package).decode().splitlines()
-        if len(paths)!=1 or not paths[0].startswith('package:') or not paths[0].endswith('/base.apk'):
-            raise ValueError('Expected exactly one installed disposable base APK')
-        digest=self.call('shell','sha256sum',paths[0][8:]).decode().split()[0]
-        if digest!=self.plan['apk_sha256']:
-            raise ValueError('Installed APK differs from exact synthetic artifact')
+        with self.gate('installed-single-base-path'):
+            paths=self.call('shell','pm','path',self.package).decode().splitlines()
+            if len(paths)!=1 or not paths[0].startswith('package:') or not paths[0].endswith('/base.apk'):
+                raise ValueError('Expected exactly one installed disposable base APK')
+        with self.gate('installed-base-sha256'):
+            digest=self.call('shell','sha256sum',paths[0][8:]).decode().split()[0]
+            if digest!=self.plan['apk_sha256']:
+                raise ValueError('Installed APK differs from exact synthetic artifact')
 
     def key(self,k):
         code='DPAD_'+k if k in {'UP','DOWN','LEFT','RIGHT','CENTER'} else k

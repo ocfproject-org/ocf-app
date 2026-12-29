@@ -1,0 +1,136 @@
+name: Held staged one-scene Android guided migration qualification
+on:
+  pull_request:
+    types: [edited]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  route:
+    # Same exclusive current-head marker as Apple/desktop. Normal updates,
+    # historical #589, forks and unrelated PRs cannot allocate a native job.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 591 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-migration:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.select.outputs.platform }}
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select one newly authorized exact live draft marker
+        id: select
+        env:
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
+          python3 packaging/route-guided-native-proof.py --route-lane android-migration
+  migration-qa:
+    needs: route
+    if: needs.route.outputs.platform == 'android-migration'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify current exact held source before native work
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-migration
+      - name: Require disposable hardware-accelerated runner
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 python3-pil iproute2
+          unshare --user --map-root-user --net bash -c 'ip link set lo up; test -z "$(ip route show default)"; test -r /dev/kvm && test -w /dev/kvm'
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Checkout exact public export-only Labs producer (never a release ref)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ocfproject-org/ocf-app-labs
+          ref: e087e8bd49fe42efd0a73740ace7cf31abdb8ba2
+          path: .held-labs-producer
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build, install and run actual staged synthetic migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-migration
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash packaging/run-android-migration-hosted-qa.sh "$SOURCE" "$GITHUB_WORKSPACE/.held-labs-producer"
+      - name: Publish only bounded synthetic QA observations, never APK or key
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-guided-android-migration-staged-observations
+          path: ${{ runner.temp }}/guided-migration-evidence
+          if-no-files-found: warn
+          retention-days: 7

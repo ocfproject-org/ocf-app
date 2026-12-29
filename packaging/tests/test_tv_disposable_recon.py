@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Only synthetic metadata/semantic fixtures and mocked owned guest calls."""
 import os
+import hashlib
+import json
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -77,6 +80,61 @@ class TVReconTests(unittest.TestCase):
                 keys.assert_called_once_with('DOWN')
                 self.assertTrue((d/'direction-1.json').is_file())
                 self.assertFalse((d/'direction-2.json').exists())
+
+    def test_preinstall_failure_checkpoint_closed_and_no_install(self):
+        # Exact known historical scope: API36 TV boot passed externally;
+        # later actual failing predicate was not retained, so test each gate.
+        valid={('devices',):b'List of devices attached\nemulator-5570 device\n',
+               ('emu','avd','name'):(R.AVD+'\nOK\n').encode(),
+               ('shell','getprop','sys.boot_completed'):b'1\n',
+               ('shell','pm','list','features'):b'feature:android.software.leanback\n',
+               ('shell','getprop','ro.build.characteristics'):b'tv\n',
+               ('shell','getprop','ro.build.version.sdk'):b'36\n',
+               ('shell','getprop','ro.product.cpu.abi'):b'x86_64\n',
+               ('shell','pm','list','packages',R.PACKAGE):b''}
+        negatives=[('owned-device-list',('devices',),b'List of devices attached\nother device\n'),
+                   ('owned-avd-name',('emu','avd','name'),b'other\n'),
+                   ('owned-boot-completed',('shell','getprop','sys.boot_completed'),b'0'),
+                   ('owned-leanback-feature',('shell','pm','list','features'),b'feature:android.hardware.touchscreen\n'),
+                   ('owned-tv-characteristics',('shell','getprop','ro.build.characteristics'),b'phone'),
+                   ('owned-sdk-abi',('shell','getprop','ro.product.cpu.abi'),b'arm64-v8a'),
+                   ('fresh-package-state',('shell','pm','list','packages',R.PACKAGE),('package:'+R.PACKAGE).encode())]
+        for stage,command,bad in negatives:
+            with self.subTest(stage=stage),tempfile.TemporaryDirectory() as tmp:
+                d=Path(tmp)
+                with patch.dict(os.environ,{'ANDROID_HOME':str(d)}):
+                    driver=R.Recon('a'*40,'b'*64,d)
+                    def call(*args,**kwargs):return bad if args==command else valid[args]
+                    with patch.object(driver,'call',side_effect=call),patch.object(R,'verify_apk'),patch.object(R.subprocess,'check_output') as install:
+                        with self.assertRaises(ValueError):driver.run_recon(d/'apk','b'*64,'c'*64,'a'*40)
+                        install.assert_not_called()
+                row=json.loads((d/'tv-recon-checkpoint.json').read_text())
+                self.assertEqual((row['stage'],row['state'],row['failure_kind']),(stage,'failed','strict-check-failed'))
+                self.assertFalse(row['publication_authorized']);self.assertFalse(row['physical_tv_verified'])
+                self.assertFalse((d/'tv-install-receipt.json').exists())
+
+    def test_apk_and_installed_gates_do_not_expose_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp);apk=d/'fixture.apk';apk.write_bytes(b'test synthetic placeholder');sha=hashlib.sha256(apk.read_bytes()).hexdigest()
+            with patch.dict(os.environ,{'ANDROID_HOME':str(d)}):driver=R.Recon('a'*40,sha,d)
+            good_cert=('Signer #1 certificate SHA-256 digest: '+'c'*64+'\n').encode()
+            good_badging=f"package: name='{R.PACKAGE}' versionCode='{R.CODE}' versionName='{R.VERSION}'\n".encode()
+            raw_secret='untrusted output must not escape'
+            cases=[('apk-sha256','b'*64,[]),('apk-signer',sha,[b'not signer '+raw_secret.encode()]),
+                   ('apk-badging',sha,[good_cert,good_badging+b'android.permission.REQUEST_INSTALL_PACKAGES\n']),
+                   ('apk-signer',sha,[subprocess.CalledProcessError(1,['tool'],output=raw_secret.encode())])]
+            for stage,digest,outputs in cases:
+                with self.subTest(stage=stage),patch.object(R.subprocess,'check_output',side_effect=outputs):
+                    with self.assertRaises((ValueError,subprocess.SubprocessError)):R.verify_apk(apk,digest,'c'*64,d,driver.gate)
+                    text=(d/'tv-recon-checkpoint.json').read_text();row=json.loads(text)
+                    self.assertEqual((row['stage'],row['state']),(stage,'failed'));self.assertNotIn(raw_secret,text)
+            with patch.object(R.subprocess,'check_output',side_effect=[good_cert,good_badging]):
+                R.verify_apk(apk,sha,'c'*64,d,driver.gate)
+            row=json.loads((d/'tv-recon-checkpoint.json').read_text());self.assertEqual((row['stage'],row['state']),('apk-badging','passed'))
+            with patch.object(driver,'own'),patch.object(driver,'call',side_effect=[b'package:/data/app/base.apk\n',b'wrong /data/app/base.apk\n']):
+                with self.assertRaises(ValueError):driver.attest()
+            row=json.loads((d/'tv-recon-checkpoint.json').read_text());self.assertEqual((row['stage'],row['state']),('installed-base-sha256','failed'))
+            self.assertEqual(row['last_completed'],'installed-single-base-path');self.assertNotIn('/data/app',json.dumps(row))
 
     def test_workflow_separate_phone_and_tv_scope(self):
         wf=(ROOT/'.github/workflows/guided-android-runtime-qualification.yml').read_text()

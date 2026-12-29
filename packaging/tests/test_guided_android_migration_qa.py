@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Offline tests for fail-closed staged driver selectors, not runtime proof."""
+import hashlib,importlib.util,sys,unittest,tempfile
+from pathlib import Path
+P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
+spec=importlib.util.spec_from_file_location('migration_qa',P/'guided-android-migration-qa.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
+
+def node(pkg,cls,text,b='[10,10][100,100]',**kw):return {'package':pkg,'class':cls,'text':text,'enabled':'true','bounds':b,'_web':False,'_parent':'[0,0][200,100]','_role':None,'_role_bounds':'',**kw}
+class MigrationGuardTests(unittest.TestCase):
+    def test_document_exact_title_never_thumbnail_or_wrong_package(self):
+        name='labs-seed.ocfbackup';good=node('com.google.android.documentsui','android.widget.TextView',name)
+        preview=node('com.google.android.documentsui','android.widget.FrameLayout','Preview the file '+name)
+        offscreen=node('com.google.android.documentsui','android.widget.TextView',name,'[0,0][0,0]')
+        wrong=node(M.LABS_PACKAGE,'android.widget.TextView',name)
+        self.assertIs(M.document([good,preview,wrong,offscreen],name),good)
+        with self.assertRaises(AssertionError):M.document([preview,wrong,offscreen],name)
+        with self.assertRaises(AssertionError):M.document([good,dict(good)],name)
+    def test_review_exact_disabled_missing_checked_new_not_wrong_scene(self):
+        pkg=M.RECEIVER_PACKAGE; missing=node(pkg,'android.widget.CheckBox',M.ROW+'\n'+M.MISSING,enabled='false',checked='false')
+        self.assertIs(M.review_row([missing],pkg,M.MISSING,False),missing)
+        for wrong in [dict(missing,enabled='true'),dict(missing,checked='true'),dict(missing,text='Energy Bar Tool · Audio choices\n'+M.MISSING),dict(missing,package=M.LABS_PACKAGE)]:
+            with self.assertRaises(AssertionError):M.review_row([wrong],pkg,M.MISSING,False)
+        new=node(pkg,'android.widget.CheckBox',M.ROW+'\nNew preference',checked='true')
+        self.assertIs(M.review_row([new],pkg,'New preference',True),new)
+    def test_real_role_scoped_library_button(self):
+        pkg=M.LABS_PACKAGE;head=M.HEADINGS[0];h=node(pkg,'android.view.View',head,'[10,10][180,85]')
+        correct=node(pkg,'android.widget.Button','Library','[20,30][80,60]',_role=head,_role_bounds=h['bounds'])
+        wrong=node(pkg,'android.widget.Button','Library','[20,30][80,60]',_role=M.HEADINGS[1],_role_bounds=h['bounds'])
+        self.assertIs(M.role_library([h,correct,wrong],pkg,head),correct)
+        self.assertIsNone(M.role_library([h,wrong],pkg,head))
+        with self.assertRaises(AssertionError):M.role_library([h,correct,dict(correct)],pkg,head)
+    def test_slider_requires_real_native_role_and_geometry(self):
+        pkg=M.RECEIVER_PACKAGE; good=node(pkg,'android.widget.SeekBar','50%, 150.0 s','[90,20][110,60]')
+        pattern=r'(\d+)%,\s*\d+(?:\.\d+)?\s*s'
+        self.assertEqual(M.slider_geometry([good],pkg,pattern,.55),(100,40,109,.5));self.assertEqual(M.actual_audio_seconds([good],pkg),150)
+        for wrong in [dict(good,_web=True),dict(good,bounds='[0,0][0,0]'),dict(good,text='20%, 60.0 s'),dict(good,package=M.LABS_PACKAGE)]:
+            with self.assertRaises(AssertionError):M.slider_geometry([wrong],pkg,pattern,.55)
+    def test_staged_scope_rejects_wrong_raw_role_and_gain(self):
+        r={'selected_keys':{'bed':'b','narration':'n','ambience':'a'}}; item={'schema':2,**r['selected_keys'],'bedGain':.42,'narrationGain':.81,'ambienceGain':.34,'masterGain':.72}
+        M.audit_scene({M.SCENE:item},r)
+        for src in [{M.SCENE:dict(item,narration='wrong')},{M.SCENE:dict(item,masterGain=1)},{M.SCENE:item,'audio.energyBar':item}]:
+            with self.assertRaises(AssertionError):M.audit_scene(src,r)
+    def test_single_monolithic_installed_base_path(self):
+        pkg=M.LABS_PACKAGE;path=f'/data/app/~~Abc_123==/{pkg}-xY_z-456==/base.apk'
+        self.assertEqual(M.single_base_apk(('package:'+path+'\r\n').encode(),pkg),path)
+        for bad in ('package:'+path+'\npackage:/data/app/other/split.apk\n','package:'+path.replace(pkg,M.RECEIVER_PACKAGE),'package:'+path.replace('/base.apk','/split.apk'),'package:/data/data/'+pkg+'/base.apk','package:/data/app/../'+pkg+'-x/base.apk',''):
+            with self.assertRaises(AssertionError):M.single_base_apk(bad.encode(),pkg)
+
+    def test_installed_package_version_abi_uid_identity(self):
+        pkg=M.LABS_PACKAGE;version='0.1.0-labs.30';code='5030'
+        dump=f'  Package [{pkg}] (deadbeef):\n    versionCode={code} minSdk=24 targetSdk=36\n    versionName={version}\n    primaryCpuAbi=x86_64\n    secondaryCpuAbi=null\n'
+        uid=f'package:{pkg} uid:10209\r\n'.encode();actual=M.installed_package_identity(dump,uid,pkg,version,code,'x86_64')
+        self.assertEqual(actual,{'package':pkg,'version':version,'version_code':5030,'primary_abi':'x86_64','guest_abi':'x86_64','uid':'10209'})
+        for bad in (dump.replace(pkg,M.RECEIVER_PACKAGE),dump.replace('primaryCpuAbi=x86_64','primaryCpuAbi=arm64-v8a'),dump.replace('secondaryCpuAbi=null','secondaryCpuAbi=arm64-v8a'),dump.replace('versionCode=5030','versionCode=5031'),dump.replace(version,'0.1.0-labs.31')):
+            with self.assertRaises(AssertionError):M.installed_package_identity(bad,uid,pkg,version,code,'x86_64')
+        with self.assertRaises(AssertionError):M.installed_package_identity(dump,uid.replace(pkg.encode(),M.RECEIVER_PACKAGE.encode()),pkg,version,code,'x86_64')
+        with self.assertRaises(AssertionError):M.installed_package_identity(dump,uid,pkg,version,code,'arm64-v8a')
+
+    def test_exact_readback_hash_size_and_bounded_input(self):
+        raw=b'synthetic signed QA input only';h=hashlib.sha256(raw).hexdigest();r=M.verify_base_bytes(len(raw),h,raw)
+        self.assertEqual(r,{'base_apk_count':1,'signed_input_sha256':h,'installed_base_sha256':h,'readback_bytes':len(raw),'match':True})
+        for size,digest,data in [(len(raw),h,raw[:-1]),(len(raw),h,raw+b'x'),(len(raw),h,b'x'+raw[1:]),(len(raw),'0'*64,raw),(M.MAX_QA_APK_BYTES+1,h,b'')]:
+            with self.assertRaises(AssertionError):M.verify_base_bytes(size,digest,data)
+        driver=(P/'guided-android-migration-qa.py').read_text();self.assertIn("self.adb('exec-out','head','-c',str(expected_size+1),base,timeout=180)",driver)
+        self.assertIn('pairs==self.installed',driver);self.assertNotIn('write_bytes(raw);del raw',driver)
+
+    def test_tv_guard_exact_reviewed_blob_set_not_path_only(self):
+        runner=(P/'run-android-migration-hosted-qa.sh').read_text()
+        expected={'packaging/tests/test_tv_disposable_recon.py':'b1bd3c40200a7c8b5b99c0bec53bd37ac684d30d','packaging/tv_disposable_dpad_qa.py':'9a2c96a0d80b06dfc8c8bbcf9851c4f3cb7c3fec','packaging/tv_disposable_recon.py':'947beef98fd20542e48f2b00728b38c5997202e6'}
+        for path,blob in expected.items():self.assertIn(path+') verify_tv_blob "$path" '+blob,runner)
+        self.assertIn('100644 blob $blob',runner);self.assertIn('tv_changed == 0 || $tv_changed == 3',runner)
+        self.assertNotIn('packaging/**',runner);self.assertNotIn('packaging/tests/**',runner)
+
+    def test_workflow_and_script_declare_held_scope(self):
+        root=P.parent; workflow=(root/'.github/workflows/guided-android-migration-qualification.yml').read_text(); runner=(P/'run-android-migration-hosted-qa.sh').read_text()
+        for token in ('types: [edited]','contents: read','persist-credentials: false','--route-lane android-migration','--expect-platform android-migration','ocfproject-org/ocf-app-labs','e087e8bd49fe42efd0a73740ace7cf31abdb8ba2','guided-migration-evidence'):
+            self.assertIn(token,workflow)
+        for token in ('workflow_dispatch:','pull_request_target:','secrets.'):
+            self.assertNotIn(token,workflow)
+        for token in ('unshare --user --map-root-user --net','-accel on','--one-device OCF_MIGRATION_NO_PHYSICAL_USB_DEVICE','rm -f -- "$key"','git -C "$root" merge-base --is-ancestor'):
+            self.assertIn(token,runner)
+        self.assertNotIn('-no-accel',runner);self.assertNotIn('release upload',runner)
+if __name__=='__main__':unittest.main()
