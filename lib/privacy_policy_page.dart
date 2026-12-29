@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'l10n/strings.dart';
 
 class PrivacyPolicyPage extends StatefulWidget {
@@ -70,7 +72,10 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
+                child: TelevisionReaderScroll(
+                  label: copy.settingsCopyAndroidPrivacy, compactFocusCue: true,
+                  child: ListView(
+                  primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
                   padding: const EdgeInsets.all(20),
                   children: [
                     if (showEnglishLabel) Text(copy.privacyEnglishPolicy),
@@ -83,6 +88,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
                       copy.privacyWebsite('https://ocfproject.org/privacy/'),
                     ),
                   ],
+                ),
                 ),
               ),
             );
@@ -117,6 +123,6 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
           RegExp(r'\[([^\]]+)\]\(mailto:[^)]+\)'),
           (match) => match.group(1)!,
         );
-    return SelectableText(text);
+    return televisionReadingText(context, SelectableText(text));
   }
 }

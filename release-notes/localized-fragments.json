@@ -150,6 +150,16 @@
         "fr": "Retire le contour de focus des visuels passifs en plein écran, le conserve sur les commandes TV visibles et centre le contour de la barre latérale autour de l’icône et du libellé sans changer l’onglet sélectionné.",
         "zh-Hans": "移除被动全屏画面上的焦点轮廓，保留电视可见控件的焦点轮廓，并使导航栏轮廓围绕图标和文字居中，不更改选中的标签页。"
       }
+    },
+    "fix-tv-transcript-reader-scroll.txt": {
+      "source_sha256": "60568794d6e50af872602990474072112a332b4573ff52096af088f722748fed",
+      "text": "Make recording transcripts and other reading screens scroll with the TV remote while preserving text selection, Back navigation, and access to real controls.",
+      "locales": {
+        "es": "Permite desplazarse por las transcripciones y otras pantallas de lectura con el mando de TV, manteniendo la selección de texto, la navegación Atrás y el acceso a los controles reales.",
+        "pt-BR": "Permite rolar transcrições e outras telas de leitura com o controle remoto da TV, preservando a seleção de texto, a navegação Voltar e o acesso aos controles reais.",
+        "fr": "Permet de faire défiler les transcriptions et autres pages de lecture avec la télécommande TV, sans perdre la sélection de texte, la navigation Retour ni l’accès aux commandes réelles.",
+        "zh-Hans": "可使用电视遥控器滚动录音文字稿和其他阅读页面，同时保留文本选择、返回导航及访问实际控件的能力。"
+      }
     }
   }
 }

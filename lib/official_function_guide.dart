@@ -13,6 +13,7 @@ import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
 import 'official_transcript.dart';
+import 'tv_presentation.dart';
 import 'official_guides.dart';
 import 'regular_guide_preview.dart';
 import 'translation_report.dart';
@@ -476,8 +477,12 @@ class OfficialFunctionGuidePage extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: SelectionArea(
+        child: TelevisionReaderScroll(
+          label: guide == null ? l10n.guideIndexTitle : _title(context, id!),
+          autofocus: guide != null, compactFocusCue: true,
+          child: TelevisionReadingSelectionArea(
           child: ListView(
+            primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               if (id == null && regularBadge != null)
@@ -729,6 +734,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
               ],
             ],
           ),
+        ),
         ),
       ),
     );
