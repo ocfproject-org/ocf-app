@@ -13,6 +13,9 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include <WebView2EnvironmentOptions.h>
+// JsonObject::Insert and JsonArray::Append are Foundation.Collections
+// consume methods; include their C++/WinRT definitions explicitly.
+#include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
 
 #include <flutter/method_channel.h>

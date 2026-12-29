@@ -42,6 +42,21 @@ class SourceTests(unittest.TestCase):
             (out/"include/WebView2.h").write_text("tampered")
             with self.assertRaises(ValueError):SDK.stage(archive,sha,out)
 
+    def test_windows_json_collection_projection_headers(self):
+        # JsonObject::Insert and JsonArray::Append are inherited C++/WinRT
+        # collection consume methods. The Data.Json projection alone only
+        # supplies their declarations; require the corresponding namespace
+        # definitions explicitly in the actual native source.
+        source=(ROOT/"windows/runner/guided_desktop_host.cpp").read_text()
+        collections="#include <winrt/Windows.Foundation.Collections.h>"
+        json_projection="#include <winrt/Windows.Data.Json.h>"
+        self.assertTrue(collections in source, 'Missing explicit WinRT collection projection')
+        self.assertTrue(json_projection in source, 'Missing explicit WinRT JSON projection')
+        self.assertLess(source.index(collections),source.index(json_projection))
+        self.assertTrue("o.Insert(" in source)
+        self.assertTrue("a.Append(" in source)
+        self.assertGreaterEqual(source.count("event.Insert("),2)
+
     def test_exact_runtime_checkout_bytes(self):
         # Real checkout conversion, not a synthetic LF->CRLF replacement.
         # The immutable reviewed HTML hashes and protocol bytes must not

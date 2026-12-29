@@ -464,3 +464,26 @@ original Git blob and reviewed HTML receipt hashes, and the held
 Windows workflow checks these before native configure. Actual Windows
 compile, real pixels, cue/input, offline, physical runtime and
 installer qualification remain held.
+
+### Held Windows C++/WinRT collection projection correction
+
+Actual run 52491132912 / job 162389352277 at exact ff3c54 passed strict
+verified SDK and reviewed runtime checkout/CMake gates, then failed in
+native C++ compilation. The actual job log contained four primary C3779
+diagnostics in guided_desktop_host.cpp: inherited IMap::Insert at 80:97,
+428:66 and 429:54, and IVector::Append at 85:22. No other distinct primary
+C++/CMake/MSBuild diagnostic was observed. Microsoft's
+[C3779 documentation](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-errors-2/compiler-error-c3779)
+identifies missing corresponding C++/WinRT projection definitions;
+[Windows.Data.Json](https://learn.microsoft.com/en-us/uwp/api/windows.data.json)
+documents JsonObject and JsonArray's collection interfaces.
+The exact source included Windows.Data.Json.h but not the corresponding
+Foundation.Collections projection. The narrow successor includes the
+explicit winrt/Windows.Foundation.Collections.h before the JSON header,
+leaving original typed JSON conversion, bounds, renderer, input and
+security contracts unchanged. A portable source regression against the
+actual translation unit fails on the old missing include and passes on
+the successor; the held Windows workflow checks it before actual native
+build. No native MSVC rerun has occurred in this source test.
+The next held Windows job still must compile the real application and
+perform actual runtime proof; no package or product admission.
