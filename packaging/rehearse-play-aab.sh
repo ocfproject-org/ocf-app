@@ -5,12 +5,13 @@
 # This script never reads a key, signs, uploads, or allocates a release version.
 set -euo pipefail
 [[ $# -ge 1 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--include-armv7] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 source_dir=$1
 shift
 offline=()
+include_armv7=false
 renderer_stage=
 locale_payload=
 locale_revision=
@@ -19,6 +20,11 @@ while [[ $# -gt 0 ]]; do
     --offline)
       [[ ${#offline[@]} == 0 ]]
       offline=(--offline)
+      shift
+      ;;
+    --include-armv7)
+      [[ $include_armv7 == false ]]
+      include_armv7=true
       shift
       ;;
     --experimental-visualizer-stage)
@@ -45,6 +51,17 @@ if [[ -n $locale_payload || -n $locale_revision ]]; then
     exit 2
   }
 fi
+abis=(arm64-v8a x86_64)
+platforms=android-arm64,android-x64
+armv7_gradle=()
+armv7_check=()
+if [[ $include_armv7 == true ]]; then
+  [[ -n $renderer_stage && -n $locale_payload && -n $locale_revision ]] || { echo 'ARMv7 rehearsal requires exact ordinary locale and measured renderer.' >&2; exit 2; }
+  abis=(armeabi-v7a arm64-v8a x86_64)
+  platforms=android-arm,android-arm64,android-x64
+  armv7_gradle=(-Pocf-play-armv7-rehearsal=true)
+  armv7_check=(--include-armv7)
+fi
 : "${FLUTTER_SDK:?Set the pinned Flutter SDK path}"
 : "${ANDROID_HOME:?Set the Android SDK path}"
 : "${GRADLE_BIN:?Set the pinned Gradle executable}"
@@ -68,7 +85,7 @@ defines="$(encode OCF_STORE_BUILD=true)"
 renderer=()
 if [[ -n $renderer_stage ]]; then
   (cd "$renderer_stage" && sha256sum --strict -c SHA256SUMS.txt)
-  for abi in arm64-v8a x86_64; do
+  for abi in "${abis[@]}"; do
     bash "$packaging/check-android-measured-engine.sh" "$renderer_stage/libs/$abi/libocf_engine.so"
   done
   export OCF_LABS_NATIVE_LIBS="$renderer_stage/libs"
@@ -100,26 +117,26 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   if [[ ${#offline[@]} -ne 0 ]]; then
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
-      -Ptarget-platform=android-arm64,android-x64 \
+      "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
       "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
-      -Ptarget-platform=android-arm64,android-x64 \
+      "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
       "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
 verify=$(mktemp -d)
 trap 'rm -rf -- "$verify"' EXIT
-python3 - "$bundle" "$renderer_stage" "$verify" <<'PY'
+python3 - "$bundle" "$renderer_stage" "$verify" "${abis[@]}" <<'PY'
 from pathlib import Path, PurePosixPath
 import re
 import sys
 from zipfile import ZipFile
 
-bundle_path, stage, verify = sys.argv[1:]
+bundle_path, stage, verify, *expected_abis = sys.argv[1:]
 with ZipFile(bundle_path) as bundle:
     paths = bundle.namelist()
     assert len(paths) == len(set(paths)), "Duplicate bundle paths"
@@ -136,7 +153,7 @@ with ZipFile(bundle_path) as bundle:
             assert notice.is_file() and bundle.read("base/" + prefix + notice.name) == notice.read_bytes(), f"Notice mismatch {notice.name}"
     libraries = set(p for p in paths if re.fullmatch(r"base/lib/[^/]+/[^/]+\.so", p))
     abis = {p.split("/")[2] for p in libraries}
-    assert abis == {"arm64-v8a", "x86_64"}, f"Unexpected ABI set: {abis}"
+    assert abis == set(expected_abis), f"Unexpected ABI set: {abis}"
     for abi in abis:
         present = {p.rsplit("/", 1)[-1] for p in libraries if p.split("/")[2] == abi}
         assert required <= present, f"{abi} missing {required - present}"
@@ -149,27 +166,41 @@ with ZipFile(bundle_path) as bundle:
 PY
 if [[ -n $renderer_stage ]]; then
   readelf="$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-  for abi in arm64-v8a x86_64; do
+  for abi in "${abis[@]}"; do
     machine=AArch64
-    if [[ $abi == x86_64 ]]; then machine='Advanced Micro Devices X86-64'; fi
+    if [[ $abi == x86_64 ]]; then machine='Advanced Micro Devices X86-64'; elif [[ $abi == armeabi-v7a ]]; then machine=ARM; fi
     for library in "$verify/$abi/"*.so; do
       "$readelf" -hW "$library" | grep -Eq "Machine:[[:space:]]+$machine$"
+      armv7_runtime=0
+      if [[ $abi == armeabi-v7a && ${library##*/} == libc++_shared.so ]]; then
+        cmp -s "$renderer_stage/libs/$abi/libc++_shared.so" "$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++_shared.so"
+        # AGP may strip the packaged runtime. The staged input must be the exact NDK prebuilt.
+        armv7_runtime=1
+      fi
       "$readelf" -lW "$library" |
-        awk '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1} END {exit (!n || bad)}'
+        awk -v runtime="$armv7_runtime" '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/ && !(runtime && $NF ~ /^0x(1000|2000)$/)) bad=1} END {exit (!n || bad)}'
     done
     bash "$packaging/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
   done
 fi
 if [[ -n $locale_payload ]]; then
   bash packaging/check-regular-android-package.sh "$PWD" "$PWD/$bundle" aab play \
-    "$locale_revision" "$version_name" "$version_code" "$locale_digest"
+    "$locale_revision" "$version_name" "$version_code" "$locale_digest" "${armv7_check[@]}"
 else
   python3 "$packaging/check-standard-play-locale.py" "$bundle" --english-source "$PWD"
   # Default Play must retain its existing identity and never inherit Preview's
   # installer. Use the actual manifest rather than inferring from Gradle flags.
-  bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
-  test -n "$bundletool_cp"
-  java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump manifest "--bundle=$bundle" > "$verify/manifest.xml"
+  if [[ -n ${BUNDLETOOL_JAR:-} ]]; then
+    bundletool=(java -jar "$(realpath -e -- "$BUNDLETOOL_JAR")")
+  elif [[ -n ${BUNDLETOOL_CLASSPATH:-} ]]; then
+    bundletool=(java -cp "$BUNDLETOOL_CLASSPATH" com.android.tools.build.bundletool.BundleToolMain)
+  else
+    bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
+    test -n "$bundletool_cp"
+    bundletool=(java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain)
+  fi
+  [[ $("${bundletool[@]}" version) == 1.18.3 ]] || { echo 'Expected bundletool 1.18.3.' >&2; exit 1; }
+  "${bundletool[@]}" dump manifest "--bundle=$bundle" > "$verify/manifest.xml"
   python3 "$packaging/check-android-installer-manifest.py" --channel play "$verify/manifest.xml"
   python3 - "$verify/manifest.xml" "$version_name" "$version_code" <<'PY'
 import sys, xml.etree.ElementTree as ET

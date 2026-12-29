@@ -20,6 +20,7 @@ from publisher import PACKAGE, TRACK, Hold, require, decode, sha, sha_file, cano
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packaging"))
+import android_release_abi as android_abi
 history = importlib.import_module("public_release_history")
 localized = importlib.import_module("check-localized-release-notes")
 staged_notes = importlib.import_module("stage-localized-release-notes")
@@ -577,7 +578,12 @@ def historical_play_channel_scope(changelog, entry):
 
 def download(c, stage, *, predecessor=None, published_entries=None):
     require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
-    name = f"ocf_{c['version']}_android_arm64-x64_unsigned.aab"
+    selected = android_abi.from_git(ROOT, c['source'])
+    if selected == android_abi.TRIPLE_PROFILE:
+        c['android_abi_profile'] = selected
+    else:
+        require('android_abi_profile' not in c, "Unexpected ABI profile on historical Play candidate")
+    name = f"ocf_{c['version']}_android_{selected}_unsigned.aab"
     expected = {name, "SHA256SUMS.txt", "eyes-open-native-SHA256SUMS.txt",
                 "eyes-open-source-notices.txt", "locale-package-receipt.json",
                 "bundled-changelog.md", "release-notes.md"}
@@ -597,6 +603,10 @@ def download(c, stage, *, predecessor=None, published_entries=None):
             with z.open(item) as src, (stage / item.filename).open("xb") as dst:
                 shutil.copyfileobj(src, dst)
     product = product_snapshot(c, stage)
+    require(android_abi.candidate_profile(c, product) == selected, "Archived Play ABI policy differs")
+    if selected == android_abi.TRIPLE_PROFILE:
+        require((product / "packaging/android_release_abi.py").read_bytes() == (ROOT / "packaging/android_release_abi.py").read_bytes(),
+                "Exact source/control ABI verifier differs")
     unsigned = stage / name
     unsigned_sha = sha_file(unsigned)
     require((stage / "SHA256SUMS.txt").read_text() == f"{unsigned_sha}  {name}\n",
@@ -614,9 +624,9 @@ def download(c, stage, *, predecessor=None, published_entries=None):
         require(not any(re.fullmatch(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)", n, re.I) for n in z.namelist()),
                 "Unsigned input unexpectedly contains signature")
         libraries = {n for n in z.namelist() if re.fullmatch(r"base/lib/[^/]+/[^/]+\.so", n)}
-        require({n.split("/")[2] for n in libraries} == {"arm64-v8a", "x86_64"},
+        require({n.split("/")[2] for n in libraries} == set(android_abi.abis(selected)),
                 "Ordinary Play native ABI set changed")
-        for abi in ("arm64-v8a", "x86_64"):
+        for abi in android_abi.abis(selected):
             for library in ("app", "flutter", "ocf_engine", "ocf_labs_projectm", "projectM-4", "c++_shared"):
                 require(f"base/lib/{abi}/lib{library}.so" in libraries, "Missing required native library")
         packs = packaged_locale_packs(c, product, z, changelog)

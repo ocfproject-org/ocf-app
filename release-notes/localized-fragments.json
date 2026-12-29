@@ -91,6 +91,26 @@
         "zh-Hans": "Android TV 和 Google TV 的搜索框现可用遥控器的上、下方向键退出编辑。提交搜索后，焦点移向结果，可使用遥控器选择单个 Focus 背景音或 Farfield 预设，无需触屏。"
       }
     },
+    "install-armv7-tv-build-qualification.txt": {
+      "source_sha256": "238989e005d308455c5ff8ec201cfe18d8080ffa4ac343b30aae16fab127ebcc",
+      "text": "Android TV build qualification now checks 32-bit ARMv7 alongside ARM64 and x64. The ARMv7 Preview update receipt stays separate from the existing 64-bit pair, and the three-ABI Play bundle must pass its own verification before distribution.",
+      "locales": {
+        "es": "La validación de compilaciones para Android TV comprueba ahora ARMv7 de 32 bits junto con ARM64 y x64. El recibo de actualización Preview para ARMv7 permanece separado del par de 64 bits y el paquete Play de tres ABI debe superar su propia verificación antes de distribuirse.",
+        "pt-BR": "A qualificação de compilações para Android TV verifica agora ARMv7 de 32 bits junto com ARM64 e x64. O recibo de atualização do Preview para ARMv7 permanece separado do par de 64 bits, e o pacote Play de três ABIs deve passar por verificação própria antes da distribuição.",
+        "fr": "La qualification des versions Android TV vérifie désormais ARMv7 32 bits, ARM64 et x64. Le reçu de mise à jour Preview ARMv7 reste distinct de la paire 64 bits, et le paquet Play à trois ABI doit passer sa propre vérification avant distribution.",
+        "zh-Hans": "Android TV 构建资格验证现同时检查 32 位 ARMv7、ARM64 和 x64。ARMv7 Preview 更新收据与现有 64 位组合分开，包含三种 ABI 的 Play 软件包在分发前必须通过独立验证。"
+      }
+    },
+    "install-armv7-protected-release-routing.txt": {
+      "source_sha256": "fecf3741339db72450011559c51d7b4cbfdba30dd9778a2115d8c76c5a9d7e42",
+      "text": "Prepare separate protected ARMv7 Preview signing inputs and three-ABI Play admission while retaining the existing paired receipt and historical release path. Public activation remains held until physical and rollback qualification.",
+      "locales": {
+        "es": "Prepara entradas de firma Preview ARMv7 protegidas y separadas y la admisión de Play con tres ABI, manteniendo el recibo del par y la ruta histórica. La activación pública queda pendiente de la validación física y de reversión.",
+        "pt-BR": "Prepara entradas de assinatura Preview ARMv7 protegidas e separadas e a admissão do Play com três ABIs, mantendo o recibo do par e o fluxo histórico. A ativação pública fica pendente da qualificação física e de reversão.",
+        "fr": "Prépare des entrées de signature Preview ARMv7 protégées et distinctes et l’admission Play à trois ABI, tout en conservant le reçu de la paire et le parcours historique. L’activation publique reste suspendue aux vérifications physiques et de retour arrière.",
+        "zh-Hans": "准备独立受保护的 ARMv7 Preview 签名输入和三 ABI Play 准入，同时保留现有双架构收据及历史发布路径。公开启用仍需经过实机和回滚验证。"
+      }
+    },
     "fix-tv-visible-focus-and-fullscreen-controls.txt": {
       "source_sha256": "2dd210669b9be6e17681f0af8fdaecf5d45147bb91036fcb36c6e5865c879645",
       "text": "Android TV and Google TV show a high-contrast outline for remote focus. Move past text fields without opening the keyboard; press Select to edit. Fullscreen Visualizer controls stay visible while focused and can be shown, used and hidden with the remote.",

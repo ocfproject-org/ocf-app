@@ -75,6 +75,82 @@ List<Map<String, Object?>> assets(List<int> body) => [
 ];
 
 void main() {
+  test(
+    'ARMv7 uses its own receipt without changing legacy ARM64/x64 feeds',
+    () {
+      final arm = installed(abi: 'armeabi-v7a');
+      const armFile = 'ocf-preview_0.1.0-alpha.222_android_armv7.apk';
+      final armBody = receipt([
+        {...receiptEntry(), 'abi': 'armeabi-v7a', 'file': armFile},
+      ]);
+      final armAssets = [
+        asset(_tag, armFile, _digest, 1234),
+        asset(
+          _tag,
+          androidArmv7UpdateReceiptName,
+          sha256.convert(armBody).toString(),
+          armBody.length,
+        ),
+      ];
+      final legacyBody = receipt([receiptEntry()]);
+      final both = api([
+        release(_tag, [...assets(legacyBody), ...armAssets]),
+      ]);
+      final armOffer = parseAndroidUpdateReleases(both, arm).single;
+      expect(
+        verifyAndroidUpdateReceipt(armOffer, armBody, arm)?.architecture,
+        'armeabi-v7a',
+      );
+      expect(verifyAndroidUpdateReceipt(armOffer, legacyBody, arm), isNull);
+      final legacy = parseAndroidUpdateReleases(both, installed()).single;
+      expect(
+        verifyAndroidUpdateReceipt(
+          legacy,
+          legacyBody,
+          installed(),
+        )?.architecture,
+        'arm64-v8a',
+      );
+      expect(
+        parseAndroidUpdateReleases(
+          api([release(_tag, assets(legacyBody))]),
+          arm,
+        ),
+        isEmpty,
+      );
+      expect(
+        parseAndroidUpdateReleases(
+          api([release(_tag, armAssets)]),
+          installed(),
+        ),
+        isEmpty,
+      );
+      final mixedBody = receipt([
+        receiptEntry(),
+        {...receiptEntry(), 'abi': 'armeabi-v7a', 'file': armFile},
+      ]);
+      final mixed = api([
+        release(_tag, [
+          asset(_tag, armFile, _digest, 1234),
+          asset(
+            _tag,
+            androidArmv7UpdateReceiptName,
+            sha256.convert(mixedBody).toString(),
+            mixedBody.length,
+          ),
+        ]),
+      ]);
+      expect(
+        verifyAndroidUpdateReceipt(
+          parseAndroidUpdateReleases(mixed, arm).single,
+          mixedBody,
+          arm,
+        ),
+        isNull,
+      );
+    },
+  );
+
   test('desktop-only .223 cannot mask or replace matching Android .222', () {
     final body = receipt([receiptEntry()]);
     final result = parseAndroidUpdateReleases(

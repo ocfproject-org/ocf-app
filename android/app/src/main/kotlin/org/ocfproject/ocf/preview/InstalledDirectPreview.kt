@@ -16,7 +16,7 @@ internal const val directPreviewSigner = "768a3401447d67b780010c0b2cd14b12cd294f
 @Suppress("DEPRECATION")
 internal fun installedDirectPreview(context: Context): Map<String, Any>? {
     if (!BuildConfig.OCF_DIRECT_GITHUB_PREVIEW ||
-        context.packageName != directPreviewPackage || !Process.is64Bit()) return null
+        context.packageName != directPreviewPackage) return null
     return try {
         val flags = if (Build.VERSION.SDK_INT >= 28) {
             PackageManager.GET_SIGNING_CERTIFICATES
@@ -30,11 +30,13 @@ internal fun installedDirectPreview(context: Context): Map<String, Any>? {
         val build = androidPackageBuild(info)
         if (build !in 1L..2100000000L || app.minSdkVersion !in 1..Build.VERSION.SDK_INT) return null
         val abi = when (File(app.nativeLibraryDir ?: return null).name) {
+            "arm", "armeabi-v7a" -> "armeabi-v7a"
             "arm64", "arm64-v8a" -> "arm64-v8a"
             "x86_64" -> "x86_64"
             else -> return null
         }
-        if (abi !in Build.SUPPORTED_ABIS) return null
+        if (abi !in Build.SUPPORTED_ABIS ||
+            Process.is64Bit() != (abi != "armeabi-v7a")) return null
         val cert = androidSigner(info) ?: return null
         if (cert != directPreviewSigner) return null
         mapOf(

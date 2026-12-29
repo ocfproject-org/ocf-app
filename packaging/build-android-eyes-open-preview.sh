@@ -3,7 +3,7 @@
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
 [[ $# -ge 5 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL armv7|arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -20,6 +20,7 @@ version=$3
 build=$((2000 + 10#$4))
 abi=$5
 case "$abi" in
+  armv7) platform=android-arm ;;
   arm64) platform=android-arm64 ;;
   x64) platform=android-x64 ;;
   arm64-x64) platform=android-arm64,android-x64 ;;
@@ -36,7 +37,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline) [[ ${#offline[@]} == 0 ]]; offline=(--offline) ;;
     --github-direct-signing-input)
-      [[ ( $platform == android-arm64 || $platform == android-x64 ) && ${#direct[@]} == 0 ]] || {
+      [[ ( $platform == android-arm || $platform == android-arm64 || $platform == android-x64 ) && ${#direct[@]} == 0 ]] || {
         echo 'GitHub direct updater signing requires a separate single-ABI input.' >&2
         exit 2
       }
@@ -78,6 +79,7 @@ test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf91
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
 if [[ ${#experimental[@]} -ne 0 ]]; then
   case "$abi" in
+    armv7) measured_abis=(armeabi-v7a) ;;
     arm64) measured_abis=(arm64-v8a) ;;
     x64) measured_abis=(x86_64) ;;
     arm64-x64) measured_abis=(arm64-v8a x86_64) ;;

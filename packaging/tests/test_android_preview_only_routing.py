@@ -14,7 +14,7 @@ def evaluate(expression, **fields):
     # Evaluate only the small boolean/string grammar used by these routing
     # expressions; workflow source is local, never GitHub event data.
     tokens = re.compile(
-        r"inputs\.[a-z_]+|github\.[a-z_]+|needs\.plan\.outputs\.preview-only|"
+        r"inputs\.[a-z_]+|github\.[a-z_]+|needs\.plan\.outputs\.(?:preview-only|android-abi-profile)|"
         r"'[^']*'|&&|\|\||!=|==|!|[()]|\s+"
     )
     operators = {"&&": " and ", "||": " or ", "!": " not ", "!=": "!=", "==": "=="}
@@ -61,12 +61,21 @@ class PreviewOnlyGraphTest(unittest.TestCase):
                 mode = evaluate(gate, **fields)
                 self.assertEqual(mode, "true" if expected else "false")
                 self.assertEqual(
-                    json.loads(evaluate(matrix, **fields, **{"needs.plan.outputs.preview-only": mode})),
+                    json.loads(evaluate(matrix, **fields, **{"needs.plan.outputs.preview-only": mode, "needs.plan.outputs.android-abi-profile": "arm64-x64"})),
                     ["preview-apk"] if expected else
                     ["apk", "aab", "preview-arm64", "preview-x64"] if event == "push" and ref in (
                         "refs/heads/main", "refs/heads/fix/release-ordinary-capability-rehearsal-20261224") else
                     ["apk", "aab"] + (["preview-apk"] if preview else []),
                 )
+
+        triple = {"github.event_name": "push", "github.ref": "refs/heads/main",
+                  "inputs.android_eyes_open_preview": False, "inputs.linux_legacy_no_renderer": False,
+                  "needs.plan.outputs.preview-only": "false", "needs.plan.outputs.android-abi-profile": "armv7-arm64-x64"}
+        self.assertEqual(json.loads(evaluate(matrix, **triple)),
+                         ["apk", "aab", "preview-arm64", "preview-x64", "preview-armv7"])
+        triple["github.ref"] = "refs/heads/fix/release-ordinary-capability-rehearsal-20261224"
+        self.assertEqual(json.loads(evaluate(matrix, **triple)),
+                         ["apk", "aab", "preview-arm64", "preview-x64"])
 
         for job in ("linux", "windows"):
             block = re.search(rf"^  {job}:\n(.*?)(?=^  [a-z-]+:)", source, re.M | re.S)[1]

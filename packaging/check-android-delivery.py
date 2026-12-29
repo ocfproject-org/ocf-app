@@ -14,7 +14,8 @@ import zipfile
 from bundled_changelog import verify_archive
 
 REQUIRED = {"libapp.so", "libflutter.so", "libocf_engine.so"}
-ABI_MACHINES = {"arm64-v8a": "AArch64", "x86_64": "Advanced Micro Devices X86-64"}
+UNIVERSAL_ABI_MACHINES = {"arm64-v8a": "AArch64", "x86_64": "Advanced Micro Devices X86-64"}
+ABI_MACHINES = {**UNIVERSAL_ABI_MACHINES, "armeabi-v7a": "ARM"}
 
 
 def require(condition, message):
@@ -37,7 +38,14 @@ def check(args):
     inputs = [Path(path).resolve(strict=True) for path in args.apk]
     require(len(set(inputs)) == len(inputs), "APK paths must be unique")
     require(not args.universal or len(inputs) == 1, "Supply exactly one universal APK")
-    expected_abis = set(ABI_MACHINES) if args.universal else {args.abi}
+    expected_abis = set(UNIVERSAL_ABI_MACHINES) if args.universal else {args.abi}
+    play_armv7 = getattr(args, "play_armv7_rehearsal", False)
+    require(not play_armv7 or (args.package == "org.ocfproject.ocf" and args.abi == "armeabi-v7a" and not args.universal),
+            "ARMv7 Play rehearsal requires the exact ordinary package and selected ABI")
+    require(args.abi != "armeabi-v7a" or args.package == "org.ocfproject.ocf.preview" or play_armv7,
+            "ARMv7 is currently admitted only for Preview or explicit Play rehearsal")
+    require(args.abi != "armeabi-v7a" or play_armv7 or len(inputs) == 1,
+            "ARMv7 Preview requires one standalone APK")
     libs = {abi: set() for abi in expected_abis}
     split_names = set()
     base_count = 0
@@ -100,13 +108,15 @@ def check(args):
                                       headers, re.MULTILINE), f"{apk.name}: wrong ELF machine")
                     segments = [int(s.split()[-1], 16) for s in run("readelf", "-lW", payload).splitlines()
                                 if s.strip().startswith("LOAD ")]
-                    require(segments and min(segments) >= 0x4000,
-                            f"{apk.name}: {name} fails ELF 16 KiB alignment")
+                    minimum_alignment = 0x1000 if abi == "armeabi-v7a" and name == "libc++_shared.so" else 0x4000
+                    require(segments and min(segments) >= minimum_alignment,
+                            f"{apk.name}: {name} fails ELF {minimum_alignment // 1024} KiB alignment")
                     libs[abi].add(name)
             print(f"Verified {apk.name}: {split or 'base'}, signer, package, version and ZIP alignment")
     require(base_count == 1, "Supply exactly one base APK")
     for abi, names in sorted(libs.items()):
-        require(REQUIRED <= names, f"{abi}: missing native libraries: {', '.join(sorted(REQUIRED - names))}")
+        required = REQUIRED | ({"libc++_shared.so", "libocf_labs_projectm.so", "libprojectM-4.so"} if abi == "armeabi-v7a" else set())
+        require(required <= names, f"{abi}: missing native libraries: {', '.join(sorted(required - names))}")
         print(f"Verified {abi} native inventory and ELF alignment:", ", ".join(sorted(names)))
     print("Static verification only; install, update availability and data retention are untested.")
 
@@ -118,6 +128,7 @@ if __name__ == "__main__":
     parser.add_argument("--version-code", required=True)
     parser.add_argument("--version-name", help="Require this version and bundled notes")
     parser.add_argument("--cert-sha256", required=True, help="Expected distribution signer")
+    parser.add_argument("--play-armv7-rehearsal", action="store_true", help="Verify ordinary ARMv7 device-spec split set only")
     abi_mode = parser.add_mutually_exclusive_group(required=True)
     abi_mode.add_argument("--abi", choices=sorted(ABI_MACHINES))
     abi_mode.add_argument("--universal", action="store_true", help="Require both OCF ABIs in one APK")

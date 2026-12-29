@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import subprocess
 
+import android_release_abi as android_abi
 sync=importlib.import_module("sync-repository-changelog")
 replay=importlib.import_module("replay-preview-release")
 
@@ -24,12 +25,13 @@ def exact_file(path, maximum=8*1024*1024):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def validate_assets(release,version):
+def validate_assets(release,version,selected=android_abi.LEGACY_PROFILE):
+    android_abi.abis(selected)
     root="https://github.com/ocfproject-org/ocf-app/releases"
     if release.get("html_url")!=root+"/tag/"+version:
         raise ValueError("Unexpected public release repository")
     a=release.get("assets")
-    if not isinstance(a,list) or len(a)!=13:
+    if not isinstance(a,list) or len(a)!=(16 if selected==android_abi.TRIPLE_PROFILE else 13):
         raise ValueError("Require complete ordinary paired public release")
     expected={"OCF-ANDROID-PREVIEW-UPDATE.json","OCF-ANDROID-UPDATE.json",
         "SHA256SUMS.txt","SHA256SUMS-linux.txt","SHA256SUMS-windows.txt"}
@@ -39,6 +41,9 @@ def validate_assets(release,version):
         name=prefix+"_"+suffix
         expected.add(name)
         if suffix.endswith((".apk",".exe")):expected.add(name+".sha256")
+    if selected==android_abi.TRIPLE_PROFILE:
+        name=prefix+"_android_armv7.apk"
+        expected.update({name,name+".sha256","OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json"})
     if set(row.get("name") for row in a)!=expected:
         raise ValueError("Incomplete or unexpected installer inventory")
     for row in a:
@@ -92,7 +97,7 @@ def check(repo,artifact,release,tag):
         lambda previous:notes.render(repo,previous,source,version[1:]).encode())
     if digest(frozen)!=receipt["frozen_sha256"]:
         raise ValueError("Public frozen changelog differs from receipt")
-    validate_assets(release,version)
+    validate_assets(release,version,android_abi.from_git(repo,source))
     raw=exact_file(artifact/"CHANGELOG.md")
     if digest(raw)!=receipt["changelog_sha256"]:
         raise ValueError("Artifact changelog digest differs")
