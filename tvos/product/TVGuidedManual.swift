@@ -9,7 +9,7 @@ struct TVGuidedManualSurface:UIViewRepresentable {
     let engine:TVGuidedSceneEngine
     let mode:String;let pose:String;let seconds:Double;let duration:Double
     let chakra:String;let system:String;let region:String;let hand:String;let closeup:Bool
-    let yaw:Double;let zoom:Double;let symbols:[String];var design:TVBoxDesign?=nil;let reduced:Bool
+    let yaw:Double;let zoom:Double;let symbols:[String];var design:TVBoxDesign?=nil;var preferRebal=false;let reduced:Bool
     let failure:()->Void
     func makeUIView(context:Context)->SCNView {
         let v=SCNView(frame:.zero);v.scene=engine.scene;v.pointOfView=engine.camera
@@ -17,7 +17,7 @@ struct TVGuidedManualSurface:UIViewRepresentable {
         v.isUserInteractionEnabled=false;return v
     }
     func updateUIView(_ view:SCNView,context:Context){
-        if !engine.renderManual(mode:mode,pose:pose,seconds:seconds,duration:duration,chakra:chakra,system:system,region:region,hand:hand,closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:design,reduced:reduced){DispatchQueue.main.async(execute:failure)}
+        if !engine.renderManual(mode:mode,pose:pose,seconds:seconds,duration:duration,chakra:chakra,system:system,region:region,hand:hand,closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:design,preferRebal:preferRebal,reduced:reduced){DispatchQueue.main.async(execute:failure)}
         view.setNeedsDisplay()
     }
 }
@@ -36,6 +36,7 @@ struct TVGuidedManualView:View {
     @AppStorage("ocftv.manualDetailed.system") private var storedSystem=0
     @AppStorage("ocftv.manualDetailed.region") private var storedRegion="all"
     @AppStorage("ocftv.manualDetailed.leftHand") private var leftHand=false
+    @AppStorage("ocftv.manualDetailed.preferRebal") private var preferRebal=false
     @AppStorage("ocftv.manualDetailed.closeup") private var closeup=true
     @AppStorage("ocftv.guided.box.symbols") private var boxSelection=""
     @State private var clock=TVGuidedManualClock()
@@ -158,7 +159,7 @@ struct TVGuidedManualView:View {
                     TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if let engine,!failed {
-                TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:boxDesign,reduced:reduced,failure:{failed=true})
+                TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:boxDesign,preferRebal:preferRebal,reduced:reduced,failure:{failed=true})
                     .accessibilityIdentifier("manualDetailedSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
             } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             if mode==4,cueCopy.count==2 {
@@ -185,6 +186,7 @@ struct TVGuidedManualView:View {
                 Text("\(Int(clock.elapsed))/\(Int(duration)) s").font(.system(size:27,design:.monospaced)).accessibilityIdentifier("manualDetailedTime")
             }
             HStack(spacing:15){
+                if mode==1 {control("REBAL"+(preferRebal ? " ✓":""),19,"manualBallREBAL"){preferRebal.toggle()}}
                 if mode==2 {control(chakraLabel,13,"manualDetailedChakra"){storedChakra=(chakra+1)%chakraIDs.count}}
                 if mode==3 {
                     control(payload.modules.label(layerLabels[system],locale:copy.locale),14,"manualDetailedBodySystem"){storedSystem=(system+1)%layers.count}

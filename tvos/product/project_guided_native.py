@@ -39,6 +39,7 @@ PINS = {
     'assets/focus/official-beds.json': 'af1ca8e58820f9eea8cf774cb7118a95b3ff086447c652524d751b9403eb8d95',
     'assets/focus/farfield-presets.json': '06c1a08553ed599cc08c7951dd1780428361c2e7fb4e7d7970f92ea944607359',
     'assets/ambience/rain.flac': 'df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e',
+    'lib/energy_ball_cycle.dart': '2387ed863352172e14b6d6c6145dd7e8c76a8694cd5326e0971d805fdef84835',
     'lib/energy_bar_audio.dart': 'bb58d26c142e575fec53374494594b586fe9d9fe7fc6e706e3a4f25d699bfe8d',
     'lib/audio_source_roles.dart': '863b625e8ed47d407e038df5c1358ca5fe7467fc6920cc4897ea980638f0b15a',
     'lib/engine.dart': '50a01e01d12d95681a8625f055bf4e4883b4d11b6231de1445de687cae0c816e',
@@ -732,7 +733,7 @@ def project(repo, output, dart=None):
     for name in ('lib/energy_bar_audio.dart','lib/audio_source_roles.dart','lib/engine.dart'):read_pin(repo,name)
     need(len(audio)==18 and len({r['key'] for r in audio})==18,'exact source visual audio metadata')
     personal_box,box_noise,personal_meta=project_personal_box(repo)
-    result={'schema':14,'personalBox':personal_meta,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    result={'schema':15,'personalBox':personal_meta,'visualAudio':audio,'relaxationRing':ring,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)

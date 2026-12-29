@@ -80,6 +80,15 @@ for fixture in p.personalBox.contract.fixtures{
 }
 precondition(p.personalBox.template("future-template")?.id=="card")
 precondition(p.personalBuffer(root:root)?.count==112400 && p.boxNoise(root:root)?.count==512*512*4)
+// Exact frame membership even at source cue boundaries when double frame
+// time is represented slightly below its ideal fractional millisecond.
+for r in p.cueRecords {for c in r.cues where c.startMs>0 {let boundary=Double(c.startMs*48)/48000;precondition(r.atFrame(c.startMs*48)?.phase==c.phase);let a=TVGuidedSample.at(r,elapsed:boundary-0.25/48000,reducedMotion:false);precondition(a.phase==c.phase)}}
+var illustrationMap=TVPathsMap();illustrationMap.duration=100
+let expectedIllustration:[(Double,TVGuidedSample.Scene)]=[(0,.settle),(10,.conversionBox),(25,.relaxation),(55,.resonantTuning),(75,.energyBall),(90,.focusTen),(100,.gap)]
+for (t,scene) in expectedIllustration{precondition(TVGuidedSample.illustrative(illustrationMap,elapsed:t,reduced:false).scene==scene)}
+let illustrative=TVGuidedSample.illustrative(illustrationMap,elapsed:40,reduced:false);precondition(illustrative.phase=="illustrative" && TVRelaxationRing(phase:"illustrative",time:illustrative.motionSeconds,illustrativeProgress:illustrative.extent).depth==386)
+precondition(TVEnergyBallCycle.sample(3119,reduced:false).extent==0 && TVEnergyBallCycle.sample(10920,reduced:false).overlay && TVEnergyBallCycle.sample(25480,reduced:false).extent==0)
+precondition(h.applyingREBALPreference(false).extent==h.extent && !h.applyingREBALPreference(false).rebalOverlay && h.applyingREBALPreference(true).rebalOverlay)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

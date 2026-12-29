@@ -29,19 +29,21 @@ struct TVGuidedOverlay: View {
     private var pathsMap:TVPathsMap?{pathsStored.isEmpty ? TVPathsMap():TVPathsMap.decode(pathsStored)}
     private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";case .relaxation:return "part.relaxation";case .settle:return "part.body-comfort";default:return nil}}
     @State private var cosmicFields:[String:(UIImage,TVGuidedPayload.CosmicField)]=[:]
-    private let ambientChoices=["automatic","stars","nebula","lightTunnel"]
+    private let ambientChoices=["automatic","stars","nebula","lightTunnel","preparation"]
+    @State private var manualOrigin:Double?
+    @AppStorage("ocftv.guided.preferRebal") private var preferRebal=false
     private var choiceIndex:Int{ambientChoices.firstIndex(of:ambientChoice) ?? 0}
     private var cosmicName:String? {
         guard player.recordingActive,!player.seeking,player.guidedVerifiedOffer.map({record.matches($0)})==true else{return nil}
-        if choiceIndex != 0 {return ambientChoices[choiceIndex]}
+        if choiceIndex != 0 && choiceIndex != 4 {return ambientChoices[choiceIndex]}
         return sample.scene == .gap ? "stars":nil
     }
-    private var ambientNames:[String]{["es":["Automático","Estrellas","Nebulosa","Túnel de luz","Visual ambiental · no sincronizado con la narración"],"pt-BR":["Automático","Estrelas","Nebulosa","Túnel de luz","Visual ambiental · não sincronizado com a narração"],"fr":["Automatique","Étoiles","Nébuleuse","Tunnel de lumière","Visuel ambiant · non synchronisé à la narration"],"zh-Hans":["自动","星空","星云","光隧道","环境画面 · 未与旁白同步"]][copy.locale] ?? ["Automatic","Stars","Nebula","Light tunnel","Ambient visual · not synchronized to narration"]}
+    private var ambientNames:[String]{["es":["Auto","Campo estelar","Nebulosa","Túnel de luz","Ilustración de preparación","Visual ambiente · no sincronizado con la narración","Ilustración de preparación · no sincronizada con la narración","Reiniciar ilustración"],"pt-BR":["Auto","Campo estelar","Nebulosa","Túnel de luz","Ilustração de preparação","Visual ambiente · não sincronizado com a narração","Ilustração de preparação · não sincronizada com a narração","Reiniciar ilustração"],"fr":["Auto","Champ étoilé","Nébuleuse","Tunnel de lumière","Illustration de préparation","Visuel ambiant · non synchronisé à la narration","Illustration de préparation · non synchronisée à la narration","Recommencer l’illustration"],"zh-Hans":["自动","星空","星云","光之隧道","准备示意","环境画面 · 未与旁白同步","准备示意 · 未与旁白同步","重新开始示意"]][copy.locale] ?? ["Auto","Star field","Nebula","Light tunnel","Preparation illustration","Ambient visual · not synchronized to narration","Preparation illustration · not synchronized to narration","Restart illustration"]}
     private func loadCosmic(_ name:String){
         guard cosmicFields[name]==nil,let (data,field)=payload.cosmic(name,root:root),let source=CGImageSourceCreateWithData(data as CFData,nil),let image=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:1152] as CFDictionary) else{return}
         cosmicFields[name]=(UIImage(cgImage:image),field)
     }
-    private func cycleAmbient(){let next=(choiceIndex+1)%ambientChoices.count;ambientChoice=ambientChoices[next];loadCosmic(next==0 ? "stars":ambientChoices[next])}
+    private func cycleAmbient(){let next=(choiceIndex+1)%ambientChoices.count;ambientChoice=ambientChoices[next];manualOrigin=next==4 ? player.elapsed:nil;loadCosmic(next==0 || next==4 ? "stars":ambientChoices[next])}
     @AppStorage("ocftv.guided.box.symbols") private var boxSelection = ""
     @State private var editingBox = false
     @State private var boxDesign:TVBoxDesign?;@State private var invalidBox=false
@@ -61,7 +63,8 @@ struct TVGuidedOverlay: View {
               player.recordingDuration > 0,
               abs(player.recordingDuration-Double(record.durationMs)/1000) <= 0.1,
               !player.seeking else { return .gap }
-        return .at(record,elapsed:player.elapsed,reducedMotion:effectiveReduced)
+        if choiceIndex==4{return TVGuidedSample.illustrative(pathsMap ?? TVPathsMap(),elapsed:max(0,player.elapsed-(manualOrigin ?? player.elapsed)),reduced:effectiveReduced).applyingREBALPreference(preferRebal)}
+        return TVGuidedSample.at(record,elapsed:player.elapsed,reducedMotion:effectiveReduced).applyingREBALPreference(preferRebal)
     }
     private var symbols:[String] { payload.box.selection(boxSelection) }
     private func toggleSymbol(_ id:String) {
@@ -73,8 +76,9 @@ struct TVGuidedOverlay: View {
     private var actualPose: String { selection == 3 ? (sample.scene == .body ? "supine" : "seated") : poses[selection] }
     private var sceneLabel: String {
         if player.seeking { return copy["seeking"] }
-        if let name=cosmicName {return cosmicFields[name]==nil ? local[13] : choiceIndex==0 ? local[2]+" · "+ambientNames[1] : ambientNames[4]}
+        if let name=cosmicName {return cosmicFields[name]==nil ? local[13] : choiceIndex==0 ? local[2]+" · "+ambientNames[1] : choiceIndex==4 ? ambientNames[6]:ambientNames[5]}
         if renderFailed || (sample.scene == .conversionBox && invalidBox) || (sample.preparation && (sample.scene == .relaxation ? relaxationPlate == nil:preparationPlate == nil)) { return local[13] }
+        if choiceIndex==4{return ambientNames[6]}
         switch sample.scene {
         case .gap: return local[2]
         case .unsupported: return local[3]
@@ -137,6 +141,8 @@ struct TVGuidedOverlay: View {
                 Text(sceneLabel).font(.system(size:31,weight:.medium)).accessibilityIdentifier("guidedSourceScene")
                 Spacer()
                 control(ambientNames[choiceIndex],13,"guidedAmbientChoice",action:cycleAmbient)
+                if choiceIndex==4{control(ambientNames[7],14,"guidedRestartIllustration"){manualOrigin=player.elapsed}}
+                if sample.scene == .energyBall{control("REBAL"+(preferRebal ? " ✓":""),15,"guidedPreferREBAL"){preferRebal.toggle()}}
                 Text("\(local[4]): \(Int(max(0,player.elapsed))/60):\(String(format:"%02d",Int(max(0,player.elapsed))%60))").font(.system(size:28,design:.monospaced))
                     .accessibilityIdentifier("guidedSourcePosition")
             }
@@ -160,7 +166,7 @@ struct TVGuidedOverlay: View {
             }
         }
         .padding(.horizontal,90).padding(.vertical,42)
-        .onAppear { loadBox();loadCosmic("stars");if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=runtimePlate(payload.preparationBuffer(root:root));relaxationPlate=runtimePlate(payload.relaxationBuffer(root:root)); if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
+        .onAppear { loadBox();loadCosmic("stars");if choiceIndex==4{manualOrigin=player.elapsed}else if choiceIndex != 0{loadCosmic(ambientChoices[choiceIndex])};preparationPlate=runtimePlate(payload.preparationBuffer(root:root));relaxationPlate=runtimePlate(payload.relaxationBuffer(root:root)); if engine==nil { engine=TVGuidedSceneEngine(payload:payload,root:root) };focus=0 }
         .onExitCommand { if !editingBox {close()} }
         .onPlayPauseCommand { if !player.seeking { toggle() } }
     }
@@ -216,7 +222,7 @@ private struct TVRelaxationArtwork:View {
                 wash.fill(Path(ellipseIn:CGRect(x:-460,y:-460,width:920,height:920)),with:.radialGradient(Gradient(stops:[.init(color:navy.opacity(0.62),location:0),.init(color:navy.opacity(0.52),location:0.61),.init(color:navy.opacity(0),location:1)]),center:.zero,startRadius:0,endRadius:460))
             }
             if horizontal{c.rotate(by:.radians(-Double.pi/2))};c.scaleBy(x:length/1000,y:length/1000);c.translateBy(x:0,y:-500)
-            let ring=TVRelaxationRing(phase:sample.phase,time:sample.motionSeconds),r=ring.reach
+            let ring=TVRelaxationRing(phase:sample.phase,time:sample.motionSeconds,illustrativeProgress:sample.phase=="illustrative" ? sample.extent:nil),r=ring.reach
             let stage=PreparationStage(c:c,t:ring.time,width:size.width/unit,plate:Image(uiImage:plate))
             func resting(){var image=c;image.rotate(by:.radians(Double.pi/2));image.draw(Image(uiImage:plate),in:CGRect(x:0,y:-1000/6.0,width:1000,height:1000/3.0))}
             stage.glow(0,490,r+50,stage.aqua,0.26,aspect:2.5);stage.glow(0,65,138,mint,0.42,aspect:0.76);stage.glow(0,490,114,navy,0.50,aspect:4.35)

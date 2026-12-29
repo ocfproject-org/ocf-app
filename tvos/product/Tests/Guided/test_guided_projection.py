@@ -24,9 +24,10 @@ class Projection(unittest.TestCase):
             expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal','Paths-Sea.metal','Paths-Coast.js','Paths-SeaGrid.bin','Paths-SeaIndex.bin','Paths-Woods.metal','Paths-WoodsAtlas.json'} | {f'Systems-{pose}-{mode}.json' for pose in p.GLB for mode in p.SYSTEMS} | {f'Cosmos-{name}.{suffix}' for name in p.COSMOS_SEEDS for suffix in ('webp','bin')} | {f'Paths-{name}-{i}.bin' for name in ('cave','passage','falls','forest','meadow') for i in range(3)}
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
-            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'fe7f8b4eebdf3f9f692f7124dc7a3156f69c68d9694b7251d7cf83eb341b2dcf')
+            self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'f561eaa5adfe0dc2648d9492fa5acafc459348ca5ad12ef5ed742967d15305b7')
             m=json.loads((out/'Manifest.json').read_bytes())
             self.assertEqual(len(m['cueRecords']),60)
+            self.assertEqual(m['sourceHashes']['lib/energy_ball_cycle.dart'],'2387ed863352172e14b6d6c6145dd7e8c76a8694cd5326e0971d805fdef84835')
             personal=m['personalBox']
             self.assertEqual(personal['bufferSha'],'9d6d8cd2a64744c4701ce31694fab3f4874e12796fa243777f5a66bead5e5745')
             self.assertEqual(p.sha((out/'PersonalBox.bin').read_bytes()),personal['bufferSha'])

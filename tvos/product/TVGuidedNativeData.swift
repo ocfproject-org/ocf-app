@@ -102,6 +102,7 @@ struct TVGuidedPayload: Decodable {
             guard ms >= 0, ms < durationMs else { return nil }
             return cues.first { $0.startMs <= ms && ms < $0.endMs }
         }
+        func atFrame(_ frame:Int)->Cue?{guard frame>=0,frame<durationMs*48 else{return nil};return cues.first{$0.startMs*48<=frame && frame<$0.endMs*48}}
         func matches(_ offer: TVRecordingOffer) -> Bool {
             guard offer.duration.isFinite, offer.duration > 0, offer.duration <= 86400 else { return false }
             return assetId == offer.id && assetSha == offer.sha256 && publicationManifestSha == offer.manifestSHA256 && durationMs == Int((offer.duration * 1000).rounded())
@@ -182,12 +183,12 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "fe7f8b4eebdf3f9f692f7124dc7a3156f69c68d9694b7251d7cf83eb341b2dcf"
+    static let manifestSHA = "f561eaa5adfe0dc2648d9492fa5acafc459348ca5ad12ef5ed742967d15305b7"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 14,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 15,
               payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
@@ -267,9 +268,11 @@ struct TVGuidedSample: Equatable {
     static let gap = Self(scene: .gap, phase: "", extent: 0, rebalOverlay: false, motionSeconds: 0, regions: [])
     static func at(_ track: TVGuidedPayload.Record, elapsed: Double, reducedMotion: Bool) -> Self {
         guard elapsed.isFinite, elapsed >= 0, elapsed < Double(track.durationMs)/1000 else { return .gap }
-        let ms = Int((elapsed * 1000).rounded(.down))
-        guard let cue = track.at(ms) else { return .gap }
-        let f = cue.fraction(ms)
+        // Same native frame reconstitution as source GuidedPlaybackPlan.at:
+        // round transport samples to 48kHz before deciding cue membership.
+        let frame=Int((elapsed*48000).rounded())
+        guard let cue=track.atFrame(frame) else{return .gap}
+        let f=min(1,max(0,(elapsed*48000-Double(cue.startMs*48))/Double((cue.endMs-cue.startMs)*48)))
         switch cue.scene {
         case "settle":
             guard cue.phase=="settle" else{return .gap};let duration=Double(cue.endMs-cue.startMs)/1000,time=reducedMotion ? 0:min(duration,max(0,elapsed-Double(cue.startMs)/1000))
@@ -293,23 +296,52 @@ struct TVGuidedSample: Equatable {
         case "energyBall":
             // Same reviewed phase boundaries as GuidedBlockCue.ballPosition
             // and EnergyBallCycle; holds are not stretched across a sequence.
-            let extent: Double; let overlay: Bool; let motion: Double
+            let position:Int;let motion:Double
             switch cue.phase {
-            case "heart", "optional-withdrawn": extent = 0; overlay = false; motion = 0
-            case "expand": extent = 0.78 * f; overlay = false; motion = elapsed
-            case "surround": extent = 0.78; overlay = false; motion = elapsed
-            case "breath-expand": extent = 0.78 + 0.22 * f; overlay = false; motion = elapsed
-            case "optional-expand": extent = f; overlay = false; motion = elapsed
-            case "circulate", "optional-hold": extent = 1; overlay = true; motion = elapsed
-            case "optional-withdraw": extent = 1 - f; overlay = true; motion = elapsed
-            default: return .gap
+            case "heart":position=0;motion=0
+            case "expand":position=Int((3120+f*0.78*7800).rounded());motion=elapsed
+            case "surround":position=Int((3120+0.78*7800).rounded());motion=elapsed
+            case "breath-expand":position=Int((3120+(0.78+0.22*f)*7800).rounded());motion=elapsed
+            case "optional-expand":position=Int((3120+f*7800).rounded());motion=elapsed
+            case "circulate","optional-hold":position=10920;motion=elapsed
+            case "optional-withdrawn":position=25480;motion=Double(cue.startMs)/1000
+            case "optional-withdraw":position=Int((21320+f*4160).rounded());motion=elapsed
+            default:return .gap
             }
-            return Self(scene: .energyBall, phase: cue.phase, extent: reducedMotion ? (extent >= 0.5 ? 1 : 0) : extent, rebalOverlay: overlay, motionSeconds: reducedMotion ? 0 : motion, regions: [])
+            let ball=TVEnergyBallCycle.sample(position,reduced:reducedMotion)
+            return Self(scene:.energyBall,phase:cue.phase,extent:ball.extent,rebalOverlay:ball.overlay,motionSeconds:reducedMotion ? 0:motion,regions:[])
         default:
             // Stillwater is not the conversion-box, resonant-tuning or Paths
             // renderer. Preserve source phase and report the missing adapter.
             return Self(scene: .unsupported, phase: cue.phase, extent: 0, rebalOverlay: false, motionSeconds: 0, regions: [])
         }
+    }
+    /// Source GuidedPlaybackPlan.illustrativePreparation, explicitly
+    /// user-selected independent visual timing, never a recording receipt.
+    func applyingREBALPreference(_ preferred:Bool)->Self{
+        guard scene == .energyBall,!preferred,rebalOverlay else{return self}
+        return Self(scene:scene,phase:phase,extent:extent,rebalOverlay:false,motionSeconds:motionSeconds,regions:regions,cueDuration:cueDuration)
+    }
+    static func illustrative(_ map:TVPathsMap,elapsed:Double,reduced:Bool)->Self {
+        guard elapsed.isFinite,elapsed>=0,elapsed<=86400 else{return .gap};let total=Int((map.duration*48000).rounded()),weight=map.weights.reduce(0,+),frame=Int((elapsed*48000).rounded())
+        guard frame<total,weight>0 else{return .gap};var start=0,cumulative=0
+        for (i,slot) in TVPathsMap.prepSlots.enumerated(){cumulative+=map.weights[i];let end=total*cumulative/weight;if frame>=end{start=end;continue};guard end>start else{return .gap}
+            let duration=Double(end-start)/48000,time=min(duration,max(0,elapsed-Double(start)/48000)),motion=reduced ? 0:time,f=min(1,max(0,time/duration))
+            switch slot {
+            case "part.body-comfort":return Self(scene:.settle,phase:"illustrative",extent:reduced ? 1:TVGuidedBoxState.ease(time/min(duration*0.45,8)),rebalOverlay:false,motionSeconds:motion,regions:[],cueDuration:duration)
+            case "part.preparation":let phase=f<0.2 ? "open":f<0.75 ? "place":"close",progress=f<0.2 ? f/0.2:f<0.75 ? (f-0.2)/0.55:(f-0.75)/0.25;return Self(scene:.conversionBox,phase:phase,extent:progress,rebalOverlay:false,motionSeconds:motion,regions:[],cueDuration:duration)
+            case "part.relaxation":return Self(scene:.relaxation,phase:"illustrative",extent:reduced ? 0.5:f,rebalOverlay:false,motionSeconds:motion,regions:[],cueDuration:duration)
+            case "part.resonant-tuning":return Self(scene:.resonantTuning,phase:"illustrative",extent:reduced ? 0.5:f,rebalOverlay:false,motionSeconds:motion,regions:[],cueDuration:duration)
+            case "part.energy-ball":let sample=TVEnergyBallCycle.sample(Int((f*26000).rounded()),reduced:reduced);return Self(scene:.energyBall,phase:"illustrative",extent:sample.extent,rebalOverlay:sample.overlay,motionSeconds:motion,regions:[],cueDuration:duration)
+            case "part.focus-ten":return Self(scene:.focusTen,phase:"illustrative",extent:reduced ? 0.5:f,rebalOverlay:false,motionSeconds:motion,regions:[],cueDuration:duration)
+            default:return .gap
+            }
+        };return .gap
+    }
+}
+struct TVEnergyBallCycle {
+    static func sample(_ position:Int,reduced:Bool)->(extent:Double,overlay:Bool){let ms=min(26000,max(0,position)),extent:Double,overlay:Bool
+        if ms<3120 || ms>=25480{extent=0;overlay=false}else if ms<10920{extent=Double(ms-3120)/7800;overlay=false}else if ms<21320{extent=1;overlay=true}else{extent=1-Double(ms-21320)/4160;overlay=true};return (reduced ? (extent>=0.5 ? 1:0):extent,overlay)
     }
 }
 /// Exact sequence(fraction) + guidedRecordingBoxPosition from the reviewed
@@ -368,7 +400,7 @@ struct TVRelaxationRing {
     static let landmarks:[Double]=[47,120,192,257,329,386,464,560,719,862,958]
     static let widths:[Double]=[23,29,84,95,108,122,131,143,48,57,70]
     let time:Double;let depth:Double?
-    init(phase:String,time:Double){self.time=max(0,time);depth=Self.depths[phase]}
+    init(phase:String,time:Double,illustrativeProgress:Double?=nil){self.time=max(0,time);if let progress=illustrativeProgress{let p=min(1,max(0,progress))*Double(Self.landmarks.count-1),i=min(Self.landmarks.count-2,Int(p.rounded(.down)));depth=Self.landmarks[i]+(Self.landmarks[i+1]-Self.landmarks[i])*(p-Double(i))}else{depth=Self.depths[phase]}}
     var breath:Double{let u=(time/10.8).truncatingRemainder(dividingBy:1);return TVGuidedBoxState.ease(u<0.42 ? u/0.42:(1-u)/0.58)}
     var reach:Double{196+12*breath}
     func waveHeight(_ i:Int)->Double{61+7*cos(time*0.6+Double(i)*0.4)}

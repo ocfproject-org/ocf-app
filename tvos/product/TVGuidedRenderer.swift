@@ -374,14 +374,13 @@ final class TVGuidedSceneEngine {
         }
         return true
     }
-    func renderManual(mode:String, pose name:String, seconds:Double, duration:Double, chakra:String, system:String, region:String, hand:String, closeup:Bool, yaw:Double,zoom:Double,symbols:[String],design:TVBoxDesign?=nil,reduced:Bool)->Bool {
+    func renderManual(mode:String, pose name:String, seconds:Double, duration:Double, chakra:String, system:String, region:String, hand:String, closeup:Bool, yaw:Double,zoom:Double,symbols:[String],design:TVBoxDesign?=nil,preferRebal:Bool=false,reduced:Bool)->Bool {
         let t=reduced ? 0 : seconds
         var sample=TVGuidedSample(scene:.body,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])
         if mode=="rebal" {sample=TVGuidedSample(scene:.rebal,phase:"manual",extent:0,rebalOverlay:false,motionSeconds:t,regions:[])}
         if mode=="ball" {
-            let p=min(26000,max(0,seconds/duration*26000));let extent:Double,overlay:Bool
-            if p<3120 || p>=25480{extent=0;overlay=false}else if p<10920{extent=(p-3120)/7800;overlay=false}else if p<21320{extent=1;overlay=true}else{extent=1-(p-21320)/4160;overlay=true}
-            sample=TVGuidedSample(scene:.energyBall,phase:"manual",extent:reduced ? (extent>=0.5 ? 1:0):extent,rebalOverlay:overlay,motionSeconds:t,regions:[])
+            let ball=TVEnergyBallCycle.sample(Int((min(1,max(0,seconds/duration))*26000).rounded()),reduced:reduced)
+            sample=TVGuidedSample(scene:.energyBall,phase:"manual",extent:ball.extent,rebalOverlay:ball.overlay && preferRebal,motionSeconds:t,regions:[])
         }
         if mode=="box" {
             let n=Double(design?.chosen.count ?? symbols.count),p=min(1,max(0,seconds/duration))*(n+2.5)
