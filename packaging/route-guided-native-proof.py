@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Fail-closed, credential-free routing for the existing exact held PR 591."""
+"""Fail-closed routing for exact held PR 591; anonymous except scoped job PR read."""
 import argparse
 import json
 import math
@@ -95,25 +95,76 @@ def live_matches(current, selected):
     return (exact_pr(current) and current['head']['sha'] == selected['source']
             and marker(current.get('body')) == (selected['platform'], selected['source']))
 
-def read_live():
-    # Fixed public metadata endpoint, no Auth header, no credential or PR body
-    # passed into a shell. If private, rate-limited, redirected, unavailable,
-    # malformed, or stale, no native runner may proceed.
+JOB_PR_TOKEN_ENV = 'OCF_HELD_PR_READ_TOKEN'
+MIGRATION_PHASES = ('build', 'guest')
+MAX_PHASE_AGE_SECONDS = 180
+
+
+def read_live(token=None):
+    # Fixed public metadata endpoint; default stays anonymous. Only the exact
+    # migration workflow's explicit job-issued read-only token may be supplied
+    # by main(), never via URL, CLI, persistent config or generic token env.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None
-    request = urllib.request.Request(URL, headers={'Accept':'application/vnd.github+json',
-                                                    'User-Agent':'ocf-held-guided-proof',
-                                                    'Cache-Control':'no-cache, max-age=0',
-                                                    'Pragma':'no-cache'})
-    opener = urllib.request.build_opener(NoRedirect())
-    with opener.open(request, timeout=15) as response:
-        raw = response.read((1 << 20) + 1)
-        if response.geturl() != URL:
+    headers={'Accept':'application/vnd.github+json',
+             'User-Agent':'ocf-held-guided-proof',
+             'Cache-Control':'no-cache, max-age=0','Pragma':'no-cache'}
+    if token is not None:
+        headers['Authorization']='Bearer '+token
+        # Do not inherit a proxy from the step environment in authenticated
+        # mode. Default TLS verification and strict no-redirect stay intact.
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    else:
+        opener=urllib.request.build_opener(NoRedirect())
+    request=urllib.request.Request(URL,headers=headers,method='GET')
+    with opener.open(request,timeout=15) as response:
+        if response.geturl()!=URL:
             raise LiveMetadataError('redirect')
-        if len(raw) > 1 << 20:
+        raw=response.read((1<<20)+1)
+        if len(raw)>1<<20:
             raise LiveMetadataError('response-bound')
     return json.loads(raw)
+
+
+def migration_job_token(args,env):
+    # Remove this single explicit step env from the router process before any
+    # further operation; no other token env is consulted. Only a local string
+    # survives for this bounded metadata request. Never output or persist it.
+    token=env.pop(JOB_PR_TOKEN_ENV,None)
+    if not args.use_job_pr_read_token:
+        if token is not None:
+            raise SystemExit('Held: unexpected job PR token outside explicit metadata step')
+        return None
+    if (args.expect_platform!='android-migration' and args.route_lane!='android-migration') or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
+        raise SystemExit('Held: job PR token is restricted to exact migration metadata steps')
+    if not isinstance(token,str) or not re.fullmatch(r'[A-Za-z0-9_\-]{16,512}',token):
+        raise SystemExit('Held: migration job PR read token missing or malformed')
+    return token
+
+
+def migration_phase_valid(selected,phase,env,now):
+    # A nonsecret receipt from the immediately preceding reviewed metadata
+    # step. Re-evaluate the exact event independently in main() before use.
+    if selected['platform']!='android-migration' or phase not in MIGRATION_PHASES:
+        return False
+    run_id=env.get('GITHUB_RUN_ID','');attempt=env.get('GITHUB_RUN_ATTEMPT','');stamp=env.get('OCF_HELD_LIVE_VERIFIED_EPOCH','')
+    if not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1' or not re.fullmatch(r'[0-9]{1,12}',stamp):return False
+    return (env.get('GITHUB_ACTIONS')=='true' and env.get('GITHUB_REPOSITORY')==REPO and env.get('GITHUB_EVENT_NAME')=='pull_request'
+            and env.get('OCF_HELD_LIVE_SOURCE')==selected['source'] and env.get('OCF_HELD_LIVE_PHASE')==phase
+            and env.get('OCF_HELD_LIVE_RUN_ID')==run_id and env.get('OCF_HELD_LIVE_ATTEMPT')==attempt
+            and 0<=now-int(stamp)<=MAX_PHASE_AGE_SECONDS)
+
+
+def write_migration_phase(selected,phase,env):
+    run_id=env.get('GITHUB_RUN_ID','');attempt=env.get('GITHUB_RUN_ATTEMPT','')
+    if selected['platform']!='android-migration' or phase not in MIGRATION_PHASES or not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1':
+        raise SystemExit('Held: invalid migration phase receipt identity')
+    # Deliberately only public/review identity and timestamp, never token,
+    # PR content, raw response or credential. GitHub step output is scoped to
+    # this run and consumed by its immediately following token-free step.
+    with Path(env['GITHUB_OUTPUT']).open('a',encoding='utf-8') as out:
+        out.write(f'live_source={selected["source"]}\nlive_phase={phase}\nlive_run_id={run_id}\nlive_attempt={attempt}\nlive_verified_epoch={int(time.time())}\n')
 
 # One server-directed retry at most, bounded by the runner's proof deadline.
 # GitHub REST rate-limit guidance requires honoring both Retry-After and reset.
@@ -152,9 +203,11 @@ def rate_wait(error, now, *, report_excess=False):
         print(f'Held rate hint: wait_seconds={delay} not_before_epoch_seconds={math.ceil(now)+delay}')
     return 'http-rate-wait-exceeds-bound', None
 
-def read_live_bounded():
+def read_live_bounded(token=None):
+    # Never fall back from authenticated to anonymous on denial/rate-limit.
+    reader=read_live if token is None else lambda: read_live(token)
     try:
-        return read_live()
+        return reader()
     except urllib.error.HTTPError as exc:
         if exc.code not in (403, 429):
             raise
@@ -164,7 +217,7 @@ def read_live_bounded():
         print('Live metadata rate-limited; honoring one bounded server-directed wait')
         time.sleep(delay)
     try:
-        return read_live()
+        return reader()
     except urllib.error.HTTPError as exc:
         if exc.code in (403, 429):
             rate_wait(exc, time.time(), report_excess=True)
@@ -177,7 +230,15 @@ def main():
     mode.add_argument('--expect-platform', choices=['ios','macos','linux','linux-app','windows','android','android-tv','android-migration','windows-sdk',*ANDROID_SPLIT_MODES])
     mode.add_argument('--route-lane', choices=tuple(ROUTE_LANES))
     p.add_argument('--expect-split-mode', choices=ANDROID_SPLIT_MODES['android-splits'])
+    p.add_argument('--use-job-pr-read-token', action='store_true')
+    p.add_argument('--migration-live-phase', choices=MIGRATION_PHASES)
+    p.add_argument('--check-migration-phase-proof', choices=MIGRATION_PHASES)
     args = p.parse_args()
+    if args.migration_live_phase and (not args.use_job_pr_read_token or args.expect_platform!='android-migration' or args.check_migration_phase_proof):
+        p.error('Migration phase receipt requires its explicit authenticated metadata step')
+    if args.check_migration_phase_proof and (args.use_job_pr_read_token or args.expect_platform!='android-migration' or args.migration_live_phase):
+        p.error('Migration phase check is token-free and exact migration only')
+    token=migration_job_token(args,os.environ)
     if args.expect_platform in ('android-splits-play-arm64','android-splits-play-only') and args.expect_split_mode is None:
         p.error('Selective Android split preflight requires one explicit scoped mode')
     if args.expect_split_mode is not None and args.expect_split_mode not in ANDROID_SPLIT_MODES.get(args.expect_platform, ()):
@@ -196,8 +257,13 @@ def main():
         return
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact marker')
+    if args.check_migration_phase_proof:
+        if not migration_phase_valid(selected,args.check_migration_phase_proof,os.environ,time.time()):
+            raise SystemExit('Held: absent/stale/mismatched earlier live migration phase proof')
+        print('Exact event and immediately preceding live migration phase verified (token-free)')
+        return
     try:
-        current = read_live_bounded()
+        current = read_live_bounded() if token is None else read_live_bounded(token)
     except urllib.error.HTTPError as exc:
         # No response details, URL, raw body, headers or credentials in logs.
         code = exc.code
@@ -224,6 +290,8 @@ def main():
                   'marker-mismatch')
         raise SystemExit(f'Held: live exact draft verification failed ({reason})')
     if args.expect_platform:
+        if args.migration_live_phase:
+            write_migration_phase(selected,args.migration_live_phase,os.environ)
         print('Current exact held marker verified for native entry')
         return
     with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as out:

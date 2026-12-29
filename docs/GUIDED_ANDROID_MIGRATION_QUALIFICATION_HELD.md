@@ -127,3 +127,53 @@ failure closure and dropped-identity/capability/NNP negatives. They do not claim
 actual hosted KVM or migration proof. All existing staged scope and release
 holds remain unchanged. The prior exact c5 product-diff allowlist admits only
 this newly reviewed helper path in addition to the previously exact QA paths.
+
+## Held migration-only live PR metadata reliability proposal (no activation)
+
+Actual run 52586401312 route passed, but native job 162716379928 hit the
+anonymous shared-IP GitHub REST metadata rate limit before runner preflight;
+reported wait 1606 seconds, not-before 18:58:14 UTC on 2026-12-29. The marker
+was cleared. This is not a native/product result. Honor that real server hint;
+this source-only proposal neither retries it nor switches quota to evade it.
+Any future run needs separate exact current-head review and authorization.
+
+GitHub's official documentation recommends the built-in job `GITHUB_TOKEN`
+for Actions REST authentication, describes its repository-scoped rate quota,
+and documents that Get a pull request accepts read permission for Pull requests
+**or Contents**. See:
+
+- https://docs.github.com/en/actions/tutorials/authenticate-with-github_token
+- https://docs.github.com/en/actions/concepts/security/github_token
+- https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+- https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request
+
+The existing intentionally anonymous policy is changed only in the separately
+reviewed staged `android-migration` metadata steps. No extra permission is
+needed for this exact endpoint; existing `contents: read` is unchanged. No
+PAT, external credential, secret configuration, write permission, token
+rotation, other origin, alternative API, or anonymous fallback. If the built-in
+read token is denied, missing, rate-limited or malformed, hold. Existing other
+lanes remain anonymous. The router explicitly opts in only for this exact
+same-repo draft lane and consumes a single private step env variable into
+process memory (removed from env immediately), sends a GET to the same fixed
+HTTPS GitHub API URL with default TLS, no proxy or redirects, and retains
+existing bounded response, exact live draft/branch/head/marker/attempt checks,
+server-directed wait/not-before outputs and fail-closed reasons. The token is
+never printed, persisted, passed into a shell argument, phase receipt, checkout
+config, build, guest, signer or evidence file.
+
+The route and three native metadata checks (initial preflight, immediately
+before build, immediately before guest) are four dedicated steps, same number
+of live gates as before, not an extra retry workflow. The latter two write only
+nonsecret phase/source/run/attempt/timestamp outputs after exact live success.
+The adjacent token-free native scripts re-evaluate the original exact event,
+head/platform and same-run/attempt/phase receipt within 180 seconds; absent,
+stale or mismatched proof cannot enter. Split build and guest into two steps
+so no build or guest process inherits a PR token. Build remains unsigned then
+synthetic-signed, key deleted before the separate guest, and the exact signed
+pair SHA and fixed source/run receipt are independently verified across the step
+boundary. Disposable inputs are always cleaned (including failed intervening
+live metadata), never uploaded. No new product/native/Play/release gate or
+software fallback. This is a held source-only policy proposal; no actual API
+credential execution or authorized run occurred in its validation. Existing
+server not-before must still be respected before any later activation.

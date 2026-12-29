@@ -106,6 +106,31 @@ class MigrationGuardTests(unittest.TestCase):
             denied=subprocess.run(['/bin/bash',str(script),'--preflight'],env=env,capture_output=True,text=True,timeout=5)
             self.assertNotEqual(denied.returncode,0);self.assertIn('Held: private network namespace creation',denied.stdout)
 
+    def test_job_token_only_four_metadata_steps_no_permission_expansion_or_native_inheritance(self):
+        workflow=(P.parent/'.github/workflows/guided-android-migration-qualification.yml').read_text()
+        self.assertIn('permissions:\n  contents: read\n',workflow);self.assertNotIn('pull-requests: write',workflow);self.assertNotIn('secrets.',workflow)
+        # Explicit step env only. No top/job-level PR token or build/guest env.
+        blocks=workflow.split('      - name: ');token=[b for b in blocks if 'OCF_HELD_PR_READ_TOKEN:' in b]
+        self.assertEqual(len(token),4);self.assertEqual(workflow.count('${{ github.token }}'),4)
+        for b in token:
+            self.assertIn('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}',b);self.assertIn('--use-job-pr-read-token',b)
+            self.assertNotIn('run-android-migration-hosted-qa.sh',b);self.assertNotIn('sdkmanager',b);self.assertNotIn('sudo ',b)
+        for phase in ('build','guest'):
+            b=next(b for b in blocks if 'run-android-migration-hosted-qa.sh --'+phase in b)
+            self.assertNotIn('OCF_HELD_PR_READ_TOKEN',b);self.assertIn(f'steps.{phase}_live.outputs.live_source',b);self.assertIn(f'steps.{phase}_live.outputs.live_verified_epoch',b)
+        self.assertIn('Always remove disposable build and signed QA inputs',workflow)
+        runner=(P/'run-android-migration-hosted-qa.sh').read_text()
+        self.assertIn('--check-migration-phase-proof "$mode"',runner);self.assertNotIn('--use-job-pr-read-token',runner)
+        self.assertIn('build-ready.txt',runner);self.assertIn('signed-pair.sha256',runner);self.assertIn('sha256sum --strict -c signed-pair.sha256',runner)
+        self.assertIn('rm -f -- "$key"; unset pass',runner);self.assertIn('cleanup_inputs EXIT',runner)
+        # Exercise only the exact simple shell credential guard in a copied
+        # fragment, without running any native or privileged script.
+        guard=next(line for line in runner.splitlines() if 'credential unexpectedly inherited' in line)
+        for name in ('OCF_HELD_PR_READ_TOKEN','GITHUB_TOKEN','GH_TOKEN'):
+            env={k:v for k,v in os.environ.items() if k not in ('OCF_HELD_PR_READ_TOKEN','GITHUB_TOKEN','GH_TOKEN')}
+            allowed=subprocess.run(['/bin/bash','-c',guard],env=env,capture_output=True,text=True,timeout=5);self.assertEqual(allowed.returncode,0)
+            denied=subprocess.run(['/bin/bash','-c',guard],env=env|{name:'synthetic_test_value'},capture_output=True,text=True,timeout=5);self.assertNotEqual(denied.returncode,0);self.assertNotIn('synthetic_test_value',denied.stdout+denied.stderr)
+
     def test_workflow_and_script_declare_held_scope(self):
         root=P.parent; workflow=(root/'.github/workflows/guided-android-migration-qualification.yml').read_text(); runner=(P/'run-android-migration-hosted-qa.sh').read_text()
         for token in ('types: [edited]','contents: read','persist-credentials: false','--route-lane android-migration','--expect-platform android-migration','ocfproject-org/ocf-app-labs','e087e8bd49fe42efd0a73740ace7cf31abdb8ba2','guided-migration-evidence'):

@@ -400,6 +400,67 @@ class NativeProofMarker(unittest.TestCase):
             self.assertIsNone(M.route(mixed,'1'))
         self.assertIsNone(M.route(e,'2'));e['changes']['body']['from']=line('android-migration');self.assertIsNone(M.route(e,'1'))
 
+    def test_explicit_job_token_fixed_get_no_proxy_or_redirect(self):
+        token='synthetic_unit_test_token_1234567890';opener=mock.MagicMock();response=opener.open.return_value.__enter__.return_value
+        response.geturl.return_value=M.URL;response.read.return_value=json.dumps(event('android-migration')['pull_request']).encode()
+        with mock.patch.object(M.urllib.request,'build_opener',return_value=opener) as build:
+            self.assertEqual(M.read_live(token),event('android-migration')['pull_request'])
+            handlers=build.call_args.args;self.assertIsInstance(handlers[0],M.urllib.request.ProxyHandler);self.assertEqual(handlers[0].proxies,{})
+            self.assertIsNone(handlers[1].redirect_request(None,None,302,None,None,'https://example.invalid/'))
+            req=opener.open.call_args.args[0];self.assertEqual(req.full_url,M.URL);self.assertEqual(req.get_method(),'GET');self.assertEqual(req.get_header('Authorization'),'Bearer '+token)
+            response.geturl.return_value='https://example.invalid/';response.read.reset_mock()
+            with self.assertRaisesRegex(M.LiveMetadataError,'^redirect$'):M.read_live(token)
+            response.read.assert_not_called()
+
+    def test_migration_job_token_only_explicit_same_repo_event_and_never_output(self):
+        token='synthetic_unit_test_token_1234567890'
+        with tempfile.TemporaryDirectory() as d:
+            ep=Path(d)/'event.json';out=Path(d)/'output';ep.write_text(json.dumps(event('android-migration')))
+            env={'GITHUB_EVENT_PATH':str(ep),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1','GITHUB_RUN_ID':'12345','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':M.REPO,'GITHUB_EVENT_NAME':'pull_request',M.JOB_PR_TOKEN_ENV:token}
+            with mock.patch.dict(M.os.environ,env,clear=True),mock.patch('sys.argv',['router','--route-lane','android-migration','--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded',return_value=event('android-migration')['pull_request']) as reader,contextlib.redirect_stdout(io.StringIO()) as log:
+                M.main();reader.assert_called_once_with(token);self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ)
+                self.assertNotIn(token,log.getvalue());self.assertNotIn(token,out.read_text())
+            for argv,mut in [(['router','--route-lane','android-migration'],{}),(['router','--route-lane','android','--use-job-pr-read-token'],{}),(['router','--route-lane','android-migration','--use-job-pr-read-token'],{'GITHUB_REPOSITORY':'wrong'}),(['router','--route-lane','android-migration','--use-job-pr-read-token'],{M.JOB_PR_TOKEN_ENV:'bad\nheader'}),(['router','--route-lane','android-migration','--use-job-pr-read-token'],{M.JOB_PR_TOKEN_ENV:''})]:
+                with mock.patch.dict(M.os.environ,env|mut,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M,'read_live_bounded') as reader:
+                    with self.assertRaises(SystemExit):M.main()
+                    reader.assert_not_called()
+            # Existing stale or mixed-marker event must not make any request,
+            # even when an explicit migration step token was supplied.
+            wrong=event('android-migration');wrong['pull_request']['body']+='\n'+line('ios');ep.write_text(json.dumps(wrong))
+            with mock.patch.dict(M.os.environ,env,clear=True),mock.patch('sys.argv',['router','--route-lane','android-migration','--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded') as reader:
+                M.main();reader.assert_not_called()
+
+    def test_authenticated_rate_policy_reuses_same_token_no_anonymous_fallback(self):
+        token='synthetic_unit_test_token_1234567890';current=event('android-migration')['pull_request']
+        limited=M.urllib.error.HTTPError(M.URL,429,'limited',{'Retry-After':'4'},None)
+        with mock.patch.object(M,'read_live',side_effect=[limited,current]) as reader,mock.patch.object(M.time,'sleep') as sleep:
+            self.assertEqual(M.read_live_bounded(token),current);self.assertEqual(reader.call_args_list,[mock.call(token),mock.call(token)]);sleep.assert_called_once_with(5)
+        denied=M.urllib.error.HTTPError(M.URL,403,'denied',{},None)
+        with mock.patch.object(M,'read_live',side_effect=denied) as reader,mock.patch.object(M.time,'sleep') as sleep:
+            with self.assertRaises(M.LiveMetadataError):M.read_live_bounded(token)
+            reader.assert_called_once_with(token);sleep.assert_not_called()
+        excess=M.urllib.error.HTTPError(M.URL,429,'long',{ 'Retry-After':'1606'},None)
+        with mock.patch.object(M,'read_live',side_effect=excess) as reader,mock.patch.object(M.time,'time',return_value=1000),mock.patch.object(M.time,'sleep') as sleep,contextlib.redirect_stdout(io.StringIO()) as log:
+            with self.assertRaisesRegex(M.LiveMetadataError,'^http-rate-wait-exceeds-bound$'):M.read_live_bounded(token)
+            reader.assert_called_once_with(token);sleep.assert_not_called();self.assertIn('wait_seconds=1607 not_before_epoch_seconds=2607',log.getvalue());self.assertNotIn(token,log.getvalue())
+
+    def test_migration_phase_proof_is_nonsecret_current_event_run_phase_and_fresh(self):
+        token='synthetic_unit_test_token_1234567890'
+        with tempfile.TemporaryDirectory() as d:
+            ep=Path(d)/'event.json';out=Path(d)/'output';ep.write_text(json.dumps(event('android-migration')))
+            env={'GITHUB_EVENT_PATH':str(ep),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1','GITHUB_RUN_ID':'12345','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':M.REPO,'GITHUB_EVENT_NAME':'pull_request'}
+            with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',['router','--expect-platform','android-migration','--use-job-pr-read-token','--migration-live-phase','build']),mock.patch.object(M,'read_live_bounded',return_value=event('android-migration')['pull_request']) as reader,mock.patch.object(M.time,'time',return_value=1000):
+                M.main();reader.assert_called_once_with(token)
+            proof=dict(line.split('=',1) for line in out.read_text().splitlines());self.assertEqual(set(proof),{'live_source','live_phase','live_run_id','live_attempt','live_verified_epoch'});self.assertNotIn(token,out.read_text())
+            proof_env={'OCF_HELD_LIVE_'+k.removeprefix('live_').upper():v for k,v in proof.items()}
+            argv=['router','--expect-platform','android-migration','--check-migration-phase-proof','build']
+            with mock.patch.dict(M.os.environ,env|proof_env,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=1001),mock.patch.object(M,'read_live_bounded') as reader:
+                M.main();reader.assert_not_called()
+            for mut,now in [({'OCF_HELD_LIVE_SOURCE':OLD},1001),({'OCF_HELD_LIVE_PHASE':'guest'},1001),({'OCF_HELD_LIVE_RUN_ID':'99999'},1001),({'OCF_HELD_LIVE_ATTEMPT':'2'},1001),({},1181),({},999)]:
+                with mock.patch.dict(M.os.environ,env|proof_env|mut,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=now),mock.patch.object(M,'read_live_bounded') as reader:
+                    with self.assertRaises(SystemExit):M.main()
+                    reader.assert_not_called()
+
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
         files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml','guided-android-split-qualification.yml','guided-android-migration-qualification.yml']

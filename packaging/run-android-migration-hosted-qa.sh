@@ -7,8 +7,9 @@ umask 077
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 base=c5ab9dd91b9a76af284619127d11f6d576ae97aa
 labs=e087e8bd49fe42efd0a73740ace7cf31abdb8ba2
-[[ $# == 2 && $1 =~ ^[a-f0-9]{40}$ ]]
-source=$1; producer=$(realpath -e "$2")
+[[ $# == 3 && ( $1 == --build || $1 == --guest ) && $2 =~ ^[a-f0-9]{40}$ ]]
+mode=${1#--}; source=$2; producer=$(realpath -e "$3")
+[[ ! ${OCF_HELD_PR_READ_TOKEN+x} && ! ${GITHUB_TOKEN+x} && ! ${GH_TOKEN+x} ]] || { echo 'Held: credential unexpectedly inherited by native work'; exit 1; }
 [[ $(git -C "$root" rev-parse HEAD) == "$source" && $(git -C "$producer" rev-parse HEAD) == "$labs" ]]
 [[ $(git -C "$root" rev-parse "$base^{tree}") == 5e14185c40089a414ec32a8beac3d89dadb856d4 ]]
 git -C "$root" merge-base --is-ancestor "$base" "$source"
@@ -35,19 +36,24 @@ while IFS= read -r path; do
  esac
 done <<< "$changed"
 [[ $tv_changed == 0 || $tv_changed == 3 ]] || { echo 'Held: partial reviewed TV diagnostic patch'; exit 1; }
-cd "$root"; python3 packaging/route-guided-native-proof.py --expect-platform android-migration
-PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest discover -s packaging/tests -p test_guided_android_migration_qa.py
+# Recheck the same exact event + fresh nonsecret receipt from the immediate
+# preceding live read in its own token-only workflow step. No API or credential
+# in this build/guest process. The live read is still required at both boundaries.
+cd "$root"; python3 packaging/route-guided-native-proof.py --expect-platform android-migration --check-migration-phase-proof "$mode"
 : "${RUNNER_TEMP:?}" "${ANDROID_HOME:?}" "${FLUTTER_SDK:?}" "${GRADLE_BIN:?}"
 [[ $(id -u) != 0 && -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]
 [[ -z ${OCF_ANDROID_SIGNING_DIR:-} && -z ${OCF_ANDROID_DIRECT_GITHUB_INSTALL:-} ]]
 export OCF_MIGRATION_HOSTED_QA=yes OCF_MIGRATION_RECEIVER_SOURCE="$source"
 inputs="$RUNNER_TEMP/guided-migration-inputs"
 evidence="$RUNNER_TEMP/guided-migration-evidence"
-[[ ! -e $inputs && ! -e $evidence ]]
+build_ready(){ printf 'Producer=%s\nReceiver=%s\nRun=%s\nAttempt=%s\n' "$labs" "$source" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"; }
+cleanup_inputs(){ rc=$?; trap - EXIT; if [[ $mode == guest || $rc != 0 ]]; then rm -rf -- "$inputs"; fi; exit "$rc"; }
+if [[ $mode == build ]]; then
+[[ ! -e $inputs && ! -L $inputs && ! -e $evidence && ! -L $evidence ]]
 mkdir -m700 "$inputs" "$evidence"
-printf 'Producer=%s\nReceiver=%s\nReceiver reviewed product base=%s\nScope=staged single Stillwater audio scene; not full migration or release admission\n' "$labs" "$source" "$base" > "$evidence/scope.txt"
-cleanup_inputs(){ rc=$?; trap - EXIT; rm -rf -- "$inputs"; exit "$rc"; }
 trap cleanup_inputs EXIT
+printf 'Producer=%s\nReceiver=%s\nReceiver reviewed product base=%s\nScope=staged single Stillwater audio scene; not full migration or release admission\n' "$labs" "$source" "$base" > "$evidence/scope.txt"
+PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest discover -s packaging/tests -p test_guided_android_migration_qa.py
 bash "$root/packaging/build-labs-migration-hosted-qa.sh" --execute-hosted-qa "$producer" "$inputs/labs" > "$evidence/labs-build.log" 2>&1
 mkdir "$inputs/ordinary-source"
 git -C "$root" archive "$source" | tar -xf - -C "$inputs/ordinary-source"
@@ -83,9 +89,23 @@ for pair in labs ordinary; do
  sha256sum "$inputs/$pair-qa.apk" >> "$evidence/package-hashes.txt"
 done
 rm -f -- "$key"; unset pass
-# Reverify current exact marker before native guest work, not inside the isolated
-# guest (no network in that namespace). No stale run or default ADB allowed.
-python3 packaging/route-guided-native-proof.py --expect-platform android-migration
+# Keep only disposable inputs on this runner for the immediately following
+# separately live-authorized guest step; no signer or token survives the build.
+(cd "$inputs" && sha256sum labs-qa.apk ordinary-qa.apk > signed-pair.sha256)
+build_ready > "$inputs/build-ready.txt"
+exit 0
+fi
+[[ -d $inputs && ! -L $inputs && -O $inputs && -d $evidence && ! -L $evidence && -O $evidence ]]
+trap cleanup_inputs EXIT
+[[ ! -e $inputs/disposable.p12 && ! -L $inputs/disposable.p12 ]]
+[[ -f $inputs/build-ready.txt && ! -L $inputs/build-ready.txt && -f $inputs/signed-pair.sha256 && ! -L $inputs/signed-pair.sha256 ]]
+[[ $(cat "$inputs/build-ready.txt") == "$(build_ready)" ]] || { echo 'Held: disposable build phase receipt mismatch'; exit 1; }
+[[ $(wc -l < "$inputs/signed-pair.sha256") == 2 ]]
+[[ $(grep -Ec '^[a-f0-9]{64}  labs-qa[.]apk$' "$inputs/signed-pair.sha256") == 1 && $(grep -Ec '^[a-f0-9]{64}  ordinary-qa[.]apk$' "$inputs/signed-pair.sha256") == 1 ]]
+[[ -f $inputs/labs-qa.apk && ! -L $inputs/labs-qa.apk && -f $inputs/ordinary-qa.apk && ! -L $inputs/ordinary-qa.apk ]]
+(cd "$inputs" && sha256sum --strict -c signed-pair.sha256)
+# Live marker was verified in the adjacent dedicated token-only step; exact
+# event/source/run/phase/freshness rechecked above, then guest isolation.
 bash "$root/packaging/guided-hosted-isolated-netns.sh" --run "$root" "$inputs" "$evidence" <<'GUEST'
 set -euo pipefail
 umask 077
