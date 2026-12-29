@@ -43,6 +43,9 @@ for name in ["stars","nebula","lightTunnel"]{let (_,field)=p.cosmic(name,root:ro
 let layerCounts=["cave":[196608,6912,720],"passage":[211620,6912,720],"falls":[174720,6912,720]]
 for (name,counts) in layerCounts{precondition(p.fallsLayers(name,root:root)?.map{$0.1}==counts)}
 precondition(p.fallsShader(root:root)?.contains("fallsOpaque")==true)
+precondition(p.sea.vertices==32319 && p.sea.indices==191760)
+precondition(p.seaFile("Paths-SeaGrid.bin",root:root)?.count==32319*8)
+precondition(p.seaFile("Paths-SeaIndex.bin",root:root)?.count==191760*2)
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

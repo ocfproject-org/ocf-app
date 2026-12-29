@@ -242,7 +242,7 @@ def project_paths(repo):
     shader_sha=sha(text[start:end].encode())
     need(shader_sha=='b57f658598111c748e6636cecb132232ef02c5f44852337314ec80191600879e','Paths sky source kernel')
     # Preserve authoring contract for unsupported families, never stage tiles as substitutes.
-    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora','cave','passage','falls'})}
+    return noise,{'noise':{'sha':sha(noise),'bytes':len(noise)},'skyKernelSHA':shader_sha,'guide':guide,'unsupportedScenes':sorted(set(guide['scenes'])-{'aurora','cave','passage','falls','surf','beach'})}
 
 def falls_metal(source):
     # Mechanical shader adaptation of the two exact source programs to MSL.
@@ -330,6 +330,101 @@ def project_falls(repo):
     shader=falls_metal(source);files['Paths-Falls.metal']=shader
     return files,{'sourceSHA':sha(source.encode()),'shader':{'sha':sha(shader),'bytes':len(shader)},'scenes':meta}
 
+def sea_metal(source):
+    shared=re.search(r'const shared=`(.*?)`;',source,re.S)[1]
+    sky=re.search(r'const sky=program\(quadVS,shared\+`(.*?)`\);',source,re.S)[1]
+    surface=re.search(r'const surface=program\(shared\+`(.*?)`,shared\+`(.*?)`\);',source,re.S)
+    flora=re.search(r'const flora=program\(shared\+`(.*?)`,`(.*?)`\);',source,re.S)
+    contact=re.search(r'const contact=program\(shared\+`(.*?)`,`(.*?)`\);',source,re.S)
+    def args(text,name,declaration,call):
+        # Scan balanced parentheses so nested source expressions remain intact.
+        starts=list(re.finditer(r'\b'+name+r'\(',text))
+        for match in reversed(starts):
+            k=match.end();depth=1
+            while depth:
+                if text[k]=='(':depth+=1
+                if text[k]==')':depth-=1
+                k+=1
+            definition=text[k:].lstrip().startswith('{')
+            text=text[:k-1]+(declaration if definition else call)+text[k-1:]
+        return text
+    def lang(x):
+        for n,a,b in [('aura',',constant SeaUniform& u',',u'),('projectPoint',',constant SeaUniform& u',',u'),('skyLight',',constant SeaUniform& u',',u'),('heavens',',constant SeaUniform& u,texture2d<float> noiseTex',',u,noiseTex'),('bird',',constant SeaUniform& u',',u'),('swell',',texture2d<float> noiseTex',',noiseTex'),('sand',',constant SeaUniform& u,texture2d<float> noiseTex',',u,noiseTex')]: x=args(x,n,a,b)
+        for a,b in [('vec2','float2'),('vec3','float3'),('vec4','float4'),('atan','atan2')]:x=re.sub(r'\b'+a+r'\b',b,x)
+        x=x.replace('texture(texField,','noiseTex.sample(texSampler,').replace('out float height','thread float& height').replace('out float comb','thread float& comb')
+        return x
+    shared=shared[shared.index('const vec3 zenith'):].replace('const vec3','constant vec3');shared=re.sub(r'vec4 at\(vec2 uv\)\{[^}]+\}','',shared)
+    def split(x):
+        i=x.index('void main(){');j=x.rindex('}');prefix=x[:i]
+        prefix=re.sub(r'^\s*(?:layout\(location=\d+\)\s+)?(?:in|out)\s+\w+\s+\w+\s*;', '',prefix,flags=re.M)
+        return lang(prefix),lang(x[i+len('void main(){'):j])
+    header="""#include <metal_stdlib>
+using namespace metal;
+struct SeaUniform {float4 a,b,c,d,e,f,g,h;};
+struct SeaQuad{float4 position [[position]];float2 clip;};
+struct SeaSurface{float4 position [[position]];float3 point;float4 info;float3 detail;};
+struct SeaFloraIn{packed_float3 position,albedo;float wind;};
+struct SeaFlora{float4 position [[position]];float3 paint;};
+struct SeaContactIn{packed_float2 p;packed_float3 patchUV;};
+struct SeaContact{float4 position [[position]];float3 falloff;};
+constexpr sampler texSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+#define eye u.a.xyz
+#define front u.b.xyz
+#define rightDir u.c.xyz
+#define upDir u.d.xyz
+#define sunDir u.e.xyz
+#define tint u.f.xyz
+#define halfView u.g.xy
+#define clock u.g.z
+#define energy u.g.w
+#define at(uv) noiseTex.sample(texSampler,(uv),level(0.0))
+vertex SeaQuad seaQuad(uint id [[vertex_id]]){float2 clip=float2((id<<1)&2,id&2)*2.-1.;return {float4(clip,0,1),clip};}
+"""
+    result=header+lang(shared)+'\n'
+    q,b=split(sky);result+=q+'\nfragment float4 seaSky(SeaQuad v [[stage_in]],constant SeaUniform& u [[buffer(0)]],texture2d<float> noiseTex [[texture(0)]]){float2 clip=v.clip;'+b.replace('frag=','return ')+'}\n'
+    q,b=split(surface[1]);b=b.replace('point=','out.point=').replace('info=','out.info=').replace('detail=','out.detail=').replace('gl_Position=projectPoint(point,u)','out.position=projectPoint(out.point,u)');result+=q+'\nvertex SeaSurface seaSurfaceVertex(uint id [[vertex_id]],device const packed_float2 *coords [[buffer(0)]],constant SeaUniform& u [[buffer(1)]],texture2d<float> noiseTex [[texture(0)]]){SeaSurface out;float2 coord=coords[id];'+b+'out.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    q,b=split(surface[2]);result+=q+'\nfragment float4 seaSurfaceFragment(SeaSurface v [[stage_in]],constant SeaUniform& u [[buffer(0)]],texture2d<float> noiseTex [[texture(0)]]){float3 point=v.point;float4 info=v.info;float3 detail=v.detail;'+b.replace('frag=','return ')+'}\n'
+    q,b=split(flora[1]);b=b.replace('paint=','out.paint=').replace('gl_Position=','out.position=');result+=q+'\nvertex SeaFlora seaFloraVertex(uint id [[vertex_id]],device const SeaFloraIn *verts [[buffer(0)]],constant SeaUniform& u [[buffer(1)]]){SeaFlora out;float3 position=verts[id].position,albedo=verts[id].albedo;float wind=verts[id].wind;'+b+'out.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    q,b=split(flora[2]);result+=q+'\nfragment float4 seaFloraFragment(SeaFlora v [[stage_in]]){float3 paint=v.paint;'+b.replace('frag=','return ')+'}\n'
+    q,b=split(contact[1]);b=b.replace('gl_Position=','out.position=').replace('falloff=','out.falloff=').replace('falloff.z','out.falloff.z');result+=q+'\nvertex SeaContact seaContactVertex(uint id [[vertex_id]],device const SeaContactIn *verts [[buffer(0)]],constant SeaUniform& u [[buffer(1)]],texture2d<float> noiseTex [[texture(0)]]){SeaContact out;float2 p=verts[id].p;float3 patchUV=verts[id].patchUV;'+b+'out.position.z=(out.position.z+out.position.w)*.5;return out;}\n'
+    q,b=split(contact[2]);result+=q+'\nfragment float4 seaContactFragment(SeaContact v [[stage_in]]){float3 falloff=v.falloff;'+b.replace('frag=','return ')+'}\n'
+    need(all(x not in result for x in ('gl_Position','frag=','texture(texField','layout(location','out float','in vec')),'sea translation residual')
+    return result.encode()
+
+def project_sea(repo):
+    raw=read_pin(repo,'android/app/src/stillwater/assets/stillwater-paths/index.html').decode();source=raw[raw.index('const renderSea=(()=>{'):raw.index('// Two repeating')]
+    need(sha(source.encode())=='7d2c8b30c096b25f470cb7db1d3662568105c8e5bafe76d0f9320333c6b90971','exact coastal kernel')
+    helpers=raw[raw.index('const PI=Math.PI'):raw.index('function binary(str)')]+raw[raw.index('function rng(seed)'):raw.index('// Column vectors')]
+    builder=source[source.index('  function buildCoast(index){'):source.index('    const shadeVAO=')]
+    builder=helpers+'\nconst segmentLength=21;function sqJS(x){return x*x;}\n'+builder+'return {flora:new Float32Array(out),shade:new Float32Array(blobs),distant};}\n'
+    # Portable non-networked runtime wrapper, exact original byte buffers and
+    # segment index. Base64 only transports typed arrays to native host.
+    b64="""const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function base64(f){const a=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),o=[];for(let i=0;i<a.length;i+=3){const n=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);o.push(chars[(n>>>18)&63]+chars[(n>>>12)&63]+(i+1<a.length?chars[(n>>>6)&63]:'=')+(i+2<a.length?chars[n&63]:'='));}return o.join('');}
+function coast(index){if(!Number.isInteger(index)||index< -1||index>1000)throw Error('coast segment bounds');const s=buildCoast(index);return JSON.stringify({flora:base64(s.flora),shade:base64(s.shade),distant:s.distant,count:s.flora.length/7,patches:s.shade.length/5});}
+"""
+    script=(builder+b64).encode();shader=sea_metal(source)
+    # Exact authored grid topology, same loop and Float32/UInt16 ABI.
+    nx,nz=170,188;uv=[];indices=[]
+    for y in range(nz+1):
+        for x in range(nx+1):
+            uv.extend((x*2/nx-1,y/nz))
+            if x<nx and y<nz:
+                i=y*(nx+1)+x;indices.extend((i,i+1,i+nx+1,i+1,i+nx+2,i+nx+1))
+    files={'Paths-Sea.metal':shader,'Paths-Coast.js':script,'Paths-SeaGrid.bin':struct.pack('<'+'f'*len(uv),*uv),'Paths-SeaIndex.bin':struct.pack('<'+'H'*len(indices),*indices)}
+    # Verify actual original source seed generation at beginning/revisit and
+    # late world index without building hundreds of groups or invoking WebGL.
+    probe="const vm=require('vm'),fs=require('fs');const q=JSON.parse(fs.readFileSync(0,'utf8'));const result=vm.runInNewContext(q.source+'\\n['+q.groups.map(i=>'coast('+i+')').join(',')+']',{}, {timeout:20000});console.log(JSON.stringify(result));"
+    values=json.loads(subprocess.check_output(['node','-e',probe],input=json.dumps({'source':script.decode(),'groups':[-1,0,137,0]}).encode(),timeout=30))
+    snapshots={}
+    for index,value in zip([-1,0,137,0],values):
+        row=json.loads(value);flora=base64.b64decode(row['flora'],validate=True);shade=base64.b64decode(row['shade'],validate=True)
+        need(len(flora)==row['count']*28 and len(shade)==row['patches']*20 and 0<row['distant']<=row['count'] and row['count']%3==row['patches']%3==0,'coast exact segment geometry')
+        proof={'count':row['count'],'patches':row['patches'],'distant':row['distant'],'floraSHA':sha(flora),'shadeSHA':sha(shade)}
+        need(str(index) not in snapshots or snapshots[str(index)]==proof,'coast seed revisit determinism');snapshots[str(index)]=proof
+    meta={'sourceSHA':sha(source.encode()),'files':{k:{'sha':sha(v),'bytes':len(v)} for k,v in files.items()},'vertices':len(uv)//2,'indices':len(indices),'samples':snapshots}
+    return files,meta
+
 COSMOS_SEEDS={'stars':7331,'nebula':3017,'lightTunnel':9135}
 def project_cosmos(repo,dart=None):
     # Execute only the original exact seeded geometry constructors from the
@@ -392,14 +487,15 @@ def project(repo, output, dart=None):
     noise,paths=project_paths(repo)
     cosmos_files,cosmos=project_cosmos(repo,dart)
     falls_files,falls=project_falls(repo)
-    result={'schema':7,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    sea_files,sea=project_sea(repo)
+    result={'schema':8,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)
     (output/'EnergyBar.bin').write_bytes(bar_samples)
     (output/'PreparationSeated.webp').write_bytes(plate)
     (output/'PathsNoise.rgba').write_bytes(noise)
-    for name,data in {**cosmos_files,**falls_files}.items(): (output/name).write_bytes(data)
+    for name,data in {**cosmos_files,**falls_files,**sea_files}.items(): (output/name).write_bytes(data)
     manifest=(json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
     (output/'Manifest.json').write_bytes(manifest)
     print(json.dumps({'manifestSha':sha(manifest),'bytes':len(manifest),'records':len(cue),'phaseCount':sum(len(r['cues']) for r in cue),'boxGroups':len(box_meta['box']['groups']),'symbols':len(box_meta['tokens']['groups']),'bodyMapLines':{k:len(json.loads(v)['lines']) for k,v in systems.items()},'barFrames':12*2401,'poses':{k:{'bytes':len(v),'sha':sha(v),'triangles':sum(m['indices']['count']//3 for m in meta[k]['meshes'])} for k,v in payloads.items()}},sort_keys=True))

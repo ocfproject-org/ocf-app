@@ -116,6 +116,11 @@ struct TVGuidedPayload: Decodable {
         let shader:ModuleFiles.File;let sourceSHA:String;let scenes:[String:[Layer]]
     }
     let falls:Falls
+    struct Sea:Decodable {
+        struct Sample:Decodable{let count:Int;let patches:Int;let distant:Int;let floraSHA:String;let shadeSHA:String}
+        let sourceSHA:String;let files:[String:ModuleFiles.File];let vertices:Int;let indices:Int;let samples:[String:Sample]
+    }
+    let sea:Sea
     struct CosmicField {
         struct Dust {let points:[SIMD2<Float>];let size:Float;let argb:UInt32}
         struct Star {let x:Double;let y:Double;let initial:Double;let rate:Double;let intensity:Double;let argb:UInt32}
@@ -138,16 +143,16 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "33f33e95a52a55ceafde955feaa266d773b3b3bd65be4f46ff2251cbf5369502"
+    static let manifestSHA = "a0699b410f2f5330519ec3f022f09539dcc76cc59d2002b35d800ab6e34bca69"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 7,
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 8,
               payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
-              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
+              payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
               payload.cueRecords.count == 60, payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
@@ -192,6 +197,9 @@ struct TVGuidedPayload: Decodable {
     func fallsLayers(_ name:String,root:URL)->[(Data,Int)]? {
         guard let layers=falls.scenes[name],layers.count==3 else{return nil};var result=[(Data,Int)]()
         for (i,layer) in layers.enumerated(){guard layer.file=="Paths-"+name+"-"+String(i)+".bin",layer.vertices>0,layer.vertices%3==0,layer.bytes==layer.vertices*48,let data=try? Data(contentsOf:root.appendingPathComponent(layer.file),options:.mappedIfSafe),data.count==layer.bytes,digest(data)==layer.sha else{return nil};result.append((data,layer.vertices))};return result
+    }
+    func seaFile(_ name:String,root:URL)->Data? {
+        guard let asset=sea.files[name],let data=try? Data(contentsOf:root.appendingPathComponent(name)),data.count==asset.bytes,digest(data)==asset.sha else{return nil};return data
     }
     func reviewed(_ offer: TVRecordingOffer) -> Record? { cueRecords.first { $0.matches(offer) } }
 }

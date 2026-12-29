@@ -3,6 +3,7 @@
 import SwiftUI
 import SceneKit
 import MetalKit
+import JavaScriptCore
 
 struct TVGuidedManualSurface:UIViewRepresentable {
     let engine:TVGuidedSceneEngine
@@ -46,13 +47,14 @@ struct TVGuidedManualView:View {
     @AppStorage("ocftv.paths.speed") private var pathsSpeed=0.75
     @AppStorage("ocftv.paths.sway") private var pathsSway=false
     @State private var falls:TVGuidedFallsRenderer?
+    @State private var sea:TVGuidedSeaRenderer?
     @State private var engine:TVGuidedSceneEngine?
     @State private var failed=false
     @State private var yaw=0.0
     @State private var zoom=1.0
     @State private var editSymbols=false
     @FocusState private var focus:Int?
-    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls"]
+    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach"]
     private let poses=["seated","standing","supine"]
     private let chakraIDs=["all","chakra-root","chakra-sacral","chakra-solar-plexus","chakra-heart","chakra-throat","chakra-third-eye","chakra-crown"]
     private let layers=["nerves","circulation","muscles-bones","organs-glands","combined"]
@@ -74,14 +76,15 @@ struct TVGuidedManualView:View {
          "zh-Hans":["详细视觉练习","独立视觉计时器 · 不与音频同步","返回","REBAL","能量球","脉轮","活体身体图","能量棒工具","能量转换盒","坐姿","站姿","躺姿","所有中心","所有区域","模式","姿势","区域","左手","右手","特写","旋转","缩放","循环","选择符号","完成","详细渲染器不可用"]][copy.locale] ?? ["Detailed visual practice","Independent visual timer · not synchronized to audio","Return","REBAL","Energy Ball","Chakras","Living Body Map","Energy Bar Tool","Conversion Box","Seated","Standing","Lying down","All centers","All regions","Mode","Pose","Region","Left hand","Right hand","Close-up","Rotate","Zoom","Repeat","Choose symbols","Done","Detailed renderer unavailable"]
     }
     private var pathsMode:Bool{mode>=6}
-    private var pathsWalking:Bool{mode==7 || mode==8}
+    private var pathsWalking:Bool{mode==7 || mode==8 || mode==11}
     private var pathsLabel:String {
         if mode==6{return auroraLabel}
+        if mode>=10{return (["es":["Oleaje del océano","Línea de marea"],"pt-BR":["Ondas do oceano","Linha da maré"],"fr":["Houle de l’océan","Ligne de marée"],"zh-Hans":["海浪","潮线"]][copy.locale] ?? ["Ocean surf","Tide line"])[min(1,mode-10)]}
         let labels=["es":["Cueva de cristal","Paso tras el velo","Gruta de cascadas"],"pt-BR":["Caverna de cristal","Passagem pelo véu","Gruta da cachoeira"],"fr":["Grotte de cristal","Traversée du voile","Grotte de la cascade"],"zh-Hans":["水晶洞穴","穿过水帘","瀑布洞穴"]][copy.locale] ?? ["Crystal cave","Through the veil","Waterfall grotto"]
         return labels[max(0,min(2,mode-7))]
     }
     private var auroraLabel:String{["es":"Lago de auroras","pt-BR":"Lago de auroras","fr":"Lac d’aurores","zh-Hans":"极光湖"][copy.locale] ?? "Aurora lake"}
-    private var auroraLights:[String]{["natural","rainbow"]+payload.paths.guide.colors.keys.sorted()}
+    private var auroraLights:[String]{(mode>=10 ? ["natural"]:["natural","rainbow"])+payload.paths.guide.colors.keys.sorted()}
     private var activeCue:TVGuidedPayload.ModuleFiles.BarLesson.Cue?{payload.modules.barLesson.cues.last{$0.start<=clock.elapsed}}
     private var cueCopy:[String]{guard let cue=activeCue else{return []};return payload.modules.barCopy[copy.locale]?[cue.id] ?? [cue.title,cue.text]}
     private var chakraLabel:String {
@@ -97,8 +100,14 @@ struct TVGuidedManualView:View {
     private func resetClock(){clock.reset();wind.seek(0,flow:auroraFlow,reduced:reduced);distance.seek(0,flow:pathsSpeed,reduced:reduced,limit:1.6)}
     private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}}
     private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}
-    private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;prepareFalls()}
-    private func prepareFalls(){
+    private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;preparePaths()}
+    private func preparePaths(){
+        if mode>=10 {
+            falls=nil;if auroraLight=="rainbow"{auroraLight="natural"}
+            guard sea?.name != modes[mode] else{return}
+            if let noise=payload.pathsNoise(root:root),let shader=payload.seaFile("Paths-Sea.metal",root:root),let script=payload.seaFile("Paths-Coast.js",root:root),let grid=payload.seaFile("Paths-SeaGrid.bin",root:root),let indices=payload.seaFile("Paths-SeaIndex.bin",root:root){sea=TVGuidedSeaRenderer(name:modes[mode],noise:noise,shader:shader,script:script,grid:grid,indices:indices,proof:payload.sea)}else{sea=nil};return
+        }
+        sea=nil
         guard mode>=7 else{falls=nil;return}
         if falls?.name==modes[mode]{return}
         if let shader=payload.fallsShader(root:root),let noise=payload.pathsNoise(root:root),let layers=payload.fallsLayers(modes[mode],root:root){falls=TVGuidedFallsRenderer(name:modes[mode],shader:shader,noise:noise,layers:layers)}else{falls=nil}
@@ -119,6 +128,10 @@ struct TVGuidedManualView:View {
             } else if mode==6 {
                 if let aurora,!failed {
                     TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
+            } else if mode>=10 {
+                if let sea,!failed {
+                    TVGuidedSeaSurface(renderer:sea,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff",failure:{failed=true}).accessibilityIdentifier("manualPathsSeaSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=7 {
                 if let falls,!failed {
@@ -177,14 +190,14 @@ struct TVGuidedManualView:View {
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
-        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};prepareFalls();focus=1}
+        .onAppear{if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1}
         .task {
             while !Task.isCancelled {
                 if clock.running {refreshClock()}
                 do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333 : 200_000_000)}catch{break}
             }
         }
-        .onChange(of:storedMode){_,_ in prepareFalls()}
+        .onChange(of:storedMode){_,_ in preparePaths()}
         .onChange(of:scenePhase){_,phase in if phase != .active,clock.running {toggleClock()}}
         .onExitCommand {if editSymbols{editSymbols=false;focus=18}else{close()}}
         .onPlayPauseCommand {toggleClock()}
@@ -305,6 +318,73 @@ private struct TVGuidedFallsSurface:UIViewRepresentable {
         renderer.uniforms[2]=SIMD4(Float(x),walk ? 1:0,light=="rainbow" ? 1:0,light=="natural" ? 0:1)
         renderer.uniforms[3].x=renderer.name=="passage" ? 1:0
         renderer.uniforms[4]=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,0);view.setNeedsDisplay()
+    }
+}
+/// Native exact source ocean/strand pass order and source world segments.
+/// JavaScriptCore receives only SHA-verified, bounded pure geometry code; no
+/// browser, DOM, network, external script, URLs or native bridge exposed.
+private final class TVGuidedSeaRenderer:NSObject,MTKViewDelegate {
+    struct Coast:Decodable{let flora:String;let shade:String;let distant:Int;let count:Int;let patches:Int}
+    struct Segment{let flora:MTLBuffer;let shade:MTLBuffer;let distant:Int;let count:Int;let patches:Int}
+    let name:String;let device:MTLDevice;let queue:MTLCommandQueue;let states:[MTLRenderPipelineState];let depths:[MTLDepthStencilState];let texture:MTLTexture;let grid:MTLBuffer;let indices:MTLBuffer;let indexCount:Int;let context:JSContext;let proof:TVGuidedPayload.Sea
+    var uniforms=Array(repeating:SIMD4<Float>(0,0,0,0),count:8)
+    var heading=0.0,pitch=0.0,flowTime=0.0,dist=0.0,sway=0.0,bob=0.0,tint=SIMD3<Float>(0,0,0),energy:Float=0
+    private var groups=[Int:Segment]();private var group=0;private var ready=false
+    init?(name:String,noise:Data,shader:Data,script:Data,grid:Data,indices:Data,proof:TVGuidedPayload.Sea){
+        guard noise.count==512*512*4,grid.count==proof.vertices*8,indices.count==proof.indices*2,let device=MTLCreateSystemDefaultDevice(),let queue=device.makeCommandQueue(),let code=String(data:shader,encoding:.utf8),let library=try? device.makeLibrary(source:code,options:nil),let js=String(data:script,encoding:.utf8),let context=JSContext() else{return nil}
+        context.evaluateScript(js);guard context.exception==nil else{return nil}
+        func buffer(_ data:Data)->MTLBuffer?{data.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->MTLBuffer? in guard let base=raw.baseAddress else{return nil};return device.makeBuffer(bytes:base,length:data.count,options:.storageModeShared)}}
+        var pipelines=[MTLRenderPipelineState](),depths=[MTLDepthStencilState]()
+        for (i,pair) in [("seaQuad","seaSky"),("seaSurfaceVertex","seaSurfaceFragment"),("seaContactVertex","seaContactFragment"),("seaFloraVertex","seaFloraFragment")].enumerated(){
+            guard let v=library.makeFunction(name:pair.0),let f=library.makeFunction(name:pair.1) else{return nil}
+            let p=MTLRenderPipelineDescriptor();p.vertexFunction=v;p.fragmentFunction=f;p.depthAttachmentPixelFormat = .depth32Float
+            if let c=p.colorAttachments[0]{c.pixelFormat = .bgra8Unorm;if i==2{c.isBlendingEnabled=true;c.sourceRGBBlendFactor = .zero;c.destinationRGBBlendFactor = .sourceColor;c.sourceAlphaBlendFactor = .zero;c.destinationAlphaBlendFactor = .one}}
+            guard let state=try? device.makeRenderPipelineState(descriptor:p) else{return nil};pipelines.append(state)
+        }
+        for i in 0..<2{let d=MTLDepthStencilDescriptor();d.depthCompareFunction=i==0 ? .always:.less;d.isDepthWriteEnabled=i==1;guard let state=device.makeDepthStencilState(descriptor:d) else{return nil};depths.append(state)}
+        let td=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:512,height:512,mipmapped:true);td.usage=[.shaderRead];td.storageMode = .shared
+        guard let texture=device.makeTexture(descriptor:td),let gridBuffer=buffer(grid),let indexBuffer=buffer(indices),let command=queue.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder() else{return nil}
+        noise.withUnsafeBytes{raw in if let base=raw.baseAddress{texture.replace(region:MTLRegionMake2D(0,0,512,512),mipmapLevel:0,withBytes:base,bytesPerRow:512*4)}};blit.generateMipmaps(for:texture);blit.endEncoding();command.commit()
+        self.name=name;self.device=device;self.queue=queue;self.proof=proof;self.context=context;self.states=pipelines;self.depths=depths;self.texture=texture;self.grid=gridBuffer;self.indices=indexBuffer;self.indexCount=proof.indices;super.init()
+    }
+    func prepareCoast()->Bool {
+        guard name=="beach" else{ready=true;return true};guard dist.isFinite,dist>=0,dist<=17280 else{ready=false;return false}
+        let n=Int(floor(dist/21));if ready && n==group{return true};ready=false;group=n
+        for i in n-1...n+5 where groups[i]==nil {
+            guard let json=context.objectForKeyedSubscript("coast")?.call(withArguments:[i])?.toString(),context.exception==nil,let data=json.data(using:.utf8),data.count<16_000_000,let segment=try? JSONDecoder().decode(Coast.self,from:data),segment.count>0,segment.count<250000,segment.count%3==0,segment.patches>0,segment.patches%3==0,segment.distant>0,segment.distant<=segment.count,let flora=Data(base64Encoded:segment.flora),let shade=Data(base64Encoded:segment.shade),flora.count==segment.count*28,shade.count==segment.patches*20 else{return false}
+            if let proof=proof.samples[String(i)]{guard proof.count==segment.count,proof.patches==segment.patches,proof.distant==segment.distant,TVGuidedPayload.digest(flora)==proof.floraSHA,TVGuidedPayload.digest(shade)==proof.shadeSHA else{return false}}
+            func buffer(_ data:Data)->MTLBuffer?{data.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->MTLBuffer? in guard let base=raw.baseAddress else{return nil};return device.makeBuffer(bytes:base,length:data.count,options:.storageModeShared)}}
+            guard let a=buffer(flora),let b=buffer(shade) else{return false};groups[i]=Segment(flora:a,shade:b,distant:segment.distant,count:segment.count,patches:segment.patches)
+        }
+        groups=groups.filter{$0.key>=n-1 && $0.key<=n+5};ready=true;return true
+    }
+    func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+    func draw(in view:MTKView){
+        guard ready,let drawable=view.currentDrawable,let desc=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:desc) else{return}
+        let walk=name=="beach",a=Float(max(1,view.drawableSize.width)/max(1,view.drawableSize.height)),f=min(1.02,0.536*pow(max(1,1.32/a),0.6)),y=heading+(walk ? -0.023:-Double.pi*0.5),p=pitch-(walk ? 0.131:0.103),sun=walk ? -0.265:-1.70
+        uniforms[0]=SIMD4(Float(walk ? 0.923+sway:3.3),Float(1.595+bob),Float(dist+(walk ? 0:sway)),0)
+        uniforms[1]=SIMD4(Float(sin(y)*cos(p)),Float(sin(p)),Float(cos(y)*cos(p)),0);uniforms[2]=SIMD4(Float(cos(y)),0,Float(-sin(y)),0)
+        uniforms[3]=SIMD4(Float(-sin(y)*sin(p)),Float(cos(p)),Float(-cos(y)*sin(p)),0);uniforms[4]=SIMD4(Float(sin(sun)*cos(0.129)),Float(sin(0.129)),Float(cos(sun)*cos(0.129)),0)
+        uniforms[5]=SIMD4(tint.x,tint.y,tint.z,0);uniforms[6]=SIMD4(a*f,f,Float(flowTime),energy)
+        encoder.setCullMode(.none);encoder.setVertexTexture(texture,index:0);encoder.setFragmentTexture(texture,index:0)
+        uniforms.withUnsafeBufferPointer{v in guard let base=v.baseAddress else{return};let bytes=v.count*MemoryLayout<SIMD4<Float>>.stride;encoder.setFragmentBytes(base,length:bytes,index:0);encoder.setVertexBytes(base,length:bytes,index:1)
+            encoder.setRenderPipelineState(states[0]);encoder.setDepthStencilState(depths[0]);encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+            encoder.setRenderPipelineState(states[1]);encoder.setDepthStencilState(depths[1]);encoder.setVertexBuffer(grid,offset:0,index:0);encoder.drawIndexedPrimitives(type:.triangle,indexCount:indexCount,indexType:.uint16,indexBuffer:indices,indexBufferOffset:0)
+            if walk {
+                encoder.setRenderPipelineState(states[2]);encoder.setDepthStencilState(depths[0]);for i in group-1...group+2{if let g=groups[i]{encoder.setVertexBuffer(g.shade,offset:0,index:0);encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:g.patches)}}
+                encoder.setRenderPipelineState(states[3]);encoder.setDepthStencilState(depths[1]);for i in group-1...group+5{if let g=groups[i]{encoder.setVertexBuffer(g.flora,offset:0,index:0);encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:i>group+3 ? g.distant:g.count)}}
+            }
+        };encoder.endEncoding();command.present(drawable);command.commit()
+    }
+}
+private struct TVGuidedSeaSurface:UIViewRepresentable {
+    let renderer:TVGuidedSeaRenderer;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let light:String;let tint:String;let failure:()->Void
+    private final class SizedView:MTKView{override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
+    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v}
+    func updateUIView(_ view:MTKView,context:Context){
+        let walk=renderer.name=="beach",d=distance.isFinite && walk ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=walk && sway ? 0.019*sin(d*4.5):0;renderer.bob=walk && sway ? 0.011*sin(d*9):0
+        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1
+        guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};view.setNeedsDisplay()
     }
 }
 #endif
