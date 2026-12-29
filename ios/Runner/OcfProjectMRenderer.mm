@@ -274,6 +274,7 @@ class CurrentContext {
   if (allocated == kCVReturnWouldExceedAllocationThreshold) return 0;
   if (allocated != kCVReturnSuccess || !buffer) return -1;
   BOOL ok = NO;
+  NSString *failure = @"frame-rejected";
   try {
     glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
     if (length) projectm_pcm_add_float(_engine, pcm.data(),
@@ -284,26 +285,41 @@ class CurrentContext {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, _fbo);
     glReadPixels(0, 0, _width, _height, GL_RGBA, GL_UNSIGNED_BYTE, _raw.data());
     [_texture selectionPhase:@"copy-pixels"];
-    if (!_rejected && glGetError() == GL_NO_ERROR &&
-        CVPixelBufferLockBaseAddress(buffer, 0) == kCVReturnSuccess) {
-      auto* dest = (uint8_t*)CVPixelBufferGetBaseAddress(buffer);
-      const auto stride = CVPixelBufferGetBytesPerRow(buffer);
-      if (dest && stride >= (size_t)_width * 4) {
-        for (int y = 0; y < _height; ++y) {
-          const auto* src = _raw.data() + ((size_t)(_height - y - 1) * _width * 4);
-          auto* row = dest + y * stride;
-          for (int x = 0; x < _width; ++x) {
-            row[x*4] = src[x*4+2]; row[x*4+1] = src[x*4+1];
-            row[x*4+2] = src[x*4]; row[x*4+3] = 255;
+    // Preserve the same rejection gate, but retain which native operation
+    // rejected the first frame rather than replacing it with a generic phase.
+    if (_rejected) {
+      failure = @"frame-preset-callback";
+    } else {
+      const GLenum error = glGetError();
+      if (error != GL_NO_ERROR) {
+        failure = [NSString stringWithFormat:@"frame-gl-error-%u", (unsigned)error];
+      } else {
+        const CVReturn locked = CVPixelBufferLockBaseAddress(buffer, 0);
+        if (locked != kCVReturnSuccess) {
+          failure = [NSString stringWithFormat:@"frame-buffer-lock-%d", (int)locked];
+        } else {
+          auto* dest = (uint8_t*)CVPixelBufferGetBaseAddress(buffer);
+          const auto stride = CVPixelBufferGetBytesPerRow(buffer);
+          if (dest && stride >= (size_t)_width * 4) {
+            for (int y = 0; y < _height; ++y) {
+              const auto* src = _raw.data() + ((size_t)(_height - y - 1) * _width * 4);
+              auto* row = dest + y * stride;
+              for (int x = 0; x < _width; ++x) {
+                row[x*4] = src[x*4+2]; row[x*4+1] = src[x*4+1];
+                row[x*4+2] = src[x*4]; row[x*4+3] = 255;
+              }
+            }
+            ok = YES;
+          } else {
+            failure = @"frame-buffer-layout";
           }
+          CVPixelBufferUnlockBaseAddress(buffer, 0);
         }
-        ok = YES;
       }
-      CVPixelBufferUnlockBaseAddress(buffer, 0);
     }
-  } catch (...) {}
+  } catch (...) { failure = @"frame-native-exception"; }
   if (ok) [_texture publish:buffer];
-  [_texture selectionPhase:ok ? @"frame-published" : @"frame-rejected"];
+  [_texture selectionPhase:ok ? @"frame-published" : failure];
   CVPixelBufferRelease(buffer);
   return ok ? 1 : -1;
 }
