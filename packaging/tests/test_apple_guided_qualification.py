@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+import importlib.util
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location('guided_apple', ROOT/'packaging/prepare-apple-guided-visual.py')
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+class AppleGuidedQualification(unittest.TestCase):
+    def archive(self, dest):
+        for file in ['pubspec.yaml', MODULE.HOST]:
+            target = dest/file; target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(ROOT/file,target)
+        for name in MODULE.RUNTIMES:
+            for path in [f'docs/third-party/{name}', f'android/app/src/stillwater/assets/{name}']:
+                target=dest/path; target.parent.mkdir(parents=True,exist_ok=True); shutil.copytree(ROOT/path,target)
+
+    def test_exact_asset_bytes_and_existing_unmarked_scope(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);self.archive(root)
+            self.assertEqual(MODULE.verify(root,root,False),0)
+            count=MODULE.prepare(root); self.assertEqual(count,13)
+            self.assertEqual(MODULE.verify(root,root,True),count)
+            self.assertEqual((root/'pubspec.yaml').read_text().count(MODULE.ASSET),count)
+            self.assertIn('private let guidedAppleQualification = true',(root/MODULE.HOST).read_text())
+            with self.assertRaises(ValueError): MODULE.verify(root,root,False)
+            with self.assertRaises(ValueError): MODULE.prepare(root)
+            (root/MODULE.ASSET/'stillwater/index.html').write_bytes(b'not the pinned runtime')
+            with self.assertRaises(ValueError): MODULE.verify(root,root,True)
+
+    def test_tampered_source_or_real_checkout_fails_before_modification(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);self.archive(root)
+            (root/'.git').mkdir()
+            with self.assertRaises(ValueError): MODULE.prepare(root)
+            (root/'.git').rmdir()
+            (root/'android/app/src/stillwater/assets/stillwater/index.html').write_bytes(b'tampered source')
+            with self.assertRaises(ValueError): MODULE.prepare(root)
+            self.assertFalse((root/MODULE.ASSET).exists())
+            self.assertIn(MODULE.MARK,(root/MODULE.HOST).read_text())
+
+    def test_platform_sources_and_typed_bridge_wired(self):
+        for target in ('ios','macos'):
+            project=(ROOT/f'{target}/Runner.xcodeproj/project.pbxproj').read_text()
+            for native in ('GuidedVisualHost','GuidedVisualContract','GuidedVisualDocuments'):
+                self.assertEqual(project.count(f'{native}.swift in Sources'),2)
+                self.assertIn(f'../native/apple/{native}.swift',project)
+        source=(ROOT/MODULE.HOST).read_text()
+        self.assertIn('private let guidedAppleQualification = false',source)
+        self.assertIn('WKURLSchemeHandler',source)
+        self.assertIn('websiteDataStore = .nonPersistent()',source)
+        self.assertIn('allowsContentJavaScript = true',source)
+        self.assertIn('compileContentRuleList',source)
+        self.assertIn('webViewWebContentProcessDidTerminate',source)
+        self.assertNotIn('loadFileURL(',source)
+        self.assertNotIn('addScriptMessageHandler(',source)
+        viewport=(ROOT/'lib/guided_native_viewport.dart').read_text()
+        for name in ('UiKitView','AppKitView','PlatformViewLink'):
+            self.assertIn(name,viewport)
+        for page in ('guided_native_practice','energy_bar_labs','light_box_labs','paths_surface','stillwater_labs'):
+            self.assertIn('GuidedNativeViewport(', (ROOT/f'lib/{page}.dart').read_text())
+
+if __name__=='__main__':unittest.main()

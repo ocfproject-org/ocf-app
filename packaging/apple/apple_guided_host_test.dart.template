@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: Apache-2.0
+// Held actual Apple renderer-host proof. This is not a substitute for the
+// ordinary application navigation, physical audio/pixel or store admission.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/energy_bar_labs.dart';
+import 'package:ocf_preview/guided_native_viewport.dart';
+import 'package:ocf_preview/paths_model.dart';
+import 'package:ocf_preview/stillwater_labs.dart';
+
+const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('actual marked Apple platform views load the closed runtime and obey typed transport', (tester) async {
+    expect(Platform.isIOS || Platform.isMacOS, isTrue);
+    expect(await initializeAppleGuidedViewport(), _marked);
+    if (!_marked) return; // Independently verify unmarked package refusal.
+    Future<MethodChannel> show(String type, Map<String, Object> recipe) async {
+      final id = Completer<int>();
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: GuidedNativeViewport(
+        key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete,
+      ))));
+      for (var i = 0; i < 100 && !id.isCompleted; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      final ch = MethodChannel('$type/${await id.future.timeout(const Duration(seconds: 10))}');
+      var ready = false;
+      for (var i = 0; i < 70 && !ready; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        ready = await ch.invokeMethod<bool>('ready') == true;
+      }
+      expect(ready, isTrue, reason: 'actual native view must be ready, not a fallback');
+      return ch;
+    }
+    Future<Object?> request(MethodChannel ch, String method, [Object? args]) => ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
+    Future<void> clear() async { await tester.pumpWidget(const SizedBox()); await tester.pump(); }
+    final model = await show('org.ocfproject.ocf.labs/stillwater', {'locale':'en'});
+    expect(await request(model,'appearance',jsonEncode(const StillwaterAppearance(pose:'standing',field:'sphere').toJson())),true);
+    expect(await request(model,'presentationFullscreen',true),true);
+    expect(await request(model,'snapshot'),isA<String>());
+    await expectLater(request(model,'appearance','{"pose":"invalid"}'),throwsA(isA<PlatformException>()));
+    await request(model,'suspend'); await request(model,'resume'); await request(model,'pause'); await clear();
+    final bar = await show('org.ocfproject.ocf.labs/stillwater', {'locale':'en','mode':'energyBar'});
+    final lesson = EnergyBarLesson();
+    expect(await request(bar,'lessonTiming',jsonEncode(lesson.timing)),true);
+    expect(await request(bar,'lessonOptions',jsonEncode({'closeup':true,'hidden':false,'left':false,'reduce':true})),true);
+    expect(await request(bar,'lessonPosition',42000.0),true);
+    expect(await request(bar,'lessonGuided',true),true);
+    await request(bar,'pause'); await clear();
+    final box = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
+    expect(await request(box,'duration',80.0),true);
+    expect(await request(box,'position',20.0),true);
+    expect(await request(box,'presentationFullscreen',true),true);
+    expect(await request(box,'motion',true),true);
+    expect(await request(box,'status'),isA<String>());
+    expect(await request(box,'pause'),true); await clear();
+    final trip = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'trip'});
+    expect(await request(trip,'focus',{'level':18,'progress':0.5}),true);
+    expect(await request(trip,'status'),isA<String>());
+    expect(await request(trip,'pause'),true); await clear();
+    final map = PathsMap();
+    final paths = await show('org.ocfproject.ocf.labs/paths', {'map':jsonEncode(map.kitJson()),'slot':'focus.10','seconds':0.0});
+    expect(await request(paths,'setMap',jsonEncode(map.kitJson())),true);
+    expect(await request(paths,'sync',{'slot':'focus.10','seconds':22.0,'running':true}),true);
+    expect(await request(paths,'state'),isA<String>());
+    expect(await request(paths,'sync',{'slot':'focus.10','seconds':8.0,'running':false}),true);
+    await expectLater(request(paths,'sync',{'slot':'focus.999','seconds':0.0,'running':false}),throwsA(isA<PlatformException>()));
+    expect(await request(paths,'pause'),true); await clear();
+    debugPrint('GUIDED_APPLE_NATIVE_HOST_PASS model/energyBar/box/trip/paths typed operations');
+  });
+}

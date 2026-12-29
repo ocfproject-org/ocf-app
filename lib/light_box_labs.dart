@@ -4,11 +4,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'energy_bar_audio.dart';
 import 'practice_fullscreen_chrome.dart';
@@ -272,7 +270,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _fallback = widget.forceLightweight || (!Platform.isAndroid && !widget.testNativeOverride);
+    _fallback = widget.forceLightweight || (!guidedDetailedPlatformAvailable && !widget.testNativeOverride);
     unawaited(_load());
     _timer = Timer.periodic(
       const Duration(milliseconds: 40),
@@ -900,32 +898,11 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     }
     return Stack(
       children: [
-        PlatformViewLink(
+        GuidedNativeViewport(
           key: const ValueKey('light-box-platform-view'),
           viewType: lightBoxViewType,
-          surfaceFactory: (context, controller) => AndroidViewSurface(
-            controller: controller as AndroidViewController,
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(
-                () => EagerGestureRecognizer(),
-              ),
-            },
-            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-          ),
-          onCreatePlatformView: (p) =>
-              PlatformViewsService.initSurfaceAndroidView(
-                  id: p.id,
-                  viewType: lightBoxViewType,
-                  layoutDirection: TextDirection.ltr,
-                  creationParams: {
-                    'mode': widget.scene.name,
-                    'locale': Localizations.localeOf(context).languageCode,
-                  },
-                  creationParamsCodec: const StandardMessageCodec(),
-                )
-                ..addOnPlatformViewCreatedListener(p.onPlatformViewCreated)
-                ..addOnPlatformViewCreatedListener(_created)
-                ..create(),
+          creationParams: {'mode': widget.scene.name, 'locale': Localizations.localeOf(context).languageCode},
+          onCreated: _created,
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],

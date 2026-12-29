@@ -3,11 +3,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'light_box_labs.dart';
 import 'paths_surface.dart';
@@ -85,7 +83,7 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
   @override
   void initState() {
     super.initState();
-    _failed = !widget.testNativeOverride && (!Platform.isAndroid || !stillwaterLabsBuild);
+    _failed = !widget.testNativeOverride && (!guidedDetailedPlatformAvailable || !stillwaterLabsBuild);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -265,28 +263,14 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
     return Stack(
       fit: StackFit.expand,
       children: [
-        PlatformViewLink(
+        GuidedNativeViewport(
           key: const Key('guided-native-platform-view'),
           viewType: _viewType,
-          surfaceFactory: (context, controller) => AndroidViewSurface(
-            controller: controller as AndroidViewController,
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
-            },
-            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-          ),
-          onCreatePlatformView: (p) => PlatformViewsService.initSurfaceAndroidView(
-            id: p.id,
-            viewType: _viewType,
-            layoutDirection: TextDirection.ltr,
-            creationParams: {
-              if (_box) 'mode': 'box',
-              'locale': Localizations.localeOf(context).languageCode,
-            },
-            creationParamsCodec: const StandardMessageCodec(),
-          )..addOnPlatformViewCreatedListener(p.onPlatformViewCreated)
-           ..addOnPlatformViewCreatedListener(_created)
-           ..create(),
+          creationParams: {
+            if (_box) 'mode': 'box',
+            'locale': Localizations.localeOf(context).languageCode,
+          },
+          onCreated: _created,
         ),
         if (!_ready) const Center(child: CircularProgressIndicator()),
       ],

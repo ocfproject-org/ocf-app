@@ -4,11 +4,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
@@ -907,34 +905,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                 ))
             : Stack(
                   children: [
-                    PlatformViewLink(
+                    GuidedNativeViewport(
                       viewType: _view,
-                      surfaceFactory: (context, controller) =>
-                          AndroidViewSurface(
-                            controller: controller as AndroidViewController,
-                            gestureRecognizers: {
-                              Factory<OneSequenceGestureRecognizer>(
-                                () => EagerGestureRecognizer(),
-                              ),
-                            },
-                            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-                          ),
-                      onCreatePlatformView: (params) =>
-                          PlatformViewsService.initSurfaceAndroidView(
-                              id: params.id,
-                              viewType: _view,
-                              layoutDirection: TextDirection.ltr,
-                              creationParams: {
-                                'locale': base.language,
-                                'mode': 'energyBar',
-                              },
-                              creationParamsCodec: const StandardMessageCodec(),
-                            )
-                            ..addOnPlatformViewCreatedListener(
-                              params.onPlatformViewCreated,
-                            )
-                            ..addOnPlatformViewCreatedListener(_created)
-                            ..create(),
+                      creationParams: {'locale': base.language, 'mode': 'energyBar'},
+                      onCreated: _created,
                     ),
                     if (!_ready)
                       const Center(child: CircularProgressIndicator()),

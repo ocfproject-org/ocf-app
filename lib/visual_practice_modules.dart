@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'lightweight_art.dart';
 import 'portable_store_access.dart';
@@ -805,7 +806,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
             onPressed: () => open(
               'play/visual-practice-labs/box',
               VisualBoxPage(store: store,
-                advancedBuilder: stillwaterLabsBuild && Platform.isAndroid
+                advancedBuilder: stillwaterLabsBuild && guidedDetailedPlatformAvailable
                   ? (_) => LightBoxLabsPage(root: root, scene: LightBoxScene.box,
                     audio: energyBarAudio, lightweightBuilder: (_) => VisualBoxPage(store: store))
                   : null),

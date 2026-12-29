@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'paths_copy.dart';
 import 'paths_model.dart';
@@ -64,7 +61,7 @@ class _PathsSurfaceState extends State<PathsSurface>
   PathsMap? _encodedSource;
   bool? _encodedReduced;
   bool get _fallback =>
-      widget.forceLightweight || !Platform.isAndroid || _failed;
+      widget.forceLightweight || !guidedDetailedPlatformAvailable || _failed;
   @override
   void initState() {
     super.initState();
@@ -222,41 +219,15 @@ class _PathsSurfaceState extends State<PathsSurface>
     return Stack(
       fit: StackFit.expand,
       children: [
-        PlatformViewLink(
+        GuidedNativeViewport(
           key: const Key('paths-live-renderer'),
           viewType: pathsViewType,
-          surfaceFactory: (context, controller) => AndroidViewSurface(
-            controller: controller as AndroidViewController,
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(
-                () => EagerGestureRecognizer(),
-              ),
-            },
-            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-          ),
-          onCreatePlatformView: (params) =>
-              PlatformViewsService.initSurfaceAndroidView(
-                  id: params.id,
-                  viewType: pathsViewType,
-                  layoutDirection: TextDirection.ltr,
-                  creationParams: <String, Object>{
-                    'map': jsonEncode(
-                      widget.map
-                          .changed(
-                            reduced:
-                                widget.map.reduced ||
-                                MediaQuery.disableAnimationsOf(context),
-                          )
-                          .kitJson(),
-                    ),
-                    'slot': widget.slot,
-                    'seconds': widget.seconds.clamp(0.0, 1e7),
-                  },
-                  creationParamsCodec: const StandardMessageCodec(),
-                )
-                ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
-                ..addOnPlatformViewCreatedListener(_created)
-                ..create(),
+          creationParams: {
+            'map': jsonEncode(widget.map.changed(reduced: widget.map.reduced || MediaQuery.disableAnimationsOf(context)).kitJson()),
+            'slot': widget.slot,
+            'seconds': widget.seconds.clamp(0.0, 1e7),
+          },
+          onCreated: _created,
         ),
         if (!_ready)
           IgnorePointer(

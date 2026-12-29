@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'paths_copy.dart';
 import 'paths_model.dart';
@@ -48,7 +49,7 @@ class _PathsForegroundFrameState extends State<PathsForegroundFrame>
   double _seconds = 0, _previous = 0, _offset = 0;
   bool _visible = true, _manualRun = true;
   bool get _admitted =>
-      widget.forceControls || (_pathsLabsBuild && Platform.isAndroid);
+      widget.forceControls || (_pathsLabsBuild && guidedDetailedPlatformAvailable);
   bool get _playing =>
       _visible && (widget.running || (widget.manualMotion && _manualRun));
   @override

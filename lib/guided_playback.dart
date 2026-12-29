@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'cosmic_art.dart';
 import 'preparation_art.dart';
@@ -394,7 +395,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     final field = slot == 'part.energy-ball';
     final box = slot == 'part.preparation';
     final canNative = (field || box) && !widget.forceLightweight &&
-        (widget.testNativeOverride || (Platform.isAndroid && stillwaterLabsBuild));
+        (widget.testNativeOverride || (guidedDetailedPlatformAvailable && stillwaterLabsBuild));
     final nativeForeground = canNative && !_preferLightweight && !_editingBox;
     final background = !nativeForeground && slot != null && map != null && !map.off(slot);
     final prepForeground = slot != null && PreparationArtPainter.supports(slot);

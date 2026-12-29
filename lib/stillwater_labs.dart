@@ -3,11 +3,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'guided_native_viewport.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
@@ -34,7 +32,8 @@ const _poses = {'seated', 'standing', 'supine'},
     _qualities = {'auto', 'full', 'balanced'};
 
 Future<bool> installedStillwaterLabs() async {
-  if (!stillwaterLabsBuild || !Platform.isAndroid) return false;
+  if (!stillwaterLabsBuild) return false;
+  if (!Platform.isAndroid) return guidedDetailedPlatformAvailable;
   try {
     return await const MethodChannel('org.ocfproject.ocf.preview/files')
             .invokeMethod<bool>('stillwaterLabsAvailable') ==
@@ -1230,32 +1229,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                 )
               : Stack(
                   children: [
-                    PlatformViewLink(
+                    GuidedNativeViewport(
                       viewType: _view,
-                      surfaceFactory: (context, controller) =>
-                          AndroidViewSurface(
-                            controller: controller as AndroidViewController,
-                            gestureRecognizers: {
-                              Factory<OneSequenceGestureRecognizer>(
-                                () => EagerGestureRecognizer(),
-                              ),
-                            },
-                            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-                          ),
-                      onCreatePlatformView: (params) {
-                        return PlatformViewsService.initSurfaceAndroidView(
-                            id: params.id,
-                            viewType: _view,
-                            layoutDirection: TextDirection.ltr,
-                            creationParams: {'locale': base.language},
-                            creationParamsCodec: const StandardMessageCodec(),
-                          )
-                          ..addOnPlatformViewCreatedListener(
-                            params.onPlatformViewCreated,
-                          )
-                          ..addOnPlatformViewCreatedListener(_created)
-                          ..create();
-                      },
+                      creationParams: {'locale': base.language},
+                      onCreated: _created,
                     ),
                     if (_hidden)
                       Center(

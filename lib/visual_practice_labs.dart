@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'lightweight_art.dart';
+import 'guided_native_viewport.dart';
 import 'guided_visual_zh.dart';
 import 'visual_energy_scene_settings.dart' show HumanoidPose;
 import 'portable_store_access.dart';
@@ -22,6 +23,7 @@ const visualPracticeLabsBuild = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
 Future<bool> installedVisualPracticeLabs() async {
   if (!visualPracticeLabsBuild) return false;
   if (!Platform.isAndroid) {
+    if (Platform.isIOS || Platform.isMacOS) await initializeAppleGuidedViewport();
     return Platform.isLinux || Platform.isWindows || Platform.isIOS || Platform.isMacOS;
   }
   try {
