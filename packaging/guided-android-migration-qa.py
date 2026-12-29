@@ -27,14 +27,15 @@ def bounds(n):
 
 def hierarchy(raw,pkg):
     out=[]
-    def visit(node,web=False,parent='',role=None,role_bounds=''):
+    def visit(node,web=False,parent='',role=None,role_bounds='',viewport=''):
         n=dict(node.attrib);web=web or n.get('class')=='android.webkit.WebView'
         if node.tag=='node':
             roles=[h for h in HEADINGS if h in label(n).splitlines()] if n.get('package')==pkg and not web else []
             assert len(roles)<=1
             if roles:role,role_bounds=roles[0],n.get('bounds','')
-            n.update(_web=web,_parent=parent,_role=role,_role_bounds=role_bounds);out.append(n)
-        for child in node:visit(child,web,n.get('bounds',parent),role,role_bounds)
+            if n.get('class')=='android.widget.ScrollView':viewport=n.get('bounds','')
+            n.update(_web=web,_parent=parent,_role=role,_role_bounds=role_bounds,_viewport=viewport);out.append(n)
+        for child in node:visit(child,web,n.get('bounds',parent),role,role_bounds,viewport)
     visit(ET.fromstring(raw));return out
 
 def exact_nodes(rows,text,packages,enabled=True,cls=None,contains=False):
@@ -84,7 +85,17 @@ def level_pattern(name):
     # Flutter Android may expose either label-first or value-first semantics.
     return rf'(?=(?:{role}[,\n ]+\d+ percent|\d+ percent[,\n ]+{role})$)(?:{role}[,\n ]+)?(\d+) percent(?:[,\n ]+{role})?'
 
+def level_visible(rows,pkg,pattern):
+    hits=[n for n in rows if n.get('package')==pkg and not n['_web'] and n.get('class')=='android.widget.SeekBar' and n.get('enabled')=='true' and re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()) and bounds(n)]
+    assert len(hits)<=1,'Ambiguous native level control'
+    if not hits:return False
+    n=hits[0];b=bounds(n);v=bounds({'bounds':n.get('_viewport','')})
+    # Android clips accessibility bounds at viewport edges. Never drag a
+    # partially visible track at the bottom/top of the scrolling settings.
+    return v is not None and (v[0]<=b[0]<b[2]<=v[2] and v[1]<b[1]<b[3]<v[3])
+
 def level_slider_geometry(rows,pkg,pattern,fraction):
+    assert level_visible(rows,pkg,pattern),'Native level track is clipped by the viewport'
     # Actual continuous sliders may report the whole track instead of the
     # thumb. The semantic role and post-input readback remain mandatory.
     hits=[]
@@ -289,7 +300,7 @@ class QA:
         self.reset_scroll();pattern=level_pattern(name)
         for _ in range(12):
             rows=self.fresh_rows()
-            if any(n.get('package')==self.package and n.get('class')=='android.widget.SeekBar' and re.fullmatch(pattern,(n.get('content-desc') or n.get('text','')).strip()) and bounds(n) for n in rows):break
+            if level_visible(rows,self.package,pattern):break
             self.swipe()
         else:raise AssertionError('Actual level slider role unavailable: '+name)
         x,y,tx,_=level_slider_geometry(rows,self.package,pattern,target);self.shell('input','swipe',str(x),str(y),str(tx),str(y),'550');self.wait(lambda rows:abs(level_slider_geometry(rows,self.package,pattern,target)[3]-target)<=.06)

@@ -80,7 +80,7 @@ class MigrationGuardTests(unittest.TestCase):
         with self.assertRaises(AssertionError):M.role_library([h,correct,dict(correct)],pkg,head)
     def test_native_continuous_level_value_first_and_full_track(self):
         pkg=M.LABS_PACKAGE
-        row={'package':pkg,'_web':False,'class':'android.widget.SeekBar','enabled':'true','content-desc':'65 percent, Focus bed level','bounds':'[32,192][868,288]','_parent':'[32,192][868,288]'}
+        row={'package':pkg,'_web':False,'class':'android.widget.SeekBar','enabled':'true','content-desc':'65 percent, Focus bed level','bounds':'[32,192][868,288]','_parent':'[32,192][868,288]','_viewport':'[0,160][900,1552]'}
         pattern=M.level_pattern('Focus bed level')
         self.assertEqual(M.level_slider_geometry([row],pkg,pattern,.42),(561,240,391,.65))
         label_first=row|{'content-desc':'Focus bed level, 65 percent'}
@@ -88,6 +88,15 @@ class MigrationGuardTests(unittest.TestCase):
         for wrong in (row|{'content-desc':'65 percent, Narration volume'},row|{'content-desc':'65 percent'},row|{'content-desc':'101 percent, Focus bed level'},row|{'_web':True},row|{'enabled':'false'},row|{'package':M.RECEIVER_PACKAGE},row|{'bounds':'[32,192][130,288]','_parent':'[32,192][130,288]'}):
             with self.assertRaises(AssertionError):M.level_slider_geometry([wrong],pkg,pattern,.42)
         with self.assertRaises(AssertionError):M.level_slider_geometry([row,row],pkg,pattern,.42)
+    def test_clipped_native_level_track_must_scroll_fully_visible(self):
+        pkg=M.LABS_PACKAGE
+        row={'package':pkg,'_web':False,'class':'android.widget.SeekBar','enabled':'true','content-desc':'24 percent, Background volume','bounds':'[32,1506][868,1552]','_parent':'[32,1506][868,1552]','_viewport':'[0,160][900,1552]'}
+        pattern=M.level_pattern('Background volume')
+        self.assertFalse(M.level_visible([row],pkg,pattern))
+        with self.assertRaises(AssertionError):M.level_slider_geometry([row],pkg,pattern,.34)
+        visible=row|{'bounds':'[32,1080][868,1176]','_parent':'[32,1080][868,1176]'}
+        self.assertTrue(M.level_visible([visible],pkg,pattern))
+        self.assertEqual(M.level_slider_geometry([visible],pkg,pattern,.34),(258,1128,332,.24))
     def test_slider_requires_real_native_role_and_geometry(self):
         pkg=M.RECEIVER_PACKAGE; good=node(pkg,'android.widget.SeekBar','50%, 150.0 s','[90,20][110,60]')
         pattern=r'(\d+)%,\s*\d+(?:\.\d+)?\s*s'
