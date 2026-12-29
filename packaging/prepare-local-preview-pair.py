@@ -24,6 +24,9 @@ REPO_ID = 1481042039
 WORKFLOW = '.github/workflows/app-release-candidates.yml'
 WORKFLOW_ID = 449191347
 ARCHES = {'arm64': 'arm64-v8a', 'x64': 'x86_64'}
+ARMV7 = {'armv7': 'armeabi-v7a'}
+ABI_MAP = {**ARCHES, **ARMV7}
+import android_release_abi as android_abi
 FIRST_SOURCE = '13bcee90f621c73879d25f3e86388e05e267c689'
 HEX = re.compile(r'[a-f0-9]{64}\Z')
 SHA = re.compile(r'[a-f0-9]{40}\Z')
@@ -59,7 +62,7 @@ def git(*args):
     return subprocess.check_output(['git','--no-replace-objects','-C',str(ROOT),*args],text=True).strip()
 
 
-def records(tag, source, run_id, read=gh):
+def records(tag, source, run_id, read=gh, *, arches=ARCHES):
     identity(tag, source, run_id)
     base = f'actions/runs/{run_id}'
     original = read(base + '/attempts/1')
@@ -71,7 +74,7 @@ def records(tag, source, run_id, read=gh):
             and original.get('head_repository', {}).get('id') == REPO_ID,
             'Not the exact completed original ordinary main push')
     wanted = {'plan','tag','Freeze the release notes before building', *(
-        f'Android unsigned preview-{a} signing input' for a in ARCHES)}
+        f'Android unsigned preview-{a} signing input' for a in arches)}
     job_data = read(base + '/attempts/1/jobs?per_page=100')
     rows = job_data['jobs']
     require(job_data['total_count'] == len(rows) <= 100, 'Incomplete original job inventory')
@@ -89,7 +92,7 @@ def records(tag, source, run_id, read=gh):
     rows = result['artifacts']
     require(result['total_count'] == len(rows) <= 100, 'Incomplete artifact inventory')
     artifacts = {}
-    for arch in ARCHES:
+    for arch in arches:
         name = f'ocf-github-preview-{arch}-unsigned-{source}-{run_id}-1'
         matches = [a for a in rows if a.get('name') == name]
         require(len(matches) == 1, 'Missing or ambiguous original artifact: ' + arch)
@@ -101,7 +104,7 @@ def records(tag, source, run_id, read=gh):
                 and (wf.get('id'),wf.get('repository_id'),wf.get('head_repository_id'),wf.get('head_branch'),wf.get('head_sha')) == (run_id,REPO_ID,REPO_ID,'main',source),
                 'Wrong original retained artifact identity: ' + arch)
         artifacts[arch] = {k:a[k] for k in ('id','name','size_in_bytes','digest')}
-    require(len({a['id'] for a in artifacts.values()}) == 2, 'Repeated artifact IDs')
+    require(len({a['id'] for a in artifacts.values()}) == len(arches), 'Repeated artifact IDs')
     ref = read(f'git/ref/tags/{tag}')
     release = read(f'releases/tags/{tag}')
     # Replay below independently verifies tag source, canonical published body and frozen notes.
@@ -162,7 +165,7 @@ def verify_unsigned(product, apk, arch, source, version, build, bundled, public)
             require(raw.read(16) != b'APK Sig Block 42', 'Unexpected APK signing block')
         require(z.read('assets/flutter_assets/CHANGELOG.md')==bundled, 'APK English notes differ')
         engine=out/'engine.so'
-        with z.open(f'lib/{ARCHES[arch]}/libocf_engine.so') as src, engine.open('xb') as dst:
+        with z.open(f'lib/{ABI_MAP[arch]}/libocf_engine.so') as src, engine.open('xb') as dst:
             shutil.copyfileobj(src,dst)
         locale = z.read('assets/flutter_assets/assets/locale-package/receipt.json')
         require(locale == (out/'locale-package-receipt.json').read_bytes(), 'Locale receipt mismatch')
@@ -189,7 +192,7 @@ def verify_unsigned(product, apk, arch, source, version, build, bundled, public)
                 (stage/prefix).mkdir(parents=True,exist_ok=True)
                 (stage/member).write_bytes(raw)
             else:
-                require(re.fullmatch(r'lib/'+re.escape(ARCHES[arch])+r'/[^/]+\.so',member),'Unexpected native staging member')
+                require(re.fullmatch(r'lib/'+re.escape(ABI_MAP[arch])+r'/[^/]+\.so',member),'Unexpected native staging member')
         require(len(checks)==11 and len([n for n in seen if n.startswith(prefix)])==7,'Incomplete renderer manifest')
         require((out/'eyes-open-source-notices.txt').read_bytes()==z.read(prefix+'README.txt')+f'\nExact OCF source: https://github.com/{REPO}/tree/{source}\n'.encode(),'Wrong exact source notice')
     # Reuse source's full unsigned native ABI, ELF, installer, aligned ZIP checks.
@@ -235,6 +238,7 @@ def transaction(output):
 
 
 def sign_pair(final, apks, tag):
+    require(set(apks) in (set(ARCHES), set(ARMV7)), 'Unexpected signer ABI set')
     require(not os.environ.get('GITHUB_ACTIONS') and sys.platform=='linux','Only local Linux signing is supported')
     sdk=Path(os.environ['ANDROID_HOME'])
     signer=sdk/'build-tools/36.0.0/apksigner'
@@ -257,10 +261,19 @@ def sign_pair(final, apks, tag):
             require(re.search(r'(?m)^Verified using '+scheme+r' scheme .*: true$',schemes), 'Missing required APK signature scheme '+scheme)
         require(target.with_suffix('.apk.idsig').is_file(),'Missing v4 signing sidecar')
         signed[arch]=target
-    receipt=command('bash',ROOT/'packaging/verify-paired-github-preview-update.sh',tag,apks['arm64'],signed['arm64'],apks['x64'],signed['x64'],capture=True)
+    if set(apks) == set(ARMV7):
+        receipt=command('bash',ROOT/'packaging/verify-signed-github-preview-update.sh',tag,apks['armv7'],signed['armv7'],capture=True)
+        receipt_name='OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json'
+    else:
+        require(set(apks)==set(ARCHES),'Unexpected signer ABI set')
+        receipt=command('bash',ROOT/'packaging/verify-paired-github-preview-update.sh',tag,apks['arm64'],signed['arm64'],apks['x64'],signed['x64'],capture=True)
+        receipt_name='OCF-ANDROID-PREVIEW-UPDATE.json'
     parsed=json.loads(receipt)
-    require(parsed.get('tag')==tag and len(parsed.get('assets',[]))==2,'Invalid paired updater receipt')
-    (final/'OCF-ANDROID-PREVIEW-UPDATE.json').write_bytes(receipt)
+    require(parsed.get('tag')==tag and len(parsed.get('assets',[]))==len(apks),'Invalid paired updater receipt')
+    (final/receipt_name).write_bytes(receipt)
+    if set(apks)==set(ARMV7):
+        apk=signed['armv7']
+        (final/(apk.name+'.sha256')).write_text(f'{digest(apk)}  {apk.name}\n')
     return parsed
 
 
@@ -270,7 +283,12 @@ def prepare(args):
     head=gh('git/ref/heads/main')['object']['sha']
     chain=git('rev-list','--first-parent',head).splitlines()
     require(args.source in chain and FIRST_SOURCE in chain[chain.index(args.source):],'Source not on admitted ordinary protected-main ancestry')
-    jobs,artifacts,ref,release=records(args.tag,args.source,args.run_id)
+    armv7_only=getattr(args,'armv7_only',False)
+    arches=ARMV7 if armv7_only else ARCHES
+    selected=android_abi.from_git(ROOT,args.source)
+    require(not armv7_only or selected==android_abi.TRIPLE_PROFILE,
+            'ARMv7 direct signing input is not qualified by the reviewed product source')
+    jobs,artifacts,ref,release=records(args.tag,args.source,args.run_id,arches=arches)
     replay=importlib.import_module('replay-preview-release')
     notes=importlib.import_module('render-github-prerelease-notes')
     previous,bundled,public=replay.replay(args.tag,args.source,ref,[release],chain[chain.index(args.source):],
@@ -280,7 +298,9 @@ def prepare(args):
         require(not os.environ.get('GITHUB_ACTIONS') and sys.platform=='linux','Only local Linux signing is supported')
         require(git('rev-parse','HEAD') in chain and not git('status','--porcelain','--untracked-files=no'),
                 'Signing requires a clean reviewed main-line control checkout')
-        protected_assets={f'ocf-preview_{version}_android_{arch}.apk' for arch in ARCHES}|{'OCF-ANDROID-PREVIEW-UPDATE.json'}
+        protected_assets={f'ocf-preview_{version}_android_{arch}.apk' for arch in arches}|{'OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json' if armv7_only else 'OCF-ANDROID-PREVIEW-UPDATE.json'}
+        if armv7_only:
+            protected_assets.add(f'ocf-preview_{version}_android_armv7.apk.sha256')
         require(not any(a.get('name') in protected_assets for a in release.get('assets',[])),
                 'Published Preview APK already exists; do not overwrite')
     with transaction(args.output) as (work,final):
@@ -291,18 +311,22 @@ def prepare(args):
         finally:
             producer.stdout.close()
             require(producer.wait()==0,'Exact source archive failed')
+        if armv7_only:
+            require(android_abi.from_tree(product)==selected and
+                    (product/'packaging/android_release_abi.py').read_bytes()==(ROOT/'packaging/android_release_abi.py').read_bytes(),
+                    'Exact ARMv7 source/control ABI verifier differs')
         # Control and product note reconciliation must be the same reviewed algorithm.
         for name in ('stage-localized-release-notes.py','sync-repository-changelog.py','check-localized-release-notes.py','bundled_changelog.py'):
             require((ROOT/'packaging'/name).read_bytes()==(product/'packaging'/name).read_bytes(),'Source/control localized note verifier differs')
         apks={};checks={}
-        for arch in ARCHES:
+        for arch in arches:
             zipped=work/(arch+'.zip');fetch(zipped,artifacts[arch])
             apks[arch]=extract(zipped,work/arch,artifacts[arch],version,arch)
             checks[arch]=verify_unsigned(product,apks[arch],arch,args.source,version,build,bundled,public)
             require(checks[arch]['unsigned_sha256'] != checks.get('arm64',{}).get('unsigned_sha256') or arch=='arm64','Repeated unsigned ABI payload')
-        require(checks['arm64']['locale_receipt_sha256']==checks['x64']['locale_receipt_sha256'],'ABI locale receipt differs')
+        require(len({entry['locale_receipt_sha256'] for entry in checks.values()})==1,'ABI locale receipt differs')
         # Re-read authoritative metadata immediately before local signing.
-        require(records(args.tag,args.source,args.run_id)==(jobs,artifacts,ref,release),'Remote artifact or frozen release changed during verification')
+        require(records(args.tag,args.source,args.run_id,arches=arches)==(jobs,artifacts,ref,release),'Remote artifact or frozen release changed during verification')
         for arch,apk in apks.items():
             require(digest(apk)==checks[arch]['unsigned_sha256'],'Unsigned APK changed after verification')
         signed=sign_pair(final,apks,args.tag) if args.sign else None
@@ -310,7 +334,8 @@ def prepare(args):
             shutil.copyfile(apk,final/apk.name)
         (final/'bundled-changelog.md').write_bytes(bundled)
         (final/'release-notes.md').write_bytes(public)
-        (final/'preview-preparation.json').write_text(json.dumps({'schema':1,'tag':args.tag,'source':args.source,
+        receipt_file='preview-armv7-preparation.json' if armv7_only else 'preview-preparation.json'
+        (final/receipt_file).write_text(json.dumps({'schema':1,'tag':args.tag,'source':args.source,
             'run_id':args.run_id,'run_attempt':1,'release_id':release['id'],'previous':previous,'jobs':jobs,'artifacts':artifacts,
             'bundled_notes_sha256':hashlib.sha256(bundled).hexdigest(),'public_notes_sha256':hashlib.sha256(public).hexdigest(),
             'unsigned':checks,'signed':signed,'runtime_verified':False,'publication_authorized':False},sort_keys=True,indent=2)+'\n')
@@ -320,13 +345,14 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag',required=True);parser.add_argument('--source',required=True)
     parser.add_argument('--run-id',required=True,type=int);parser.add_argument('--output',required=True,type=Path)
-    parser.add_argument('--sign',action='store_true',help='Invoke local established signer only after both inputs pass')
+    parser.add_argument('--armv7-only',action='store_true',help='Select only separately qualified ARMv7 input and receipt')
+    parser.add_argument('--sign',action='store_true',help='Invoke local established signer only after selected inputs pass')
     args=parser.parse_args();args.output=args.output.absolute()
     try:
         prepare(args)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
         parser.error(str(exc))
-    print('Prepared static pair; runtime/rollback verification and publication remain separate:',args.output)
+    print('Prepared static ARMv7 input; runtime/rollback verification and publication remain separate:' if args.armv7_only else 'Prepared static pair; runtime/rollback verification and publication remain separate:',args.output)
 
 
 if __name__=='__main__':

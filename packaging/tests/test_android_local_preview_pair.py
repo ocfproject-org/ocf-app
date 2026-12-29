@@ -33,6 +33,20 @@ def fixture():
 
 
 class Tests(unittest.TestCase):
+    def test_optional_armv7_input_is_independent_of_legacy_pair_metadata(self):
+        rows=fixture();base=f'actions/runs/{RUN}'
+        jobs=rows[base+'/attempts/1/jobs?per_page=100'];art=rows[base+'/artifacts?per_page=100']
+        legacy=P.records(TAG,SOURCE,RUN,rows.__getitem__)
+        j={**jobs['jobs'][-1],'name':'Android unsigned preview-armv7 signing input','id':999}
+        a={**art['artifacts'][-1],'name':f'ocf-github-preview-armv7-unsigned-{SOURCE}-{RUN}-1','id':999}
+        jobs['jobs'].append(j);jobs['total_count']+=1;art['artifacts'].append(a);art['total_count']+=1
+        self.assertEqual(P.records(TAG,SOURCE,RUN,rows.__getitem__),legacy)
+        jmap, amap, _, _=P.records(TAG,SOURCE,RUN,rows.__getitem__,arches=P.ARMV7)
+        self.assertEqual(set(amap),{'armv7'});self.assertEqual(len(jmap),4)
+        j['conclusion']='failure'
+        with self.assertRaises(ValueError):P.records(TAG,SOURCE,RUN,rows.__getitem__,arches=P.ARMV7)
+        self.assertEqual(P.records(TAG,SOURCE,RUN,rows.__getitem__),legacy)
+
     def setUp(self): self.rows=fixture()
     def records(self): return P.records(TAG,SOURCE,RUN,read=lambda key:copy.deepcopy(self.rows[key]))
     def test_original_preview_jobs_succeed_even_if_unrelated_job_failed(self):
