@@ -3,6 +3,7 @@
 #if OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
 import Foundation
 import CryptoKit
+import CoreFoundation
 
 struct TVGuidedPayload: Decodable {
     struct BufferRange: Decodable { let offset: Int; let count: Int }
@@ -98,6 +99,7 @@ struct TVGuidedPayload: Decodable {
     }
     let schema: Int
     let source: String
+    let previousSource:String
     let catalogSha: String
     let poses: [String: Pose]
     let box: Box
@@ -105,8 +107,15 @@ struct TVGuidedPayload: Decodable {
     let cueRecords: [Record]
     let preparationPlate:ModuleFiles.File
     struct Paths:Decodable {
-        struct Guide:Decodable {let colors:[String:String];let defaults:[String:String];let arrival:[String:String]}
-        let noise:ModuleFiles.File;let skyKernelSHA:String;let guide:Guide;let unsupportedScenes:[String]
+        struct Guide:Decodable {
+            struct Step:Decodable {let id:String;let name:String;let weight:Int;let text:String
+                init(from decoder:Decoder)throws{var c=try decoder.unkeyedContainer();id=try c.decode(String.self);name=try c.decode(String.self);weight=try c.decode(Int.self);text=try c.decode(String.self)}}
+            struct Scene:Decodable {let name:String;let short:String;let walking:Bool;let text:String
+                init(from decoder:Decoder)throws{var c=try decoder.unkeyedContainer();name=try c.decode(String.self);short=try c.decode(String.self);walking=try c.decode(Bool.self);text=try c.decode(String.self)}}
+            let colors:[String:String];let defaults:[String:String];let arrival:[String:String];let steps:[Step];let scenes:[String:Scene]
+        }
+        let noise:ModuleFiles.File;let skyKernelSHA:String;let guide:Guide;let unsupportedScenes:[String];let copy:[String:[String]]
+        func label(_ key:String,locale:String)->String{if key.hasPrefix("focus."){return "Focus "+String(key.dropFirst(6))};let i=["en-US","es","pt-BR","fr","zh-Hans"].firstIndex(of:locale) ?? 0;let row=copy[key];return row?.count==5 ? row![i]:key}
     }
     let paths:Paths
     struct CosmicAsset:Decodable {let seed:Int;let plate:ModuleFiles.File;let geometry:ModuleFiles.File}
@@ -149,13 +158,13 @@ struct TVGuidedPayload: Decodable {
         }
     }
 
-    static let manifestSHA = "4333d81f399f36a004489faf0f33de04d57f89e0bfd9e6a1250aefefbe5ae18b"
+    static let manifestSHA = "385a414002fc23d1466f81ced8dcc6b5b3db2f369a188db1b32317e710e42582"
     static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
     static func load(_ root: URL) -> TVGuidedPayload? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("Manifest.json")),
               data.count <= 384 * 1024, digest(data) == manifestSHA,
-              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 9,
-              payload.source == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
+              let payload = try? JSONDecoder().decode(Self.self, from: data), payload.schema == 10,
+              payload.source == "ba04111c766a362b9075165db6119d0afa85c87f",payload.previousSource == "20f97a09b816f167647a574cba9b3d7e72f18d5f",
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
               payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
@@ -327,5 +336,85 @@ struct TVPathsWind {
         seconds+=max(0,dt)*min(limit,max(0,flow))
     }
     mutating func seek(_ elapsed:Double,flow:Double,reduced:Bool,limit:Double=1.5){seconds=reduced || !elapsed.isFinite || !flow.isFinite ? 0 : max(0,elapsed)*min(limit,max(0,flow))}
+}
+/// Closed exact source Paths private-v1 map, or its authored bare kit v1.
+/// No arbitrary URLs, audio references, HTML, scripts or files accepted.
+struct TVPathsRecipe:Equatable {
+    static let scenes=["surf","beach","forest","meadow","cave","passage","falls","aurora"]
+    static let walkingScenes:Set<String>=["beach","forest","meadow","cave","passage"]
+    static let rainbowScenes:Set<String>=["cave","passage","falls","aurora"]
+    static let colors:[String:String]=["red":"#ff363b","orange":"#ff821e","gold":"#ffb326","yellow":"#ffef43","green":"#34ea81","aqua":"#35e6e4","blue":"#337fff","indigo":"#5841eb","violet":"#af47f6","rose":"#ff93bd","white":"#fffaf2"]
+    static let lights=Set(["natural","follow","custom","rainbow"]+Array(colors.keys))
+    var scene="surf",speed=0.75,flow=1.0,light="natural",hex="#23dfbf"
+    var walking:Bool{Self.walkingScenes.contains(scene)}
+    func changingScene(_ id:String)->Self {
+        guard Self.scenes.contains(id) else{return self};var next=self;next.scene=id
+        if light=="rainbow" && !Self.rainbowScenes.contains(id){next.light="natural"}
+        if id != scene && next.light=="natural" && ["falls","passage"].contains(id){next.light="rainbow"};return next
+    }
+    var json:[String:Any]{["id":scene,"speed":speed,"flow":flow,"light":light,"hex":hex]}
+    static func validHex(_ hex:String)->Bool{hex.range(of:"^#[0-9a-fA-F]{6}$",options:.regularExpression) != nil}
+    static func parse(_ value:Any)->Self?{
+        guard let m=value as? [String:Any],Set(m.keys)==Set(["id","speed","flow","light","hex"]),let scene=m["id"] as? String,scenes.contains(scene),let speed=TVPathsMap.number(m["speed"],0,1.6),let flow=TVPathsMap.number(m["flow"],0,1.5),let light=m["light"] as? String,lights.contains(light),light != "rainbow" || rainbowScenes.contains(scene),let hex=m["hex"] as? String,validHex(hex) else{return nil}
+        return Self(scene:scene,speed:speed,flow:flow,light:light,hex:hex)
+    }
+    static func defaultFor(_ slot:String)->Self{
+        guard slot.hasPrefix("focus."),let n=Int(slot.dropFirst(6)),(1...49).contains(n) else{return Self()}
+        let defaults=[1:"beach",3:"surf",10:"forest",11:"meadow",12:"aurora",15:"cave",16:"falls",17:"falls",18:"falls",19:"falls",20:"falls",21:"aurora",22:"cave",23:"passage",24:"forest",25:"cave",26:"beach",27:"meadow",34:"aurora",35:"aurora",42:"passage",49:"aurora"]
+        return Self(scene:defaults[n] ?? ["surf","forest","aurora","meadow","beach","cave"][n%6],light:"follow")
+    }
+    func resolvedLight(_ slot:String,guide:TVGuidedPayload.Paths.Guide)->(String,String){
+        var name=light
+        if light=="follow" {if slot.hasPrefix("focus."),let n=Int(slot.dropFirst(6)){let special=[1:"gold",3:"aqua",10:"blue",11:"green",12:"indigo",23:"aqua",25:"violet",27:"gold",34:"aqua",35:"blue",42:"rose",49:"white"];let authored=["red","orange","gold","yellow","green","aqua","blue","indigo","violet","rose","white"];name=guide.arrival[String(n)] ?? special[n] ?? authored[n%authored.count]}else{name="natural"}}
+        return (name,name=="custom" ? hex : guide.colors[name] ?? "#76d9ff")
+    }
+}
+struct TVPathsMap:Equatable {
+    static let prepSlots=["part.body-comfort","part.preparation","part.relaxation","part.resonant-tuning","part.energy-ball","part.focus-ten"]
+    static let focusSlots=(1...49).map{"focus.\($0)"}
+    static let slots=["free"]+prepSlots+focusSlots
+    static let modes=slots+["prep","journey"]
+    var last="free",duration=1200.0,loop=true,sway=false,reduced=false,guide=true,resolution="normal",weights=[10,15,30,20,15,10]
+    var prepPin:TVPathsRecipe?,focusPin:TVPathsRecipe?,views=[String:TVPathsRecipe](),offSlots=Set<String>(),foreground=[String:String]()
+    static func group(_ slot:String)->String?{prepSlots.contains(slot) ? "prep":focusSlots.contains(slot) ? "focus":nil}
+    func pin(_ slot:String)->TVPathsRecipe?{switch Self.group(slot){case "prep":return prepPin;case "focus":return focusPin;default:return nil}}
+    func view(_ slot:String)->TVPathsRecipe{pin(slot) ?? views[slot] ?? .defaultFor(slot)}
+    func off(_ slot:String)->Bool{pin(slot)==nil && offSlots.contains(slot)}
+    func foregroundChoice(_ slot:String)->String{foreground[slot] ?? "off"}
+    func foregroundRecipe(_ slot:String)->TVPathsRecipe?{let choice=foregroundChoice(slot);if choice=="off"{return nil};if choice=="saved"{return off(slot) ? nil:view(slot)};return TVPathsRecipe.scenes.contains(choice) ? view(slot).changingScene(choice):nil}
+    mutating func clearPin(_ slot:String){if Self.group(slot)=="prep"{prepPin=nil};if Self.group(slot)=="focus"{focusPin=nil}}
+    mutating func assign(_ slot:String,_ recipe:TVPathsRecipe,editPin:Bool=true){guard Self.slots.contains(slot) else{return};if editPin,Self.group(slot)=="prep",prepPin != nil{prepPin=recipe;return};if editPin,Self.group(slot)=="focus",focusPin != nil{focusPin=recipe;return};views[slot]=recipe;offSlots.remove(slot)}
+    mutating func setOff(_ slot:String){guard Self.slots.contains(slot) else{return};offSlots.insert(slot);clearPin(slot)}
+    mutating func resetSlot(_ slot:String){views.removeValue(forKey:slot);offSlots.remove(slot);clearPin(slot)}
+    mutating func setForeground(_ slot:String,_ choice:String){guard Self.slots.contains(slot),(["off","saved"]+TVPathsRecipe.scenes).contains(choice) else{return};foreground[slot]=choice}
+    var kitJSON:[String:Any]{["version":1,"last":last,"duration":duration,"loop":loop,"sway":sway,"reduced":reduced,"guide":guide,"resolution":resolution,"weights":weights,"pins":["prep":prepPin.map{$0.json as Any} ?? NSNull(),"focus":focusPin.map{$0.json as Any} ?? NSNull()],"views":views.mapValues{$0.json}]}
+    func encode()->String?{let envelope:[String:Any]=["schema":"ocf-paths-private-v1","map":kitJSON,"off":offSlots.sorted(),"foreground":foreground];guard let data=try? JSONSerialization.data(withJSONObject:envelope,options:[.sortedKeys]),data.count<=65536 else{return nil};return String(data:data,encoding:.utf8)}
+    static func number(_ value:Any?,_ min:Double,_ max:Double)->Double?{guard let n=value as? NSNumber,CFGetTypeID(n) != CFBooleanGetTypeID() else{return nil};let v=n.doubleValue;return v.isFinite && v>=min && v<=max ? v:nil}
+    static func bool(_ value:Any?)->Bool?{guard let n=value as? NSNumber,CFGetTypeID(n)==CFBooleanGetTypeID() else{return nil};return n.boolValue}
+    static func integer(_ value:Any?,_ min:Int,_ max:Int)->Int?{guard let n=value as? NSNumber,CFGetTypeID(n) != CFBooleanGetTypeID(),String(cString:n.objCType) != "d",String(cString:n.objCType) != "f",n.intValue>=min,n.intValue<=max else{return nil};return n.intValue}
+    static func decode(_ raw:String)->Self?{
+        guard let data=raw.data(using:.utf8),data.count<=65536,var m=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else{return nil}
+        var off=Set<String>(),foreground=[String:String]()
+        if m["schema"] as? String=="ocf-paths-private-v1"{
+            guard Set(m.keys)==Set(["schema","map","off","foreground"]),let list=m["off"] as? [String],list.count<=slots.count,Set(list).count==list.count,list.allSatisfy({slots.contains($0)}),let f=m["foreground"] as? [String:String],f.allSatisfy({slots.contains($0.key) && (["off","saved"]+TVPathsRecipe.scenes).contains($0.value)}),let map=m["map"] as? [String:Any] else{return nil};off=Set(list);foreground=f;m=map
+        }
+        guard Set(m.keys)==Set(["version","last","duration","loop","sway","reduced","guide","resolution","weights","pins","views"]),integer(m["version"],1,1)==1,let last=m["last"] as? String,modes.contains(last),let duration=number(m["duration"],15,10800),let loop=bool(m["loop"]),let sway=bool(m["sway"]),let reduced=bool(m["reduced"]),let guide=bool(m["guide"]),let resolution=m["resolution"] as? String,["eco","normal","high"].contains(resolution),let weights=m["weights"] as? [Any],weights.count==6,weights.allSatisfy({integer($0,1,999) != nil}),let pins=m["pins"] as? [String:Any],Set(pins.keys)==Set(["prep","focus"]),let rawViews=m["views"] as? [String:Any],rawViews.keys.allSatisfy({slots.contains($0)}) else{return nil}
+        var result=Self(last:last,duration:duration,loop:loop,sway:sway,reduced:reduced,guide:guide,resolution:resolution,weights:weights.compactMap{integer($0,1,999)},offSlots:off,foreground:foreground)
+        for (slot,value) in rawViews{guard let recipe=TVPathsRecipe.parse(value) else{return nil};result.views[slot]=recipe}
+        for key in ["prep","focus"]{guard let value=pins[key] else{return nil};if value is NSNull{continue};guard let recipe=TVPathsRecipe.parse(value) else{return nil};if key=="prep"{result.prepPin=recipe}else{result.focusPin=recipe}}
+        return result
+    }
+}
+/// Exact source PathsClock: cumulative elapsed remains distinct from display
+/// position. Local weighted/Journey slots are not narration marker timings.
+struct TVPathsPlanClock {
+    var map=TVPathsMap();private(set) var cumulative=0.0;private(set) var running=false
+    var position:Double{map.loop ? cumulative.truncatingRemainder(dividingBy:map.duration):min(map.duration,max(0,cumulative))}
+    mutating func advance(_ dt:Double){guard running,dt.isFinite,dt>=0 else{return};cumulative=min(1e7,cumulative+dt);if !map.loop && cumulative>=map.duration{cumulative=map.duration;running=false}}
+    mutating func seek(_ value:Double){if value.isFinite{cumulative=min(map.duration,max(0,value))}}
+    mutating func play(){if !map.loop && position>=map.duration{cumulative=0};running=true}
+    mutating func pause(){running=false}
+    mutating func change(_ next:TVPathsMap){if next.duration != map.duration{cumulative=position/map.duration*next.duration};map=next}
+    func slot(_ override:String?=nil)->String{let mode=override ?? map.last;if mode=="journey"{return "focus.\(15+min(6,max(0,Int((position/map.duration*7).rounded(.down)))))"};if mode != "prep"{return TVPathsMap.slots.contains(mode) ? mode:"free"};let target=position/map.duration*Double(map.weights.reduce(0,+));var total=0;for (i,w) in map.weights.enumerated(){total+=w;if target<Double(total){return TVPathsMap.prepSlots[i]}};return TVPathsMap.prepSlots.last!}
 }
 #endif

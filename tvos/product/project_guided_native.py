@@ -19,7 +19,8 @@ import re
 import struct
 import subprocess
 
-SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
+SOURCE = 'ba04111c766a362b9075165db6119d0afa85c87f'
+PREVIOUS_SOURCE = '20f97a09b816f167647a574cba9b3d7e72f18d5f'
 PINS = {
     'android/app/src/stillwater/assets/stillwater/index.html': 'bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773',
     'docs/third-party/stillwater/anchors.json': 'c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8',
@@ -31,6 +32,8 @@ PINS = {
     'assets/labs/cosmos/stars.webp': '9d971ee8787568f183edf8ce81e956e754f5fd10991fe5d81cf30993b253f880',
     'assets/labs/cosmos/nebula.webp': '28e9b7e2e94ef157304dca06343e9fb88b338249edec397aae891311365d15ff',
     'assets/labs/cosmos/lightTunnel.webp': 'f4e44847e492fbc1eecf8dd2c5c020e9ee659e5bcd490a8afb87a57d756c2c10',
+    'lib/paths_copy.dart': '024c4e3c5ababba2e6b716dd6a47f720880607a431c69ba4fab4d2603ce75aa5',
+    'lib/paths_model.dart': 'a7f5f638d609c4bcb17484574bf5ab45022aefdc324c2b69990ae3f919869302',
     'lib/preparation_art.dart': 'c573c46ae6cc6a90781d88bbeed358554e261aced3f25b6aa135f715e0fad62e',
     'lib/lightweight_art.dart': '674886ddf8d06c36d5d73f8e154e197bb1618ec7bfe82c51e60db26fbe67a844',
     'lib/guided_playback.dart': '7266767b561d63418ea607bb8b92f8c138e2bd9034f089f804de8f23b91d9c49',
@@ -549,6 +552,15 @@ void main(){for(final seed in [7331,3017,9135]){final f=_Field(seed);print(jsonE
         meta[name]={'seed':seed,'plate':{'sha':sha(plate),'bytes':len(plate)},'geometry':{'sha':sha(b),'bytes':len(b)}}
     return files,meta
 
+def project_paths_copy(repo,dart=None):
+    dart=dart or os.getenv('OCF_GUIDED_DART') or shutil.which('dart') or str(pathlib.Path.home()/'.local/opt/ocf-m1/flutter-3.50.1/bin/cache/dart-sdk/bin/dart')
+    raw=read_pin(repo,'lib/paths_copy.dart').decode();table=raw[raw.index('typedef _Words'):raw.index('String pathsCopy(')]
+    script="import 'dart:convert';\n"+table+"\nvoid main(){print(jsonEncode(pathsWords.map((key,w)=>MapEntry(key,[w.$1,w.$2,w.$3,w.$4,w.$5]))));}"
+    with tempfile.TemporaryDirectory(prefix='ocf-source-paths-copy-') as scratch:
+        f=pathlib.Path(scratch)/'project.dart';f.write_text(script);words=json.loads(subprocess.check_output([dart,str(f)],cwd=scratch,timeout=30))
+    need(all(len(v)==5 and all(isinstance(x,str) and x for x in v) for v in words.values()),'complete five locale source copy')
+    return words
+
 def project(repo, output, dart=None):
     need(not output.exists(),'refuse existing output')
     raw=read_pin(repo, next(iter(PINS)))
@@ -575,7 +587,13 @@ def project(repo, output, dart=None):
     falls_files,falls=project_falls(repo)
     sea_files,sea=project_sea(repo)
     woods_files,woods=project_woods(repo)
-    result={'schema':9,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
+    read_pin(repo,'lib/paths_model.dart')
+    # The approved sanitized regular shared source is the active provenance;
+    # all the previous held draft source inputs are the same exact bytes.
+    for name,digest in PINS.items():
+        old=subprocess.check_output(['git','-C',str(repo),'show',PREVIOUS_SOURCE+':'+name]);need(sha(old)==digest,'previous reviewed source mismatch: '+name)
+    paths['copy']=project_paths_copy(repo,dart)
+    result={'schema':10,'previousSource':PREVIOUS_SOURCE,'woods':woods,'sea':sea,'falls':falls,'cosmos':cosmos,'paths':paths,'preparationPlate':{'sha':sha(plate),'bytes':len(plate)},'source':SOURCE,'sourceHashes':PINS,'catalogSha':CATALOG_SHA,'poses':meta,'cueRecords':cue,'box':box_meta,'modules':modules}
     output.mkdir(parents=True)
     for pose, data in {**payloads,**box_payloads}.items(): (output/(pose+'.bin')).write_bytes(data)
     for filename,data in systems.items(): (output/filename).write_bytes(data)

@@ -49,6 +49,14 @@ precondition(p.seaFile("Paths-SeaIndex.bin",root:root)?.count==191760*2)
 precondition(p.woods.atlas.operations==87743)
 precondition(p.woodsLayers("forest",root:root)?.map{$0.1.vertices}==[77184,173088,148224])
 precondition(p.woodsLayers("meadow",root:root)?.map{$0.1.vertices}==[75714,38880,169920])
+var map=TVPathsMap();precondition(map.view("focus.21").scene=="aurora" && map.view("part.relaxation").scene=="surf")
+map.assign("focus.21",TVPathsRecipe(scene:"falls",light:"rainbow"));map.focusPin=TVPathsRecipe(scene:"meadow");precondition(map.view("focus.21").scene=="meadow")
+map.setOff("focus.21");precondition(map.focusPin==nil && map.off("focus.21"));map.setForeground("focus.21","saved");precondition(map.foregroundRecipe("focus.21")==nil)
+map.setForeground("focus.21","aurora");precondition(map.foregroundRecipe("focus.21")?.scene=="aurora")
+let encoded=map.encode()!;precondition(TVPathsMap.decode(encoded)==map)
+precondition(TVPathsMap.decode(encoded.replacingOccurrences(of:"\"rainbow\"",with:"\"unsafe\""))==nil)
+var plan=TVPathsPlanClock();map.last="journey";map.duration=700;map.loop=false;plan.change(map);plan.play();plan.advance(100);precondition(plan.slot()=="focus.16");plan.seek(699);precondition(plan.slot()=="focus.21");plan.advance(2);precondition(!plan.running && plan.position==700)
+map.last="prep";map.duration=100;plan.change(map);plan.seek(10);precondition(plan.slot()=="part.preparation");plan.seek(25);precondition(plan.slot()=="part.relaxation")
 let data=p.barBuffer(root:root)!
 let motion=p.modules.barRecords["seated:right:motion"]!, still=p.modules.barRecords["seated:right:still"]!
 let orange=TVGuidedPayload.BarSample.read(data,record:motion,seconds:24)!

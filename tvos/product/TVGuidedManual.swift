@@ -55,7 +55,7 @@ struct TVGuidedManualView:View {
     @State private var zoom=1.0
     @State private var editSymbols=false
     @FocusState private var focus:Int?
-    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach","forest","meadow"]
+    private let modes=["rebal","ball","chakras","map","bar","box","aurora","cave","passage","falls","surf","beach","forest","meadow","paths-map"]
     private let poses=["seated","standing","supine"]
     private let chakraIDs=["all","chakra-root","chakra-sacral","chakra-solar-plexus","chakra-heart","chakra-throat","chakra-third-eye","chakra-crown"]
     private let layers=["nerves","circulation","muscles-bones","organs-glands","combined"]
@@ -80,6 +80,7 @@ struct TVGuidedManualView:View {
     private var pathsWalking:Bool{mode==7 || mode==8 || [11,12,13].contains(mode)}
     private var pathsLabel:String {
         if mode==6{return auroraLabel}
+        if mode==14{return "Paths"}
         if mode>=12{return (["es":["Bosque iluminado","Prado de flores silvestres"],"pt-BR":["Floresta ensolarada","Prado de flores silvestres"],"fr":["Forêt ensoleillée","Prairie de fleurs sauvages"],"zh-Hans":["阳光森林","野花草甸"]][copy.locale] ?? ["Sunlit forest","Wildflower meadow"])[min(1,mode-12)]}
         if mode>=10{return (["es":["Oleaje del océano","Línea de marea"],"pt-BR":["Ondas do oceano","Linha da maré"],"fr":["Houle de l’océan","Ligne de marée"],"zh-Hans":["海浪","潮线"]][copy.locale] ?? ["Ocean surf","Tide line"])[min(1,mode-10)]}
         let labels=["es":["Cueva de cristal","Paso tras el velo","Gruta de cascadas"],"pt-BR":["Caverna de cristal","Passagem pelo véu","Gruta da cachoeira"],"fr":["Grotte de cristal","Traversée du voile","Grotte de la cascade"],"zh-Hans":["水晶洞穴","穿过水帘","瀑布洞穴"]][copy.locale] ?? ["Crystal cave","Through the veil","Waterfall grotto"]
@@ -104,6 +105,7 @@ struct TVGuidedManualView:View {
     private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}
     private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;preparePaths()}
     private func preparePaths(){
+        if mode==14 {falls=nil;sea=nil;woods=nil;return}
         if mode>=12 {
             falls=nil;sea=nil;if auroraLight=="rainbow"{auroraLight="natural"}
             guard woods?.name != modes[mode] else{return}
@@ -121,6 +123,9 @@ struct TVGuidedManualView:View {
         if let shader=payload.fallsShader(root:root),let noise=payload.pathsNoise(root:root),let layers=payload.fallsLayers(modes[mode],root:root){falls=TVGuidedFallsRenderer(name:modes[mode],shader:shader,noise:noise,layers:layers)}else{falls=nil}
     }
     var body:some View {
+        if mode==14 {
+            TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,close:{storedMode=6})
+        }else{
         VStack(alignment:.leading,spacing:12) {
             HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(local[2],0,"manualDetailedClose",action:close)}
             Text(local[1]).font(.system(size:26)).foregroundStyle(.secondary)
@@ -213,11 +218,13 @@ struct TVGuidedManualView:View {
         .onChange(of:scenePhase){_,phase in if phase != .active,clock.running {toggleClock()}}
         .onExitCommand {if editSymbols{editSymbols=false;focus=18}else{close()}}
         .onPlayPauseCommand {toggleClock()}
+        }
     }
 }
 /// Exact source renderSky kernel (GLSL to Metal), projected binary texture,
 /// same normalized clip space and linear repeating mipmapped sampling. This is
 /// one supported Paths family, not a claim that the other seven scenes run.
+private enum TVPathsQuality {static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}}
 private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
     let device:MTLDevice;let queue:MTLCommandQueue;let pipeline:MTLRenderPipelineState;let texture:MTLTexture
     var parameters=(SIMD4<Float>(1,0,0,0),SIMD4<Float>(0,0,0,0),SIMD4<Float>(0,0,0,0))
@@ -267,13 +274,16 @@ private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
 }
 private struct TVGuidedAuroraSurface:UIViewRepresentable {
     let renderer:TVGuidedAuroraRenderer;let seconds:Double;let yaw:Double;let pitch:Double;let light:String;let tint:String
+    var quality:String="normal"
     private final class SizedView:MTKView {
-        override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}
+        var cap:CGFloat=280000
+        override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(cap/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}
     }
     func makeUIView(context:Context)->MTKView {
-        let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v
+        let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;v.cap=TVPathsQuality.cap(quality);return v
     }
     func updateUIView(_ view:MTKView,context:Context){
+        if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff
         renderer.parameters.0=SIMD4(1,Float(seconds.isFinite ? seconds:0),Float(yaw.isFinite ? min(0.55,max(-0.55,yaw)):0),Float(pitch.isFinite ? min(0.30,max(-0.30,pitch)):0))
         renderer.parameters.1=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,light=="natural" ? 0:1);renderer.parameters.2.x=light=="rainbow" ? 1:0
@@ -318,9 +328,11 @@ private final class TVGuidedFallsRenderer:NSObject,MTKViewDelegate {
 }
 private struct TVGuidedFallsSurface:UIViewRepresentable {
     let renderer:TVGuidedFallsRenderer;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let light:String;let tint:String
-    private final class SizedView:MTKView{override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
-    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v}
+    var quality:String="normal"
+    private final class SizedView:MTKView{var cap:CGFloat=280000;override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(cap/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
+    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;v.cap=TVPathsQuality.cap(quality);return v}
     func updateUIView(_ view:MTKView,context:Context){
+        if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let walk=renderer.name != "falls",d=distance.isFinite ? max(0,distance):0,z=walk ? d.truncatingRemainder(dividingBy:64)+4:0
         func trail(_ z:Double)->Double{0.65*sin(z*Double.pi/32)+0.54*sin(z*Double.pi/16)}
         let x=(walk ? trail(z):0)+(walk && sway ? 0.019*sin(d*4.5):0),h=1.61+(walk && sway ? 0.011*sin(d*9):0),angle=min(0.55,max(-0.55,yaw))+(walk ? atan((trail(z+5)-trail(z))/5):0)
@@ -391,9 +403,11 @@ private final class TVGuidedSeaRenderer:NSObject,MTKViewDelegate {
 }
 private struct TVGuidedSeaSurface:UIViewRepresentable {
     let renderer:TVGuidedSeaRenderer;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let light:String;let tint:String;let failure:()->Void
-    private final class SizedView:MTKView{override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
-    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v}
+    var quality:String="normal"
+    private final class SizedView:MTKView{var cap:CGFloat=280000;override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(cap/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
+    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;v.cap=TVPathsQuality.cap(quality);return v}
     func updateUIView(_ view:MTKView,context:Context){
+        if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let walk=renderer.name=="beach",d=distance.isFinite && walk ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=walk && sway ? 0.019*sin(d*4.5):0;renderer.bob=walk && sway ? 0.011*sin(d*9):0
         renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1
         guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};view.setNeedsDisplay()
@@ -476,11 +490,116 @@ private final class TVGuidedWoodsRenderer:NSObject,MTKViewDelegate {
 }
 private struct TVGuidedWoodsSurface:UIViewRepresentable {
     let renderer:TVGuidedWoodsRenderer;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let light:String;let tint:String
-    private final class SizedView:MTKView{override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(280000/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
-    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.sampleCount=renderer.samples;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;return v}
+    var quality:String="normal"
+    private final class SizedView:MTKView{var cap:CGFloat=280000;override func layoutSubviews(){super.layoutSubviews();let w=max(1,bounds.width),h=max(1,bounds.height),scale=min(1,sqrt(cap/(w*h)),2400/max(w,h));drawableSize=CGSize(width:max(1,(w*scale).rounded()),height:max(1,(h*scale).rounded()));setNeedsDisplay()}}
+    func makeUIView(context:Context)->MTKView{let v=SizedView(frame:.zero,device:renderer.device);v.delegate=renderer;v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float;v.sampleCount=renderer.samples;v.clearDepth=1;v.isPaused=true;v.enableSetNeedsDisplay=true;v.isUserInteractionEnabled=false;v.autoResizeDrawable=false;v.cap=TVPathsQuality.cap(quality);return v}
     func updateUIView(_ view:MTKView,context:Context){
+        if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let d=distance.isFinite ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=sway ? 0.019*sin(d*4.5):0;renderer.bob=sway ? 0.011*sin(d*9):0
         renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;view.setNeedsDisplay()
+    }
+}
+/// Shared exact eight-scene native host. Renderer identity follows scene only;
+/// light and source flow/clock changes update the existing scene.
+@MainActor
+struct TVPathsSceneHost:View {
+    private enum Renderer {case aurora(TVGuidedAuroraRenderer),falls(TVGuidedFallsRenderer),sea(TVGuidedSeaRenderer),woods(TVGuidedWoodsRenderer)}
+    let payload:TVGuidedPayload;let root:URL;let recipe:TVPathsRecipe;let slot:String;let seconds:Double;let distance:Double;let yaw:Double;let pitch:Double;let sway:Bool;let quality:String;let unavailable:String
+    @State private var renderer:Renderer?;@State private var failed=false
+    private func prepare(){
+        failed=false;renderer=nil;guard let noise=payload.pathsNoise(root:root) else{failed=true;return}
+        switch recipe.scene {
+        case "aurora":if let r=TVGuidedAuroraRenderer(noise:noise){renderer = .aurora(r)}
+        case "cave","passage","falls":if let shader=payload.fallsShader(root:root),let layers=payload.fallsLayers(recipe.scene,root:root),let r=TVGuidedFallsRenderer(name:recipe.scene,shader:shader,noise:noise,layers:layers){renderer = .falls(r)}
+        case "surf","beach":if let shader=payload.seaFile("Paths-Sea.metal",root:root),let script=payload.seaFile("Paths-Coast.js",root:root),let grid=payload.seaFile("Paths-SeaGrid.bin",root:root),let indices=payload.seaFile("Paths-SeaIndex.bin",root:root),let r=TVGuidedSeaRenderer(name:recipe.scene,noise:noise,shader:shader,script:script,grid:grid,indices:indices,proof:payload.sea){renderer = .sea(r)}
+        case "forest","meadow":if let shader=payload.woodsShader(root:root),let atlas=payload.woodsAtlas(root:root),let layers=payload.woodsLayers(recipe.scene,root:root),let r=TVGuidedWoodsRenderer(name:recipe.scene,shader:shader,atlas:atlas,operations:payload.woods.atlas.operations,noise:noise,layers:layers){renderer = .woods(r)}
+        default:break
+        };failed=renderer==nil
+    }
+    var body:some View {
+        let (light,tint)=recipe.resolvedLight(slot,guide:payload.paths.guide)
+        Group {
+            if failed {Text(unavailable)}
+            else if let renderer {
+                switch renderer {
+                case .aurora(let r):TVGuidedAuroraSurface(renderer:r,seconds:seconds,yaw:yaw,pitch:pitch,light:light,tint:tint,quality:quality)
+                case .falls(let r):TVGuidedFallsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
+                case .sea(let r):TVGuidedSeaSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,failure:{failed=true},quality:quality)
+                case .woods(let r):TVGuidedWoodsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
+                }
+            }else{ProgressView()}
+        }.frame(maxWidth:.infinity,maxHeight:.infinity).onAppear{prepare()}.onChange(of:recipe.scene){_,_ in prepare()}
+    }
+}
+/// Actual authoring and local preview of the source Paths private-v1 settings
+/// map. Independent preview clock is never used as narration cue evidence.
+@MainActor
+private struct TVGuidedPathsStudio:View {
+    let payload:TVGuidedPayload;let root:URL;let copy:TVContent;let reduced:Bool;let close:()->Void
+    @AppStorage("ocftv.paths.map.private.v1") private var saved=""
+    @Environment(\.scenePhase) private var scenePhase
+    @FocusState private var focus:String?
+    @State private var map=TVPathsMap();@State private var clock=TVPathsPlanClock();@State private var wind=0.0;@State private var meters=0.0;@State private var lastTick:Double?
+    @State private var yaw=0.0;@State private var pitch=0.0;@State private var edit=false;@State private var selector=0;@State private var editSlot="free";@State private var weightIndex=0;@State private var hexIndex=0;@State private var invalidStored=false
+    private var now:Double{ProcessInfo.processInfo.systemUptime}
+    private var staticMotion:Bool{reduced || map.reduced}
+    private var slot:String{clock.slot()}
+    private var recipe:TVPathsRecipe{map.view(slot)}
+    private var selected:TVPathsRecipe{map.view(editSlot)}
+    private var displayLight:String{recipe.resolvedLight(slot,guide:payload.paths.guide).0}
+    private var identity:String{map.off(slot) ? "off":recipe.scene+":"+displayLight+(displayLight=="custom" ? ":"+recipe.hex:"")}
+    private var lightChoices:[String]{["natural","follow","custom"]+(TVPathsRecipe.rainbowScenes.contains(selected.scene) ? ["rainbow"]:[])+["red","orange","gold","yellow","green","aqua","blue","indigo","violet","rose","white"]}
+    private func label(_ key:String)->String{payload.paths.label(key,locale:copy.locale)}
+    private func control(_ title:String,_ id:String,action:@escaping()->Void)->some View{Button(action:action){Text(title).font(.system(size:26,weight:.semibold)).lineLimit(2)}.buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("pathsStudio-"+id)}
+    private func mutate(_ f:(inout TVPathsMap)->Void){var next=map;f(&next);guard let encoded=next.encode(),TVPathsMap.decode(encoded)==next else{return};map=next;clock.change(next);if !invalidStored{saved=encoded}}
+    private func assign(_ f:(inout TVPathsRecipe)->Void){var r=selected;f(&r);mutate{$0.assign(editSlot,r)}}
+    private func step(_ dt:Double){let before=clock.cumulative,r=recipe;clock.advance(dt);let delta=max(0,clock.cumulative-before);if !staticMotion{wind+=delta*r.flow;if r.walking{meters+=delta*r.speed}}}
+    private func refresh(){let t=now;if clock.running,let lastTick{step(max(0,t-lastTick))};lastTick=t}
+    private func toggle(){refresh();if clock.running{clock.pause()}else{let before=clock.cumulative;clock.play();if clock.cumulative<before{wind=0;meters=0}};lastTick=now}
+    private func seek(_ value:Double){clock.seek(value);wind=staticMotion ? 0:clock.cumulative*recipe.flow;meters=staticMotion ? 0:clock.cumulative*recipe.speed;lastTick=now}
+    private func showEdit(){clock.pause();editSlot=slot;edit=true;focus="slot"}
+    private func setHex(_ direction:Int){let digits=Array("0123456789abcdef");var hex=Array(selected.hex.lowercased().dropFirst());guard hex.count==6 else{return};let i=digits.firstIndex(of:hex[hexIndex]) ?? 0;hex[hexIndex]=digits[(i+direction+digits.count)%digits.count];assign{$0.hex="#"+String(hex);$0.light="custom"}}
+    private func value(_ n:Double)->String{String(format:"%.2f",n)}
+    var body:some View {
+        VStack(alignment:.leading,spacing:16) {
+            HStack{Text(label("title")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close)}
+            if invalidStored {
+                Text(label("failure")).font(.system(size:28));control(label("restart"),"resetBad"){invalidStored=false;map=TVPathsMap();clock=TVPathsPlanClock();saved=map.encode() ?? "";focus="mode"}
+            }else if selector != 0 {
+                HStack{Text(label(selector==1 ? "practice":"assignments")).font(.system(size:34));Spacer();control(label("done"),"selectorDone"){selector=0;focus=edit ? "slot":"mode"}}
+                ScrollView {LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:15),count:5),spacing:16){ForEach(selector==1 ? TVPathsMap.modes:TVPathsMap.slots,id:\.self){id in control(label(id),"choice-"+id){if selector==1{mutate{$0.last=id};seek(0)}else{editSlot=id};selector=0;focus=edit ? "slot":"mode"}}}}.focusSection()
+            }else if edit {
+                HStack{Text(label("mapEditor")).font(.system(size:35));Spacer();control(label("done"),"finishEdit"){edit=false;focus="settings"}}
+                Text(label("editSlotNote")).font(.system(size:24)).lineLimit(2)
+                ScrollView {
+                    VStack(alignment:.leading,spacing:22){
+                        HStack{control(label("assignments")+": "+label(editSlot),"slot"){selector=2;focus="choice-"+editSlot};control(label("background")+": "+label(map.off(editSlot) ? "off":selected.scene),"scene"){let a=TVPathsRecipe.scenes;let i=a.firstIndex(of:selected.scene) ?? 0;mutate{$0.assign(editSlot,selected.changingScene(a[(i+1)%a.count]))}};control(label("off"),"off"){mutate{$0.setOff(editSlot)}};control(label("resetSlot"),"resetSlot"){mutate{$0.resetSlot(editSlot)}}}
+                        HStack{control(label("pinPrep"),"pinPrep"){mutate{$0.prepPin=selected}};control(label("pinFocus"),"pinFocus"){mutate{$0.focusPin=selected}};control(label("unpin"),"unpin"){mutate{$0.clearPin(editSlot)}}}
+                        HStack{Text(label("walking")+" "+value(selected.speed));control("−","speedDown"){assign{$0.speed=max(0,$0.speed-0.05)}};control("+","speedUp"){assign{$0.speed=min(1.6,$0.speed+0.05)}};Text(label("water")+" "+value(selected.flow));control("−","flowDown"){assign{$0.flow=max(0,$0.flow-0.05)}};control("+","flowUp"){assign{$0.flow=min(1.5,$0.flow+0.05)}}}
+                        HStack{control(label("lighting")+": "+label(selected.light),"light"){let i=lightChoices.firstIndex(of:selected.light) ?? 0;assign{$0.light=lightChoices[(i+1)%lightChoices.count]}};Text(label("hex")+": "+selected.hex);control("←","hexPrevious"){hexIndex=(hexIndex+5)%6};Text("\(hexIndex+1)/6");control("→","hexNext"){hexIndex=(hexIndex+1)%6};control("−","hexDown"){setHex(-1)};control("+","hexUp"){setHex(1)}}
+                        HStack{Text(label("duration")+": "+String(format:"%.1f",map.duration/60)+" "+label("minutes"));control("−15 s","durationDown"){mutate{$0.duration=max(15,$0.duration-15)}};control("+15 s","durationUp"){mutate{$0.duration=min(10800,$0.duration+15)}};control("+10 min","durationFast"){mutate{$0.duration=min(10800,$0.duration+600)}}}
+                        HStack{control(label("loop")+(map.loop ? " ✓":""),"loop"){mutate{$0.loop.toggle()}};control(label("sway")+(map.sway ? " ✓":""),"sway"){mutate{$0.sway.toggle()}};control(label("reduce")+(map.reduced ? " ✓":""),"reduced"){mutate{$0.reduced.toggle()}};control(label("guide")+(map.guide ? " ✓":""),"guide"){mutate{$0.guide.toggle()}};control(label("quality")+": "+label(map.resolution),"quality"){let a=["eco","normal","high"];mutate{$0.resolution=a[((a.firstIndex(of:$0.resolution) ?? 1)+1)%a.count]}}}
+                        HStack{control(label("timing")+": "+label(TVPathsMap.prepSlots[weightIndex]),"weightSlot"){weightIndex=(weightIndex+1)%6};Text("\(map.weights[weightIndex])");control("−","weightDown"){mutate{$0.weights[weightIndex]=max(1,$0.weights[weightIndex]-1)}};control("+","weightUp"){mutate{$0.weights[weightIndex]=min(999,$0.weights[weightIndex]+1)}};control(label("resetTiming"),"weightReset"){mutate{$0.weights=[10,15,30,20,15,10]}}}
+                        Text(label("timingNote")).font(.system(size:24))
+                        HStack{control(label("saved")+": "+label(map.foregroundChoice(editSlot)),"foreground"){let choices=["off","saved"]+TVPathsRecipe.scenes;let i=choices.firstIndex(of:map.foregroundChoice(editSlot)) ?? 0;mutate{$0.setForeground(editSlot,choices[(i+1)%choices.count])}};Text(label("overlayNote")).font(.system(size:24)).lineLimit(3)}
+                    }.padding(12)
+                }.focusSection()
+            }else{
+                ZStack {
+                    if map.off(slot){Text(label("off")).frame(maxWidth:.infinity,maxHeight:.infinity).background(Color.black)}
+                    else{TVPathsSceneHost(payload:payload,root:root,recipe:recipe,slot:slot,seconds:staticMotion ? 0:wind,distance:staticMotion ? 0:meters,yaw:yaw,pitch:pitch,sway:map.sway && !staticMotion && recipe.speed>0,quality:map.resolution,unavailable:label("failure")).id(identity).transition(.opacity)}
+                }.animation(staticMotion ? nil:.easeInOut(duration:0.85),value:identity).frame(maxWidth:.infinity,maxHeight:.infinity).accessibilityIdentifier("pathsStudioSurface")
+                if map.guide && !map.off(slot){Text(label(TVPathsMap.prepSlots.contains(slot) ? "cue."+slot:"hint."+recipe.scene)).font(.system(size:28)).accessibilityIdentifier("pathsStudioGuide")}
+                HStack{Text(label("selfPaced")).font(.system(size:23)).lineLimit(2);Spacer();Text(label(slot)+" · "+label(recipe.scene)+" · \(Int(clock.position))/\(Int(map.duration)) s").font(.system(size:26)).accessibilityIdentifier("pathsStudioPosition")}
+                HStack{control(label("practice")+": "+label(map.last),"mode"){clock.pause();selector=1;focus="choice-"+map.last};control(label("settings"),"settings",action:showEdit);control(label(clock.running ? "pause":"play"),"play",action:toggle);control(copy["back10"],"back10"){seek(clock.position-10)};control(copy["forward10"],"forward10"){seek(clock.position+10)};control(label("restart"),"restart"){seek(0)}}
+                HStack{control("←","panLeft"){yaw=max(-0.55,yaw-0.1)};control("→","panRight"){yaw=min(0.55,yaw+0.1)};control("↑","panUp"){pitch=min(0.30,pitch+0.1)};control("↓","panDown"){pitch=max(-0.30,pitch-0.1)};control(label("recenter"),"center"){yaw=0;pitch=0}}
+            }
+        }.padding(.horizontal,76).padding(.vertical,35)
+        .onAppear{if !saved.isEmpty{if let restored=TVPathsMap.decode(saved){map=restored;clock.change(restored)}else{invalidStored=true}};lastTick=now;focus="mode"}
+        .task{while !Task.isCancelled{refresh();do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333:200_000_000)}catch{break}}}
+        .onChange(of:scenePhase){_,phase in if phase != .active{refresh();clock.pause()}}
+        .onExitCommand{if selector != 0{selector=0;focus=edit ? "slot":"mode"}else if edit{edit=false;focus="settings"}else{clock.pause();close()}}
+        .onPlayPauseCommand{if !edit && selector==0{toggle()}}
     }
 }
 #endif

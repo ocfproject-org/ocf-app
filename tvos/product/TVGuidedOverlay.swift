@@ -23,6 +23,9 @@ struct TVGuidedOverlay: View {
     @State private var renderFailed = false
     @State private var preparationPlate:UIImage?
     @AppStorage("ocftv.guided.ambientChoice") private var ambientChoice="automatic"
+    @AppStorage("ocftv.paths.map.private.v1") private var pathsStored=""
+    private var pathsMap:TVPathsMap?{pathsStored.isEmpty ? TVPathsMap():TVPathsMap.decode(pathsStored)}
+    private var prepSlot:String?{switch sample.scene{case .focusTen:return "part.focus-ten";case .resonantTuning:return "part.resonant-tuning";default:return nil}}
     @State private var cosmicFields:[String:(UIImage,TVGuidedPayload.CosmicField)]=[:]
     private let ambientChoices=["automatic","stars","nebula","lightTunnel"]
     private var choiceIndex:Int{ambientChoices.firstIndex(of:ambientChoice) ?? 0}
@@ -114,7 +117,13 @@ struct TVGuidedOverlay: View {
                 else {Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if sample.preparation {
                 if let plate=preparationPlate {
-                    TVPreparationArtwork(sample:sample,plate:plate).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    if let map=pathsMap,let slot=prepSlot,!map.off(slot) {
+                        let recipe=map.view(slot),motion=!(reduceMotion || map.reduced),light=recipe.resolvedLight(slot,guide:payload.paths.guide).0
+                        ZStack {
+                            TVPathsSceneHost(payload:payload,root:root,recipe:recipe,slot:slot,seconds:motion ? player.elapsed*recipe.flow:0,distance:motion ? player.elapsed*recipe.speed:0,yaw:0,pitch:0,sway:motion && map.sway && recipe.speed>0,quality:map.resolution,unavailable:local[13]).id(recipe.scene+":"+light+(light=="custom" ? recipe.hex:"")).transition(.opacity)
+                            TVPreparationArtwork(sample:sample,plate:plate,transparent:true)
+                        }.animation(motion ? .easeInOut(duration:0.85):nil,value:recipe.scene+light).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    }else{TVPreparationArtwork(sample:sample,plate:plate).accessibilityIdentifier("guidedPreparationArtwork").frame(maxWidth:.infinity,maxHeight:.infinity)}
                 } else { Text(local[13]).frame(maxWidth:.infinity,maxHeight:.infinity) }
             } else if let engine, !renderFailed {
                 TVGuidedSceneSurface(engine:engine,sample:sample,pose:actualPose, yaw:yaw.isFinite ? yaw : 0, zoom:zoom.isFinite ? max(0.75,min(1.9,zoom)) : 1, symbols:symbols, reduced:reduceMotion, onFailure:{renderFailed=true})
@@ -157,15 +166,21 @@ struct TVGuidedOverlay: View {
 /// effects, using its exact bundled seated plate rather than a substitute body.
 /// Source coordinates normalized to 1000 units; no breath countdown or inferred instruction.
 private struct TVPreparationArtwork:View {
-    let sample:TVGuidedSample;let plate:UIImage
+    let sample:TVGuidedSample;let plate:UIImage;var transparent=false
     var body:some View {
         Canvas { ctx,size in
             let unit=min(size.width,size.height)/1000
             guard unit>0 else{return}
             var c=ctx;c.translateBy(x:size.width/2,y:size.height/2);c.scaleBy(x:unit,y:unit)
+            if transparent {
+                // Exact original preparation painter's legibility wash. Native
+                // Paths foreground composition for these source 2D scenes only.
+                var wash=c;wash.scaleBy(x:1,y:623/619.0);let navy=Color(red:6/255,green:18/255,blue:48/255)
+                wash.fill(Path(ellipseIn:CGRect(x:-619,y:-619,width:1238,height:1238)),with:.radialGradient(Gradient(stops:[.init(color:navy.opacity(0.62),location:0),.init(color:navy.opacity(0.52),location:0.61),.init(color:navy.opacity(0),location:1)]),center:.zero,startRadius:0,endRadius:619))
+            }
             let stage=PreparationStage(c:c,t:sample.motionSeconds,width:size.width/unit,plate:Image(uiImage:plate))
             if sample.scene == .resonantTuning {stage.resonate()} else {stage.threshold(TVGuidedBoxState.ease(sample.extent))}
-        }.background(Color(red:6/255,green:18/255,blue:48/255)).clipped()
+        }.background(transparent ? Color.clear:Color(red:6/255,green:18/255,blue:48/255)).clipped()
     }
 }
 private struct PreparationStage {
