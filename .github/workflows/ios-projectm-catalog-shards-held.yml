@@ -1,0 +1,237 @@
+name: Held supplemental iOS ProjectM Intel catalog shards
+on:
+  pull_request:
+    types: [edited]
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: ocf-ios-projectm-catalog-shards-held-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  route:
+    name: Admit exact held shard route
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.action == 'edited' &&
+      github.event.pull_request.number == 573 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/ios-projectm-product-bridge' &&
+      github.event.pull_request.draft == true &&
+      github.run_attempt == 1 &&
+      contains(github.event.pull_request.body, format('<!-- ocf-ios-projectm-intel-shards: {0} -->', github.event.pull_request.head.sha)) &&
+      !contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-intel-diagnostic:') &&
+      !contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-intel-continuous:') &&
+      !contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-product-proof:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      source: ${{ steps.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: route
+        env:
+          OCF_CATALOG_METADATA_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py route "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_EVENT_PATH"
+          printf 'source=%s\n' "$EXPECTED_HEAD" >> "$GITHUB_OUTPUT"
+      - name: Portable contract tests without metadata token
+        run: python3 -m unittest discover -s packaging/ios-projectm-proof -p 'test_catalog_shard*.py'
+
+  build:
+    name: Build exact marked Intel catalog target
+    needs: route
+    runs-on: macos-26-intel
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Verify live exact source before allocating build
+        env:
+          OCF_CATALOG_METADATA_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py route "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_EVENT_PATH"
+      - name: Prepare exact Intel build prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          src="$RUNNER_TEMP/projectm-proof-source"
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
+          git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$src" submodule update --init --recursive
+          test "$(git -C "$src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+      - name: One exact marked integration target for all independent shards
+        env:
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+          python3 packaging/ios-projectm-proof/prepare-simulator.py "$PWD" "$RUNNER_TEMP/projectm-proof-source"
+          mkdir -p integration_test
+          cp packaging/ios-projectm-proof/catalog-shard.dart.in integration_test/ios_projectm_catalog_shard_test.dart
+          flutter build ios --debug --simulator --no-codesign --no-pub \
+            --target=integration_test/ios_projectm_catalog_shard_test.dart \
+            --dart-define=OCF_IOS_PROJECTM_PROOF=true \
+            --dart-define=OCF_IOS_PROJECTM_CATALOG_SHARD_PROOF=true \
+            --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
+            --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+            --dart-define="OCF_IOS_PROJECTM_PROOF_SOURCE=$EXPECTED_HEAD"
+          app=build/ios/iphonesimulator/Runner.app
+          test -f "$app/Runner"
+          test -f "$app/Frameworks/projectM.framework/projectM"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = org.ocfproject.ocfPreview
+          otool -L "$app/Runner" | grep -F '@rpath/projectM.framework/projectM'
+          xcrun lipo -verify_arch x86_64 "$app/Runner"
+          xcrun lipo -verify_arch x86_64 "$app/Frameworks/projectM.framework/projectM"
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$RUNNER_TEMP/flutter" "$RUNNER_TEMP/catalog-environment.json"
+          mkdir "$RUNNER_TEMP/catalog-candidate"
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py candidate "$app" "$RUNNER_TEMP/catalog-candidate" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$RUNNER_TEMP/catalog-environment.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-candidate
+          path: ${{ runner.temp }}/catalog-candidate/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  shard:
+    name: Catalog shard ${{ matrix.shard }}
+    needs: [route, build]
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Verify exact live source and runner before native work
+        env:
+          OCF_CATALOG_METADATA_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py route "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_EVENT_PATH"
+      - name: Prepare exact shard toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$sdk" "$RUNNER_TEMP/catalog-environment.json"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-candidate
+          path: ${{ runner.temp }}/catalog-candidate
+      - name: Actual pinned native catalog frames and serial PCM on one owned simulator
+        env:
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+          SHARD: ${{ matrix.shard }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+          mkdir -p integration_test
+          cp packaging/ios-projectm-proof/catalog-shard.dart.in integration_test/ios_projectm_catalog_shard_test.dart
+          cp packaging/ios-projectm-proof/intel-continuous-driver.dart.in integration_test/ios_projectm_shard_driver.dart
+          mkdir "$RUNNER_TEMP/catalog-receipt"
+          bash packaging/ios-projectm-proof/run-catalog-shard.sh "$PWD" "$RUNNER_TEMP/catalog-candidate" "$RUNNER_TEMP/catalog-environment.json" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$SHARD" "$RUNNER_TEMP/catalog-receipt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/catalog-receipt/receipt.json
+            ${{ runner.temp }}/catalog-receipt/native-response.json
+          if-no-files-found: error
+          retention-days: 2
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-diagnostic-${{ matrix.shard }}
+          path: ${{ runner.temp }}/catalog-receipt/diagnostic.json
+          if-no-files-found: ignore
+          retention-days: 2
+
+  aggregate:
+    name: Aggregate held catalog shards
+    needs: [route, build, shard]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Recheck live route and exact first attempt
+        env:
+          OCF_CATALOG_METADATA_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py route "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_EVENT_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-candidate
+          path: ${{ runner.temp }}/catalog-candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-shard-*
+          path: ${{ runner.temp }}/catalog-receipts
+          merge-multiple: false
+      - name: Verify all exact original jobs and closed unique ordinal receipts
+        env:
+          OCF_CATALOG_METADATA_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/ios-projectm-proof/catalog_shard_host.py aggregate "$RUNNER_TEMP/catalog-candidate/candidate.json" "$RUNNER_TEMP/catalog-receipts" "$RUNNER_TEMP/held-catalog-shards.json"
+          cat "$RUNNER_TEMP/held-catalog-shards.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+        with:
+          name: held-ios-projectm-catalog-shards-${{ needs.route.outputs.source }}-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/held-catalog-shards.json
+          if-no-files-found: error
+          retention-days: 7
