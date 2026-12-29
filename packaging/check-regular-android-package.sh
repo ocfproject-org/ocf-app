@@ -3,11 +3,13 @@
 # Verify a build's exact staged locale receipt and native generation evidence.
 # This is not a signing or store-admission test.
 set -euo pipefail
-[[ $# == 8 ]] || {
-  echo "Usage: $0 SOURCE_ROOT ARCHIVE apk|aab CHANNEL SOURCE_SHA VERSION CODE RECEIPT_DIGEST" >&2
+[[ $# == 8 || ( $# == 9 && $9 == --include-armv7 ) ]] || {
+  echo "Usage: $0 SOURCE_ROOT ARCHIVE apk|aab CHANNEL SOURCE_SHA VERSION CODE RECEIPT_DIGEST [--include-armv7]" >&2
   exit 2
 }
 root=$1 archive=$2 format=$3 channel=$4 revision=$5 version=$6 code=$7 digest=$8
+include_armv7=false
+if [[ $# == 9 ]]; then [[ $format == aab && $channel == play ]]; include_armv7=true; fi
 [[ $revision =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
 [[ $code =~ ^[1-9][0-9]{0,8}$ ]]
 case "$channel:$format" in github-preview:apk|play:aab) ;; *) exit 2 ;; esac
@@ -34,17 +36,22 @@ done
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-python3 - "$archive" "$format" "$scratch" <<'PY'
+python3 - "$archive" "$format" "$scratch" "$include_armv7" <<'PY'
 from pathlib import Path
 import re, sys, zipfile
-archive, format, target = sys.argv[1:]
+archive, format, target, include_armv7 = sys.argv[1:]
 prefix = {"apk": "lib/", "aab": "base/lib/"}[format]
-abis = "arm64-v8a|x86_64" if format == "aab" else "armeabi-v7a|arm64-v8a|x86_64"
+abis = "armeabi-v7a|arm64-v8a|x86_64"
 pattern = re.compile(re.escape(prefix) + rf"({abis})/libocf_engine\.so")
 with zipfile.ZipFile(archive) as bundle:
     rows = [(pattern.fullmatch(name), name) for name in bundle.namelist()]
     engines = [(match.group(1), name) for match, name in rows if match]
-    assert len(engines) == (2 if format == "aab" else 1)
+    if format == "aab":
+        expected = {"arm64-v8a", "x86_64"}
+        if include_armv7 == "true": expected.add("armeabi-v7a")
+        assert len(engines) == len(expected) and {abi for abi, _ in engines} == expected
+    else:
+        assert len(engines) == 1
     for abi, name in engines:
         (Path(target) / (abi + ".so")).write_bytes(bundle.read(name))
 PY

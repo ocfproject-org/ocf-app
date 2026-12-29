@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Stages only the linked feature libraries and third-party notices; no presets.
 set -euo pipefail
-[[ ( $# == 3 || $# == 4 ) && ( $2 == armv7 || $2 == arm64 || $2 == x64 || $2 == arm64-x64 ) ]] || {
-  echo "Usage: $0 NEW_OUTPUT_DIR armv7|arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs|--measured-regular]" >&2
+[[ ( $# == 3 || $# == 4 ) && ( $2 == armv7 || $2 == arm64 || $2 == x64 || $2 == arm64-x64 || $2 == armv7-arm64-x64 ) ]] || {
+  echo "Usage: $0 NEW_OUTPUT_DIR armv7|arm64|x64|arm64-x64|armv7-arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs|--measured-regular]" >&2
   exit 2
 }
 analysis=OFF
@@ -89,6 +89,7 @@ case "$2" in
   arm64) abis=(arm64-v8a) ;;
   x64) abis=(x86_64) ;;
   arm64-x64) abis=(arm64-v8a x86_64) ;;
+  armv7-arm64-x64) abis=(armeabi-v7a arm64-v8a x86_64) ;;
 esac
 export SOURCE_DATE_EPOCH
 for abi in "${abis[@]}"; do

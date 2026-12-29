@@ -39,10 +39,13 @@ def check(args):
     require(len(set(inputs)) == len(inputs), "APK paths must be unique")
     require(not args.universal or len(inputs) == 1, "Supply exactly one universal APK")
     expected_abis = set(UNIVERSAL_ABI_MACHINES) if args.universal else {args.abi}
-    require(args.abi != "armeabi-v7a" or args.package == "org.ocfproject.ocf.preview",
-            "ARMv7 is currently admitted only for a standalone Preview APK")
-    require(args.abi != "armeabi-v7a" or len(inputs) == 1,
-            "ARMv7 requires one standalone Preview APK")
+    play_armv7 = getattr(args, "play_armv7_rehearsal", False)
+    require(not play_armv7 or (args.package == "org.ocfproject.ocf" and args.abi == "armeabi-v7a" and not args.universal),
+            "ARMv7 Play rehearsal requires the exact ordinary package and selected ABI")
+    require(args.abi != "armeabi-v7a" or args.package == "org.ocfproject.ocf.preview" or play_armv7,
+            "ARMv7 is currently admitted only for Preview or explicit Play rehearsal")
+    require(args.abi != "armeabi-v7a" or play_armv7 or len(inputs) == 1,
+            "ARMv7 Preview requires one standalone APK")
     libs = {abi: set() for abi in expected_abis}
     split_names = set()
     base_count = 0
@@ -125,6 +128,7 @@ if __name__ == "__main__":
     parser.add_argument("--version-code", required=True)
     parser.add_argument("--version-name", help="Require this version and bundled notes")
     parser.add_argument("--cert-sha256", required=True, help="Expected distribution signer")
+    parser.add_argument("--play-armv7-rehearsal", action="store_true", help="Verify ordinary ARMv7 device-spec split set only")
     abi_mode = parser.add_mutually_exclusive_group(required=True)
     abi_mode.add_argument("--abi", choices=sorted(ABI_MACHINES))
     abi_mode.add_argument("--universal", action="store_true", help="Require both OCF ABIs in one APK")
