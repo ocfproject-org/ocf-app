@@ -6,6 +6,7 @@ import json
 from unittest import mock
 from pathlib import Path
 import tempfile
+import re
 import unittest
 import zipfile
 
@@ -110,6 +111,10 @@ class Route(unittest.TestCase):
     def test_separate_bounded_workflow_static(self):
         source=(ROOT/H.WORKFLOW).read_text()
         self.assertIn('types: [edited]',source)
+        action_refs=re.findall(r'uses:\s+actions/[A-Za-z0-9-]+@([^\s#]+)',source)
+        self.assertTrue(action_refs)
+        self.assertTrue(all(re.fullmatch('[a-f0-9]{40}',ref) for ref in action_refs))
+        self.assertEqual(source.count('actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'),4)
         self.assertIn("github.event.pull_request.number == 573",source)
         self.assertIn('max-parallel: 2',source)
         self.assertIn('fail-fast: false',source)

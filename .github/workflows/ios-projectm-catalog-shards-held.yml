@@ -117,7 +117,7 @@ jobs:
           python3 packaging/ios-projectm-proof/catalog_shard_host.py environment "$RUNNER_TEMP/flutter" "$RUNNER_TEMP/catalog-environment.json"
           mkdir "$RUNNER_TEMP/catalog-candidate"
           python3 packaging/ios-projectm-proof/catalog_shard_host.py candidate "$app" "$RUNNER_TEMP/catalog-candidate" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$RUNNER_TEMP/catalog-environment.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-candidate
           path: ${{ runner.temp }}/catalog-candidate/
@@ -178,7 +178,7 @@ jobs:
           cp packaging/ios-projectm-proof/intel-continuous-driver.dart.in integration_test/ios_projectm_shard_driver.dart
           mkdir "$RUNNER_TEMP/catalog-receipt"
           bash packaging/ios-projectm-proof/run-catalog-shard.sh "$PWD" "$RUNNER_TEMP/catalog-candidate" "$RUNNER_TEMP/catalog-environment.json" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$SHARD" "$RUNNER_TEMP/catalog-receipt"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-shard-${{ matrix.shard }}
           path: |
@@ -187,7 +187,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
       - if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-diagnostic-${{ matrix.shard }}
           path: ${{ runner.temp }}/catalog-receipt/diagnostic.json
@@ -229,7 +229,7 @@ jobs:
           set -euo pipefail
           python3 packaging/ios-projectm-proof/catalog_shard_host.py aggregate "$RUNNER_TEMP/catalog-candidate/candidate.json" "$RUNNER_TEMP/catalog-receipts" "$RUNNER_TEMP/held-catalog-shards.json"
           cat "$RUNNER_TEMP/held-catalog-shards.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e4f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: held-ios-projectm-catalog-shards-${{ needs.route.outputs.source }}-${{ github.run_id }}-1
           path: ${{ runner.temp }}/held-catalog-shards.json
