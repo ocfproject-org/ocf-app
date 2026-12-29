@@ -1,13 +1,7 @@
 name: Held guided desktop host qualification
 on:
-  workflow_dispatch:
-    inputs:
-      source:
-        description: Exact already-reviewed source SHA (must equal dispatch SHA)
-        required: true
-      webview2_sha256:
-        description: Independently reviewed official WebView2 SDK 1.0.2903.40 archive SHA-256
-        required: true
+  pull_request:
+    types: [edited]
 permissions:
   contents: read
 env:
@@ -16,17 +10,55 @@ env:
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   OCF_DESKTOP_GUIDED_HOST_PROOF: '1'
 jobs:
+  route:
+    # Only edited same-repository exact draft #591 can allocate this small
+    # metadata gate. The parser is authoritative and rejects stale markers.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 591 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, 'ocf-guided-native-proof:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.select.outputs.platform }}
+      source: ${{ steps.select.outputs.source }}
+      webview2_sha256: ${{ steps.select.outputs.webview2_sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select one newly authorized exact live draft marker
+        id: select
+        env:
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
+          python3 packaging/route-guided-native-proof.py
   linux:
+    needs: route
+    if: needs.route.outputs.platform == 'linux'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ needs.route.outputs.source }}
           persist-credentials: false
       - name: Verify reviewed revision
         env:
-          REVIEWED_SOURCE: ${{ inputs.source }}
-        run: test "$REVIEWED_SOURCE" = "$GITHUB_SHA" && test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform linux
       - name: Install official native build prerequisites
         run: |
           sudo apt-get update
@@ -53,22 +85,30 @@ jobs:
           xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); assert r["passed"] and r["completed"]==5' "$proof"
   windows:
+    needs: route
+    if: needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
     runs-on: windows-2022
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ needs.route.outputs.source }}
           persist-credentials: false
       - name: Verify reviewed revision
         shell: pwsh
         env:
-          REVIEWED_SOURCE: ${{ inputs.source }}
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
         run: |
-          if ($env:REVIEWED_SOURCE -cne $env:GITHUB_SHA -or (git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Reviewed revision mismatch' }
+          if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+          python packaging/route-guided-native-proof.py --expect-platform windows
+          if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Official WebView2 SDK, independently pinned and signature verified
         shell: pwsh
         env:
-          REVIEWED_SDK_HASH: ${{ inputs.webview2_sha256 }}
+          REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
         run: |
           if ($env:REVIEWED_SDK_HASH -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing reviewed SDK hash' }
           $archive = Join-Path $env:RUNNER_TEMP Microsoft.Web.WebView2.1.0.2903.40.nupkg

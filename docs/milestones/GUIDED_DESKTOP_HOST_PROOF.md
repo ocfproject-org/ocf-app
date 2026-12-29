@@ -165,11 +165,22 @@ downloads, runtime installation, native desktop compile/pixel or physical
 acceptance claim is part of this source-only candidate; those are real gates
 for follow-through once native resources and provenance are verified.
 
-### Held native qualification workflow (not dispatched)
+### Held native qualification workflow (not queued)
 
-`.github/workflows/guided-desktop-native-proof.yml` is manual dispatch only;
-it refuses an unreviewed/different commit hash and requires an independently
-reviewed official NuGet archive SHA-256 for Windows. Checkout credentials are
+`.github/workflows/guided-desktop-native-proof.yml` is entered only by a
+new exact body marker on existing same-repository draft #591 on
+`supervisor/guided-visual-main-sanitized`, one platform per edit, for example
+`<!-- ocf-guided-native-proof: linux:FULL_40_CHARACTER_PR_HEAD -->`.
+The Windows form uses `windows` but stays held until a separate source-reviewed
+official Microsoft.Web.WebView2 1.0.2903.40 archive SHA-256 is installed as
+`WINDOWS_WEBVIEW2_SHA256` in the marker router. The marker never accepts a
+caller-supplied SDK digest. Stale/multiple/legacy or retained markers, other
+PRs/forks, normal synchronizes and reruns cannot authorize a native job.
+Credential-free live public PR metadata is verified before routing and again
+before native prerequisite installation/build; unavailable metadata fails
+closed. Root queues and clears one target at a time; native jobs share serial
+concurrency with Apple. There is no separate direct dispatch route.
+Checkout credentials are
 not persisted; permissions are read-only, no signing/store secret or publishing
 step, no artifact uploads. Linux runs on ephemeral Ubuntu 24.04 with official
 GTK/WebKitGTK development packages, Mesa software rendering and Xvfb, then

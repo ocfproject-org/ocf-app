@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Fail-closed, credential-free routing for the existing exact held PR 591."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import urllib.request
+
+REPO = 'ocfproject-org/ocf-app'
+BRANCH = 'supervisor/guided-visual-main-sanitized'
+PR = 591
+BASE = 'main'
+MARKER = 'ocf-guided-native-proof:'
+MARKER_FAMILY = re.compile(r'\bocf-guided-(?:native-proof|apple-host|desktop-host)\b', re.I)
+PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos|linux|windows):([0-9a-f]{40}) -->$', re.M)
+# No independently reviewed official archive SHA-256 is in the held source.
+# A separate reviewed SOURCE change must replace None with the exact pinned
+# official Microsoft.Web.WebView2 1.0.2903.40 archive hash. A PR body may
+# never provide it. The native workflow also requires NuGet signature proof.
+WINDOWS_WEBVIEW2_SHA256 = None
+URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/591'
+MAX_BODY = 65536
+
+def marker(body):
+    if not isinstance(body, str) or len(body) > MAX_BODY:
+        return None
+    if len(MARKER_FAMILY.findall(body)) != 1:
+        return None
+    matches = PATTERN.findall(body)
+    return matches[0] if len(matches) == 1 else None
+
+def exact_pr(pr):
+    try:
+        return (pr['number'] == PR and pr['draft'] is True and pr['state'] == 'open'
+                and pr['head']['repo']['full_name'] == REPO and pr['head']['ref'] == BRANCH
+                and pr['base']['repo']['full_name'] == REPO and pr['base']['ref'] == BASE
+                and isinstance(pr['head']['sha'], str)
+                and re.fullmatch(r'[0-9a-f]{40}', pr['head']['sha']) is not None)
+    except (KeyError, TypeError):
+        return False
+
+def route(event, attempt):
+    try:
+        if (attempt != '1' or event['action'] != 'edited'
+                or event['repository']['full_name'] != REPO or event['number'] != PR):
+            return None
+        pr = event['pull_request']
+        old = event['changes']['body']['from']
+        if not exact_pr(pr) or (old is not None and not isinstance(old, str)):
+            return None
+        if isinstance(old, str) and len(old) > MAX_BODY:
+            return None
+        selected = marker(pr['body'])
+        if selected is None:
+            return None
+        platform, sha = selected
+        if sha != pr['head']['sha']:
+            return None
+        # Re-editing an unrelated paragraph with the old authorization still
+        # present cannot requeue this platform. Remove/replace marker first.
+        if f'<!-- {MARKER} {platform}:{sha} -->' in (old or ''):
+            return None
+        if platform == 'windows':
+            digest = WINDOWS_WEBVIEW2_SHA256
+            if not isinstance(digest, str) or re.fullmatch(r'[0-9a-f]{64}', digest) is None:
+                return None
+        return {'platform': platform, 'source': sha,
+                'webview2_sha256': WINDOWS_WEBVIEW2_SHA256 if platform == 'windows' else ''}
+    except (KeyError, TypeError):
+        return None
+
+def live_matches(current, selected):
+    return (exact_pr(current) and current['head']['sha'] == selected['source']
+            and marker(current.get('body')) == (selected['platform'], selected['source']))
+
+def read_live():
+    # Fixed public metadata endpoint, no Auth header, no credential or PR body
+    # passed into a shell. If private, rate-limited, redirected, unavailable,
+    # malformed, or stale, no native runner may proceed.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    request = urllib.request.Request(URL, headers={'Accept':'application/vnd.github+json',
+                                                    'User-Agent':'ocf-held-guided-proof'})
+    opener = urllib.request.build_opener(NoRedirect())
+    with opener.open(request, timeout=15) as response:
+        raw = response.read((1 << 20) + 1)
+        if response.geturl() != URL or len(raw) > 1 << 20:
+            raise ValueError('Unexpected live PR metadata')
+    return json.loads(raw)
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--expect-platform', choices=['ios','macos','linux','windows'])
+    args = p.parse_args()
+    path = Path(os.environ['GITHUB_EVENT_PATH'])
+    if path.stat().st_size > 2 << 20:
+        raise SystemExit('Held: event exceeds bound')
+    selected = route(json.loads(path.read_bytes()), os.environ.get('GITHUB_RUN_ATTEMPT'))
+    if selected is None:
+        if args.expect_platform:
+            raise SystemExit('Held: invalid, stale or absent exact platform authorization')
+        print('Held: no newly authorized exact platform')
+        return
+    if args.expect_platform and selected['platform'] != args.expect_platform:
+        raise SystemExit('Held: requested platform differs from exact marker')
+    try:
+        if not live_matches(read_live(), selected):
+            raise ValueError('live PR no longer authorizes exact marker/head')
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise SystemExit('Held: live exact draft verification failed') from exc
+    if args.expect_platform:
+        print('Current exact held marker verified for native entry')
+        return
+    with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as out:
+        for key, value in selected.items():
+            out.write(f'{key}={value}\n')
+    print('One current held platform authorized; no other native platform')
+
+if __name__ == '__main__':
+    main()

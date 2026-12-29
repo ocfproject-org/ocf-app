@@ -2,17 +2,8 @@ name: Apple guided native host proof (held, credential-free)
 on:
   pull_request:
     types: [edited]
-    paths:
-      - 'native/apple/GuidedVisual*.swift'
-      - 'lib/guided_native_viewport.dart'
-      - 'packaging/apple/*guided*'
-      - 'packaging/prepare-apple-guided-visual.py'
-      - '.github/workflows/apple-guided-native-host-proof.yml'
 permissions:
   contents: read
-concurrency:
-  group: ocf-guided-apple-host-serial-${{ github.repository }}
-  cancel-in-progress: false
 env:
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
@@ -20,34 +11,57 @@ env:
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
-  host-proof:
-    # Root must queue exactly one platform and this exact draft head, only
-    # after the separate Apple native lane is free. Edits with stale markers,
-    # normal pushes/synchronizes, forks and ordinary PRs allocate no jobs.
+  route:
+    # Only edited same-repository exact draft #591 can allocate this small
+    # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 591 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.event.pull_request.head.ref, 'supervisor/guided-apple-hosts-held') &&
+      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) !=
-       contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: macos:{0} -->', github.event.pull_request.head.sha)))
-    runs-on: >-
-      ${{ contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 80
-    env:
-      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-      PLATFORM: >-
-        ${{ contains(github.event.pull_request.body, format('<!-- ocf-guided-apple-host: ios:{0} -->', github.event.pull_request.head.sha)) && 'ios' || 'macos' }}
+      contains(github.event.pull_request.body, 'ocf-guided-native-proof:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.select.outputs.platform }}
+      source: ${{ steps.select.outputs.source }}
+      webview2_sha256: ${{ steps.select.outputs.webview2_sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select one newly authorized exact live draft marker
+        id: select
+        env:
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
+          python3 packaging/route-guided-native-proof.py
+  host-proof:
+    needs: route
+    if: needs.route.outputs.platform == 'ios' || needs.route.outputs.platform == 'macos'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ${{ needs.route.outputs.platform == 'ios' && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 80
+    env:
+      EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+      PLATFORM: ${{ needs.route.outputs.platform }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
           persist-credentials: false
       - name: Verify exact source and pinned native SDK
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 packaging/route-guided-native-proof.py --expect-platform "$PLATFORM"
           test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
           test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           if [[ "$PLATFORM" == ios ]]; then

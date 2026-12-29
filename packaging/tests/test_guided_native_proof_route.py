@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: Apache-2.0
+import copy
+import importlib.util
+import json
+import tempfile
+from pathlib import Path
+import unittest
+from unittest import mock
+
+SPEC = importlib.util.spec_from_file_location('route_guided_native_proof',
+    Path(__file__).resolve().parents[1] / 'route-guided-native-proof.py')
+M = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(M)
+SHA = 'a' * 40
+OLD = 'b' * 40
+
+def line(platform='linux', sha=SHA):
+    return f'<!-- {M.MARKER} {platform}:{sha} -->'
+
+def event(platform='linux'):
+    return {'action':'edited','number':591,'repository':{'full_name':M.REPO},
+            'changes':{'body':{'from':'Existing ordinary source notes'}},
+            'pull_request':{'number':591,'draft':True,'state':'open',
+                'body':'Reviewed proof only\n'+line(platform),
+                'head':{'repo':{'full_name':M.REPO},'ref':M.BRANCH,'sha':SHA},
+                'base':{'repo':{'full_name':M.REPO},'ref':M.BASE}}}
+
+class NativeProofMarker(unittest.TestCase):
+    def test_each_nonwindows_platform_is_exclusive(self):
+        for platform in ('ios','macos','linux'):
+            result=M.route(event(platform),'1')
+            self.assertEqual(result,{'platform':platform,'source':SHA,'webview2_sha256':''})
+            self.assertTrue(M.live_matches(event(platform)['pull_request'],result))
+            other=next(p for p in ('ios','macos','linux') if p!=platform)
+            self.assertFalse(M.live_matches(event(other)['pull_request'],result))
+
+    def test_normal_events_and_reruns_do_not_queue(self):
+        for action in ('synchronize','opened','reopened','ready_for_review'):
+            e=event();e['action']=action
+            self.assertIsNone(M.route(e,'1'))
+        e=event();e['changes']={'title':{'from':'Old title'}}
+        self.assertIsNone(M.route(e,'1'))
+        e=event();e['pull_request']['body']='Ordinary text'
+        self.assertIsNone(M.route(e,'1'))
+        self.assertIsNone(M.route(event(),'2'))
+        self.assertIsNone(M.route(event(),None))
+
+    def test_stale_previous_and_duplicate_markers(self):
+        e=event();e['pull_request']['body']=line(sha=OLD)
+        self.assertIsNone(M.route(e,'1'))
+        e=event();e['changes']['body']['from']='Prior body\n'+line()
+        self.assertIsNone(M.route(e,'1'))
+        for extra in (line('linux'),line('ios'),line('macos',OLD),
+                      '<!-- ocf-guided-apple-host: ios:'+SHA+' -->',
+                      '<!-- ocf-guided-desktop-host: linux:'+SHA+' -->',
+                      '<!-- ocf-guided-native-proof: invalid -->',
+                      '<!-- OCF-GUIDED-NATIVE-PROOF: linux:'+SHA+' -->',
+                      '<!-- ocf-guided-native-proof : malformed -->'):
+            e=event();e['pull_request']['body']+='\n'+extra
+            self.assertIsNone(M.route(e,'1'))
+        e=event();e['changes']['body']['from']=line('ios',OLD)
+        self.assertIsNotNone(M.route(e,'1')) # explicit replacement, one current marker
+        for bad in (' '+line(),line().replace('linux','LINUX'),line()+' suffix',
+                    line().replace(SHA,SHA+'\nother_output=x'),
+                    line().replace(SHA,'A'*40)):
+            e=event();e['pull_request']['body']=bad
+            self.assertIsNone(M.route(e,'1'))
+
+    def test_wrong_repository_branch_pr_or_state_never_routes(self):
+        for key,value in [('number',590),('draft',False),('state','closed')]:
+            e=event();e['pull_request'][key]=value
+            self.assertIsNone(M.route(e,'1'))
+        e=event();e['number']=590;self.assertIsNone(M.route(e,'1'))
+        e=event();e['repository']['full_name']='fork/ocf-app';self.assertIsNone(M.route(e,'1'))
+        e=event();e['pull_request']['head']['repo']['full_name']='fork/ocf-app';self.assertIsNone(M.route(e,'1'))
+        e=event();e['pull_request']['head']['ref']='supervisor/guided-apple-hosts-held-testing';self.assertIsNone(M.route(e,'1'))
+        e=event();e['pull_request']['base']['ref']='other';self.assertIsNone(M.route(e,'1'))
+        e=event();e['pull_request']['head']['repo']=None;self.assertIsNone(M.route(e,'1'))
+
+    def test_live_marker_revocation_or_changed_head_holds(self):
+        selected=M.route(event(),'1')
+        for key,value in [('draft',False),('state','closed'),('body','Marker removed'),
+                          ('body',line()+ '\n'+line('macos'))]:
+            p=copy.deepcopy(event()['pull_request']);p[key]=value
+            self.assertFalse(M.live_matches(p,selected))
+        p=copy.deepcopy(event()['pull_request']);p['head']['sha']=OLD
+        self.assertFalse(M.live_matches(p,selected))
+
+    def test_windows_is_held_without_source_reviewed_digest(self):
+        self.assertIsNone(M.WINDOWS_WEBVIEW2_SHA256)
+        self.assertIsNone(M.route(event('windows'),'1'))
+        with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256','f'*64):
+            result=M.route(event('windows'),'1')
+            self.assertEqual(result['webview2_sha256'],'f'*64)
+            self.assertEqual(M.route(event('linux'),'1')['webview2_sha256'],'')
+            e=event('windows');e['pull_request']['body']=line('windows').replace(' -->',':'+('c'*64)+' -->')
+            self.assertIsNone(M.route(e,'1'))
+        with mock.patch.object(M,'WINDOWS_WEBVIEW2_SHA256','malformed'):
+            self.assertIsNone(M.route(event('windows'),'1'))
+
+    def test_live_failure_never_writes_outputs_and_native_preflight_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            event_file=Path(d)/'event.json'
+            output=Path(d)/'output'
+            event_file.write_text(json.dumps(event()))
+            env={'GITHUB_EVENT_PATH':str(event_file),'GITHUB_OUTPUT':str(output),'GITHUB_RUN_ATTEMPT':'1'}
+            with mock.patch.dict(M.os.environ,env,clear=True), mock.patch('sys.argv',['router']):
+                with mock.patch.object(M,'read_live',side_effect=OSError('offline')):
+                    with self.assertRaises(SystemExit): M.main()
+                    self.assertFalse(output.exists())
+                with mock.patch.object(M,'read_live',return_value=event('macos')['pull_request']):
+                    with self.assertRaises(SystemExit): M.main()
+                    self.assertFalse(output.exists())
+                with mock.patch.object(M,'read_live',return_value=event()['pull_request']):
+                    M.main()
+                    self.assertEqual(output.read_text(),f'platform=linux\nsource={SHA}\nwebview2_sha256=\n')
+            with mock.patch.dict(M.os.environ,env,clear=True), mock.patch('sys.argv',['router','--expect-platform','ios']):
+                with self.assertRaises(SystemExit): M.main()
+
+    def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
+        root=Path(__file__).resolve().parents[2]
+        files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml']
+        for name in files:
+            data=(root/'.github/workflows'/name).read_text()
+            self.assertIn('types: [edited]',data)
+            self.assertNotIn('workflow_dispatch:',data)
+            self.assertNotIn('pull_request_target:',data)
+            self.assertNotIn('secrets.',data)
+            self.assertIn('contents: read',data)
+            self.assertIn('persist-credentials: false',data)
+            self.assertIn('github.event.pull_request.number == 591',data)
+            self.assertIn('needs.route.outputs.source',data)
+            self.assertIn('ocf-guided-native-host-serial-',data)
+            self.assertIn('cancel-in-progress: false',data)
+            self.assertIn('--expect-platform',data)
+        desktop=(root/'.github/workflows'/files[1]).read_text()
+        self.assertIn("needs.route.outputs.platform == 'windows' && needs.route.outputs.webview2_sha256 != ''",desktop)
+        self.assertIn('nuget verify -Signatures',desktop)
+        self.assertNotIn('inputs.webview2_sha256',desktop)
+
+if __name__=='__main__':
+    unittest.main()
