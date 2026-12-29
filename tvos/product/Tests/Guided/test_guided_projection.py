@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import plistlib
+import re
 from pathlib import Path
 import tempfile
 import struct
@@ -36,6 +37,23 @@ class Projection(unittest.TestCase):
             self.assertEqual({f.name for f in out.iterdir()},expected)
             self.assertEqual({f.name:p.sha(f.read_bytes()) for f in out.iterdir()}, {f.name:p.sha(f.read_bytes()) for f in other.iterdir()})
             self.assertEqual(p.sha((out/'Manifest.json').read_bytes()),'5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022')
+            # Verify actual projected Metal entry declarations against the
+            # native renderer's lookups, not a substitute shader or compiler.
+            manual=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+            for family in ('Falls','Sea','Woods'):
+                renderer=manual.split('private final class TVGuided'+family+'Renderer',1)[1].split('private struct TVGuided'+family+'Surface',1)[0]
+                shader=(out/f'Paths-{family}.metal').read_text()
+                entries=re.findall(r'\b(vertex|fragment)\s+\w+\s+(\w+)\s*\(',shader)
+                self.assertNotIn('quad',{name for _,name in entries})
+                self.assertEqual(len(entries),len(set(entries)))
+                if family=='Falls':
+                    lookups=re.findall(r'makeFunction\(name:"([^"]+)"\)',renderer)
+                    self.assertEqual(set(lookups),{name for _,name in entries})
+                    self.assertEqual(lookups,['fallsQuad','fallsBackdrop','fallsVertex','fallsOpaque'])
+                else:
+                    pairs=re.findall(r'\("('+family.lower()+r'\w+)","('+family.lower()+r'\w+)"\)',renderer)
+                    self.assertEqual(len(pairs),4)
+                    self.assertEqual(set(entries),{(role,name) for vertex,fragment in pairs for role,name in (('vertex',vertex),('fragment',fragment))})
             fingerprints={f.name:{'bytes':f.stat().st_size,'sha':p.sha(f.read_bytes())} for f in out.iterdir()}
             receipts=[json.loads(line) for line in witness.getvalue().splitlines()]
             self.assertEqual(len(receipts),2)

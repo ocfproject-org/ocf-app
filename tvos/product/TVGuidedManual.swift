@@ -237,7 +237,7 @@ private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
     let device:MTLDevice;let queue:MTLCommandQueue;let pipeline:MTLRenderPipelineState;let texture:MTLTexture
     var parameters=(SIMD4<Float>(1,0,0,0),SIMD4<Float>(0,0,0,0),SIMD4<Float>(0,0,0,0))
     init?(noise:Data){
-        guard noise.count==512*512*4,let d=MTLCreateSystemDefaultDevice(),let q=d.makeCommandQueue(),let library=try? d.makeLibrary(source:Self.source,options:nil),let vertex=library.makeFunction(name:"quad"),let fragment=library.makeFunction(name:"sky") else{return nil}
+        guard noise.count==512*512*4,let d=MTLCreateSystemDefaultDevice(),let q=d.makeCommandQueue(),let library=try? d.makeLibrary(source:Self.source,options:nil),let vertex=library.makeFunction(name:"ocfAuroraFullscreenVertex"),let fragment=library.makeFunction(name:"sky") else{return nil}
         let state=MTLRenderPipelineDescriptor();state.vertexFunction=vertex;state.fragmentFunction=fragment;state.colorAttachments[0].pixelFormat = .bgra8Unorm
         let descriptor=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:512,height:512,mipmapped:true);descriptor.usage = [.shaderRead];descriptor.storageMode = .shared
         guard let p=try? d.makeRenderPipelineState(descriptor:state),let field=d.makeTexture(descriptor:descriptor),let command=q.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder() else{return nil}
@@ -256,7 +256,7 @@ private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
     #include <metal_stdlib>
     using namespace metal;
     struct VertexOut {float4 position [[position]];float2 clip;};
-    vertex VertexOut quad(uint id [[vertex_id]]) {
+    vertex VertexOut ocfAuroraFullscreenVertex(uint id [[vertex_id]]) {
       const float2 clip=float2((id<<1)&2,id&2)*2.0-1.0;return {float4(clip,0,1),clip};
     }
     constexpr sampler texSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);

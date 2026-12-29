@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Source-only opt-in native qualification routing and staging guards."""
 import re
+import hashlib
 from pathlib import Path
 import unittest
 
@@ -49,6 +50,25 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('seconds:motion ? player.elapsed*recipe.flow:0,distance:motion ? player.elapsed*recipe.speed:0',overlay)
         self.assertIn('sway:motion && map.sway && recipe.speed>0',overlay)
         self.assertIn('.animation(motion ? .easeInOut(duration:0.85):nil',overlay)
+
+    def test_aurora_metal_entry_avoids_reserved_quad_and_matches_lookup(self):
+        # Same source extraction used by the real Metal compile preflight.
+        # Xcode 26.5's metal_types reserves `quad` as a typedef. Keep the
+        # original source byte-for-byte except the exact vertex entry name.
+        s=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        part=s[s.index('private final class TVGuidedAuroraRenderer'):]
+        a=part.index('static let source="""')+len('static let source="""')
+        b=part.index('"""',a)
+        shader=part[a:b]
+        self.assertEqual(re.findall(r'\b(vertex|fragment)\s+\w+\s+(\w+)\s*\(',shader),
+                         [('vertex','ocfAuroraFullscreenVertex'),('fragment','sky')])
+        self.assertEqual(re.findall(r'makeFunction\(name:"([^"]+)"\)',part[:a]),
+                         ['ocfAuroraFullscreenVertex','sky'])
+        self.assertNotRegex(shader,r'\bquad\b')
+        self.assertEqual(shader.count('ocfAuroraFullscreenVertex'),1)
+        original=shader.replace('ocfAuroraFullscreenVertex','quad')
+        self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),
+                         '4d1bc67265f2ed59d7f73f4e575dd8672ef150664f3bd1904518f2a96037d58e')
 
     def test_guided_payload_box_shape_and_static_digest_dispatch(self):
         source=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
