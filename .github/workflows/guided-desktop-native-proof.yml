@@ -4,6 +4,7 @@ on:
     types: [edited]
 permissions:
   contents: read
+  pull-requests: read
 env:
   FLUTTER_VERSION: '3.50.1'
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
@@ -11,13 +12,13 @@ env:
   OCF_DESKTOP_GUIDED_HOST_PROOF: '1'
 jobs:
   route:
-    # Only edited same-repository exact draft #591 can allocate this small
+    # Only edited same-repository exact draft #601 can allocate this small
     # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 591 &&
+      github.event.pull_request.number == 601 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-20261230' &&
       github.event.pull_request.draft == true &&
       (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:'))
     runs-on: ubuntu-24.04
@@ -35,10 +36,11 @@ jobs:
         id: select
         env:
           EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py --route-lane desktop
+          python3 packaging/route-guided-desktop-successor.py --route-lane desktop
   linux:
     needs: route
     if: needs.route.outputs.platform == 'linux'
@@ -55,10 +57,11 @@ jobs:
       - name: Verify reviewed revision
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform linux
+          python3 packaging/route-guided-desktop-successor.py --expect-platform linux
       - name: Install official native build prerequisites
         run: |
           sudo apt-get update
@@ -130,10 +133,11 @@ jobs:
       - name: Verify reviewed ordinary UI revision
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform linux-app
+          python3 packaging/route-guided-desktop-successor.py --expect-platform linux-app
       - name: Install official hosted native and accessibility prerequisites
         run: |
           sudo apt-get update
@@ -219,9 +223,10 @@ jobs:
         shell: pwsh
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
-          python packaging/route-guided-native-proof.py --expect-platform windows
+          python packaging/route-guided-desktop-successor.py --expect-platform windows
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Official WebView2 SDK, independently pinned and signature verified
         id: verify_windows_sdk_input
@@ -325,9 +330,10 @@ jobs:
         shell: pwsh
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
-          python packaging/route-guided-native-proof.py --expect-platform windows-sdk
+          python packaging/route-guided-desktop-successor.py --expect-platform windows-sdk
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Signature-only official SDK proof (no extraction or installation)
         id: verify_sdk
