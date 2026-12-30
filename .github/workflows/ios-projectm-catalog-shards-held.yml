@@ -119,6 +119,22 @@ jobs:
           cmp "$RUNNER_TEMP/catalog-environment-preflight.json" "$RUNNER_TEMP/catalog-environment.json"
           mkdir "$RUNNER_TEMP/catalog-candidate"
           python3 packaging/ios-projectm-proof/catalog_shard_host.py candidate "$app" "$RUNNER_TEMP/catalog-candidate" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$RUNNER_TEMP/catalog-environment.json"
+      - name: One strict owned simulator install preflight before fan-out
+        env:
+          EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+          OCF_CATALOG_INSTALL_ONLY: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/catalog-install-preflight"
+          bash packaging/ios-projectm-proof/run-catalog-shard.sh "$PWD" "$RUNNER_TEMP/catalog-candidate" "$RUNNER_TEMP/catalog-environment.json" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" 0 "$RUNNER_TEMP/catalog-install-preflight"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-install-preflight-diagnostic
+          path: ${{ runner.temp }}/catalog-install-preflight/
+          if-no-files-found: ignore
+          retention-days: 2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-candidate
@@ -192,7 +208,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-ios-projectm-catalog-${{ needs.route.outputs.source }}-${{ github.run_id }}-1-diagnostic-${{ matrix.shard }}
-          path: ${{ runner.temp }}/catalog-receipt/diagnostic.json
+          path: |
+            ${{ runner.temp }}/catalog-receipt/diagnostic.json
+            ${{ runner.temp }}/catalog-receipt/install-identity.json
           if-no-files-found: ignore
           retention-days: 2
 

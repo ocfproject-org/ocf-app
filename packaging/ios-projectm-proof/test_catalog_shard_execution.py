@@ -114,7 +114,7 @@ class Route(unittest.TestCase):
         action_refs=re.findall(r'uses:\s+actions/[A-Za-z0-9-]+@([^\s#]+)',source)
         self.assertTrue(action_refs)
         self.assertTrue(all(re.fullmatch('[a-f0-9]{40}',ref) for ref in action_refs))
-        self.assertEqual(source.count('actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'),4)
+        self.assertEqual(source.count('actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'),5)
         self.assertIn("github.event.pull_request.number == 573",source)
         self.assertIn('max-parallel: 2',source)
         self.assertIn('fail-fast: false',source)
@@ -128,6 +128,8 @@ class Route(unittest.TestCase):
         self.assertIn('shard: [0, 1, 2, 3, 4, 5, 6, 7]',source)
         self.assertIn('needs: [route, build, shard]',source)
         self.assertEqual(source.count('flutter build ios'),1)
+        self.assertLess(source.index('One strict owned simulator install preflight'),source.index('  shard:\n'))
+        self.assertIn('OCF_CATALOG_INSTALL_ONLY: \'1\'',source)
         # Xcode lipo takes input before command; -verify_arch consumes following arguments.
         self.assertIn('xcrun lipo "$app/Runner" -verify_arch x86_64',source)
         self.assertIn('xcrun lipo "$app/Frameworks/projectM.framework/projectM" -verify_arch x86_64',source)
@@ -195,6 +197,20 @@ class Candidate(unittest.TestCase):
             with (out/'Runner.app.tar.gz').open('ab') as f:f.write(b'tamper')
             bad=root/'bad';bad.mkdir()
             with self.assertRaises(ValueError):H.extract_candidate(out,bad,S,R,ENV)
+    def test_install_diagnostic_distinguishes_metadata_and_bytes_without_weakening_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);app=root/'Runner.app';app.mkdir();(app/'Runner').write_bytes(b'synthetic executable');(app/'Runner').chmod(0o700)
+            framework=app/'Frameworks/projectM.framework';framework.mkdir(parents=True);(framework/'projectM').write_bytes(b'synthetic framework')
+            out=root/'candidate';out.mkdir();row=H.candidate(app,out,S,R,ENV);dest=root/'extract';dest.mkdir();H.extract_candidate(out,dest,S,R,ENV)
+            installed=dest/'Runner.app';good=root/'good.json';H.verify_installed(installed,row,app,good)
+            self.assertTrue(all(H.read_json(good)['equalFields'].values()))
+            (installed/'Runner').chmod(0o755);bad=root/'bad.json'
+            with self.assertRaises(ValueError):H.verify_installed(installed,row,app,bad)
+            receipt=H.read_json(bad);self.assertFalse(receipt['equalFields']['appTreeSha']);self.assertTrue(receipt['equalFields']['runnerSha']);self.assertEqual(receipt['changedFieldCounts'],{'mode':1});self.assertFalse(receipt['nativeShardQualified'])
+            (installed/'Runner').write_bytes(b'changed');bytes_bad=root/'bytes.json'
+            with self.assertRaises(ValueError):H.verify_installed(installed,row,app,bytes_bad)
+            self.assertFalse(H.read_json(bytes_bad)['equalFields']['runnerSha'])
+
     def test_link_escape_and_wrong_environment(self):
         with tempfile.TemporaryDirectory() as td:
             app=Path(td)/'Runner.app';app.mkdir()

@@ -296,8 +296,27 @@ def extract_candidate(directory,output,source,run,env):
     return row
 
 
-def verify_installed(app,row):
+def verify_installed(app,row,reference=None,diagnostic=None):
     actual=app_identity(app)
+    if reference is not None or diagnostic is not None:
+        require(reference is not None and diagnostic is not None,'paired-install-diagnostic-arguments')
+        expected=app_identity(reference)
+        require(all(row[k]==v for k,v in expected.items()),'diagnostic-reference-identity-drift')
+        before={x['name']:x for x in app_records(reference)};after={x['name']:x for x in app_records(app)}
+        changes=[];counts={}
+        for name in sorted(set(before)|set(after)):
+            a,b=before.get(name),after.get(name)
+            if a==b:continue
+            fields=['added'] if a is None else ['removed'] if b is None else sorted(k for k in set(a)|set(b) if a.get(k)!=b.get(k))
+            for field in fields:counts[field]=counts.get(field,0)+1
+            if len(changes)<32:
+                changes.append({'name':name,'fields':fields,
+                                'before':{k:a.get(k) for k in fields if k in ('kind','mode','bytes','sha')} if a else None,
+                                'after':{k:b.get(k) for k in fields if k in ('kind','mode','bytes','sha')} if b else None})
+        write_json(diagnostic,{'schema':1,'scope':'strict-installed-app-identity-diagnostic-only',
+            'expected':expected,'actual':actual,'equalFields':{k:row[k]==v for k,v in actual.items()},
+            'changedMemberCount':sum(1 for k in set(before)|set(after) if before.get(k)!=after.get(k)),
+            'changedFieldCounts':counts,'sample':changes,'nativeShardQualified':False})
     require(all(row[k]==v for k,v in actual.items()),'installed-app-identity-drift')
 
 
@@ -497,7 +516,7 @@ def main():
     r=sub.add_parser('environment');r.add_argument('flutter',type=Path);r.add_argument('output',type=Path)
     r=sub.add_parser('candidate');r.add_argument('app',type=Path);r.add_argument('output',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('environment',type=Path)
     r=sub.add_parser('extract');r.add_argument('directory',type=Path);r.add_argument('output',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('environment',type=Path)
-    r=sub.add_parser('installed');r.add_argument('app',type=Path);r.add_argument('candidate',type=Path)
+    r=sub.add_parser('installed');r.add_argument('app',type=Path);r.add_argument('candidate',type=Path);r.add_argument('--reference',type=Path);r.add_argument('--diagnostic',type=Path)
     r=sub.add_parser('configure');r.add_argument('container',type=Path);r.add_argument('udid');r.add_argument('shard',type=int);r.add_argument('candidate',type=Path)
     r=sub.add_parser('seal');r.add_argument('raw',type=Path);r.add_argument('config',type=Path);r.add_argument('candidate',type=Path);r.add_argument('container',type=Path);r.add_argument('installed',type=Path);r.add_argument('driver_exit',type=int);r.add_argument('output',type=Path)
     r=sub.add_parser('failure');r.add_argument('log',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('shard',type=int);r.add_argument('stage');r.add_argument('output',type=Path)
@@ -507,7 +526,7 @@ def main():
     elif a.mode=='environment':write_json(a.output,environment(a.flutter))
     elif a.mode=='candidate':candidate(a.app,a.output,a.source,a.run,read_json(a.environment))
     elif a.mode=='extract':extract_candidate(a.directory,a.output,a.source,a.run,read_json(a.environment))
-    elif a.mode=='installed':verify_installed(a.app,read_json(a.candidate))
+    elif a.mode=='installed':verify_installed(a.app,read_json(a.candidate),a.reference,a.diagnostic)
     elif a.mode=='configure':print(shard_config(a.container,a.udid,a.shard,read_json(a.candidate))[0])
     elif a.mode=='seal':
         c=read_json(a.candidate);verify_installed(a.installed,c)

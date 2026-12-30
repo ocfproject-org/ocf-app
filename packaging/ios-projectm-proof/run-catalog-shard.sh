@@ -70,7 +70,13 @@ xcrun simctl install "$udid" "$app"
 installed=$(xcrun simctl get_app_container "$udid" "$bundle" app)
 container=$(xcrun simctl get_app_container "$udid" "$bundle" data)
 test -n "$installed"; test -n "$container"
-python3 "$helper" installed "$installed" "$candidate_receipt"
+python3 "$helper" installed "$installed" "$candidate_receipt" --reference "$app" --diagnostic "$output/install-identity.json"
+# Build-side single owned install preflight only. No shard receipt or native claim.
+if test "${OCF_CATALOG_INSTALL_ONLY:-0}" = 1; then
+  test "$shard" = 0
+  phase="install-preflight-complete"
+  exit 0
+fi
 config=$(python3 "$helper" configure "$container" "$udid" "$shard" "$candidate_receipt")
 test -f "$config"
 phase="driver"
