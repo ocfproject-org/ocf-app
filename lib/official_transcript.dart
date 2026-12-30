@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
+import 'tv_presentation.dart';
 
 class OfficialTranscript {
   const OfficialTranscript._(this.id, this.bytes, this.sha);
@@ -170,7 +171,10 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
       appBar: AppBar(title: Text(l10n.transcriptTitle)),
       body: SafeArea(
         top: false,
-        child: ListView(
+        child: TelevisionReaderScroll(
+          label: l10n.transcriptTitle, compactFocusCue: true,
+          child: ListView(
+          primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
           padding: const EdgeInsets.all(16),
           children: [
             Text(
@@ -195,7 +199,7 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
             ] else if (_text case final text?)
               Semantics(
                 localeForSubtree: narrationLanguage(audio.locale),
-                child: SelectableText(text),
+                child: televisionReadingText(context, SelectableText(text)),
               )
             else ...[
               if (_downloading)
@@ -210,6 +214,7 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
               ),
             ],
           ],
+        ),
         ),
       ),
     );

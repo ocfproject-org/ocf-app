@@ -520,6 +520,43 @@ class NativeProofMarker(unittest.TestCase):
                     reader.assert_not_called()
                 ep.write_text(json.dumps(event(lane)))
 
+    def test_split_live_token_and_phase_bound_to_mode_platform_and_run(self):
+        token='synthetic.unit.test.token'
+        platform='android-splits-play-arm64';mode='play'
+        with tempfile.TemporaryDirectory() as d:
+            ep=Path(d)/'event.json';out=Path(d)/'output';ep.write_text(json.dumps(event(platform)))
+            env={'GITHUB_EVENT_PATH':str(ep),'GITHUB_OUTPUT':str(out),'GITHUB_RUN_ATTEMPT':'1','GITHUB_RUN_ID':'12345','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':M.REPO,'GITHUB_EVENT_NAME':'pull_request'}
+            with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',['router','--route-lane','android-splits','--use-job-pr-read-token']),mock.patch.object(M,'read_live_bounded',return_value=event(platform)['pull_request']) as reader,contextlib.redirect_stdout(io.StringIO()) as log:
+                M.main();reader.assert_called_once_with(token);self.assertNotIn(token,log.getvalue());self.assertNotIn(token,out.read_text())
+            for phase in ('build','guest'):
+                out.write_text('')
+                prefix=['router','--expect-platform',platform,'--expect-split-mode',mode]
+                with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',prefix+['--use-job-pr-read-token','--split-live-phase',phase]),mock.patch.object(M,'read_live_bounded',return_value=event(platform)['pull_request']) as reader,mock.patch.object(M.time,'time',return_value=1000):
+                    M.main();reader.assert_called_once_with(token);self.assertNotIn(M.JOB_PR_TOKEN_ENV,M.os.environ)
+                proof=dict(x.split('=',1) for x in out.read_text().splitlines());self.assertEqual(proof['live_mode'],mode);self.assertEqual(proof['live_platform'],platform);self.assertNotIn(token,out.read_text())
+                proof_env={'OCF_HELD_SPLIT_'+k.removeprefix('live_').upper():v for k,v in proof.items()}
+                argv=prefix+['--check-split-phase-proof',phase]
+                with mock.patch.dict(M.os.environ,env|proof_env,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=1001),mock.patch.object(M,'read_live_bounded') as reader:
+                    M.main();reader.assert_not_called()
+                for mut,now in [({'OCF_HELD_SPLIT_MODE':'arm64'},1001),({'OCF_HELD_SPLIT_PLATFORM':'android-splits'},1001),({'OCF_HELD_SPLIT_SOURCE':OLD},1001),({'OCF_HELD_SPLIT_PHASE':'wrong'},1001),({'OCF_HELD_SPLIT_RUN_ID':'99999'},1001),({'OCF_HELD_SPLIT_ATTEMPT':'2'},1001),({M.JOB_PR_TOKEN_ENV:token},1001),({},1181),({},999)]:
+                    with mock.patch.dict(M.os.environ,env|proof_env|mut,clear=True),mock.patch('sys.argv',argv),mock.patch.object(M.time,'time',return_value=now),mock.patch.object(M,'read_live_bounded') as reader:
+                        with self.assertRaises(SystemExit):M.main()
+                        reader.assert_not_called()
+            for args in (['router','--route-lane','android','--use-job-pr-read-token'],['router','--expect-platform',platform,'--expect-split-mode','armv7','--use-job-pr-read-token'],['router','--expect-platform',platform,'--expect-split-mode','arm64','--split-live-phase','guest','--use-job-pr-read-token']):
+                with mock.patch.dict(M.os.environ,env|{M.JOB_PR_TOKEN_ENV:token},clear=True),mock.patch('sys.argv',args),mock.patch.object(M,'read_live_bounded') as reader:
+                    with self.assertRaises(SystemExit):M.main()
+                    reader.assert_not_called()
+
+    def test_split_workflow_token_only_scoped_metadata_steps(self):
+        root=Path(__file__).resolve().parents[2];data=(root/'.github/workflows/guided-android-split-qualification.yml').read_text()
+        self.assertIn('pull-requests: read',data)
+        for section in data.split('      - name: ')[1:]:
+            if 'OCF_HELD_PR_READ_TOKEN:' in section:
+                self.assertIn('--use-job-pr-read-token',section);self.assertNotIn('guided-android-split-qa.sh',section);self.assertNotIn('emulator/emulator',section);self.assertNotIn('flutter build',section)
+        self.assertEqual(data.count('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}'),4)
+        self.assertIn('--check-split-phase-proof guest',data)
+        self.assertIn('--check-split-phase-proof build',(root/'packaging/guided-android-split-qa.sh').read_text())
+
     def test_workflow_wiring_is_edited_only_readonly_and_serial(self):
         root=Path(__file__).resolve().parents[2]
         files=['apple-guided-native-host-proof.yml','guided-desktop-native-proof.yml','guided-android-runtime-qualification.yml','guided-android-split-qualification.yml','guided-android-migration-qualification.yml']

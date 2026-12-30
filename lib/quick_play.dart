@@ -254,7 +254,8 @@ class QuickPlayPage extends StatefulWidget {
   const QuickPlayPage({
     super.key,
     required this.media,
-    required this.focusPicker,
+    this.focusPicker,
+    this.chooseFocus,
     this.pickExternalAudio,
     this.importReminderAudio,
     this.now = DateTime.now,
@@ -265,15 +266,15 @@ class QuickPlayPage extends StatefulWidget {
     this.saveFavorite,
     this.auditionSettings,
     this.auditionLibrary,
-  });
+  }) : assert((focusPicker == null) != (chooseFocus == null));
 
   final List<LocalAudio> media;
   final BedAuditionSettings? auditionSettings;
   final ManagedLibrary? auditionLibrary;
   final Widget Function(
     void Function(LocalAudio, {OfficialFocusBed? bed}) choose,
-  )
-  focusPicker;
+  )? focusPicker;
+  final Future<({LocalAudio audio, OfficialFocusBed? bed})?> Function(BuildContext)? chooseFocus;
   final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
   final Future<LocalAudio?> Function()? importReminderAudio;
   final DateTime Function() now;
@@ -641,7 +642,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 (widget.auditionLibrary?.isStandalone(choice.value as LocalAudio) ?? false),
             resolveAudition: (choice) => verifyStandaloneBedForAudition(
                 widget.auditionLibrary!, (choice.value as LocalAudio).key),
-            presetPicker: (choose) => widget.focusPicker(
+            presetPicker: widget.focusPicker == null ? null : (choose) => widget.focusPicker!(
               (audio, {bed}) => choose(
                 AudioSourceChoice<Object>(
                   (audio: audio, bed: bed),
@@ -650,6 +651,15 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 ),
               ),
             ),
+            choosePreset: widget.chooseFocus == null ? null : (context) async {
+              final picked = await widget.chooseFocus!(context);
+              if (!mounted || picked == null) return null;
+              return AudioSourceChoice<Object>(
+                picked,
+                picked.bed?.displaySelectionTitle(copy, picked.audio.title) ?? picked.audio.title,
+                AudioSourceKind.preset,
+              );
+            },
             chooseFile: widget.pickExternalAudio == null
                 ? null
                 : () => _pickFile(background: false),

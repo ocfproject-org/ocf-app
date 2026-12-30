@@ -353,24 +353,23 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         widget.library.isStandalone(item)),
     resolveAudition: (choice) => verifyStandaloneBedForAudition(
         widget.library, choice.value),
-    presetPicker: focus == null
+    choosePreset: focus == null
         ? null
-        : (choose) => OfficialFocusBedButton(
-            quickDownloads: widget.focusDownloads,
-            library: widget.library,
-            level: focus,
-            enabled: !_busy,
-            onSelected: (_, item) {
-              if (!mounted || !isGenericBed(item, acceptedTakeKeys: _accepted.values.map((take) => take.audio).toSet())) return;
-              setState(() {
-                _media[item.key] = item;
-                _verifiedFocusSelections[focus] = item.key;
-              });
-              choose(
-                AudioSourceChoice(item.key, item.title, AudioSourceKind.preset),
-              );
-            },
-          ),
+        : (context) async {
+            if (_busy) return null;
+            final picked = await pickOfficialFocusBed(context,
+              quickDownloads: widget.focusDownloads, library: widget.library,
+              level: focus,
+            );
+            if (!mounted || _busy || picked == null) return null;
+            final item = picked.$2;
+            if (!isGenericBed(item, acceptedTakeKeys: _accepted.values.map((take) => take.audio).toSet())) return null;
+            setState(() {
+              _media[item.key] = item;
+              _verifiedFocusSelections[focus] = item.key;
+            });
+            return AudioSourceChoice(item.key, item.title, AudioSourceKind.preset);
+          },
     chooseFile: () => _pickAudioFile(role, label),
     allowNone: true,
     enabled: !_busy || _activeAudioPicker == label,

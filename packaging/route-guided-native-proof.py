@@ -138,8 +138,9 @@ def migration_job_token(args,env):
         if token is not None:
             raise SystemExit('Held: unexpected job PR token outside explicit metadata step')
         return None
-    if (args.expect_platform not in MIGRATION_PLATFORMS and args.route_lane not in MIGRATION_PLATFORMS) or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
-        raise SystemExit('Held: job PR token is restricted to exact migration metadata steps')
+    split_step=(args.route_lane=='android-splits' or args.expect_split_mode in ANDROID_SPLIT_MODES.get(args.expect_platform, ()))
+    if (args.expect_platform not in MIGRATION_PLATFORMS and args.route_lane not in MIGRATION_PLATFORMS and not split_step) or env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_REPOSITORY')!=REPO or env.get('GITHUB_EVENT_NAME')!='pull_request':
+        raise SystemExit('Held: job PR token is restricted to exact migration or split metadata steps')
     if token is None or token=='':
         raise SystemExit('Held: migration job PR read token missing')
     # GitHub installation tokens are opaque, including newer stateless formats.
@@ -179,6 +180,26 @@ def write_migration_phase(selected,phase,env):
         out.write(f'live_source={selected["source"]}\nlive_phase={phase}\nlive_run_id={run_id}\nlive_attempt={attempt}\nlive_verified_epoch={int(time.time())}\n')
         if selected['platform']!='android-migration':
             out.write(f'live_platform={selected["platform"]}\n')
+
+
+def split_phase_valid(selected, mode, phase, env, now):
+    if mode not in ANDROID_SPLIT_MODES.get(selected['platform'], ()) or phase not in MIGRATION_PHASES or phase == 'guest' and mode != 'play':
+        return False
+    run_id=env.get('GITHUB_RUN_ID',''); attempt=env.get('GITHUB_RUN_ATTEMPT',''); stamp=env.get('OCF_HELD_SPLIT_VERIFIED_EPOCH','')
+    if not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1' or not re.fullmatch(r'[0-9]{1,12}',stamp):return False
+    return (env.get('GITHUB_ACTIONS')=='true' and env.get('GITHUB_REPOSITORY')==REPO and env.get('GITHUB_EVENT_NAME')=='pull_request'
+            and env.get('OCF_HELD_SPLIT_PLATFORM')==selected['platform'] and env.get('OCF_HELD_SPLIT_SOURCE')==selected['source']
+            and env.get('OCF_HELD_SPLIT_MODE')==mode and env.get('OCF_HELD_SPLIT_PHASE')==phase
+            and env.get('OCF_HELD_SPLIT_RUN_ID')==run_id and env.get('OCF_HELD_SPLIT_ATTEMPT')==attempt
+            and 0<=now-int(stamp)<=MAX_PHASE_AGE_SECONDS)
+
+
+def write_split_phase(selected,mode,phase,env):
+    run_id=env.get('GITHUB_RUN_ID',''); attempt=env.get('GITHUB_RUN_ATTEMPT','')
+    if mode not in ANDROID_SPLIT_MODES.get(selected['platform'], ()) or phase not in MIGRATION_PHASES or phase=='guest' and mode!='play' or not re.fullmatch(r'[1-9][0-9]{0,19}',run_id) or attempt!='1':
+        raise SystemExit('Held: invalid split phase receipt identity')
+    with Path(env['GITHUB_OUTPUT']).open('a',encoding='utf-8') as out:
+        out.write(f'live_platform={selected["platform"]}\nlive_source={selected["source"]}\nlive_mode={mode}\nlive_phase={phase}\nlive_run_id={run_id}\nlive_attempt={attempt}\nlive_verified_epoch={int(time.time())}\n')
 
 # One server-directed retry at most, bounded by the runner's proof deadline.
 # GitHub REST rate-limit guidance requires honoring both Retry-After and reset.
@@ -247,7 +268,12 @@ def main():
     p.add_argument('--use-job-pr-read-token', action='store_true')
     p.add_argument('--migration-live-phase', choices=MIGRATION_PHASES)
     p.add_argument('--check-migration-phase-proof', choices=MIGRATION_PHASES)
+    p.add_argument('--split-live-phase', choices=MIGRATION_PHASES)
+    p.add_argument('--check-split-phase-proof', choices=MIGRATION_PHASES)
     args = p.parse_args()
+    if args.split_live_phase or args.check_split_phase_proof:
+        if args.expect_split_mode not in ANDROID_SPLIT_MODES.get(args.expect_platform, ()) or args.migration_live_phase or args.check_migration_phase_proof or args.split_live_phase and args.check_split_phase_proof or bool(args.split_live_phase)!=args.use_job_pr_read_token or ('guest' in (args.split_live_phase,args.check_split_phase_proof) and args.expect_split_mode!='play'):
+            p.error('Split phase requires its exact mode and explicit metadata/token-free step')
     if args.migration_live_phase and (not args.use_job_pr_read_token or args.expect_platform not in MIGRATION_PLATFORMS or args.check_migration_phase_proof):
         p.error('Migration phase receipt requires its explicit authenticated metadata step')
     if args.check_migration_phase_proof and (args.use_job_pr_read_token or args.expect_platform not in MIGRATION_PLATFORMS or args.migration_live_phase):
@@ -271,6 +297,11 @@ def main():
         return
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact marker')
+    if args.check_split_phase_proof:
+        if not split_phase_valid(selected,args.expect_split_mode,args.check_split_phase_proof,os.environ,time.time()):
+            raise SystemExit('Held: absent/stale/mismatched earlier live split phase proof')
+        print('Exact event and immediately preceding live split phase verified (token-free)')
+        return
     if args.check_migration_phase_proof:
         if not migration_phase_valid(selected,args.check_migration_phase_proof,os.environ,time.time()):
             raise SystemExit('Held: absent/stale/mismatched earlier live migration phase proof')
@@ -304,6 +335,8 @@ def main():
                   'marker-mismatch')
         raise SystemExit(f'Held: live exact draft verification failed ({reason})')
     if args.expect_platform:
+        if args.split_live_phase:
+            write_split_phase(selected,args.expect_split_mode,args.split_live_phase,os.environ)
         if args.migration_live_phase:
             write_migration_phase(selected,args.migration_live_phase,os.environ)
         print('Current exact held marker verified for native entry')

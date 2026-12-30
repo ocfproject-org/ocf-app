@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'custom_function_authoring_page.dart';
 import 'custom_function_files.dart';
 import 'custom_function_practice.dart';
@@ -244,7 +246,7 @@ class _CustomFunctionLibraryPageState extends State<CustomFunctionLibraryPage> {
 
   List<Widget> _details(
     CustomFunctionRecipe recipe,
-    CustomFunctionCopy words,
+    CustomFunctionCopy words, {BuildContext? readingContext}
   ) => [
     Text(words.copy.cfCommunity),
     Text('${words.copy.cfScriptLanguage}: ${recipe.locale}'),
@@ -253,7 +255,8 @@ class _CustomFunctionLibraryPageState extends State<CustomFunctionLibraryPage> {
     for (final slot in CustomFunctionSlot.values) ...[
       const SizedBox(height: 12),
       Text(words.slot(slot)),
-      SelectableText(recipe.slots[slot]!.text),
+      readingContext == null ? SelectableText(recipe.slots[slot]!.text) :
+          televisionReadingText(readingContext, SelectableText(recipe.slots[slot]!.text)),
       for (final id in recipe.slots[slot]!.cueIds)
         Text(recipe.cues.singleWhere((cue) => cue.id == id).display),
     ],
@@ -274,15 +277,19 @@ class _CustomFunctionLibraryPageState extends State<CustomFunctionLibraryPage> {
     final words = CustomFunctionCopy(c);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => Scaffold(
+        builder: (context) => Scaffold(
           appBar: AppBar(title: Text(recipe.title)),
           body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                ..._details(recipe, words),
-                if (starter == null) Text(c.cfSourceUnavailable),
-              ],
+            child: TelevisionReaderScroll(
+              label: recipe.title, compactFocusCue: true,
+              child: ListView(
+                primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  ..._details(recipe, words, readingContext: context),
+                  if (starter == null) Text(c.cfSourceUnavailable),
+                ],
+              ),
             ),
           ),
         ),

@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 env:
   CI: 'true'
@@ -40,10 +41,11 @@ jobs:
         id: select
         env:
           EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py --route-lane android-splits
+          python3 packaging/route-guided-native-proof.py --route-lane android-splits --use-job-pr-read-token
   package-qa:
     needs: route
     if: needs.route.outputs.platform == 'android-splits' || needs.route.outputs.platform == 'android-splits-play-arm64' || needs.route.outputs.platform == 'android-splits-play-only'
@@ -73,7 +75,11 @@ jobs:
           python3 packaging/guided-android-split-qa-receipt.py scope "$SOURCE" "$MODE" "$RUNNER_TEMP/guided-evidence"
           test "$(git rev-parse HEAD)" = "$SOURCE"
           test -z "$(git status --porcelain --untracked-files=no)"
-          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE"
+      - name: Verify current held split marker with scoped PR read token
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE" --use-job-pr-read-token
       - name: Require disposable hardware-accelerated runner for Play mode
         if: matrix.mode == 'play'
         run: |
@@ -136,17 +142,46 @@ jobs:
           echo "BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -accel-check
+      - name: Fresh scoped PR metadata before package build
+        id: build_live
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE" --use-job-pr-read-token --split-live-phase build
       - name: Actual held unsigned package proof and independent static split matrix
         shell: bash
+        env:
+          OCF_HELD_SPLIT_PLATFORM: ${{ steps.build_live.outputs.live_platform }}
+          OCF_HELD_SPLIT_SOURCE: ${{ steps.build_live.outputs.live_source }}
+          OCF_HELD_SPLIT_MODE: ${{ steps.build_live.outputs.live_mode }}
+          OCF_HELD_SPLIT_PHASE: ${{ steps.build_live.outputs.live_phase }}
+          OCF_HELD_SPLIT_RUN_ID: ${{ steps.build_live.outputs.live_run_id }}
+          OCF_HELD_SPLIT_ATTEMPT: ${{ steps.build_live.outputs.live_attempt }}
+          OCF_HELD_SPLIT_VERIFIED_EPOCH: ${{ steps.build_live.outputs.live_verified_epoch }}
         run: |
           bash packaging/guided-android-split-qa.sh "$SOURCE" "$MODE"
+      - name: Fresh scoped PR metadata before Play guest
+        id: guest_live
+        if: matrix.mode == 'play'
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE" --use-job-pr-read-token --split-live-phase guest
       - name: Actual installed offline Play-shaped guided split practice
         if: matrix.mode == 'play'
         shell: bash
+        env:
+          OCF_HELD_SPLIT_PLATFORM: ${{ steps.guest_live.outputs.live_platform }}
+          OCF_HELD_SPLIT_SOURCE: ${{ steps.guest_live.outputs.live_source }}
+          OCF_HELD_SPLIT_MODE: ${{ steps.guest_live.outputs.live_mode }}
+          OCF_HELD_SPLIT_PHASE: ${{ steps.guest_live.outputs.live_phase }}
+          OCF_HELD_SPLIT_RUN_ID: ${{ steps.guest_live.outputs.live_run_id }}
+          OCF_HELD_SPLIT_ATTEMPT: ${{ steps.guest_live.outputs.live_attempt }}
+          OCF_HELD_SPLIT_VERIFIED_EPOCH: ${{ steps.guest_live.outputs.live_verified_epoch }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE"
+          python3 packaging/route-guided-native-proof.py --expect-platform "$QA_SPLIT_SELECTION" --expect-split-mode "$MODE" --check-split-phase-proof guest
           sdk="$ANDROID_HOME"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-avd"
           export ANDROID_USER_HOME="$RUNNER_TEMP/guided-android-home"

@@ -118,6 +118,18 @@ Future<List<MorningCueChoice>> loadRegularMorningCues(
   );
 }
 
+typedef RegularMorningAdmission = ({
+  List<MorningCueChoice> choices,
+  MorningCuePresentation? Function(JsonObject) presentation,
+});
+
+/// Validate each pinned locale projection once for ordinary all-locale admission.
+/// Every historical/official presentation is still constructed and checked.
+Future<Map<String, RegularMorningAdmission>> loadRegularMorningAdmissions({
+  AssetBundle? bundle,
+  required ({String raw, String sha256, String originalCatalogSha256}) historicalDraft,
+}) => _loadRegularMorningAdmissions(regularLocaleTags, bundle ?? rootBundle, historicalDraft);
+
 /// Display equivalent official cues matched against the pinned language
 /// packs. Keep the saved cue, full guide, learned facts and recordings intact.
 Future<MorningCuePresentation? Function(JsonObject)> loadRegularMorningPresentation(
@@ -127,7 +139,14 @@ Future<MorningCuePresentation? Function(JsonObject)> loadRegularMorningPresentat
 }) async {
   final tag = locale.toLanguageTag();
   if (!regularLocaleTags.contains(tag)) return (_) => null;
-  final assets = bundle ?? rootBundle;
+  final admitted = await _loadRegularMorningAdmissions([tag], bundle ?? rootBundle, historicalDraft);
+  return admitted[tag]!.presentation;
+}
+
+Future<Map<String, RegularMorningAdmission>> _loadRegularMorningAdmissions(
+  List<String> requested, AssetBundle assets,
+  ({String raw, String sha256, String originalCatalogSha256})? historicalDraft,
+) async {
   final english = await assets.loadString(morningEnglishPath);
   final regional = await Future.wait([
     for (final source in regularLocaleTags)
@@ -136,21 +155,24 @@ Future<MorningCuePresentation? Function(JsonObject)> loadRegularMorningPresentat
       ),
   ]);
   final originals = parseMorningCues(english, const {});
-  final official = morningCuePresentation(
-    [
-      ...originals,
-      for (final (_, rows) in regional) ...rows,
-    ],
-    regional.singleWhere((pair) => pair.$1 == tag).$2,
-  );
-  if (historicalDraft == null) _reject();
+  final sourceRows = [
+    ...originals,
+    for (final (_, rows) in regional) ...rows,
+  ];
   // Historical display is a required part of ordinary paired admission.
-  final historical = historicalMorningDisplay(
-    historicalDraft.raw,
-    locale: tag,
-    payloadSha256: historicalDraft.sha256,
-    originalCatalogSha256: historicalDraft.originalCatalogSha256,
-    originals: originals,
-  );
-  return (JsonObject row) => historical(row) ?? official(row);
+  if (historicalDraft == null) _reject();
+  final result = <String, RegularMorningAdmission>{};
+  for (final tag in requested) {
+    final choices = regional.singleWhere((pair) => pair.$1 == tag).$2;
+    final official = morningCuePresentation(sourceRows, choices);
+    final historical = historicalMorningDisplay(
+      historicalDraft.raw,
+      locale: tag,
+      payloadSha256: historicalDraft.sha256,
+      originalCatalogSha256: historicalDraft.originalCatalogSha256,
+      originals: originals,
+    );
+    result[tag] = (choices: choices, presentation: (JsonObject row) => historical(row) ?? official(row));
+  }
+  return Map.unmodifiable(result);
 }

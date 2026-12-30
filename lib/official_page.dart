@@ -1451,7 +1451,10 @@ class _OfficialPageState extends State<OfficialPage> {
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (context) => Scaffold(
                             appBar: AppBar(title: Text(preparation.title)),
-                            body: ListView(
+                            body: TelevisionReaderScroll(
+                              label: preparation.title, compactFocusCue: true,
+                              child: ListView(
+                              primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
                               padding: const EdgeInsets.all(24),
                               children: [
                                 Text(locale == 'zh-Hans' ? "暂定翻译的引导脚本。它不是英语官方录音的同步文字稿。" : locale == 'es'
@@ -1468,8 +1471,9 @@ class _OfficialPageState extends State<OfficialPage> {
                                   showLabel: false,
                                 ),
                                 const SizedBox(height: 16),
-                                SelectableText(preparation.transcript),
+                                televisionReadingText(context, SelectableText(preparation.transcript)),
                               ],
+                            ),
                             ),
                           ),
                         )),

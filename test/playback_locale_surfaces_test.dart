@@ -247,14 +247,12 @@ void main() {
             locale,
             QuickPlayPage(
               media: const [],
-              focusPicker: (choose) => OfficialFocusBedButton(
-                library: _EmptyLibrary(root),
-                load: () async => catalog,
-                pickerLabel: copy.quickPresetPicker,
-                searchable: true,
-                quickDownloads: queue,
-                onSelected: (bed, audio) => choose(audio, bed: bed),
-              ),
+              chooseFocus: (context) async {
+                final picked = await pickOfficialFocusBed(context,
+                  library: _EmptyLibrary(root), load: () async => catalog,
+                  searchable: true, quickDownloads: queue);
+                return picked == null ? null : (audio: picked.$2, bed: picked.$1);
+              },
             ),
           ),
         );
@@ -304,13 +302,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(primaryPresets.hitTestable());
         await tester.pumpAndSettle();
-        final catalogPicker = find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text(copy.quickPresetPicker),
-        );
-        await tester.ensureVisible(catalogPicker);
-        await tester.tap(catalogPicker.hitTestable());
-        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(copy.quickPresetPicker), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'concentra');
         await tester.pumpAndSettle();
         final name = isEs

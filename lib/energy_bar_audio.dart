@@ -197,10 +197,11 @@ class EnergyBarAudioAccess {
     required this.start,
     required this.changed,
     required this.resume,
-    required this.focusPicker,
+    this.focusPicker,
+    this.chooseFocus,
     required this.masterVolume,
     required this.setMasterVolume,
-  });
+  }) : assert((focusPicker == null) != (chooseFocus == null));
   final ManagedLibrary library;
   final NativeEngine engine;
   final Set<String> acceptedTakeKeys;
@@ -212,7 +213,8 @@ class EnergyBarAudioAccess {
   start;
   final VoidCallback changed;
   final Future<void> Function() resume;
-  final Widget Function(ValueChanged<LocalAudio>) focusPicker;
+  final Widget Function(ValueChanged<LocalAudio>)? focusPicker;
+  final Future<LocalAudio?> Function(BuildContext)? chooseFocus;
   final double Function() masterVolume;
   final ValueChanged<double> setMasterVolume;
 
@@ -905,10 +907,17 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             libraryChoices: _beds.map(_choice).toList(),
             allowNone: true,
             enabled: !_busy && !_saving,
-            presetPicker: (choose) => widget.access.focusPicker((audio) {
+            presetPicker: widget.access.focusPicker == null ? null : (choose) =>
+                widget.access.focusPicker!((audio) {
+                  setState(() => _include(audio));
+                  choose(_choice(audio, AudioSourceKind.preset));
+                }),
+            choosePreset: widget.access.chooseFocus == null ? null : (context) async {
+              final audio = await widget.access.chooseFocus!(context);
+              if (!mounted || audio == null || _busy || _saving) return null;
               setState(() => _include(audio));
-              choose(_choice(audio, AudioSourceKind.preset));
-            }),
+              return _choice(audio, AudioSourceKind.preset);
+            },
             chooseFile: () => _file(MediaRole.signalBed),
             onChanged: (x) => setState(() {
               _bed = x?.value;

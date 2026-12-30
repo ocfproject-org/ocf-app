@@ -229,14 +229,23 @@ void main() {
           await tester.ensureVisible(presets);
           await tester.pumpAndSettle();
           await tester.tap(presets.hitTestable());
-          await tester.pumpAndSettle();
-          final chooser = find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.text('Choose an official Focus bed'),
-          );
-          await drive(chooser);
-          await tester.ensureVisible(chooser);
-          await tester.tap(chooser.hitTestable());
+          // The direct route now begins real Library IO immediately. Pump the
+          // transition, then wait for the actual row instead of settling an
+          // indeterminate progress indicator while real IO is still pending.
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 350));
+          if (bulk) {
+            // Bulk replacement has a real choice of Focus and bundled ambience.
+            final chooser = find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.text('Choose an official Focus bed'),
+            );
+            await drive(chooser);
+            await tester.ensureVisible(chooser);
+            await tester.tap(chooser.hitTestable());
+          } else {
+            expect(find.byType(AlertDialog), findsNothing);
+          }
           await drive(ambienceTile);
         }
         await tester.runAsync(openOfficialPresets);

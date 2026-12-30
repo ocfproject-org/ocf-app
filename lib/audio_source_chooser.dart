@@ -29,6 +29,7 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.libraryChoices = const [],
     this.presetChoices = const [],
     this.presetPicker,
+    this.choosePreset,
     this.chooseFile,
     this.discardChoice,
     required this.onChanged,
@@ -39,12 +40,15 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.auditionSettings,
     this.canAudition,
     this.resolveAudition,
-  });
+  }) : assert(choosePreset == null || presetPicker == null);
   final String label;
   final AudioSourceChoice<T>? selection;
   final List<AudioSourceChoice<T>> libraryChoices;
   final List<AudioSourceChoice<T>> presetChoices;
   final Widget Function(ValueChanged<AudioSourceChoice<T>>)? presetPicker;
+  /// A sole catalog destination: push that actual route directly, not a
+  /// one-button intermediary. Mixed preset rows still use presetPicker.
+  final Future<AudioSourceChoice<T>?> Function(BuildContext)? choosePreset;
   final Future<AudioSourceChoice<T>?> Function()? chooseFile;
 
   /// Retire a transient result if the initiating screen closes or disables
@@ -68,8 +72,10 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   bool _error = false;
   LibraryActionException? _sourceError;
   AudioImportOperation? _operation;
+  final _presetFocus = FocusNode(debugLabel: 'Audio source presets');
   @override void dispose() {
     _operation?.cancel();
+    _presetFocus.dispose();
     super.dispose();
   }
   bool get _editable => widget.enabled && !_busy;
@@ -86,7 +92,11 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   Future<void> _chooseList({required bool presets}) async {
     final choices = presets ? widget.presetChoices : widget.libraryChoices;
     final extra = presets ? widget.presetPicker : null;
-    if (!_editable || (choices.isEmpty && extra == null)) return;
+    final direct = presets ? widget.choosePreset : null;
+    if (!_editable || (choices.isEmpty && extra == null && direct == null)) return;
+    final restorePresetFocus = direct != null &&
+        MediaQuery.of(context).navigationMode == NavigationMode.directional &&
+        _presetFocus.hasFocus;
     FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
     final copy = ocfStrings(context);
     final discard = widget.discardChoice;
@@ -96,7 +106,9 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
       _sourceError = null;
     });
     try {
-      final result = await showDialog<AudioSourceChoice<T>>(
+      final result = direct != null
+          ? await direct(context)
+          : await showDialog<AudioSourceChoice<T>>(
         context: context,
         builder: (dialog) => _AudioChoiceDialog<T>(
           title: presets ? copy.audioSourcePresets : copy.audioSourceLibrary,
@@ -109,7 +121,8 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
         ),
       );
       if (result != null) {
-        if (mounted && widget.enabled) {
+        if (mounted && widget.enabled &&
+            (direct == null || ModalRoute.of(context)?.isCurrent == true)) {
           widget.onChanged(result);
         } else {
           await discard?.call(result);
@@ -120,7 +133,15 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     } catch (_) {
       if (mounted) setState(() => _error = true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        if (restorePresetFocus) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _editable && ModalRoute.of(context)?.isCurrent == true &&
+                _presetFocus.canRequestFocus) _presetFocus.requestFocus();
+          });
+        }
+      }
     }
   }
 
@@ -167,8 +188,10 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     final copy = ocfStrings(context);
     final selection = widget.selection;
     final hasLibrary = widget.libraryChoices.isNotEmpty;
+    assert(widget.choosePreset == null || widget.presetChoices.isEmpty);
     final hasPresets =
-        widget.presetChoices.isNotEmpty || widget.presetPicker != null;
+        widget.presetChoices.isNotEmpty || widget.presetPicker != null ||
+        widget.choosePreset != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -209,6 +232,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
               ),
             if (hasPresets)
               OutlinedButton.icon(
+                focusNode: _presetFocus,
                 onPressed: _editable ? () => _chooseList(presets: true) : null,
                 icon: const Icon(Icons.tune),
                 label: Text(copy.audioSourcePresets),
