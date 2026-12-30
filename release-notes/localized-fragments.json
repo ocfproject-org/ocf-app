@@ -220,6 +220,16 @@
         "fr": "Relance les téléchargements endommagés du SDK Android épinglé pendant la compilation des installateurs. Sépare les futurs travaux de catalogue F-Droid des circuits de publication vérifiés de Preview et Google Play Alpha.",
         "zh-Hans": "安装包构建期间若固定版本的 Android SDK 下载损坏，将进行重试。未来的 F-Droid 目录工作与经过验证的 Preview 和 Google Play Alpha 发布流程分开进行。"
       }
+    },
+    "install-play-compact-release-notes.txt": {
+      "source_sha256": "72effa6bac74a96339f2138913ebe703addd27fd9153fff217dc4626250145ab",
+      "text": "Keep full localized changelogs in the app and on GitHub while using concise reviewed notes in the Google Play listing when its length limit requires them.",
+      "locales": {
+        "es": "Mantiene los registros de cambios completos y traducidos en la app y en GitHub, con notas concisas revisadas en Google Play cuando lo exige su límite de longitud.",
+        "pt-BR": "Mantém os históricos de alterações completos e traduzidos no app e no GitHub, usando notas concisas revisadas no Google Play quando o limite de tamanho exige.",
+        "fr": "Conserve les historiques de versions complets et traduits dans l’application et sur GitHub, avec des notes concises revues dans Google Play lorsque sa limite de longueur l’exige.",
+        "zh-Hans": "在应用内及 GitHub 保留完整的本地化更新说明；Google Play 受字数限制时使用经过审核的简明说明。"
+      }
     }
   }
 }
