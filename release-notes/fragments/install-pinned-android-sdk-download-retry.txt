@@ -1,0 +1,1 @@
+Retry corrupt pinned Android SDK downloads during installer builds. Keep the future F-Droid catalog work separate from the verified Preview and Google Play Alpha release paths.

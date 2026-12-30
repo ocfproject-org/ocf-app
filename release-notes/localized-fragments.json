@@ -210,6 +210,16 @@
         "fr": "Intègre la visualisation guidée et les corrections TV aux versions Android Preview et Play Alpha habituelles, en conservant les preuves exactes et vérifiées des paquets même si GitHub ne peut pas récupérer un journal de tests examiné.",
         "zh-Hans": "常规 Android Preview 和 Play Alpha 版本加入引导式可视化和电视端修复；即使 GitHub 无法获取已审核的测试日志，也会保留准确且经过验证的安装包证据。"
       }
+    },
+    "install-pinned-android-sdk-download-retry.txt": {
+      "source_sha256": "aa21c4edd9dc8d6de277fa81e07207526752af8f3a1c3ae1c670d3f842b5edaa",
+      "text": "Retry corrupt pinned Android SDK downloads during installer builds. Keep the future F-Droid catalog work separate from the verified Preview and Google Play Alpha release paths.",
+      "locales": {
+        "es": "Reintenta las descargas dañadas del SDK de Android fijado durante la compilación de instaladores. Mantiene el futuro catálogo de F-Droid separado de las rutas verificadas de publicación de Preview y Google Play Alpha.",
+        "pt-BR": "Repete downloads corrompidos do SDK Android fixado durante a compilação dos instaladores. Mantém o futuro catálogo do F-Droid separado dos fluxos verificados de lançamento do Preview e Google Play Alpha.",
+        "fr": "Relance les téléchargements endommagés du SDK Android épinglé pendant la compilation des installateurs. Sépare les futurs travaux de catalogue F-Droid des circuits de publication vérifiés de Preview et Google Play Alpha.",
+        "zh-Hans": "安装包构建期间若固定版本的 Android SDK 下载损坏，将进行重试。未来的 F-Droid 目录工作与经过验证的 Preview 和 Google Play Alpha 发布流程分开进行。"
+      }
     }
   }
 }
