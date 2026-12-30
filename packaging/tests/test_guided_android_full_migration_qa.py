@@ -52,6 +52,20 @@ class FullWitnessTests(unittest.TestCase):
         self.assertIs(D.review_node([good],D.RECEIVER_PACKAGE,exp),good)
         for bad in [dict(good,checked='true'),dict(good,enabled='true'),dict(good,package=D.LABS_PACKAGE),dict(good,**{'content-desc':'Paths · Appearance / scene\n'+exp['state']}),dict(good,bounds='[0,0][0,0]')]:
             with self.assertRaises(AssertionError):D.review_node([bad],D.RECEIVER_PACKAGE,exp)
+    def test_full_ownership_retries_only_exact_read_only_service_timeout(self):
+        timeout={'operation':'shell-fixed-probe','category':'timeout','returncode':None,'safe_phrases':[],'stdout_bytes':0,'stderr_bytes':0}
+        q=object.__new__(D.FullQA)
+        with mock.patch.object(D.time,'sleep'):
+            with mock.patch.object(D.M.QA,'own',side_effect=[D.CommandFailure(timeout),None]) as check:
+                D.FullQA.own(q)
+                self.assertEqual(check.call_count,2)
+            with mock.patch.object(D.M.QA,'own',side_effect=[D.CommandFailure(timeout),D.CommandFailure(timeout)]) as check:
+                with self.assertRaises(D.CommandFailure):D.FullQA.own(q)
+                self.assertEqual(check.call_count,2)
+            for error in (AssertionError('Wrong guest'),D.CommandFailure(dict(timeout,operation='shell-getprop')),D.CommandFailure(dict(timeout,category='device-offline')),D.CommandFailure(dict(timeout,stdout_bytes=1)),D.CommandFailure(dict(timeout,safe_phrases=['device offline']))):
+                with mock.patch.object(D.M.QA,'own',side_effect=error) as check:
+                    with self.assertRaises(type(error)):D.FullQA.own(q)
+                    self.assertEqual(check.call_count,1)
     def test_full_fresh_retries_a_complete_read_only_dump_timeout(self):
         class Witness(D.FullQA):
             def nodes(self):
@@ -138,6 +152,25 @@ class FullWitnessTests(unittest.TestCase):
                 D.full_receipt(inputs,evidence,'a'*40)
             self.assertFalse((evidence/'full-runtime-witness.json').exists())
 
+    def test_custom_pacing_native_numeric_field_is_bound_to_exact_dialog(self):
+        # Exact bounds from the real missing-label native Android hierarchy.
+        title=node('Practice pacing',b='[128,412][772,476]')
+        choices=[node(f'{v} min','android.widget.Button',b=b) for v,b in zip((5,10,15,20,30),('[193,628][332,724]','[344,628][539,724]','[551,628][707,724]','[193,724][349,820]','[361,724][516,820]'))]
+        field=node('','android.widget.EditText',b='[128,820][772,932]');field.update(text='10',focusable='true')
+        repeat=node('Repeat visual cycle','android.widget.Switch',b='[128,932][772,1044]')
+        cancel=node('Cancel','android.widget.Button',b='[488,1092][623,1188]')
+        ok=node('OK','android.widget.Button',b='[639,1092][772,1188]')
+        rows=[title,*choices,field,repeat,cancel,ok]
+        self.assertIs(D.custom_pacing_field(rows,D.RECEIVER_PACKAGE),field)
+        edited=dict(field,text='7');self.assertEqual(D.custom_pacing_field([edited if n is field else n for n in rows],D.RECEIVER_PACKAGE)['text'],'7')
+        self.assertTrue(D.custom_pacing_value([title,dict(edited,focused='true')],D.RECEIVER_PACKAGE,7))
+        self.assertFalse(D.custom_pacing_value([title,dict(field,focused='true')],D.RECEIVER_PACKAGE,7))
+        with self.assertRaises(AssertionError):D.custom_pacing_value([dict(edited,focused='true')],D.RECEIVER_PACKAGE,7)
+        with self.assertRaises(AssertionError):D.custom_pacing_value([title,dict(edited,focused='true'),dict(field)],D.RECEIVER_PACKAGE,7)
+        for bad in (dict(field,package=D.LABS_PACKAGE),dict(field,bounds='[20,20][100,100]'),dict(field,enabled='false'),dict(field,focusable='false'),dict(field,text='foo'),dict(field,_web=True),dict(field,**{'content-desc':'Search'})):
+            with self.assertRaises(AssertionError):D.custom_pacing_field([bad if n is field else n for n in rows],D.RECEIVER_PACKAGE)
+        for bad in ([n for n in rows if n is ok],rows+[dict(field)], [n for n in rows if n is title]):
+            with self.assertRaises(AssertionError):D.custom_pacing_field(bad,D.RECEIVER_PACKAGE)
     def test_pacing_retries_only_verified_unchanged_control_and_stops_on_dialog(self):
         button=node('Practice pacing · 10:00','android.widget.Button',b='[612,56][708,152]')
         title=node('Practice pacing',b='[100,200][700,300]')

@@ -8,6 +8,7 @@ import argparse,hashlib,importlib.util,json,os,re,time,sys,io
 from pathlib import Path
 from PIL import Image,ImageStat
 from guided_android_migration_fixture import SLOTS,audit_preferences
+from guided_android_qa_storage import CommandFailure
 from guided_android_full_migration_plan import PACE,AUDIO,ROUTE,GAINS,MISSING,NEW,EXISTING,expected_review,audit_source,audit_destination_pre
 here=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('staged_migration_qa',here/'guided-android-migration-qa.py');M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
@@ -23,6 +24,41 @@ def pacing_nodes(rows,pkg):
     return [n for n in actual_app(rows,pkg) if n.get('enabled')=='true' and n.get('clickable')=='true' and any(re.fullmatch(r'Practice pacing · \d+:\d{2}',line) for line in M.label(n).splitlines())]
 def pacing_node(rows,pkg):
     return M.one(pacing_nodes(rows,pkg),'actual pacing control')
+def custom_pacing_field(rows,pkg):
+    # Flutter exposes the visible InputDecoration label but native automation
+    # sometimes sees only the numeric value of this EditText. Bind it to the
+    # unique real pacing dialog by exact title, five preset controls, repeat
+    # switch, and Cancel/OK boundaries; never select an arbitrary text input.
+    app=actual_app(rows,pkg)
+    title=M.one(M.exact_nodes(app,'Practice pacing',{pkg}),'exact pacing dialog')
+    buttons=[M.one(M.exact_nodes(app,f'{v} min',{pkg},True,'android.widget.Button'),'actual pacing preset') for v in (5,10,15,20,30)]
+    repeat=M.one(M.exact_nodes(app,'Repeat visual cycle',{pkg},True,'android.widget.Switch'),'actual repeat switch')
+    cancel=M.one(M.exact_nodes(app,'Cancel',{pkg},True,'android.widget.Button'),'actual pacing cancel')
+    ok=M.one(M.exact_nodes(app,'OK',{pkg},True,'android.widget.Button'),'actual pacing OK')
+    left,top,right,bottom=M.bounds(title)
+    presets_bottom=max(M.bounds(x)[3] for x in buttons)
+    repeat_top=M.bounds(repeat)[1]
+    assert bottom<=presets_bottom<repeat_top<=min(M.bounds(cancel)[1],M.bounds(ok)[1]),'Actual pacing dialog geometry changed'
+    hits=[]
+    for n in app:
+        if n.get('class')!='android.widget.EditText' or n.get('enabled')!='true' or n.get('clickable')!='true' or n.get('focusable')!='true':continue
+        value=n.get('text','');desc=n.get('content-desc','')
+        if not re.fullmatch(r'\d{1,2}',value) or not 1<=int(value)<=60:continue
+        if desc and not any('Custom minutes (' in line for line in desc.splitlines()):continue
+        x1,y1,x2,y2=M.bounds(n)
+        if left<=x1<x2<=right and presets_bottom<=y1<y2<=repeat_top:hits.append(n)
+    return M.one(hits,'unique bounded actual custom pacing input')
+def custom_pacing_value(rows,pkg,minutes):
+    # IME resizing can clip the presets/OK while editing. Require the same
+    # native dialog title and unique focused numeric input for this transient
+    # observation; after closing the observed IME, recheck the entire dialog.
+    app=actual_app(rows,pkg)
+    M.one(M.exact_nodes(app,'Practice pacing',{pkg}),'exact pacing dialog during edit')
+    inputs=[n for n in app if n.get('class')=='android.widget.EditText' and n.get('enabled')=='true' and n.get('focusable')=='true']
+    n=M.one(inputs,'unique actual pacing edit')
+    if n.get('text')!=str(minutes):return False
+    if n.get('focused')=='true':return True
+    return custom_pacing_field(rows,pkg).get('text')==str(minutes)
 def level_pattern(name):return M.level_pattern(name)
 def level_value(rows,pkg,name):
     result=[]
@@ -89,6 +125,21 @@ def viewport_swipe(rows,pkg,down=True):
     return (x,bottom,x,top) if down else (x,top,x,bottom)
 
 class FullQA(M.QA):
+    def own(self,timeout=15):
+        # The only shell-fixed-probe in QA.own is the read-only Android
+        # package/activity service check. Recover one exact no-output timeout
+        # by repeating the ENTIRE ownership proof; never ignore an assertion,
+        # changed guest identity, non-timeout, or persistent failure.
+        for attempt in range(2):
+            try:return super().own(timeout=timeout)
+            except CommandFailure as exc:
+                row=exc.row
+                if (attempt or row.get('operation')!='shell-fixed-probe'
+                    or row.get('category')!='timeout' or row.get('returncode') is not None
+                    or row.get('safe_phrases')!=[] or row.get('stdout_bytes')!=0
+                    or row.get('stderr_bytes')!=0):raise
+                time.sleep(.4)
+        raise AssertionError('Unreachable ownership retry')
     def fresh(self,ready,*,timeout=100,attempts=5):
         # The shared read-only hierarchy dump itself is allowed 35 seconds.
         # A 30-second outer budget stopped after the FIRST transient timeout,
@@ -167,8 +218,15 @@ class FullQA(M.QA):
         minutes,loop=PACE[scene];self.scene(scene);self.open_pacing();self.find('Practice pacing')
         if minutes in (5,10,15,20,30):self.tap(f'{minutes} min')
         else:
-            item=self.wait(lambda rows:M.one([n for n in actual_app(rows,self.package) if n.get('class')=='android.widget.EditText' and n.get('enabled')=='true' and any('Custom minutes (' in x for x in M.label(n).splitlines())],'actual custom pacing field'))
-            self.point(item);self.shell('input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A');self.shell('input','text',str(minutes));self.wait(lambda rows:any(n.get('class')=='android.widget.EditText' and n.get('text')==str(minutes) for n in actual_app(rows,self.package)))
+            item=self.wait(lambda rows:custom_pacing_field(rows,self.package))
+            self.point(item);self.shell('input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A');self.shell('input','text',str(minutes))
+            self.wait(lambda rows:custom_pacing_value(rows,self.package,minutes))
+            # Dismiss only an actually visible system keyboard; never issue a
+            # speculative Back that could cancel the edited pacing dialog.
+            rows=self.fresh_rows()
+            if any(n.get('package') in ('com.google.android.inputmethod.latin','com.android.inputmethod.latin') and M.bounds(n) for n in rows):
+                self.back()
+            self.wait(lambda rows:custom_pacing_field(rows,self.package).get('text')==str(minutes))
         toggle=self.find('Repeat visual cycle',cls='android.widget.Switch');assert toggle.get('checked') in ('true','false')
         if toggle.get('checked')!=str(loop).lower():self.point(toggle);self.wait(lambda rows:any(n.get('class')=='android.widget.Switch' and 'Repeat visual cycle' in M.label(n).splitlines() and n.get('checked')==str(loop).lower() for n in actual_app(rows,self.package)))
         self.tap('OK');self.wait(lambda rows:any(re.fullmatch(r'Practice pacing · '+str(minutes)+r':00',x) for n in actual_app(rows,self.package) for x in M.label(n).splitlines()));self.snap('source-pacing-'+scene);self.mark('source-pacing-'+scene)
