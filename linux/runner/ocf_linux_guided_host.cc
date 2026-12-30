@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "protocol.h"
+#include "startup_size.h"
 #include "guided_assets_manifest.h"
 
 namespace {
@@ -42,12 +43,17 @@ void ocf_guided_texture_class_init(OcfGuidedTextureClass* klass){
     G_OBJECT_CLASS(ocf_guided_texture_parent_class)->finalize(o);
   };
   FL_PIXEL_BUFFER_TEXTURE_CLASS(klass)->copy_pixels=[](
-      FlPixelBufferTexture* t,const uint8_t** bytes,uint32_t* w,uint32_t* h,GError** error)->gboolean{
+      FlPixelBufferTexture* t,const uint8_t** bytes,uint32_t* w,uint32_t* h,GError**)->gboolean{
     auto* b=reinterpret_cast<OcfGuidedTexture*>(t)->buffer;
     std::lock_guard guard(b->mutex);
     ++b->copy_calls;
     if(b->pending){b->presented=std::move(b->pending);++b->copy_presented;}
-    if(!b->presented){++b->copy_missing;g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_FAILED,"No guided frame");return FALSE;}
+    // An initial texture may be requested before WebKit produces a frame.
+    // Transparent pixels are not counted as a captured or presented scene.
+    if(!b->presented){
+      static constexpr uint8_t transparent[16]={};
+      ++b->copy_missing;*bytes=transparent;*w=2;*h=2;return TRUE;
+    }
     *bytes=b->presented->rgba.data();*w=b->presented->width;*h=b->presented->height;return TRUE;
   };
 }
@@ -146,7 +152,8 @@ struct View : std::enable_shared_from_this<View> {
   FlMethodChannel *channel=nullptr,*docs=nullptr;
   GCancellable* cancel=nullptr;
   guint tick=0;
-  uint32_t width,height;
+  uint32_t width,height,requested_width,requested_height;
+  bool startup_ready=false;
   bool closed=false,failed=false,initialized=false,seen_frame=false;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
@@ -161,7 +168,7 @@ struct View : std::enable_shared_from_this<View> {
   int pressed=0;
 
   View(int64_t i,Scene s,std::string t,std::string doc,std::string script,uint32_t w,uint32_t h)
-    :id(i),scene(s),type(std::move(t)),document(std::move(doc)),init(std::move(script)),width(w),height(h){}
+    :id(i),scene(s),type(std::move(t)),document(std::move(doc)),init(std::move(script)),width(w),height(h),requested_width(w),requested_height(h){}
   ~View(){Close();}
   static View* Self(gpointer p){return static_cast<View*>(p);}
   bool Open(FlEngine* engine){
@@ -289,8 +296,11 @@ struct View : std::enable_shared_from_this<View> {
     g_clear_object(&context);g_clear_object(&cancel);g_clear_object(&docs);g_clear_object(&channel);
   }
   void Resize(uint32_t w,uint32_t h){
-    width=w;height=h;if(web)gtk_widget_set_size_request(GTK_WIDGET(web),w,h);
-    if(window)gtk_window_resize(GTK_WINDOW(window),w,h);
+    requested_width=w;requested_height=h;
+    const auto size=startup_ready?std::make_pair(w,h):ocf::guided::StartupSize(w,h);
+    width=size.first;height=size.second;
+    if(web)gtk_widget_set_size_request(GTK_WIDGET(web),width,height);
+    if(window)gtk_window_resize(GTK_WINDOW(window),width,height);
   }
   void Visibility(bool v){
     if(closed||failed||v==visible)return;
@@ -347,7 +357,14 @@ struct View : std::enable_shared_from_this<View> {
     auto* retained=FL_METHOD_CALL(g_object_ref(call));
     const auto hide=method=="hide"?Bool(arg):std::nullopt;
     auto weak=weak_from_this();
-    Eval(*script,[retained,weak,hide](FlValue* value){
+    const bool ready_command=method=="ready";
+    Eval(*script,[retained,weak,hide,ready_command](FlValue* value){
+      if(ready_command&&Bool(value).value_or(false))if(auto view=weak.lock()){
+        if(!view->startup_ready){
+          view->startup_ready=true;
+          view->Resize(view->requested_width,view->requested_height);
+        }
+      }
       if(hide&&Bool(value).value_or(false))if(auto view=weak.lock()){
         view->imagery_hidden=*hide;if(*hide)view->ClearFrame();
       }
@@ -531,6 +548,8 @@ struct Host {
       auto put=[&](const char* k,int64_t n){fl_value_set_string_take(result,k,fl_value_new_int(n));};
       const auto& p=v->proof;
       put("frames",p.frames);put("changes",p.changes);put("width",p.width);put("height",p.height);
+      put("requestedWidth",v->requested_width);put("requestedHeight",v->requested_height);
+      put("startupReady",v->startup_ready?1:0);
       put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
       put("schemeServed",v->scheme_served);put("loadEvent",v->load_event);
       put("initAttempts",v->init_attempts);put("initResult",v->init_result);

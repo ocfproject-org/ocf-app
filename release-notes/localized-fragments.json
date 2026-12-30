@@ -260,6 +260,16 @@
         "fr": "Accorde plus de temps au moteur de visualisation détaillée sur ordinateur pour démarrer, en laissant les commandes d’apparence désactivées tant qu’il n’est pas prêt.",
         "zh-Hans": "为桌面精细可视化渲染器提供更多初始化时间，并在就绪前保持外观控件禁用。"
       }
+    },
+    "fix-guided-linux-texture-startup.txt": {
+      "source_sha256": "b45ddcd93e1d27a3baaa60ce16bbaec46eaefcd300e31e46cb493dcc9cd9389b",
+      "text": "Start Linux detailed visuals at a bounded aspect-preserving size before switching to the full native viewport, avoiding an empty texture during initialization.",
+      "locales": {
+        "es": "Inicia las visualizaciones detalladas de Linux con un tamaño limitado que conserva la relación de aspecto antes de pasar a la vista nativa completa, evitando una textura vacía durante el inicio.",
+        "pt-BR": "Inicia as visualizações detalhadas do Linux com tamanho limitado e proporção preservada antes de mudar para a área de visualização nativa completa, evitando uma textura vazia durante a inicialização.",
+        "fr": "Démarre les visualisations détaillées sous Linux avec une taille limitée qui préserve les proportions avant de passer à la zone native complète, sans texture vide pendant l’initialisation.",
+        "zh-Hans": "Linux 精细可视化先以保留宽高比的有限尺寸启动，再切换到完整原生视区，避免初始化时出现空纹理。"
+      }
     }
   }
 }

@@ -824,7 +824,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     const fields = ['schemeServed', 'loadEvent', 'initAttempts', 'initResult',
       'failedCode', 'initialized', 'visible', 'snapshotAttempts', 'snapshotReturns',
       'snapshotErrors', 'noAllocation', 'mapped', 'realized', 'copyCalls', 'copyMissing',
-      'copyPresented', 'frames'];
+      'copyPresented', 'frames', 'width', 'height', 'requestedWidth',
+      'requestedHeight', 'startupReady'];
     try {
       final result = await desktopGuidedHostChannel.invokeMapMethod<String, int>(
         'proofEvidence', {'id': id},

@@ -1,0 +1,1 @@
+Start Linux detailed visuals at a bounded aspect-preserving size before switching to the full native viewport, avoiding an empty texture during initialization.

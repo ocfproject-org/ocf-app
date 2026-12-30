@@ -32,7 +32,7 @@ DETAIL = 'Detailed view. Escape returns to app controls.'
 MAX_RECEIPT = 32768
 # Only a closed synthetic native readiness line is eligible for the hosted log.
 # Raw app output never leaves the worker (including on timeout/failure).
-READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
+READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){21}))$')
 
 def ready_diagnostics(log):
     log.seek(0)

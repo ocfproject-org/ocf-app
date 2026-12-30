@@ -160,6 +160,8 @@ jobs:
           lock=$(sha256sum pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$lock" = "$(sha256sum pubspec.lock)"
+          g++ -std=c++17 -Wall -Wextra -Werror native/guided_desktop/startup_size_test.cpp -o "$RUNNER_TEMP/guided-startup-size-test"
+          "$RUNNER_TEMP/guided-startup-size-test"
           # Actual ordinary app entry, marked native proof only. No ordinary
           # installer/release-channel or protected production switches.
           flutter build linux --release --no-pub --target lib/main.dart --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
