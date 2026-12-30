@@ -48,7 +48,7 @@ def custom_pacing_field(rows,pkg):
         x1,y1,x2,y2=M.bounds(n)
         if left<=x1<x2<=right and presets_bottom<=y1<y2<=repeat_top:hits.append(n)
     return M.one(hits,'unique bounded actual custom pacing input')
-def custom_pacing_value(rows,pkg,minutes):
+def custom_pacing_value(rows,pkg,minutes,require_focus=False):
     # IME resizing can clip the presets/OK while editing. Require the same
     # native dialog title and unique focused numeric input for this transient
     # observation; after closing the observed IME, recheck the entire dialog.
@@ -58,6 +58,7 @@ def custom_pacing_value(rows,pkg,minutes):
     n=M.one(inputs,'unique actual pacing edit')
     if n.get('text')!=str(minutes):return False
     if n.get('focused')=='true':return True
+    if require_focus or str(minutes)=='':return False
     return custom_pacing_field(rows,pkg).get('text')==str(minutes)
 def level_pattern(name):return M.level_pattern(name)
 def level_value(rows,pkg,name):
@@ -214,13 +215,26 @@ class FullQA(M.QA):
             if len(stable)!=2:raise AssertionError('Pacing dialog did not open and exact unchanged control not established')
             current=stable[-1]
         raise AssertionError('Pacing dialog did not open after three independently observed gestures')
+    def replace_custom_pacing(self,minutes):
+        item=self.wait(lambda rows:custom_pacing_field(rows,self.package))
+        prior=item['text'];assert re.fullmatch(r'\d{1,2}',prior)
+        self.point(item)
+        # Android's Ctrl+A is not handled by this Flutter numeric text field:
+        # actual native hierarchy showed 107 rather than replacement 7.
+        # Verify focus and old content, explicitly move to end/delete exactly
+        # its observed digits, then require an empty field before typing.
+        self.wait(lambda rows:custom_pacing_value(rows,self.package,prior,True))
+        self.shell('input','keyevent','KEYCODE_MOVE_END')
+        self.shell('input','keyevent',*(['KEYCODE_DEL']*len(prior)))
+        self.wait(lambda rows:custom_pacing_value(rows,self.package,'',True))
+        self.shell('input','text',str(minutes))
+        self.wait(lambda rows:custom_pacing_value(rows,self.package,minutes,True))
+
     def pick_pacing(self,scene):
         minutes,loop=PACE[scene];self.scene(scene);self.open_pacing();self.find('Practice pacing')
         if minutes in (5,10,15,20,30):self.tap(f'{minutes} min')
         else:
-            item=self.wait(lambda rows:custom_pacing_field(rows,self.package))
-            self.point(item);self.shell('input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A');self.shell('input','text',str(minutes))
-            self.wait(lambda rows:custom_pacing_value(rows,self.package,minutes))
+            self.replace_custom_pacing(minutes)
             # Dismiss only an actually visible system keyboard; never issue a
             # speculative Back that could cancel the edited pacing dialog.
             rows=self.fresh_rows()

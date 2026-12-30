@@ -171,6 +171,29 @@ class FullWitnessTests(unittest.TestCase):
             with self.assertRaises(AssertionError):D.custom_pacing_field([bad if n is field else n for n in rows],D.RECEIVER_PACKAGE)
         for bad in ([n for n in rows if n is ok],rows+[dict(field)], [n for n in rows if n is title]):
             with self.assertRaises(AssertionError):D.custom_pacing_field(bad,D.RECEIVER_PACKAGE)
+    def test_custom_pacing_replaces_observed_focused_digits_not_appends(self):
+        title=node('Practice pacing',b='[128,148][772,212]')
+        field=node('','android.widget.EditText',b='[128,556][772,668]');field.update(text='10',focusable='true',focused='true')
+        self.assertTrue(D.custom_pacing_value([title,dict(field,text='')],D.RECEIVER_PACKAGE,''))
+        self.assertFalse(D.custom_pacing_value([title,dict(field,text='',focused='false')],D.RECEIVER_PACKAGE,''))
+        class Witness:
+            package=D.RECEIVER_PACKAGE
+            def __init__(self):self.calls=[];self.wait_count=0
+            def wait(self,predicate):
+                self.wait_count+=1
+                if self.wait_count==1:return field
+                row=dict(field,text={2:'10',3:'',4:'7'}[self.wait_count])
+                assert predicate([title,row])
+                return True
+            def point(self,item):self.calls.append(('point',item))
+            def shell(self,*args):self.calls.append(args)
+        q=Witness();D.FullQA.replace_custom_pacing(q,7)
+        self.assertEqual(q.calls,[('point',field),('input','keyevent','KEYCODE_MOVE_END'),('input','keyevent','KEYCODE_DEL','KEYCODE_DEL'),('input','text','7')])
+        self.assertEqual(q.wait_count,4)
+        self.assertFalse(D.custom_pacing_value([title,dict(field,text='107')],D.RECEIVER_PACKAGE,7))
+        for rows in ([dict(field,text='',package=D.LABS_PACKAGE),title],[title,dict(field,text=''),dict(field,text='')]):
+            with self.assertRaises(AssertionError):D.custom_pacing_value(rows,D.RECEIVER_PACKAGE,'')
+
     def test_pacing_retries_only_verified_unchanged_control_and_stops_on_dialog(self):
         button=node('Practice pacing · 10:00','android.widget.Button',b='[612,56][708,152]')
         title=node('Practice pacing',b='[100,200][700,300]')
