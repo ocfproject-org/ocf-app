@@ -52,6 +52,22 @@ class FullWitnessTests(unittest.TestCase):
         self.assertIs(D.review_node([good],D.RECEIVER_PACKAGE,exp),good)
         for bad in [dict(good,checked='true'),dict(good,enabled='true'),dict(good,package=D.LABS_PACKAGE),dict(good,**{'content-desc':'Paths · Appearance / scene\n'+exp['state']}),dict(good,bounds='[0,0][0,0]')]:
             with self.assertRaises(AssertionError):D.review_node([bad],D.RECEIVER_PACKAGE,exp)
+    def test_full_fresh_retries_a_complete_read_only_dump_timeout(self):
+        class Witness(D.FullQA):
+            def nodes(self):
+                self.calls+=1
+                if self.calls==1:
+                    self.now+=35
+                    raise D.M.FreshUiUnavailable('transient read-only dump timeout')
+                return ['fresh']
+        q=object.__new__(Witness);q.calls=0;q.now=0
+        with mock.patch.object(D.M.time,'monotonic',side_effect=lambda:q.now), mock.patch.object(D.M.time,'sleep',side_effect=lambda wait:setattr(q,'now',q.now+wait)):
+            self.assertEqual(q.fresh(lambda rows:rows),['fresh'])
+        self.assertEqual(q.calls,2)
+        # A failed ownership check is not a transient accessibility observation.
+        with mock.patch.object(q,'nodes',side_effect=AssertionError('wrong disposable guest')):
+            with self.assertRaisesRegex(AssertionError,'wrong disposable guest'):q.fresh(lambda rows:rows)
+
     def test_detailed_pacing_scrolls_native_transport_and_rejects_ambiguity(self):
         pace=node('Practice pacing · 15:00',cls='android.widget.Button',b='[10,1460][300,1520]')
         body=node('', 'android.widget.ScrollView',b='[0,875][900,1552]');body['scrollable']='true'

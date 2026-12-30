@@ -89,6 +89,12 @@ def viewport_swipe(rows,pkg,down=True):
     return (x,bottom,x,top) if down else (x,top,x,bottom)
 
 class FullQA(M.QA):
+    def fresh(self,ready,*,timeout=100,attempts=5):
+        # The shared read-only hierarchy dump itself is allowed 35 seconds.
+        # A 30-second outer budget stopped after the FIRST transient timeout,
+        # never permitting the existing retry path. Keep the attempt cap and
+        # strict guest/cleanup checks, but allow two full observations.
+        return super().fresh(ready,timeout=timeout,attempts=attempts)
     def swipe(self,down=True,rows=None):
         if rows is None:rows=self.fresh_rows()
         gesture=viewport_swipe(rows,self.package,down)
