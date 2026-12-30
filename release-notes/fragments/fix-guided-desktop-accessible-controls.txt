@@ -1,0 +1,1 @@
+Expose localized accessible names for guided visualization controls, including desktop Back, Save appearance, playback and settings.

@@ -165,6 +165,12 @@ void main() {
     });
     await tester.pump();
     await tester.pump();
+    final semantics = tester.ensureSemantics();
+    for (final label in ['Save appearance', 'Hide imagery', 'Lightweight views', 'Fullscreen / controls']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      expect(find.byTooltip(label), findsOneWidget);
+    }
+    semantics.dispose();
     expect(find.text('Energy Ball · Self-paced'), findsOneWidget);
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('Energy Ball')), findsOneWidget);
     expect(find.textContaining('Stillwater'), findsNothing);

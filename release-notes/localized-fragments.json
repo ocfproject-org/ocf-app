@@ -240,6 +240,16 @@
         "fr": "Prépare une vérification distincte de la visualisation guidée sous Linux et Windows sans modifier les circuits de publication Android existants.",
         "zh-Hans": "准备独立的 Linux 和 Windows 引导式可视化验证，不改变现有 Android 发布流程。"
       }
+    },
+    "fix-guided-desktop-accessible-controls.txt": {
+      "source_sha256": "5eaeee1f382736026edd5d358a1ab6f59df721098eace4e89c69aede9c8a33eb",
+      "text": "Expose localized accessible names for guided visualization controls, including desktop Back, Save appearance, playback and settings.",
+      "locales": {
+        "es": "Expone nombres accesibles traducidos para los controles de visualización guiada, incluidos Volver en escritorio, Guardar apariencia, reproducción y ajustes.",
+        "pt-BR": "Expõe nomes acessíveis traduzidos para os controles de visualização guiada, incluindo Voltar no computador, Salvar aparência, reprodução e configurações.",
+        "fr": "Expose des noms accessibles localisés pour les commandes de visualisation guidée, notamment Retour sur ordinateur, Enregistrer l’apparence, lecture et paramètres.",
+        "zh-Hans": "为引导式可视化控件提供本地化的无障碍名称，包括桌面返回、保存外观、播放和设置。"
+      }
     }
   }
 }

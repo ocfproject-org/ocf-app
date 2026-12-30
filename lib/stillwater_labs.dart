@@ -1042,9 +1042,18 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final base = VisualPracticeCopy.of(context);
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
+    // Flutter tooltip semantics are not exposed as an accessible button name
+    // on every desktop bridge. Keep the visible tooltip and explicit localized
+    // icon label in sync so the same controls are discoverable by assistive tech.
+    final fullscreenLabel = pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件');
+    final imageryLabel = _hidden
+        ? t('Show imagery', 'Mostrar imágenes', 'Mostrar imagens', 'Afficher les images')
+        : t('Hide imagery', 'Ocultar imágenes', 'Ocultar imagens', 'Masquer les images');
+    final lightweightLabel = t('Lightweight views', 'Vistas sencillas', 'Vistas simples', 'Vues simples');
+    final saveAppearanceLabel = t('Save appearance', 'Guardar apariencia', 'Salvar aparência', 'Enregistrer l’apparence');
     final header = AppBar(
         automaticallyImplyLeading: false,
-        leading: ModalRoute.of(context)?.canPop == true ? BackButton(
+        leading: ModalRoute.of(context)?.canPop == true ? practiceLabeledBackButton(context,
           onPressed: () {
             if (_canUseChrome) Navigator.maybePop(context);
           },
@@ -1052,43 +1061,21 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         title: Text(_guided ? stillwaterGuideName(context, _guide) :
             pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
-          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
+          IconButton(tooltip: fullscreenLabel, onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen, semanticLabel: fullscreenLabel)),
           IconButton(
-            tooltip: _hidden
-                ? t(
-                    'Show imagery',
-                    'Mostrar imágenes',
-                    'Mostrar imagens',
-                    'Afficher les images',
-                  )
-                : t(
-                    'Hide imagery',
-                    'Ocultar imágenes',
-                    'Ocultar imagens',
-                    'Masquer les images',
-                  ),
+            tooltip: imageryLabel,
             onPressed: _ready ? _toggleImage : null,
-            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off, semanticLabel: imageryLabel),
           ),
           IconButton(
-            tooltip: t(
-              'Lightweight views',
-              'Vistas sencillas',
-              'Vistas simples',
-              'Vues simples',
-            ),
+            tooltip: lightweightLabel,
             onPressed: _openLightweight,
-            icon: const Icon(Icons.layers_outlined),
+            icon: Icon(Icons.layers_outlined, semanticLabel: lightweightLabel),
           ),
           IconButton(
-            tooltip: t(
-              'Save appearance',
-              'Guardar apariencia',
-              'Salvar aparência',
-              'Enregistrer l’apparence',
-            ),
+            tooltip: saveAppearanceLabel,
             onPressed: !_ready || _saving || _guided ? null : _save,
-            icon: const Icon(Icons.save_outlined),
+            icon: Icon(Icons.save_outlined, semanticLabel: saveAppearanceLabel),
           ),
         ],
       );

@@ -692,7 +692,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(base.title)),
+      appBar: AppBar(leading: practiceDesktopLeading(context), title: Text(base.title)),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -858,6 +858,7 @@ class LightweightVisualPracticeHome extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(
           base.t(
             'Lightweight views',
@@ -1141,6 +1142,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
       fullscreen: _full,
       onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(c.box),
         actions: [
           if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
@@ -1513,6 +1515,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       fullscreen: _full,
       onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(c.rebal),
         actions: [
           if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),

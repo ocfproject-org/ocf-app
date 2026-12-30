@@ -607,6 +607,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
     final header = AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(
           t(
             'Learn Energy Bar Tool',
@@ -793,10 +794,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                   max: lesson.duration, value: _position.clamp(0, lesson.duration).toDouble(), onChanged: _seek),
                 Wrap(spacing: 4, children: [
                   if (!_full) PopupMenuButton<int>(tooltip: pacingCopy(context, 'Choose a step', 'Elegir un paso', 'Escolher uma etapa', 'Choisir une étape', '选择步骤'), icon: const Icon(Icons.list), onSelected: (i) => _seek(lesson.step(i)), itemBuilder: (_) => [for (var i=0;i<lesson.cues.length;i++) PopupMenuItem(value:i, child:Text(lesson.caption(i,base.language,0)))]),
-                  IconButton(tooltip: t('Previous', 'Anterior', 'Anterior', 'Précédent'), icon: const Icon(Icons.skip_previous), onPressed: lesson.cueIndex(_position) == 0 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)-1))),
+                  IconButton(tooltip: t('Previous', 'Anterior', 'Anterior', 'Précédent'), icon: Icon(Icons.skip_previous, semanticLabel: t('Previous', 'Anterior', 'Anterior', 'Précédent')), onPressed: lesson.cueIndex(_position) == 0 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)-1))),
                   FilledButton(key: const Key('energy-bar-practice-play'), onPressed: _ready && _pacingLoaded ? _play : null, child: Text(_running ? t('Pause','Pausa','Pausa','Pause') : t('Play','Iniciar','Iniciar','Démarrer'))),
-                  IconButton(tooltip: t('Next', 'Siguiente', 'Próxima', 'Suivant'), icon: const Icon(Icons.skip_next), onPressed: lesson.cueIndex(_position) == lesson.cues.length-1 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)+1))),
-                  IconButton(tooltip: t('Restart','Reiniciar','Reiniciar','Recommencer'), icon: const Icon(Icons.restart_alt), onPressed: () => _seek(0)),
+                  IconButton(tooltip: t('Next', 'Siguiente', 'Próxima', 'Suivant'), icon: Icon(Icons.skip_next, semanticLabel: t('Next', 'Siguiente', 'Próxima', 'Suivant')), onPressed: lesson.cueIndex(_position) == lesson.cues.length-1 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)+1))),
+                  IconButton(tooltip: t('Restart','Reiniciar','Reiniciar','Recommencer'), icon: Icon(Icons.restart_alt, semanticLabel: t('Restart','Reiniciar','Reiniciar','Recommencer')), onPressed: () => _seek(0)),
                 ]),
               ]),
                   ]),

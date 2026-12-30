@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' show SemanticsAction;
+
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +11,33 @@ import 'package:ocf_preview/tv_presentation.dart';
 import 'tv_outline_pixel_probe.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+    testWidgets('desktop guided Back exposes a named action ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
+          body: TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (routeContext) => Scaffold(appBar: AppBar(
+              leading: practiceDesktopLeading(routeContext), title: const Text('Guided fixture'),
+            )),
+          )), child: const Text('Open fixture')),
+        ))));
+        await tester.tap(find.text('Open fixture'));
+        await tester.pumpAndSettle();
+        final back = find.bySemanticsLabel('Back');
+        expect(back, findsOneWidget);
+        expect(tester.getSemantics(back).getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        expect(find.byTooltip('Back'), findsOneWidget);
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('Open fixture'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
   testWidgets('TV guided chrome has no passive stage outline and keeps actionable focus', (tester) async {
     await tester.binding.setSurfaceSize(const Size(960,540));
     addTearDown(() => tester.binding.setSurfaceSize(null));

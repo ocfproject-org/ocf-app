@@ -1,12 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tv_presentation.dart';
 
 const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+
+/// Desktop Flutter's platform BackButtonIcon omits its semantic label.
+/// Keep the native back behavior/appearance and provide the localized name.
+Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}) {
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return BackButton(onPressed: onPressed);
+  }
+  final label = MaterialLocalizations.of(context).backButtonTooltip;
+  return IconButton(
+    tooltip: label,
+    icon: Icon(Icons.arrow_back, semanticLabel: label),
+    onPressed: onPressed ?? () => Navigator.maybePop(context),
+  );
+}
+
+/// Leave standard automatic leading behavior alone outside desktop routes.
+Widget? practiceDesktopLeading(BuildContext context) {
+  if ((defaultTargetPlatform == TargetPlatform.linux ||
+       defaultTargetPlatform == TargetPlatform.windows) &&
+      ModalRoute.of(context)?.canPop == true) {
+    return practiceLabeledBackButton(context);
+  }
+  return null;
+}
 
 /// Window chrome is owned only by the current, foreground fullscreen route.
 /// The existing Android Visualizer channel hides both status and navigation

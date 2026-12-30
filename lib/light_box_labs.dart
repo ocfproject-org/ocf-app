@@ -1100,6 +1100,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               flightColorName(context, _clock.flightPhase)
         : (_status?.phaseLabel ?? '');
     final header = AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(title),
         actions: [
           if (!_full)
@@ -1255,7 +1256,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Étape précédente',
                       '上一步',
                     ),
-                    icon: const Icon(Icons.skip_previous),
+                    icon: Icon(Icons.skip_previous, semanticLabel: t('Previous step', 'Paso anterior', 'Etapa anterior', 'Étape précédente', '上一步')),
                     onPressed:
                         _canControl &&
                             (_trip
@@ -1283,7 +1284,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Étape suivante',
                       '下一步',
                     ),
-                    icon: const Icon(Icons.skip_next),
+                    icon: Icon(Icons.skip_next, semanticLabel: t('Next step', 'Paso siguiente', 'Próxima etapa', 'Étape suivante', '下一步')),
                     onPressed:
                         _canControl &&
                             (_trip
@@ -1301,7 +1302,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Réinitialiser',
                       '重置',
                     ),
-                    icon: const Icon(Icons.restart_alt),
+                    icon: Icon(Icons.restart_alt, semanticLabel: t('Reset', 'Reiniciar', 'Reiniciar', 'Réinitialiser', '重置')),
                     onPressed: _canControl ? _reset : null,
                   ),
                 ],

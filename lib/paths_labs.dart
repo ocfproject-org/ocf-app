@@ -378,7 +378,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
   Widget build(BuildContext context) {
     if (!_loaded)
       return Scaffold(
-        appBar: AppBar(title: Text(t('title'))),
+        appBar: AppBar(leading: practiceDesktopLeading(context), title: Text(t('title'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     final slot = _clock.slot(), view = _map.view(slot), off = _map.off(slot);
@@ -392,6 +392,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
         appBar: _full
             ? null
             : AppBar(
+                leading: practiceDesktopLeading(context),
                 title: Text(
                   t('title'),
                   maxLines: 1,
@@ -402,7 +403,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                     key: const Key('paths-settings'),
                     tooltip: t('settings'),
                     onPressed: _busy ? null : _edit,
-                    icon: const Icon(Icons.tune),
+                    icon: Icon(Icons.tune, semanticLabel: t('settings')),
                   ),
                   PopupMenuButton<bool>(
                     onSelected: _file,
@@ -476,7 +477,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                               key: const Key('paths-recenter'),
                               tooltip: t('recenter'),
                               onPressed: off ? null : _surface.recenter,
-                              icon: const Icon(Icons.center_focus_strong),
+                              icon: Icon(Icons.center_focus_strong, semanticLabel: t('recenter')),
                             ),
                             IconButton(
                               color: Colors.white,
@@ -511,6 +512,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                             onPressed: _busy ? null : _toggle,
                             icon: Icon(
                               _clock.running ? Icons.pause : Icons.play_arrow,
+                              semanticLabel: t(_clock.running ? 'pause' : 'play'),
                             ),
                           ),
                           IconButton(
@@ -520,7 +522,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                               _clock.seek(0);
                               _last = _watch.elapsedMicroseconds;
                             }),
-                            icon: const Icon(Icons.restart_alt),
+                            icon: Icon(Icons.restart_alt, semanticLabel: t('restart')),
                           ),
                           Expanded(
                             child: Slider(
