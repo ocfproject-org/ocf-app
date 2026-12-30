@@ -1,0 +1,1 @@
+Keep full localized changelogs in the app and on GitHub while using concise reviewed notes in the Google Play listing when its length limit requires them.
