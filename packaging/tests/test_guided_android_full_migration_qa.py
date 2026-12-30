@@ -243,6 +243,33 @@ class FullWitnessTests(unittest.TestCase):
         for rows in ([transport],[other],[dict(body,enabled='false')],[dict(body,_web=True)],[body,dict(body)]):
             with self.assertRaises(AssertionError):D.viewport_swipe(rows,D.RECEIVER_PACKAGE)
 
+    def test_compact_audio_settings_requires_complete_native_roles_and_no_scroll(self):
+        pkg=D.LABS_PACKAGE
+        title=node('Lesson audio settings',pkg=pkg,b='[144,76][574,132]')
+        back=node('Back','android.widget.Button',pkg=pkg,b='[8,56][104,152]')
+        volume=node('40 percent, Volume','android.widget.SeekBar',pkg=pkg,b='[32,352][868,448]')
+        save=node('Save audio choices','android.widget.Button',pkg=pkg,b='[32,1168][868,1264]')
+        rows=[title,back,volume,save]
+        for role,y in zip(D.M.HEADINGS,(608,784,960)):
+            section=node(role+'\nNone (no audio)',pkg=pkg,b=f'[32,{y}][868,{y+176}]')
+            library=node('Library','android.widget.Button',pkg=pkg,b=f'[32,{y+80}][252,{y+176}]')
+            library.update(_role=role,_role_bounds=section['bounds']);rows.extend((section,library))
+        for n in rows:n.setdefault('_role',None);n.setdefault('_role_bounds','')
+        self.assertTrue(D.compact_audio_settings(rows,pkg))
+        for missing in (title,back,volume,save,rows[-1]):
+            self.assertFalse(D.compact_audio_settings([n for n in rows if n is not missing],pkg))
+        self.assertFalse(D.compact_audio_settings(rows,D.RECEIVER_PACKAGE))
+        self.assertFalse(D.compact_audio_settings(rows+[dict(title)],pkg))
+        viewport=node('', 'android.widget.ScrollView',pkg=pkg,b='[0,160][900,1552]');viewport['scrollable']='true'
+        self.assertFalse(D.compact_audio_settings(rows+[viewport],pkg))
+        class Witness:
+            package=pkg
+            def __init__(self,items):self.items=iter(items);self.moves=[]
+            def fresh_rows(self):return next(self.items)
+            def swipe(self,down,r):self.moves.append((down,r))
+        q=Witness([rows]);D.FullQA.reset_scroll(q);self.assertEqual(q.moves,[])
+        q=Witness([rows+[viewport],rows]);D.FullQA.reset_scroll(q);self.assertEqual(q.moves,[(False,rows+[viewport])])
+
     def test_latest_level_semantics_and_file_backed_program(self):
         self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'34 percent, Background volume'))
         self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'Background volume, 34 percent'))

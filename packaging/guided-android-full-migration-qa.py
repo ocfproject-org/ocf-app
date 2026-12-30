@@ -125,7 +125,33 @@ def viewport_swipe(rows,pkg,down=True):
     assert b[0]<x<b[2] and b[1]<top<bottom<b[3]
     return (x,bottom,x,top) if down else (x,top,x,bottom)
 
+def compact_audio_settings(rows,pkg):
+    # Before role selection, the real Energy Bar settings fit on one screen.
+    # A missing scroll viewport is valid only with the complete exact native
+    # settings context: title, Back, all three role-specific Library controls,
+    # overall level and Save. Never silently accept a partial/foreign page.
+    if native_scroll_viewports(rows,pkg):return False
+    app=actual_app(rows,pkg)
+    titles=[n for title in ('Lesson audio settings','Visual practice audio settings')
+            for n in M.exact_nodes(app,title,{pkg},True,'android.view.View')]
+    if len(titles)!=1:return False
+    if len(M.exact_nodes(app,'Back',{pkg},True,'android.widget.Button'))!=1:return False
+    saves=M.exact_nodes(app,'Save audio choices',{pkg},True,'android.widget.Button')
+    volumes=[n for n in app if n.get('class')=='android.widget.SeekBar' and n.get('enabled')=='true' and re.fullmatch(level_pattern('Volume'),(n.get('content-desc') or n.get('text','')).strip())]
+    if len(saves)!=1 or len(volumes)!=1:return False
+    libraries=[M.role_library(rows,pkg,role) for role in M.HEADINGS]
+    if any(n is None for n in libraries):return False
+    top=M.bounds(titles[0])[3];bottom=M.bounds(saves[0])[1]
+    return all(top<=M.bounds(n)[1]<M.bounds(n)[3]<=bottom for n in [volumes[0],*libraries])
+
 class FullQA(M.QA):
+    def reset_scroll(self):
+        # Normal scrolling still uses a fresh actual viewport on every move.
+        # No synthetic swipe is needed when the complete settings fit.
+        for _ in range(5):
+            rows=self.fresh_rows()
+            if compact_audio_settings(rows,self.package):return
+            self.swipe(False,rows)
     def own(self,timeout=15):
         # The only shell-fixed-probe in QA.own is the read-only Android
         # package/activity service check. Recover one exact no-output timeout
