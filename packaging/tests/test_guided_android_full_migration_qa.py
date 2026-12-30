@@ -96,6 +96,15 @@ class FullWitnessTests(unittest.TestCase):
                 D.full_receipt(inputs,evidence,'a'*40)
             self.assertFalse((evidence/'full-runtime-witness.json').exists())
 
+    def test_scroll_uses_actual_rebal_list_not_fixed_bottom_transport(self):
+        body=node('', 'android.widget.ScrollView',b='[0,160][900,1292]');body['scrollable']='true'
+        other=node('', 'android.widget.ScrollView',pkg=D.LABS_PACKAGE,b='[0,0][900,1600]');other['scrollable']='true'
+        transport=node('Start circulation','android.widget.Button',b='[248,1456][548,1552]')
+        self.assertEqual(D.viewport_swipe([body,other,transport],D.RECEIVER_PACKAGE),(450,1066,450,443))
+        self.assertEqual(D.viewport_swipe([body],D.RECEIVER_PACKAGE,False),(450,443,450,1066))
+        for rows in ([transport],[other],[dict(body,enabled='false')],[dict(body,_web=True)],[body,dict(body)]):
+            with self.assertRaises(AssertionError):D.viewport_swipe(rows,D.RECEIVER_PACKAGE)
+
     def test_latest_level_semantics_and_file_backed_program(self):
         self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'34 percent, Background volume'))
         self.assertIsNotNone(re.fullmatch(D.level_pattern('Background volume'),'Background volume, 34 percent'))

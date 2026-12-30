@@ -68,7 +68,25 @@ def audio_seek(rows,pkg,scene,elapsed,duration,target=.55):
     n,pattern=M.one(hits,'actual audio seek role matching real elapsed (never visual position)')
     return M.slider_geometry([n],pkg,pattern,target)
 
+def viewport_swipe(rows,pkg,down=True):
+    # The real REBAL body ends at y=1292, above the fixed transport area.
+    # Derive gestures from the fresh visible, enabled native ScrollView, not
+    # the screen height or a hardcoded point outside the actual list.
+    viewports=[M.bounds(n) for n in actual_app(rows,pkg)
+               if n.get('class')=='android.widget.ScrollView'
+               and n.get('scrollable')=='true' and n.get('enabled')=='true']
+    viewports=[b for b in viewports if b[2]-b[0]>=60 and b[3]-b[1]>=120]
+    assert viewports,'No actual enabled native scroll viewport'
+    area=lambda b:(b[2]-b[0])*(b[3]-b[1])
+    biggest=max(map(area,viewports));b=M.one([v for v in viewports if area(v)==biggest],'actual largest native scroll viewport')
+    x=(b[0]+b[2])//2;height=b[3]-b[1];top=b[1]+round(height*.25);bottom=b[1]+round(height*.80)
+    assert b[0]<x<b[2] and b[1]<top<bottom<b[3]
+    return (x,bottom,x,top) if down else (x,top,x,bottom)
+
 class FullQA(M.QA):
+    def swipe(self,down=True):
+        rows=self.fresh_rows();gesture=viewport_swipe(rows,self.package,down)
+        self.shell('input','swipe',*(str(v) for v in gesture),'380');time.sleep(.4)
     def mark(self,name,details=None):
         self.stage=name;(self.e/'full-progress.json').write_text(json.dumps({'scope':'actual full 22-slot/five-scene visual preference witness only; Box separate; no release admission','last_completed':name,'details':details or {}},indent=2)+'\n');print('FULL STAGE',name,flush=True)
     def scene(self,scene):
