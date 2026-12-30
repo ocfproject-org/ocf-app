@@ -96,6 +96,20 @@ class FullWitnessTests(unittest.TestCase):
                 D.full_receipt(inputs,evidence,'a'*40)
             self.assertFalse((evidence/'full-runtime-witness.json').exists())
 
+    def test_centers_saved_confirmation_is_searched_in_real_scroll_list(self):
+        class Witness:
+            calls=[]
+            def scroll_find(self,text):self.calls.append(('scroll_find',text));return text
+            def point(self,item):self.calls.append(('tap',item))
+            def reset_scroll(self):self.calls.append(('reset',None))
+            def find(self,text,timeout=90):self.calls.append(('find',text));return text
+        q=Witness();q.calls=[];D.FullQA.save_appearance(q)
+        self.assertEqual(q.calls,[('scroll_find','Save appearance'),('tap','Save appearance'),('reset',None),('scroll_find','Appearance saved on this device.')])
+        q.calls=[];D.FullQA.save_appearance(q,True)
+        self.assertEqual(q.calls,[('scroll_find','Save appearance'),('tap','Save appearance'),('find','Appearance saved')])
+        source=(P.parent/'lib/visual_practice_centers.dart').read_text()
+        self.assertIn('? base.saved',source);self.assertIn('child: Text(base.save)',source)
+
     def test_scroll_uses_actual_rebal_list_not_fixed_bottom_transport(self):
         body=node('', 'android.widget.ScrollView',b='[0,160][900,1292]');body['scrollable']='true'
         other=node('', 'android.widget.ScrollView',pkg=D.LABS_PACKAGE,b='[0,0][900,1600]');other['scrollable']='true'

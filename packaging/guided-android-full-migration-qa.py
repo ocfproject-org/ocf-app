@@ -97,8 +97,14 @@ class FullQA(M.QA):
         if scene=='paths':self.find('Paths · Guided backgrounds',timeout=90)
     def save_appearance(self,manual=False):
         self.point(self.scroll_find('Save appearance'))
-        if not manual:self.reset_scroll()
-        self.find('Appearance saved' if manual else 'Appearance saved on this device.',timeout=120)
+        if manual:
+            self.find('Appearance saved',timeout=120)
+        else:
+            # Native scenes can publish the exact saved live-region at the end
+            # of a long settings list (centers), not just the initial viewport.
+            # Search the real scroll area without accepting a generic toast.
+            self.reset_scroll()
+            self.scroll_find('Appearance saved on this device.')
     def pick_pacing(self,scene):
         minutes,loop=PACE[scene];self.scene(scene);self.point(self.wait(lambda rows:pacing_node(rows,self.package)));self.find('Practice pacing')
         if minutes in (5,10,15,20,30):self.tap(f'{minutes} min')
