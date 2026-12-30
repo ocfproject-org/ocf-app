@@ -44,6 +44,23 @@ def exact_nodes(rows,text,packages,enabled=True,cls=None,contains=False):
 def one(rows,what):
     assert len(rows)==1,(what,len(rows));return rows[0]
 
+
+def launcher_anr(rows):
+    # Only the disposable Android system's exact Pixel Launcher ANR dialog.
+    # Never dismiss an OCF/app crash, generic alert, ambiguous dialog or wait.
+    titles=[n for n in exact_nodes(rows,"Pixel Launcher isn't responding",{'android'},True,'android.widget.TextView')
+            if n.get('resource-id')=='android:id/alertTitle']
+    if not titles:return None
+    one(titles,'unique system Pixel Launcher ANR')
+    return one([n for n in exact_nodes(rows,'Close app',{'android'},True,'android.widget.Button')
+                if n.get('resource-id')=='android:id/aerr_close'],'exact system launcher ANR close')
+
+def launcher_component(raw,pkg):
+    assert pkg in {LABS_PACKAGE,RECEIVER_PACKAGE}
+    lines=raw.decode('utf-8').strip().splitlines();assert lines
+    component=lines[-1].strip();assert re.fullmatch(re.escape(pkg)+r'/[A-Za-z0-9_.$]+',component),'Unresolved or wrong package launcher activity'
+    return component
+
 def document(rows,name):
     return one([n for n in rows if n.get('package') in DOCS and n.get('class')=='android.widget.TextView' and n.get('text')==name and n.get('enabled')=='true' and bounds(n)],'exact document filename')
 
@@ -240,10 +257,25 @@ class QA:
         raise AssertionError('Actual scroll target unavailable: '+text)
     def back(self):self.shell('input','keyevent','4');time.sleep(.5)
     def launch(self,pkg,cold=False):
-        assert pkg in {LABS_PACKAGE,RECEIVER_PACKAGE};self.package=pkg
+        assert pkg in {LABS_PACKAGE,RECEIVER_PACKAGE};self.package=pkg;self.own()
         if cold:self.shell('am','force-stop',pkg)
-        self.shell('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1',timeout=90)
-        self.find('OCF Labs' if pkg==LABS_PACKAGE else 'OCF Preview',timeout=120);self.find('Play')
+        # Directly resolve and start the exact installed launcher activity. A
+        # disposable Pixel Launcher ANR is not the product under test.
+        component=launcher_component(self.shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',pkg),pkg)
+        title='OCF Labs' if pkg==LABS_PACKAGE else 'OCF Preview'
+        def start():
+            result=self.shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',component,timeout=90).decode()
+            assert 'Status: ok' in result,'Exact launcher activity start did not complete'
+        def ready(rows):
+            failure=launcher_anr(rows)
+            if failure is not None:return ('system-launcher-anr',failure)
+            hits=exact_nodes(rows,title,{pkg})
+            return ('app',one(hits,title)) if hits else None
+        start();kind,node=self.wait(ready,120)
+        if kind=='system-launcher-anr':
+            self.point(node);print('Recovered exact disposable Pixel Launcher ANR, not an OCF alert',flush=True);start()
+            kind,node=self.wait(ready,120);assert kind=='app','System launcher ANR persisted after one bounded recovery'
+        self.find('Play')
     def download_root(self):
         def at_download(rows):return exact_nodes(rows,'Downloads',DOCS,True,'android.widget.TextView')
         def picker_ready(rows):

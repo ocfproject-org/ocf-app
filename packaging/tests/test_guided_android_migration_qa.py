@@ -56,6 +56,22 @@ def fake_staged_evidence(root):
 
 def node(pkg,cls,text,b='[10,10][100,100]',**kw):return {'package':pkg,'class':cls,'text':text,'enabled':'true','bounds':b,'_web':False,'_parent':'[0,0][200,100]','_role':None,'_role_bounds':'',**kw}
 class MigrationGuardTests(unittest.TestCase):
+    def test_system_pixel_launcher_anr_exact_close_only(self):
+        title=node('android','android.widget.TextView',"Pixel Launcher isn't responding",**{'resource-id':'android:id/alertTitle'})
+        close=node('android','android.widget.Button','Close app',**{'resource-id':'android:id/aerr_close'})
+        wait=node('android','android.widget.Button','Wait',**{'resource-id':'android:id/aerr_wait'})
+        self.assertIs(M.launcher_anr([title,close,wait]),close)
+        self.assertIsNone(M.launcher_anr([dict(title,text="OCF Labs isn't responding"),close,wait]))
+        self.assertIsNone(M.launcher_anr([dict(title,package=M.LABS_PACKAGE),close,wait]))
+        for rows in ([title,wait],[title,dict(close,package=M.LABS_PACKAGE)],[title,close,dict(close)]):
+            with self.assertRaises(AssertionError):M.launcher_anr(rows)
+    def test_exact_installed_launcher_component_only(self):
+        pkg=M.LABS_PACKAGE;self.assertEqual(M.launcher_component(('priority=0\n'+pkg+'/.MainActivity\n').encode(),pkg),pkg+'/.MainActivity')
+        for raw in (b'No activity found',b'foreign/.Activity',b'android/.Settings',b''):
+            with self.assertRaises(AssertionError):M.launcher_component(raw,pkg)
+    def test_direct_start_recovers_only_one_system_launcher_anr(self):
+        qa=M.QA.__new__(M.QA);qa.own=mock.Mock();qa.point=mock.Mock();qa.find=mock.Mock();qa.wait=mock.Mock(side_effect=[('system-launcher-anr',{'bounds':'[1,1][2,2]'}),('app',{})]);qa.shell=mock.Mock(side_effect=[b'',(M.LABS_PACKAGE+'/.MainActivity\n').encode(),b'Status: ok',b'Status: ok']);qa.launch(M.LABS_PACKAGE,cold=True)
+        self.assertEqual(qa.point.call_count,1);self.assertEqual(qa.shell.call_count,4);self.assertTrue(all('monkey' not in call.args for call in qa.shell.call_args_list));qa.find.assert_called_once_with('Play')
     def test_document_exact_title_never_thumbnail_or_wrong_package(self):
         name='labs-seed.ocfbackup';good=node('com.google.android.documentsui','android.widget.TextView',name)
         preview=node('com.google.android.documentsui','android.widget.FrameLayout','Preview the file '+name)
