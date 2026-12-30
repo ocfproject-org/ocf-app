@@ -11,6 +11,8 @@ import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
 import 'package:ocf_preview/tv_presentation.dart';
 
+import 'tv_outline_pixel_probe.dart';
+
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
 const systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
@@ -228,9 +230,15 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(app(television: true, experimental: true));
+      const capture = Key('tv-visualizer-composited-frame');
+      await tester.pumpWidget(RepaintBoundary(
+        key: capture, child: app(television: true, experimental: true),
+      ));
       await open(tester, full: true);
       await tester.pump(const Duration(seconds: 4));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'The passive full-screen art must never receive a focus outline');
       expect(find.byTooltip('Exit full screen'), findsNothing);
       final before = calls.where((c) => c.method == 'setPreset').length;
       await remote(tester, LogicalKeyboardKey.select);
@@ -244,6 +252,8 @@ void main() {
         find.byKey(const Key('visualizer-tv-focused-ring')),
         findsOneWidget,
       );
+      expect(await brightFocusEdge(tester, capture), greaterThan(0),
+        reason: 'The actual visible focused control keeps its composited white outline');
       expect(calls.where((c) => c.method == 'setPreset').length, before);
       await tester.pump(const Duration(seconds: 4));
       expect(
@@ -308,6 +318,9 @@ void main() {
       expect(focusedControl(), 'TV hide Visualizer controls');
       await remote(tester, LogicalKeyboardKey.select);
       expect(find.byTooltip('Exit full screen'), findsNothing);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'Explicit Hide must also remove the stage outline');
       final count = calls.where((c) => c.method == 'setPreset').length;
       await remote(tester, LogicalKeyboardKey.arrowDown);
       expect(focusedTooltip(), 'Automatic preset rotation');
@@ -359,11 +372,18 @@ void main() {
             return null;
         }
       });
-      await tester.pumpWidget(app(television: true, experimental: true));
+      const capture = Key('tv-visualizer-composited-frame');
+      await tester.pumpWidget(RepaintBoundary(
+        key: capture, child: app(television: true, experimental: true),
+      ));
       await open(tester, full: true);
       await tester.pump(const Duration(seconds: 4));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'The passive full-screen art must never receive a focus outline');
       await remote(tester, LogicalKeyboardKey.select);
       expect(focusedTooltip(), 'Exit full screen');
+      expect(await brightFocusEdge(tester, capture), greaterThan(0));
       await moveTo(tester, 'Original MilkDrop presets');
       await remote(tester, LogicalKeyboardKey.select);
       expect(find.text('Search presets'), findsOneWidget);

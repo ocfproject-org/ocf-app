@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'tv_presentation.dart';
 
 /// Adapts navigation and transport without moving the active page subtree.
 class AdaptiveShell extends StatefulWidget {
@@ -29,6 +30,9 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     canRequestFocus: false,
     skipTraversal: true,
   );
+  final _railOutlineParts = List.generate(4, (_) => (
+    icon: GlobalKey(), label: GlobalKey(),
+  ), growable: false);
   bool _televisionFocusInitialized = false;
 
   @override
@@ -124,13 +128,24 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
         onDestinationSelected: widget.onSelected,
         labelType: NavigationRailLabelType.all,
         destinations: [
-          for (final (icon, label) in destinations)
-            NavigationRailDestination(icon: Icon(icon), label: Text(label)),
+          for (var index = 0; index < destinations.length; index++)
+            NavigationRailDestination(
+              icon: television ? KeyedSubtree(
+                key: _railOutlineParts[index].icon,
+                child: Icon(destinations[index].$1),
+              ) : Icon(destinations[index].$1),
+              label: television ? KeyedSubtree(
+                key: _railOutlineParts[index].label,
+                child: Text(destinations[index].$2),
+              ) : Text(destinations[index].$2),
+            ),
         ],
       ),
     );
     return television
-        ? Focus(focusNode: _televisionRail, child: navigation)
+        ? Focus(focusNode: _televisionRail, child: TelevisionRailOutlineScope(
+            parts: _railOutlineParts, child: navigation,
+          ))
         : navigation;
   }
 }

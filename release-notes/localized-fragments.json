@@ -140,6 +140,16 @@
         "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
         "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
       }
+    },
+    "fix-tv-passive-and-rail-outlines.txt": {
+      "source_sha256": "c0d39d1dbb5efe504320f97b6de910fe4216bf0a7950c66c1639d94f11daeea3",
+      "text": "Remove the focus outline from passive fullscreen artwork while keeping it on visible TV controls, and center the navigation rail outline around the icon and label without changing the selected tab.",
+      "locales": {
+        "es": "Elimina el contorno de foco de las imágenes pasivas a pantalla completa, lo conserva en los controles visibles de TV y centra el contorno de la barra lateral alrededor del icono y la etiqueta sin cambiar la pestaña seleccionada.",
+        "pt-BR": "Remove o contorno de foco da arte passiva em tela cheia, mantém o contorno nos controles visíveis da TV e centraliza o foco da barra lateral ao redor do ícone e do rótulo sem alterar a aba selecionada.",
+        "fr": "Retire le contour de focus des visuels passifs en plein écran, le conserve sur les commandes TV visibles et centre le contour de la barre latérale autour de l’icône et du libellé sans changer l’onglet sélectionné.",
+        "zh-Hans": "移除被动全屏画面上的焦点轮廓，保留电视可见控件的焦点轮廓，并使导航栏轮廓围绕图标和文字居中，不更改选中的标签页。"
+      }
     }
   }
 }

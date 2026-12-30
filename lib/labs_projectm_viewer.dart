@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 const _systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
 /// Owns only full-screen presentation chrome, not the renderer or player.
@@ -26,7 +28,7 @@ class LabsProjectMViewer extends StatefulWidget {
 }
 
 class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
-  final _focus = FocusNode(debugLabel: 'Eyes Open canvas');
+  final _focus = TelevisionPassiveSurfaceFocusNode(debugLabel: 'Eyes Open canvas');
   final _controlsScope = FocusScopeNode(debugLabel: 'TV Visualizer controls');
   final _hideFocus = FocusNode(debugLabel: 'TV hide Visualizer controls');
   FocusNode? _lastControlFocus;
