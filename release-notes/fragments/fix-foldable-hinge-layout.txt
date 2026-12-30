@@ -1,0 +1,1 @@
+On foldables, app controls and fullscreen visuals now avoid a separating hinge or half-open fold. Flat unfolded screens keep their existing wide layout, and in-progress navigation and editing stay mounted during layout changes.
