@@ -138,6 +138,32 @@ class FullWitnessTests(unittest.TestCase):
                 D.full_receipt(inputs,evidence,'a'*40)
             self.assertFalse((evidence/'full-runtime-witness.json').exists())
 
+    def test_pacing_retries_only_verified_unchanged_control_and_stops_on_dialog(self):
+        button=node('Practice pacing · 10:00','android.widget.Button',b='[612,56][708,152]')
+        title=node('Practice pacing',b='[100,200][700,300]')
+        class Witness:
+            package=D.RECEIVER_PACKAGE
+            def __init__(self,rows):self.rows=iter(rows);self.taps=[]
+            def fresh_rows(self):return next(self.rows)
+            def find_pacing(self):return button
+            def point(self,n):self.taps.append(n)
+        with mock.patch.object(D.time,'sleep'):
+            q=Witness([[button],[button],[button],[title]])
+            D.FullQA.open_pacing(q)
+            self.assertEqual(q.taps,[button,button])
+            q=Witness([[button],[title]])
+            D.FullQA.open_pacing(q)
+            self.assertEqual(q.taps,[button])
+            q=Witness([[title]])
+            D.FullQA.open_pacing(q)
+            self.assertEqual(q.taps,[])
+            for bad in (dict(button,package=D.LABS_PACKAGE),dict(button,bounds='[612,56][700,152]'),dict(button,enabled='false'),dict(button,_web=True)):
+                q=Witness([[button],[bad],[bad],[bad]])
+                with self.assertRaises(AssertionError):D.FullQA.open_pacing(q)
+                self.assertEqual(q.taps,[button])
+            q=Witness([[button],[button,dict(button)]])
+            with self.assertRaises(AssertionError):D.FullQA.open_pacing(q)
+            self.assertEqual(q.taps,[button])
     def test_centers_saved_confirmation_is_searched_in_real_scroll_list(self):
         class Witness:
             calls=[]

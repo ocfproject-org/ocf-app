@@ -132,8 +132,39 @@ class FullQA(M.QA):
             elif attempt<24:
                 time.sleep(.4)
         raise AssertionError('Actual pacing control unavailable in bounded native viewport')
+    def open_pacing(self):
+        # A tap during the animated route's initial layout can be lost. Retap
+        # only from a fresh *same-app* native hierarchy proving the unchanged
+        # control is still present and the exact dialog did not open. Never
+        # retry blindly or double-tap an already opened dialog.
+        def dialog(rows):
+            hits=M.exact_nodes(actual_app(rows,self.package),'Practice pacing',{self.package})
+            return M.one(hits,'exact pacing dialog title') if hits else None
+        rows=self.fresh_rows()
+        if dialog(rows):return
+        current=self.find_pacing()
+        for attempt in range(3):
+            self.point(current)
+            # Two separately obtained ready hierarchies must still show the
+            # same pacing control before retrying a lost gesture.
+            stable=[]
+            for _ in range(3):
+                rows=self.fresh_rows()
+                if dialog(rows):return
+                hits=pacing_nodes(rows,self.package)
+                if hits:
+                    n=M.one(hits,'exact unchanged native pacing control')
+                    if M.label(n)==M.label(current) and M.bounds(n)==M.bounds(current):
+                        stable.append(n)
+                        if len(stable)==2:break
+                    else:stable=[]
+                else:stable=[]
+                time.sleep(.4)
+            if len(stable)!=2:raise AssertionError('Pacing dialog did not open and exact unchanged control not established')
+            current=stable[-1]
+        raise AssertionError('Pacing dialog did not open after three independently observed gestures')
     def pick_pacing(self,scene):
-        minutes,loop=PACE[scene];self.scene(scene);self.point(self.find_pacing());self.find('Practice pacing')
+        minutes,loop=PACE[scene];self.scene(scene);self.open_pacing();self.find('Practice pacing')
         if minutes in (5,10,15,20,30):self.tap(f'{minutes} min')
         else:
             item=self.wait(lambda rows:M.one([n for n in actual_app(rows,self.package) if n.get('class')=='android.widget.EditText' and n.get('enabled')=='true' and any('Custom minutes (' in x for x in M.label(n).splitlines())],'actual custom pacing field'))
