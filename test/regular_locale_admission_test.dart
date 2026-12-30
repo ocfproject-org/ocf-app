@@ -21,6 +21,7 @@ import 'package:ocf_preview/practice_reader.dart';
 import 'package:ocf_preview/regular_guide_preview.dart';
 import 'package:ocf_preview/regular_locale_admission.dart';
 import 'package:ocf_preview/regular_locale_pins.dart';
+import 'package:ocf_preview/regular_morning_cues.dart';
 import 'package:ocf_preview/web_backup.dart';
 
 String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
@@ -35,8 +36,10 @@ Object? _ordered(Object? value) => switch (value) {
 class _Bundle extends CachingAssetBundle {
   _Bundle(this.files);
   final Map<String, String> files;
+  final loads = <String, int>{};
   @override
   Future<ByteData> load(String key) async {
+    loads.update(key, (count) => count + 1, ifAbsent: () => 1);
     if (!files.containsKey(key)) throw FormatException('Missing fixture: $key');
     return ByteData.sublistView(Uint8List.fromList(utf8.encode(files[key]!)));
   }
@@ -499,6 +502,41 @@ void main() {
   }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
+  test('ordinary morning admission reuses verified projections and preserves all locale displays', () async {
+    final files = <String, String>{
+      morningEnglishPath: File(morningEnglishPath).readAsStringSync(),
+      for (final tag in regularLocaleTags)
+        'assets/practice/morning-cues-$tag.json': File('$directory/assets/practice/morning-cues-$tag.json').readAsStringSync(),
+    };
+    const historicalPath = 'assets/practice/historical-morning-cues.json';
+    final historical = (
+      raw: File('$directory/$historicalPath').readAsStringSync(),
+      sha256: regularLocalizedAssets[historicalPath]!,
+      originalCatalogSha256: '27e7d4bc369e98f9f9d7cc3c3be5db8cee52463c3c7966921ee53e2e3e1dc0fb',
+    );
+    final bundle = _Bundle(files);
+    final batch = await loadRegularMorningAdmissions(bundle: bundle, historicalDraft: historical);
+    expect(batch.keys, orderedEquals(regularLocaleTags));
+    expect(bundle.loads, {for (final path in files.keys) path: 1});
+    final originals = parseMorningCues(files[morningEnglishPath]!, const {});
+    for (final tag in regularLocaleTags) {
+      final locale = OcfLanguage.values.singleWhere((value) => value.locale?.toLanguageTag() == tag).locale!;
+      final singleBundle = _Bundle(files);
+      final expected = await loadRegularMorningCues(const {}, locale, bundle: singleBundle);
+      final single = await loadRegularMorningPresentation(locale, bundle: singleBundle, historicalDraft: historical);
+      expect(batch[tag]!.choices.map((choice) => jsonEncode(choice.row)), orderedEquals(expected.map((choice) => jsonEncode(choice.row))));
+      expect(batch[tag]!.choices.map((choice) => (choice.title, choice.text, choice.group)), orderedEquals(expected.map((choice) => (choice.title, choice.text, choice.group))));
+      for (final row in [
+        ...originals,
+        for (final verified in batch.values) ...verified.choices,
+      ]) {
+        expect(batch[tag]!.presentation(row.row), single(row.row));
+      }
+    }
+    final corrupt = {...files, 'assets/practice/morning-cues-es.json': '{}'};
+    await expectLater(loadRegularMorningAdmissions(bundle: _Bundle(corrupt), historicalDraft: historical), throwsFormatException);
+  }, skip: directory == null ? 'Supply the exact admitted staged payload.' : false);
+
   test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all nine channels', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
