@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
+
+import 'tv_presentation.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
@@ -350,24 +353,23 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         widget.library.isStandalone(item)),
     resolveAudition: (choice) => verifyStandaloneBedForAudition(
         widget.library, choice.value),
-    presetPicker: focus == null
+    choosePreset: focus == null
         ? null
-        : (choose) => OfficialFocusBedButton(
-            quickDownloads: widget.focusDownloads,
-            library: widget.library,
-            level: focus,
-            enabled: !_busy,
-            onSelected: (_, item) {
-              if (!mounted || !isGenericBed(item, acceptedTakeKeys: _accepted.values.map((take) => take.audio).toSet())) return;
-              setState(() {
-                _media[item.key] = item;
-                _verifiedFocusSelections[focus] = item.key;
-              });
-              choose(
-                AudioSourceChoice(item.key, item.title, AudioSourceKind.preset),
-              );
-            },
-          ),
+        : (context) async {
+            if (_busy) return null;
+            final picked = await pickOfficialFocusBed(context,
+              quickDownloads: widget.focusDownloads, library: widget.library,
+              level: focus,
+            );
+            if (!mounted || _busy || picked == null) return null;
+            final item = picked.$2;
+            if (!isGenericBed(item, acceptedTakeKeys: _accepted.values.map((take) => take.audio).toSet())) return null;
+            setState(() {
+              _media[item.key] = item;
+              _verifiedFocusSelections[focus] = item.key;
+            });
+            return AudioSourceChoice(item.key, item.title, AudioSourceKind.preset);
+          },
     chooseFile: () => _pickAudioFile(role, label),
     allowNone: true,
     enabled: !_busy || _activeAudioPicker == label,
@@ -572,7 +574,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
                   });
                 },
               ),
-            TextField(
+            televisionTextField(
               controller: _title,
               decoration: InputDecoration(labelText: copy.pfSessionName),
               maxLength: 120,
@@ -731,7 +733,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: TextField(
+              child: TelevisionSearchField(
                 decoration: InputDecoration(
                   labelText: copy.pfSearch,
                   prefixIcon: const Icon(Icons.search),
@@ -855,7 +857,7 @@ class _PromptEditorState extends State<_PromptEditor> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(copy.pfWordingHelp),
-            TextField(
+            televisionTextField(
               controller: _input,
               minLines: 4,
               maxLines: 12,

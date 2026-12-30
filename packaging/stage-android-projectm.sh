@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Stages only the linked feature libraries and third-party notices; no presets.
 set -euo pipefail
-[[ ( $# == 3 || $# == 4 ) && ( $2 == arm64 || $2 == x64 || $2 == arm64-x64 ) ]] || {
-  echo "Usage: $0 NEW_OUTPUT_DIR arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs|--measured-regular]" >&2
+[[ ( $# == 3 || $# == 4 ) && ( $2 == armv7 || $2 == arm64 || $2 == x64 || $2 == arm64-x64 || $2 == armv7-arm64-x64 ) ]] || {
+  echo "Usage: $0 NEW_OUTPUT_DIR armv7|arm64|x64|arm64-x64|armv7-arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs|--measured-regular]" >&2
   exit 2
 }
 analysis=OFF
@@ -85,9 +85,11 @@ Original MilkDrop presets and textures are not bundled with this package.
 NOTICE
 
 case "$2" in
+  armv7) abis=(armeabi-v7a) ;;
   arm64) abis=(arm64-v8a) ;;
   x64) abis=(x86_64) ;;
   arm64-x64) abis=(arm64-v8a x86_64) ;;
+  armv7-arm64-x64) abis=(armeabi-v7a arm64-v8a x86_64) ;;
 esac
 export SOURCE_DATE_EPOCH
 for abi in "${abis[@]}"; do
@@ -96,6 +98,9 @@ for abi in "${abis[@]}"; do
   if [[ $abi == x86_64 ]]; then
     triple=x86_64-linux-android
     machine='Advanced Micro Devices X86-64'
+  elif [[ $abi == armeabi-v7a ]]; then
+    triple=arm-linux-androideabi
+    machine=ARM
   fi
   build="$work/build-$abi"
   # Relative source paths are not needed in the distributed Release lib.
@@ -117,8 +122,16 @@ for abi in "${abis[@]}"; do
   for library in "$target/"*.so; do
     name=${library##*/}
     "$llvm/bin/llvm-readelf" -hW "$library" | grep -Eq "Machine:[[:space:]]+$machine$"
+    # Android's 16 KiB userspace is arm64 (with x86_64 test emulation).
+    # The pinned NDK's ARMv7 libc++ runtime is a 4 KiB prebuilt. Keep the
+    # 16 KiB gate for every built library and every 64-bit ABI.
+    allow_armv7_runtime_4k=0
+    if [[ $abi == armeabi-v7a && $name == libc++_shared.so ]]; then
+      cmp -s "$library" "$llvm/sysroot/usr/lib/$triple/libc++_shared.so"
+      allow_armv7_runtime_4k=1
+    fi
     "$llvm/bin/llvm-readelf" -lW "$library" |
-      awk '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1} END {exit (!n || bad)}'
+      awk -v armv7_runtime="$allow_armv7_runtime_4k" '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/ && !(armv7_runtime && $NF ~ /^0x(1000|2000)$/)) bad=1} END {exit (!n || bad)}'
     "$llvm/bin/llvm-readelf" -dW "$library" | grep -F "Library soname: [$name]" >/dev/null
   done
   "$llvm/bin/llvm-readelf" -dW "$target/libocf_labs_projectm.so" |

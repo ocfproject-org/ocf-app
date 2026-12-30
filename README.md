@@ -20,6 +20,8 @@ you installed outside this channel.
 
 ## What you can do
 
+- **Guided visual meditation (held ordinary qualification, not yet released).** The separate Labs .30 visual scene, reviewed recording cues, interactive preparation, energy practices, detailed Android viewer, independent audio and saved preferences are being integrated into the ordinary app. Full cross-platform detailed scenes, TV remote navigation, playback, upgrade and release checks remain required. [Qualification scope and test gates](docs/GUIDED_VISUAL_MAIN_QUALIFICATION.md). [Cross-repository regeneration and cue-sync engineering contract](docs/GUIDED_VISUAL_SYNC_CONTRACT.md).
+
 - **Android TV and Google TV remote navigation (candidate, not yet released).** Compatible Android TV builds use the app launcher, readable landscape spacing and directional focus for a four-way remote. Select opens a highlighted control; Back returns to the previous page. Use Left/Right to adjust focused sliders and Up/Down to move on. Some TVs lack a system document picker or microphone; saved and downloaded OCF media remain available. [TV compatibility, actual test scope and remaining Apple TV work](docs/TV_COMPATIBILITY.md).
 
 - **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
@@ -63,6 +65,12 @@ For developers testing optional visual sources, see the [isolated Visualizer bui
 ## Screenshots
 
 The earlier Linux Browse, function detail, Create and language examples below are from the installed Alpha.277 Debian package on Pop!_OS 24.04, in an isolated 1280×720 session. Updated Android screenshots use verified signed Preview builds on a clean API 36 x86-64 emulator. Older captures and development tests are labeled separately.
+
+### Held ordinary guided visual qualification (source captures only)
+
+Actual ordinary OCF Preview production Flutter widgets, in an isolated 490×950 dark-theme Pop!_OS widget test, showing Play → Visual practice → Energy Ball. These debug source captures exercise the shared lightweight visual path, not the installed Android detailed renderer, physical playback or TV hardware. The [qualification record](docs/GUIDED_VISUAL_MAIN_QUALIFICATION.md) identifies the remaining gates.
+
+<img src="docs/screenshots/guided-visual-play-source.png" alt="Ordinary Play source widget with Visual practice entry" width="280"> <img src="docs/screenshots/guided-visual-modules-source.png" alt="Actual source visual practice menu with four study modules" width="280"> <img src="docs/screenshots/guided-visual-energy-ball-source.png" alt="Actual source Energy Ball lightweight visual scene and appearance controls" width="280">
 
 ### Current installed Android Preview (.294)
 

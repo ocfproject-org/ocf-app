@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: Apache-2.0
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+SPEC=importlib.util.spec_from_file_location('guided_desktop_production',
+    Path(__file__).resolve().parents[1]/'guided-desktop-production.py')
+M=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(M)
+ROOT=Path(__file__).resolve().parents[2]
+SOURCE='a'*40
+H='b'*64
+
+def record(channel):
+    platform,roles=M.CHANNELS[channel]
+    r={'schema':1,'kind':'ocf-desktop-guided-protected-production','distribution_authorized':True,
+       'source':SOURCE,'channel':channel,'platform':platform,'version':'0.1.0-alpha.355','build':'355',
+       'locale_receipt_sha256':H,'frozen_changelog_sha256':H,'staged_source_manifest_sha256':H,
+       'evidence':{k:H for k in M.EVIDENCE},'runtime_files':M.base_files(ROOT),
+       'artifacts':{k:H for k in roles},'sdk':None}
+    if platform=='windows':
+        r['sdk']={'package':'Microsoft.Web.WebView2','version':M.WEBVIEW2_VERSION,
+                  'archive_sha256':M.WEBVIEW2_SHA256,'signature_receipt_sha256':H}
+        for k in ('notices/webview2/LICENSE.webview2.txt','notices/webview2/source-receipt.json'):
+            r['runtime_files'][k]=H
+    return r
+
+class ProductionHeld(unittest.TestCase):
+    def test_complete_synthetic_receipt_cannot_admit_any_product(self):
+        self.assertIsNone(M.PROTECTED_RELEASE_PUBLIC_KEY_PEM)
+        self.assertEqual(M.PROTECTED_OPENSSL_SHA256,{})
+        self.assertIsNone(M.REVIEWED_WINDOWS_SDK_SIGNATURE_RECEIPT_SHA256)
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp);p=d/'receipt';sig=d/'sig';sig.write_bytes(b'not a real signature')
+            for channel in M.CHANNELS:
+                r=record(channel);p.write_bytes(M.canonical(r))
+                self.assertEqual(M.validate_schema(r,channel,SOURCE,'0.1.0-alpha.355','355'),M.CHANNELS[channel][0])
+                with self.assertRaisesRegex(ValueError,'no protected release controller'):
+                    M.authorize(ROOT,channel,SOURCE,'0.1.0-alpha.355','355',p,sig,None)
+
+    def test_exact_scope_and_complete_independent_evidence(self):
+        r=record('github-windows-preview')
+        for key in M.EVIDENCE:
+            copy=json.loads(json.dumps(r));copy['evidence'].pop(key)
+            with self.assertRaises(ValueError):
+                M.validate_schema(copy,'github-windows-preview',SOURCE,'0.1.0-alpha.355','355')
+        for source,version,build in [('c'*40,'0.1.0-alpha.355','355'),(SOURCE,'0.1.0-alpha.356','355'),(SOURCE,'0.1.0-alpha.355','356')]:
+            with self.assertRaises(ValueError):
+                M.validate_schema(r,'github-windows-preview',source,version,build)
+        with self.assertRaises(ValueError):
+            M.validate_schema(r,'github-linux-deb',SOURCE,'0.1.0-alpha.355','355')
+        r['sdk']['archive_sha256']='c'*64
+        with self.assertRaises(ValueError):
+            M.validate_schema(r,'github-windows-preview',SOURCE,'0.1.0-alpha.355','355')
+
+    def test_proof_bridge_removed_without_changing_original_assets(self):
+        proof=(ROOT/'native/guided_desktop/protocol.js').read_bytes()
+        production=M.production_bridge(proof)
+        self.assertIn(b'proofOfflineStart',proof)
+        self.assertNotIn(b'proofOffline',production)
+        self.assertNotIn(b'offlineProof',production)
+        self.assertNotIn(b'proof-denied',production)
+        self.assertIn(b'function ready()',production)
+        with self.assertRaises(ValueError):
+            M.production_bridge(proof.replace(M.PROOF_DECL,b''))
+        self.assertEqual(M.base_files(ROOT)['protocol.js'],M.digest(production))
+
+    def test_fresh_signed_inventory_exact_and_post_prebuild_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'a').write_bytes(b'source')
+            expected=M.digest(M.source_manifest(root))
+            M.verify_source_manifest(root,expected,True)
+            (root/'build').mkdir();(root/'build'/'generated').write_bytes(b'generated')
+            M.verify_source_manifest(root,expected,False)
+            (root/'a').write_bytes(b'tampered')
+            with self.assertRaises(ValueError):M.verify_source_manifest(root,expected,False)
+            with self.assertRaises(ValueError):M.verify_source_manifest(root,expected,True)
+
+    def test_ordinary_rejects_stale_assets_and_native_host_proof(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);exe=root/'ocf_preview';exe.write_bytes(b'ordinary runner')
+            M.ordinary_bundle(root,'linux')
+            exe.write_bytes(b'proof org.ocfproject.ocf/desktop-guided-native')
+            with self.assertRaises(ValueError):M.ordinary_bundle(root,'linux')
+            exe.write_bytes(b'ordinary runner');(root/'data/ocf_guided').mkdir(parents=True)
+            with self.assertRaises(ValueError):M.ordinary_bundle(root,'linux')
+
+    def test_no_production_activation_in_workflows_and_existing_installer_hooks(self):
+        for path in (ROOT/'.github/workflows').glob('*.yml'):
+            text=path.read_text()
+            self.assertNotIn('--guided-production',text)
+            self.assertNotIn('-GuidedProduction',text)
+        linux=(ROOT/'packaging/build-deb.sh').read_text()
+        self.assertIn('libwebkit2gtk-4.1-0 (>= 2.40)',linux)
+        self.assertIn('--role deb',linux)
+        windows=(ROOT/'packaging/build-windows-preview.ps1').read_text()
+        setup=(ROOT/'packaging/build-windows-setup.ps1').read_text()
+        self.assertIn('--role zip',windows)
+        self.assertIn('--role zip',setup)
+        self.assertIn('--role setup',setup)
+        self.assertIn('ordinary-windows-guided-bundle.ps1',windows)
+        self.assertIn('ordinary-windows-guided-bundle.ps1',setup)
+
+if __name__=='__main__':unittest.main()

@@ -14,7 +14,15 @@ const androidReleaseInventoryUrl =
 const androidInventoryMaxBytes = 512 * 1024;
 const androidReceiptMaxBytes = 16 * 1024;
 const _apkMaxBytes = 512 * 1024 * 1024;
-const _architectures = {'arm64-v8a': 'arm64', 'x86_64': 'x64'};
+const androidArmv7UpdateReceiptName = 'OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json';
+const _architectures = {
+  'armeabi-v7a': 'armv7',
+  'arm64-v8a': 'arm64',
+  'x86_64': 'x64',
+};
+String _receiptName(String abi) => abi == 'armeabi-v7a'
+    ? androidArmv7UpdateReceiptName
+    : androidUpdateReceiptName;
 final _tag = RegExp(r'^v\d{1,8}\.\d{1,8}\.\d{1,8}-alpha\.\d{1,8}$');
 final _hash = RegExp(r'^[a-f0-9]{64}$');
 
@@ -127,7 +135,7 @@ List<AndroidUpdateRelease> parseAndroidUpdateReleases(
     final receipt = _asset(
       assets,
       tag,
-      androidUpdateReceiptName,
+      _receiptName(installed.architecture),
       androidReceiptMaxBytes,
     );
     if (apk != null && receipt != null) {
@@ -152,7 +160,8 @@ DirectReleaseAsset? verifyAndroidUpdateReceipt(
       response.length > androidReceiptMaxBytes ||
       response.length != release.receipt.bytes ||
       sha256.convert(response).toString() != release.receipt.sha256 ||
-      release.receipt.uri != _url(release.tag, androidUpdateReceiptName)) {
+      release.receipt.uri !=
+          _url(release.tag, _receiptName(installed.architecture))) {
     return null;
   }
   final root = _decode(response);
@@ -165,7 +174,7 @@ DirectReleaseAsset? verifyAndroidUpdateReceipt(
   final entries = root['assets'];
   if (entries is! List<Object?> ||
       entries.isEmpty ||
-      entries.length > _architectures.length) {
+      entries.length > (installed.architecture == 'armeabi-v7a' ? 1 : 2)) {
     return null;
   }
   final byAbi = <String, Map<String, dynamic>>{};
@@ -174,6 +183,7 @@ DirectReleaseAsset? verifyAndroidUpdateReceipt(
     final abi = entry['abi'];
     if (abi is! String ||
         !_architectures.containsKey(abi) ||
+        (abi == 'armeabi-v7a') != (installed.architecture == 'armeabi-v7a') ||
         byAbi.containsKey(abi)) {
       return null;
     }

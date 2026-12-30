@@ -1,0 +1,1 @@
+Android TV menus now immediately focus the first visible control, preserving explicit focus and Back navigation without opening a text editor.

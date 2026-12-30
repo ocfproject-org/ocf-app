@@ -16,6 +16,33 @@ import ledger as l
 from publisher import Hold, sha, canonical
 
 
+class HeldGuidedDeliveryBoundaryTests(unittest.TestCase):
+    def test_default_hold_and_explicit_held_observation_never_return_candidate(self):
+        import guided_android_postcandidate as held
+        fields=(object(),object(),object(),object())
+        with patch.object(held,'observe_play') as observe:
+            with self.assertRaisesRegex(Hold,'exact post-candidate delivery admission held'):
+                a.held_guided_delivery_boundary(a.guided_android.GUIDED,*fields)
+            observe.assert_not_called()
+            with self.assertRaisesRegex(Hold,'exact post-candidate delivery admission held'):
+                a.held_guided_delivery_boundary(a.guided_android.GUIDED,*fields,held_observation=True)
+            observe.assert_called_once_with(*fields)
+            observe.reset_mock()
+            # Owner-approved normal scope continues only through the usual
+            # downstream production checks; explicit observation never does.
+            self.assertIsNone(a.held_guided_delivery_boundary(a.guided_android.PENDING,*fields))
+            observe.assert_not_called()
+            with self.assertRaisesRegex(Hold,'Existing Alpha pending-store candidate verified; exact post-candidate delivery admission held'):
+                a.held_guided_delivery_boundary(a.guided_android.PENDING,*fields,held_observation=True)
+            observe.assert_called_once_with(*fields)
+            observe.reset_mock()
+            with self.assertRaisesRegex(Hold,'not an ordinary delivery route'):
+                a.held_guided_delivery_boundary(a.guided_android.ORDINARY,*fields,held_observation=True)
+            observe.assert_not_called()
+            self.assertIsNone(a.held_guided_delivery_boundary(a.guided_android.ORDINARY,*fields))
+            observe.assert_not_called()
+
+
 class NotesTests(unittest.TestCase):
     def synthetic(self, long=False):
         version = "0.1.0-alpha.99999"

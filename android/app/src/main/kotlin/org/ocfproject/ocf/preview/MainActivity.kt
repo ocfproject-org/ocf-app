@@ -16,6 +16,7 @@ import android.os.StatFs
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +31,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
+    private val screenAwake = ScreenAwakeClaims { enabled ->
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (enabled) window.addFlags(flag) else window.clearFlags(flag)
+    }
+    private var guidedScreenAwakeChannel: MethodChannel? = null
     private var labsRenderer: LabsProjectMRenderer? = null
     private var labsMilkDrop: LabsMilkDropPackChannel? = null
     private var labsSystemBars: LabsSystemBars? = null
@@ -160,7 +166,18 @@ class MainActivity : FlutterActivity() {
         if (hasFocus) labsSystemBars?.restoreIfImmersive()
     }
 
+    override fun onStart() {
+        super.onStart()
+        screenAwake.setForeground(true)
+    }
+
+    override fun onStop() {
+        screenAwake.setForeground(false)
+        super.onStop()
+    }
+
     override fun onPause() {
+        labsSystemBars?.suspendImmersive()
         stopBedtimePreview()
         super.onPause()
     }
@@ -177,6 +194,22 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerStillwaterView(flutterEngine)
+        guidedScreenAwakeChannel?.setMethodCallHandler(null)
+        screenAwake.clearGuided()
+        guidedScreenAwakeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "org.ocfproject.ocf/guided-screen-awake")
+        guidedScreenAwakeChannel?.setMethodCallHandler { call, result ->
+            val owner = call.argument<Number>("owner")?.toLong()
+            val enabled = call.argument<Boolean>("enabled")
+            if (call.method != "set") result.notImplemented()
+            else if (owner == null || owner <= 0 || enabled == null) {
+                result.error("invalid_claim", "Invalid guided screen-awake claim.", null)
+            } else {
+                screenAwake.setGuided(owner, enabled)
+                result.success(null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/device-presentation")
             .setMethodCallHandler { call, result ->
                 if (call.method == "isTelevision") {
@@ -194,7 +227,7 @@ class MainActivity : FlutterActivity() {
             labsMilkDrop = null
             val pack = LabsMilkDropPackChannel(this, messenger)
             labsRenderer = try {
-                LabsProjectMRenderer(this, flutterEngine.renderer, messenger, pack::preset)
+                LabsProjectMRenderer(screenAwake::setProjectM, flutterEngine.renderer, messenger, pack::preset)
             } catch (_: LinkageError) {
                 // An optional graphics library must not stop audio or app startup.
                 null
@@ -207,6 +240,9 @@ class MainActivity : FlutterActivity() {
             } else {
                 pack.close()
             }
+        }
+        if (BuildConfig.OCF_MAIN_GUIDED_VISUALS && labsSystemBars == null) {
+            labsSystemBars = LabsSystemBars(window, flutterEngine.dartExecutor.binaryMessenger)
         }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
@@ -376,6 +412,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "appData" -> result.success(filesDir.absolutePath)
+                    "stillwaterLabsAvailable", "visualPracticeLabsAvailable" -> result.success(
+                        BuildConfig.OCF_MAIN_GUIDED_VISUALS && !BuildConfig.OCF_PRIVATE_LABS &&
+                            packageName in setOf("org.ocfproject.ocf", "org.ocfproject.ocf.preview"),
+                    )
                     "shareReviewedDiagnostics" -> shareReviewedDiagnostics(
                         call.argument<String>("report"),
                         call.argument<ByteArray>("screenshotPng"),
@@ -1443,6 +1483,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        guidedScreenAwakeChannel?.setMethodCallHandler(null)
+        guidedScreenAwakeChannel = null
+        screenAwake.clearGuided()
+        screenAwake.setForeground(false)
         labsSystemBars?.close()
         labsSystemBars = null
         labsRenderer?.close()

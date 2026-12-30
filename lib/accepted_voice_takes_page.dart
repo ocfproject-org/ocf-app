@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'l10n/strings.dart';
 import 'personal_takes.dart';
 
@@ -94,7 +96,9 @@ class _AcceptedVoiceTakesPageState extends State<AcceptedVoiceTakesPage> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.acceptedTakesTitle)),
       body: SafeArea(
-        child: FutureBuilder<List<AcceptedVoiceAssignment>>(
+        child: TelevisionReaderScroll(
+          label: l10n.acceptedTakesTitle, autofocus: false, compactFocusCue: true,
+          child: FutureBuilder<List<AcceptedVoiceAssignment>>(
           future: _assignments,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
@@ -110,6 +114,7 @@ class _AcceptedVoiceTakesPageState extends State<AcceptedVoiceTakesPage> {
             }
             final rows = snapshot.requireData;
             return ListView.builder(
+              primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
               padding: const EdgeInsets.all(16),
               itemCount: rows.length + 1,
               itemBuilder: (context, index) {
@@ -149,10 +154,13 @@ class _AcceptedVoiceTakesPageState extends State<AcceptedVoiceTakesPage> {
                       if (row.take.wording case final words?)
                         ExpansionTile(
                           title: Text(l10n.acceptedTakeWording),
+                          onExpansionChanged: (expanded) {
+                            if (expanded) TelevisionReaderScroll.focusAfterReadingAction(context);
+                          },
                           children: [
                             Padding(
                               padding: const EdgeInsets.all(16),
-                              child: SelectableText(words),
+                              child: televisionReadingText(context, SelectableText(words)),
                             ),
                           ],
                         ),
@@ -169,6 +177,7 @@ class _AcceptedVoiceTakesPageState extends State<AcceptedVoiceTakesPage> {
               },
             );
           },
+        ),
         ),
       ),
     );
