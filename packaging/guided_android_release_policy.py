@@ -46,7 +46,7 @@ PENDING_CONTROL_PATHS=frozenset({
     'packaging/prepare-local-preview-pair.py','packaging/validate-repository-changelog-candidate.py',
     'packaging/verify-armv7-public-readback.py','packaging/tests/test_android_local_preview_pair.py',
     'packaging/tests/test_guided_android_alpha_pending_policy.py','packaging/tests/test_guided_android_alpha_sequence.py',
-    'packaging/tests/test_guided_android_release_policy.py',
+    'packaging/tests/test_guided_android_release_policy.py','packaging/tests/test_android_release_abi_policy.py',
 })
 SHA=re.compile(r'[a-f0-9]{40}\Z')
 HEX=re.compile(r'[a-f0-9]{64}\Z')

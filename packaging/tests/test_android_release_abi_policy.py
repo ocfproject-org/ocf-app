@@ -15,9 +15,28 @@ import android_release_abi as abi
 class AndroidAbiPolicyTest(unittest.TestCase):
     def test_held_and_historical_never_widen(self):
         self.assertEqual(abi.profile(None), abi.LEGACY_PROFILE)
-        self.assertEqual(abi.from_tree(ROOT), abi.LEGACY_PROFILE)
+        held=b'{"schema":1,"activation":"held","qualification":{}}'
+        self.assertEqual(abi.profile(held), abi.LEGACY_PROFILE)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); marker=root/abi.MARKER; marker.parent.mkdir(); marker.write_bytes(held)
+            self.assertEqual(abi.from_tree(root), abi.LEGACY_PROFILE)
         source = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
-        self.assertEqual(abi.from_git(ROOT, source), abi.LEGACY_PROFILE)
+        marker=ROOT/abi.MARKER
+        activation=json.loads(marker.read_bytes())['activation'] if marker.is_file() else 'held'
+        if activation == 'held':
+            self.assertEqual(abi.from_tree(ROOT), abi.LEGACY_PROFILE)
+            self.assertEqual(abi.from_git(ROOT, source), abi.LEGACY_PROFILE)
+        elif activation == 'qualified':
+            self.assertEqual(abi.from_tree(ROOT), abi.TRIPLE_PROFILE)
+            self.assertEqual(abi.from_git(ROOT, source), abi.TRIPLE_PROFILE)
+        else:
+            self.assertEqual(activation,'preview-alpha-pending-store')
+            for scope in (None,'production','unrelated'):
+                with self.assertRaises(ValueError):abi.from_tree(ROOT,scope)
+                with self.assertRaises(ValueError):abi.from_git(ROOT,source,scope)
+            for scope in ('github-preview','play-alpha','preview-alpha-candidates'):
+                self.assertEqual(abi.from_tree(ROOT,scope),abi.TRIPLE_PROFILE)
+                self.assertEqual(abi.from_git(ROOT,source,scope),abi.TRIPLE_PROFILE)
         self.assertEqual(abi.abis(abi.LEGACY_PROFILE), ('arm64-v8a', 'x86_64'))
 
     def test_qualification_is_closed_and_distinct(self):
