@@ -202,3 +202,15 @@ class BoundedDriveTest(unittest.TestCase):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
         self.assertEqual(result, 1)
         self.assertIn('total phase timeout', output)
+
+
+class ShardProgress(unittest.TestCase):
+ def test_exact_progress_never_accepts_stale_or_reverse(self):
+  state={'phase':'setup-welcome','accepted':0};w=M.ShardProgressWatchdog(lambda:state)
+  self.assertFalse(w.stale(0));self.assertFalse(w.stale(299))
+  state.update(phase='setup-pack');self.assertFalse(w.stale(300))
+  state.update(phase='select',accepted=0);self.assertFalse(w.stale(590))
+  state.update(phase='frame',accepted=2);self.assertFalse(w.stale(890))
+  state.update(phase='select',accepted=1);self.assertFalse(w.stale(1189));self.assertTrue(w.stale(1190))
+ def test_no_heartbeat_fails_after_bound(self):
+  w=M.ShardProgressWatchdog(lambda:None);self.assertFalse(w.stale(0));self.assertTrue(w.stale(300))

@@ -14,12 +14,15 @@ helper="$root/packaging/ios-projectm-proof/catalog_shard_host.py"
 test -d "$output"; test -z "$(ls -A "$output")"
 stage=$(mktemp -d "$RUNNER_TEMP/ocf-catalog-shard-$shard.XXXXXXXX")
 udid=""
+config=""
 phase="candidate"
 cleanup() {
   rc=$?
   trap - EXIT
+  local progress_args=()
+  if test -n "$config" && test -f "$config"; then progress_args=(--config "$config"); fi
   if test "$rc" != 0; then
-    python3 "$helper" failure "$stage/drive.log" "$source" "$run" "$shard" "$phase" "$output/diagnostic.json" || true
+    python3 "$helper" failure "$stage/drive.log" "$source" "$run" "$shard" "$phase" "$output/diagnostic.json" "${progress_args[@]}" || true
   fi
   if [[ "$udid" =~ ^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$ ]]; then
     if ! python3 - "$udid" <<'PY_CLEAN'
@@ -34,7 +37,7 @@ PY_CLEAN
     then
       if test "$rc" = 0; then
         rc=1
-        python3 "$helper" failure "$stage/drive.log" "$source" "$run" "$shard" cleanup "$output/diagnostic.json" || true
+        python3 "$helper" failure "$stage/drive.log" "$source" "$run" "$shard" cleanup "$output/diagnostic.json" "${progress_args[@]}" || true
       fi
     fi
   fi
@@ -102,7 +105,7 @@ export OCF_PARITY_RECEIPT="$stage/native-response.json"
 export OCF_IOS_PROJECTM_RESPONSE_SECONDS=1200
 test ! -e "$OCF_PARITY_RECEIPT"
 cd "$root"
-python3 packaging/ios-projectm-proof/bounded-drive.py --log "$stage/drive.log" --total-seconds 1140 -- \
+python3 packaging/ios-projectm-proof/bounded-drive.py --log "$stage/drive.log" --total-seconds 1140 --source "$source" --shard-config "$config" --shard-run "$run" --shard-index "$shard" -- \
   flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
   --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
   --driver=integration_test/ios_projectm_shard_driver.dart \

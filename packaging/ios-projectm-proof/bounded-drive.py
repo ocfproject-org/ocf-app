@@ -136,6 +136,44 @@ def continuous_watchdog(container,source):
     return ContinuousProgressWatchdog(lambda:reader.capture(container,source,'first',1,continuous_intel=True)['checkpoint'])
 
 
+class ShardProgressWatchdog:
+    """Fail a stagnant owned shard sooner; never extend the existing cap."""
+    setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer')
+    phases=('before','select','pcm','frame','complete')
+    def __init__(self, read_checkpoint):
+        self.read_checkpoint=read_checkpoint
+        self.last_time=None
+        self.next_poll=0
+        self.step=-1
+
+    def stale(self, now):
+        if self.last_time is None:self.last_time=now
+        if now>=self.next_poll:
+            self.next_poll=now+1
+            try:row=self.read_checkpoint()
+            except (OSError,ValueError,TypeError,KeyError):row=None
+            if row is not None:
+                phase=row['phase']
+                step=self.setup.index(phase) if phase in self.setup else len(self.setup)+5*row['accepted']+self.phases.index(phase)
+                if step>self.step:
+                    self.step=step;self.last_time=now
+        # A PCM phase may include eight serial 30-second deadlines. Keep their
+        # full existing 240 seconds plus margin. Setup/invalid progress does
+        # not grant a longer test or a qualification.
+        return now-self.last_time>=300
+
+
+def shard_watchdog(config,source,run_id,shard):
+    path=Path(config)
+    if path.name!='.ocf-ios-projectm-catalog-shard.json' or not path.is_file() or path.is_symlink():
+        raise ValueError('Expected owned exact shard config')
+    from catalog_shard_host import failure_checkpoint,read_json
+    row=read_json(path,4096)
+    if row.get('source')!=source or row.get('runId')!=run_id or row.get('shard')!=shard or row.get('runAttempt')!=1:
+        raise ValueError('Wrong shard progress identity')
+    return ShardProgressWatchdog(lambda:failure_checkpoint(Path('/dev/null'),source,run_id,shard,'driver',path)['checkpoint'])
+
+
 def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None, progress_watchdog=None):
     started = time.monotonic()
     catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES),
@@ -198,7 +236,7 @@ def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, sour
                     reason = 'VM service discovery timeout before actual driver'
                     break
                 if discovered and progress_watchdog is not None and progress_watchdog.stale(time.monotonic()):
-                    reason = 'continuous proof progress stalled for 300 seconds'
+                    reason = 'owned shard proof progress stalled for 300 seconds' if isinstance(progress_watchdog,ShardProgressWatchdog) else 'continuous proof progress stalled for 300 seconds'
                     break
                 try:
                     line = lines.get(timeout=0.25)
@@ -290,6 +328,9 @@ def main():
     parser.add_argument('--phase', choices=('first','cold','corrupt'))
     parser.add_argument('--budget',choices=('standard','continuous-intel'),default='standard')
     parser.add_argument('--progress-container',type=Path)
+    parser.add_argument('--shard-config',type=Path)
+    parser.add_argument('--shard-run',type=int)
+    parser.add_argument('--shard-index',type=int)
     parser.add_argument('--startup-seconds', type=float, default=240)
     parser.add_argument('--total-seconds', type=float, default=1140)
     parser.add_argument('command', nargs=argparse.REMAINDER)
@@ -310,6 +351,13 @@ def main():
         watchdog=continuous_watchdog(args.progress_container,args.source)
     elif args.progress_container is not None:
         parser.error('Progress monitor requires continuous Intel budget')
+    if any(v is not None for v in (args.shard_config,args.shard_run,args.shard_index)):
+        if (args.budget!='standard' or args.catalog_evidence is not None or args.phase is not None or
+                args.total_seconds!=1140 or args.startup_seconds!=240 or args.shard_config is None or
+                args.shard_run is None or args.shard_run<=0 or args.shard_index not in range(8) or
+                args.source is None or not re.fullmatch(r'[0-9a-f]{40}',args.source)):
+            parser.error('Shard progress requires exact standard budget and source-bound owned config')
+        watchdog=shard_watchdog(args.shard_config,args.source,args.shard_run,args.shard_index)
     raise SystemExit(run(command, args.startup_seconds, args.total_seconds, args.log,
         catalog_path=args.catalog_evidence,source=args.source,phase=args.phase,progress_watchdog=watchdog))
 

@@ -68,11 +68,26 @@ void main() {
     for(final key in ['sessionId','candidateSha','environmentSha']) {
       expect(digest(config[key],64),isTrue,reason:key);
     }
+    // Bounded diagnostic only: exact owned config identity, current phase and
+    // accepted count, not a native receipt. Keep setup failures observable too.
+    var ordinal=shard==0?0:shard*69-1;
+    var accepted=0;
+    var phase='setup-welcome';
+    final progress=File('${path.parent.path}/.ocf-ios-projectm-shard-progress.json');
+    void checkpoint(){
+      final pending=File('${progress.path}.pending');
+      pending.writeAsStringSync(jsonEncode({...config,'ordinal':ordinal,
+        'accepted':accepted,'phase':phase}),flush:true);
+      pending.renameSync(progress.path);
+      print('OCF shard checkpoint shard=$shard ordinal=$ordinal accepted=$accepted phase=$phase');
+    }
+    checkpoint();
     // Fresh disposable data and ordinary app shell. No actual listening/consent
     // UI assertion is inferred here; the original product route remains separate.
     await LocalWelcomeStore(root:library.root).dismiss();
     await LocalStereoPromptStore(root:library.root).dismiss();
     await LocalLanguageStore(root:library.root).save(OcfLanguage.english);
+    phase='setup-app';checkpoint();
     await app.main();
     await tester.pump();
     Future<void> waitFor(Future<bool> Function() ready,int seconds) async {
@@ -84,6 +99,7 @@ void main() {
       }
       fail('Supplemental shard setup deadline');
     }
+    phase='setup-library';checkpoint();
     await waitFor(()async=>find.byType(app.ListeningPage).evaluate().isNotEmpty,60);
     await waitFor(()async=>(await status())['state']!='working',60);
     final fresh=await status();
@@ -92,6 +108,7 @@ void main() {
     expect(await motion.invokeMethod<bool>('accepted'),isFalse);
     // Explicit test-owned native setup only. Actual ordinary UI consent and
     // decline/accept tests are independently mandatory in product-route.dart.
+    phase='setup-pack';checkpoint();
     await motion.invokeMethod<void>('accept');
     expect(await motion.invokeMethod<bool>('accepted'),isTrue);
     expect(await pack.invokeMethod<bool>('downloadOriginal'),isTrue);
@@ -111,6 +128,7 @@ void main() {
     expect(names,hasLength(552));
     expect(names.toSet(),hasLength(552));
     final manifestSha=manifestDigest(names);
+    phase='setup-renderer';checkpoint();
     final id=(await renderer.invokeMethod<int>('open',
       {'width':160,'height':128,'preset':'square'}).timeout(const Duration(seconds:30)))!;
     expect(id,greaterThanOrEqualTo(0));
@@ -120,10 +138,8 @@ void main() {
       pcm[i*2]=.1*math.sin(2*math.pi*201*i/48000);
       pcm[i*2+1]=.1*math.sin(2*math.pi*205*i/48000);
     }
-    var ordinal=shard==0?0:shard*69-1;
-    var phase='before';
+    phase='before';checkpoint();
     var failed=false;
-    void checkpoint()=>print('OCF shard checkpoint shard=$shard ordinal=$ordinal accepted=${rows.length} phase=$phase');
     try {
       await renderer.invokeMethod<void>('state',{'id':id,'animate':true,'keepScreenOn':false})
         .timeout(const Duration(seconds:5));
@@ -180,6 +196,7 @@ void main() {
           'beforeSequence':beforeSequence,'selectedSequence':selectedSequence,
           'frameSequence':current['sequence'],'beforePCM':beforePCM,
           'framePCM':current['acceptedPCMFrames'],'pcmCallsCompleted':completed});
+        accepted=rows.length;
       }
       expect(rows,hasLength(shard==0?69:70));
       phase='complete';checkpoint();

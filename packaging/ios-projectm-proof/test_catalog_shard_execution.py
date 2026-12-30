@@ -337,4 +337,26 @@ class Aggregate(unittest.TestCase):
             self.assertNotIn('private',json.dumps(x))
 
 
+class OwnedHeartbeat(unittest.TestCase):
+ def test_exact_native_checkpoint_and_rejected_forgery(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);cfg=root/'.ocf-ios-projectm-catalog-shard.json';p=root/'.ocf-ios-projectm-shard-progress.json'
+   log=root/'missing.log';source='a'*40
+   c={'schema':1,'source':source,'runId':123,'runAttempt':1,'shard':1,'sessionId':'b'*64,'candidateSha':'c'*64,'environmentSha':'d'*64}
+   cfg.write_text(json.dumps(c))
+   row={**c,'ordinal':69,'accepted':1,'phase':'pcm'}
+   p.write_text(json.dumps(row))
+   r=H.failure_checkpoint(log,source,123,1,'driver',cfg)
+   self.assertEqual(r['checkpoint'],{'ordinal':69,'accepted':1,'phase':'pcm'})
+   self.assertFalse(r['nativeShardQualified'])
+   for bad in ({'sessionId':'e'*64},{'source':'f'*40},{'runId':124},{'ordinal':70},{'accepted':True},{'phase':'fake'},{'payload':'private'}):
+    p.write_text(json.dumps({**row,**bad}))
+    self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
+   p.write_text(json.dumps({**row,'ordinal':68,'accepted':0,'phase':'setup-pack'}))
+   self.assertEqual(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint']['phase'],'setup-pack')
+   p.write_text(json.dumps({**row,'phase':'setup-pack'}))
+   self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
+   p.unlink();p.symlink_to(cfg)
+   self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
+
 if __name__=='__main__':unittest.main()

@@ -515,7 +515,7 @@ def aggregate(rows,native_reports,candidate_row,run_meta,jobs_meta,artifact_meta
             'releaseAdmitted':False}
 
 
-def failure_checkpoint(log,source,run,shard,stage):
+def failure_checkpoint(log,source,run,shard,stage,config=None):
     digest(source,40);positive(run);visits=order(shard)
     require(stage in ('candidate','simulator','install','driver','seal','complete','cleanup'),'closed-stage')
     checkpoint=None
@@ -534,6 +534,26 @@ def failure_checkpoint(log,source,run,shard,stage):
                 if ordinal!=visits[-1] or accepted!=len(visits):continue
             elif accepted>=len(visits) or ordinal!=visits[accepted]:continue
             checkpoint={'ordinal':ordinal,'accepted':accepted,'phase':phase}
+    # Exact bounded app-data heartbeat, not qualification. It survives a
+    # missing/truncated Flutter stdout stream and is rejected on foreign IDs.
+    if config is not None:
+        try:
+            cfgpath=Path(config); path=cfgpath.with_name('.ocf-ios-projectm-shard-progress.json')
+            require(cfgpath.is_file() and not cfgpath.is_symlink() and path.is_file() and not path.is_symlink(),'diagnostic-owned-config')
+            cfg=read_json(cfgpath,4096); row=read_json(path,4096)
+            require(set(cfg)=={'schema','source','runId','runAttempt','shard','sessionId','candidateSha','environmentSha'},'diagnostic-config-fields')
+            require(cfg['schema']==1 and cfg['source']==source and cfg['runId']==run and cfg['runAttempt']==1 and cfg['shard']==shard,'diagnostic-config-identity')
+            for k in ('sessionId','candidateSha','environmentSha'):digest(cfg[k],64)
+            require(set(row)==set(cfg)|{'ordinal','accepted','phase'} and all(row[k]==v for k,v in cfg.items()),'diagnostic-progress-identity')
+            ordinal,accepted,phase=row['ordinal'],row['accepted'],row['phase']
+            setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer')
+            require(type(ordinal) is int and type(accepted) is int and phase in ('before','select','pcm','frame','complete',*setup),'diagnostic-progress-types')
+            require((phase in setup and ordinal==visits[0] and accepted==0) or
+                    (phase=='complete' and ordinal==visits[-1] and accepted==len(visits)) or
+                    (phase not in (*setup,'complete') and 0<=accepted<len(visits) and ordinal==visits[accepted]),'diagnostic-progress-range')
+            checkpoint={'ordinal':ordinal,'accepted':accepted,'phase':phase}
+        except (ValueError,TypeError,KeyError,OSError):
+            pass
     result={'schema':1,'scope':'bounded-shard-failure-only','source':source,'runId':run,'runAttempt':1,
             'shard':shard,'stage':stage,'checkpoint':checkpoint,'nativeShardQualified':False}
     if shard==7:result['ordinal487Disposition']=ordinal487_disposition(checkpoint)
@@ -550,7 +570,7 @@ def main():
     r=sub.add_parser('installed');r.add_argument('app',type=Path);r.add_argument('candidate',type=Path);r.add_argument('--reference',type=Path);r.add_argument('--diagnostic',type=Path)
     r=sub.add_parser('configure');r.add_argument('container',type=Path);r.add_argument('udid');r.add_argument('shard',type=int);r.add_argument('candidate',type=Path)
     r=sub.add_parser('seal');r.add_argument('raw',type=Path);r.add_argument('config',type=Path);r.add_argument('candidate',type=Path);r.add_argument('container',type=Path);r.add_argument('installed',type=Path);r.add_argument('driver_exit',type=int);r.add_argument('output',type=Path);r.add_argument('--sort-sha',required=True)
-    r=sub.add_parser('failure');r.add_argument('log',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('shard',type=int);r.add_argument('stage');r.add_argument('output',type=Path)
+    r=sub.add_parser('failure');r.add_argument('log',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('shard',type=int);r.add_argument('stage');r.add_argument('output',type=Path);r.add_argument('--config',type=Path)
     r=sub.add_parser('aggregate');r.add_argument('candidate',type=Path);r.add_argument('receipts',type=Path);r.add_argument('output',type=Path)
     a=p.parse_args()
     if a.mode=='route':verify_route(read_json(a.event,2<<20),public_json('pulls/573'),a.source,a.run,a.attempt,command('git','rev-parse','HEAD'))
@@ -567,7 +587,7 @@ def main():
         with a.output.with_name('native-response.json').open('xb') as f:f.write(raw)
         write_json(a.output,sealed)
     elif a.mode=='failure':
-        write_json(a.output,failure_checkpoint(a.log,a.source,a.run,a.shard,a.stage))
+        write_json(a.output,failure_checkpoint(a.log,a.source,a.run,a.shard,a.stage,a.config))
     elif a.mode=='aggregate':
         c=read_json(a.candidate);run=c['runId'];source=c['source']
         require(file_sha(a.candidate.parent/'Runner.app.tar.gz')==c['archiveSha'],'aggregate-candidate-archive-digest')
