@@ -359,4 +359,16 @@ class OwnedHeartbeat(unittest.TestCase):
    p.unlink();p.symlink_to(cfg)
    self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
 
+ def test_precise_terminal_and_setup_phases_never_qualify(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);cfg=root/'.ocf-ios-projectm-catalog-shard.json';p=root/'.ocf-ios-projectm-shard-progress.json';log=root/'missing.log';source='a'*40
+   c={'schema':1,'source':source,'runId':123,'runAttempt':1,'shard':1,'sessionId':'b'*64,'candidateSha':'c'*64,'environmentSha':'d'*64}
+   cfg.write_text(json.dumps(c))
+   for phase,ordinal,accepted in [('setup-renderer-id',68,0),('setup-state',68,0),('select-ack',69,1),('select-status',69,1),('select-checks',69,1),('select-frame',69,1),('presets-visited',137,70),('native-close',137,70),('post-close-frame',137,70),('post-close-catalog',137,70),('response-ready',137,70)]:
+    p.write_text(json.dumps({**c,'ordinal':ordinal,'accepted':accepted,'phase':phase}));r=H.failure_checkpoint(log,source,123,1,'driver',cfg)
+    self.assertEqual(r['checkpoint'],{'ordinal':ordinal,'accepted':accepted,'phase':phase});self.assertFalse(r['nativeShardQualified'])
+    p.write_text(json.dumps({**c,'ordinal':ordinal,'accepted':accepted,'phase':phase,'source':'f'*40}));self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
+   for phase,ordinal,accepted in [('response-ready',136,70),('native-close',137,69),('select-status',70,1),('setup-state',69,1),('invented',137,70)]:
+    p.write_text(json.dumps({**c,'ordinal':ordinal,'accepted':accepted,'phase':phase}));self.assertIsNone(H.failure_checkpoint(log,source,123,1,'driver',cfg)['checkpoint'])
+
 if __name__=='__main__':unittest.main()

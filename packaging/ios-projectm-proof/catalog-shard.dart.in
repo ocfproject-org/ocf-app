@@ -131,18 +131,20 @@ void main() {
     phase='setup-renderer';checkpoint();
     final id=(await renderer.invokeMethod<int>('open',
       {'width':160,'height':128,'preset':'square'}).timeout(const Duration(seconds:30)))!;
-    expect(id,greaterThanOrEqualTo(0));
+    phase='setup-renderer-id';checkpoint();
+    expect(id,greaterThanOrEqualTo(0),reason:'shard-renderer-id');
     final rows=<Map<String,Object?>>[];
     final pcm=Float32List(1024);
     for(var i=0;i<512;i++){
       pcm[i*2]=.1*math.sin(2*math.pi*201*i/48000);
       pcm[i*2+1]=.1*math.sin(2*math.pi*205*i/48000);
     }
-    phase='before';checkpoint();
+    phase='setup-state';checkpoint();
     var failed=false;
     try {
       await renderer.invokeMethod<void>('state',{'id':id,'animate':true,'keepScreenOn':false})
         .timeout(const Duration(seconds:5));
+      phase='setup-invalid-preset';checkpoint();
       expect(await renderer.invokeMethod<bool>('proofSetPackPreset',
         {'textureId':id,'name':'../invalid.milk'}).timeout(const Duration(seconds:5)),isFalse);
       final start=shard*69;
@@ -156,17 +158,21 @@ void main() {
         phase='select';checkpoint();
         final selected=await renderer.invokeMethod<bool>('proofSetPackPreset',
           {'textureId':id,'name':names[ordinal]}).timeout(const Duration(seconds:30));
-        expect(selected,isTrue);
+        phase='select-ack';checkpoint();
+        expect(selected,isTrue,reason:'shard-selection-ack');
+        phase='select-status';checkpoint();
         final selection=(await renderer.invokeMapMethod<Object?,Object?>('proofSelectionState')
           .timeout(const Duration(seconds:5)))!;
-        expect(selection['ordinal'],ordinal);
-        expect(selection['state'],'accepted');
-        expect(selection['requests'],rows.length+2); // invalid + exactly one per visit
-        expect(selection['foreground'],isTrue);
-        expect(selection['hasSession'],isTrue);
-        expect(selection['selecting'],isFalse);
-        expect(selection['failed'],isFalse);
-        expect(selection['smoothTransition'],isFalse);
+        phase='select-checks';checkpoint();
+        expect(selection['ordinal'],ordinal,reason:'shard-selection-ordinal');
+        expect(selection['state'],'accepted',reason:'shard-selection-state');
+        expect(selection['requests'],rows.length+2,reason:'shard-selection-requests'); // invalid + exactly one per visit
+        expect(selection['foreground'],isTrue,reason:'shard-selection-foreground');
+        expect(selection['hasSession'],isTrue,reason:'shard-selection-hasSession');
+        expect(selection['selecting'],isFalse,reason:'shard-selection-selecting');
+        expect(selection['failed'],isFalse,reason:'shard-selection-failed');
+        expect(selection['smoothTransition'],isFalse,reason:'shard-selection-smoothTransition');
+        phase='select-frame';checkpoint();
         final selectedSequence=(await frame())['sequence']! as int;
         phase='pcm';checkpoint();
         var completed=0;
@@ -199,7 +205,7 @@ void main() {
         accepted=rows.length;
       }
       expect(rows,hasLength(shard==0?69:70));
-      phase='complete';checkpoint();
+      phase='presets-visited';checkpoint();
     } catch (_) {
       failed=true;
       // Preserve only fixed ordinal/phase and actual acceptance count. The
@@ -208,15 +214,19 @@ void main() {
       rethrow;
     } finally {
       try {
+        if(!failed){phase='native-close';checkpoint();}
         await renderer.invokeMethod<void>('close',{'id':id}).timeout(const Duration(seconds:10));
       } catch (_) { if(!failed) rethrow; }
     }
+    phase='post-close-frame';checkpoint();
     expect(await renderer.invokeMethod<Object?>('proofFrame')
-      .timeout(const Duration(seconds:5)),isNull);
-    expect((await status())['proofDownloadsStarted'],1);
+      .timeout(const Duration(seconds:5)),isNull,reason:'shard-post-close-frame');
+    phase='post-close-catalog';checkpoint();
+    expect((await status())['proofDownloadsStarted'],1,reason:'shard-post-close-catalog');
     binding.reportData={...config,'manifestSha':manifestSha,'presetPackSha':presetSha,
       'texturePackSha':textureSha,'presets':552,'textures':67,'ordinals':rows,
       'nativeShardTerminal':true,'ordinaryRouteProved':false,
       'continuousRendererProved':false,'runtimeQualified':false};
+    phase='response-ready';checkpoint();
   });
 }

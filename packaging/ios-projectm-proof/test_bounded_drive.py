@@ -198,6 +198,15 @@ class BoundedDriveTest(unittest.TestCase):
                 self.assertEqual(row['integration_response_observed'],response)
                 self.assertIsNone(row['checkpoint']);self.assertFalse(row['native_catalog_qualified'])
 
+    def test_flutter_framework_heading_arms_closed_failure_classifier(self):
+        code="import sys; print('VMServiceFlutterDriver: Connected to Flutter application.'); print('EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK'); print('The following TestFailure was thrown running a test:'); print('private http://127.0.0.1:1234/secret/'); sys.exit(1)"
+        result,output,_=self.check(code)
+        self.assertEqual(result,1);self.assertIn('OCF driver exception error=TestFailure',output);self.assertNotIn('secret/',output)
+    def test_precise_phase_progress_is_monotonic_not_a_qualification(self):
+        row={'phase':'setup-renderer-id','accepted':0};w=M.ShardProgressWatchdog(lambda:row)
+        self.assertFalse(w.stale(0));row.update(phase='select-checks',accepted=0);self.assertFalse(w.stale(299))
+        row.update(phase='presets-visited',accepted=70);self.assertFalse(w.stale(500));row.update(phase='native-close');self.assertFalse(w.stale(700));row.update(phase='post-close-frame');self.assertFalse(w.stale(900));row.update(phase='presets-visited');self.assertTrue(w.stale(1200))
+
     def test_total_deadline_after_debug_discovery(self):
         result, output, _ = self.check("import time; print('VM Service URL on device: http://127.0.0.1:1234/'); time.sleep(10)", .4, .8)
         self.assertEqual(result, 1)

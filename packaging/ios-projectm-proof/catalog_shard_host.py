@@ -519,6 +519,12 @@ def failure_checkpoint(log,source,run,shard,stage,config=None):
     digest(source,40);positive(run);visits=order(shard)
     require(stage in ('candidate','simulator','install','driver','seal','complete','cleanup'),'closed-stage')
     checkpoint=None
+    setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer','setup-renderer-id','setup-state','setup-invalid-preset')
+    visit_phases=('before','select','select-ack','select-status','select-checks','select-frame','pcm','frame')
+    terminal=('complete','presets-visited','native-close','post-close-frame','post-close-catalog','response-ready')
+    phases=setup+visit_phases+terminal
+    def valid(ordinal,accepted,phase):
+        return type(ordinal) is int and type(accepted) is int and phase in phases and ((phase in setup and ordinal==visits[0] and accepted==0) or (phase in terminal and ordinal==visits[-1] and accepted==len(visits)) or (phase in visit_phases and 0<=accepted<len(visits) and ordinal==visits[accepted]))
     log=Path(log)
     if log.is_file() and not log.is_symlink():
         with log.open('rb') as f:
@@ -526,13 +532,10 @@ def failure_checkpoint(log,source,run,shard,stage,config=None):
             tail=f.read(256<<10).decode('utf-8','replace')
         for line in tail.splitlines():
             text=re.sub(r'^\s*\[\s*(?:[+-]?\d+\s*ms)?\s*\]\s*','',line.strip(),count=1)
-            match=re.fullmatch(r'OCF shard checkpoint shard=(\d) ordinal=(\d{1,3}) accepted=(\d{1,2}) phase=(before|select|pcm|frame|complete)',text)
+            match=re.fullmatch(r'OCF shard checkpoint shard=(\d) ordinal=(\d{1,3}) accepted=(\d{1,2}) phase=([a-z-]{1,32})',text)
             if not match:continue
             index,ordinal,accepted,phase=int(match[1]),int(match[2]),int(match[3]),match[4]
-            if index!=shard:continue
-            if phase=='complete':
-                if ordinal!=visits[-1] or accepted!=len(visits):continue
-            elif accepted>=len(visits) or ordinal!=visits[accepted]:continue
+            if index!=shard or not valid(ordinal,accepted,phase):continue
             checkpoint={'ordinal':ordinal,'accepted':accepted,'phase':phase}
     # Exact bounded app-data heartbeat, not qualification. It survives a
     # missing/truncated Flutter stdout stream and is rejected on foreign IDs.
@@ -546,11 +549,7 @@ def failure_checkpoint(log,source,run,shard,stage,config=None):
             for k in ('sessionId','candidateSha','environmentSha'):digest(cfg[k],64)
             require(set(row)==set(cfg)|{'ordinal','accepted','phase'} and all(row[k]==v for k,v in cfg.items()),'diagnostic-progress-identity')
             ordinal,accepted,phase=row['ordinal'],row['accepted'],row['phase']
-            setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer')
-            require(type(ordinal) is int and type(accepted) is int and phase in ('before','select','pcm','frame','complete',*setup),'diagnostic-progress-types')
-            require((phase in setup and ordinal==visits[0] and accepted==0) or
-                    (phase=='complete' and ordinal==visits[-1] and accepted==len(visits)) or
-                    (phase not in (*setup,'complete') and 0<=accepted<len(visits) and ordinal==visits[accepted]),'diagnostic-progress-range')
+            require(valid(ordinal,accepted,phase),'diagnostic-progress-range')
             checkpoint={'ordinal':ordinal,'accepted':accepted,'phase':phase}
         except (ValueError,TypeError,KeyError,OSError):
             pass

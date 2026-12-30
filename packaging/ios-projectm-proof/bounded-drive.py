@@ -31,7 +31,7 @@ _DRIVER_TYPES = (
     'TimeoutException', 'DriverError', 'SocketException', 'WebSocketException',
     'WebSocketChannelException', 'RPCError', 'RpcError', 'StateError',
     'FormatException', 'FileSystemException', 'NoSuchMethodError',
-    'TypeError', 'ArgumentError', 'AssertionError',
+    'TypeError', 'ArgumentError', 'AssertionError', 'TestFailure', 'PlatformException',
 )
 _DRIVER_FRAMES = (
     'VMServiceFlutterDriver.sendCommand', 'FlutterDriver.requestData',
@@ -53,6 +53,8 @@ def exception_classification(line):
         return prefix + 'DriverError.requestData.remote'
     if text.startswith('DriverError: Error in Flutter application:'):
         return prefix + 'DriverError.application'
+    if re.fullmatch(r'The following (?:TestFailure|PlatformException|TimeoutException|AssertionError) was thrown(?:.*):', text):
+        return prefix + text.split()[2]
     if text.startswith('Bad state:'):
         return prefix + 'StateError'
     for name in _DRIVER_TYPES:
@@ -138,8 +140,9 @@ def continuous_watchdog(container,source):
 
 class ShardProgressWatchdog:
     """Fail a stagnant owned shard sooner; never extend the existing cap."""
-    setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer')
-    phases=('before','select','pcm','frame','complete')
+    setup=('setup-welcome','setup-app','setup-library','setup-pack','setup-renderer','setup-renderer-id','setup-state','setup-invalid-preset')
+    phases=('before','select','select-ack','select-status','select-checks','select-frame','pcm','frame')
+    terminal=('complete','presets-visited','native-close','post-close-frame','post-close-catalog','response-ready')
     def __init__(self, read_checkpoint):
         self.read_checkpoint=read_checkpoint
         self.last_time=None
@@ -154,7 +157,7 @@ class ShardProgressWatchdog:
             except (OSError,ValueError,TypeError,KeyError):row=None
             if row is not None:
                 phase=row['phase']
-                step=self.setup.index(phase) if phase in self.setup else len(self.setup)+5*row['accepted']+self.phases.index(phase)
+                step=(self.setup.index(phase) if phase in self.setup else len(self.setup)+len(self.phases)*row['accepted']+ (self.terminal.index(phase) if phase in self.terminal else self.phases.index(phase)))
                 if step>self.step:
                     self.step=step;self.last_time=now
         # A PCM phase may include eight serial 30-second deadlines. Keep their
@@ -252,7 +255,7 @@ def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, sour
                 tail.append(line.rstrip())
                 if any(marker in line for marker in diagnostic_markers):
                     diagnostics.append(line.rstrip())
-                if 'Unhandled exception:' in line:
+                if 'Unhandled exception:' in line or 'EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK' in line:
                     exception_seen = True
                     exception_lines_left = 32
                 if exception_lines_left:
