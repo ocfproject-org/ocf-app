@@ -77,7 +77,12 @@ class PolicyTests(unittest.TestCase):
 
     def test_held_and_historical_byte_route_and_no_proof_fetch(self):
         source=git(ROOT,'rev-parse','HEAD')
-        self.assertEqual(P.selected(ROOT,source),(P.ORDINARY,None,{}))
+        # The merged ordinary tree may have an activated, reviewed marker.
+        current=P.parse_marker(P.blob(ROOT,source,P.MARKER))
+        if current is None:
+            self.assertEqual(P.selected(ROOT,source),(P.ORDINARY,None,{}))
+        else:
+            self.assertEqual(P.selected(ROOT,source)[0],P.PENDING if P.is_pending(current) else P.GUIDED)
         with tempfile.TemporaryDirectory() as td:
             root=Path(td); legacy,held,_,_,_,_=self.fixture(root)
             self.assertEqual(P.selected(root,legacy),(P.ORDINARY,None,{}))
@@ -124,20 +129,31 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(ValueError):P.protected_env(source,{**env,field:value})
 
     def test_real_held_source_six_art_only_and_no_production_notice(self):
-        source=git(ROOT,'rev-parse','HEAD'); assets=importlib.import_module('check-guided-android-assets').expected_assets(ROOT)
-        for channel,kind in [('github-preview','apk'),('play','aab')]:
-            with tempfile.TemporaryDirectory() as td:
+        source=git(ROOT,'rev-parse','HEAD')
+        current=P.parse_marker(P.blob(ROOT,source,P.MARKER))
+        if current is not None:source=current['source']
+        content=importlib.import_module('check-guided-android-assets')
+        with tempfile.TemporaryDirectory() as td:
+            # Preserve an actual held-source fixture after the live marker is
+            # activated, using only the exact original marker/content blobs.
+            product=Path(td)/'product'
+            names=[P.MARKER,*['assets/labs/'+n for n in content.ART]]
+            for n in content.RUNTIMES:
+                names.extend([f'docs/third-party/{n}/runtime-receipt.json',f'android/app/src/stillwater/assets/{n}/index.html'])
+            for name in names:write(product,name,P.blob(ROOT,source,name))
+            assets=content.expected_assets(product)
+            for channel,kind in [('github-preview','apk'),('play','aab')]:
                 package=Path(td)/'fixture.zip';prefix='assets/' if kind=='apk' else 'base/assets/'
                 def create(extra=None):
                     with ZipFile(package,'w') as z:
                         for name,raw_ in assets.items():
                             if name.startswith('flutter_assets/'):z.writestr(prefix+name,raw_)
                         if extra:z.writestr(prefix+extra,b'synthetic')
-                create();self.assertEqual(P.verify_package(ROOT,source,ROOT,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64'),P.ORDINARY)
+                create();self.assertEqual(P.verify_package(ROOT,source,product,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64'),P.ORDINARY)
                 create(P.PACKAGE_MARK)
-                with self.assertRaisesRegex(ValueError,'Held package'):P.verify_package(ROOT,source,ROOT,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64')
+                with self.assertRaisesRegex(ValueError,'Held package'):P.verify_package(ROOT,source,product,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64')
                 create('stillwater/index.html')
-                with self.assertRaises(ValueError):P.verify_package(ROOT,source,ROOT,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64')
+                with self.assertRaises(ValueError):P.verify_package(ROOT,source,product,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64')
 
     def test_exact_protected_plan_is_reused_only_for_actual_build_context(self):
         source='a'*40
