@@ -136,6 +136,9 @@ class Route(unittest.TestCase):
         self.assertNotIn('lipo -verify_arch',source)
         shard=source.split('  shard:\n',1)[1].split('  aggregate:\n',1)[0]
         self.assertNotIn('flutter build ios',shard)
+        self.assertEqual(shard.count('"$sdk/bin/flutter" precache --ios'),1)
+        self.assertLess(shard.index('"$sdk/bin/flutter" precache --ios'),shard.index('actions/download-artifact'))
+        self.assertLess(shard.index('"$sdk/bin/flutter" precache --ios'),shard.index('run-catalog-shard.sh'))
         self.assertIn('run-catalog-shard.sh',shard)
         self.assertNotIn('continue-on-error',source)
         shell=(ROOT/'packaging/ios-projectm-proof/run-catalog-shard.sh').read_text()
