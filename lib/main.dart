@@ -2003,14 +2003,13 @@ class _ListeningPageState extends State<ListeningPage>
             downloads: _quickPresetDownloads,
             showResult: true,
           ),
-          focusPicker: (choose) => OfficialFocusBedButton(
-            library: library,
-            load: loadQuickPlayFocusBeds,
-            quickDownloads: _quickPresetDownloads,
-            pickerLabel: l10n.quickPresetPicker,
-            searchable: true,
-            onSelected: (bed, item) => choose(item, bed: bed),
-          ),
+          chooseFocus: (context) async {
+            final picked = await pickOfficialFocusBed(context,
+              library: library, load: loadQuickPlayFocusBeds,
+              quickDownloads: _quickPresetDownloads, searchable: true,
+            );
+            return picked == null ? null : (audio: picked.$2, bed: picked.$1);
+          },
           importReminderAudio:()=>library.pickAndImport(MediaRole.ambience),
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
@@ -3428,13 +3427,13 @@ class _ListeningPageState extends State<ListeningPage>
                                         _engine?.resume();
                                         _read();
                                       },
-                                      focusPicker: (choose) => OfficialFocusBedButton(
-                                        library: library,
-                                        load: loadQuickPlayFocusBeds,
-                                        quickDownloads: _quickPresetDownloads,
-                                        searchable: true,
-                                        onSelected: (_, audio) => choose(audio),
-                                      ),
+                                      chooseFocus: (context) async {
+                                        final picked = await pickOfficialFocusBed(context,
+                                          library: library, load: loadQuickPlayFocusBeds,
+                                          quickDownloads: _quickPresetDownloads, searchable: true,
+                                        );
+                                        return picked?.$2;
+                                      },
                                     ),
                             ),
                           ),

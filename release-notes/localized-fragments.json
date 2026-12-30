@@ -140,6 +140,16 @@
         "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
         "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
       }
+    },
+    "fix-direct-focus-preset-selection.txt": {
+      "source_sha256": "cbccfafa204bff77dadd86c2476862ab39e0c13f831bf62737ed911bd9bc8436",
+      "text": "Open Focus and Farfield presets directly when they are the only preset destination, preserving real choices and TV remote focus.",
+      "locales": {
+        "es": "Abre directamente los preajustes Focus y Farfield cuando son el único destino, conservando las opciones reales y el foco del mando de TV.",
+        "pt-BR": "Abre diretamente as predefinições Focus e Farfield quando são o único destino, preservando as opções reais e o foco do controle remoto da TV.",
+        "fr": "Ouvre directement les préréglages Focus et Farfield lorsqu’ils constituent la seule destination, tout en conservant les vrais choix et le focus de la télécommande TV.",
+        "zh-Hans": "当 Focus 和 Farfield 预设是唯一选择时，直接打开预设列表，同时保留其他实际选项和电视遥控器焦点。"
+      }
     }
   }
 }

@@ -164,11 +164,19 @@ class _MixPanelState extends State<MixPanel> {
               (widget.library?.isStandalone(item) ?? false)),
           resolveAudition: (choice) => verifyStandaloneBedForAudition(
               widget.library!, choice.value),
-          presetPicker: widget.library != null && i != 2
+          choosePreset: widget.library != null && i == 1 ? (context) async {
+            final library = widget.library!;
+            final picked = await pickOfficialFocusBed(context, library: library,
+              load: loadQuickPlayFocusBeds, quickDownloads: widget.focusDownloads, searchable: true);
+            if (!mounted || widget.active || picked == null) return null;
+            final item = picked.$2;
+            requireManagedSource(library, item, (item) => mixLaneRoles(i).contains(item.role));
+            return _accept(item, AudioSourceKind.preset);
+          } : null,
+          presetPicker: widget.library != null && i == 0
               ? (choose) => ManagedSourcePresets(
                   library: widget.library!,
-                  focus: i == 1,
-                  ambience: i == 0,
+                  ambience: true,
                   focusDownloads: widget.focusDownloads,
                   accepts: (item) => mixLaneRoles(i).contains(item.role),
                   onSelected: (item) =>

@@ -1,0 +1,1 @@
+Open Focus and Farfield presets directly when they are the only preset destination, preserving real choices and TV remote focus.
