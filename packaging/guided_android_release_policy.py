@@ -8,6 +8,7 @@ this tool cannot attest physical observations merely because hashes exist.
 """
 import argparse
 import hashlib
+import gzip
 import io
 import importlib
 import json
@@ -22,6 +23,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1]
 MARKER='packaging/guided-android-release-policy.json'
 EVIDENCE='packaging/guided-android-release-evidence/'
+PLAY_LOG_SNAPSHOT=EVIDENCE+'reviewed-public-play-job.log.gz'
 ARCHIVE_ROOT='android/app/src/guidedRelease/assets'
 PACKAGE_MARK='ocf-guided-release-policy.json'
 NOTICE_ROOT='ocf-guided-source-notices/'
@@ -39,6 +41,7 @@ GUIDED_MODES=(GUIDED,PENDING)
 # without rerendering identical application code. The activation receipt must
 # bind every old/new blob exactly; normal protected-main CI still applies.
 PENDING_CONTROL_PATHS=frozenset({
+    PLAY_LOG_SNAPSHOT,
     '.github/workflows/app-release-candidates.yml','android/app/build.gradle.kts',
     'packaging/android_release_abi.py','packaging/guided_android_alpha_sequence.py',
     'packaging/guided_android_postcandidate.py','packaging/guided_android_release_policy.py',
@@ -254,7 +257,24 @@ def hosted_archive(r,metadata,read_archive=None):
 
 
 
-def play_pre_delivery_archive(records,read=gh,read_archive=None):
+def reviewed_play_log(repo,source,identity,read_live):
+    """Exact reviewed public job log; allow a byte-identical retained snapshot
+    when GitHub's scoped workflow token cannot download the original log.
+    Provider job and artifact metadata and the original artifact remain live.
+    A successful but different live response is never replaced by the snapshot.
+    """
+    live=read_live(identity['job_id'])
+    if live is not None:
+        return live
+    compressed=blob(repo,source,PLAY_LOG_SNAPSHOT)
+    require(compressed is not None and 0<len(compressed)<=MAX_HOSTED_ARCHIVE,'Original Play job log and reviewed snapshot unavailable')
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as f:
+        raw=f.read(MAX_HOSTED_ARCHIVE+1)
+    require(0<len(raw)<=MAX_HOSTED_ARCHIVE and sha(raw)==identity['supplemental_ui_capture_failure_sha256'],'Reviewed Play job log snapshot bytes differ')
+    return raw
+
+
+def play_pre_delivery_archive(repo,source,records,read=gh,read_archive=None):
     r=records['play_pre_delivery'];h=r['hosted_play']
     if read_archive is None:
         def read_archive(artifact_id):
@@ -270,9 +290,8 @@ def play_pre_delivery_archive(records,read=gh,read_archive=None):
         with subprocess.Popen(['gh','api','--hostname','github.com',f'repos/{REPO}/actions/jobs/{job_id}/logs'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
             try:raw=proc.stdout.read(MAX_HOSTED_ARCHIVE+1)
             finally:proc.stdout.close()
-            require(proc.wait()==0,'Original Play job log unavailable')
-            return raw
-    return sequence.verify_play_shaped_artifact(r['source'],h,read,read_archive,read_log)
+            return raw if proc.wait()==0 else None
+    return sequence.verify_play_shaped_artifact(r['source'],h,read,read_archive,lambda _:reviewed_play_log(repo,source,h,read_log))
 
 def protected_env(source,env=None):
     if env is None:env=os.environ
@@ -332,7 +351,7 @@ def stage(repo,source,product,channel):
     # provider proof once. Do not pass its read token into native builds.
     if not verified_release_plan(source,mode):
         hosted_metadata(records['hosted_android'])
-        if mode==PENDING:play_pre_delivery_archive(records)
+        if mode==PENDING:play_pre_delivery_archive(repo,source,records)
     out=product/ARCHIVE_ROOT
     cursor=product
     for part in ARCHIVE_ROOT.split('/'):
@@ -350,7 +369,7 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
     if blob(repo,source,MARKER) is None:return mode
     if mode in GUIDED_MODES and not verified_release_plan(source,mode):
         hosted_metadata(records['hosted_android'])
-        if mode==PENDING:play_pre_delivery_archive(records)
+        if mode==PENDING:play_pre_delivery_archive(repo,source,records)
     kind='apk' if channel=='github-preview' else 'aab';prefix='assets/' if kind=='apk' else 'base/assets/'
     guided_assets=importlib.import_module('check-guided-android-assets')
     # Bound all expected data before the existing closed-set asset validator
@@ -406,7 +425,7 @@ def main():
             if mode in GUIDED_MODES:
                 require(a.protected_build,'Qualified source must use protected original production route')
                 protected_env(a.source);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
-                if mode==PENDING:play_pre_delivery_archive(records)
+                if mode==PENDING:play_pre_delivery_archive(ROOT,a.source,records)
             print(mode)
     except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as exc:p.error(str(exc))
 

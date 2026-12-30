@@ -51,6 +51,18 @@ class PendingPolicy(unittest.TestCase):
    with tempfile.TemporaryDirectory() as d:
     root=Path(d);held,source,abi=self.fixture(root);write(root,path,b'tampered\n');source=commit(root,'unreviewed change')
     with patch.dict(sys.modules,{'android_release_abi':abi}):self.assertRaises(ValueError,P.selected,root,source)
+ def test_scoped_provider_log_transport_failure_retains_exact_public_bytes(self):
+  import gzip
+  original=b'original synthetic public provider test log'
+  identity={'job_id':101,'supplemental_ui_capture_failure_sha256':P.sha(original)}
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);git(root,'init','-q');git(root,'config','user.name','Synthetic QA');git(root,'config','user.email','qa@example.invalid')
+   write(root,P.PLAY_LOG_SNAPSHOT,gzip.compress(original,mtime=0));source=commit(root,'exact log snapshot')
+   self.assertEqual(P.reviewed_play_log(root,source,identity,lambda _:None),original)
+   self.assertEqual(P.reviewed_play_log(root,source,identity,lambda _:b'different live bytes'),b'different live bytes')
+   self.assertRaisesRegex(ValueError,'snapshot bytes differ',P.reviewed_play_log,root,source,{**identity,'supplemental_ui_capture_failure_sha256':hash_('different')},lambda _:None)
+   (root/P.PLAY_LOG_SNAPSHOT).unlink();source=commit(root,'missing snapshot');self.assertRaisesRegex(ValueError,'snapshot unavailable',P.reviewed_play_log,root,source,identity,lambda _:None)
+
  def test_abi_scope_receipts_must_be_exact_same_bytes(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);held,source,abi=self.fixture(root);p=root/'packaging/android-release-abi-policy.json';data=json.loads(p.read_bytes());data['qualification']['tv_package_and_regression_review']=hash_('wrong independent receipt');p.write_bytes(raw(data));source=commit(root,'wrong ABI receipt');
