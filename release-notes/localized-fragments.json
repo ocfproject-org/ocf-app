@@ -230,6 +230,16 @@
         "fr": "Conserve les historiques de versions complets et traduits dans l’application et sur GitHub, avec des notes concises revues dans Google Play lorsque sa limite de longueur l’exige.",
         "zh-Hans": "在应用内及 GitHub 保留完整的本地化更新说明；Google Play 受字数限制时使用经过审核的简明说明。"
       }
+    },
+    "install-desktop-guided-held-qualification.txt": {
+      "source_sha256": "0516798235e57a4629631f11b63c0a89f8c149ca685f98631ee4ac375a1c44a1",
+      "text": "Prepare separate Linux and Windows guided visualization verification without changing the existing Android release paths.",
+      "locales": {
+        "es": "Prepara una verificación independiente de la visualización guiada para Linux y Windows sin cambiar las rutas de publicación de Android existentes.",
+        "pt-BR": "Prepara uma verificação separada da visualização guiada no Linux e Windows sem alterar os fluxos de lançamento existentes do Android.",
+        "fr": "Prépare une vérification distincte de la visualisation guidée sous Linux et Windows sans modifier les circuits de publication Android existants.",
+        "zh-Hans": "准备独立的 Linux 和 Windows 引导式可视化验证，不改变现有 Android 发布流程。"
+      }
     }
   }
 }
