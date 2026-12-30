@@ -42,6 +42,7 @@ GUIDED_MODES=(GUIDED,PENDING)
 # bind every old/new blob exactly; normal protected-main CI still applies.
 PENDING_CONTROL_PATHS=frozenset({
     PLAY_LOG_SNAPSHOT,
+    'release-notes/localized-fragments.json','release-notes/fragments/install-guided-release-evidence-transport.txt',
     '.github/workflows/app-release-candidates.yml','android/app/build.gradle.kts',
     'packaging/android_release_abi.py','packaging/guided_android_alpha_sequence.py',
     'packaging/guided_android_postcandidate.py','packaging/guided_android_release_policy.py',

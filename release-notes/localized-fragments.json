@@ -200,6 +200,16 @@
         "fr": "Permet de faire défiler les transcriptions et autres pages de lecture avec la télécommande TV, sans perdre la sélection de texte, la navigation Retour ni l’accès aux commandes réelles.",
         "zh-Hans": "可使用电视遥控器滚动录音文字稿和其他阅读页面，同时保留文本选择、返回导航及访问实际控件的能力。"
       }
+    },
+    "install-guided-release-evidence-transport.txt": {
+      "source_sha256": "a1196decbde72ec557cc12503c2f9442be006f81b1eeb9942c2e237ea5b7cf8b",
+      "text": "Include guided visualization and TV fixes in ordinary Android Preview and Play Alpha builds, retaining exact verified package evidence even when GitHub cannot retrieve a reviewed test log.",
+      "locales": {
+        "es": "Incluye la visualización guiada y las correcciones de TV en las compilaciones normales de Android Preview y Play Alpha, conservando las evidencias exactas y verificadas de los paquetes aunque GitHub no pueda recuperar un registro de pruebas revisado.",
+        "pt-BR": "Inclui a visualização guiada e as correções para TV nas versões normais do Android Preview e Play Alpha, mantendo as evidências exatas e verificadas dos pacotes mesmo quando o GitHub não consegue recuperar um registro de testes revisado.",
+        "fr": "Intègre la visualisation guidée et les corrections TV aux versions Android Preview et Play Alpha habituelles, en conservant les preuves exactes et vérifiées des paquets même si GitHub ne peut pas récupérer un journal de tests examiné.",
+        "zh-Hans": "常规 Android Preview 和 Play Alpha 版本加入引导式可视化和电视端修复；即使 GitHub 无法获取已审核的测试日志，也会保留准确且经过验证的安装包证据。"
+      }
     }
   }
 }
