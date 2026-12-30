@@ -204,12 +204,31 @@ class Candidate(unittest.TestCase):
             out=root/'candidate';out.mkdir();row=H.candidate(app,out,S,R,ENV);dest=root/'extract';dest.mkdir();H.extract_candidate(out,dest,S,R,ENV)
             installed=dest/'Runner.app';good=root/'good.json';H.verify_installed(installed,row,app,good)
             self.assertTrue(all(H.read_json(good)['equalFields'].values()))
-            (installed/'Runner').chmod(0o755);bad=root/'bad.json'
+            (installed/'Runner').chmod(0o700);bad=root/'bad.json'
             with self.assertRaises(ValueError):H.verify_installed(installed,row,app,bad)
             receipt=H.read_json(bad);self.assertFalse(receipt['equalFields']['appTreeSha']);self.assertTrue(receipt['equalFields']['runnerSha']);self.assertEqual(receipt['changedFieldCounts'],{'mode':1});self.assertFalse(receipt['nativeShardQualified'])
             (installed/'Runner').write_bytes(b'changed');bytes_bad=root/'bytes.json'
             with self.assertRaises(ValueError):H.verify_installed(installed,row,app,bytes_bad)
             self.assertFalse(H.read_json(bytes_bad)['equalFields']['runnerSha'])
+
+    def test_build_bundle_modes_match_observed_installer_without_identity_exemption(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);app=root/'Runner.app';app.mkdir(mode=0o700)
+            (app/'Runner').write_bytes(b'runner');(app/'Runner').chmod(0o700)
+            f=app/'Frameworks/projectM.framework';f.mkdir(parents=True,mode=0o700)
+            (f/'projectM').write_bytes(b'projectM');(f/'projectM').chmod(0o755)
+            (f/'header').write_bytes(b'header');(f/'header').chmod(0o600)
+            (app/'link').symlink_to('Runner')
+            before=H.app_records(app);after=H.normalize_simulator_bundle_modes(app)
+            self.assertEqual([{k:v for k,v in r.items() if k!='mode'} for r in before],[{k:v for k,v in r.items() if k!='mode'} for r in after])
+            self.assertEqual((app/'Runner').stat().st_mode&0o777,0o755)
+            self.assertEqual((f/'projectM').stat().st_mode&0o777,0o644)
+            self.assertEqual((f/'header').stat().st_mode&0o777,0o644)
+            self.assertEqual(f.stat().st_mode&0o777,0o755)
+            out=root/'candidate';out.mkdir();row=H.candidate(app,out,S,R,ENV);dest=root/'extract';dest.mkdir();H.extract_candidate(out,dest,S,R,ENV)
+            H.verify_installed(dest/'Runner.app',row)
+            (dest/'Runner.app/Frameworks/projectM.framework/projectM').chmod(0o755)
+            with self.assertRaises(ValueError):H.verify_installed(dest/'Runner.app',row)
 
     def test_link_escape_and_wrong_environment(self):
         with tempfile.TemporaryDirectory() as td:

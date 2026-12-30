@@ -229,10 +229,33 @@ def app_identity(app):
             'frameworkSha':file_sha((Path(app)/'Frameworks/projectM.framework/projectM').resolve(strict=True))}
 
 
+def normalize_simulator_bundle_modes(app):
+    """Prepare the detached simulator candidate with observed install modes.
+
+    Exact failed preflight 52660108546 reported 31 mode-only differences:
+    simctl made directories 0755 and non-Runner regular bundle files 0644.
+    Normalize before hashing the archive, not by exempting installed drift.
+    Every file byte, path, kind and link target must remain identical.
+    """
+    app=Path(app);before=app_records(app)
+    for row in before:
+        path=app.parent/row['name']
+        if row['kind']=='link':continue
+        mode=0o755 if row['kind']=='directory' or row['name']=='Runner.app/Runner' else 0o644
+        path.chmod(mode)
+    after=app_records(app)
+    require([{k:v for k,v in row.items() if k!='mode'} for row in before]==
+            [{k:v for k,v in row.items() if k!='mode'} for row in after],'normalization-changed-app-content')
+    for row in after:
+        if row['kind']!='link':
+            require(row['mode']==(0o755 if row['kind']=='directory' or row['name']=='Runner.app/Runner' else 0o644),'simulator-candidate-mode')
+    return after
+
+
 def candidate(app,output,source,run,env):
     digest(source,40);positive(run);validate_environment(env)
     output=Path(output);require(output.is_dir() and not output.is_symlink() and not any(output.iterdir()),'fresh-candidate-output')
-    rows=app_records(app)
+    rows=normalize_simulator_bundle_modes(app)
     archive=output/'Runner.app.tar.gz'
     with tarfile.open(archive,'x:gz',dereference=False) as tar:
         for row in rows:
