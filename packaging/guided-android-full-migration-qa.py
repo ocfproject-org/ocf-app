@@ -70,14 +70,17 @@ def audio_seek(rows,pkg,scene,elapsed,duration,target=.55):
     n,pattern=M.one(hits,'actual audio seek role matching real elapsed (never visual position)')
     return M.slider_geometry([n],pkg,pattern,target)
 
+def native_scroll_viewports(rows,pkg):
+    viewports=[M.bounds(n) for n in actual_app(rows,pkg)
+               if n.get('class')=='android.widget.ScrollView'
+               and n.get('scrollable')=='true' and n.get('enabled')=='true']
+    return [b for b in viewports if b[2]-b[0]>=60 and b[3]-b[1]>=120]
+
 def viewport_swipe(rows,pkg,down=True):
     # The real REBAL body ends at y=1292, above the fixed transport area.
     # Derive gestures from the fresh visible, enabled native ScrollView, not
     # the screen height or a hardcoded point outside the actual list.
-    viewports=[M.bounds(n) for n in actual_app(rows,pkg)
-               if n.get('class')=='android.widget.ScrollView'
-               and n.get('scrollable')=='true' and n.get('enabled')=='true']
-    viewports=[b for b in viewports if b[2]-b[0]>=60 and b[3]-b[1]>=120]
+    viewports=native_scroll_viewports(rows,pkg)
     assert viewports,'No actual enabled native scroll viewport'
     area=lambda b:(b[2]-b[0])*(b[3]-b[1])
     biggest=max(map(area,viewports));b=M.one([v for v in viewports if area(v)==biggest],'actual largest native scroll viewport')
@@ -86,8 +89,9 @@ def viewport_swipe(rows,pkg,down=True):
     return (x,bottom,x,top) if down else (x,top,x,bottom)
 
 class FullQA(M.QA):
-    def swipe(self,down=True):
-        rows=self.fresh_rows();gesture=viewport_swipe(rows,self.package,down)
+    def swipe(self,down=True,rows=None):
+        if rows is None:rows=self.fresh_rows()
+        gesture=viewport_swipe(rows,self.package,down)
         self.shell('input','swipe',*(str(v) for v in gesture),'380');time.sleep(.4)
     def mark(self,name,details=None):
         self.stage=name;(self.e/'full-progress.json').write_text(json.dumps({'scope':'actual full 22-slot/five-scene visual preference witness only; Box separate; no release admission','last_completed':name,'details':details or {}},indent=2)+'\n');print('FULL STAGE',name,flush=True)
@@ -110,11 +114,17 @@ class FullQA(M.QA):
     def find_pacing(self):
         # Detailed guided practice puts pacing below the visible native transport
         # buttons. Inspect the actual enabled native viewport, never scroll the WebView.
-        for attempt in range(13):
+        # Focus flight has a fixed header button and no vertical scroll list.
+        # During route startup a fresh hierarchy may briefly contain neither.
+        # Never make a gesture from a different hierarchy than the selection check.
+        swipes=0
+        for attempt in range(25):
             rows=self.fresh_rows();hits=pacing_nodes(rows,self.package)
             if hits:return M.one(hits,'actual pacing control')
-            if attempt==12:break
-            self.swipe()
+            if native_scroll_viewports(rows,self.package) and swipes<12:
+                self.swipe(rows=rows);swipes+=1
+            elif attempt<24:
+                time.sleep(.4)
         raise AssertionError('Actual pacing control unavailable in bounded native viewport')
     def pick_pacing(self,scene):
         minutes,loop=PACE[scene];self.scene(scene);self.point(self.find_pacing());self.find('Practice pacing')

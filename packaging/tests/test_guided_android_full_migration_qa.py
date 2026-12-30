@@ -3,6 +3,7 @@ import re
 """Offline full-scope plan/selector/source guard tests, not runtime proof."""
 import copy,importlib.util,json,sys,tempfile,unittest
 from pathlib import Path
+from unittest import mock
 P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
 import guided_android_full_migration_plan as F
 from guided_android_migration_fixture import SLOTS,audit_preferences
@@ -53,17 +54,28 @@ class FullWitnessTests(unittest.TestCase):
             with self.assertRaises(AssertionError):D.review_node([bad],D.RECEIVER_PACKAGE,exp)
     def test_detailed_pacing_scrolls_native_transport_and_rejects_ambiguity(self):
         pace=node('Practice pacing · 15:00',cls='android.widget.Button',b='[10,1460][300,1520]')
+        body=node('', 'android.widget.ScrollView',b='[0,875][900,1552]');body['scrollable']='true'
         class Witness(D.FullQA):
             def fresh_rows(self):return self.rows.pop(0)
-            def swipe(self,down=True):self.swipes.append(down)
-        q=object.__new__(Witness);q.package=D.RECEIVER_PACKAGE;q.rows=[[],[pace]];q.swipes=[]
-        self.assertIs(q.find_pacing(),pace);self.assertEqual(q.swipes,[True])
+            def swipe(self,down=True,rows=None):self.swipes.append((down,rows))
+        q=object.__new__(Witness);q.package=D.RECEIVER_PACKAGE;q.rows=[[body],[pace]];q.swipes=[]
+        self.assertIs(q.find_pacing(),pace);self.assertEqual(q.swipes,[(True,[body])])
         q.rows=[[pace,dict(pace)]];q.swipes=[]
         with self.assertRaises(AssertionError):q.find_pacing()
         self.assertEqual(q.swipes,[])
-        q.rows=[[] for _ in range(13)];q.swipes=[]
-        with self.assertRaises(AssertionError):q.find_pacing()
+        q.rows=[[body] for _ in range(25)];q.swipes=[]
+        with mock.patch.object(D.time,'sleep'):
+            with self.assertRaises(AssertionError):q.find_pacing()
         self.assertEqual(len(q.swipes),12)
+        # Actual Focus 15→21 fixed header; no vertical viewport at any point.
+        q.rows=[[],[node('Focus 15 → 21','android.view.View')],[pace]];q.swipes=[]
+        with mock.patch.object(D.time,'sleep'):
+            self.assertIs(q.find_pacing(),pace)
+        self.assertEqual(q.swipes,[])
+        q.rows=[[] for _ in range(25)];q.swipes=[]
+        with mock.patch.object(D.time,'sleep'):
+            with self.assertRaises(AssertionError):q.find_pacing()
+        self.assertEqual(q.swipes,[])
 
     def test_real_pacing_level_duration_selector_positive_nonweb_only(self):
         pace=node('Practice pacing · 15:00');self.assertIs(D.pacing_node([pace],D.RECEIVER_PACKAGE),pace)
