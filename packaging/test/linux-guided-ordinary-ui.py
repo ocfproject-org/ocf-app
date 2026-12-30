@@ -15,6 +15,7 @@ import stat
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 KIND = 'held-linux-main-guided-ui-only'
@@ -29,6 +30,19 @@ ACTIONS = {
 PHASES = {'scope', 'start', 'home', *SCENES, 'cold-start', 'cold-appearance', 'cold-paths', 'complete'}
 DETAIL = 'Detailed view. Escape returns to app controls.'
 MAX_RECEIPT = 32768
+# Only a closed synthetic native readiness line is eligible for the hosted log.
+# Raw app output never leaves the worker (including on timeout/failure).
+READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
+
+def ready_diagnostics(log):
+    log.seek(0)
+    found=[]
+    for n, line in enumerate(log.read(1048576).splitlines()):
+        if n>=10000 or len(found)>=8:break
+        if len(line)>400:continue
+        match=READY_LINE.fullmatch(line)
+        if match:found.append(match.group(1).decode('ascii'))
+    return found
 SEED = {'pose':'standing','field':'rebal','expansion':1.0,'chakra':'all',
         'system':'off','labels':True,'overlay':False,'clockwise':False,
         'speed':1.0,'tint':'gold','quality':'auto','region':'all'}
@@ -417,7 +431,7 @@ class Driver:
         require(features.check_feature('xcb'))
         self.a,self.g,self.grab=pyatspi,GLib,ImageGrab
         self.work,self.app,self.out,self.r=work,app,out,report
-        self.proc=None;self.window=None;self.pulse=None
+        self.proc=None;self.window=None;self.pulse=None;self.app_log=None
         self.library=work/'profile/data/ocf-preview'
     def checkpoint(self,phase=None):
         if phase is not None:self.r['phase']=phase
@@ -608,7 +622,8 @@ class Driver:
         self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
-        target=self.until(lambda:self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True))
+        observed=lambda:self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
+        target=self.until(observed,45) if caption=='Save appearance' else self.until(observed)
         self.activate_control(caption,button,target,unique,home)
     def action_offer(self,offer,matches=0,name=None):
         require(offer in ACTION_STATES)
@@ -696,8 +711,8 @@ class Driver:
         self.pulse=None
     def app_start(self):
         env=dict(os.environ)
-        self.proc=subprocess.Popen([str(self.app),'--enable-software-rendering'],
-                                   env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        self.app_log=tempfile.TemporaryFile(mode='w+b',dir=self.work/'profile')
+        self.proc=subprocess.Popen([str(self.app)],env=env,stdout=self.app_log,stderr=self.app_log)
         def mapped():
             r=subprocess.run(['xdotool','search','--onlyvisible','--all','--pid',str(self.proc.pid),
                               '--name','^OCF Preview$'],capture_output=True,text=True,timeout=3)
@@ -713,6 +728,11 @@ class Driver:
         try:self.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:self.proc.kill();self.proc.wait(timeout=5)
         self.proc=None;self.window=None
+        if self.app_log is not None:
+            try:
+                for marker in ready_diagnostics(self.app_log):print(marker,flush=True)
+            finally:
+                self.app_log.close();self.app_log=None
     def home(self):
         # A selected navigation destination is legitimately non-actionable
         # (the actual hosted Play tab had no sensitive state or extent).

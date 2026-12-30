@@ -250,6 +250,16 @@
         "fr": "Expose des noms accessibles localisés pour les commandes de visualisation guidée, notamment Retour sur ordinateur, Enregistrer l’apparence, lecture et paramètres.",
         "zh-Hans": "为引导式可视化控件提供本地化的无障碍名称，包括桌面返回、保存外观、播放和设置。"
       }
+    },
+    "fix-guided-desktop-renderer-readiness.txt": {
+      "source_sha256": "fde30649aecc351fa2498be8a4fefb2c3f5d01a82c3043e0653206fd7efe2cf6",
+      "text": "Allow the desktop detailed visualization renderer more time to initialize while keeping appearance controls disabled until it is ready.",
+      "locales": {
+        "es": "Da más tiempo al renderizador de visualización detallada de escritorio para iniciarse y mantiene los controles de apariencia desactivados hasta que esté listo.",
+        "pt-BR": "Dá mais tempo para o renderizador de visualização detalhada no computador iniciar e mantém os controles de aparência desativados até ficar pronto.",
+        "fr": "Accorde plus de temps au moteur de visualisation détaillée sur ordinateur pour démarrer, en laissant les commandes d’apparence désactivées tant qu’il n’est pas prêt.",
+        "zh-Hans": "为桌面精细可视化渲染器提供更多初始化时间，并在就绪前保持外观控件禁用。"
+      }
     }
   }
 }

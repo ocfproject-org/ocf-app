@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
+import 'desktop_guided_viewport.dart';
 
 import 'guided_tv_remote.dart';
 import 'portable_store_access.dart';
@@ -762,6 +763,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     } catch (_) {}
   }
 
+  // A real desktop renderer can take longer to produce its first frame than
+  // a mobile platform view, particularly with Mesa's software GPU. Match the
+  // already-qualified standalone native renderer's 30 second readiness window.
+  // No controls are enabled before BOTH native readiness and appearance apply.
   Future<void> _created(int id) async {
     if (Platform.isAndroid) _tvRemote.bind(id);
     final channel = MethodChannel('$_view/$id');
@@ -771,28 +776,64 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         setState(() => _failed = true);
     });
     final generation = ++_generation;
-    for (var i = 0; i < 70; i++) {
-      if (!mounted || generation != _generation) return;
+    final desktop = guidedDesktopPlatformAvailable;
+    final stopwatch = Stopwatch()..start();
+    var last = 'awaiting-ready';
+    for (var i = 0; desktop ? stopwatch.elapsed < const Duration(seconds: 30) : i < 70; i++) {
+      if (!mounted || generation != _generation || _failed) break;
       try {
-        if (await channel.invokeMethod<bool>('ready') == true) {
+        final pending = channel.invokeMethod<bool>('ready');
+        final ready = desktop ? await pending.timeout(const Duration(seconds: 2)) : await pending;
+        if (ready == true) {
+          last = 'awaiting-appearance';
           final prefs = await _store.load();
-          if (!mounted || generation != _generation) return;
-          final applied = await channel.invokeMethod<bool>(
+          if (!mounted || generation != _generation || _failed) break;
+          final applying = channel.invokeMethod<bool>(
             'appearance',
             jsonEncode(prefs.toJson()),
           );
-          if (applied != true) continue;
-          await _send('presentationFullscreen', _full);
-          if (mounted && generation == _generation)
+          final applied = desktop ? await applying.timeout(const Duration(seconds: 2)) : await applying;
+          if (applied == true) {
+            final presentation = _send('presentationFullscreen', _full);
+            if (desktop) {
+              await presentation.timeout(const Duration(seconds: 2));
+            } else {
+              await presentation;
+            }
+            if (!mounted || generation != _generation || _failed) break;
             setState(() => _ready = true);
-          if (!_guided && widget.initialGuide != null) _toggleGuide();
-          if (_guided) _queue(force: true);
-          return;
+            if (!_guided && widget.initialGuide != null) _toggleGuide();
+            if (_guided) _queue(force: true);
+            if (desktop) unawaited(_reportDesktopReady(id, 'ready'));
+            return;
+          }
         }
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
-    if (mounted && generation == _generation) setState(() => _failed = true);
+    if (mounted && generation == _generation) {
+      if (desktop) unawaited(_reportDesktopReady(id, last));
+      setState(() => _failed = true);
+    }
+  }
+
+  // Only the marked hosted native proof sees these fixed, bounded counters.
+  // Never expose failure messages, paths, saved data or screen/audio content.
+  Future<void> _reportDesktopReady(int id, String outcome) async {
+    if (!desktopGuidedHostProof || desktopGuidedHostProduction || !Platform.isLinux) return;
+    const fields = ['schemeServed', 'loadEvent', 'initAttempts', 'initResult',
+      'failedCode', 'initialized', 'visible', 'snapshotAttempts', 'snapshotReturns',
+      'snapshotErrors', 'noAllocation', 'mapped', 'realized', 'copyCalls', 'copyMissing',
+      'copyPresented', 'frames'];
+    try {
+      final result = await desktopGuidedHostChannel.invokeMapMethod<String, int>(
+        'proofEvidence', {'id': id},
+      ).timeout(const Duration(seconds: 2));
+      final numbers = fields.map((key) => (result?[key] ?? -1).clamp(-1, 1000000)).join(',');
+      debugPrint('OCF_GUIDED_READY stillwater $outcome $numbers');
+    } catch (_) {
+      debugPrint('OCF_GUIDED_READY stillwater $outcome unavailable');
+    }
   }
 
   void _tick() {

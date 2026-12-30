@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -62,7 +63,7 @@ def fixture_driver(*roots):
     d.proc=SimpleNamespace(pid=100,poll=lambda:None)
     d.checkpoint=mock.Mock()
     d.window='synthetic-window';d.x=mock.Mock(return_value=d.window)
-    def until(f):
+    def until(f,seconds=25):
         value=f();M.require(value);return value
     d.until=until
     return d
@@ -87,6 +88,16 @@ def home_fixture(selected=True):
     return fixture_driver(app),app,play,practice
 
 class OrdinaryUIProof(unittest.TestCase):
+    def test_only_closed_bounded_native_readiness_diagnostics_leave_scratch(self):
+        valid=b'flutter: OCF_GUIDED_READY stillwater awaiting-ready '+b','.join([b'1']*17)+b'\n'
+        unavailable=b'OCF_GUIDED_READY stillwater ready unavailable\n'
+        raw=(b'private example path\n'+valid+b'OCF_GUIDED_READY stillwater ready /private/path\n'
+             +b'OCF_GUIDED_READY stillwater ready '+b','.join([b'0']*16)+b'\n'+unavailable)
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(raw)),[
+            valid.decode().strip().removeprefix('flutter: '),unavailable.decode().strip()])
+        self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40))),8)
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'x'*1048576+b'\n'+valid)),[])
+
     def test_viewport_presence_without_bounds_never_samples_pixels(self):
         viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(0,0,0,0))
         d=fixture_driver(FakeAccessible(children=[viewport,FakeAccessible('Save appearance')]))
