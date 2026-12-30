@@ -152,6 +152,20 @@ class FullQA(M.QA):
             rows=self.fresh_rows()
             if compact_audio_settings(rows,self.package):return
             self.swipe(False,rows)
+    def shell(self,*args,timeout=45):
+        # The actual cold launch failed during read-only resolution, before
+        # starting an activity. Retry only this exact package-bound command
+        # after fresh complete emulator ownership; never retry a mutation.
+        resolve=('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',self.package)
+        if self.package not in (LABS_PACKAGE,RECEIVER_PACKAGE) or args!=resolve:
+            return super().shell(*args,timeout=timeout)
+        try:return super().shell(*args,timeout=timeout)
+        except CommandFailure as exc:
+            row=exc.row
+            if (row.get('operation')!='shell-cmd' or row.get('category')!='timeout'
+                or row.get('returncode') is not None or row.get('safe_phrases')!=[]
+                or row.get('stdout_bytes')!=0 or row.get('stderr_bytes')!=0):raise
+        self.own();return super().shell(*args,timeout=timeout)
     def own(self,timeout=15):
         # The only shell-fixed-probe in QA.own is the read-only Android
         # package/activity service check. Recover one exact no-output timeout

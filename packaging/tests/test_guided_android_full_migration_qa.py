@@ -66,6 +66,26 @@ class FullWitnessTests(unittest.TestCase):
                 with mock.patch.object(D.M.QA,'own',side_effect=error) as check:
                     with self.assertRaises(type(error)):D.FullQA.own(q)
                     self.assertEqual(check.call_count,1)
+    def test_exact_launcher_resolution_retry_is_read_only_and_reowns_guest(self):
+        timeout={'operation':'shell-cmd','category':'timeout','returncode':None,'safe_phrases':[],'stdout_bytes':0,'stderr_bytes':0}
+        q=object.__new__(D.FullQA);q.package=D.LABS_PACKAGE
+        args=('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',q.package)
+        with mock.patch.object(q,'own') as own,mock.patch.object(D.M.QA,'shell',side_effect=[D.CommandFailure(timeout),b'valid']) as call:
+            self.assertEqual(q.shell(*args),b'valid');self.assertEqual(call.call_count,2);own.assert_called_once()
+        with mock.patch.object(q,'own',side_effect=AssertionError('wrong guest')),mock.patch.object(D.M.QA,'shell',side_effect=D.CommandFailure(timeout)) as call:
+            with self.assertRaises(AssertionError):q.shell(*args)
+            self.assertEqual(call.call_count,1)
+        with mock.patch.object(q,'own') as own,mock.patch.object(D.M.QA,'shell',side_effect=D.CommandFailure(timeout)) as call:
+            with self.assertRaises(D.CommandFailure):q.shell(*args)
+            self.assertEqual(call.call_count,2);own.assert_called_once()
+        for wrong in (('am','force-stop',q.package),args[:-1]+(D.RECEIVER_PACKAGE,),('cmd','package','list','packages')):
+            with mock.patch.object(q,'own') as own,mock.patch.object(D.M.QA,'shell',side_effect=D.CommandFailure(timeout)) as call:
+                with self.assertRaises(D.CommandFailure):q.shell(*wrong)
+                own.assert_not_called();self.assertEqual(call.call_count,1)
+        for error in (dict(timeout,stdout_bytes=1),dict(timeout,safe_phrases=['device offline']),dict(timeout,category='device-offline')):
+            with mock.patch.object(q,'own') as own,mock.patch.object(D.M.QA,'shell',side_effect=D.CommandFailure(error)) as call:
+                with self.assertRaises(D.CommandFailure):q.shell(*args)
+                own.assert_not_called();self.assertEqual(call.call_count,1)
     def test_full_fresh_retries_a_complete_read_only_dump_timeout(self):
         class Witness(D.FullQA):
             def nodes(self):
