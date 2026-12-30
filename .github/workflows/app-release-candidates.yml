@@ -488,7 +488,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.android-abi-profile == 'armv7-arm64-x64' && '["apk","aab","preview-arm64","preview-x64","preview-armv7"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
+        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.guided-android-mode == 'guided-existing-preview-alpha-candidate' && needs.plan.outputs.android-abi-profile == 'armv7-arm64-x64' && '["aab","preview-arm64","preview-x64","preview-armv7"]' || github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.android-abi-profile == 'armv7-arm64-x64' && '["apk","aab","preview-arm64","preview-x64","preview-armv7"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -579,7 +579,7 @@ jobs:
             sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
           fi
           test -x "$sdkmanager"
-          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          bash packaging/provision-pinned-android-sdk.sh "$sdkmanager" "$android_sdk"
           # The public repository deliberately does not track a wrapper JAR.
           properties=android/gradle/wrapper/gradle-wrapper.properties
           grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"

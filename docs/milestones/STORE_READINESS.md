@@ -19,6 +19,26 @@ Run these checks from the Actions tab. The workflow uses standard
 GitHub-hosted runners and does not sign, upload artifacts, or submit to a store.
 Keep distribution credentials out of compile checks.
 
+## F-Droid roadmap — separate distribution track
+
+The existing unsigned F-Droid-oriented build is preparation, not a verified
+listing. As approved for the current guided Preview and Google Play Alpha
+release, do not make that future channel a blocker for the established
+channels. Keep its build recipe and independent verification route; retain
+all Preview and Play package, signing, update and protected release gates.
+
+Future F-Droid milestones (after the current Android, desktop and Apple
+priorities):
+
+- [ ] Confirm current catalog submission requirements and public app identity.
+- [ ] Qualify a reproducible F-Droid build including the intended guided
+  visualization and locales, independently of the Play/Preview build.
+- [ ] Resolve the signing/certificate and version-code compatibility path;
+  verify installation/upgrade and offline backup round-trip on real devices.
+- [ ] Prepare accurately localized listing metadata, source/license notices,
+  screenshots, updater behavior and review submission for owner approval.
+- [ ] Set up independent F-Droid CI and publish only verified catalog builds.
+
 ## Android release identity
 
 Keep the private LAN preview ID and test signing key separate from the
