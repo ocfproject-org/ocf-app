@@ -51,6 +51,20 @@ class FullWitnessTests(unittest.TestCase):
         self.assertIs(D.review_node([good],D.RECEIVER_PACKAGE,exp),good)
         for bad in [dict(good,checked='true'),dict(good,enabled='true'),dict(good,package=D.LABS_PACKAGE),dict(good,**{'content-desc':'Paths · Appearance / scene\n'+exp['state']}),dict(good,bounds='[0,0][0,0]')]:
             with self.assertRaises(AssertionError):D.review_node([bad],D.RECEIVER_PACKAGE,exp)
+    def test_detailed_pacing_scrolls_native_transport_and_rejects_ambiguity(self):
+        pace=node('Practice pacing · 15:00',cls='android.widget.Button',b='[10,1460][300,1520]')
+        class Witness(D.FullQA):
+            def fresh_rows(self):return self.rows.pop(0)
+            def swipe(self,down=True):self.swipes.append(down)
+        q=object.__new__(Witness);q.package=D.RECEIVER_PACKAGE;q.rows=[[],[pace]];q.swipes=[]
+        self.assertIs(q.find_pacing(),pace);self.assertEqual(q.swipes,[True])
+        q.rows=[[pace,dict(pace)]];q.swipes=[]
+        with self.assertRaises(AssertionError):q.find_pacing()
+        self.assertEqual(q.swipes,[])
+        q.rows=[[] for _ in range(13)];q.swipes=[]
+        with self.assertRaises(AssertionError):q.find_pacing()
+        self.assertEqual(len(q.swipes),12)
+
     def test_real_pacing_level_duration_selector_positive_nonweb_only(self):
         pace=node('Practice pacing · 15:00');self.assertIs(D.pacing_node([pace],D.RECEIVER_PACKAGE),pace)
         lvl=node('Focus bed level, 42 percent','android.widget.SeekBar');self.assertEqual(D.level_value([lvl],D.RECEIVER_PACKAGE,'Focus bed level'),42)

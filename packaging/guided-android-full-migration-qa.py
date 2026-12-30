@@ -19,8 +19,10 @@ def actual_app(rows,pkg):return [n for n in rows if n.get('package')==pkg and no
 def review_node(rows,pkg,expected):
     hits=[n for n in actual_app(rows,pkg) if n.get('class')=='android.widget.CheckBox' and expected['label'] in M.label(n).splitlines() and expected['state'] in M.label(n).splitlines() and n.get('enabled')==str(expected['enabled']).lower() and n.get('checked')==str(expected['checked']).lower()]
     return M.one(hits,'actual exact review row '+expected['label'])
+def pacing_nodes(rows,pkg):
+    return [n for n in actual_app(rows,pkg) if n.get('enabled')=='true' and n.get('clickable')=='true' and any(re.fullmatch(r'Practice pacing · \d+:\d{2}',line) for line in M.label(n).splitlines())]
 def pacing_node(rows,pkg):
-    return M.one([n for n in actual_app(rows,pkg) if n.get('enabled')=='true' and n.get('clickable')=='true' and any(re.fullmatch(r'Practice pacing · \d+:\d{2}',line) for line in M.label(n).splitlines())],'actual pacing control')
+    return M.one(pacing_nodes(rows,pkg),'actual pacing control')
 def level_pattern(name):return M.level_pattern(name)
 def level_value(rows,pkg,name):
     result=[]
@@ -105,8 +107,17 @@ class FullQA(M.QA):
             # Search the real scroll area without accepting a generic toast.
             self.reset_scroll()
             self.scroll_find('Appearance saved on this device.')
+    def find_pacing(self):
+        # Detailed guided practice puts pacing below the visible native transport
+        # buttons. Inspect the actual enabled native viewport, never scroll the WebView.
+        for attempt in range(13):
+            rows=self.fresh_rows();hits=pacing_nodes(rows,self.package)
+            if hits:return M.one(hits,'actual pacing control')
+            if attempt==12:break
+            self.swipe()
+        raise AssertionError('Actual pacing control unavailable in bounded native viewport')
     def pick_pacing(self,scene):
-        minutes,loop=PACE[scene];self.scene(scene);self.point(self.wait(lambda rows:pacing_node(rows,self.package)));self.find('Practice pacing')
+        minutes,loop=PACE[scene];self.scene(scene);self.point(self.find_pacing());self.find('Practice pacing')
         if minutes in (5,10,15,20,30):self.tap(f'{minutes} min')
         else:
             item=self.wait(lambda rows:M.one([n for n in actual_app(rows,self.package) if n.get('class')=='android.widget.EditText' and n.get('enabled')=='true' and any('Custom minutes (' in x for x in M.label(n).splitlines())],'actual custom pacing field'))
