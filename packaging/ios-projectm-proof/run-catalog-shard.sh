@@ -50,6 +50,15 @@ import json,sys
 print(json.load(open(sys.argv[1]))['environment']['runtime'])
 PY
 )
+# Compile the exact independent sorter before starting the real guest.
+# The installation-only preflight does not seal a native manifest.
+if test "${OCF_CATALOG_INSTALL_ONLY:-0}" != 1; then
+  python3 - "$root/packaging/ios-projectm-proof/catalog-shard-sort.swift" "$stage/catalog-shard-sort" <<'PY_SORT'
+import subprocess,sys
+subprocess.run(['xcrun','swiftc',sys.argv[1],'-o',sys.argv[2]],check=True,timeout=120)
+PY_SORT
+  sort_sha=$(shasum -a 256 "$stage/catalog-shard-sort" | awk '{print $1}')
+fi
 phase="simulator"
 xcrun simctl list devicetypes -j > "$stage/models.json"
 model=$(python3 - "$stage/models.json" <<'PY'
@@ -101,6 +110,6 @@ python3 packaging/ios-projectm-proof/bounded-drive.py --log "$stage/drive.log" -
 phase="seal"
 test "$container" = "$(xcrun simctl get_app_container "$udid" "$bundle" data)"
 test "$installed" = "$(xcrun simctl get_app_container "$udid" "$bundle" app)"
-python3 "$helper" seal "$OCF_PARITY_RECEIPT" "$config" "$candidate_receipt" "$container" "$installed" 0 "$output/receipt.json"
+python3 "$helper" seal "$OCF_PARITY_RECEIPT" "$config" "$candidate_receipt" "$container" "$installed" 0 "$output/receipt.json" --sort-sha "$sort_sha"
 xcrun simctl terminate "$udid" "$bundle"
 phase="complete"

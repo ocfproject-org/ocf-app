@@ -385,10 +385,18 @@ def manifest_digest(names):
     return sha(b''.join(struct.pack('>I',len(raw))+raw for raw in (n.encode() for n in names)))
 
 
-def swift_sort(names):
-    result=subprocess.check_output(['xcrun','swift',str(Path(__file__).with_name('catalog-shard-sort.swift'))],
-                                   input=canonical(names),timeout=45,stderr=subprocess.DEVNULL)
+def swift_sort(names, binary=None):
+    command=['xcrun','swift',str(Path(__file__).with_name('catalog-shard-sort.swift'))] if binary is None else [str(binary)]
+    result=subprocess.check_output(command,input=canonical(names),timeout=45,stderr=subprocess.DEVNULL)
     return decode(result)
+
+
+def sealed_sorter(raw, expected_sha):
+    # The shell compiles the pinned source into the same private stage as
+    # the native response; no caller chooses an arbitrary executable path.
+    binary=Path(raw).parent/'catalog-shard-sort'
+    require(binary.is_file() and not binary.is_symlink() and file_sha(binary)==digest(expected_sha),'exact-compiled-host-sorter')
+    return binary
 
 
 def manifest_from_cache(container,sort=swift_sort):
@@ -541,7 +549,7 @@ def main():
     r=sub.add_parser('extract');r.add_argument('directory',type=Path);r.add_argument('output',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('environment',type=Path)
     r=sub.add_parser('installed');r.add_argument('app',type=Path);r.add_argument('candidate',type=Path);r.add_argument('--reference',type=Path);r.add_argument('--diagnostic',type=Path)
     r=sub.add_parser('configure');r.add_argument('container',type=Path);r.add_argument('udid');r.add_argument('shard',type=int);r.add_argument('candidate',type=Path)
-    r=sub.add_parser('seal');r.add_argument('raw',type=Path);r.add_argument('config',type=Path);r.add_argument('candidate',type=Path);r.add_argument('container',type=Path);r.add_argument('installed',type=Path);r.add_argument('driver_exit',type=int);r.add_argument('output',type=Path)
+    r=sub.add_parser('seal');r.add_argument('raw',type=Path);r.add_argument('config',type=Path);r.add_argument('candidate',type=Path);r.add_argument('container',type=Path);r.add_argument('installed',type=Path);r.add_argument('driver_exit',type=int);r.add_argument('output',type=Path);r.add_argument('--sort-sha',required=True)
     r=sub.add_parser('failure');r.add_argument('log',type=Path);r.add_argument('source');r.add_argument('run',type=int);r.add_argument('shard',type=int);r.add_argument('stage');r.add_argument('output',type=Path)
     r=sub.add_parser('aggregate');r.add_argument('candidate',type=Path);r.add_argument('receipts',type=Path);r.add_argument('output',type=Path)
     a=p.parse_args()
@@ -554,7 +562,8 @@ def main():
     elif a.mode=='seal':
         c=read_json(a.candidate);verify_installed(a.installed,c)
         native=read_json(a.raw);raw=a.raw.read_bytes();require(native==decode(raw),'native-report-changed')
-        sealed=seal(native,read_json(a.config),c,manifest_from_cache(a.container),a.driver_exit,sha(raw))
+        binary=sealed_sorter(a.raw,a.sort_sha)
+        sealed=seal(native,read_json(a.config),c,manifest_from_cache(a.container,lambda names:swift_sort(names,binary)),a.driver_exit,sha(raw))
         with a.output.with_name('native-response.json').open('xb') as f:f.write(raw)
         write_json(a.output,sealed)
     elif a.mode=='failure':

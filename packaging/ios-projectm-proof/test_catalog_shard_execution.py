@@ -143,6 +143,9 @@ class Route(unittest.TestCase):
         self.assertNotIn('continue-on-error',source)
         shell=(ROOT/'packaging/ios-projectm-proof/run-catalog-shard.sh').read_text()
         self.assertIn('--total-seconds 1140',shell)
+        self.assertLess(shell.index("['xcrun','swiftc'"),shell.index('xcrun simctl create'))
+        self.assertIn('--sort-sha "$sort_sha"',shell)
+        self.assertIn('timeout=120',shell)
         self.assertIn('--use-existing-app=',shell)
         self.assertIn("for operation in ('shutdown','delete'):",shell)
         self.assertIn("timeout=30",shell)
@@ -177,6 +180,21 @@ class RuntimeIdentity(unittest.TestCase):
         source=(ROOT/'.github/workflows/ios-projectm-catalog-shards-held.yml').read_text()
         self.assertLess(source.index('catalog-environment-preflight.json'),source.index('flutter build ios'))
         self.assertIn('cmp "$RUNNER_TEMP/catalog-environment-preflight.json" "$RUNNER_TEMP/catalog-environment.json"',source)
+
+
+class CompiledSorter(unittest.TestCase):
+    def test_exact_owned_sorter_and_no_foreign_or_changed_binary(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td);raw=folder/'native-response.json';binary=folder/'catalog-shard-sort'
+            binary.write_bytes(b'fixture exact compiled bytes');expected=H.file_sha(binary)
+            self.assertEqual(H.sealed_sorter(raw,expected),binary)
+            with mock.patch.object(H.subprocess,'check_output',return_value=H.canonical(['b','a'])) as run:
+                self.assertEqual(H.swift_sort(['b','a'],binary),['b','a'])
+                self.assertEqual(run.call_args.args[0],[str(binary)])
+            binary.write_bytes(b'changed')
+            with self.assertRaises(ValueError):H.sealed_sorter(raw,expected)
+            binary.unlink();other=folder/'other';other.write_bytes(b'fixture exact compiled bytes');binary.symlink_to(other)
+            with self.assertRaises(ValueError):H.sealed_sorter(raw,expected)
 
 
 class Candidate(unittest.TestCase):
