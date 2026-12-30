@@ -106,7 +106,7 @@ def main():
     a=p.parse_args()
     try:
         result=verify(a.tag,a.source,load(a.prepared/'preview-armv7-preparation.json'),a.prepared,a.downloaded,
-                      load(a.release),load(a.before),load(a.tag_ref),abi.from_git(ROOT,a.source))
+                      load(a.release),load(a.before),load(a.tag_ref),abi.from_git(ROOT,a.source,'github-preview'))
     except (ValueError, OSError, KeyError) as exc:
         p.error(str(exc))
     print(json.dumps(result,sort_keys=True))

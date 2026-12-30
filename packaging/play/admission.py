@@ -579,14 +579,23 @@ def historical_play_channel_scope(changelog, entry):
 
 def held_guided_delivery_boundary(guided_mode,c,stage,unsigned,selected,*,held_observation=False):
     require(type(held_observation) is bool, 'Explicit held observation selection must be boolean')
-    if held_observation is True and guided_mode != guided_android.GUIDED:
+    require(guided_mode in (guided_android.ORDINARY,*guided_android.GUIDED_MODES),'Unknown guided release mode')
+    if held_observation is True and guided_mode not in guided_android.GUIDED_MODES:
         raise Hold('Held guided Play observation is not an ordinary delivery route')
-    if guided_mode == guided_android.GUIDED:
+    if guided_mode in guided_android.GUIDED_MODES:
         if held_observation is True:
-            # Explicit future read-only caller only. Default production path
-            # does not retain this separate observation or change the Hold.
+            # Explicit read-only candidate observation only, including the existing
+            # Alpha pending-store path. Always Hold before the provider writer.
             import guided_android_postcandidate as held
             held.observe_play(c,stage,unsigned,selected)
+    if guided_mode == guided_android.PENDING:
+        if held_observation is True:
+            raise Hold('Existing Alpha pending-store candidate verified; exact post-candidate delivery admission held')
+        # Exact verified normal-release scope only. Continue every established
+        # ordinary note, locale, original artifact, signer and protected
+        # closed-Alpha writer check below; store-signed proof follows delivery.
+        return
+    if guided_mode == guided_android.GUIDED:
         # The new protected source route may retain an exact production signing
         # input, but cannot send it to the existing automatic provider writer.
         # A final artifact-bound signing/runtime/rollback authorization is
@@ -597,7 +606,7 @@ def held_guided_delivery_boundary(guided_mode,c,stage,unsigned,selected,*,held_o
 def download(c, stage, *, predecessor=None, published_entries=None, held_observation=False):
     require(type(held_observation) is bool, 'Explicit held observation selection must be boolean')
     require(stage.is_dir() and not any(stage.iterdir()), "Output staging must be empty")
-    selected = android_abi.from_git(ROOT, c['source'])
+    selected = android_abi.from_git(ROOT, c['source'],'play-alpha')
     if selected == android_abi.TRIPLE_PROFILE:
         c['android_abi_profile'] = selected
     else:
@@ -622,7 +631,7 @@ def download(c, stage, *, predecessor=None, published_entries=None, held_observa
             with z.open(item) as src, (stage / item.filename).open("xb") as dst:
                 shutil.copyfileobj(src, dst)
     product = product_snapshot(c, stage)
-    require(android_abi.candidate_profile(c, product) == selected, "Archived Play ABI policy differs")
+    require(android_abi.candidate_profile(c, product,'play-alpha') == selected, "Archived Play ABI policy differs")
     if selected == android_abi.TRIPLE_PROFILE:
         require((product / "packaging/android_release_abi.py").read_bytes() == (ROOT / "packaging/android_release_abi.py").read_bytes(),
                 "Exact source/control ABI verifier differs")

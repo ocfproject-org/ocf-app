@@ -22,7 +22,7 @@ python3 "$product/packaging/check-android-notification-resources.py" "$product" 
 digest=$(python3 packaging/play/verify_bundle.py "${inputs[0]}" "$signed" "$stage/manifest.xml" "$stage/candidate.json")
 [[ $digest =~ ^[0-9a-f]{64}$ ]]
 code=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["build"])' "$stage/candidate.json")
-selected=$(python3 packaging/android_release_abi.py --repo "$product" --candidate "$stage/candidate.json")
+selected=$(python3 packaging/android_release_abi.py --repo "$product" --candidate "$stage/candidate.json" --scope play-alpha)
 split_args=()
 if [[ "$selected" == armv7-arm64-x64 ]]; then split_args+=(--include-armv7); fi
 bash "$product/packaging/check-play-bundle-splits.sh" "$signed" "$code" "$digest" "${split_args[@]}"

@@ -1,0 +1,1 @@
+{"abi_profile":"armv7-arm64-x64","checks":{"all_required_checks_success":true,"exact_proven_source":true,"reviewed_native_capability":true},"evidence_sha256":["aabea1cf19bd83b3f36d6270ab0fd78175dc20177853deed5d7435c91b3aed81"],"kind":"required_ci","schema":1,"scope":"android-all","source":"8775b215e84b910ca769ec141a9ae24322d034dc"}

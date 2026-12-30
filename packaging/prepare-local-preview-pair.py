@@ -288,11 +288,17 @@ def prepare(args):
     guided=importlib.import_module('guided_android_release_policy')
     guided_mode,_,_=guided.selected(ROOT,args.source)
     if args.sign:
-        require(guided_mode != guided.GUIDED,
-                'Guided unsigned production input only; exact post-candidate reviewed signing/rollback/publication admission is separately held')
+        # The reviewed existing Preview/Alpha policy may use the established
+        # Preview signing path. It still must pass every normal exact original
+        # artifact, package/ABI/locale/notes, updater and signer verification
+        # below. Actual Google-signed Alpha review is a separate Play concern.
+        # The signing receipt remains runtime_verified/publication_authorized
+        # false; this neither admits held QA APKs nor authorizes publication.
+        require(guided_mode in (guided.ORDINARY, guided.PENDING),
+                'Only ordinary or reviewed existing Preview/Alpha source may use the normal Preview signing path')
     armv7_only=getattr(args,'armv7_only',False)
     arches=ARMV7 if armv7_only else ARCHES
-    selected=android_abi.from_git(ROOT,args.source)
+    selected=android_abi.from_git(ROOT,args.source,'github-preview')
     require(not armv7_only or selected==android_abi.TRIPLE_PROFILE,
             'ARMv7 direct signing input is not qualified by the reviewed product source')
     jobs,artifacts,ref,release=records(args.tag,args.source,args.run_id,arches=arches)
@@ -319,7 +325,7 @@ def prepare(args):
             producer.stdout.close()
             require(producer.wait()==0,'Exact source archive failed')
         if armv7_only:
-            require(android_abi.from_tree(product)==selected and
+            require(android_abi.from_tree(product,'github-preview')==selected and
                     (product/'packaging/android_release_abi.py').read_bytes()==(ROOT/'packaging/android_release_abi.py').read_bytes(),
                     'Exact ARMv7 source/control ABI verifier differs')
         # Control and product note reconciliation must be the same reviewed algorithm.

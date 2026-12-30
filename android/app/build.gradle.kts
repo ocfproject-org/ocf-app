@@ -77,7 +77,12 @@ if (mainGuidedRelease) {
     check(policy.isFile && nativePolicy.isFile && policy.readBytes().contentEquals(nativePolicy.readBytes()))
     val digest = MessageDigest.getInstance("SHA-256").digest(policy.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     check(guidedReleasePolicyDigest.matches(Regex("[a-f0-9]{64}")) && digest == guidedReleasePolicyDigest)
-    check((JsonSlurper().parse(policy) as? Map<*, *>)?.get("activation") == "qualified") {
+    val guidedPolicy = JsonSlurper().parse(policy) as? Map<*, *>
+    val guidedQualification = guidedPolicy?.get("qualification") as? Map<*, *>
+    val previewAlphaCandidate = guidedPolicy?.get("activation") == "preview-alpha-pending-store" &&
+        guidedQualification?.get("scope") == "existing-preview-and-closed-alpha-only" &&
+        guidedQualification?.get("store_proof") == "pending-after-existing-alpha"
+    check(guidedPolicy?.get("activation") == "qualified" || previewAlphaCandidate) {
         "Held guided source cannot be a production signing input."
     }
     // Exact source/host/device qualification is independently checked by the

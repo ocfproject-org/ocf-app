@@ -253,7 +253,7 @@ def source_scope(source):
             and not subprocess.check_output(['git','--no-replace-objects','-C',str(ROOT),'status','--porcelain','--untracked-files=no']),
             'Expected exact clean source checkout')
     mode,_,_=guided.selected(ROOT,source)
-    require(mode==guided.GUIDED and abi_policy.from_git(ROOT,source)==PROFILE,'Android guided and triple ABI source policies remain held')
+    require(mode in guided.GUIDED_MODES and abi_policy.from_git(ROOT,source,'preview-alpha-candidates' if mode==guided.PENDING else None)==PROFILE,'Android guided and triple ABI source policies remain held')
 
 
 def write(path,row):

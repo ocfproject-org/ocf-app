@@ -127,6 +127,31 @@ class Tests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'signer failed'):
                     with P.transaction(output) as (_,final):P.sign_pair(final,apks,TAG)
             self.assertEqual(len(calls),2);self.assertFalse(output.exists())
+    def test_reviewed_existing_preview_pending_uses_normal_original_gate(self):
+        import guided_android_release_policy as G
+        import android_release_abi as A
+        args=SimpleNamespace(tag=TAG,source=SOURCE,run_id=RUN,output=Path('/not-created'),sign=True)
+        def fake_git(*argv):
+            if argv[0]=='remote':return 'https://github.com/'+P.REPO
+            if argv[0]=='rev-list':return SOURCE+'\n'+P.FIRST_SOURCE
+            raise AssertionError(argv)
+        with patch.object(P,'git',side_effect=fake_git), \
+             patch.object(P,'gh',return_value={'object':{'sha':SOURCE}}), \
+             patch.object(A,'from_git',return_value=A.TRIPLE_PROFILE), \
+             patch.object(P,'records',side_effect=ValueError('Original hosted records still required')) as original, \
+             patch.object(P,'sign_pair') as signer:
+            for mode in (G.ORDINARY,G.PENDING):
+                with self.subTest(mode=mode),patch.object(G,'selected',return_value=(mode,None,{})), \
+                     self.assertRaisesRegex(ValueError,'Original hosted records still required'):
+                    P.prepare(args)
+            self.assertEqual(original.call_count,2)
+            for mode in (G.GUIDED,'unknown'):
+                with self.subTest(mode=mode),patch.object(G,'selected',return_value=(mode,None,{})), \
+                     self.assertRaisesRegex(ValueError,'Only ordinary or reviewed'):
+                    P.prepare(args)
+            self.assertEqual(original.call_count,2)
+            signer.assert_not_called()
+
     def test_wrong_tag_or_unstaged_source_boundary(self):
         for tag in ('v0.1.0-alpha.302','v0.1.0-alpha.0310','v0.1.0','../../x'):
             with self.assertRaises(ValueError):P.identity(tag,SOURCE,RUN)

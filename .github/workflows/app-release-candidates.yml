@@ -41,6 +41,9 @@ env:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
@@ -100,10 +103,12 @@ jobs:
           printf 'guided-android-mode=%s\n' "$guided_mode" >> "$GITHUB_OUTPUT"
           # Only protected-main original pushes can select the reviewed wider ABI set.
           # Historical replay and non-publishing rehearsals retain their route.
-          selected=$(python3 packaging/android_release_abi.py --source "$source")
+          abi_scope=()
+          if [[ "$guided_mode" == guided-existing-preview-alpha-candidate ]]; then abi_scope=(--scope preview-alpha-candidates); fi
+          selected=$(python3 packaging/android_release_abi.py --source "$source" "${abi_scope[@]}")
           if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main || "$GITHUB_REF_PROTECTED" != true ]]; then selected=arm64-x64; fi
           printf 'android-abi-profile=%s\n' "$selected" >> "$GITHUB_OUTPUT"
-          if [[ "$guided_mode" == guided-candidate ]]; then test "$selected" = armv7-arm64-x64; fi
+          if [[ "$guided_mode" == guided-candidate || "$guided_mode" == guided-existing-preview-alpha-candidate ]]; then test "$selected" = armv7-arm64-x64; fi
 
   play-exact-main-ci:
     name: Wait for exact protected-main Play readiness
@@ -493,6 +498,7 @@ jobs:
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
       GUIDED_ANDROID_MODE: ${{ needs.plan.outputs.guided-android-mode }}
+      OCF_GUIDED_PLAN_RESULT: ${{ needs.plan.result }}
       ANDROID_ABI_PROFILE: ${{ needs.plan.outputs.android-abi-profile }}
       TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
@@ -621,7 +627,9 @@ jobs:
           git archive "$SOURCE" | tar -xf - -C "$work"
           if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
             [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ]]
-            test "$(python3 packaging/android_release_abi.py --source "$SOURCE")" = "$ANDROID_ABI_PROFILE"
+            abi_scope=()
+            if [[ "$GUIDED_ANDROID_MODE" == guided-existing-preview-alpha-candidate ]]; then abi_scope=(--scope preview-alpha-candidates); fi
+            test "$(python3 packaging/android_release_abi.py --source "$SOURCE" "${abi_scope[@]}")" = "$ANDROID_ABI_PROFILE"
             cmp packaging/android_release_abi.py "$work/packaging/android_release_abi.py"
           fi
           if [[ "$FORMAT" == preview-apk ]]; then
@@ -659,7 +667,7 @@ jobs:
           guided_args=()
           case "$GUIDED_ANDROID_MODE" in
             ordinary) ;;
-            guided-candidate)
+            guided-candidate|guided-existing-preview-alpha-candidate)
               # The #590 exact ABI route must be integrated, not just its
               # marker/helper copied into an otherwise dual matrix.
               [[ ${ANDROID_ABI_PROFILE:-} == armv7-arm64-x64 ]]

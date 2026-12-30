@@ -139,6 +139,17 @@ class PolicyTests(unittest.TestCase):
                 create('stillwater/index.html')
                 with self.assertRaises(ValueError):P.verify_package(ROOT,source,ROOT,package,channel,'0.1.0-alpha.1',1,b'fixture','arm64')
 
+    def test_exact_protected_plan_is_reused_only_for_actual_build_context(self):
+        source='a'*40
+        env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':P.REPO,'GITHUB_EVENT_NAME':'push',
+             'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1',
+             'GITHUB_SHA':source,'OCF_GUIDED_PLAN_RESULT':'success','SOURCE':source,'GUIDED_ANDROID_MODE':P.PENDING}
+        self.assertTrue(P.verified_release_plan(source,P.PENDING,env))
+        self.assertFalse(P.verified_release_plan(source,P.PENDING,{}))
+        for field,value in [('OCF_GUIDED_PLAN_RESULT','failure'),('SOURCE','b'*40),('GITHUB_EVENT_NAME','workflow_dispatch'),('GUIDED_ANDROID_MODE',P.GUIDED),('GITHUB_REF_PROTECTED','false')]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                P.verified_release_plan(source,P.PENDING,{**env,field:value})
+
     def test_distinct_candidate_path_and_no_provider_delivery(self):
         workflow=(ROOT/'.github/workflows/app-release-candidates.yml').read_text()
         self.assertIn('guided_android_release_policy.py --source "$source" --protected-build',workflow)
@@ -148,7 +159,7 @@ class PolicyTests(unittest.TestCase):
         for helper in ('build-android-eyes-open-preview.sh','rehearse-play-aab.sh'):
             s=(ROOT/'packaging'/helper).read_text();self.assertIn('--guided-release-control',s);self.assertIn('OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true',s);self.assertIn('--prepare-archive',s)
         gradle=(ROOT/'android/app/build.gradle.kts').read_text();self.assertIn('check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease)',gradle);self.assertIn('Guided production native/Dart/policy marks must agree',gradle)
-        preview=(ROOT/'packaging/prepare-local-preview-pair.py').read_text();self.assertIn('guided_mode != guided.GUIDED',preview)
+        preview=(ROOT/'packaging/prepare-local-preview-pair.py').read_text();self.assertIn('guided_mode in (guided.ORDINARY, guided.PENDING)',preview)
         play=(ROOT/'packaging/play/admission.py').read_text();self.assertIn('raise Hold(\'Guided Play production candidate content verified; exact post-candidate delivery admission held\')',play)
 
 if __name__=='__main__':unittest.main()

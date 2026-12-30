@@ -28,6 +28,14 @@ class HeldGuidedDeliveryBoundaryTests(unittest.TestCase):
                 a.held_guided_delivery_boundary(a.guided_android.GUIDED,*fields,held_observation=True)
             observe.assert_called_once_with(*fields)
             observe.reset_mock()
+            # Owner-approved normal scope continues only through the usual
+            # downstream production checks; explicit observation never does.
+            self.assertIsNone(a.held_guided_delivery_boundary(a.guided_android.PENDING,*fields))
+            observe.assert_not_called()
+            with self.assertRaisesRegex(Hold,'Existing Alpha pending-store candidate verified; exact post-candidate delivery admission held'):
+                a.held_guided_delivery_boundary(a.guided_android.PENDING,*fields,held_observation=True)
+            observe.assert_called_once_with(*fields)
+            observe.reset_mock()
             with self.assertRaisesRegex(Hold,'not an ordinary delivery route'):
                 a.held_guided_delivery_boundary(a.guided_android.ORDINARY,*fields,held_observation=True)
             observe.assert_not_called()

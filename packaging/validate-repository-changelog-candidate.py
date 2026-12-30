@@ -97,7 +97,7 @@ def check(repo,artifact,release,tag):
         lambda previous:notes.render(repo,previous,source,version[1:]).encode())
     if digest(frozen)!=receipt["frozen_sha256"]:
         raise ValueError("Public frozen changelog differs from receipt")
-    validate_assets(release,version,android_abi.from_git(repo,source))
+    validate_assets(release,version,android_abi.from_git(repo,source,'github-preview'))
     raw=exact_file(artifact/"CHANGELOG.md")
     if digest(raw)!=receipt["changelog_sha256"]:
         raise ValueError("Artifact changelog digest differs")
