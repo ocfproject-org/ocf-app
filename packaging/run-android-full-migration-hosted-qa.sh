@@ -19,10 +19,14 @@ changed=$(git -C "$root" diff --name-only "$base" "$source")
 [[ -n $changed ]]
 while IFS= read -r path; do
  case "$path" in
-  .github/workflows/guided-android-full-migration-qualification.yml|packaging/route-guided-native-proof.py|packaging/tests/test_guided_native_proof_route.py|packaging/guided_android_full_migration_plan.py|packaging/guided-android-full-migration-qa.py|packaging/run-android-full-migration-hosted-qa.sh|packaging/tests/test_guided_android_full_migration_qa.py|docs/GUIDED_ANDROID_FULL_MIGRATION_WITNESS_HELD.md) ;;
+  .github/workflows/guided-android-full-migration-qualification.yml|packaging/route-guided-native-proof.py|packaging/tests/test_guided_native_proof_route.py|packaging/guided_android_full_migration_plan.py|packaging/guided-android-full-migration-qa.py|packaging/run-android-full-migration-hosted-qa.sh|packaging/tests/test_guided_android_full_migration_qa.py|packaging/guided-android-migration-qa.py|packaging/tests/test_guided_android_migration_qa.py|docs/GUIDED_ANDROID_FULL_MIGRATION_WITNESS_HELD.md) ;;
   *) echo 'Held: product or unrelated file differs from exact reviewed full witness base'; exit 1;;
  esac
 done <<< "$changed"
+# The only additional shared-harness paths are pinned to the reviewed launcher
+# recovery and its regression. Product and all unrelated paths stay unchanged.
+[[ $(git -C "$root" rev-parse "$source:packaging/guided-android-migration-qa.py") == 4d69bff083ac49d74b5d86248c1262e00c7d2852 ]] || { echo 'Held: shared migration launcher proof changed'; exit 1; }
+[[ $(git -C "$root" rev-parse "$source:packaging/tests/test_guided_android_migration_qa.py") == 0cf950b53b2ce9ea33b4807366f64edb8c81a9d3 ]] || { echo 'Held: shared launcher regression proof changed'; exit 1; }
 [[ $(git -C "$root" rev-parse "$source:packaging/guided-hosted-isolated-netns.sh") == bafda0d0f35ae2c841bb07abb52933a64fa3f660 ]] || { echo 'Held: exact nonroot netns correction changed'; exit 1; }
 # Fresh exact event + nonsecret lane/source/run/phase receipt from the adjacent
 # dedicated token-only metadata step. No API or credential in native work.

@@ -128,6 +128,14 @@ class FullWitnessTests(unittest.TestCase):
         self.assertIn('guided-android-full-migration-qa.py" --verify-evidence',runner)
         self.assertIn('M.level_visible',(P/'guided-android-full-migration-qa.py').read_text())
 
+    def test_full_witness_only_admits_exact_shared_launcher_test_change(self):
+        runner=(P/'run-android-full-migration-hosted-qa.sh').read_text()
+        self.assertIn('|packaging/guided-android-migration-qa.py|packaging/tests/test_guided_android_migration_qa.py|',runner)
+        self.assertIn('$source:packaging/guided-android-migration-qa.py") == 4d69bff083ac49d74b5d86248c1262e00c7d2852',runner)
+        self.assertIn('$source:packaging/tests/test_guided_android_migration_qa.py") == 0cf950b53b2ce9ea33b4807366f64edb8c81a9d3',runner)
+        self.assertIn("*) echo 'Held: product or unrelated file differs",runner)
+        self.assertIn('git -C "$root" merge-base --is-ancestor "$base" "$source"',runner)
+
     def test_separate_exclusive_current_source_and_no_box_or_old_userns(self):
         workflow=(P.parent/'.github/workflows/guided-android-full-migration-qualification.yml').read_text();runner=(P/'run-android-full-migration-hosted-qa.sh').read_text();driver=(P/'guided-android-full-migration-qa.py').read_text()
         for t in ('android-migration-full:','--expect-platform android-migration-full','ocf-guided-native-host-serial','persist-credentials: false','guided-hosted-isolated-netns.sh --preflight'):
