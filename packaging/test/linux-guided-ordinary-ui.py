@@ -719,14 +719,17 @@ class Driver:
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
         def observed():
-            # The exact hosted Stillwater Save button has a genuine native
-            # role before component geometry, but that unsupported query
-            # destabilizes even the subsequent fresh app accessibility tree.
-            # For these header actions start with the actual semantic route,
-            # never making a geometry call merely to invoke a known button.
-            # A unique fresh PID-owned role and supported action are still
-            # required, and absent/failed actions never become pointer taps.
-            if caption in ('Save appearance','Hide imagery','Show imagery'):
+            # The actual Stillwater header and Energy Bar Play exposed the
+            # same broken optional geometry proxy. Use the established real
+            # semantic action path for all ordinary scene buttons; never
+            # query a rectangle merely to invoke an observed accessible
+            # button. Exact fresh PID, role, state and unique supported action
+            # remain mandatory. No absent/failed action becomes a pointer tap.
+            scene_controls=('Play','Pause','Next','Restart','Next step','Reset','Back',
+                            'Settings','5 Minutes','Done','Play visuals','Pause visuals',
+                            'Restart visuals','Reset camera','Detailed 3D style')
+            if (caption in ('Save appearance','Hide imagery','Show imagery') or
+                    (self.r['phase'] in SCENES and caption in scene_controls)):
                 return self.control_target(caption,button,True,'locate',unique,home,
                                            allow_semantic=True,semantic_only=True)
             target=self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)

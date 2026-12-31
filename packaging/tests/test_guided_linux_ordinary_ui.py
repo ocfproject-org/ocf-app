@@ -395,6 +395,24 @@ class OrdinaryUIProof(unittest.TestCase):
                     self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
+    def test_actual_scene_play_next_and_back_use_semantics_before_geometry(self):
+        for caption in ('Play','Pause','Next','Restart','Next step','Reset','Back','Settings','5 Minutes','Done','Play visuals','Pause visuals','Restart visuals','Reset camera','Detailed 3D style'):
+            for case in ('good','unavailable','wrong-role','foreign','duplicate'):
+                with self.subTest(caption=caption,case=case):
+                    button=FakeAccessible(caption,pid=200 if case=='foreign' else 100,role=None if case=='wrong-role' else 'button')
+                    button.queryComponent=mock.Mock(side_effect=RuntimeError('broken optional geometry'))
+                    children=[button]
+                    if case=='duplicate':children.append(FakeAccessible(caption))
+                    if case=='unavailable':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                    d=fixture_driver(FakeAccessible(children=children));d.r['phase']='energy-bar'
+                    if case=='good':d.click(caption)
+                    else:
+                        with self.assertRaises(M.Held):d.click(caption)
+                    button.queryComponent.assert_not_called();d.x.assert_not_called()
+                    self.assertEqual(button.action_calls,1 if case=='good' else 0)
+                    self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                    M.validate_diagnostic(d.r['controlDiagnostic'],caption)
+
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
         for update in ({'enabledExact':0},{'targetPidMatched':False},{'targetRole':'unknown'},
