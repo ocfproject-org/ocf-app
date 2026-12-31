@@ -72,6 +72,7 @@ jobs:
         run: python3 packaging/apple/tvos-release-draft/admission.py admit
       - name: Authoritative TV provider GET history, never infer absence from denial
         env:
+          GH_TOKEN: ${{ github.token }}
           OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
           OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
           OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}

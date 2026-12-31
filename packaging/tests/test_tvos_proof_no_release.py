@@ -74,17 +74,32 @@ class TVProofOnly(unittest.TestCase):
         self.assertFalse(M.is_exact_tvos_363_public_usage_control(lambda *args:reader(*args)+b'lib/main.dart\n' if args[0]=='diff' else reader(*args),before,after))
     def test_current_363_upload_activation_is_control_only(self):
         root=pathlib.Path(__file__).resolve().parents[2]
-        policy=json.loads((root/'packaging/apple/tvos-release-draft/policy.json').read_text())
-        if policy.get('candidate',{}).get('build')!='363' or policy.get('proof_only') is not False:
-            self.skipTest('not the real 363 upload activation')
-        before=policy['signed_proof']['workflow'];after='b'*40
+        # Actual initial 363 activation remains immutable historical evidence
+        # after the narrow read-only preflight authentication correction.
+        before='9fe950f38b6678f9e2485a61020bd9cbfc919a3f';after='232153ef03ce6bfbfb414f54a2ffce9c17477291'
         def reader(*args):
-            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_363_UPLOAD_CONTROL_PATHS))+'\n').encode()
-            ref,path=args[1].split(':',1)
-            if ref==before or ref!=after:return subprocess.check_output(['git','-C',str(root),'show',ref+':'+path])
-            return (root/path).read_bytes()
+            return subprocess.check_output(['git','-C',str(root),*args])
         self.assertTrue(M.is_exact_tvos_363_store_upload_control(reader,before,after))
         for path in ('lib/main.dart','native/engine.cpp','tvos/product/OCFTVProduct.swift','android/app/build.gradle.kts'):
             def changed(*args):return reader(*args)+path.encode()+b'\n' if args[0]=='diff' else reader(*args)
             self.assertFalse(M.is_exact_tvos_363_store_upload_control(changed,before,after))
+
+    def test_current_363_preflight_auth_is_control_only(self):
+        root=pathlib.Path(__file__).resolve().parents[2]
+        before='232153ef03ce6bfbfb414f54a2ffce9c17477291';after='b'*40
+        def reader(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_363_PREFLIGHT_AUTH_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            if ref==before:return subprocess.check_output(['git','-C',str(root),'show',ref+':'+path])
+            return (root/path).read_bytes()
+        self.assertTrue(M.is_exact_tvos_363_preflight_auth_control(reader,before,after))
+        for path in ('lib/main.dart','native/engine.cpp','tvos/product/OCFTVProduct.swift','android/app/build.gradle.kts'):
+            def changed(*args):return reader(*args)+path.encode()+b'\n' if args[0]=='diff' else reader(*args)
+            self.assertFalse(M.is_exact_tvos_363_preflight_auth_control(changed,before,after))
+        workflow='.github/workflows/apple-tvos-store-autonomous.yml'
+        def broaden(*args):
+            raw=reader(*args)
+            if args==('show',after+':'+workflow):return raw.replace(b'actions: read',b'actions: write',1)
+            return raw
+        self.assertFalse(M.is_exact_tvos_363_preflight_auth_control(broaden,before,after))
 if __name__=='__main__':unittest.main()
