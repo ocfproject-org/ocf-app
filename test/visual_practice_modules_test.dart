@@ -2,12 +2,54 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
 
+class _ModuleRouteObserver extends NavigatorObserver {
+  Route<dynamic>? last;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    last = route;
+    super.didPush(route, previousRoute);
+  }
+}
+
 void main() {
+  for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+    testWidgets('module route preserves navigation and uses desktop atomic transition ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('module-route-')))!;
+      addTearDown(() => root.delete(recursive: true));
+      final observer = _ModuleRouteObserver();
+      await _mount(tester, VisualPracticeModulesHome(root: root), observer: observer);
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      await tester.tap(find.text('Energy Conversion Box'));
+      await tester.pumpAndSettle();
+      final route = observer.last! as MaterialPageRoute<void>;
+      expect(route.settings.name, 'play/visual-practice-labs/box');
+      expect(route.maintainState, isTrue);
+      if (platform == TargetPlatform.windows) {
+        expect(route.transitionDuration, Duration.zero);
+        expect(route.reverseTransitionDuration, Duration.zero);
+        expect(route.allowSnapshotting, isFalse);
+      } else {
+        expect(route.transitionDuration, greaterThan(Duration.zero));
+        expect(route.allowSnapshotting, isTrue);
+      }
+      await _loaded(tester, 'visual-box-canvas');
+      expect(find.text('Your selected box is closed.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(VisualPracticeModulesHome), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test(
     'stable exact box selection and bounded REBAL purpose/direction contract',
     () {
@@ -261,7 +303,7 @@ void main() {
   );
 }
 
-Future<void> _mount(WidgetTester tester, Widget child) async {
+Future<void> _mount(WidgetTester tester, Widget child, {NavigatorObserver? observer}) async {
   tester.view.physicalSize = const Size(480, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -278,6 +320,7 @@ Future<void> _mount(WidgetTester tester, Widget child) async {
         child: child!,
       ),
       home: child,
+      navigatorObservers: [if (observer != null) observer],
     ),
   );
   await tester.pump();
