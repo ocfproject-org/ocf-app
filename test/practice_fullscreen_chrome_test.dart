@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:ui' show SemanticsAction;
 
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, debugPrint, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +89,40 @@ void main() {
       }
     });
   }
+  if (const bool.fromEnvironment('OCF_DESKTOP_GUIDED_HOST_PROOF'))
+    testWidgets('proof-only Box Back rectangle follows the real current nested route', (tester) async {
+      debugDefaultTargetPlatformOverride=TargetPlatform.linux;
+      tester.view.devicePixelRatio=1;
+      tester.view.physicalSize=const Size(1280,1500);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final original=debugPrint;
+      final lines=<String>[];
+      debugPrint=(message,{wrapWidth}) {if(message!=null && message.startsWith('OCF_GUIDED_BOX_BACK_RECT ')) lines.add(message);};
+      try {
+        await tester.pumpWidget(MaterialApp(home: Builder(builder:(context)=>Scaffold(body:TextButton(
+          onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+            settings:const RouteSettings(name:'play/visual-practice-labs/box'),
+            builder:(boxContext)=>Scaffold(appBar:AppBar(leading:practiceDesktopLeading(boxContext)),body:TextButton(
+              onPressed:()=>Navigator.of(boxContext).push(MaterialPageRoute<void>(
+                settings:const RouteSettings(name:'play/visual-practice-labs/box-3d'),
+                builder:(detailContext)=>Scaffold(appBar:AppBar(leading:practiceDesktopLeading(detailContext))),
+              )),child:const Text('Open detailed Box'))),
+          )),child:const Text('Open Box'))))));
+        await tester.tap(find.text('Open Box'));await tester.pumpAndSettle();
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box '));
+        await tester.tap(find.text('Open detailed Box'));await tester.pumpAndSettle();
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box-3d '));
+        final detail=lines.last.split(' ').last.split(',').map(int.parse).toList();
+        expect(detail.length,6);expect(detail[2],greaterThanOrEqualTo(16));expect(detail[3],greaterThanOrEqualTo(16));
+        expect(detail[0]+detail[2],lessThanOrEqualTo(detail[4]));expect(detail[1]+detail[3],lessThanOrEqualTo(detail[5]));
+        final n=lines.length;
+        await tester.tap(find.byTooltip('Back'));await tester.pumpAndSettle();
+        expect(find.text('Open detailed Box'),findsOneWidget);
+        expect(lines.length,greaterThan(n));
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box '));
+      } finally {debugPrint=original;debugDefaultTargetPlatformOverride=null;}
+    });
   testWidgets('TV guided chrome has no passive stage outline and keeps actionable focus', (tester) async {
     await tester.binding.setSurfaceSize(const Size(960,540));
     addTearDown(() => tester.binding.setSurfaceSize(null));

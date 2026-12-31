@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tv_presentation.dart';
+import 'desktop_guided_viewport.dart' show desktopGuidedHostProof, desktopGuidedHostProduction;
 
 const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
@@ -20,11 +21,50 @@ Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}
   // Expose the actual callback on the one named desktop button, just as
   // the other guided chrome controls do. The nested Box's native AT-SPI
   // Back node otherwise has a button role but no available action.
-  return practiceDesktopIconButton(
+  final button = practiceDesktopIconButton(
     tooltip: label,
     icon: Icon(Icons.arrow_back, semanticLabel: label),
     onPressed: onPressed ?? () => Navigator.maybePop(context),
   );
+  if (!desktopGuidedHostProof || desktopGuidedHostProduction ||
+      defaultTargetPlatform != TargetPlatform.linux) return button;
+  final route = ModalRoute.of(context);
+  final mode = switch (route?.settings.name) {
+    'play/visual-practice-labs/box' => 'box',
+    'play/visual-practice-labs/box-3d' => 'box-3d',
+    _ => null,
+  };
+  if (mode == null || route == null) return button;
+  // Only the isolated native proof build, and only the two real Box routes.
+  // The Linux accessibility bridge has neither action nor component geometry
+  // for the nested Back control. Observe its actual current RenderBox in
+  // physical client pixels; the host still must match the owned window and
+  // visible semantic control and perform a real pointer click and route readback.
+  return AnimatedBuilder(animation: Listenable.merge([route.animation, route.secondaryAnimation]),
+      child: button, builder: (buttonContext, child) {
+    final current = ModalRoute.isCurrentOf(buttonContext) == true;
+    if (current) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!buttonContext.mounted || ModalRoute.isCurrentOf(buttonContext) != true ||
+          route.animation?.status != AnimationStatus.completed ||
+          route.secondaryAnimation?.status != AnimationStatus.dismissed) return;
+      final box = buttonContext.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      final view = View.of(buttonContext);
+      final dpr = view.devicePixelRatio;
+      final a = box.localToGlobal(Offset.zero) * dpr;
+      final b = box.localToGlobal(Offset(box.size.width, 0)) * dpr;
+      final c = box.localToGlobal(Offset(0, box.size.height)) * dpr;
+      final v = view.physicalSize;
+      if (![a.dx,a.dy,b.dx,b.dy,c.dx,c.dy,v.width,v.height].every((n) => n.isFinite) ||
+          (a.dy-b.dy).abs()>.5 || (a.dx-c.dx).abs()>.5) return;
+      final l=a.dx.round(), t=a.dy.round(), r=b.dx.round(), bottom=c.dy.round();
+      final vw=v.width.round(), vh=v.height.round();
+      if (l<0 || t<0 || r-l<16 || bottom-t<16 || r-l>128 || bottom-t>128 ||
+          r>vw || bottom>vh || vw>4096 || vh>4096) return;
+      debugPrint('OCF_GUIDED_BOX_BACK_RECT $mode $l,$t,${r-l},${bottom-t},$vw,$vh');
+    });
+    return child!;
+  });
 }
 
 /// A changing visual elapsed-time label needs its own desktop semantic

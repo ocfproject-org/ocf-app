@@ -51,6 +51,29 @@ def texture_layout(raw,mode):
     require(0<frames<=1000000 and 0<presented<=1000000)
     return (int(last[1]),tuple(map(int,last[2:6])),tuple(map(int,last[6:8])),frames,presented)
 
+BOX_BACK_LINE=re.compile(rb'^(?:flutter: )?OCF_GUIDED_BOX_BACK_RECT (box-3d|box) ([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4})$')
+
+def box_back_layout(raw,route):
+    require(len(raw)<=1048576 and route in ('box-3d','box'))
+    markers=[]
+    for line in raw[:raw.rfind(b'\n')+1].splitlines():
+        if b'OCF_GUIDED_BOX_BACK_RECT' not in line:continue
+        m=BOX_BACK_LINE.fullmatch(line);require(m is not None)
+        markers.append(m.groups())
+    if not markers or markers[-1][0].decode('ascii')!=route:return None
+    values=tuple(map(int,markers[-1][1:]));return values[:4],values[4:]
+
+def box_back_bounds(witness):
+    require(isinstance(witness,dict) and set(witness)=={'route','rect','client','ownerVerified'}
+            and witness['route'] in ('box-3d','box') and witness['ownerVerified'] is True)
+    rect,client=witness['rect'],witness['client']
+    require(isinstance(rect,list) and len(rect)==4 and isinstance(client,list) and len(client)==4
+            and all(type(v) is int for v in rect+client))
+    l,t,w,h=rect;x,y,vw,vh=client
+    require(0<=x and 0<=y and 160<=vw<=1440 and 90<=vh<=1700 and x+vw<=1440 and y+vh<=1700
+            and 0<=l and 0<=t and 16<=w<=128 and 16<=h<=128 and l+w<=vw and t+h<=vh)
+    return x+l,y+t,w,h
+
 def owned_client(raw):
     # xwininfo on the exact owned foreground window. Never persist raw text.
     require(len(raw)<=65536)
@@ -104,7 +127,7 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Restart visuals','Reset camera','pixel-sample','seek-slider',DETAIL}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
-                  'pointer-action','pointer-complete','await-visible','visible','selected-home',
+                  'pointer-action','pointer-complete','box-pointer-action','box-pointer-complete','await-visible','visible','selected-home',
                   'viewport-geometry','viewport-crop-check','viewport-sampled'}
 NATIVE_FALLBACK_MARKERS = ('Detailed view unavailable',
     '3D unavailable on this device. The lightweight visual practice remains available.',
@@ -277,7 +300,7 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],'clockDiagnostic':None,'pendingVisualWitness':None,
+            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],'boxBackWitnesses':[],'clockDiagnostic':None,'pendingVisualWitness':None,
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -364,7 +387,7 @@ def validate_diagnostic(diagnostic,caption):
                 and diagnostic['targetRole']=='unknown')
     if diagnostic['semanticOnly']:
         require(not any(diagnostic[k] for k in ('boundedExact','extentErrors','zeroExtent','uniqueBounds','preferredBounds'))
-                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','await-visible','visible','viewport-geometry','viewport-crop-check','viewport-sampled'))
+                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','box-pointer-action','box-pointer-complete','await-visible','visible','viewport-geometry','viewport-crop-check','viewport-sampled'))
     for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
         require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
@@ -386,6 +409,9 @@ def validate_diagnostic(diagnostic,caption):
         require(diagnostic['targetPidMatched'] and diagnostic['uniqueBounds']>0 and offer=='unavailable'
                 and diagnostic['shownExact']==diagnostic['sensitiveExact']==
                     diagnostic['enabledExact']==diagnostic['actionableExact']==1)
+    if diagnostic['stage'] in ('box-pointer-action','box-pointer-complete'):
+        require(caption=='Back' and diagnostic['semanticOnly'] and semantic_target(diagnostic)
+                and diagnostic['targetRole']=='push-button' and diagnostic['visibleExact']==1 and offer=='unavailable')
     if diagnostic['stage']=='visible':
         # This is a presence-only observation, not an invocation or pointer.
         require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
@@ -466,6 +492,10 @@ def validate(raw, source, code):
         layout_bounds(witness)
         modes.append(witness['mode'])
     require(len(modes)==len(set(modes)) and all(mode in [row['scene'] for row in v['scenes']] for mode in modes))
+    back=v['boxBackWitnesses'];require(isinstance(back,list) and len(back)<=2)
+    for item in back:box_back_bounds(item)
+    require(len({item['route'] for item in back})==len(back))
+    if back:require(len(v['scenes'])>=4)
     pending=v['pendingVisualWitness']
     if pending is not None:
         require(isinstance(pending,dict) and set(pending)=={'scene','pixels','layout'}
@@ -809,30 +839,42 @@ class Driver:
             require(actions.doAction(idx))
             self.control_stage('accessible-complete');return
         self.action_offer('unavailable')
-        # No geometry-free pointer fallback and no pointer replay after an
-        # actual action failure or ambiguous/erroring action query. The
-        # actual nested Box Back node exposes no AT-SPI action even when
-        # explicitly named. Only in this observed case, obtain one fresh
-        # exact positive control rectangle and bind it to the owned X client.
+        # The actual Box Back has no native semantic action or component
+        # rectangle. For this exact route only, observe the real Flutter
+        # RenderBox and confirm a fresh unique owned semantic button; invoke
+        # a real pointer, never a guessed coordinate or failed-action replay.
         if box is None:
-            require(caption=='Back' and self.r['phase']=='box')
-            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
-            fresh=self.control_target(caption,button,True,'geometry-locate',True,home,unselected,action_offer='unavailable')
-            scan=self.r['controlDiagnostic']
-            require(fresh is not None and semantic_target(scan) and scan['targetRole']=='push-button'
-                    and scan['uniqueBounds']==1 and scan['visibleExact']==1)
-            _,(x,y,w,h)=fresh
-            client=owned_client(subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5).stdout)
-            cx,cy,cw,ch=client
-            require(w>0 and h>0 and cx<=x and cy<=y and x+w<=cx+cw and y+h<=cy+ch)
-            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
-        else:
-            _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
-                        unique,home,unselected,action_offer='unavailable'))
+            require(caption=='Back' and self.r['phase']=='box' and getattr(self,'box_back_route',None) in ('box-3d','box'))
+            self.box_back_pointer();return
+        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
+                    unique,home,unselected,action_offer='unavailable'))
         self.control_stage('pointer-action')
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
         self.control_stage('pointer-complete')
+    def box_back_pointer(self):
+        route=self.box_back_route
+        def observed():
+            size=os.fstat(self.app_log.fileno()).st_size-self.box_back_log_floor
+            require(0<=size<=1048576)
+            marker=box_back_layout(os.pread(self.app_log.fileno(),size,self.box_back_log_floor),route)
+            if marker is None:return None
+            target=self.control_target('Back',True,True,'locate',unique=True,allow_semantic=True,semantic_only=True,
+                                       action_offer='unavailable')
+            scan=self.r['controlDiagnostic']
+            if target is None or not semantic_target(scan) or scan['targetRole']!='push-button' or scan['visibleExact']!=1:return None
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            rect,view=marker
+            client=owned_client(subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5).stdout)
+            require(client[2:]==view and self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            witness={'route':route,'rect':list(rect),'client':list(client),'ownerVerified':True}
+            return witness,box_back_bounds(witness)
+        witness,(x,y,w,h)=self.until(observed)
+        self.control_stage('box-pointer-action')
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        self.x('mousemove',x+w//2,y+h//2,'click','1')
+        self.control_stage('box-pointer-complete')
+        self.r['boxBackWitnesses'].append(witness);self.checkpoint()
     def seek_slider(self):
         # Flutter's native ATK slider exposes its actual Increase action.
         # The app's onChanged callback seeks the actual scene clock. Read a
@@ -1086,7 +1128,13 @@ class Driver:
         self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
-        self.add('box',p);self.back();self.back()
+        self.add('box',p)
+        self.box_back_route='box-3d';self.box_back_log_floor=self.scene_log_floor
+        after_detail_floor=os.fstat(self.app_log.fileno()).st_size
+        self.back();self.discover_visible('Detailed 3D style')
+        self.box_back_route='box';self.box_back_log_floor=after_detail_floor
+        self.back();self.discover_visible('Paths · Guided backgrounds')
+        self.box_back_route=None
         self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')
         path=self.library/'labs-paths-v1.json'

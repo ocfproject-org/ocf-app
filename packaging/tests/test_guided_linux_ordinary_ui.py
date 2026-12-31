@@ -413,26 +413,36 @@ class OrdinaryUIProof(unittest.TestCase):
                     self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
-    def test_box_back_only_uses_fresh_owned_rectangle_when_action_unavailable(self):
-        for case in ('good','no-extent','foreign','duplicate','outside','wrong-focus','action-failed'):
+    def test_box_back_only_uses_actual_current_rendered_rectangle_when_action_unavailable(self):
+        for case in ('good','missing','stale','malformed','foreign','duplicate','outside','wrong-focus','action-failed','wrong-size'):
             with self.subTest(case=case):
-                button=FakeAccessible('Back',pid=200 if case=='foreign' else 100,
-                    box=(1300,10,40,20) if case=='outside' else (10,10,40,20),action=case!='action-failed')
-                if case=='no-extent':button.queryComponent=mock.Mock(side_effect=NotImplementedError())
+                button=FakeAccessible('Back',pid=200 if case=='foreign' else 100,action=case!='action-failed')
+                button.queryComponent=mock.Mock(side_effect=NotImplementedError())
                 if case!='action-failed':button.queryAction=lambda:SimpleNamespace(nActions=0)
                 children=[button,FakeAccessible('Back')] if case=='duplicate' else [button]
-                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='box'
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='box';d.box_back_route='box-3d'
                 d.x.side_effect=lambda *args: ('foreign-window' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
-                with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout='fixture')),mock.patch.object(M,'owned_client',return_value=(0,0,1280,1500)):
-                    if case=='good':
-                        d.click('Back')
-                        self.assertEqual(d.r['controlDiagnostic']['stage'],'pointer-complete')
-                        M.validate_diagnostic(d.r['controlDiagnostic'],'Back')
-                        self.assertIn(mock.call('mousemove',30,20,'click','1'),d.x.call_args_list)
-                    else:
-                        with self.assertRaises(M.Held):d.click('Back')
-                        self.assertFalse(any(call.args[0]=='mousemove' for call in d.x.call_args_list))
+                with tempfile.TemporaryFile() as log:
+                    d.app_log=log;d.box_back_log_floor=0
+                    record={'missing':b'', 'stale':b'OCF_GUIDED_BOX_BACK_RECT box 10,10,40,20,1280,1500\n',
+                        'malformed':b'OCF_GUIDED_BOX_BACK_RECT box-3d bad\n',
+                        'outside':b'OCF_GUIDED_BOX_BACK_RECT box-3d 1300,10,40,20,1280,1500\n'}.get(case,b'OCF_GUIDED_BOX_BACK_RECT box-3d 10,10,40,20,1280,1500\n')
+                    log.write(record);log.flush()
+                    if case=='stale':d.box_back_log_floor=len(record)
+                    actual=(0,0,1024,1500) if case=='wrong-size' else (0,0,1280,1500)
+                    with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout='fixture')),mock.patch.object(M,'owned_client',return_value=actual):
+                        if case=='good':
+                            d.click('Back')
+                            self.assertEqual(d.r['controlDiagnostic']['stage'],'box-pointer-complete')
+                            M.validate_diagnostic(d.r['controlDiagnostic'],'Back')
+                            self.assertEqual(d.r['boxBackWitnesses'][0]['route'],'box-3d')
+                            self.assertEqual(M.box_back_bounds(d.r['boxBackWitnesses'][0]),(10,10,40,20))
+                            self.assertIn(mock.call('mousemove',30,20,'click','1'),d.x.call_args_list)
+                        else:
+                            with self.assertRaises(M.Held):d.click('Back')
+                            self.assertFalse(any(call.args[0]=='mousemove' for call in d.x.call_args_list))
                 self.assertEqual(button.action_calls,1 if case=='action-failed' else 0)
+                button.queryComponent.assert_not_called()
 
     def test_seek_uses_one_actual_owned_slider_action_without_geometry(self):
         for case in ('good','foreign','disabled','duplicate','unsupported','action-false'):
