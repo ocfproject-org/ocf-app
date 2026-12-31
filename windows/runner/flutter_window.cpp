@@ -50,7 +50,7 @@ bool FlutterWindow::OnCreate() {
     if (!args) { result->Error("invalid_claim","Invalid guided screen-awake claim.");return; }
     auto o=args->find(flutter::EncodableValue("owner")), e=args->find(flutter::EncodableValue("enabled"));
     int64_t owner=0;
-    if(o!=args->end()) { if(auto n=std::get_if<int32_t>(&o->second)) owner=*n; else if(auto n=std::get_if<int64_t>(&o->second)) owner=*n; }
+    if(o!=args->end()) { if(auto n=std::get_if<int32_t>(&o->second)) owner=*n; else if(auto wide_owner=std::get_if<int64_t>(&o->second)) owner=*wide_owner; }
     const auto* enabled=e==args->end()?nullptr:std::get_if<bool>(&e->second);
     if(!enabled || !awake_claims_.Set(owner,*enabled)) { result->Error("invalid_claim","Invalid guided screen-awake claim.");return; }
     awake_claims_.SetForeground(GetActiveWindow()==GetHandle() && !IsIconic(GetHandle()));

@@ -360,6 +360,16 @@
         "fr": "Exposer la surface de visualisation guidée sur ordinateur comme une région visuelle accessible indépendante, sans modifier son rendu ni sa lecture.",
         "zh-Hans": "将桌面引导可视化画面作为独立的无障碍视觉区域公开，不改变其渲染或播放。"
       }
+    },
+    "fix-windows-guided-awake-compiler-warning.txt": {
+      "source_sha256": "25fd5d4b10e19d8584663a2dea5bf48be6869756e0ee767b51ea65b65f446423",
+      "text": "Correct a Windows compiler warning in the guided display-awake claim handler without changing its behavior.",
+      "locales": {
+        "es": "Corregir una advertencia del compilador de Windows en el gestor de solicitudes para mantener activa la pantalla durante la guía, sin cambiar su comportamiento.",
+        "pt-BR": "Corrigir um aviso do compilador do Windows no manipulador de solicitações para manter a tela ativa durante a orientação, sem alterar seu comportamento.",
+        "fr": "Corriger un avertissement du compilateur Windows dans le gestionnaire des demandes de maintien de l’écran allumé pendant la séance guidée, sans modifier son comportement.",
+        "zh-Hans": "修正 Windows 编译器对引导过程中保持屏幕唤醒请求处理程序的警告，不改变其行为。"
+      }
     }
   }
 }
