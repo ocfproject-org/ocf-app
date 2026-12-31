@@ -27,30 +27,49 @@ void main() {
       final observer = _ModuleRouteObserver();
       await _mount(tester, VisualPracticeModulesHome(root: root), observer: observer);
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-      await tester.tap(find.text('Energy Conversion Box'));
-      // The Box loads its local preference asynchronously. Use the same
-      // bounded real-I/O loading helper as the existing route regression,
-      // rather than settling a continuously scheduled loading animation.
-      await _loaded(tester, 'visual-box-canvas');
-      final route = observer.last! as MaterialPageRoute<void>;
-      expect(route.settings.name, 'play/visual-practice-labs/box');
-      expect(route.maintainState, isTrue);
-      if (platform == TargetPlatform.windows) {
-        expect(route.transitionDuration, Duration.zero);
-        expect(route.reverseTransitionDuration, Duration.zero);
-        expect(route.allowSnapshotting, isFalse);
-      } else {
-        expect(route.transitionDuration, greaterThan(Duration.zero));
-        expect(route.allowSnapshotting, isTrue);
-      }
-      expect(find.text('Your selected box is closed.'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byType(VisualPracticeModulesHome), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      try {
+        await tester.tap(find.text('Energy Conversion Box'));
+        // The Box loads its local preference asynchronously. Use the same
+        // bounded real-I/O loading helper as the existing route regression,
+        // rather than settling a continuously scheduled loading animation.
+        await _loaded(tester, 'visual-box-canvas');
+        final route = observer.last! as MaterialPageRoute<void>;
+        expect(route.settings.name, 'play/visual-practice-labs/box');
+        expect(route.maintainState, isTrue);
+        if (platform == TargetPlatform.windows) {
+          expect(route.transitionDuration, Duration.zero);
+          expect(route.reverseTransitionDuration, Duration.zero);
+          expect(route.allowSnapshotting, isFalse);
+        } else {
+          expect(route.transitionDuration, greaterThan(Duration.zero));
+          expect(route.allowSnapshotting, isTrue);
+        }
+        expect(find.text('Your selected box is closed.'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(VisualPracticeModulesHome), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      } finally { semantics.dispose(); debugDefaultTargetPlatformOverride = null; }
     });
   }
+
+  testWidgets('Windows nested Box detailed style uses the same atomic Material route', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('box-nested-route-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final observer = _ModuleRouteObserver();
+    try {
+      await _mount(tester, VisualBoxPage(store: LocalModulePreferences(root), advancedBuilder: (_) => const Scaffold(body: Text('Nested detail fixture'))), observer: observer);
+      await _loaded(tester, 'visual-box-canvas');
+      await _tap(tester, 'Detailed 3D style');
+      final route = observer.last! as MaterialPageRoute<void>;
+      expect(route.settings.name, 'play/visual-practice-labs/box-3d');
+      expect(route.transitionDuration, Duration.zero);
+      expect(route.reverseTransitionDuration, Duration.zero);
+      expect(route.allowSnapshotting, isFalse);
+      expect(find.text('Nested detail fixture'), findsOneWidget);
+    } finally { debugDefaultTargetPlatformOverride = null; }
+  });
 
   test(
     'stable exact box selection and bounded REBAL purpose/direction contract',

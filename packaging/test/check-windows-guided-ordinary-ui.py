@@ -17,7 +17,7 @@ def check(raw,source,exit_code):
   if any(type(diagnostic[k]) is not int or not 0<=diagnostic[k]<=1200 for k in ('ownedNodes','exactVisible','exactEnabled')) or diagnostic['exactEnabled']>diagnostic['exactVisible'] or diagnostic['exactVisible']>diagnostic['ownedNodes'] or type(diagnostic['ownedWindows']) is not int or not 0<=diagnostic['ownedWindows']<=1:raise ValueError('Invalid control counts')
   if set(diagnostic['screen'])!={'OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.'} or any(type(v) is not int or not 0<=v<=1200 for v in diagnostic['screen'].values()):raise ValueError('Unbounded screen diagnostic')
  if type(raw['nativeActions']) is not int or not 0<=raw['nativeActions']<=100:raise ValueError('Invalid native action count')
- if type(raw['menuPointerActions']) is not int or not 0<=raw['menuPointerActions']<=5 or raw['menuPointerActions']>raw['nativeActions']:raise ValueError('Invalid exact menu input count')
+ if type(raw['menuPointerActions']) is not int or not 0<=raw['menuPointerActions']<=6 or raw['menuPointerActions']>raw['nativeActions']:raise ValueError('Invalid exact menu input count')
  if type(raw['readFailures']) is not int or not 0<=raw['readFailures']<=20000 or type(raw['lastReadHresult']) is not int or not -2147483648<=raw['lastReadHresult']<=0 or (raw['readFailures']==0)!=(raw['lastReadHresult']==0):raise ValueError('Invalid bounded COM read diagnostic')
  if raw['errorType'] is not None and (not isinstance(raw['errorType'],str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9]{0,79}',raw['errorType'])):raise ValueError('Invalid bounded exception type')
  if raw['errorHresult'] is not None and (type(raw['errorHresult']) is not int or not -2147483648<=raw['errorHresult']<=2147483647):raise ValueError('Invalid bounded exception HRESULT')
@@ -30,7 +30,7 @@ def check(raw,source,exit_code):
   if not isinstance(p,dict) or set(p)!={'samples','lit','varied','distinct','changed'}:raise ValueError('Malformed compositor evidence')
   if p['samples']!=2304 or not all(type(v) is int and 0<=v<=2304 for v in p.values()) or p['lit']<=20 or p['varied']<=20 or p['distinct']<8 or (scene!='stillwater' and p['changed']<=20):raise ValueError('Insufficient actual compositor evidence')
  if raw['passed'] is True:
-  if diagnostic is None or diagnostic['ownedWindows']!=1 or raw['nativeActions']!=40 or raw['menuPointerActions']!=5 or any(raw[k] is not None for k in ('errorKind','errorType','errorHresult','errorLine')) or exit_code!=0 or raw['phase']!='complete' or len(rows)!=len(SCENES) or raw['coldAppearanceSaved'] is not True or raw['coldPathsOptionObserved'] is not True:raise ValueError('Incomplete ordinary app route/settings evidence')
+  if diagnostic is None or diagnostic['ownedWindows']!=1 or raw['nativeActions']!=40 or raw['menuPointerActions']!=6 or any(raw[k] is not None for k in ('errorKind','errorType','errorHresult','errorLine')) or exit_code!=0 or raw['phase']!='complete' or len(rows)!=len(SCENES) or raw['coldAppearanceSaved'] is not True or raw['coldPathsOptionObserved'] is not True:raise ValueError('Incomplete ordinary app route/settings evidence')
   return True
  if raw['passed'] is not False or exit_code==0:raise ValueError('False terminal status')
  return False

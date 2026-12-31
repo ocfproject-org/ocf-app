@@ -20,7 +20,7 @@ def valid():
                                        screen={x: 0 for x in ("OCF Preview", "Play", "Listen", "Library",
                                                                "Create", "Settings", "Visual practice",
                                                                "Detailed 3D", "3D unavailable on this device.")}),
-                nativeActions=40, menuPointerActions=5, readFailures=0, lastReadHresult=0, errorKind=None,
+                nativeActions=40, menuPointerActions=6, readFailures=0, lastReadHresult=0, errorKind=None,
                 errorType=None, errorHresult=None, errorLine=None,
                 scenes=[dict(scene=name, pixels=dict(samples=2304, lit=200, varied=200,
                                                      distinct=30, changed=100),
@@ -48,7 +48,7 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertFalse(receipt.check(row, "a"*40, 1))
 
     def test_fail_closed(self):
-        for key, value in (("nativeActions", 39), ("nativeActions", 0), ("menuPointerActions", 4), ("scenes", []),
+        for key, value in (("nativeActions", 39), ("nativeActions", 0), ("menuPointerActions", 5), ("scenes", []),
                            ("readFailures", -1), ("lastReadHresult", -1), ("errorType", "COMException"),
                            ("coldAppearanceSaved", False), ("controlDiagnostic", None),
                            ("productionAdmission", True), ("distributionAuthorized", True)):
@@ -102,7 +102,9 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertIn("ActivateMenuPointer()", script)
         self.assertIn('MenuHitKind()', script)
         self.assertIn('accessible.accHitTest(at.X, at.Y)', helper)
-        self.assertIn('OCF_GUIDED_MENU_HIT energy-bar ', script)
+        self.assertIn('OCF_GUIDED_MENU_HIT ', script)
+        self.assertIn("'box-3d'", script)
+        self.assertIn('OCF_GUIDED_ROUTE box-3d requested', (ROOT / 'lib/visual_practice_modules.dart').read_text())
         self.assertIn('OCF_GUIDED_ROUTE energy-bar requested', (ROOT / 'lib/visual_practice_modules.dart').read_text())
         self.assertIn('desktopGuidedHostProof && !desktopGuidedHostProduction', (ROOT / 'lib/visual_practice_modules.dart').read_text())
         self.assertIn("Owned(WindowFromPoint(at), root, pid)", helper)

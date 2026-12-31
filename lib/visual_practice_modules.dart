@@ -1269,9 +1269,14 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                         onPressed: _configurable ? () {
                           _cycle.stop();
                           setState(() => _running = false);
-                          Navigator.of(context).push<void>(MaterialPageRoute<void>(
+                          final observeBox = desktopGuidedHostProof && !desktopGuidedHostProduction && Platform.isWindows;
+                          if (observeBox) debugPrint('OCF_GUIDED_ROUTE box-3d requested');
+                          Navigator.of(context).push<void>(_VisualPracticeRoute(
                             settings: const RouteSettings(name:'play/visual-practice-labs/box-3d'),
-                            builder:widget.advancedBuilder!,
+                            builder: (context) {
+                              if (observeBox) debugPrint('OCF_GUIDED_ROUTE box-3d built');
+                              return widget.advancedBuilder!(context);
+                            },
                           ));
                         } : null,
                         icon: const Icon(Icons.view_in_ar),
