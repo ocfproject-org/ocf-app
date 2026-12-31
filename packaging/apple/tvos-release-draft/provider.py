@@ -18,6 +18,8 @@ def scope_entry(path, params=None):
     scoped={k:v for k,v in (params or {}).items() if k not in ('limit','cursor','sort')}
     return 'GET '+path+('?' + urllib.parse.urlencode(scoped,safe='[],') if scoped else '')
 asc.scope_entry=scope_entry
+spec_prior=importlib.util.spec_from_file_location('prior_no_send',a.HERE/'prior-no-send.py')
+prior_no_send=importlib.util.module_from_spec(spec_prior);spec_prior.loader.exec_module(prior_no_send)
 
 def records(key,read=asc.get,version_id=None,*,allow_pending_scope_mismatch=False):
     apps=read(key,'/v1/apps',{'filter[bundleId]':a.BUNDLE,'fields[apps]':'bundleId','limit':'2'})
@@ -42,16 +44,26 @@ def records(key,read=asc.get,version_id=None,*,allow_pending_scope_mismatch=Fals
     for b in builds:a.require(a.buildvalue(b.get('attributes',{}).get('version')),'Unknown build number')
     return builds,uploads
 
-def preflight(key,build,read=asc.get,prior=(),version_id=None,*,allow_pending_scope_mismatch=False):
+def preflight(key,build,read=asc.get,prior=(),version_id=None,*,allow_pending_scope_mismatch=False,verified_no_send=()):
     builds,uploads=records(key,read,version_id,allow_pending_scope_mismatch=allow_pending_scope_mismatch)
     a.require(all(int(b['attributes']['version'])<int(build) for b in builds),'Existing build equal/higher')
     if uploads is not None:
         a.require(all(int(u['attributes']['cfBundleVersion'])<int(build) for u in uploads if u['attributes']['cfBundleShortVersionString']==a.VERSION),'Existing or pending upload equal/higher')
+    a.require(set(verified_no_send)<=set(prior) and all(a.buildvalue(n) and int(n)<int(build) for n in prior),'Unknown/equal/higher no-send burn scope')
     # Any earlier immutable burn with no valid provider build is unresolved.
     # Never step past an ambiguous upload/cancellation silently.
     for n in prior:
         matches=[b['attributes'] for b in builds if b['attributes']['version']==n]
-        a.require(len(matches)==1 and matches[0].get('processingState')=='VALID' and matches[0].get('buildAudienceType')==a.AUDIENCE,'Earlier immutable TV burn unresolved')
+        if n in verified_no_send:
+            # A verified never-sent command may still have created an earlier
+            # validation-only AWAITING_UPLOAD row. Never infer empty history;
+            # any processed build or contrary upload state requires review.
+            a.require(not matches,'Actual processed build conflicts with prior no-send evidence')
+            if uploads is not None:
+                prior_rows=[u['attributes'] for u in uploads if u['attributes']['cfBundleShortVersionString']==a.VERSION and u['attributes']['cfBundleVersion']==n]
+                a.require(len(prior_rows)<=1 and all(x['state'].get('state') in ('AWAITING_UPLOAD','FAILED') for x in prior_rows),'Prior upload state conflicts with no-send evidence')
+        else:
+            a.require(len(matches)==1 and matches[0].get('processingState')=='VALID' and matches[0].get('buildAudienceType')==a.AUDIENCE,'Earlier immutable TV burn unresolved')
     return 'API_VERIFIED' if uploads is not None else 'EXACT_SCOPE_UNAVAILABLE'
 
 def reconcile(key,build,read=asc.get,version_id=None,*,allow_pending_scope_mismatch=False):
@@ -69,7 +81,8 @@ def main():
     allow_pending = p.get('pending_upload_history_policy') == 'OPTIONAL_EXACT_SCOPE_MISMATCH'
     if op in ('preflight','preflight-reserved'):
         prior=a.previous_burns(a.row(os.environ,p),allow_current=op=='preflight-reserved')
-        state=preflight(key,c['build'],prior=prior,version_id=p['version_record_id'],allow_pending_scope_mismatch=allow_pending)
+        proven=prior_no_send.verify(a,p,c['build'],prior) if '362' in prior and p.get('prior_362_no_send_receipt_sha256') is not None else set()
+        state=preflight(key,c['build'],prior=prior,version_id=p['version_record_id'],allow_pending_scope_mismatch=allow_pending,verified_no_send=proven)
         print('TVOS_PROVIDER_PREFLIGHT_VERIFIED pending_history='+state)
     elif op=='reconcile':
         # Poll only GET; a timeout/unknown outcome burns number and requires reconciliation, never re-upload.
