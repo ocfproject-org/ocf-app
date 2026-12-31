@@ -291,6 +291,22 @@ class OrdinaryUIProof(unittest.TestCase):
         self.assertEqual(d.r['controlDiagnostic']['actionOffer'],'lookup-error')
         self.assertFalse(d.r['controlDiagnostic']['actionRechecked'])
 
+    def test_unknown_role_or_proxy_failure_never_admits_geometry_free_control(self):
+        for role,probe in ((None,'none'),('unknown','unknown'),(RuntimeError('private detail'),'lookup-error')):
+            with self.subTest(probe=probe):
+                target=FakeAccessible('Save appearance',box=(0,0,0,0))
+                d=fixture_driver(FakeAccessible(children=[target]))
+                d.a.ROLE_UNKNOWN='unknown'
+                if isinstance(role,Exception):target.getRole=mock.Mock(side_effect=role)
+                else:target.role=role
+                with self.assertRaises(M.Held):d.click('Save appearance')
+                observed=d.r['controlDiagnostic']
+                self.assertEqual((observed['preExtentRoleProbe'],observed['roleProbe']),(probe,probe))
+                self.assertEqual(observed['targetRole'],'unknown')
+                self.assertEqual(target.action_calls,0)
+                self.assertNotIn('private detail',json.dumps(observed))
+                M.validate_diagnostic(observed,'Save appearance')
+
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
         for update in ({'enabledExact':0},{'targetPidMatched':False},{'targetRole':'unknown'},

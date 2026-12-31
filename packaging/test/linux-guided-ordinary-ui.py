@@ -85,6 +85,7 @@ PRACTICE_MARKERS=('Detailed 3D','Learn Energy Bar Tool Â· Focus 10','Focus 15 â†
 SUPPORTED_ACTIONS={'click','activate','press','tap'}
 ACTION_STATES={'not-queried','available','unavailable','lookup-error','ambiguous'}
 TARGET_ROLES={'unknown','push-button','page-tab','radio-button','check-box','other'}
+ROLE_PROBES={'not-queried','returned','none','unknown','lookup-error'}
 
 PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
                       'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
@@ -270,6 +271,7 @@ def unique_action(scan,caption):
 def validate_diagnostic(diagnostic,caption):
     require(isinstance(diagnostic,dict)
             and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
+                              'roleProbe','preExtentRole','preExtentRoleProbe',
                               'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
@@ -279,6 +281,9 @@ def validate_diagnostic(diagnostic,caption):
             and type(diagnostic['rootOverflow']) is bool
             and type(diagnostic['targetPidMatched']) is bool
             and diagnostic['targetRole'] in TARGET_ROLES
+            and diagnostic['preExtentRole'] in TARGET_ROLES
+            and diagnostic['roleProbe'] in ROLE_PROBES
+            and diagnostic['preExtentRoleProbe'] in ROLE_PROBES
             and diagnostic['actionOffer'] in ACTION_STATES
             and type(diagnostic['actionRechecked']) is bool
             and type(diagnostic['actionMatches']) is int and 0<=diagnostic['actionMatches']<=64
@@ -312,6 +317,8 @@ def validate_diagnostic(diagnostic,caption):
         require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
                 and not any(diagnostic['screen'].values()) and not diagnostic['targetPidMatched']
                 and diagnostic['targetRole']=='unknown')
+    for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
+        require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
     if offer=='available':
         require(diagnostic['actionRechecked'] and diagnostic['actionMatches']==1
@@ -529,6 +536,20 @@ class Driver:
     def mark_control(self,caption):
         require(caption in CONTROL_NAMES)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
+    def probe_role(self,node):
+        # The pinned Flutter engine returns a concrete ATK role for every
+        # live Flutter node. Distinguish a failed proxy call from an actual
+        # unknown role without recording exception text or changing admission.
+        try:
+            role=node.getRole()
+        except (LookupError,AttributeError,RuntimeError,self.g.Error):
+            return 'unknown','lookup-error'
+        if role is None:return 'unknown','none'
+        if role==getattr(self.a,'ROLE_UNKNOWN',object()):return 'unknown','unknown'
+        return next((label for attr,label in (
+            ('ROLE_PUSH_BUTTON','push-button'),('ROLE_PAGE_TAB','page-tab'),
+            ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
+            if role==getattr(self.a,attr,object())), 'other'),'returned'
     def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False,
                        allow_semantic=False,action_offer='not-queried',presence=False):
         # Actual current AT-SPI observation. Counters and exact allowlisted
@@ -538,10 +559,11 @@ class Driver:
         scan={k:0 for k in SCAN_COUNTS}
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
                     pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
-                    targetRole='unknown',targetPidMatched=False,actionOffer=action_offer,
+                    targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',
+                    preExtentRoleProbe='not-queried',targetPidMatched=False,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
                     screen={k:False for k in SCREEN_MARKERS})
-        found,preferred={},{};semantic=[];shown=[]
+        found,preferred={},{};semantic=[];shown=[];pre_roles={}
         for node,names,state in self.app_walk(roots):
             scan['visited']+=1
             showing=state.contains(self.a.STATE_SHOWING)
@@ -568,6 +590,9 @@ class Driver:
             actionable=is_sensitive and enabled
             if actionable:scan['actionableExact']+=1
             if state.contains(self.a.STATE_SELECTED):scan['selectedExact']+=1
+            # Only the exact known target is probed, before querying its
+            # optional geometry. Retain the independent post-selection check.
+            pre_roles[id(node)]=self.probe_role(node)
             try:
                 box=self.extent(node)
                 if box:scan['boundedExact']+=1
@@ -610,14 +635,10 @@ class Driver:
             node,box=target
             try:
                 scan['targetPidMatched']=node.get_process_id()==self.proc.pid
-                role=node.getRole()
-                scan['targetRole']=next((label for attr,label in (
-                    ('ROLE_PUSH_BUTTON','push-button'),('ROLE_PAGE_TAB','page-tab'),
-                    ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
-                    if role==getattr(self.a,attr,object())),
-                    'unknown' if role is None or role==getattr(self.a,'ROLE_UNKNOWN',object()) else 'other')
+                scan['preExtentRole'],scan['preExtentRoleProbe']=pre_roles[id(node)]
+                scan['targetRole'],scan['roleProbe']=self.probe_role(node)
             except (LookupError,AttributeError,RuntimeError,self.g.Error):
-                scan['targetRole']='unknown'
+                scan['targetRole']='unknown';scan['roleProbe']='lookup-error'
             if not scan['targetPidMatched'] or (box is None and not presence and not semantic_target(scan)):
                 target=None
         if self.r['controlDiagnostic']!=scan:
