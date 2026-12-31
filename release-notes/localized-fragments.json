@@ -300,6 +300,16 @@
         "fr": "Examiner l’utilisation de l’outil d’envoi Apple TV sans bloquer la preuve signée privée ni publier de version Android ou de bureau sans rapport.",
         "zh-Hans": "检查 Apple TV 上传工具的用法，而不阻止私有签名验证，也不发布无关的 Android 或桌面版本。"
       }
+    },
+    "install-tvos-store-upload-363.txt": {
+      "text": "Prepare verified Apple TV build 363 for a single App Store Connect upload, preserving prior consumed build 362 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "51d8611c778037d243bf4b36dc0fe79587bcd546bc51db2cc8d4df1364b362ae",
+      "locales": {
+        "es": "Preparar la compilación verificada 363 de Apple TV para una única carga en App Store Connect, conservando la compilación 362 ya consumida y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 363 do Apple TV para um único envio ao App Store Connect, preservando a compilação 362 já utilizada e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 363 vérifié pour un seul envoi à App Store Connect, en conservant le build 362 déjà utilisé et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 363，仅向 App Store Connect 上传一次，保留已使用的构建编号 362，并保持 Android 和桌面版本不变。"
+      }
     }
   }
 }

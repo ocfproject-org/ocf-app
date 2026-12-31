@@ -1,5 +1,6 @@
 {
   "admitted": true,
+  "altool_capability_review_sha256": "a4cb2d67cb27d06dea9c5e70fae005d448bd2a917e7ddb9c5b85c3304ed9a5e8",
   "app_record": "6852250373",
   "audience": "APP_STORE_ELIGIBLE",
   "bundle": "org.ocfproject.ocf",
@@ -27,7 +28,7 @@
   "environment": "apple-tvos-store-autonomous",
   "environment_branch_policy_id": 72894309,
   "environment_id": 32319331211,
-  "final_privacy_review_sha256": null,
+  "final_privacy_review_sha256": "84fb58481c7cc722a39444be771097216d0b79dba57bd4555d0c53918e9793e8",
   "immutable_rule": 30564774,
   "pending_upload_history_policy": "OPTIONAL_EXACT_SCOPE_MISMATCH",
   "platform": "TV_OS",
@@ -41,14 +42,23 @@
     "type": "TVOS_APP_STORE",
     "uuid": "c5fc4342-1daa-4642-ba5b-4911dd50ee5c"
   },
-  "proof_activation_review_sha256": null,
+  "proof_activation_review_sha256": "1b1466ed5b443a82e00dfaa3c16029571d3d5496839d898c0f769facd1c69fd5",
   "proof_build_review_sha256": "9cb01a9d1c10cf68664c559e13c64eb410653aa9054a56e9b174fdd24ed729cd",
-  "proof_only": true,
+  "proof_only": false,
   "proof_privacy_review_sha256": "6d9c6ff4ac53ae0bb130d84bcd7dd1b6ec8f4f9d96485fc48abbf3841827b88f",
   "schema": 1,
-  "signed_proof": null,
+  "signed_proof": {
+    "artifact": 18356949453,
+    "artifact_sha256": "928526f462858eb757409375e49898d8544149f327dd10719be6d2b002c7eae6",
+    "build": "363",
+    "job": 164216966716,
+    "receipt_sha256": "ad57c3a4760e81240710a2c3a00adf5c2b00e2118e66827c7b518999d982c9b8",
+    "run": 53033919503,
+    "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+    "workflow": "9fe950f38b6678f9e2485a61020bd9cbfc919a3f"
+  },
   "team": "B4N594FPL6",
-  "upload_admitted": false,
+  "upload_admitted": true,
   "version": "1.0",
   "version_record_id": "742ab417-19ce-463b-8fd1-069cda6a2c50"
 }

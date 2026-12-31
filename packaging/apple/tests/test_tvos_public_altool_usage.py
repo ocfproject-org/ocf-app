@@ -42,7 +42,10 @@ class PublicUsage(unittest.TestCase):
         self.assertIsNone(r['upload-help']['exit_code'])
 
     def test_private_proof_workflow_no_provider_and_no_parser_gate(self):
-        text=(ROOT/'.github/workflows/apple-tvos-store-autonomous.yml').read_text()
+        # Exact immutable successful private proof, not the later upload
+        # activation's intentionally different current workflow.
+        text=subprocess.check_output(['git','-C',str(ROOT),'show',
+            '9fe950f38b6678f9e2485a61020bd9cbfc919a3f:.github/workflows/apple-tvos-store-autonomous.yml']).decode()
         self.assertIn('OCF_TVOS_MODE: proof',text)
         self.assertIn('altool-public-usage.py',text)
         self.assertNotIn('signing.sh upload',text)
