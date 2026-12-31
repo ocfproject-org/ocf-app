@@ -23,6 +23,20 @@ public static class OcfOwnedMsaa {
         [Out, MarshalAs(UnmanagedType.LPArray, ArraySubType=UnmanagedType.Struct, SizeParamIndex=2)] object[] children,
         out int obtained);
 
+    // Flutter's pinned AXPlatformNodeWin::get_accName appends the tooltip
+    // with ". " even if it repeats the icon's explicit semantics label.
+    // Match the whole expected caption or that exact duplicated form only.
+    public static bool MatchesCaption(string name, string caption) {
+        if (String.IsNullOrEmpty(name) || String.IsNullOrEmpty(caption)) return false;
+        foreach (string line in name.Split('\n')) {
+            string value = line.TrimEnd('\r');
+            if (String.Equals(value, caption, StringComparison.Ordinal) ||
+                String.Equals(value, caption + ". " + caption, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+
     private static bool Owned(IntPtr hwnd, IntPtr root, int pid) {
         uint actual;
         return hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out actual) != 0 &&

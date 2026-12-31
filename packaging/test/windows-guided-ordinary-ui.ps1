@@ -58,9 +58,9 @@ function Get-OwnedNodes { (Get-OwnedSnapshot).Nodes }
 function Observe-Owned([string]$Caption){
  $r.lastControl=$Caption
  $snapshot=Get-OwnedSnapshot;$raw=@($snapshot.Nodes)
- $screen=[ordered]@{};foreach($name in @('OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.')){$screen[$name]=@($raw|Where-Object{!$_.IsOffscreen -and (($_.Name -split "`n") -ccontains $name)}).Count}
+ $screen=[ordered]@{};foreach($name in @('OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.')){$screen[$name]=@($raw|Where-Object{!$_.IsOffscreen -and [OcfOwnedMsaa]::MatchesCaption($_.Name,$name)}).Count}
  $builder=New-Object System.Text.StringBuilder 256;[OcfOwnedWindow]::GetWindowText($script:window,$builder,256)|Out-Null
- $exact=@($raw|Where-Object{!$_.IsOffscreen -and (($_.Name -split "`n") -ccontains $Caption)})
+ $exact=@($raw|Where-Object{!$_.IsOffscreen -and [OcfOwnedMsaa]::MatchesCaption($_.Name,$Caption)})
  $r.controlDiagnostic=[ordered]@{caption=$Caption;accessibilityApi='MSAA';ownedWindows=$snapshot.OwnedWindows;ownedNodes=$raw.Count;exactVisible=$exact.Count;exactEnabled=@($exact|Where-Object{$_.IsEnabled}).Count;ownedWindowTitleExact=($builder.ToString() -ceq 'OCF Preview');screen=$screen};Save-Checkpoint $r.phase
  return $exact
 }

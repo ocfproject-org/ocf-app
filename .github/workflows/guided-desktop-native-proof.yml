@@ -348,6 +348,7 @@ jobs:
           if ($errors.Count -ne 0) { throw 'Windows PowerShell 5.1 harness parse failed before build' }
           Add-Type -AssemblyName Accessibility
           Add-Type -Path (Join-Path $PWD packaging/test/windows-guided-owned-msaa.cs) -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
+          if (![OcfOwnedMsaa]::MatchesCaption('Save appearance. Save appearance','Save appearance') -or ![OcfOwnedMsaa]::MatchesCaption('Save appearance','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Save appearance. Other control','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Not Save appearance','Save appearance')) { throw 'Exact Flutter MSAA name contract failed' }
       - name: Official WebView2 SDK, independently pinned and signature verified
         id: verify_windows_sdk_input
         shell: pwsh
