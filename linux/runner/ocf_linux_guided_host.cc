@@ -147,7 +147,7 @@ struct View : std::enable_shared_from_this<View> {
   GCancellable* cancel=nullptr;
   guint tick=0;
   uint32_t width,height;
-  bool closed=false,failed=false,initialized=false,seen_frame=false,init_pending=false;
+  bool closed=false,failed=false,initialized=false,seen_frame=false,init_pending=false,document_ready=false;
   gint64 last_init_probe=0;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
@@ -208,6 +208,35 @@ struct View : std::enable_shared_from_this<View> {
     }),nullptr);
     window=gtk_offscreen_window_new();
     web=WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context));
+    // A committed load is not a script-ready document. In the ordinary
+    // Flutter app, evaluating at COMMITTED left the request pending until the
+    // readiness deadline. Use the document-end signal as the normal trigger;
+    // the exact local origin, successful real initialization and actual frame
+    // remain independent requirements.
+    auto* manager=webkit_web_view_get_user_content_manager(web);
+    g_signal_connect(manager,"script-message-received::ocfGuidedDocumentReady",
+      G_CALLBACK(+[](WebKitUserContentManager*,WebKitJavascriptResult* result,gpointer p){
+        auto* self=Self(p);
+        if(self->closed||self->failed||self->document_ready||!self->web)return;
+        const char* uri=webkit_web_view_get_uri(self->web);
+        auto* value=webkit_javascript_result_get_js_value(result);
+        if(!uri||std::string_view(uri)!=ocf::guided::kLocalUri||
+            !value||!jsc_value_is_boolean(value)||!jsc_value_to_boolean(value))return;
+        self->document_ready=true;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+        g_print("OCF_GUIDED_HOST_DOCUMENT ready\n");
+#endif
+        self->TryInitialize();
+      }),this);
+    if(!webkit_user_content_manager_register_script_message_handler(manager,"ocfGuidedDocumentReady"))
+      return false;
+    auto* ready_script=webkit_user_script_new(
+      "if(location.href==='ocf-guided://local/index.html'&&"
+      "typeof window.__ocfDesktopHost?.initialize==='function'){"
+      "window.webkit.messageHandlers.ocfGuidedDocumentReady.postMessage(true);}",
+      WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END,nullptr,nullptr);
+    webkit_user_content_manager_add_script(manager,ready_script);
+    webkit_user_script_unref(ready_script);
     auto* settings=webkit_web_view_get_settings(web);
     auto setting=[settings](const char* name,gboolean value){
       if(g_object_class_find_property(G_OBJECT_GET_CLASS(settings),name))
@@ -258,10 +287,8 @@ struct View : std::enable_shared_from_this<View> {
     g_signal_connect(web,"load-changed",G_CALLBACK(+[](WebKitWebView*,WebKitLoadEvent event,gpointer p){
       auto* self=Self(p);
       self->load_event=static_cast<int64_t>(event);
-      // The audited bridge is appended after the scene scripts. A committed
-      // local document can expose it before WebKit emits LOAD_FINISHED, which
-      // may be delayed by the offscreen view. Never claim readiness until the
-      // real bridge succeeds and Snapshot observes an actual frame.
+      // LOAD_FINISHED is a valid fallback if the document-end message did
+      // not arrive. Never evaluate against a merely committed document.
       self->TryInitialize();
     }),this);
     gtk_container_add(GTK_CONTAINER(window),GTK_WIDGET(web));
@@ -317,7 +344,13 @@ struct View : std::enable_shared_from_this<View> {
     if(tick){g_source_remove(tick);tick=0;}
     if(cancel)g_cancellable_cancel(cancel);
     if(channel)fl_method_channel_set_method_call_handler(channel,nullptr,nullptr,nullptr);
-    if(web)g_signal_handlers_disconnect_by_data(web,this);
+    if(web){
+      auto* manager=webkit_web_view_get_user_content_manager(web);
+      g_signal_handlers_disconnect_by_data(manager,this);
+      webkit_user_content_manager_unregister_script_message_handler(manager,"ocfGuidedDocumentReady");
+      webkit_user_content_manager_remove_all_scripts(manager);
+      g_signal_handlers_disconnect_by_data(web,this);
+    }
     if(window)gtk_widget_destroy(window);
     window=nullptr;web=nullptr;
     if(registered&&texture&&registrar)fl_texture_registrar_unregister_texture(registrar,FL_TEXTURE(texture));
@@ -365,7 +398,8 @@ struct View : std::enable_shared_from_this<View> {
   }
   void TryInitialize(){
     if(closed||failed||initialized||init_pending||!web||
-        load_event<WEBKIT_LOAD_COMMITTED)return;
+        load_event<WEBKIT_LOAD_COMMITTED||
+        (!document_ready&&load_event!=WEBKIT_LOAD_FINISHED))return;
     const auto now=g_get_monotonic_time();
     if(last_init_probe&&now-last_init_probe<250000)return;
     last_init_probe=now;init_pending=true;++init_attempts;

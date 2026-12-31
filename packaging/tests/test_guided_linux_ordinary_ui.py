@@ -604,6 +604,18 @@ class OrdinaryUIProof(unittest.TestCase):
                 self.assertEqual(M.main(),1);scope.assert_not_called()
             self.assertFalse(out.exists())
 
+    def test_document_end_signal_is_fixed_origin_and_not_readiness_bypass(self):
+        root=Path(__file__).resolve().parents[2]
+        host=(root/'linux/runner/ocf_linux_guided_host.cc').read_text()
+        self.assertIn('WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END',host)
+        self.assertIn('WEBKIT_USER_CONTENT_INJECT_TOP_FRAME',host)
+        self.assertIn('std::string_view(uri)!=ocf::guided::kLocalUri',host)
+        self.assertIn('(!document_ready&&load_event!=WEBKIT_LOAD_FINISHED)',host)
+        self.assertIn('webkit_user_content_manager_unregister_script_message_handler',host)
+        self.assertIn('!initialized||!seen_frame',host)
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'OCF_GUIDED_HOST_DOCUMENT ready\n')),['OCF_GUIDED_HOST_DOCUMENT ready'])
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'OCF_GUIDED_HOST_DOCUMENT arbitrary payload\n')),[])
+
     def test_workflow_real_main_app_no_installer_or_release_activation(self):
         root=Path(__file__).resolve().parents[2]
         raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
