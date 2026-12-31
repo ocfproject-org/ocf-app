@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ZipSha256,
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?\+\d+$')][string]$PlannedVersion,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$GuidedProduction
+    [switch]$GuidedProduction,
+    [switch]$GuidedHeldCandidate
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,17 +15,23 @@ $zipPath = (Resolve-Path -LiteralPath $Zip).Path
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash -ne $ZipSha256) { throw 'Portable ZIP checksum differs from the pinned input.' }
 $version, $build = $PlannedVersion.Split('+')
 if ($env:OCF_DESKTOP_GUIDED_HOST_PROOF) { throw 'Setup cannot package a guided proof build.' }
+if ($GuidedProduction -and $GuidedHeldCandidate) { throw 'Held candidate and production Setup modes must remain separate.' }
 if ($GuidedProduction) {
     if ($env:OCF_DESKTOP_GUIDED_PRODUCTION -cne '1' -or $env:OCF_DESKTOP_LOCALE_VERSION -cne $version -or
         $env:OCF_DESKTOP_LOCALE_BUILD -cne $build) { throw 'Exact protected guided production Setup release identity required.' }
     & python (Join-Path $PSScriptRoot 'guided-desktop-production.py') artifact --channel github-windows-preview --role zip --artifact $zipPath
     if ($LASTEXITCODE -ne 0) { throw 'Input ZIP lacks exact protected guided production admission.' }
-} elseif ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE) {
+} elseif ($GuidedHeldCandidate) {
+    if ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE -or !$env:OCF_DESKTOP_GUIDED_BUILD_REVIEW -or
+        $env:OCF_DESKTOP_LOCALE_VERSION -cne $version -or $env:OCF_DESKTOP_LOCALE_BUILD -cne $build -or
+        [IO.Path]::GetFileName($zipPath) -cne "ocf-held-guided_${version}_windows-x64.zip") { throw 'Exact held candidate ZIP and staged source required.' }
+} elseif ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE -or $env:OCF_DESKTOP_GUIDED_HELD_CANDIDATE -or $env:OCF_DESKTOP_GUIDED_BUILD_REVIEW) {
     throw 'Guided production authorization requires explicit Setup option.'
 }
 $numeric = "$($version.Split('-')[0]).$build"
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $setup = Join-Path $out "ocf-preview_${version}_windows-x64-setup.exe"
+if ($GuidedHeldCandidate) { $setup = Join-Path $out "ocf-held-guided_${version}_windows-x64-setup.exe" }
 if ((Test-Path -LiteralPath $setup) -or (Test-Path -LiteralPath "$setup.sha256")) { throw 'Refusing to replace an existing Setup asset or receipt.' }
 $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
 if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 6.3 or newer is required.' }
@@ -52,6 +59,9 @@ try {
     if ($GuidedProduction) {
         & python (Join-Path $PSScriptRoot 'guided-desktop-production.py') bundle --channel github-windows-preview --bundle $stage
         if ($LASTEXITCODE -ne 0) { throw 'Setup input guided bundle gate failed.' }
+    } elseif ($GuidedHeldCandidate) {
+        & python (Join-Path $PSScriptRoot 'guided-desktop-production.py') candidate-bundle --channel github-windows-preview --bundle $stage
+        if ($LASTEXITCODE -ne 0) { throw 'Held Setup input bundle differs.' }
     } else {
         & (Join-Path $PSScriptRoot 'assert-ordinary-windows-guided-bundle.ps1') -Bundle $stage
     }
@@ -65,24 +75,26 @@ try {
     # Production candidate output stays outside the payload glob and cannot
     # acquire the official Setup filename until its exact bytes are admitted.
     $candidateOut = $out
-    if ($GuidedProduction) {
+    if ($GuidedProduction -or $GuidedHeldCandidate) {
         $candidateOut = Join-Path $out ('.ocf-guided-held-setup-' + [Guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory -Path $candidateOut
     }
     try {
         & $iscc "/DVersionText=$version" "/DVersionTuple=$numeric" "/DPayload=$stage" "/O$candidateOut" (Join-Path $PSScriptRoot 'windows\preview.iss')
-        $candidateSetup = Join-Path $candidateOut ([IO.Path]::GetFileName($setup))
+        $candidateSetup = Join-Path $candidateOut "ocf-preview_${version}_windows-x64-setup.exe"
         if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $candidateSetup)) { throw 'Inno Setup compilation did not produce the expected EXE.' }
         if ($GuidedProduction) {
             & python (Join-Path $PSScriptRoot 'guided-desktop-production.py') artifact --channel github-windows-preview --role setup --artifact $candidateSetup
             if ($LASTEXITCODE -ne 0) { throw 'Exact guided production Setup not independently admitted.' }
             Move-Item -LiteralPath $candidateSetup -Destination $setup
+        } elseif ($GuidedHeldCandidate) {
+            Move-Item -LiteralPath $candidateSetup -Destination $setup
         }
     } finally {
-        if ($GuidedProduction -and (Test-Path -LiteralPath $candidateOut)) {
+        if (($GuidedProduction -or $GuidedHeldCandidate) -and (Test-Path -LiteralPath $candidateOut)) {
             # Build-owned fresh directory under explicit output. Delete only
             # the known generated candidate, never arbitrary user data.
-            $candidateSetup = Join-Path $candidateOut ([IO.Path]::GetFileName($setup))
+            $candidateSetup = Join-Path $candidateOut "ocf-preview_${version}_windows-x64-setup.exe"
             if (Test-Path -LiteralPath $candidateSetup) { Remove-Item -LiteralPath $candidateSetup -Force }
             Remove-Item -LiteralPath $candidateOut
         }

@@ -42,7 +42,7 @@ class DesktopSuccessor(unittest.TestCase):
         self.assertIn('github.event.pull_request.number == 601',data)
         self.assertIn(M.R.BRANCH,data)
         self.assertIn('pull-requests: read',data)
-        self.assertEqual(data.count('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}'),5)
+        self.assertEqual(data.count('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}'),8)
         for section in data.split('      - name: ')[1:]:
             if 'OCF_HELD_PR_READ_TOKEN:' in section:
                 self.assertIn('route-guided-desktop-successor.py',section)

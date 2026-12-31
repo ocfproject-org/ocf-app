@@ -10,7 +10,8 @@ param(
     [switch]$SmokeLaunch,
     [switch]$SmokeNativeAudio,
     [switch]$StagedLocaleSource,
-    [switch]$GuidedProduction
+    [switch]$GuidedProduction,
+    [switch]$GuidedHeldCandidate
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -22,13 +23,15 @@ if ($StagedLocaleSource -and (!$PlannedVersion -or $PreviousSource)) { throw 'Us
 if (!$StagedLocaleSource -and $env:OCF_DESKTOP_LOCALE_PAYLOAD -eq '1') { throw 'Locale-marked build requires -StagedLocaleSource.' }
 if ($env:OCF_DESKTOP_GUIDED_HOST_PROOF) { throw 'Ordinary Windows installer cannot package a guided proof build.' }
 if ($GuidedProduction -and !$StagedLocaleSource) { throw 'Guided production requires exact staged ordinary Windows source.' }
-if (!$GuidedProduction -and ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE)) {
+if ($GuidedHeldCandidate -and ($GuidedProduction -or !$StagedLocaleSource -or !$env:OCF_DESKTOP_GUIDED_BUILD_REVIEW -or $env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE)) { throw 'Held candidate and production distribution must remain separate; exact staged source required.' }
+if (!$GuidedProduction -and !$GuidedHeldCandidate -and ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE -or $env:OCF_DESKTOP_GUIDED_HELD_CANDIDATE -or $env:OCF_DESKTOP_GUIDED_BUILD_REVIEW)) {
     throw 'Guided production authorization requires explicit normal installer option.'
 }
 $guidedDefines = @()
 $oldGuidedMark = $env:OCF_DESKTOP_GUIDED_PRODUCTION
+$oldCandidateMark = $env:OCF_DESKTOP_GUIDED_HELD_CANDIDATE
 $oldPythonBytecode = $env:PYTHONDONTWRITEBYTECODE
-if ($GuidedProduction) { $env:PYTHONDONTWRITEBYTECODE='1' }
+if ($GuidedProduction -or $GuidedHeldCandidate) { $env:PYTHONDONTWRITEBYTECODE='1' }
 
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'build\preview-artifacts' }
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
@@ -90,6 +93,11 @@ try {
             if ($LASTEXITCODE -ne 0) { throw 'Guided production held by protected admission.' }
             $env:OCF_DESKTOP_GUIDED_PRODUCTION = '1'
             $guidedDefines = @('--dart-define=OCF_MAIN_GUIDED_VISUALS=true','--dart-define=OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true')
+        } elseif ($GuidedHeldCandidate) {
+            & python packaging/guided-desktop-production.py candidate-prebuild --channel github-windows-preview
+            if ($LASTEXITCODE -ne 0) { throw 'Exact guided held candidate prebuild failed.' }
+            $env:OCF_DESKTOP_GUIDED_HELD_CANDIDATE = '1'
+            $guidedDefines = @('--dart-define=OCF_MAIN_GUIDED_VISUALS=true','--dart-define=OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true')
         }
     } else {
         $source = (& git rev-parse HEAD)
@@ -139,11 +147,15 @@ try {
     if ($GuidedProduction) {
         & python packaging/guided-desktop-production.py bundle --channel github-windows-preview --bundle $bundle
         if ($LASTEXITCODE -ne 0) { throw 'Production guided bundle gate failed.' }
+    } elseif ($GuidedHeldCandidate) {
+        & python packaging/guided-desktop-production.py candidate-bundle --channel github-windows-preview --bundle $bundle
+        if ($LASTEXITCODE -ne 0) { throw 'Exact held candidate bundle verification failed.' }
     } else {
         & (Join-Path $PSScriptRoot 'assert-ordinary-windows-guided-bundle.ps1') -Bundle $bundle
     }
     $null = New-Item -ItemType Directory -Force -Path $OutputDirectory
     $archive = Join-Path $OutputDirectory "ocf-preview_${versionText}_windows-x64.zip"
+    if ($GuidedHeldCandidate) { $archive = Join-Path $OutputDirectory "ocf-held-guided_${versionText}_windows-x64.zip" }
     if (Test-Path -LiteralPath $archive) { throw "Refusing to overwrite $archive." }
     if ($GuidedProduction) {
         $candidateZip = Join-Path $OutputDirectory ('.ocf-guided-held-' + [Guid]::NewGuid().ToString('N') + '.zip')
@@ -211,6 +223,7 @@ try {
         }
     } finally {
         $env:OCF_DESKTOP_GUIDED_PRODUCTION = $oldGuidedMark
+        $env:OCF_DESKTOP_GUIDED_HELD_CANDIDATE = $oldCandidateMark
         $env:PYTHONDONTWRITEBYTECODE = $oldPythonBytecode
         Pop-Location
     }

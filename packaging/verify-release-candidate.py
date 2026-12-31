@@ -97,6 +97,15 @@ def verify_desktop_localized_notes(prefix, rows, read, frozen, version, *, sourc
     materializer.verify_members(prefix, rows, read, expected)
 
 
+def reject_held_guided_members(names):
+    # A held product-shaped candidate is intentionally not a production
+    # authorization. Ordinary publication must stay fail-closed until the
+    # exact guided delivery receipt is independently verified by this route.
+    require(not any('/data/ocf_guided/' in '/'+name.removeprefix('./').rstrip('/')+'/'
+                    for name in names),
+            'Ordinary release cannot stage an unadmitted guided desktop candidate')
+
+
 def inspect_deb(pkg, version, tracked=None, locale=None):
     for field, value in (("Package", "ocf-preview"), ("Architecture", "amd64"),
                          ("Version", version.replace("-", "~") + "-1")):
@@ -108,6 +117,7 @@ def inspect_deb(pkg, version, tracked=None, locale=None):
         tar.seek(0)
         with tarfile.open(fileobj=tar) as archive:
             entries = list(archive)
+            reject_held_guided_members(i.name for i in entries)
             matches = [i for i in entries if i.name.removeprefix("./") ==
                        "usr/lib/ocf-preview/data/flutter_assets/CHANGELOG.md"]
             require(len(matches) == 1 and matches[0].isfile() and
@@ -132,6 +142,7 @@ def inspect_deb(pkg, version, tracked=None, locale=None):
 def inspect_zip(pkg, version, tracked=None, locale=None):
     with ZipFile(pkg) as archive:
         entries = archive.infolist()
+        reject_held_guided_members(i.filename for i in entries)
         exes = [i for i in entries if i.filename.rsplit("/", 1)[-1] == "ocf_preview.exe"]
         notes = [i for i in entries if i.filename.endswith("/flutter_assets/CHANGELOG.md")]
         require(len(exes) == len(notes) == 1 and notes[0].file_size <= LIMIT,

@@ -166,6 +166,64 @@ def validate_delivery_review(record,build_review,artifacts):
     return digest(canonical(record))
 
 
+def candidate_summary(record):
+    """Mark build-only evidence explicitly; never an installer acceptance."""
+    validate_build_review(record,record['channel'],record['source'],record['version'],record['build'])
+    return canonical({'schema':1,'kind':'ocf-guided-candidate-bundle',
+                      'distribution_authorized':False,'source':record['source'],
+                      'platform':record['platform'],'channel':record['channel'],
+                      'version':record['version'],'build':record['build'],
+                      'build_review_sha256':digest(canonical(record)),
+                      'runtime_files':record['runtime_files']})
+
+
+def stage_reviewed_candidate(root,record,destination):
+    """Prepare production-equivalent bytes for an isolated candidate build.
+
+    Caller still has to authenticate the reviewed source and external evidence.
+    This primitive never authorizes a release and does not alter production
+    admission, signing, or the public package route.
+    """
+    wanted=base_files(root)
+    if record['platform']=='windows':
+        for key in ('notices/webview2/LICENSE.webview2.txt','notices/webview2/source-receipt.json'):
+            require(key in record['runtime_files'],'missing SDK attribution')
+            wanted[key]=record['runtime_files'][key]
+    require(record['runtime_files']==wanted,'reviewed candidate asset bytes differ')
+    staged={'protocol.js':production_bridge(bounded(root/'native/guided_desktop/protocol.js',128<<10)),
+            'admission-summary.json':candidate_summary(record)}
+    require(destination.parent.is_dir() and not links(destination.parent),'invalid candidate stage parent')
+    if destination.exists() or links(destination):
+        require(destination.is_dir() and not links(destination) and
+                {p.name for p in destination.iterdir()}==set(staged),'stale candidate stage')
+        for name,data in staged.items():require(bounded(destination/name,MAX_RECEIPT)==data,'candidate stage bytes differ')
+    else:
+        with tempfile.TemporaryDirectory(prefix='.ocf-guided-candidate-',dir=destination.parent) as tmp:
+            stage=Path(tmp)/'stage';stage.mkdir()
+            for name,data in staged.items():
+                with (stage/name).open('xb') as stream:stream.write(data)
+            stage.rename(destination)
+    return digest(staged['admission-summary.json'])
+
+
+def read_candidate_review(root,channel,source,version,build,record_path,*,prebuild):
+    """Bind the staged ordinary source to a candidate review, never delivery."""
+    raw=bounded(record_path,MAX_RECEIPT);record=json.loads(raw,object_pairs_hook=unique)
+    require(raw==canonical(record),'candidate build review must be canonical')
+    platform=validate_build_review(record,channel,source,version,build)
+    require(os.environ.get('OCF_DESKTOP_LOCALE_PAYLOAD')=='1' and
+            os.environ.get('OCF_FROZEN_CHANGELOG_SHA256')==record['frozen_changelog_sha256'] and
+            hash_file(root/'CHANGELOG.md')==record['frozen_changelog_sha256'] and
+            hash_file(root/'assets/locale-package/receipt.json')==record['locale_receipt_sha256'],
+            'candidate staged locale/frozen notes differ')
+    if platform=='windows':
+        sdk=os.environ.get('OCF_GUIDED_WEBVIEW2_NUPKG')
+        require(sdk and os.environ.get('OCF_GUIDED_WEBVIEW2_NUPKG_SHA256')==WEBVIEW2_SHA256 and
+                hash_file(Path(sdk))==WEBVIEW2_SHA256,'candidate SDK archive differs')
+    verify_source_manifest(root,record['staged_source_manifest_sha256'],prebuild)
+    return record
+
+
 def unique(pairs):
     result={}
     for k,v in pairs:
@@ -274,7 +332,16 @@ def summary(record,sha):
                       'platform':record['platform'],'channel':record['channel'],'version':record['version'],
                       'build':record['build'],'admission_sha256':sha,'runtime_files':record['runtime_files']})
 
+def verify_candidate_bundle(bundle,record):
+    validate_build_review(record,record['channel'],record['source'],record['version'],record['build'])
+    verify_bundle_bytes(bundle,record,digest(candidate_summary(record)))
+
+
 def verify_bundle(bundle,record,sha):
+    verify_bundle_bytes(bundle,record,digest(summary(record,sha)))
+
+
+def verify_bundle_bytes(bundle,record,summary_sha):
     folder=bundle/'data/ocf_guided'
     require(folder.is_dir() and not links(folder),'missing actual production guided bundle')
     actual={}
@@ -283,7 +350,7 @@ def verify_bundle(bundle,record,sha):
         if p.is_file(): actual[p.relative_to(folder).as_posix()]=hash_file(p)
         else: require(p.is_dir(),'unexpected guided payload type')
     expected=dict(record['runtime_files'])
-    expected['admission-summary.json']=digest(summary(record,sha))
+    expected['admission-summary.json']=summary_sha
     require(actual==expected,'exact production bundle guided assets/notices/admission differ')
     exe=bundle/('ocf_preview.exe' if record['platform']=='windows' else 'ocf_preview')
     binary=bounded(exe,128<<20)
@@ -300,7 +367,7 @@ def ordinary_bundle(bundle,platform):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['prebuild','stage','bundle','artifact','ordinary'])
+    p.add_argument('action',choices=['prebuild','stage','bundle','artifact','ordinary','candidate-prebuild','candidate-stage','candidate-bundle'])
     p.add_argument('--root',type=Path,default=ROOT)
     p.add_argument('--channel',required=True,choices=CHANNELS)
     p.add_argument('--bundle',type=Path)
@@ -314,6 +381,15 @@ def main():
         source=os.environ['OCF_DESKTOP_LOCALE_REVISION']
         version=os.environ['OCF_DESKTOP_LOCALE_VERSION']
         build=os.environ['OCF_DESKTOP_LOCALE_BUILD']
+        if args.action.startswith('candidate-'):
+            require(not os.environ.get('OCF_DESKTOP_GUIDED_ADMISSION_RECORD') and
+                    not os.environ.get('OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE'),
+                    'candidate and production distribution authorization must be separate')
+            record=read_candidate_review(args.root,args.channel,source,version,build,
+                     Path(os.environ['OCF_DESKTOP_GUIDED_BUILD_REVIEW']),prebuild=args.action=='candidate-prebuild')
+            if args.action=='candidate-stage':stage_reviewed_candidate(args.root,record,args.emit_dir)
+            elif args.action=='candidate-bundle':verify_candidate_bundle(args.bundle,record)
+            print('Exact held candidate inputs; no distribution admission');return
         record,sha=authorize(args.root,args.channel,source,version,build,
                   Path(os.environ['OCF_DESKTOP_GUIDED_ADMISSION_RECORD']),
                   Path(os.environ['OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE']),
