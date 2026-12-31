@@ -92,25 +92,17 @@ python3 -m unittest discover -s packaging/tests -p test_apple_guided_qualificati
 python3 packaging/apple/test-run-guided-host-drive.py
 phase_command swift-contract xcrun swiftc native/apple/GuidedVisualContract.swift packaging/apple/tests/GuidedVisualContractProbe.swift -o "$tmp/contract-probe"
 "$tmp/contract-probe" | grep -x GUIDED_APPLE_CONTRACT_PASS
+# A shallow Flutter clone has not initialized the Dart SDK, tool snapshot or
+# Apple engine artifacts. Time these distinct actual operations before app
+# resolution, with no live simulator consuming runner resources. The app's
+# own locked dependency command and unchanged lock hash remain mandatory.
+phase_command sdk-bootstrap flutter --version
 if [[ $PLATFORM == ios ]]; then
-  phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list runtimes -j
-  runtime=$(python3 - "$tmp/runtimes.json" <<'PY'
-import json,sys
-rows=[r for r in json.load(open(sys.argv[1]))['runtimes'] if r['isAvailable'] and r['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-26-5'];assert len(rows)==1;print(rows[0]['identifier'])
-PY
-)
-  phase_output list-types "$tmp/types.json" xcrun simctl list devicetypes -j
-  model=$(python3 - "$tmp/types.json" <<'PY'
-import json,sys
-rows=[r for r in json.load(open(sys.argv[1]))['devicetypes'] if r['name']=='iPhone 17'];assert len(rows)==1;print(rows[0]['identifier'])
-PY
-)
-  phase_output create "$tmp/udid.txt" xcrun simctl create OCF-Guided-Host-Disposable "$model" "$runtime"
-  udid=$(cat "$tmp/udid.txt")
-  [[ $udid =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]]
-  phase_command boot xcrun simctl boot "$udid"
-  phase_command boot-ready xcrun simctl bootstatus "$udid" -b
+  phase_command sdk-precache flutter precache --ios
 else
+  phase_command sdk-precache flutter precache --macos
+fi
+if [[ $PLATFORM == macos ]]; then
   # Hosted runner only; refuse a pre-existing ordinary container. Synthetic
   # proof roots are isolated in temporary directories and no user profile is read.
   test ! -e "$HOME/Library/Containers/org.ocfproject.ocfPreview"
@@ -148,6 +140,26 @@ for phase in "$PROOF_PHASE"; do
     [[ -f "$app/Runner" && ! -e "$app/embedded.mobileprovision" ]]
     bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"); [[ $bundle == org.ocfproject.ocfPreview ]]
     python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets" "${assetargs[@]}"
+    # Only allocate/boot the owned Simulator after the exact unsigned
+    # build and package asset verification succeeded. No live simulator
+    # competes with cold SDK/package fetch or Xcode compilation.
+    phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list runtimes -j
+    runtime=$(python3 - "$tmp/runtimes.json" <<'PY'
+import json,sys
+rows=[r for r in json.load(open(sys.argv[1]))['runtimes'] if r['isAvailable'] and r['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-26-5'];assert len(rows)==1;print(rows[0]['identifier'])
+PY
+)
+    phase_output list-types "$tmp/types.json" xcrun simctl list devicetypes -j
+    model=$(python3 - "$tmp/types.json" <<'PY'
+import json,sys
+rows=[r for r in json.load(open(sys.argv[1]))['devicetypes'] if r['name']=='iPhone 17'];assert len(rows)==1;print(rows[0]['identifier'])
+PY
+)
+    phase_output create "$tmp/udid.txt" xcrun simctl create OCF-Guided-Host-Disposable "$model" "$runtime"
+    udid=$(cat "$tmp/udid.txt")
+    [[ $udid =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]]
+    phase_command boot xcrun simctl boot "$udid"
+    phase_command boot-ready xcrun simctl bootstatus "$udid" -b
     phase_command install xcrun simctl install "$udid" "$app"
     phase_output installed-container "$tmp/installed.txt" xcrun simctl get_app_container "$udid" "$bundle" app
     installed=$(cat "$tmp/installed.txt")

@@ -57,6 +57,22 @@ class GuidedHostProofTests(unittest.TestCase):
             with self.assertRaises(ValueError):bounded.run('marked','boot-ready',root/'invalid.log',['unused'],deadline=301)
             self.assertIn('boot-ready timeout',out.getvalue());self.assertNotIn('private',out.getvalue())
 
+    def test_cold_dependency_signals_and_separate_bounds(self):
+        with tempfile.TemporaryDirectory() as temp,contextlib.redirect_stderr(io.StringIO()) as out:
+            root=Path(temp);log=root/'bootstrap.log'
+            code="print('Downloading Darwin x64 Dart SDK from https://private.example/secret');print('Building flutter tool...');print('Resolving dependencies...');print('Downloading packages...');raise SystemExit(7)"
+            self.assertEqual(bounded.run('marked','sdk-bootstrap',log,[sys.executable,'-c',code]),7)
+            last,counts=bounded.dependency_signals(log)
+            self.assertEqual(last,'package-download');self.assertEqual(counts['dart-sdk-download'],1);self.assertEqual(counts['flutter-tool-build'],1)
+            self.assertNotIn('private.example',out.getvalue());self.assertNotIn('secret',out.getvalue())
+            self.assertEqual(bounded.BOUNDS['sdk-bootstrap'],600);self.assertEqual(bounded.BOUNDS['sdk-precache'],600)
+            self.assertEqual(bounded.BOUNDS['dependencies'],300);self.assertEqual(bounded.BOUNDS['build'],1500)
+            env={'EXPECTED_HEAD':'a'*40,'GITHUB_RUN_ID':'1234','GITHUB_RUN_ATTEMPT':'1','PLATFORM':'ios'}
+            progress=root/'progress.json';bounded.record(progress,'marked','sdk-bootstrap','timeout',600000,env=env,last_signal=last)
+            row=json.loads(progress.read_text());self.assertEqual(row['schema'],2);self.assertEqual(row['stages']['sdk-bootstrap']['lastSignal'],'package-download')
+            self.assertFalse(row['native_runtime_qualified']);self.assertNotIn('private',progress.read_text())
+            with self.assertRaises(ValueError):bounded.record(progress,'marked','build','fail',1,env=env,last_signal='resolve')
+
     def test_closed_progress_diagnostic_survives_other_steps_without_admission(self):
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/'progress.json';env={'EXPECTED_HEAD':'a'*40,'GITHUB_RUN_ID':'1234','GITHUB_RUN_ATTEMPT':'1','PLATFORM':'ios'}

@@ -100,6 +100,23 @@ class AppleGuidedQualification(unittest.TestCase):
         workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
         self.assertIn('test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"',workflow)
 
+    def test_cold_sdk_and_locked_app_resolution_are_separate_before_simulator(self):
+        script=(ROOT/'packaging/apple/apple-guided-native-host-proof.sh').read_text()
+        ordered=('phase_command sdk-bootstrap flutter --version','phase_command sdk-precache flutter precache --ios',
+                 'phase_command dependencies flutter pub get --enforce-lockfile','[[ $(shasum -a 256 pubspec.lock) == "$lock" ]]',
+                 'phase_command analyze flutter analyze --no-pub','phase_command build flutter build ios --simulator',
+                 '--verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets"',
+                 'phase_output create "$tmp/udid.txt"','phase_command boot-ready xcrun simctl bootstatus',
+                 'phase_command install xcrun simctl install')
+        positions=[script.index(marker) for marker in ordered]
+        self.assertEqual(positions,sorted(positions))
+        self.assertIn('phase_command sdk-precache flutter precache --macos',script)
+        self.assertIn('cmp -s "$app/Runner" "$installed/Runner"',script)
+        self.assertIn('--timeout=900',script)
+        self.assertNotIn('pub upgrade',script)
+        workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
+        self.assertIn('timeout-minutes: 80',workflow);self.assertIn('max-parallel: 2',workflow)
+
     def test_webkit_offline_filter_avoids_unsupported_disjunction(self):
         source=(ROOT/MODULE.HOST).read_text()
         raw=re.search(r'let encoded = #"(\[.*?\])"#',source).group(1)

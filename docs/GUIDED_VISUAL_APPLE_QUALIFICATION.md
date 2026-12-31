@@ -76,3 +76,54 @@ and native-host-only, physical/distribution-false flags remain unchanged.
 A failed/missing phase cannot be imported from a previous run or replaced
 with a mock. This does not split or substitute the actual marked native
 runtime checks, or admit external signing/device/installer work.
+
+### Isolate cold Flutter SDK initialization from locked app dependencies
+
+The exact split iOS run `53023787164`, source
+`32a8488692faa3fdc5603f227475d32099d903f2`, unmarked job `164183248817`
+retained actual progress artifact `18354662982` (465 bytes; SHA-256
+`5488f050d3dce6b0b8ec5dd574d35eafbfaf0c9eceecdc423196b074f0b2aabc`).
+The Swift contract, runtime/type discovery, create/boot/boot-ready and
+exact source archive all passed. Boot-ready took 192396ms; archive 28171ms.
+The first `flutter pub get --enforce-lockfile` then timed out at 300504ms
+without any classified dependency, compiler or simulator error, before
+analysis/build/install/actual host runtime. Owned shutdown and delete
+passed. No actual unmarked native capability receipt. The exact previous
+workflow only cloned the pinned Flutter Git source in its SDK step; this
+was the **first Flutter tool invocation**, which also performs cold Dart
+SDK download, Flutter-tool pub bootstrap and snapshot compilation before
+app dependency resolution. The pinned `bin/internal/shared.sh` confirms
+that behavior. Prior actual same-pin Intel run `52601551649` logged Dart
+SDK download at 19:57:12, Flutter-tool build at 19:57:24, and successful
+app pub resolution by 19:58:42 UTC (about 90s combined on that runner).
+No retained log establishes which cold SDK/network/app package operation
+was blocking the current five-minute timeout. No lockfile mismatch or
+native product defect is demonstrated.
+
+The held correction makes cold SDK bootstrap (`flutter --version`) and
+exact target engine artifact precache (`flutter precache --ios` or
+`--macos`) separate bounded stages, each capped at 600s rather than
+competing for the previous mixed 300s app resolution window. It keeps
+actual app `flutter pub get --enforce-lockfile` at 300s, retains its exact
+post-command lock hash, existing 300s analyze, 1500s native build, driver
+bounds, and existing 80m whole job. Platform precache moves artifacts
+required by the actual pinned target build out of its build deadline.
+There is no retry, unlocked package resolution, artificial offline cache,
+unverified executable cache or SDK substitution. The disposable iOS
+simulator is allocated only after the exact unsigned app builds and its
+package assets pass; the actual previous boot-ready cost is no longer
+spent or left running when cold downloads/compilation fail. The same
+runtime/model, exact installed binary/assets and actual native test are
+still mandatory. The independent matrix/aggregate and all release gates
+remain unchanged.
+
+The fixed diagnostic journal schema 2 also retains only a closed last
+signal from the separate SDK/engine/app-resolution logs (startup lock,
+Dart SDK download, Flutter-tool build, resolution, package download,
+dependencies ready, artifact download, network failure or unknown). The
+job log contains bounded counts of those fixed signal categories, never
+raw package names, paths, URLs or credentials. They identify observed
+operation messages, not a proven underlying network failure. Portable
+subprocess/ordering regressions prove the diagnostic contract, not actual
+hosted downloads or a speedup. Actual exact native rerun remains separately
+held and must still pass both real phase receipts.
