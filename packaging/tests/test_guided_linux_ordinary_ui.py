@@ -115,7 +115,10 @@ class OrdinaryUIProof(unittest.TestCase):
         viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(0,0,0,0))
         d=fixture_driver(FakeAccessible(children=[viewport,FakeAccessible('Save appearance')]))
         d.grab=mock.Mock()
+        extent=viewport.queryComponent;viewport.queryComponent=mock.Mock(wraps=extent)
         d.discover_visible(M.DETAIL)
+        viewport.queryComponent.assert_not_called()
+        self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
         self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
         self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
         self.assertTrue(d.r['controlDiagnostic']['screen']['Save appearance'])
@@ -294,23 +297,23 @@ class OrdinaryUIProof(unittest.TestCase):
     def test_unknown_role_or_proxy_failure_never_admits_geometry_free_control(self):
         for role,probe in ((None,'none'),('unknown','unknown'),(RuntimeError('private detail'),'lookup-error')):
             with self.subTest(probe=probe):
-                target=FakeAccessible('Save appearance',box=(0,0,0,0))
+                target=FakeAccessible('Detailed 3D',box=(0,0,0,0))
                 d=fixture_driver(FakeAccessible(children=[target]))
                 d.a.ROLE_UNKNOWN='unknown'
                 if isinstance(role,Exception):target.getRole=mock.Mock(side_effect=role)
                 else:target.role=role
-                with self.assertRaises(M.Held):d.click('Save appearance')
+                with self.assertRaises(M.Held):d.click('Detailed 3D')
                 observed=d.r['controlDiagnostic']
                 self.assertEqual((observed['preExtentRoleProbe'],observed['roleProbe']),(probe,probe))
                 self.assertEqual(observed['targetRole'],'unknown')
                 self.assertEqual(target.action_calls,0)
                 self.assertNotIn('private detail',json.dumps(observed))
-                M.validate_diagnostic(observed,'Save appearance')
+                M.validate_diagnostic(observed,'Detailed 3D')
 
     def test_fresh_role_after_component_proxy_failure_requires_real_action(self):
         for fresh in ('good','role-error','action-error','missing-action'):
             with self.subTest(fresh=fresh):
-                button=FakeAccessible('Save appearance')
+                button=FakeAccessible('Detailed 3D')
                 d=fixture_driver(FakeAccessible(children=[button]))
                 button.queryComponent=mock.Mock(side_effect=NotImplementedError('private'))
                 # Actual sequence: a concrete role, then a broken role proxy
@@ -321,16 +324,36 @@ class OrdinaryUIProof(unittest.TestCase):
                     failure if fresh=='role-error' else 'button','button'])
                 if fresh=='action-error':button.queryAction=mock.Mock(side_effect=failure)
                 elif fresh=='missing-action':button.queryAction=mock.Mock(side_effect=NotImplementedError())
-                if fresh=='good':d.click('Save appearance')
+                if fresh=='good':d.click('Detailed 3D')
                 else:
-                    with self.assertRaises(M.Held):d.click('Save appearance')
+                    with self.assertRaises(M.Held):d.click('Detailed 3D')
                 self.assertEqual(button.queryComponent.call_count,1)
                 self.assertEqual(button.action_calls,1 if fresh=='good' else 0)
                 self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
                 self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
                 self.assertNotIn('private',json.dumps(d.r['controlDiagnostic']))
                 d.x.assert_not_called()
-                M.validate_diagnostic(d.r['controlDiagnostic'],'Save appearance')
+                M.validate_diagnostic(d.r['controlDiagnostic'],'Detailed 3D')
+
+    def test_header_action_does_not_probe_unneeded_geometry(self):
+        for caption in ('Save appearance','Hide imagery','Show imagery'):
+            for case in ('good','wrong-role','action-unavailable','action-failed','duplicate'):
+                with self.subTest(caption=caption,case=case):
+                    button=FakeAccessible(caption,role=None if case=='wrong-role' else 'button',action=case!='action-failed')
+                    button.queryComponent=mock.Mock(side_effect=RuntimeError('would destabilize provider'))
+                    children=[button]
+                    if case=='duplicate':children.append(FakeAccessible(caption))
+                    if case=='action-unavailable':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                    d=fixture_driver(FakeAccessible(children=children))
+                    if case=='good':d.click(caption)
+                    else:
+                        with self.assertRaises(M.Held):d.click(caption)
+                    button.queryComponent.assert_not_called()
+                    d.x.assert_not_called()
+                    self.assertEqual(button.action_calls,1 if case in ('good','action-failed') else 0)
+                    self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                    self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+                    M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()

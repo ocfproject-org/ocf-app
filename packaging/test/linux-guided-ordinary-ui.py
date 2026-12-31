@@ -320,7 +320,7 @@ def validate_diagnostic(diagnostic,caption):
                 and diagnostic['targetRole']=='unknown')
     if diagnostic['semanticOnly']:
         require(not any(diagnostic[k] for k in ('boundedExact','extentErrors','zeroExtent','uniqueBounds','preferredBounds'))
-                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete'))
+                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','await-visible','visible'))
     for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
         require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
@@ -516,7 +516,7 @@ class Driver:
         # native texture is ready; actual scene controls and crop still gate.
         self.mark_control(caption)
         def observed():
-            target=self.control_target(caption,False,False,'await-visible',presence=True)
+            target=self.control_target(caption,False,False,'await-visible',presence=True,semantic_only=True)
             scan=self.r['controlDiagnostic']
             if caption==DETAIL and any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS):return None
             return target
@@ -559,7 +559,8 @@ class Driver:
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
-        require(not semantic_only or (allow_semantic and sensitive and not presence and stage=='locate'))
+        require(not semantic_only or (allow_semantic and sensitive and not presence and stage=='locate')
+                or (presence and not sensitive and not allow_semantic and stage=='await-visible'))
         count,roots,errors,unknown,overflow=self.app_roots()
         scan={k:0 for k in SCAN_COUNTS}
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
@@ -658,6 +659,16 @@ class Driver:
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
         def observed():
+            # The exact hosted Stillwater Save button has a genuine native
+            # role before component geometry, but that unsupported query
+            # destabilizes even the subsequent fresh app accessibility tree.
+            # For these header actions start with the actual semantic route,
+            # never making a geometry call merely to invoke a known button.
+            # A unique fresh PID-owned role and supported action are still
+            # required, and absent/failed actions never become pointer taps.
+            if caption in ('Save appearance','Hide imagery','Show imagery'):
+                return self.control_target(caption,button,True,'locate',unique,home,
+                                           allow_semantic=True,semantic_only=True)
             target=self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
             scan=self.r['controlDiagnostic']
             # Actual hosted proof: the real named button returned a concrete
