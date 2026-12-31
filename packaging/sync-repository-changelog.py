@@ -380,6 +380,8 @@ TVOS_363_RECOVERY_CONTROL_PATHS=frozenset({
     'packaging/apple/tvos-release-draft/signing.sh',
     'packaging/sync-repository-changelog.py',
     'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/install-tvos-store-recovery-363.txt',
+    'release-notes/localized-fragments.json',
 })
 
 def is_exact_tvos_363_private_recovery(git,before,after):
@@ -405,7 +407,13 @@ def is_exact_tvos_363_private_recovery(git,before,after):
         workflow=git('show',after+':.github/workflows/apple-tvos-store-autonomous.yml').decode()
         if 'OCF_TVOS_MODE: proof' not in workflow or "APPLE_TVOS_STORE_UPLOAD_ENABLED != 'true'" not in workflow:return False
         if any(x in workflow for x in ('secrets.APPLE_UPLOAD_','altool --upload-app','signing.sh upload','admission.py reserve','contents: write')):return False
-        if git('show',before+':release-notes/localized-fragments.json')!=git('show',after+':release-notes/localized-fragments.json'):return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key='install-tvos-store-recovery-363.txt'
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
         return True
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
