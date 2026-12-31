@@ -223,12 +223,56 @@ def is_reconciliation(git,before,after):
         return False
 
 
+APPLE_COPYRIGHT_FRAGMENT='install-apple-copyright-draft.txt'
+APPLE_COPYRIGHT_PATHS=frozenset({
+    '.github/workflows/apple-store-required-metadata.yml',
+    'packaging/apple/store-required-metadata.py',
+    'packaging/apple/tests/test_store_required_metadata.py',
+    'release-notes/fragments/'+APPLE_COPYRIGHT_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+APPLE_COPYRIGHT_ROUTE_PATHS=frozenset({
+    '.github/workflows/app-release-candidates.yml',
+    'packaging/play/admission.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_apple_metadata_no_release.py',
+})
+
+
+def is_apple_copyright_only(git,before,after):
+    """Exact metadata-only source scope; no app installer or catalog change."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        changed=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        # Require the exact metadata update, with only the narrow routing
+        # implementation itself permitted as extra source-only changes.
+        if not APPLE_COPYRIGHT_PATHS<=changed<=APPLE_COPYRIGHT_PATHS|APPLE_COPYRIGHT_ROUTE_PATHS:return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'))
+        new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments']; key=APPLE_COPYRIGHT_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key)
+        row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        # Independently ensure all metadata sources remain present (no deletion).
+        for path in changed:git('show',after+':'+path)
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
+def is_no_release(git,before,after):
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after)
+
+
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));cli.add_argument('--is-no-release',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
     git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],text=True)
-    if a.is_reconciliation:
+    if a.is_reconciliation or a.is_no_release:
         raw_git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],stderr=subprocess.DEVNULL)
-        print('true' if is_reconciliation(raw_git,*a.is_reconciliation) else 'false')
+        check=is_no_release if a.is_no_release else is_reconciliation
+        print('true' if check(raw_git,*(a.is_no_release or a.is_reconciliation)) else 'false')
         return
     if not a.output or not a.receipt:cli.error('--output and --receipt required')
     try:
