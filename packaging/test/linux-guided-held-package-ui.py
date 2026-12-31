@@ -19,16 +19,80 @@ HERE=Path(__file__).resolve().parent
 P=runpy.run_path(str(HERE/'linux-guided-ordinary-ui.py'))
 M=runpy.run_path(str(HERE.parent/'guided-desktop-production.py'))
 
+def native_component_bounds(node, atspi, pid, report, recoverable):
+    # The old pyatspi wrapper failed on the actual sole showing image.
+    # Query the same live AT-SPI Component through the documented GI API,
+    # not another node, window estimate, screenshot or proof-only marker.
+    report('component-interface')
+    if not isinstance(node,atspi.Accessible):
+        raise LookupError('native-accessible-type')
+    def exact_live():
+        state=node.get_state_set()
+        return (node.get_process_id()==pid and node.get_name()==P['DETAIL'] and
+                state.contains(atspi.StateType.VISIBLE) and state.contains(atspi.StateType.SHOWING))
+    if not exact_live():raise LookupError('native-image-identity')
+    component=atspi.Accessible.get_component_iface(node)
+    if component is None:raise LookupError('native-component-interface')
+    report('component-extents')
+    try:
+        r=atspi.Component.get_extents(component,atspi.CoordType.SCREEN)
+        values=(r.x,r.y,r.width,r.height)
+        method='native-extents'
+    except recoverable:
+        # Separate documented geometry methods on exactly the same live
+        # Component can succeed even when the combined method is unsupported.
+        # Never infer one half from the client or return partial geometry.
+        report('component-position-size')
+        a=atspi.Component.get_position(component,atspi.CoordType.SCREEN)
+        b=atspi.Component.get_size(component)
+        c=atspi.Component.get_position(component,atspi.CoordType.SCREEN)
+        d=atspi.Component.get_size(component)
+        values=(a.x,a.y,b.x,b.y)
+        if values!=(c.x,c.y,d.x,d.y):raise LookupError('unstable-native-component')
+        method='native-position-size'
+    if (not all(type(v) is int for v in values) or min(values[2:])<=0 or
+            not exact_live()):raise LookupError('invalid-native-component')
+    report(method)
+    return values
+
+
+def in_client(box,client):
+    x,y,w,h=box;left,top,width,height=client
+    return (0<=left<=x and 0<=top<=y and w>=160 and h>=90 and
+            x+w<=left+width<=1440 and y+h<=top+height<=1700)
+
+
 class Candidate(P['Driver']):
+    geometryMethod='not-queried'
+
+    def extent(self,node):
+        if self.r['lastControl']!=P['DETAIL']:
+            return super().extent(node)
+        from gi.repository import Atspi
+        def report(method):self.geometryMethod=method
+        return native_component_bounds(node,Atspi,self.proc.pid,report,
+            (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError))
+
+    def witness(self,moving):
+        self.sample_bounds=None
+        return super().witness(moving)
+
     def sample(self):
         # Existing strict owned native bounds, never proof-only geometry.
         _,(x,y,w,h)=self.viewport_geometry()
         self.control_stage('viewport-crop-check')
-        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid)
-                     and w>=160 and h>=90 and 0<=x and 0<=y and x+w<=1440 and y+h<=1700)
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        def client():
+            result=subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5)
+            return P['owned_client'](result.stdout)
+        bounds=(x,y,w,h);client_before=client()
+        P['require'](in_client(bounds,client_before))
+        P['require'](self.sample_bounds is None or self.sample_bounds==(bounds,client_before))
+        self.sample_bounds=(bounds,client_before)
         l,t=x+w//5,y+h//5;r,b=x+w*4//5,y+h*4//5
         image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
-        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid)
+                     and client()==client_before)
         pixels=[image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
         self.control_stage('viewport-sampled')
         return pixels
@@ -108,6 +172,7 @@ def main():
              'package_sha256':build['artifacts']['deb']['sha256'],'actualInstalledBytesVerified':True,
              'scenes':r['scenes'],'phase':r['phase'],'appearanceSaved':r['appearanceSaved'],
              'pathsOptionsSaved':r['pathsOptionsSaved'],'failureControlDiagnostic':diagnostic,
+             'viewportGeometryMethod':getattr(driver,'geometryMethod','not-queried'),
              'coldAppearanceSaved':r['coldAppearanceSaved'],
              'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],
              'passed':r['passed'],'productionAdmission':False,'distributionAuthorized':False}
