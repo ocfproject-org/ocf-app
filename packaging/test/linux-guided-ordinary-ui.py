@@ -804,6 +804,18 @@ class Driver:
             summary=pixel_summary(first,self.sample())
             return summary if valid_pixels(summary,moving) else None
         return self.until(check,20)
+    def renderer_start(self):
+        # Let the real app start WebKit without an AT-SPI client repeatedly
+        # walking its changing accessibility tree. The independent native
+        # comparison with the same active private bus passed. This quiet
+        # startup is bounded and makes no readiness or rendering claim:
+        # the exact viewport, actual actions, saved state and pixels must
+        # still be observed by the same ordinary proof afterwards.
+        require(self.proc is not None and self.proc.poll() is None)
+        time.sleep(10)
+        require(self.proc.poll() is None)
+        self.discover_visible(DETAIL)
+
     def save_appearance(self,prior):
         path=self.library/'stillwater-appearance-v1.json'
         self.click('Save appearance')
@@ -823,26 +835,26 @@ class Driver:
         self.checkpoint('start');self.start_sink();self.app_start()
         self.checkpoint('home');self.home()
         self.checkpoint('stillwater');self.click('Detailed 3D')
-        self.discover_visible(DETAIL);first=self.save_appearance(appearance.stat().st_mtime_ns)
+        self.renderer_start();first=self.save_appearance(appearance.stat().st_mtime_ns)
         self.r['appearanceSaved']=True
         self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
         self.add('stillwater',self.witness(False));self.back()
         self.checkpoint('energy-bar');self.click('Learn Energy Bar Tool · Focus 10')
-        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next');self.until(lambda:self.clock()!=before)
         self.click('Restart');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('energy-bar',p);self.back()
-        self.checkpoint('trip');self.click('Focus 15 → 21');self.discover_visible(DETAIL)
+        self.checkpoint('trip');self.click('Focus 15 → 21');self.renderer_start()
         self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('trip',p);self.back()
         self.checkpoint('box');self.click('Energy Conversion Box');self.click('Detailed 3D style')
-        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('box',p);self.back();self.back()
-        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
+        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')
         path=self.library/'labs-paths-v1.json'
         def paths_saved():
@@ -862,10 +874,10 @@ class Driver:
         self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
         self.click('Reset camera');self.add('paths',p);self.back()
         self.stop();self.checkpoint('cold-start');self.app_start();self.home()
-        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.discover_visible(DETAIL)
+        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.renderer_start()
         require(self.save_appearance(appearance.stat().st_mtime_ns)==first)
         require(valid_pixels(self.witness(False),False));self.r['coldAppearanceSaved']=True;self.back()
-        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
+        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.until(lambda:self.clock()=='0:00 / 5:00')
         require(paths_saved()==paths_digest);self.r['coldPathsOptionObserved']=True
         require(valid_pixels(self.witness(False),False));self.back()

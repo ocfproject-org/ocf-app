@@ -604,6 +604,17 @@ class OrdinaryUIProof(unittest.TestCase):
                 self.assertEqual(M.main(),1);scope.assert_not_called()
             self.assertFalse(out.exists())
 
+    def test_renderer_start_defers_only_observation_not_app_gate(self):
+        root=Path(__file__).resolve().parents[2]
+        source=(root/'packaging/test/linux-guided-ordinary-ui.py').read_text()
+        method=source.split('    def renderer_start(self):',1)[1].split('    def save_appearance',1)[0]
+        self.assertLess(method.index('time.sleep(10)'),method.index('self.discover_visible(DETAIL)'))
+        self.assertEqual(method.count('self.proc.poll()'),2)
+        self.assertNotIn('self.click(',method)
+        run=source.split('    def run(self):',1)[1]
+        self.assertEqual(run.count('self.renderer_start()'),7)
+        self.assertIn('self.witness(True)',run)
+
     def test_native_differential_preserves_real_rendering_and_private_accessibility(self):
         root=Path(__file__).resolve().parents[2]
         raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
