@@ -462,6 +462,9 @@ def is_exact_tvos_363_public_usage_control(git,before,after):
 
 TVOS_363_UPLOAD_FRAGMENT='install-tvos-store-upload-363.txt'
 TVOS_363_UPLOAD_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-product-rehearsal.yml',
+    '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+    '.github/workflows/apple-tvos-protected-candidate-proof.yml',
     '.github/workflows/apple-tvos-store-autonomous.yml',
     'packaging/apple/tvos-release-draft/admission.py',
     'packaging/apple/tvos-release-draft/signing.sh',
@@ -493,6 +496,14 @@ def is_exact_tvos_363_store_upload_control(git,before,after):
     try:
         paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
         if paths!=TVOS_363_UPLOAD_CONTROL_PATHS:return False
+        # Historical fixture assertions need immutable prior Git objects.
+        # Only fetch depth on the first, credential-free source checkout changes.
+        for path in ('.github/workflows/apple-tvos-product-rehearsal.yml',
+                     '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+                     '.github/workflows/apple-tvos-protected-candidate-proof.yml'):
+            old=git('show',before+':'+path)
+            marker=b'          persist-credentials: false\n'
+            if marker not in old or old.replace(marker,b'          fetch-depth: 0\n'+marker,1)!=git('show',after+':'+path):return False
         d='packaging/apple/tvos-release-draft/'
         old=json.loads(git('show',before+':'+d+'policy.json'))
         new=json.loads(git('show',after+':'+d+'policy.json'))

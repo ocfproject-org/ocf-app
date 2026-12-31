@@ -84,6 +84,12 @@ class Activation363(unittest.TestCase):
         files[(AFTER,'release-notes/localized-fragments.json')]=m.json_bytes(new_loc)
         files[(AFTER,'release-notes/fragments/'+m.KEY)]=note
         files[(p['candidate']['source'],'tvos/distribution/PrivacyInfo.xcprivacy')]=manifest
+        for path in ('.github/workflows/apple-tvos-product-rehearsal.yml',
+                     '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+                     '.github/workflows/apple-tvos-protected-candidate-proof.yml'):
+            old=historical(path)
+            files[(C,path)]=old
+            files[(AFTER,path)]=old.replace(b'          persist-credentials: false\n',b'          fetch-depth: 0\n          persist-credentials: false\n',1)
         def reader(*args):
             if args[0]=='diff':return ('\n'.join(sorted(N.TVOS_363_UPLOAD_CONTROL_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1);return files[(ref,path)]

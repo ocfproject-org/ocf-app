@@ -130,7 +130,8 @@ def main():
     control=a.git('rev-parse','HEAD').stdout.decode().strip()
     changed=set(a.git('diff','--no-renames','--name-only','HEAD').stdout.decode().splitlines())
     changed.update(a.git('ls-files','--others','--exclude-standard').stdout.decode().splitlines())
-    expected={'packaging/apple/tvos-release-draft/admission.py','packaging/apple/tvos-release-draft/signing.sh',
+    expected={'.github/workflows/apple-tvos-product-rehearsal.yml','.github/workflows/apple-tvos-release-draft-fixtures.yml','.github/workflows/apple-tvos-protected-candidate-proof.yml',
+              'packaging/apple/tvos-release-draft/admission.py','packaging/apple/tvos-release-draft/signing.sh',
               'packaging/apple/tvos-release-draft/prepare-363-upload-activation.py',
               'packaging/apple/tests/test_tvos_363_upload_activation.py',
               'packaging/apple/tests/test_tvos_362_recovery.py','packaging/apple/tests/test_tvos_public_altool_usage.py',
