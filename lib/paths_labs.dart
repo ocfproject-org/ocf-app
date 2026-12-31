@@ -535,11 +535,11 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                           ),
                         ],
                       ),
-                      Text(
+                      practiceDesktopClock(Text(
                         '${practiceClock(_clock.position)} / ${practiceClock(_map.duration)}',
                         key: const Key('paths-position'),
                         textAlign: TextAlign.center,
-                      ),
+                      )),
                       if (!_full)
                         Wrap(
                           alignment: WrapAlignment.center,

@@ -413,6 +413,27 @@ class OrdinaryUIProof(unittest.TestCase):
                     self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
+    def test_clock_read_requires_real_owned_label_and_reports_only_bounded_counts(self):
+        owned=FakeAccessible('0:04 / 1:20 · Settle',role='label')
+        foreign=FakeAccessible('0:05 / 1:20 · Foreign',pid=200)
+        partial=FakeAccessible('Clock 0:06 / 1:20 · private caption')
+        d=fixture_driver(FakeAccessible(children=[owned,foreign,partial]))
+        self.assertEqual(d.clock(),'0:04 / 1:20 · Settle')
+        self.assertEqual(d.r['clockDiagnostic'],dict(ownedExact=1,distinct=1,partial=1,pidErrors=0))
+        self.assertNotIn('private caption',json.dumps(d.r))
+        d=fixture_driver(FakeAccessible(children=[foreign,partial]))
+        with self.assertRaises(M.Held):d.clock()
+        self.assertEqual(d.r['clockDiagnostic']['ownedExact'],0)
+
+    def test_pending_visual_witness_never_counts_as_completed_route(self):
+        v=M.empty_receipt(SOURCE)
+        pixels={'samples':2304,'lit':100,'varied':200,'distinct':10,'changed':0}
+        v.update(phase='stillwater',terminal=True,error='observed-gate-failed',pendingVisualWitness={'scene':'stillwater','pixels':pixels,'layout':None})
+        result=M.validate(json.dumps(v).encode(),SOURCE,1)
+        self.assertFalse(result['passed']);self.assertEqual(result['observation']['scenes'],[])
+        v['pendingVisualWitness']['pixels']['lit']=0
+        with self.assertRaises(M.Held):M.validate(json.dumps(v).encode(),SOURCE,1)
+
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
         for update in ({'enabledExact':0},{'targetPidMatched':False},{'targetRole':'unknown'},

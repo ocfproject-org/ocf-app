@@ -1209,7 +1209,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                 ),
               ),
             if (!keyboard)
-              Text(
+              practiceDesktopClock(Text(
                 practiceClock(_scrubValue ?? _clock.position) +
                     ' / ' +
                     practiceClock(_clock.pacing.seconds.toDouble()) +
@@ -1218,7 +1218,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              ),
+              )),
             if (!keyboard)
               Slider(
                 key: const Key('light-box-position'),

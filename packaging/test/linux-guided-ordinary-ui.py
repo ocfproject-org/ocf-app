@@ -276,7 +276,7 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],
+            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],'clockDiagnostic':None,'pendingVisualWitness':None,
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -419,6 +419,11 @@ def validate(raw, source, code):
     diagnostic=v['controlDiagnostic']
     if diagnostic is not None:
         validate_diagnostic(diagnostic,v['lastControl'])
+    clock=v['clockDiagnostic']
+    if clock is not None:
+        require(isinstance(clock,dict) and set(clock)=={'ownedExact','distinct','partial','pidErrors'}
+                and all(type(x) is int and 0<=x<=MAX_ATSPI_NODES for x in clock.values())
+                and clock['distinct']<=clock['ownedExact'])
     entries=v['homeEntries']
     require(isinstance(entries,list) and len(entries)<=2)
     for i,entry in enumerate(entries):
@@ -460,6 +465,15 @@ def validate(raw, source, code):
         layout_bounds(witness)
         modes.append(witness['mode'])
     require(len(modes)==len(set(modes)) and all(mode in [row['scene'] for row in v['scenes']] for mode in modes))
+    pending=v['pendingVisualWitness']
+    if pending is not None:
+        require(isinstance(pending,dict) and set(pending)=={'scene','pixels','layout'}
+                and pending['scene'] in SCENES and pending['scene']==v['phase']
+                and pending['scene'] not in [row['scene'] for row in v['scenes']]
+                and valid_pixels(pending['pixels'],pending['scene']!='stillwater'))
+        if pending['layout'] is not None:
+            layout_bounds(pending['layout']);require(pending['layout']['mode']==pending['scene'])
+        require(not v['passed'])
     monitor=v['silentVisualMonitor']
     if monitor is not None:
         require(isinstance(monitor,dict) and set(monitor)=={'samples','peak'}
@@ -803,7 +817,18 @@ class Driver:
         self.control_stage('pointer-complete')
     def clock(self):
         def get():
-            values={n for _,names in self.elements() for n in names if CLOCK.fullmatch(n)}
+            # Preserve only closed counters for this real read. No transcript,
+            # cue caption or guessed clock value leaves the isolated profile.
+            values=set();exact=partial=errors=0
+            for node,names in self.elements():
+                try:
+                    if node.get_process_id()!=self.proc.pid:continue
+                except (LookupError,AttributeError,RuntimeError,self.g.Error):errors+=1;continue
+                for name in names:
+                    if CLOCK.fullmatch(name):values.add(name);exact+=1
+                    elif re.search(r'[0-9]{1,2}:[0-9]{2}\s*/\s*[0-9]{1,2}:[0-9]{2}',name):partial+=1
+            diagnostic={'ownedExact':exact,'distinct':len(values),'partial':partial,'pidErrors':errors}
+            if self.r['clockDiagnostic']!=diagnostic:self.r['clockDiagnostic']=diagnostic;self.checkpoint()
             return next(iter(values)) if len(values)==1 else None
         return self.until(get)
     def start_sink(self):
@@ -954,7 +979,11 @@ class Driver:
             require(getattr(self,'last_layout',None)==first_layout)
             summary=pixel_summary(first,second)
             return summary if valid_pixels(summary,moving) else None
-        return self.until(check,20)
+        pixels=self.until(check,20)
+        if self.r['phase'] in SCENES:
+            self.r['pendingVisualWitness']={'scene':self.r['phase'],'pixels':pixels,'layout':getattr(self,'last_layout',None)}
+            self.checkpoint()
+        return pixels
     def renderer_start(self):
         # Let the real app start WebKit without an AT-SPI client repeatedly
         # walking its changing accessibility tree. The independent native
@@ -977,6 +1006,8 @@ class Driver:
             return digest
         return self.until(observed)
     def add(self,scene,pixels):
+        require(self.r['pendingVisualWitness']=={'scene':scene,'pixels':pixels,'layout':self.last_layout})
+        self.r['pendingVisualWitness']=None
         self.r['scenes'].append({'scene':scene,'pixels':pixels,'actions':list(ACTIONS[scene])})
         if self.last_layout is not None:
             require(self.last_layout['mode']==scene)

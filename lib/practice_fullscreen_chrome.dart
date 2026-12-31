@@ -24,6 +24,17 @@ Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}
   );
 }
 
+/// A changing visual elapsed-time label needs its own desktop semantic
+/// node, rather than merging into the surrounding lesson/scroll controls.
+/// Retain the exact visible text, its layout, and mobile behavior.
+Widget practiceDesktopClock(Text text) {
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) return text;
+  final label = text.data;
+  if (label == null) return text;
+  return Semantics(container: true, excludeSemantics: true, label: label, child: text);
+}
+
 /// Desktop AT-SPI can expose the labeled Icon child without the actual
 /// button role or action. Give the real IconButton one explicit accessible
 /// node on desktop, preserving pointer, keyboard and tooltip behavior.

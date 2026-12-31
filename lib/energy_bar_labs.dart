@@ -789,7 +789,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
               ]),
             if ((!_simple || _full) && !_audioActive)
               Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('${practiceClock(_position)} / ${practiceClock(lesson.duration)} · ${lesson.caption(lesson.cueIndex(_position), base.language, 0)}'),
+                practiceDesktopClock(Text('${practiceClock(_position)} / ${practiceClock(lesson.duration)} · ${lesson.caption(lesson.cueIndex(_position), base.language, 0)}')),
                 Slider(key: const Key('energy-bar-position'), min: 0,
                   max: lesson.duration, value: _position.clamp(0, lesson.duration).toDouble(), onChanged: _seek),
                 Wrap(spacing: 4, children: [

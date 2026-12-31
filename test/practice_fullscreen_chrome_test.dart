@@ -12,6 +12,19 @@ import 'tv_outline_pixel_probe.dart';
 
 void main() {
   for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+    testWidgets('desktop guided clock preserves one changing named label ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride=platform;
+      final semantics=tester.ensureSemantics();
+      try {
+        Future<void> show(String label) => tester.pumpWidget(MaterialApp(home: Scaffold(body: practiceDesktopClock(Text(label)))));
+        await show('0:04 / 1:20 · Settle');
+        expect(find.bySemanticsLabel('0:04 / 1:20 · Settle'),findsOneWidget);
+        expect(find.text('0:04 / 1:20 · Settle'),findsOneWidget);
+        await show('0:08 / 1:20 · Draw a line');
+        expect(find.bySemanticsLabel('0:04 / 1:20 · Settle'),findsNothing);
+        expect(find.bySemanticsLabel('0:08 / 1:20 · Draw a line'),findsOneWidget);
+      } finally {semantics.dispose();debugDefaultTargetPlatformOverride=null;}
+    });
     testWidgets('desktop guided icon owns one named button action ($platform)', (tester) async {
       debugDefaultTargetPlatformOverride = platform;
       final semantics = tester.ensureSemantics();
