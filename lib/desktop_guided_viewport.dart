@@ -383,6 +383,11 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         }),
       );
     return Semantics(
+      // Expose the composed visual surface as its own accessible image
+      // region rather than merging it with surrounding controls. Keyboard
+      // Escape and pointer handling remain on the actual texture below.
+      container: true,
+      image: true,
       label: switch (locale) {
         'es' =>
           'Vista detallada. Escape vuelve a los controles de la aplicación.',

@@ -350,6 +350,16 @@
         "fr": "Qualifier les installateurs Windows à partir de la copie exacte des sources vérifiées, sans conversion automatique des fins de ligne.",
         "zh-Hans": "从精确的已审核源文件检出结果验证 Windows 安装程序，不自动转换行尾。"
       }
+    },
+    "fix-desktop-guided-viewport-accessibility.txt": {
+      "source_sha256": "de5d404e9088fedf38a29362728e127aa27ad15d2e7b28bea6715e85ac9d0b53",
+      "text": "Expose the desktop guided visualization surface as an independent accessible visual region, without changing its rendering or playback.",
+      "locales": {
+        "es": "Exponer la superficie de visualización guiada de escritorio como una región visual accesible independiente, sin cambiar su renderizado ni reproducción.",
+        "pt-BR": "Expor a superfície de visualização guiada no desktop como uma região visual acessível independente, sem alterar a renderização ou a reprodução.",
+        "fr": "Exposer la surface de visualisation guidée sur ordinateur comme une région visuelle accessible indépendante, sans modifier son rendu ni sa lecture.",
+        "zh-Hans": "将桌面引导可视化画面作为独立的无障碍视觉区域公开，不改变其渲染或播放。"
+      }
     }
   }
 }
