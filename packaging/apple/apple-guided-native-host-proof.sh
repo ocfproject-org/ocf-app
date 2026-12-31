@@ -5,6 +5,7 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REPOSITORY:-} == ocfproject-org/ocf-app && ${GITHUB_EVENT_NAME:-} == pull_request && ${RUNNER_OS:-} == macOS ]]
 [[ ${EXPECTED_HEAD:?} =~ ^[0-9a-f]{40}$ && ( ${PLATFORM:?} == ios || $PLATFORM == macos ) ]]
+[[ ${PROOF_PHASE:?} == unmarked || $PROOF_PHASE == marked ]]
 root=$(git rev-parse --show-toplevel)
 [[ $(git -C "$root" rev-parse HEAD) == "$EXPECTED_HEAD" ]]
 # Verify exact held body marker on this edited event again before allocation.
@@ -30,9 +31,26 @@ export PATH="$RUNNER_TEMP/flutter-guided/bin:$PATH" CI=true FLUTTER_SUPPRESS_ANA
 command -v cmake >/dev/null
 umask 077
 tmp=$(mktemp -d "$RUNNER_TEMP/ocf-guided-apple-proof.XXXXXX")
-receipt="$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"
-[[ ! -e $receipt ]]
+receipt="$RUNNER_TEMP/ocf-guided-apple-$PROOF_PHASE-phase.json"
+progress="$RUNNER_TEMP/ocf-guided-apple-$PROOF_PHASE-progress.json"
+[[ ! -e $receipt && ! -e $progress ]]
 udid=; macapp=
+phase_command() {
+  local operation=$1; shift
+  python3 "$root/packaging/apple/bounded-guided-host-command.py" --phase "$PROOF_PHASE" --operation "$operation" --log "$tmp/$operation.log" --progress "$progress" -- "$@"
+}
+phase_output() {
+  local operation=$1 output=$2; shift 2
+  python3 "$root/packaging/apple/bounded-guided-host-command.py" --phase "$PROOF_PHASE" --operation "$operation" --log "$tmp/$operation.log" --output "$output" --progress "$progress" -- "$@"
+}
+cleanup_command() {
+  local operation=$1; shift
+  # Cleanup must not depend on an intact progress journal.
+  python3 "$root/packaging/apple/bounded-guided-host-command.py" --phase "$PROOF_PHASE" --operation "$operation" --log "$tmp/$operation.log" -- "$@"
+}
+driver_checkpoint() {
+  python3 "$root/packaging/apple/bounded-guided-host-command.py" --phase "$PROOF_PHASE" --operation driver --progress "$progress" --checkpoint "$1"
+}
 stop_macapp() {
   if [[ -z $macapp ]]; then return; fi
   python3 - "$macapp" <<'PYCLEAN'
@@ -40,7 +58,7 @@ import os,signal,subprocess,sys,time
 exe=sys.argv[1]
 def matching():
     rows=[]
-    for row in subprocess.check_output(['ps','-axo','pid=,command='],text=True).splitlines():
+    for row in subprocess.check_output(['ps','-axo','pid=,command='],text=True,timeout=5).splitlines():
         parts=row.strip().split(None,1)
         if len(parts)==2 and (parts[1]==exe or parts[1].startswith(exe+' ')):rows.append(int(parts[0]))
     return rows
@@ -59,7 +77,11 @@ PYCLEAN
 }
 cleanup() {
   # Simulator ID generated solely for this proof. Never access another.
-  if [[ -n $udid ]]; then xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true; xcrun simctl delete "$udid" >/dev/null 2>&1 || true; fi
+  # A timed-out create may have emitted its own exact ID before exit.
+  if [[ -z $udid && -f "$tmp/udid.txt" ]]; then
+    candidate=$(cat "$tmp/udid.txt"); if [[ $candidate =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]]; then udid=$candidate; fi
+  fi
+  if [[ -n $udid ]]; then cleanup_command shutdown xcrun simctl shutdown "$udid" || true; cleanup_command delete xcrun simctl delete "$udid" || true; fi
   # Match only the exact disposable app executable, never another app.
   stop_macapp || true
   rm -rf -- "$tmp"
@@ -68,34 +90,37 @@ trap 'rc=$?; trap - EXIT; cleanup; exit "$rc"' EXIT
 cd "$root"
 python3 -m unittest discover -s packaging/tests -p test_apple_guided_qualification.py
 python3 packaging/apple/test-run-guided-host-drive.py
-xcrun swiftc native/apple/GuidedVisualContract.swift packaging/apple/tests/GuidedVisualContractProbe.swift -o "$tmp/contract-probe"
+phase_command swift-contract xcrun swiftc native/apple/GuidedVisualContract.swift packaging/apple/tests/GuidedVisualContractProbe.swift -o "$tmp/contract-probe"
 "$tmp/contract-probe" | grep -x GUIDED_APPLE_CONTRACT_PASS
 if [[ $PLATFORM == ios ]]; then
-  xcrun simctl list runtimes -j > "$tmp/runtimes.json"
+  phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list runtimes -j
   runtime=$(python3 - "$tmp/runtimes.json" <<'PY'
 import json,sys
 rows=[r for r in json.load(open(sys.argv[1]))['runtimes'] if r['isAvailable'] and r['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-26-5'];assert len(rows)==1;print(rows[0]['identifier'])
 PY
 )
-  xcrun simctl list devicetypes -j > "$tmp/types.json"
+  phase_output list-types "$tmp/types.json" xcrun simctl list devicetypes -j
   model=$(python3 - "$tmp/types.json" <<'PY'
 import json,sys
 rows=[r for r in json.load(open(sys.argv[1]))['devicetypes'] if r['name']=='iPhone 17'];assert len(rows)==1;print(rows[0]['identifier'])
 PY
 )
-  udid=$(xcrun simctl create OCF-Guided-Host-Disposable "$model" "$runtime")
-  [[ $udid =~ ^[A-Fa-f0-9-]{36}$ ]]
-  xcrun simctl boot "$udid"
-  xcrun simctl bootstatus "$udid" -b
+  phase_output create "$tmp/udid.txt" xcrun simctl create OCF-Guided-Host-Disposable "$model" "$runtime"
+  udid=$(cat "$tmp/udid.txt")
+  [[ $udid =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]]
+  phase_command boot xcrun simctl boot "$udid"
+  phase_command boot-ready xcrun simctl bootstatus "$udid" -b
 else
   # Hosted runner only; refuse a pre-existing ordinary container. Synthetic
   # proof roots are isolated in temporary directories and no user profile is read.
   test ! -e "$HOME/Library/Containers/org.ocfproject.ocfPreview"
   test ! -e "$HOME/Library/Application Support/org.ocfproject.ocfPreview"
 fi
-for phase in unmarked marked; do
+phase=$PROOF_PHASE
+# Separate actual hosted runner, worktree, simulator and phase receipt.
+for phase in "$PROOF_PHASE"; do
   work="$tmp/$phase"; mkdir "$work"
-  git -C "$root" archive "$EXPECTED_HEAD" | tar -xf - -C "$work"
+  phase_command archive bash -o pipefail -c 'git -C "$1" archive "$2" | tar -xf - -C "$3"' -- "$root" "$EXPECTED_HEAD" "$work"
   cd "$work"
   git apply --check packaging/apple/integration-test-dependencies.patch
   git apply packaging/apple/integration-test-dependencies.patch
@@ -107,9 +132,9 @@ for phase in unmarked marked; do
     python3 packaging/prepare-apple-guided-visual.py "$work" --host-proof
     assetargs=(--host-proof)
   fi
-  lock=$(shasum -a 256 pubspec.lock); flutter pub get --enforce-lockfile
+  lock=$(shasum -a 256 pubspec.lock); phase_command dependencies flutter pub get --enforce-lockfile
   [[ $(shasum -a 256 pubspec.lock) == "$lock" ]]
-  flutter analyze --no-pub integration_test/apple_guided_host_test.dart
+  phase_command analyze flutter analyze --no-pub integration_test/apple_guided_host_test.dart
   target=integration_test/apple_guided_host_test.dart; driver=integration_test/apple_guided_host_driver.dart
   export OCF_PARITY_RECEIPT="$tmp/$phase.json"
   # macOS ships Bash 3.2: expanding an empty array under nounset exits.
@@ -118,29 +143,35 @@ for phase in unmarked marked; do
     common+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_APPLE_GUIDED_HOST_PROOF=true)
   fi
   if [[ $PLATFORM == ios ]]; then
-    flutter build ios --simulator --no-codesign "${common[@]}"
+    phase_command build flutter build ios --simulator --no-codesign "${common[@]}"
     app="$work/build/ios/iphonesimulator/Runner.app"
     [[ -f "$app/Runner" && ! -e "$app/embedded.mobileprovision" ]]
     bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"); [[ $bundle == org.ocfproject.ocfPreview ]]
     python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets" "${assetargs[@]}"
-    xcrun simctl install "$udid" "$app"
-    installed=$(xcrun simctl get_app_container "$udid" "$bundle" app)
+    phase_command install xcrun simctl install "$udid" "$app"
+    phase_output installed-container "$tmp/installed.txt" xcrun simctl get_app_container "$udid" "$bundle" app
+    installed=$(cat "$tmp/installed.txt")
     cmp -s "$app/Runner" "$installed/Runner"
     python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$installed/Frameworks/App.framework/flutter_assets" "${assetargs[@]}"
     # Match the existing exact-binary loopback driver path, avoiding simulator
     # log-stream VM discovery. This is an isolated hosted Simulator only.
     port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
-    xcrun simctl launch "$udid" "$bundle" --start-paused --enable-checked-mode --verify-entry-points --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+    phase_command launch xcrun simctl launch "$udid" "$bundle" --start-paused --enable-checked-mode --verify-entry-points --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
     ready=false; for _ in {1..90}; do if nc -z 127.0.0.1 "$port"; then ready=true; break; fi; sleep 1; done; [[ $ready == true ]]
+    driver_checkpoint start
     if ! python3 packaging/apple/run-guided-host-drive.py --log "$tmp/$phase-drive.log" -- flutter drive --debug --no-pub --keep-app-running -d "$udid" --use-existing-app="http://127.0.0.1:$port/" --timeout=900 --driver="$driver" --target="$target"; then
+      driver_checkpoint fail
       # Only the fixed proof-only native checkpoints, not a raw Simulator log.
-      xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "OCF_GUIDED_PROOF"' 2>/dev/null | grep -oE 'OCF_GUIDED_PROOF (offline-rules (ready|unavailable) code=[0-9-]+|assets count=[0-9]+ available=(yes|no))' | tail -12 || true
+      if phase_output native-log "$tmp/native-log.txt" xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "OCF_GUIDED_PROOF"'; then
+        grep -oE 'OCF_GUIDED_PROOF (offline-rules (ready|unavailable) code=[0-9-]+|assets count=[0-9]+ available=(yes|no))' "$tmp/native-log.txt" | tail -12 || true
+      fi
       exit 1
     fi
-    xcrun simctl terminate "$udid" "$bundle"
-    xcrun simctl uninstall "$udid" "$bundle"
+    driver_checkpoint pass
+    phase_command terminate xcrun simctl terminate "$udid" "$bundle"
+    phase_command uninstall xcrun simctl uninstall "$udid" "$bundle"
   else
-    flutter build macos "${common[@]}"
+    phase_command build flutter build macos "${common[@]}"
     app="$work/build/macos/Build/Products/Debug/ocf_preview.app"
     macapp="$app/Contents/MacOS/ocf_preview"
     [[ -x "$macapp" ]]
@@ -150,7 +181,12 @@ for phase in unmarked marked; do
     grep -Fx 'Signature=adhoc' "$tmp/signature-$phase.txt"
     python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Contents/Frameworks/App.framework/Resources/flutter_assets" "${assetargs[@]}"
     binary_before=$(shasum -a 256 "$macapp")
-    python3 packaging/apple/run-guided-host-drive.py --log "$tmp/$phase-drive.log" -- flutter drive --debug --no-pub -d macos --use-application-binary="$app" --timeout=900 --driver="$driver" --target="$target"
+    driver_checkpoint start
+    if python3 packaging/apple/run-guided-host-drive.py --log "$tmp/$phase-drive.log" -- flutter drive --debug --no-pub -d macos --use-application-binary="$app" --timeout=900 --driver="$driver" --target="$target"; then
+      driver_checkpoint pass
+    else
+      driver_checkpoint fail; exit 1
+    fi
     [[ $(shasum -a 256 "$macapp") == "$binary_before" ]]
     stop_macapp
     macapp=
@@ -158,5 +194,5 @@ for phase in unmarked marked; do
   [[ -s $OCF_PARITY_RECEIPT ]]
 done
 cd "$root"
-python3 packaging/apple/verify-guided-native-host-receipt.py "$tmp/unmarked.json" "$tmp/marked.json" "$PLATFORM" "$EXPECTED_HEAD" "$receipt"
+python3 packaging/apple/verify-guided-native-host-phase.py phase "$tmp/$PROOF_PHASE.json" "$PLATFORM" "$EXPECTED_HEAD" "$PROOF_PHASE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$receipt"
 [[ -s $receipt ]]

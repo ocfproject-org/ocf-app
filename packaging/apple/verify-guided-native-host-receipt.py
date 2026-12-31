@@ -20,9 +20,10 @@ def read(path):
     require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= 16384, 'Invalid receipt file')
     return json.loads(path.read_bytes(),object_pairs_hook=unique)
 
-def verify(unmarked, marked, platform, source):
-    require(platform in ('ios','macos') and re.fullmatch(r'[0-9a-f]{40}',source),'Invalid target or head')
+def verify_unmarked(unmarked,platform):
     require(isinstance(unmarked,dict) and set(unmarked)=={'schema','platform','marked','nativeAvailable'} and type(unmarked['schema']) is int and unmarked['schema']==1 and unmarked['platform']==platform and unmarked['marked'] is False and unmarked['nativeAvailable'] is False,'Unmarked capability guard failed')
+
+def verify_marked(marked,platform):
     expected={'schema','platform','marked','nativeAvailable','pixels','privateDesignRestored','ordinaryModuleControls','flutterLifecycle','physicalVerified','distributionAuthorized'}
     require(isinstance(marked,dict) and set(marked)==expected and type(marked['schema']) is int and marked['schema']==1 and marked['platform']==platform,'Unexpected marked receipt')
     require(all(marked[k] is True for k in ('marked','nativeAvailable','privateDesignRestored','ordinaryModuleControls','flutterLifecycle')),'Incomplete native route witness')
@@ -35,6 +36,11 @@ def verify(unmarked, marked, platform, source):
             require(type(row[key]) is int and lo<=row[key]<=hi,'Invalid native pixel statistics')
         require(isinstance(row['sha256'],str) and re.fullmatch(r'[0-9a-f]{64}', row['sha256']) is not None,'Invalid pixel hash')
     require(all(rows[i]['sha256']!=rows[i+1]['sha256'] for i in range(0,10,2)), 'Detailed native scene pixels did not change')
+
+def verify(unmarked, marked, platform, source):
+    require(platform in ('ios','macos') and re.fullmatch(r'[0-9a-f]{40}',source),'Invalid target or head')
+    verify_unmarked(unmarked,platform)
+    verify_marked(marked,platform)
     return {'schema':1,'source':source,'target':platform,'runner_arch':'x86_64' if platform=='ios' else 'arm64',
             'xcode':'26.5','xcode_build':'17F42','sdk':'26.5','flutter':'ae9b586f34a8443573f82ef57c3bf914a908cbf7',
             'unmarked':unmarked,'marked':marked,'native_host_probe_only':True,'physical_verified':False,'distribution_authorized':False}

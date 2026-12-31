@@ -11,6 +11,21 @@ env:
   FLUTTER_VERSION: '3.50.1'
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+# Hold the existing repository-wide native lane for this exact edited draft
+# workflow while its at most two independent Apple phases run. Unrelated
+# edited events get a unique metadata-only group; the exact route is still
+# authoritative. Do not hold identical per-job groups (they serialize/cancel
+# matrix siblings). No other platform workflow changes its lane policy.
+concurrency:
+  group: >-
+    ${{ github.repository == 'ocfproject-org/ocf-app' &&
+    github.event.pull_request.number == 604 &&
+    github.event.pull_request.head.repo.full_name == github.repository &&
+    github.event.pull_request.head.ref == 'supervisor/guided-apple-native-successor-20261231' &&
+    github.event.pull_request.draft == true &&
+    (contains(github.event.pull_request.body, 'ocf-guided-native-proof: ios:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: macos:')) &&
+    format('ocf-guided-native-host-serial-{0}', github.repository) || format('ocf-apple-guided-metadata-{0}', github.run_id) }}
+  cancel-in-progress: false
 jobs:
   route:
     # Only edited same-repository exact draft #604 can allocate this small
@@ -45,14 +60,17 @@ jobs:
   host-proof:
     needs: route
     if: needs.route.outputs.platform == 'ios' || needs.route.outputs.platform == 'macos'
-    concurrency:
-      group: ocf-guided-native-host-serial-${{ github.repository }}
-      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        phase: [unmarked, marked]
     runs-on: ${{ needs.route.outputs.platform == 'ios' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 80
     env:
       EXPECTED_HEAD: ${{ needs.route.outputs.source }}
       PLATFORM: ${{ needs.route.outputs.platform }}
+      PROOF_PHASE: ${{ matrix.phase }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -81,13 +99,68 @@ jobs:
           OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: python3 packaging/route-guided-apple-successor.py --expect-platform "$PLATFORM"
-      - name: Run marked and unmarked actual host proof, no signing identity or publishing
+      - name: Run one independent actual native host phase, no signing identity or publishing
         shell: bash
         run: |
           set -euo pipefail
           bash packaging/apple/apple-guided-native-host-proof.sh
-          test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"
+          test -s "$RUNNER_TEMP/ocf-guided-apple-$PROOF_PHASE-phase.json"
       - name: Preserve only bounded public-safe actual native proof receipt
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-guided-native-${{ env.PLATFORM }}-${{ env.EXPECTED_HEAD }}-${{ matrix.phase }}
+          path: ${{ runner.temp }}/ocf-guided-apple-${{ matrix.phase }}-phase.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve fixed phase diagnostics on success or failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-guided-diagnostic-${{ env.PLATFORM }}-${{ env.EXPECTED_HEAD }}-${{ matrix.phase }}
+          path: ${{ runner.temp }}/ocf-guided-apple-${{ matrix.phase }}-progress.json
+          if-no-files-found: ignore
+          retention-days: 7
+  aggregate:
+    needs: [route, host-proof]
+    # Matrix success requires both actual jobs. Artifacts from a previous run,
+    # wrong source/phase/SDK or missing actual runtime witness cannot qualify.
+    if: ${{ success() && (needs.route.outputs.platform == 'ios' || needs.route.outputs.platform == 'macos') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EXPECTED_HEAD: ${{ needs.route.outputs.source }}
+      PLATFORM: ${{ needs.route.outputs.platform }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Recheck exact live source before final proof aggregate
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 packaging/route-guided-apple-successor.py --expect-platform "$PLATFORM"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ocf-apple-guided-native-${{ env.PLATFORM }}-${{ env.EXPECTED_HEAD }}-unmarked
+          path: ${{ runner.temp }}/guided-unmarked
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ocf-apple-guided-native-${{ env.PLATFORM }}-${{ env.EXPECTED_HEAD }}-marked
+          path: ${{ runner.temp }}/guided-marked
+      - name: Validate both exact actual same-run native phase witnesses
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/verify-guided-native-host-phase.py aggregate \
+            "$RUNNER_TEMP/guided-unmarked/ocf-guided-apple-unmarked-phase.json" \
+            "$RUNNER_TEMP/guided-marked/ocf-guided-apple-marked-phase.json" \
+            "$PLATFORM" "$EXPECTED_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"
+          test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"
+      - name: Preserve only bounded public-safe complete native proof receipt
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

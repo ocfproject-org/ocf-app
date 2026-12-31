@@ -19,9 +19,60 @@ Portable local checks: `packaging/tests/test_apple_guided_qualification.py` veri
 
 ### Held serial workflow
 
-Source-only `.github/workflows/apple-guided-native-host-proof.yml` allocates **no job on push/synchronize**, only when root deliberately edits the same-repository draft #591 on the exact `supervisor/guided-visual-main-sanitized` branch and adds exactly one current-head marker on its own line:
+Source-only `.github/workflows/apple-guided-native-host-proof.yml` allocates **no job on push/synchronize**, only when root deliberately edits the same-repository draft #604 on the exact `supervisor/guided-apple-native-successor-20261231` branch and adds exactly one current-head marker on its own line:
 
 - `<!-- ocf-guided-native-proof: ios:FULL_40_CHARACTER_PR_HEAD -->` — Intel `macos-26-intel`, Xcode 26.5 build 17F42, iOS Simulator SDK/runtime 26.5, fresh iPhone 17 disposable simulator.
 - `<!-- ocf-guided-native-proof: macos:FULL_40_CHARACTER_PR_HEAD -->` — ARM64 `macos-26`, Xcode 26.5 build 17F42, macOS SDK 26.5, exact prebuilt ad-hoc debug app on the disposable runner.
 
 No queue marker is present in this source stack. Before editing the marked draft, reverify all required source gates and ensure the separate active iOS native/release lane is terminal; only run one target at a time. Keep all other Apple/desktop platform markers absent. Clear the current marker on terminal completion; retained markers, stale heads, duplicate/legacy markers, non-body edits and reruns cannot queue. The lightweight source gate and native entry independently verify the live exact public draft/head and marker without credentials; failure or unavailable metadata holds the proof. Root controls actual serial slots. No workflow dispatch route. The script uses Flutter 3.50.1 exact `ae9b586f34a8443573f82ef57c3bf914a908cbf7`, pinned lock patch, actual Swift contract probe, separate marked/unmarked source archives, exact installed native bundle inspection, bounded driver and exact typed pixel/state receipts. SDK/runtime/architecture mismatch, unavailable host, black/static pixel witness, or failed actual host route fails the qualification, never silently substitutes another model or claims physical acceptance. The credential-free run retains only bounded JSON proof (no private data, pictures, raw logs, signer or binaries); it removes the owned simulator or exact temporary native app processes and source archives. Publication remains disallowed even if this native host proof passes.
+
+### Held independent marked/unmarked host execution
+
+Exact iOS host run `53006265617`, job `164124707285`, source
+`4ef4ccd72e0c627e621b91a86d9e5ccc1869914f` used the Intel runner. The
+pinned SDK step passed and exact live source recheck passed at 17:15:31
+UTC. The single combined marked/unmarked native step then ran 80m09s and
+was cancelled at 18:35:40; the final receipt upload was skipped and job
+cleanup completed at 18:39:51 UTC. The terminal provider job log returned
+404/BlobNotFound even on a later scoped read; exact run-level log archive
+contained only the metadata route log and route system record; zero
+artifacts. Thus there is **no evidence of which simulator boot, build,
+installed runtime or driver operation failed**, and no actual native proof
+or justified product correction. Do not call this a WebKit failure, an
+unmarked/marked pass, or a capacity-only cancellation.
+
+The held source-only workflow splits the two logically independent native
+host phases into at most two concurrent actual jobs for the one exact
+selected platform. Each gets its own hosted runner, pinned SDK checks,
+read-only live marker recheck, actual Swift contract probe, isolated
+source archive and disposable simulator/app. The original marked/unmarked
+Dart/native test and asset/installed binary checks are unchanged. The
+repository-wide native lane lock is at the workflow level during the two
+siblings and aggregate: no other guided native lane is opened and matrix
+failure does not cancel the independent sibling. The exact current marker
+and parent scheduling remain mandatory; if provider capacity is limited,
+concurrent jobs may queue and no elapsed speedup is claimed. No marker
+is set by this source and there is no new dispatch route.
+
+Each phase independently bounds expensive actual commands (simulator
+boot-ready 300s, dependencies/analyze 300s each, native build 1500s,
+install 180s, launch 90s; other simulator and cleanup operations have
+closed fixed limits). The actual existing driver remains 1000s wrapper /
+900s CLI; the original 80m whole-job upper bound is not increased. A
+bounded start/pass/fail/timeout checkpoint and fixed categorical error
+counts replace silent unbounded waits. Each phase writes a closed,
+source/run/platform-bound progress JSON outside its disposable scratch
+and retains it on success or ordinary failure; hard provider cancellation
+can still prevent artifact upload. It contains no raw logs/assets/paths or
+release qualification. Private command logs and source remain disposable.
+
+A phase terminal receipt is never complete host qualification. The final
+Linux metadata-only aggregate runs only after **both** actual native jobs
+succeed and the exact live marker is rechecked. It downloads only the two
+current-run phase artifacts, rejects wrong source/SDK/architecture/run/
+attempt/phase or incomplete actual native pixel/behavior witness, and
+uses the original strict receipt validator; the final host receipt shape
+and native-host-only, physical/distribution-false flags remain unchanged.
+A failed/missing phase cannot be imported from a previous run or replaced
+with a mock. This does not split or substitute the actual marked native
+runtime checks, or admit external signing/device/installer work.
