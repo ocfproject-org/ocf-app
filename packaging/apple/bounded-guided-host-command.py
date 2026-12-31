@@ -12,7 +12,7 @@ import sys
 import time
 
 BOUNDS={'swift-contract':180,'sdk-bootstrap':600,'sdk-precache':600,'list-runtimes':60,'list-types':60,'create':60,'boot':60,
-        'boot-ready':300,'archive':180,'dependencies':300,'analyze':300,'build':1500,
+        'boot-ready':480,'archive':180,'dependencies':300,'analyze':300,'build':1500,
         'install':180,'installed-container':60,'launch':90,'terminate':60,'uninstall':60,
         'shutdown':60,'delete':60,'native-log':30}
 OUTPUT={'list-runtimes','list-types','create','installed-container','native-log'}

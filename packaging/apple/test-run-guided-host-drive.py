@@ -54,7 +54,7 @@ class GuidedHostProofTests(unittest.TestCase):
             self.assertEqual(bounded.run('unmarked','build',root/'fail.log',[sys.executable,'-c',"print('Error: private https://private.example/path');raise SystemExit(7)"]),7)
             self.assertEqual(bounded.run('unmarked','create',root/'create.log',[sys.executable,'-c','print(123)'],output=root/'output'),0)
             self.assertEqual((root/'output').read_text(),'123\n')
-            with self.assertRaises(ValueError):bounded.run('marked','boot-ready',root/'invalid.log',['unused'],deadline=301)
+            with self.assertRaises(ValueError):bounded.run('marked','boot-ready',root/'invalid.log',['unused'],deadline=481)
             self.assertIn('boot-ready timeout',out.getvalue());self.assertNotIn('private',out.getvalue())
 
     def test_cold_dependency_signals_and_separate_bounds(self):

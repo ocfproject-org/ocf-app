@@ -135,14 +135,9 @@ for phase in "$PROOF_PHASE"; do
     common+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_APPLE_GUIDED_HOST_PROOF=true)
   fi
   if [[ $PLATFORM == ios ]]; then
-    phase_command build flutter build ios --simulator --no-codesign "${common[@]}"
-    app="$work/build/ios/iphonesimulator/Runner.app"
-    [[ -f "$app/Runner" && ! -e "$app/embedded.mobileprovision" ]]
-    bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"); [[ $bundle == org.ocfproject.ocfPreview ]]
-    python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets" "${assetargs[@]}"
-    # Only allocate/boot the owned Simulator after the exact unsigned
-    # build and package asset verification succeeded. No live simulator
-    # competes with cold SDK/package fetch or Xcode compilation.
+    # Both independent hosted jobs built successfully but timed out in
+    # cold boot readiness afterward. Prove the same owned Simulator is
+    # boot-ready before spending another full Xcode build on an unusable host.
     phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list runtimes -j
     runtime=$(python3 - "$tmp/runtimes.json" <<'PY'
 import json,sys
@@ -160,6 +155,11 @@ PY
     [[ $udid =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]]
     phase_command boot xcrun simctl boot "$udid"
     phase_command boot-ready xcrun simctl bootstatus "$udid" -b
+    phase_command build flutter build ios --simulator --no-codesign "${common[@]}"
+    app="$work/build/ios/iphonesimulator/Runner.app"
+    [[ -f "$app/Runner" && ! -e "$app/embedded.mobileprovision" ]]
+    bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"); [[ $bundle == org.ocfproject.ocfPreview ]]
+    python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets" "${assetargs[@]}"
     phase_command install xcrun simctl install "$udid" "$app"
     phase_output installed-container "$tmp/installed.txt" xcrun simctl get_app_container "$udid" "$bundle" app
     installed=$(cat "$tmp/installed.txt")

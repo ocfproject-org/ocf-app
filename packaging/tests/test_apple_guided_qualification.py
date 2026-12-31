@@ -100,13 +100,14 @@ class AppleGuidedQualification(unittest.TestCase):
         workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
         self.assertIn('test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"',workflow)
 
-    def test_cold_sdk_and_locked_app_resolution_are_separate_before_simulator(self):
+    def test_cold_sdk_and_locked_app_resolution_then_boot_preflight_before_build(self):
         script=(ROOT/'packaging/apple/apple-guided-native-host-proof.sh').read_text()
         ordered=('phase_command sdk-bootstrap flutter --version','phase_command sdk-precache flutter precache --ios',
                  'phase_command dependencies flutter pub get --enforce-lockfile','[[ $(shasum -a 256 pubspec.lock) == "$lock" ]]',
-                 'phase_command analyze flutter analyze --no-pub','phase_command build flutter build ios --simulator',
-                 '--verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets"',
+                 'phase_command analyze flutter analyze --no-pub',
                  'phase_output create "$tmp/udid.txt"','phase_command boot-ready xcrun simctl bootstatus',
+                 'phase_command build flutter build ios --simulator',
+                 '--verify-flutter-assets "$app/Frameworks/App.framework/flutter_assets"',
                  'phase_command install xcrun simctl install')
         positions=[script.index(marker) for marker in ordered]
         self.assertEqual(positions,sorted(positions))
