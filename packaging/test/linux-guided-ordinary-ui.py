@@ -810,10 +810,25 @@ class Driver:
             self.control_stage('accessible-complete');return
         self.action_offer('unavailable')
         # No geometry-free pointer fallback and no pointer replay after an
-        # actual action failure or ambiguous/erroring action query.
-        require(box is not None)
-        _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
-                    unique,home,unselected,action_offer='unavailable'))
+        # actual action failure or ambiguous/erroring action query. The
+        # actual nested Box Back node exposes no AT-SPI action even when
+        # explicitly named. Only in this observed case, obtain one fresh
+        # exact positive control rectangle and bind it to the owned X client.
+        if box is None:
+            require(caption=='Back' and self.r['phase']=='box')
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            fresh=self.control_target(caption,button,True,'geometry-locate',True,home,unselected,action_offer='unavailable')
+            scan=self.r['controlDiagnostic']
+            require(fresh is not None and semantic_target(scan) and scan['targetRole']=='push-button'
+                    and scan['uniqueBounds']==1 and scan['visibleExact']==1)
+            _,(x,y,w,h)=fresh
+            client=owned_client(subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5).stdout)
+            cx,cy,cw,ch=client
+            require(w>0 and h>0 and cx<=x and cy<=y and x+w<=cx+cw and y+h<=cy+ch)
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        else:
+            _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
+                        unique,home,unselected,action_offer='unavailable'))
         self.control_stage('pointer-action')
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')

@@ -413,6 +413,27 @@ class OrdinaryUIProof(unittest.TestCase):
                     self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
+    def test_box_back_only_uses_fresh_owned_rectangle_when_action_unavailable(self):
+        for case in ('good','no-extent','foreign','duplicate','outside','wrong-focus','action-failed'):
+            with self.subTest(case=case):
+                button=FakeAccessible('Back',pid=200 if case=='foreign' else 100,
+                    box=(1300,10,40,20) if case=='outside' else (10,10,40,20),action=case!='action-failed')
+                if case=='no-extent':button.queryComponent=mock.Mock(side_effect=NotImplementedError())
+                if case!='action-failed':button.queryAction=lambda:SimpleNamespace(nActions=0)
+                children=[button,FakeAccessible('Back')] if case=='duplicate' else [button]
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='box'
+                d.x.side_effect=lambda *args: ('foreign-window' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
+                with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout='fixture')),mock.patch.object(M,'owned_client',return_value=(0,0,1280,1500)):
+                    if case=='good':
+                        d.click('Back')
+                        self.assertEqual(d.r['controlDiagnostic']['stage'],'pointer-complete')
+                        M.validate_diagnostic(d.r['controlDiagnostic'],'Back')
+                        self.assertIn(mock.call('mousemove',30,20,'click','1'),d.x.call_args_list)
+                    else:
+                        with self.assertRaises(M.Held):d.click('Back')
+                        self.assertFalse(any(call.args[0]=='mousemove' for call in d.x.call_args_list))
+                self.assertEqual(button.action_calls,1 if case=='action-failed' else 0)
+
     def test_seek_uses_one_actual_owned_slider_action_without_geometry(self):
         for case in ('good','foreign','disabled','duplicate','unsupported','action-false'):
             with self.subTest(case=case):
