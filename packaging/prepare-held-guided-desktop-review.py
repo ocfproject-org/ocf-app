@@ -45,7 +45,7 @@ def proof(root,platform):
                 'SDK historical receipt invalid')
     return digest
 
-def reviewed_inputs(root,platform):
+def reviewed_inputs(root,platform,source=None):
     # This index is supplied only after actual independent source review.
     # Never generate a missing review/index or substitute a synthetic digest.
     index_path=root/EVIDENCE_DIR/'source-reviews.json'
@@ -70,6 +70,12 @@ def reviewed_inputs(root,platform):
                 isinstance(r['limitations'],list) and r['limitations'] and
                 all(isinstance(x,str) and 0<len(x)<=4096 for x in r['observations']+r['limitations']),
                 'source review is incomplete')
+        if source is not None:
+            require(M['REV'].fullmatch(source) and subprocess.check_output(
+                ['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()==source,
+                'checkout differs from exact held source')
+            subprocess.run(['git','-C',str(root),'merge-base','--is-ancestor',r['source'],source],
+                           check=True,timeout=15)
         for name,wanted in r['reviewed_files'].items():
             rel=M['safe_relative'](name)
             require(isinstance(wanted,str) and M['HEX64'].fullmatch(wanted) and M['hash_file'](root/rel)==wanted,

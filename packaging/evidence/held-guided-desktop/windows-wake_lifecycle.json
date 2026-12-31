@@ -1,0 +1,26 @@
+{
+  "distribution_authorized": false,
+  "kind": "wake_lifecycle",
+  "limitations": [
+    "Actual native platform compilation and OS inhibit availability are not yet proved by source test; test installed candidate and physical screen behavior as applicable. No production/distribution claim."
+  ],
+  "observations": [
+    "Dart requests owner-scoped awake only while guided playback is active, playing, current route and visible; releases on disposal and inactive transport.",
+    "New shared bounded owner claim tracks concurrent/stale releases; explicit desktop native foreground/visibility loss releases, active visibility re-evaluates; close clears. No audio ownership or global system settings changed.",
+    "Portable C++17 tests compiled -Wall -Wextra -Werror and passed (invalid ownership, multiple owners, stale release, background/reacquire, cleanup).",
+    "Windows uses UI thread ES_CONTINUOUS|ES_DISPLAY_REQUIRED only; activation/minimize and destruction release, no ES_SYSTEM_REQUIRED."
+  ],
+  "platform": "windows",
+  "reviewed_files": {
+    "lib/guided_playback.dart": "5e641cbe181a97cb2960235b382be198b4251f19bba0e0bc0932682e34c71237",
+    "lib/guided_screen_awake.dart": "b894249a6be5205158ec64203603715fdf190a4d5c8ad1d1ec29cd7b052ca19f",
+    "native/guided_desktop/display_awake_claims.h": "f463825bfd68e00223ec8ea6b1995ebbebadd4529da23f76b96ab2962835acc3",
+    "native/guided_desktop/display_awake_claims_test.cpp": "650f5e07cb56578d5fb69b567d87b65c5bad4eb1f359bf369dbf34b03ad95b78",
+    "test/guided_screen_awake_test.dart": "be361433197cf69d1b27332c2b8d93cd2d51c179fecdeab686866541f757ff7b",
+    "windows/runner/flutter_window.cpp": "adc7e4473328fffec85c50ed373097a8c8428f302b3e952aa29734c0d2a40c23",
+    "windows/runner/flutter_window.h": "d08e20c19567d5c8f4604122a521853122e3ad05f27c6736a9d497f663495b4c"
+  },
+  "schema": 1,
+  "scope": "independent-source-review",
+  "source": "618d677fb4fda01632f62c434f06a9d48386adca"
+}

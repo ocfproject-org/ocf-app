@@ -1,0 +1,15 @@
+{
+  "platforms": {
+    "linux": {
+      "license_notice_review": "bfa9982b569880b27ad90c3e2fecbe925ca357226cd03345d0e35598ff0cf5a3",
+      "security_review": "c66e7108d4bfe785f111feafbdaa179d1bf50a58abf4a9fbb4fb75b2aabea077",
+      "wake_lifecycle": "76101dc3aafb4eb4e67a272533efb69413b238f088ef73abe974572a12fd4522"
+    },
+    "windows": {
+      "license_notice_review": "0f34e8a85193a8b0270006e88ef7a43e18dbd2ab2a95dc381831713bec146906",
+      "security_review": "fc4cf635a922a75e6d5364d93ad0e87703ab64fa6dd946adbf01ab117252969f",
+      "wake_lifecycle": "0cc5e434e3c9d8ac99c12c86fca174ff4bb9844be1de910aed30f8ba522b4be4"
+    }
+  },
+  "schema": 1
+}

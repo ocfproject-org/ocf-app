@@ -497,7 +497,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
           python3 packaging/route-guided-desktop-successor.py --expect-platform linux-package
           # Missing independent source-review pins stop before runner setup.
-          python3 -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'linux')"
+          python3 -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'linux',__import__('os').environ['REVIEWED_SOURCE'])"
       - name: Install ordinary native dependencies and pinned Flutter
         run: |
           set -euo pipefail
@@ -556,7 +556,7 @@ jobs:
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
           python packaging/route-guided-desktop-successor.py --expect-platform windows-package
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
-          python -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'windows')"
+          python -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'windows',__import__('os').environ['REVIEWED_SOURCE'])"
           if ($LASTEXITCODE -ne 0) { throw 'Independent held source review absent' }
       - name: Verify fresh official Windows SDK and pinned Flutter
         shell: pwsh

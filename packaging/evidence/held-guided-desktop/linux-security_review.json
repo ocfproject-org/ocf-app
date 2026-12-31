@@ -1,0 +1,24 @@
+{
+  "distribution_authorized": false,
+  "kind": "security_review",
+  "limitations": [
+    "Source review only; native release-mode build and real offline behavior remain subject to package proof. No independent runtime security or production authorization claimed."
+  ],
+  "observations": [
+    "Reviewed exact source origin and closed typed bridge; CSP default-src none, connect-src none, no media/worker/frame/object, no form actions.",
+    "Existing native source suite 10 passed and protocol JS suite passed (closed schemas, UTF-16 boundaries, three exact runtime receipts).",
+    "Linux ephemeral WebKit context, exact synthetic local URI only, external navigation/permission/new-window/download/file-chooser denial, muted WebView."
+  ],
+  "platform": "linux",
+  "reviewed_files": {
+    "linux/runner/ocf_linux_guided_host.cc": "883c2bbd101f584a37ff7ee9b6ce9093fc26150483771b6c6d0ce0161efcd86b",
+    "native/guided_desktop/protocol.cpp": "13a18ce1da0014e8767d5af16c20ae5109442aa325600fa2e482f0e439c65eb1",
+    "native/guided_desktop/protocol.h": "6a46f7118c309c3324fc247345088d0213f1beeda261f073bcec3ec1449159d2",
+    "native/guided_desktop/protocol.js": "0cb3f3070e37619240b9e1fb8e2ecd4cefb4cfbdd8798b633a622b2e888f391f",
+    "native/guided_desktop/protocol_test.cjs": "69968c66db8598eb382ecbac2f928d5c45cb4f70b6f224c9a5fb3a81267165b1",
+    "native/guided_desktop/source_test.py": "2237160fb7a2681d20078c0b3125861e175e2324acd495afe6c003ae909e4e56"
+  },
+  "schema": 1,
+  "scope": "independent-source-review",
+  "source": "ddfb53d050c82c070155bb0d837c9b947e6d6206"
+}
