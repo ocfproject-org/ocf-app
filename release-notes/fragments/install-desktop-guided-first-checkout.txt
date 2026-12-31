@@ -1,0 +1,1 @@
+Qualify Windows installers from the exact reviewed source checkout, with no automatic line-ending conversion.

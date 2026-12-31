@@ -340,6 +340,16 @@
         "fr": "Utiliser les mêmes octets vérifiés du SDK Windows officiel dans le test isolé de l’installateur en qualification, sans activer la distribution en production.",
         "zh-Hans": "在隔离的待验证 Windows 安装程序测试中使用相同的已验证官方 SDK 字节，不启用生产分发。"
       }
+    },
+    "install-desktop-guided-first-checkout.txt": {
+      "source_sha256": "e4d644b472f25cd6ae6687cd21ffc488546f95371867fb7da6e5b1cfb8515261",
+      "text": "Qualify Windows installers from the exact reviewed source checkout, with no automatic line-ending conversion.",
+      "locales": {
+        "es": "Verificar los instaladores de Windows desde la copia exacta de las fuentes revisadas, sin conversión automática de finales de línea.",
+        "pt-BR": "Qualificar os instaladores Windows a partir da cópia exata do código revisado, sem conversão automática de finais de linha.",
+        "fr": "Qualifier les installateurs Windows à partir de la copie exacte des sources vérifiées, sans conversion automatique des fins de ligne.",
+        "zh-Hans": "从精确的已审核源文件检出结果验证 Windows 安装程序，不自动转换行尾。"
+      }
     }
   }
 }

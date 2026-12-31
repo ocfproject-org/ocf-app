@@ -578,6 +578,15 @@ jobs:
       REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          # Command-scoped Git config applies before the first checkout, even
+          # if the runner's global default is autocrlf=true. No normalization
+          # of review hashes or user workspace changes.
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+          GIT_CONFIG_KEY_1: core.eol
+          GIT_CONFIG_VALUE_1: lf
         with:
           ref: ${{ needs.route.outputs.source }}
           fetch-depth: 0
@@ -594,6 +603,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Exact checkout config failed' }
           git checkout-index --all --force
           if ($LASTEXITCODE -ne 0) { throw 'Exact checkout extraction failed' }
+          # Bounded public-source diagnostic; the review still compares all exact raw bytes.
+          git ls-files --eol -- docs/third-party/stillwater-light-box/INTEGRATION.md
+          (Get-FileHash -LiteralPath docs/third-party/stillwater-light-box/INTEGRATION.md -Algorithm SHA256).Hash
       - name: Verify exact live held package authorization
         shell: pwsh
         env:
