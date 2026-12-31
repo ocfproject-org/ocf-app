@@ -604,6 +604,20 @@ class OrdinaryUIProof(unittest.TestCase):
                 self.assertEqual(M.main(),1);scope.assert_not_called()
             self.assertFalse(out.exists())
 
+    def test_native_differential_preserves_real_rendering_and_private_accessibility(self):
+        root=Path(__file__).resolve().parents[2]
+        raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
+        job=raw.split('  linux:\n',1)[1].split('  linux-app:\n',1)[0]
+        for marker in ('--target tool/guided_desktop_native_proof.dart',
+                       'unshare --net --setuid','dbus-run-session',
+                       'NO_AT_BRIDGE=0','GTK_A11Y=always','GTK_MODULES=atk-bridge',
+                       'org.a11y.Bus.GetAddress >/dev/null',
+                       'OCF_GUIDED_DIFFERENTIAL_ACCESSIBILITY active',
+                       'verify-guided-desktop-proof-receipt.py'):
+            self.assertIn(marker,job)
+        self.assertNotIn('WEBKIT_DISABLE_SANDBOX',job)
+        self.assertNotIn('continue-on-error:',job)
+
     def test_document_end_signal_is_fixed_origin_and_not_readiness_bypass(self):
         root=Path(__file__).resolve().parents[2]
         host=(root/'linux/runner/ocf_linux_guided_host.cc').read_text()

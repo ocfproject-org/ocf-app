@@ -65,7 +65,7 @@ jobs:
       - name: Install official native build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth dbus-x11 at-spi2-core
           dpkg-query -W libwebkit2gtk-4.1-dev libgtk-3-dev libgl1-mesa-dri
       - name: Exact Flutter SDK and dependencies
         run: |
@@ -89,14 +89,17 @@ jobs:
           proof="$RUNNER_TEMP/guided-linux-proof.json"
           export OCF_DESKTOP_PROOF_RECEIPT="$proof"
           export OCF_DESKTOP_PROOF_SOURCE="$REVIEWED_SOURCE"
-          export LIBGL_ALWAYS_SOFTWARE=1
-          export HOME="$RUNNER_TEMP/guided-proof-home"
-          mkdir -p "$HOME"
-          # New network namespace only for native test, never a local system change.
-          # Keep the actual exit, including timeout. The independently
-          # validated failure checkpoint is retained by the next step.
+          export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
+          profile="$RUNNER_TEMP/guided-native-differential-profile"
+          mkdir -m700 "$profile" "$profile/"{home,config,data,cache,runtime}
+          # Differential: the ordinary app successfully activates a private
+          # AT-SPI bus but never reaches document-end. Run the same native
+          # five-scene target with that actual accessibility environment.
+          # No host setting, sandbox, network or qualification-gate change.
           set +e
-          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,OCF_DESKTOP_PROOF_SOURCE,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
+          xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,OCF_DESKTOP_PROOF_SOURCE,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+            HOME="$profile/home" XDG_CONFIG_HOME="$profile/config" XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache" XDG_RUNTIME_DIR="$profile/runtime" \
+            timeout 240 dbus-run-session -- bash -c 'gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.a11y.Bus.GetAddress >/dev/null && echo "OCF_GUIDED_DIFFERENTIAL_ACCESSIBILITY active" && exec "$@"' bash "$PWD/build/linux/x64/release/bundle/ocf_preview"
           result=$?
           set -e
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
