@@ -310,6 +310,16 @@
         "fr": "Préparer le build Apple TV 363 vérifié pour un seul envoi à App Store Connect, en conservant le build 362 déjà utilisé et sans modifier les versions Android et de bureau.",
         "zh-Hans": "准备已验证的 Apple TV 构建版本 363，仅向 App Store Connect 上传一次，保留已使用的构建编号 362，并保持 Android 和桌面版本不变。"
       }
+    },
+    "install-tvos-store-preflight-auth-363.txt": {
+      "text": "Restore the existing read-only GitHub evidence authentication in Apple TV upload preflight without changing Store permissions, build identity, or other platform releases.",
+      "source_sha256": "c7f014588a2dbb73bccdc3e35182accb0382bb1e2a59fca7f74359a0d694012b",
+      "locales": {
+        "es": "Restaurar la autenticación de solo lectura de las pruebas de GitHub en la comprobación previa a la carga de Apple TV, sin cambiar los permisos de la tienda, la identidad de la compilación ni las versiones de otras plataformas.",
+        "pt-BR": "Restaurar a autenticação de leitura das evidências do GitHub na pré-verificação de envio do Apple TV, sem alterar as permissões da loja, a identidade da compilação ou as versões de outras plataformas.",
+        "fr": "Rétablir l’authentification en lecture seule des preuves GitHub lors de la vérification préalable à l’envoi Apple TV, sans modifier les autorisations de la boutique, l’identité du build ni les versions des autres plateformes.",
+        "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
+      }
     }
   }
 }
