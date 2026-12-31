@@ -124,6 +124,48 @@ def validate_schema(record, channel, source, version, build):
         require(record['sdk'] is None,'Linux must not consume Windows SDK material')
     return platform
 
+# Candidate preparation is not distribution admission. This separate contract
+# removes the impossible requirement to know package digests before compilation.
+# Existing production authorize()/main() remain unchanged and fail closed until
+# the reviewed protected workflow supplies and verifies both stages.
+BUILD_EVIDENCE=frozenset({'native_source_proof','security_review','wake_lifecycle',
+    'license_notice_review','native_dependencies'})
+FINAL_EVIDENCE=EVIDENCE-BUILD_EVIDENCE
+
+
+def validate_build_review(record,channel,source,version,build):
+    """Pure schema validation of source-only inputs; no authorization to build or publish."""
+    require(isinstance(record,dict) and set(record)=={'schema','kind','distribution_authorized','source','channel','platform','version','build','locale_receipt_sha256','frozen_changelog_sha256','staged_source_manifest_sha256','evidence','runtime_files','sdk'},'unexpected prebuild review fields')
+    require(type(record['schema']) is int and record['schema']==1 and record['kind']=='ocf-desktop-guided-build-review' and record['distribution_authorized'] is False,'prebuild must never authorize distribution')
+    # Exact source checks are repeated without claiming future proofs.
+    require(channel in CHANNELS,'invalid prebuild channel')
+    platform,roles=CHANNELS[channel]
+    require((record['source'],record['channel'],record['platform'],record['version'],record['build'])==(source,channel,platform,version,build) and REV.fullmatch(source) and VERSION.fullmatch(version) and re.fullmatch(r'[1-9][0-9]{0,4}',build),'prebuild exact target differs')
+    for key in ('locale_receipt_sha256','frozen_changelog_sha256','staged_source_manifest_sha256'):
+        require(isinstance(record[key],str) and HEX64.fullmatch(record[key]),'prebuild source receipt absent')
+    for field,keys in [('evidence',BUILD_EVIDENCE)]:
+        require(isinstance(record[field],dict) and set(record[field])==keys and all(isinstance(x,str) and HEX64.fullmatch(x) for x in record[field].values()),'prebuild evidence absent')
+    require(isinstance(record['runtime_files'],dict) and 0<len(record['runtime_files'])<32 and all(isinstance(x,str) and HEX64.fullmatch(x) for x in record['runtime_files'].values()),'invalid prebuild runtime files')
+    if platform=='windows':
+        sdk=record['sdk'];require(isinstance(sdk,dict) and set(sdk)=={'package','version','archive_sha256','signature_receipt_sha256'} and sdk['package']=='Microsoft.Web.WebView2' and sdk['version']==WEBVIEW2_VERSION and sdk['archive_sha256']==WEBVIEW2_SHA256 and isinstance(sdk['signature_receipt_sha256'],str) and HEX64.fullmatch(sdk['signature_receipt_sha256']),'Windows SDK evidence absent')
+    else:require(record['sdk'] is None,'Linux must not consume Windows SDK material')
+    return platform
+
+
+def validate_delivery_review(record,build_review,artifacts):
+    """Pure exact post-build binding. Authentic protected provenance remains required externally."""
+    require(isinstance(record,dict) and set(record)=={'schema','kind','distribution_authorized','build_review_sha256','evidence','artifacts'},'unexpected delivery review fields')
+    require(type(record['schema']) is int and record['schema']==1 and record['kind']=='ocf-desktop-guided-delivery-review' and record['distribution_authorized'] is True,'delivery not explicitly authorized')
+    channel=build_review['channel'];validate_build_review(build_review,channel,build_review['source'],build_review['version'],build_review['build'])
+    require(record['build_review_sha256']==digest(canonical(build_review)),'delivery is not bound to the exact build review')
+    require(isinstance(record['evidence'],dict) and set(record['evidence'])==FINAL_EVIDENCE and all(isinstance(x,str) and HEX64.fullmatch(x) for x in record['evidence'].values()),'post-build evidence incomplete')
+    _,roles=CHANNELS[channel]
+    require(isinstance(artifacts,dict) and set(artifacts)==roles and isinstance(record['artifacts'],dict) and set(record['artifacts'])==roles,'exact final artifact roles missing')
+    for role,path in artifacts.items():
+        require(isinstance(record['artifacts'][role],str) and HEX64.fullmatch(record['artifacts'][role]) and hash_file(path)==record['artifacts'][role],'final artifact bytes differ from reviewed candidate')
+    return digest(canonical(record))
+
+
 def unique(pairs):
     result={}
     for k,v in pairs:

@@ -39,6 +39,26 @@ class ProductionHeld(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'no protected release controller'):
                     M.authorize(ROOT,channel,SOURCE,'0.1.0-alpha.355','355',p,sig,None)
 
+    def test_two_stage_contract_has_no_circular_final_hash_and_never_admits_on_its_own(self):
+        for channel in M.CHANNELS:
+            r=record(channel);r['kind']='ocf-desktop-guided-build-review';r['distribution_authorized']=False;r.pop('artifacts');r['evidence']={k:H for k in M.BUILD_EVIDENCE}
+            self.assertEqual(M.validate_build_review(r,channel,SOURCE,'0.1.0-alpha.355','355'),M.CHANNELS[channel][0])
+            with self.assertRaises(ValueError):M.validate_schema(r,channel,SOURCE,'0.1.0-alpha.355','355')
+            with tempfile.TemporaryDirectory() as tmp:
+                files={role:Path(tmp)/role for role in M.CHANNELS[channel][1]}
+                for role,path in files.items():path.write_bytes(role.encode())
+                final={'schema':1,'kind':'ocf-desktop-guided-delivery-review','distribution_authorized':True,'build_review_sha256':M.digest(M.canonical(r)),'evidence':{k:H for k in M.FINAL_EVIDENCE},'artifacts':{role:M.hash_file(path) for role,path in files.items()}}
+                self.assertEqual(M.validate_delivery_review(final,r,files),M.digest(M.canonical(final)))
+                for key in M.FINAL_EVIDENCE:
+                    bad=json.loads(json.dumps(final));bad['evidence'].pop(key)
+                    with self.assertRaises(ValueError):M.validate_delivery_review(bad,r,files)
+                bad=json.loads(json.dumps(final));bad['build_review_sha256']='c'*64
+                with self.assertRaises(ValueError):M.validate_delivery_review(bad,r,files)
+                next(iter(files.values())).write_bytes(b'changed after testing')
+                with self.assertRaises(ValueError):M.validate_delivery_review(final,r,files)
+            bad=json.loads(json.dumps(r));bad['distribution_authorized']=True
+            with self.assertRaises(ValueError):M.validate_build_review(bad,channel,SOURCE,'0.1.0-alpha.355','355')
+
     def test_exact_scope_and_complete_independent_evidence(self):
         r=record('github-windows-preview')
         for key in M.EVIDENCE:
