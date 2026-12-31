@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -279,15 +280,45 @@ def trusted_executable(receipt):
     receipt['verifier_preflight_status']='trusted-preinstalled-verifier-verified'
     return p,version,receipt['verifier_candidate_sha256']
 
+def held_package_sdk_scope(source):
+    """Separate, credential-free input for the exact held installer test.
+
+    No production mark is accepted and the existing native-proof stage is
+    not impersonated. The workflow separately verifies live draft metadata
+    before entering this step; recheck the immutable event locally here.
+    """
+    env = os.environ
+    if (env.get('OCF_HELD_GUIDED_PACKAGE_SDK_INPUT') != '1'
+            or env.get('GITHUB_JOB') != 'windows-package'
+            or env.get('GITHUB_ACTIONS') != 'true'
+            or env.get('GITHUB_REPOSITORY') != 'ocfproject-org/ocf-app'
+            or env.get('GITHUB_EVENT_NAME') != 'pull_request'
+            or env.get('RUNNER_ENVIRONMENT') != 'github-hosted'
+            or env.get('RUNNER_OS') != 'Windows'
+            or env.get('OCF_DESKTOP_GUIDED_HOST_PROOF')):
+        return False
+    try:
+        path = Path(env['GITHUB_EVENT_PATH'])
+        if not path.is_file() or path.stat().st_size > 2 << 20:
+            return False
+        route = runpy.run_path(str(Path(__file__).with_name('route-guided-desktop-successor.py')))
+        selected = route['select'](json.loads(path.read_bytes()), env.get('GITHUB_RUN_ATTEMPT'))
+        return selected == {'platform': 'windows-package', 'source': source,
+                            'webview2_sha256': SHA256}
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
 def held_archive_destination(temp, requested, source):
     if requested is None:
         return None
-    # Only the explicit held native proof job can retain the verified archive.
-    # The diagnostic route never supplies this argument. No production mark,
-    # arbitrary destination, user-provided hash, rerun or replacement file.
+    # Only explicit held native or exact held installer-input proof can
+    # retain the verified archive. No production mark, arbitrary destination,
+    # user-provided hash, rerun or replacement file.
     expected=temp/FILENAME
+    native = (os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF') == '1'
+              and not os.environ.get('OCF_HELD_GUIDED_PACKAGE_SDK_INPUT'))
     if (os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
-            or os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF')!='1'
+            or not (native or held_package_sdk_scope(source))
             or os.environ.get('OCF_DESKTOP_GUIDED_PRODUCTION')
             or os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION')
             or os.environ.get('REVIEWED_SOURCE')!=source

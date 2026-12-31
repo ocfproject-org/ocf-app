@@ -330,6 +330,16 @@
         "fr": "Préserver les octets exacts des sources vérifiées lors du contrôle de l’installateur Windows en qualification et conserver les diagnostics limités des échecs de l’installateur Linux.",
         "zh-Hans": "在待验证的 Windows 安装程序检查中保留已审核源文件的精确字节，并保留有限的 Linux 安装程序故障诊断。"
       }
+    },
+    "install-desktop-guided-sdk-input.txt": {
+      "source_sha256": "95e6eb90eb897b54f00bb2d318d24530573c4b88b68d7a5b1684b599654f06dd",
+      "text": "Use the same verified official Windows SDK bytes in the isolated held installer test without enabling production distribution.",
+      "locales": {
+        "es": "Utilizar los mismos bytes verificados del SDK oficial de Windows en la prueba aislada del instalador en evaluación, sin habilitar la distribución de producción.",
+        "pt-BR": "Usar os mesmos bytes verificados do SDK oficial do Windows no teste isolado do instalador em avaliação, sem habilitar a distribuição de produção.",
+        "fr": "Utiliser les mêmes octets vérifiés du SDK Windows officiel dans le test isolé de l’installateur en qualification, sans activer la distribution en production.",
+        "zh-Hans": "在隔离的待验证 Windows 安装程序测试中使用相同的已验证官方 SDK 字节，不启用生产分发。"
+      }
     }
   }
 }

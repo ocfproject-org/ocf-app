@@ -607,6 +607,7 @@ jobs:
       - name: Verify fresh official Windows SDK and pinned Flutter
         shell: pwsh
         env:
+          OCF_HELD_GUIDED_PACKAGE_SDK_INPUT: '1'
           REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
         run: |
           $archive = Join-Path $env:RUNNER_TEMP microsoft.web.webview2.1.0.2903.40.nupkg
