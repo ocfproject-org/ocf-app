@@ -257,6 +257,14 @@ public static class OcfOwnedMsaa {
             // to collect a fresh snapshot without repeating any action.
             try { best = ReadTree(views[0], root, pid); }
             catch (COMException err) { readHresult = err.ErrorCode; }
+            // The real Trip route transitioned correctly, but MSAA returned
+            // E_INVALIDARG during a concurrent tree read. Discard that
+            // whole read exactly as for a transient COM failure. Never
+            // retain partial nodes, retry an input, or hide other exceptions.
+            catch (ArgumentException err) {
+                if (err.HResult != unchecked((int)0x80070057)) throw;
+                readHresult = err.HResult;
+            }
         }
         AssertOwned(root, pid);
         return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult };
