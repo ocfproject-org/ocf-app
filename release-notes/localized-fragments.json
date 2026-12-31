@@ -320,6 +320,16 @@
         "fr": "Rétablir l’authentification en lecture seule des preuves GitHub lors de la vérification préalable à l’envoi Apple TV, sans modifier les autorisations de la boutique, l’identité du build ni les versions des autres plateformes.",
         "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
       }
+    },
+    "fix-guided-tv-menu-focus-and-outline.txt": {
+      "text": "Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+      "source_sha256": "9f109ef134ad799ac8c48b8fe83da058eb73ddd0c015c73bb3ee6fa0a24fca52",
+      "locales": {
+        "es": "Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+        "pt-BR": "Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+        "fr": "Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+        "zh-Hans": "改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+      }
     }
   }
 }
