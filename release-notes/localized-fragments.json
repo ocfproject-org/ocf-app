@@ -300,6 +300,16 @@
         "fr": "La qualification réservée des installateurs de bureau guidés ordinaires Linux et Windows utilise le moteur de rendu de production, l’identité existante de l’application et le cycle de maintien de l’écran actif. Ce candidat est réservé aux tests privés ; aucun installateur n’est autorisé à être publié.",
         "zh-Hans": "Linux 和 Windows 常规引导式桌面安装程序的保留验证使用生产渲染器、现有应用标识以及屏幕唤醒生命周期。此候选版本仅用于私有测试；未授权发布任何安装程序。"
       }
+    },
+    "fix-held-guided-locale-projector-environment.txt": {
+      "source_sha256": "d66d634c73c1d032f242aed8ca6cc90555d0f401572935df42b5bf103033f7dd",
+      "text": "Use the existing pinned locale projector dependencies when building held Linux and Windows guided installers, so qualification checks the real localized package.",
+      "locales": {
+        "es": "Usar las dependencias fijadas del proyector de idiomas al compilar los instaladores guiados de Linux y Windows en evaluación, para comprobar el paquete localizado real.",
+        "pt-BR": "Usar as dependências fixadas do projetor de idiomas ao compilar os instaladores guiados de Linux e Windows em avaliação, para verificar o pacote localizado real.",
+        "fr": "Utiliser les dépendances épinglées du projecteur de langues pour compiler les installateurs guidés Linux et Windows en qualification, afin de vérifier le véritable paquet localisé.",
+        "zh-Hans": "构建待验证的 Linux 和 Windows 引导安装程序时使用已有的固定语言资源生成依赖，以验证实际的本地化安装包。"
+      }
     }
   }
 }
