@@ -38,4 +38,18 @@ class TVProofOnly(unittest.TestCase):
         def changed(*args):
             return reader(*args)+b'lib/main.dart\n' if args[0]=='diff' else reader(*args)
         self.assertFalse(M.is_exact_tvos_store_upload_control(changed,before,after))
+    def test_exact_363_recovery_is_control_only(self):
+        root=pathlib.Path(__file__).resolve().parents[2]
+        policy=json.loads((root/'packaging/apple/tvos-release-draft/policy.json').read_text())
+        if policy.get('candidate',{}).get('build')!='363' or policy.get('proof_only') is not True:self.skipTest('not the recovery proof')
+        before='eb3c50cc9e5c284341ef598cbef571b2276cb268';after='b'*40
+        def reader(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_363_RECOVERY_CONTROL_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            if ref==before:return subprocess.check_output(['git','-C',str(root),'show',ref+':'+path])
+            return (root/path).read_bytes()
+        self.assertTrue(M.is_exact_tvos_363_private_recovery(reader,before,after))
+        def changed(*args):
+            return reader(*args)+b'lib/main.dart\n' if args[0]=='diff' else reader(*args)
+        self.assertFalse(M.is_exact_tvos_363_private_recovery(changed,before,after))
 if __name__=='__main__':unittest.main()

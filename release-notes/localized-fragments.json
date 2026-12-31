@@ -281,6 +281,16 @@
         "zh-Hans": "准备已验证的 Apple TV 构建版本，每个构建编号仅上传一次到 App Store Connect，而不发布无关的 Android 或桌面版本。"
       }
     },
+    "install-tvos-store-recovery-363.txt": {
+      "source_sha256": "0edf9780363b8bb4bcbf9a3852fc1ab3eed3dceaa78d8043295b2393f45be345",
+      "text": "Verify the Apple TV upload tool’s actual platform option before signing a fresh private candidate; retain the previous build reservation.",
+      "locales": {
+        "es": "Verificar la opción de plataforma real de la herramienta de carga de Apple TV antes de firmar una nueva compilación privada; conservar la reserva de la compilación anterior.",
+        "pt-BR": "Verificar a opção de plataforma real da ferramenta de envio do Apple TV antes de assinar uma nova compilação privada; manter a reserva da compilação anterior.",
+        "fr": "Vérifier l’option de plateforme réelle de l’outil de transfert Apple TV avant de signer une nouvelle version privée ; conserver la réservation du build précédent.",
+        "zh-Hans": "在签署新的 Apple TV 私有候选构建版本前，验证上传工具实际支持的平台选项，并保留上一个构建编号的预留。"
+      }
+    },
     "install-apple-guided-native-proof.txt": {
       "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
       "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
