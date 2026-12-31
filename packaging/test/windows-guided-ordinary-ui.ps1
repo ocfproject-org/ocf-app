@@ -15,10 +15,11 @@ foreach($p in @($bundleRoot,$exe)){ if ((Get-Item -LiteralPath $p).Attributes -b
 New-Item -ItemType Directory -Path $workRoot | Out-Null
 $local=Join-Path $workRoot 'local';$temp=Join-Path $workRoot 'temp';$roaming=Join-Path $workRoot 'roaming';$library=Join-Path $local 'OCF Preview';foreach($p in @($local,$temp,$roaming,$library)){New-Item -ItemType Directory -Path $p | Out-Null}
 $result=Join-Path $workRoot 'ordinary-ui-result.json'
-$r=[ordered]@{schema=1;kind='held-windows-main-guided-ui-only';source=$Source;phase='scope';terminal=$false;passed=$false;lastControl=$null;controlDiagnostic=$null;errorKind=$null;scenes=@();coldAppearanceSaved=$false;coldPathsOptionObserved=$false;networkIsolated=$false;independentAudioPlaybackVerified=$false;packageBuilt=$false;productionAdmission=$false;distributionAuthorized=$false}
+$r=[ordered]@{schema=1;kind='held-windows-main-guided-ui-only';source=$Source;phase='scope';terminal=$false;passed=$false;lastControl=$null;controlDiagnostic=$null;nativeActions=0;errorKind=$null;scenes=@();coldAppearanceSaved=$false;coldPathsOptionObserved=$false;networkIsolated=$false;independentAudioPlaybackVerified=$false;packageBuilt=$false;productionAdmission=$false;distributionAuthorized=$false}
 function Save-Checkpoint([string]$phase){$r.phase=$phase; $pending=$result+'.pending';$r|ConvertTo-Json -Depth 8 -Compress|Set-Content -LiteralPath $pending -Encoding UTF8;Move-Item -LiteralPath $pending -Destination $result -Force}
 Save-Checkpoint 'scope'
-Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing,WindowsBase
+Add-Type -AssemblyName Accessibility,System.Drawing
+Add-Type -Path (Join-Path $PSScriptRoot windows-guided-owned-msaa.cs) -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -39,40 +40,39 @@ public static class OcfOwnedWindow {
  public static bool OwnsPoint(IntPtr hwnd,int x,int y){return GetAncestor(WindowFromPoint(new POINT(x,y)),2)==hwnd;}
 }
 '@
-# Physical UIA bounding rectangles and screen coordinates use the same DPI scope.
+# Physical MSAA bounding rectangles and screen coordinates use the same DPI scope.
 if ([OcfOwnedWindow]::SetThreadDpiAwarenessContext([IntPtr](-4)) -eq [IntPtr]::Zero) { throw 'DPI-safe observation unavailable' }
 $script:proc=$null;$script:window=[IntPtr]::Zero
 function Assert-Owner {if (!$script:proc -or $script:proc.HasExited -or ![OcfOwnedWindow]::Owns($script:window,$script:proc.Id) -or [OcfOwnedWindow]::GetForegroundWindow() -ne $script:window){throw 'Owned foreground window lost'}}
 function Wait-Observed([scriptblock]$Probe,[int]$Seconds=25){$clock=[Diagnostics.Stopwatch]::StartNew();while($clock.Elapsed.TotalSeconds -lt $Seconds){$v=& $Probe;if($v){return $v};Start-Sleep -Milliseconds 180};throw 'Observation deadline'}
 function Start-App { $i=New-Object Diagnostics.ProcessStartInfo; $i.FileName=$exe;$i.WorkingDirectory=$bundleRoot;$i.UseShellExecute=$false;$i.EnvironmentVariables['LOCALAPPDATA']=$local;$i.EnvironmentVariables['APPDATA']=$roaming;$i.EnvironmentVariables['TEMP']=$temp;$i.EnvironmentVariables['TMP']=$temp;$script:proc=[Diagnostics.Process]::Start($i);$script:window=Wait-Observed { $script:proc.Refresh();if($script:proc.HasExited){throw 'App exited'};if($script:proc.MainWindowHandle -ne [IntPtr]::Zero -and [OcfOwnedWindow]::Owns($script:proc.MainWindowHandle,$script:proc.Id)){return $script:proc.MainWindowHandle}} 45;[OcfOwnedWindow]::ShowWindow($script:window,3)|Out-Null;[OcfOwnedWindow]::SetForegroundWindow($script:window)|Out-Null;Wait-Observed { [OcfOwnedWindow]::GetForegroundWindow() -eq $script:window }|Out-Null;Assert-Owner }
 function Stop-App {if($script:proc -and !$script:proc.HasExited){$script:proc.CloseMainWindow()|Out-Null;if(!$script:proc.WaitForExit(7000)){throw 'Ordinary runner did not close cleanly'}};$script:proc=$null;$script:window=[IntPtr]::Zero}
-function Get-OwnedNodes([bool]$Raw=$false) {
+function Get-OwnedSnapshot {
  Assert-Owner
- $root=[Windows.Automation.AutomationElement]::FromHandle($script:window)
- $walker=if($Raw){[Windows.Automation.TreeWalker]::RawViewWalker}else{[Windows.Automation.TreeWalker]::ControlViewWalker}
- $queue=New-Object 'Collections.Generic.Queue[Windows.Automation.AutomationElement]';$queue.Enqueue($root);$count=0
- while($queue.Count){if(++$count -gt 1200){throw 'Bounded owned tree exceeded'};$node=$queue.Dequeue();if($node.Current.ProcessId -eq $script:proc.Id){$node;$child=$walker.GetFirstChild($node);while($child){$queue.Enqueue($child);$child=$walker.GetNextSibling($child)}}}
+ $snapshot=[OcfOwnedMsaa]::Observe($script:window,$script:proc.Id)
  Assert-Owner
+ return $snapshot
 }
+function Get-OwnedNodes { (Get-OwnedSnapshot).Nodes }
 function Observe-Owned([string]$Caption){
  $r.lastControl=$Caption
- $control=@(Get-OwnedNodes);$raw=@(Get-OwnedNodes $true)
- $screen=[ordered]@{};foreach($name in @('OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.')){$screen[$name]=@($raw|Where-Object{!$_.Current.IsOffscreen -and (($_.Current.Name -split "`n") -ccontains $name)}).Count}
+ $snapshot=Get-OwnedSnapshot;$raw=@($snapshot.Nodes)
+ $screen=[ordered]@{};foreach($name in @('OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.')){$screen[$name]=@($raw|Where-Object{!$_.IsOffscreen -and (($_.Name -split "`n") -ccontains $name)}).Count}
  $builder=New-Object System.Text.StringBuilder 256;[OcfOwnedWindow]::GetWindowText($script:window,$builder,256)|Out-Null
- $exact=@($raw|Where-Object{!$_.Current.IsOffscreen -and (($_.Current.Name -split "`n") -ccontains $Caption)})
- $r.controlDiagnostic=[ordered]@{caption=$Caption;ownedControlNodes=$control.Count;ownedRawNodes=$raw.Count;exactVisible=$exact.Count;exactEnabled=@($exact|Where-Object{$_.Current.IsEnabled}).Count;ownedWindowTitleExact=($builder.ToString() -ceq 'OCF Preview');screen=$screen};Save-Checkpoint $r.phase
+ $exact=@($raw|Where-Object{!$_.IsOffscreen -and (($_.Name -split "`n") -ccontains $Caption)})
+ $r.controlDiagnostic=[ordered]@{caption=$Caption;accessibilityApi='MSAA';ownedWindows=$snapshot.OwnedWindows;ownedNodes=$raw.Count;exactVisible=$exact.Count;exactEnabled=@($exact|Where-Object{$_.IsEnabled}).Count;ownedWindowTitleExact=($builder.ToString() -ceq 'OCF Preview');screen=$screen};Save-Checkpoint $r.phase
  return $exact
 }
-function Find-Exact([string]$Caption,[bool]$Enabled=$false){$nodes=@(Observe-Owned $Caption | Where-Object {!$Enabled -or $_.Current.IsEnabled});if($nodes.Count -eq 1){return $nodes[0]};if($nodes.Count -gt 1){throw 'Ambiguous exact control'}}
+function Find-Exact([string]$Caption,[bool]$Enabled=$false){$nodes=@(Observe-Owned $Caption | Where-Object {!$Enabled -or $_.IsEnabled});if($nodes.Count -eq 1){return $nodes[0]};if($nodes.Count -gt 1){throw 'Ambiguous exact control'}}
 function See([string]$Caption){Wait-Observed { $n=@(Observe-Owned $Caption);$n.Count -gt 0 }|Out-Null}
-function Invoke-Control([string]$Caption){$n=Wait-Observed { Find-Exact $Caption $true };Assert-Owner;$pattern=$null;if($n.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){([Windows.Automation.InvokePattern]$pattern).Invoke()}elseif($n.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$pattern)){([Windows.Automation.SelectionItemPattern]$pattern).Select()}else{throw 'Exact visible control has no supported native action'};Assert-Owner}
-function Read-Clock { $nodes=@(Get-OwnedNodes | Where-Object { !$_.Current.IsOffscreen -and $_.Current.Name -cmatch '^[0-9]{1,2}:[0-9]{2} / [0-9]{1,2}:[0-9]{2}(?: · .+)?$' });if($nodes.Count -eq 1){return $nodes[0].Current.Name} }
+function Invoke-Control([string]$Caption){$n=Wait-Observed { Find-Exact $Caption $true };Assert-Owner;if(![OcfOwnedWindow]::OwnsPoint($script:window,([int]($n.Left+$n.Width/2)),([int]($n.Top+$n.Height/2)))){throw 'Unowned control point'};if(!$n.Activate()){throw 'Exact visible control has no supported native action'};Assert-Owner;$r.nativeActions++;Save-Checkpoint $r.phase}
+function Read-Clock { $nodes=@(Get-OwnedNodes | Where-Object { !$_.IsOffscreen -and $_.Name -cmatch '^[0-9]{1,2}:[0-9]{2} / [0-9]{1,2}:[0-9]{2}(?: · .+)?$' });if($nodes.Count -eq 1){return $nodes[0].Name} }
 function See-Clock([string]$wanted){Wait-Observed { (Read-Clock) -ceq $wanted }|Out-Null}
-function Sample-Viewport { $node=Wait-Observed { Find-Exact 'Detailed view. Escape returns to app controls.' };Assert-Owner;$rect=$node.Current.BoundingRectangle;$client=New-Object OcfOwnedWindow+RECT;$point=New-Object OcfOwnedWindow+POINT;if(![OcfOwnedWindow]::GetClientRect($script:window,[ref]$client) -or ![OcfOwnedWindow]::ClientToScreen($script:window,[ref]$point)){throw 'Owned client bounds unavailable'};if($rect.Width -lt 160 -or $rect.Height -lt 90 -or $rect.Left -lt $point.X -or $rect.Top -lt $point.Y -or $rect.Right -gt ($point.X+$client.R) -or $rect.Bottom -gt ($point.Y+$client.B)){throw 'Viewport bounds not in owned client'};$x=[int]($rect.Left+$rect.Width/5);$y=[int]($rect.Top+$rect.Height/5);$w=[int]($rect.Width*3/5);$h=[int]($rect.Height*3/5);foreach($corner in @(@($x,$y),@($x+$w-1,$y),@($x,$y+$h-1),@($x+$w-1,$y+$h-1),@($x+[int]($w/2),$y+[int]($h/2)))){if(![OcfOwnedWindow]::OwnsPoint($script:window,$corner[0],$corner[1])){throw 'Unowned viewport point'}};$bmp=New-Object Drawing.Bitmap($w,$h);$g=[Drawing.Graphics]::FromImage($bmp);try{$g.CopyFromScreen($x,$y,0,0,$bmp.Size);Assert-Owner;for($j=0;$j -lt 36;$j++){for($i=0;$i -lt 64;$i++){$bmp.GetPixel([int]($i*($w-1)/63),[int]($j*($h-1)/35)).ToArgb()}}}finally{$g.Dispose();$bmp.Dispose()}}
+function Sample-Viewport { $node=Wait-Observed { Find-Exact 'Detailed view. Escape returns to app controls.' };Assert-Owner;$rect=$node;$client=New-Object OcfOwnedWindow+RECT;$point=New-Object OcfOwnedWindow+POINT;if(![OcfOwnedWindow]::GetClientRect($script:window,[ref]$client) -or ![OcfOwnedWindow]::ClientToScreen($script:window,[ref]$point)){throw 'Owned client bounds unavailable'};if($rect.Width -lt 160 -or $rect.Height -lt 90 -or $rect.Left -lt $point.X -or $rect.Top -lt $point.Y -or $rect.Right -gt ($point.X+$client.R) -or $rect.Bottom -gt ($point.Y+$client.B)){throw 'Viewport bounds not in owned client'};$x=[int]($rect.Left+$rect.Width/5);$y=[int]($rect.Top+$rect.Height/5);$w=[int]($rect.Width*3/5);$h=[int]($rect.Height*3/5);foreach($corner in @(@($x,$y),@($x+$w-1,$y),@($x,$y+$h-1),@($x+$w-1,$y+$h-1),@($x+[int]($w/2),$y+[int]($h/2)))){if(![OcfOwnedWindow]::OwnsPoint($script:window,$corner[0],$corner[1])){throw 'Unowned viewport point'}};$bmp=New-Object Drawing.Bitmap($w,$h);$g=[Drawing.Graphics]::FromImage($bmp);try{$g.CopyFromScreen($x,$y,0,0,$bmp.Size);Assert-Owner;for($j=0;$j -lt 36;$j++){for($i=0;$i -lt 64;$i++){$bmp.GetPixel([int]($i*($w-1)/63),[int]($j*($h-1)/35)).ToArgb()}}}finally{$g.Dispose();$bmp.Dispose()}}
 function Witness([bool]$Moving){$a=@(Sample-Viewport);Wait-Observed { $b=@(Sample-Viewport);if($a.Count -ne 2304 -or $b.Count -ne 2304){throw 'Viewport sample count failed'};$lit=0;$varied=0;$changed=0;$bins=New-Object 'Collections.Generic.HashSet[int]';for($i=0;$i -lt $b.Count;$i++){$v=[Drawing.Color]::FromArgb($b[$i]);$prior=[Drawing.Color]::FromArgb($a[$i]);if([Math]::Max($v.R,[Math]::Max($v.G,$v.B)) -gt 8){$lit++};if($b[$i] -ne $b[0]){$varied++};if([Math]::Max([Math]::Abs($v.R-$prior.R),[Math]::Max([Math]::Abs($v.G-$prior.G),[Math]::Abs($v.B-$prior.B))) -gt 4){$changed++};[void]$bins.Add((($v.R -shr 4) -shl 8) -bor (($v.G -shr 4) -shl 4) -bor ($v.B -shr 4))};if($lit -gt 20 -and $varied -gt 20 -and $bins.Count -ge 8 -and (!$Moving -or $changed -gt 20)){return [ordered]@{samples=2304;lit=$lit;varied=$varied;distinct=$bins.Count;changed=$changed}}} 20 }
 $seed=[ordered]@{pose='standing';field='rebal';expansion=1.0;chakra='all';system='off';labels=$true;overlay=$false;clockwise=$false;speed=1.0;tint='gold';quality='auto';region='all'};$appearance=Join-Path $library 'stillwater-appearance-v1.json';$seed|ConvertTo-Json -Compress|Set-Content -LiteralPath $appearance -Encoding Ascii
 function Enter-Practice {
- # The window title is supplied by the actual owned runner; some Windows UIA
+ # The window title is supplied by the actual owned runner; some Windows MSAA
  # providers omit the title from their control tree. This does not substitute
  # for the separately required visible Listen and Visual practice controls.
  Wait-Observed { $n=@(Observe-Owned 'OCF Preview'); ($n.Count -gt 0) -or $r.controlDiagnostic.ownedWindowTitleExact }|Out-Null

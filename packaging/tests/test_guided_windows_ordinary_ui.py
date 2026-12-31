@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Fail-closed receipt and owned MSAA harness wiring controls."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+TEST = ROOT / "packaging/test"
+SPEC = importlib.util.spec_from_file_location("receipt", TEST / "check-windows-guided-ordinary-ui.py")
+receipt = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(receipt)
+
+
+def valid():
+    return dict(schema=1, kind="held-windows-main-guided-ui-only", source="a"*40,
+                phase="complete", terminal=True, passed=True, lastControl="Detailed 3D",
+                controlDiagnostic=dict(caption="Detailed 3D", accessibilityApi="MSAA",
+                                       ownedWindows=1, ownedNodes=10, exactVisible=1, exactEnabled=1,
+                                       ownedWindowTitleExact=True,
+                                       screen={x: 0 for x in ("OCF Preview", "Play", "Listen", "Library",
+                                                               "Create", "Settings", "Visual practice",
+                                                               "Detailed 3D", "3D unavailable on this device.")}),
+                nativeActions=40, errorKind=None,
+                scenes=[dict(scene=name, pixels=dict(samples=2304, lit=200, varied=200,
+                                                     distinct=30, changed=100),
+                             actions=receipt.ACTIONS[name]) for name in receipt.SCENES],
+                coldAppearanceSaved=True, coldPathsOptionObserved=True,
+                **{k: False for k in receipt.FALSE})
+
+
+class WindowsOrdinaryProof(unittest.TestCase):
+    def test_valid_full_native_receipt(self):
+        self.assertTrue(receipt.check(valid(), "a"*40, 0))
+
+    def test_terminal_failed_observation_stays_failed(self):
+        row = valid()
+        row.update(phase="home", passed=False, scenes=[], coldAppearanceSaved=False,
+                   coldPathsOptionObserved=False, nativeActions=0, errorKind="observation-deadline")
+        self.assertFalse(receipt.check(row, "a"*40, 1))
+
+    def test_fail_closed(self):
+        for key, value in (("nativeActions", 39), ("nativeActions", 0), ("scenes", []),
+                           ("coldAppearanceSaved", False), ("controlDiagnostic", None),
+                           ("productionAdmission", True), ("distributionAuthorized", True)):
+            with self.subTest(key=key, value=value):
+                row = valid()
+                row[key] = value
+                with self.assertRaises(ValueError):
+                    receipt.check(row, "a"*40, 0)
+        for key, value in (("accessibilityApi", "UIA"), ("ownedWindows", 2), ("ownedWindows", 0),
+                           ("ownedNodes", 0), ("exactVisible", 11), ("screen", {"arbitrary": 1})):
+            with self.subTest(key=key, value=value):
+                row = valid()
+                row["controlDiagnostic"][key] = value
+                with self.assertRaises(ValueError):
+                    receipt.check(row, "a"*40, 0)
+        with self.assertRaises(ValueError):
+            receipt.check(valid(), "b"*40, 0)
+        with self.assertRaises(ValueError):
+            receipt.check(valid(), "a"*40, 1)
+
+    def test_exact_owned_harness_and_compiler_preflight(self):
+        script = (TEST / "windows-guided-ordinary-ui.ps1").read_bytes()
+        self.assertTrue(script.startswith(b"\xef\xbb\xbf"))
+        script = script.decode("utf-8-sig")
+        helper = (TEST / "windows-guided-owned-msaa.cs").read_text()
+        workflow = (ROOT / ".github/workflows/guided-desktop-native-proof.yml").read_text()
+        for marker in ("AccessibleObjectFromWindow(hwnd, 0xfffffffcU", "EnumChildWindows(root",
+                       "Owned(hwnd, root, pid)", "GetForegroundWindow() != root",
+                       "accDoDefaultAction(child)", "accLocation(out x", 'name.ToString() == "FLUTTERVIEW"', "Bounded owned tree exceeded"):
+            self.assertIn(marker, helper)
+        self.assertNotIn("GetDesktopWindow", helper)
+        self.assertIn("OwnsPoint($script:window", script)
+        self.assertIn("$n.Activate()", script)
+        self.assertNotIn("AutomationElement]::RootElement", script)
+        self.assertIn("windows-guided-owned-msaa.cs", workflow)
+        self.assertLess(workflow.index("MSAA client before build"), workflow.index("Official WebView2 SDK, independently pinned", workflow.index("MSAA client before build")))
+
+
+if __name__ == "__main__":
+    unittest.main()

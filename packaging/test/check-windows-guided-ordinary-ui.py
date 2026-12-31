@@ -4,7 +4,7 @@ import json, re, sys
 from pathlib import Path
 SCENES=('stillwater','energy-bar','trip','box','paths')
 ACTIONS={'stillwater':['save-appearance','hide-show'], 'energy-bar':['play-pause','next-reset'], 'trip':['play-pause','next-reset'], 'box':['play-pause','next-reset'], 'paths':['change-duration','play-pause','restart','camera-reset']}
-KEYS={'schema','kind','source','phase','terminal','passed','lastControl','controlDiagnostic','errorKind','scenes','coldAppearanceSaved','coldPathsOptionObserved','networkIsolated','independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized'}
+KEYS={'schema','kind','source','phase','terminal','passed','lastControl','controlDiagnostic','nativeActions','errorKind','scenes','coldAppearanceSaved','coldPathsOptionObserved','networkIsolated','independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized'}
 FALSE=('networkIsolated','independentAudioPlaybackVerified','packageBuilt','productionAdmission','distributionAuthorized')
 def check(raw,source,exit_code):
  if not isinstance(raw,dict) or set(raw)!=KEYS or raw['schema']!=1 or raw['kind']!='held-windows-main-guided-ui-only' or not re.fullmatch('[a-f0-9]{40}',source) or raw['source']!=source or raw['terminal'] is not True or any(raw[k] is not False for k in FALSE):raise ValueError('Invalid held-only ordinary Windows receipt')
@@ -13,9 +13,10 @@ def check(raw,source,exit_code):
  if raw['lastControl'] is not None and raw['lastControl'] not in allowed_caption:raise ValueError('Unbounded control diagnostic')
  if raw['errorKind'] not in (None,'observation-deadline','ambiguous-control','owned-window-lost','action-unavailable','tree-bound','other'):raise ValueError('Unbounded failure kind')
  if diagnostic is not None:
-  if set(diagnostic)!={'caption','ownedControlNodes','ownedRawNodes','exactVisible','exactEnabled','ownedWindowTitleExact','screen'} or diagnostic['caption'] not in allowed_caption or type(diagnostic['ownedWindowTitleExact']) is not bool:raise ValueError('Invalid owned control diagnostic')
-  if any(type(diagnostic[k]) is not int or not 0<=diagnostic[k]<=1200 for k in ('ownedControlNodes','ownedRawNodes','exactVisible','exactEnabled')) or diagnostic['exactEnabled']>diagnostic['exactVisible']:raise ValueError('Invalid control counts')
+  if set(diagnostic)!={'caption','accessibilityApi','ownedWindows','ownedNodes','exactVisible','exactEnabled','ownedWindowTitleExact','screen'} or diagnostic['accessibilityApi']!='MSAA' or diagnostic['caption'] not in allowed_caption or type(diagnostic['ownedWindowTitleExact']) is not bool:raise ValueError('Invalid owned control diagnostic')
+  if any(type(diagnostic[k]) is not int or not 0<=diagnostic[k]<=1200 for k in ('ownedNodes','exactVisible','exactEnabled')) or diagnostic['exactEnabled']>diagnostic['exactVisible'] or diagnostic['exactVisible']>diagnostic['ownedNodes'] or type(diagnostic['ownedWindows']) is not int or not 0<=diagnostic['ownedWindows']<=1:raise ValueError('Invalid control counts')
   if set(diagnostic['screen'])!={'OCF Preview','Play','Listen','Library','Create','Settings','Visual practice','Detailed 3D','3D unavailable on this device.'} or any(type(v) is not int or not 0<=v<=1200 for v in diagnostic['screen'].values()):raise ValueError('Unbounded screen diagnostic')
+ if type(raw['nativeActions']) is not int or not 0<=raw['nativeActions']<=100:raise ValueError('Invalid native action count')
  rows=raw['scenes']
  if not isinstance(rows,list) or len(rows)>len(SCENES):raise ValueError('Invalid route inventory')
  for row,scene in zip(rows,SCENES):
@@ -24,7 +25,7 @@ def check(raw,source,exit_code):
   if not isinstance(p,dict) or set(p)!={'samples','lit','varied','distinct','changed'}:raise ValueError('Malformed compositor evidence')
   if p['samples']!=2304 or not all(type(v) is int and 0<=v<=2304 for v in p.values()) or p['lit']<=20 or p['varied']<=20 or p['distinct']<8 or (scene!='stillwater' and p['changed']<=20):raise ValueError('Insufficient actual compositor evidence')
  if raw['passed'] is True:
-  if raw['errorKind'] is not None or exit_code!=0 or raw['phase']!='complete' or len(rows)!=len(SCENES) or raw['coldAppearanceSaved'] is not True or raw['coldPathsOptionObserved'] is not True:raise ValueError('Incomplete ordinary app route/settings evidence')
+  if diagnostic is None or diagnostic['ownedWindows']!=1 or raw['nativeActions']!=40 or raw['errorKind'] is not None or exit_code!=0 or raw['phase']!='complete' or len(rows)!=len(SCENES) or raw['coldAppearanceSaved'] is not True or raw['coldPathsOptionObserved'] is not True:raise ValueError('Incomplete ordinary app route/settings evidence')
   return True
  if raw['passed'] is not False or exit_code==0:raise ValueError('False terminal status')
  return False

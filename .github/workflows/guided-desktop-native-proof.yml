@@ -337,7 +337,7 @@ jobs:
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
           python packaging/route-guided-desktop-successor.py --expect-platform windows-app
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
-      - name: Validate Windows PowerShell 5.1 harness encoding and syntax before build
+      - name: Validate Windows PowerShell 5.1 harness encoding, syntax and MSAA client before build
         shell: powershell
         run: |
           $script = Join-Path $PWD packaging/test/windows-guided-ordinary-ui.ps1
@@ -346,6 +346,8 @@ jobs:
           $tokens = $null; $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
           if ($errors.Count -ne 0) { throw 'Windows PowerShell 5.1 harness parse failed before build' }
+          Add-Type -AssemblyName Accessibility
+          Add-Type -Path (Join-Path $PWD packaging/test/windows-guided-owned-msaa.cs) -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
       - name: Official WebView2 SDK, independently pinned and signature verified
         id: verify_windows_sdk_input
         shell: pwsh
