@@ -23,7 +23,6 @@
 #include <vector>
 
 #include "protocol.h"
-#include "startup_size.h"
 #include "guided_assets_manifest.h"
 
 namespace {
@@ -43,17 +42,12 @@ void ocf_guided_texture_class_init(OcfGuidedTextureClass* klass){
     G_OBJECT_CLASS(ocf_guided_texture_parent_class)->finalize(o);
   };
   FL_PIXEL_BUFFER_TEXTURE_CLASS(klass)->copy_pixels=[](
-      FlPixelBufferTexture* t,const uint8_t** bytes,uint32_t* w,uint32_t* h,GError**)->gboolean{
+      FlPixelBufferTexture* t,const uint8_t** bytes,uint32_t* w,uint32_t* h,GError** error)->gboolean{
     auto* b=reinterpret_cast<OcfGuidedTexture*>(t)->buffer;
     std::lock_guard guard(b->mutex);
     ++b->copy_calls;
     if(b->pending){b->presented=std::move(b->pending);++b->copy_presented;}
-    // An initial texture may be requested before WebKit produces a frame.
-    // Transparent pixels are not counted as a captured or presented scene.
-    if(!b->presented){
-      static constexpr uint8_t transparent[16]={};
-      ++b->copy_missing;*bytes=transparent;*w=2;*h=2;return TRUE;
-    }
+    if(!b->presented){++b->copy_missing;g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_FAILED,"No guided frame");return FALSE;}
     *bytes=b->presented->rgba.data();*w=b->presented->width;*h=b->presented->height;return TRUE;
   };
 }
@@ -152,8 +146,7 @@ struct View : std::enable_shared_from_this<View> {
   FlMethodChannel *channel=nullptr,*docs=nullptr;
   GCancellable* cancel=nullptr;
   guint tick=0;
-  uint32_t width,height,requested_width,requested_height;
-  bool startup_ready=false,scene_ready=false,ready_pending=false;
+  uint32_t width,height;
   bool closed=false,failed=false,initialized=false,seen_frame=false;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
@@ -164,18 +157,22 @@ struct View : std::enable_shared_from_this<View> {
   // Proof-only bounded observations; no URL, exception text or pixels leave this host.
   int64_t scheme_served=0,load_event=-1,init_attempts=0,init_result=-1,
       failure_code=0,snapshot_attempts=0,snapshot_returns=0,snapshot_errors=0,
-      no_allocation=0,last_surface_status=-1,ready_requests=0,ready_evals=0,ready_returns=0,
-      snapshot_ticks=0,frame_notifications=0;
+      no_allocation=0,last_surface_status=-1;
   int pressed=0;
 
   View(int64_t i,Scene s,std::string t,std::string doc,std::string script,uint32_t w,uint32_t h)
-    :id(i),scene(s),type(std::move(t)),document(std::move(doc)),init(std::move(script)),width(w),height(h),requested_width(w),requested_height(h){}
+    :id(i),scene(s),type(std::move(t)),document(std::move(doc)),init(std::move(script)),width(w),height(h){}
   ~View(){Close();}
   static View* Self(gpointer p){return static_cast<View*>(p);}
   bool Open(FlEngine* engine){
     registrar=FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine)));
     texture=reinterpret_cast<OcfGuidedTexture*>(g_object_new(ocf_guided_texture_get_type(),nullptr));
-    if(!fl_texture_registrar_register_texture(registrar,FL_TEXTURE(texture)))return false;
+    if(!fl_texture_registrar_register_texture(registrar,FL_TEXTURE(texture))){
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      TraceLifecycle("register-failed");
+#endif
+      return false;
+    }
     registered=true;
     auto* messenger=fl_engine_get_binary_messenger(engine);
     g_autoptr(FlStandardMethodCodec) codec=fl_standard_method_codec_new();
@@ -274,18 +271,46 @@ struct View : std::enable_shared_from_this<View> {
     gtk_container_add(GTK_CONTAINER(window),GTK_WIDGET(web));
     Resize(width,height);gtk_widget_show_all(window);
     webkit_web_view_load_uri(web,ocf::guided::kLocalUri.data());
-    tick=g_timeout_add(33,[](gpointer p)->gboolean{auto* self=Self(p);++self->snapshot_ticks;self->Snapshot();return G_SOURCE_CONTINUE;},this);
+    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
     return true;
   }
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  void TraceLifecycle(const char* phase){
+    // Proof runner only: fixed counters, not document or error content.
+    int64_t calls=0,missing=0,presented=0;
+    if(texture){
+      auto* b=texture->buffer;std::lock_guard guard(b->mutex);
+      calls=b->copy_calls;missing=b->copy_missing;presented=b->copy_presented;
+    }
+    std::string values;
+    for(int64_t value:{failure_code,scheme_served,load_event,init_attempts,init_result,
+      static_cast<int64_t>(initialized),static_cast<int64_t>(visible),
+      snapshot_attempts,snapshot_returns,snapshot_errors,
+      static_cast<int64_t>(snapshot_pending),no_allocation,last_surface_status,
+      static_cast<int64_t>(seen_frame),calls,missing,presented}){
+      if(!values.empty())values+=",";
+      values+=std::to_string(value);
+    }
+    g_printerr("OCF_GUIDED_HOST_LIFECYCLE %s %s\n",phase,values.c_str());
+  }
+#endif
   void Fail(int64_t reason){
     if(closed||failed)return;
-    failure_code=reason;failed=true;initialized=false;visible=false;
+    failure_code=reason;failed=true;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+    TraceLifecycle("native-fail");
+#endif
+    initialized=false;visible=false;
     if(window)gtk_widget_hide(window);
     if(web)webkit_web_view_stop_loading(web);
     if(channel)fl_method_channel_invoke_method(channel,"unavailable",nullptr,nullptr,nullptr,nullptr);
   }
   void Close(){
-    if(closed)return;closed=true;
+    if(closed)return;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+    TraceLifecycle("close");
+#endif
+    closed=true;
     if(tick){g_source_remove(tick);tick=0;}
     if(cancel)g_cancellable_cancel(cancel);
     if(channel)fl_method_channel_set_method_call_handler(channel,nullptr,nullptr,nullptr);
@@ -297,11 +322,8 @@ struct View : std::enable_shared_from_this<View> {
     g_clear_object(&context);g_clear_object(&cancel);g_clear_object(&docs);g_clear_object(&channel);
   }
   void Resize(uint32_t w,uint32_t h){
-    requested_width=w;requested_height=h;
-    const auto size=startup_ready?std::make_pair(w,h):ocf::guided::StartupSize(w,h);
-    width=size.first;height=size.second;
-    if(web)gtk_widget_set_size_request(GTK_WIDGET(web),width,height);
-    if(window)gtk_window_resize(GTK_WINDOW(window),width,height);
+    width=w;height=h;if(web)gtk_widget_set_size_request(GTK_WIDGET(web),w,h);
+    if(window)gtk_window_resize(GTK_WINDOW(window),w,h);
   }
   void Visibility(bool v){
     if(closed||failed||v==visible)return;
@@ -346,36 +368,7 @@ struct View : std::enable_shared_from_this<View> {
       },g_object_ref(call));return;
     }
     if(!ocf::guided::IsCommand(scene,method)){fl_method_call_respond_not_implemented(call,nullptr);return;}
-    // Let WebKit finish the actual scene/model initialization before
-    // requesting its first GPU readback. Otherwise a bootstrap snapshot can
-    // contend with loading and the Flutter software rasterizer indefinitely.
-    if(method=="ready"){
-      ++ready_requests;
-      if(!initialized||ready_pending||(arg&&fl_value_get_type(arg)!=FL_VALUE_TYPE_NULL)){Reply(call,false);return;}
-      const auto script=ocf::guided::CommandScript(scene,method,"null");
-      if(!script){Reply(call,false);return;}
-      ready_pending=true;++ready_evals;
-      auto* retained=FL_METHOD_CALL(g_object_ref(call));
-      auto weak=weak_from_this();
-      Eval(*script,[retained,weak](FlValue* value){
-        bool ready=false;
-        if(auto view=weak.lock()){
-          view->ready_pending=false;++view->ready_returns;
-          if(Bool(value).value_or(false)&&!view->closed&&!view->failed){
-            view->scene_ready=true;
-            if(!view->seen_frame)view->Snapshot();
-            ready=view->seen_frame;
-            if(ready&&!view->startup_ready){
-              view->startup_ready=true;
-              view->Resize(view->requested_width,view->requested_height);
-            }
-          }
-        }
-        Reply(retained,ready);
-        g_object_unref(retained);
-      });
-      return;
-    }
+    if(method=="ready"&&(!initialized||!seen_frame)){Reply(call,false);return;}
     if(!initialized||(!visible&&method!="pause"&&method!="suspend"&&method!="resume"&&method!="ready")){
       if(method=="status"||method=="snapshot"||method=="state"||method=="takeRequest"||method=="receiveResult"||method=="designChunk")fl_method_call_respond_success(call,nullptr,nullptr);
       else Reply(call,false);return;
@@ -397,7 +390,7 @@ struct View : std::enable_shared_from_this<View> {
     });
   }
   void Snapshot(){
-    if(closed||failed||!initialized||!scene_ready||!visible||imagery_hidden||snapshot_pending||!web)return;
+    if(closed||failed||!initialized||!visible||imagery_hidden||snapshot_pending||!web)return;
     snapshot_pending=true;++snapshot_attempts;
     auto* weak=new std::weak_ptr<View>(weak_from_this());
     webkit_web_view_get_snapshot(web,WEBKIT_SNAPSHOT_REGION_VISIBLE,WEBKIT_SNAPSHOT_OPTIONS_NONE,cancel,
@@ -454,7 +447,7 @@ struct View : std::enable_shared_from_this<View> {
 #endif
     {std::lock_guard guard(texture->buffer->mutex);texture->buffer->pending=std::move(frame);}
     seen_frame=true;
-    if(fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture)))++frame_notifications;
+    fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture));
   }
   bool Input(FlValue* args){
     if(!initialized||!visible||closed||failed||!web)return false;
@@ -571,11 +564,6 @@ struct Host {
       auto put=[&](const char* k,int64_t n){fl_value_set_string_take(result,k,fl_value_new_int(n));};
       const auto& p=v->proof;
       put("frames",p.frames);put("changes",p.changes);put("width",p.width);put("height",p.height);
-      put("requestedWidth",v->requested_width);put("requestedHeight",v->requested_height);
-      put("startupReady",v->startup_ready?1:0);
-      put("sceneReady",v->scene_ready?1:0);put("readyPending",v->ready_pending?1:0);
-      put("readyRequests",v->ready_requests);put("readyEvals",v->ready_evals);put("readyReturns",v->ready_returns);
-      put("snapshotTicks",v->snapshot_ticks);put("frameNotifications",v->frame_notifications);
       put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
       put("schemeServed",v->scheme_served);put("loadEvent",v->load_event);
       put("initAttempts",v->init_attempts);put("initResult",v->init_result);

@@ -89,10 +89,10 @@ def home_fixture(selected=True):
 
 class OrdinaryUIProof(unittest.TestCase):
     def test_only_closed_bounded_native_readiness_diagnostics_leave_scratch(self):
-        valid=b'flutter: OCF_GUIDED_READY stillwater awaiting-ready '+b','.join([b'1']*22)+b'\n'
+        valid=b'flutter: OCF_GUIDED_READY stillwater awaiting-ready '+b','.join([b'1']*17)+b'\n'
         unavailable=b'OCF_GUIDED_READY stillwater ready unavailable\n'
         raw=(b'private example path\n'+valid+b'OCF_GUIDED_READY stillwater ready /private/path\n'
-             +b'OCF_GUIDED_READY stillwater ready '+b','.join([b'0']*21)+b'\n'+unavailable)
+             +b'OCF_GUIDED_READY stillwater ready '+b','.join([b'0']*16)+b'\n'+unavailable)
         self.assertEqual(M.ready_diagnostics(io.BytesIO(raw)),[
             valid.decode().strip().removeprefix('flutter: '),unavailable.decode().strip()])
         self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40))),8)

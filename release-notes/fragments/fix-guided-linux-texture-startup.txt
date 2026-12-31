@@ -1,1 +1,1 @@
-Wait for the detailed Linux scene to initialize before the first capture, then expand from a bounded aspect-preserving size after a real frame is captured.
+Improve Linux detailed visualization startup failure diagnostics while retaining the existing native renderer behavior.

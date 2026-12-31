@@ -169,12 +169,13 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         widget.onCreated(id);
         _scheduleLayout();
       } catch (_) {
-        if (mounted && generation == _generation) _fail();
+        if (mounted && generation == _generation) _fail('create');
       } finally {
         _creating = false;
       }
       return;
     }
+    var operation = 'resize';
     try {
       if (_sentSize != size) {
         _sentSize = size;
@@ -185,6 +186,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         });
       }
       if (_sentVisible != visible) {
+        operation = 'visibility';
         _sentVisible = visible;
         await desktopGuidedHostChannel.invokeMethod<void>('visibility', {
           'id': _id,
@@ -193,7 +195,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         if (!visible) _focus.unfocus();
       }
     } catch (_) {
-      if (mounted) _fail();
+      if (mounted) _fail(operation);
     }
   }
 
@@ -216,8 +218,11 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
     }
   }
 
-  void _fail() {
+  void _fail(String stage) {
     if (_failed || !mounted) return;
+    if (desktopGuidedHostProof && !desktopGuidedHostProduction && Platform.isLinux) {
+      debugPrint('OCF_GUIDED_VIEWPORT_FAILURE $stage');
+    }
     setState(() => _failed = true);
     widget.onUnavailable?.call();
   }
@@ -230,7 +235,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         ...event,
       });
     } catch (_) {
-      if (mounted) _fail();
+      if (mounted) _fail('input');
     }
   }
 

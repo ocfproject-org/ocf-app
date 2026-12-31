@@ -262,13 +262,13 @@
       }
     },
     "fix-guided-linux-texture-startup.txt": {
-      "source_sha256": "43dbd701484a36ccb07ec9799998df05a593869958f17bd0c0fe82e2a22c852d",
-      "text": "Wait for the detailed Linux scene to initialize before the first capture, then expand from a bounded aspect-preserving size after a real frame is captured.",
+      "source_sha256": "61ce88459a0632fb800cf6df5eddd2fd8c9379f00cfe1bfc8d989b4c18045a65",
+      "text": "Improve Linux detailed visualization startup failure diagnostics while retaining the existing native renderer behavior.",
       "locales": {
-        "es": "Espera a que la escena detallada de Linux se inicialice antes de la primera captura y amplía el tamaño limitado, que conserva la proporción, después de capturar un fotograma real.",
-        "pt-BR": "Aguarda a inicialização da cena detalhada do Linux antes da primeira captura e amplia o tamanho limitado, com proporção preservada, após capturar um quadro real.",
-        "fr": "Attend l’initialisation de la scène détaillée sous Linux avant la première capture, puis agrandit la vue de taille limitée en conservant les proportions après la capture d’une image réelle.",
-        "zh-Hans": "等待 Linux 精细场景初始化后再进行首次捕获，并在捕获到真实画面后，从保持宽高比的有限尺寸扩大到完整视区。"
+        "es": "Mejora el diagnóstico de errores de inicio de las visualizaciones detalladas de Linux y conserva el comportamiento del renderizador nativo existente.",
+        "pt-BR": "Melhora o diagnóstico de falhas na inicialização das visualizações detalhadas do Linux e mantém o comportamento do renderizador nativo existente.",
+        "fr": "Améliore le diagnostic des échecs de démarrage des visualisations détaillées sous Linux tout en conservant le comportement du moteur de rendu natif existant.",
+        "zh-Hans": "改进 Linux 精细可视化启动失败的诊断，同时保留原生渲染器的现有行为。"
       }
     }
   }

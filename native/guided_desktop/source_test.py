@@ -42,18 +42,18 @@ class SourceTests(unittest.TestCase):
             (out/"include/WebView2.h").write_text("tampered")
             with self.assertRaises(ValueError):SDK.stage(archive,sha,out)
 
-    def test_linux_ready_handshake_precedes_first_snapshot_and_full_resize(self):
+    def test_linux_lifecycle_counters_precede_view_disposal_only_in_proof(self):
         host=(ROOT/"linux/runner/ocf_linux_guided_host.cc").read_text()
-        ready=host.split('if(method=="ready"){',1)[1].split('if(!initialized||(!visible',1)[0]
-        snapshot=host.split('void Snapshot(){',1)[1].split('void ClearFrame()',1)[0]
-        self.assertIn("ready_pending",ready)
-        self.assertIn('fl_value_get_type(arg)!=FL_VALUE_TYPE_NULL',ready)
-        self.assertLess(ready.index('Eval(*script'),ready.index('view->scene_ready=true'))
-        self.assertLess(ready.index('view->scene_ready=true'),ready.index('view->Snapshot()'))
-        self.assertIn('ready=view->seen_frame;',ready)
-        self.assertLess(ready.index('ready=view->seen_frame;'),ready.index('view->Resize'))
-        self.assertIn('!scene_ready',snapshot)
-        self.assertIn('snapshot_pending',snapshot)
+        trace=host.split("#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF\n  void TraceLifecycle(",1)[1].split("#endif",1)[0]
+        self.assertIn("OCF_GUIDED_HOST_LIFECYCLE",trace)
+        self.assertIn("std::to_string(value)",trace)
+        self.assertIn("snapshot_attempts",trace)
+        self.assertNotIn("document",trace.split("std::string values;",1)[1])
+        self.assertNotIn("error->message",trace)
+        close=host.split("void Close(){",1)[1].split("void Resize(",1)[0]
+        self.assertLess(close.index('TraceLifecycle("close")'),close.index("gtk_widget_destroy"))
+        fail=host.split("void Fail(int64_t reason){",1)[1].split("void Close(){",1)[0]
+        self.assertLess(fail.index('TraceLifecycle("native-fail")'),fail.index("gtk_widget_hide"))
 
     def test_windows_json_collection_projection_headers(self):
         # JsonObject::Insert and JsonArray::Append are inherited C++/WinRT
