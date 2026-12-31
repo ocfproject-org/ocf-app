@@ -291,6 +291,26 @@
         "zh-Hans": "在签署新的 Apple TV 私有候选构建版本前，验证上传工具实际支持的平台选项，并保留上一个构建编号的预留。"
       }
     },
+    "install-tvos-store-public-cli-proof-363.txt": {
+      "text": "Inspect Apple TV upload tool usage without blocking private signed proof or publishing an unrelated Android or desktop release.",
+      "source_sha256": "fa698b77e10b3a53b446141cfd54f7fd4b436cc334d50c87f09dc7bf6c87f0d1",
+      "locales": {
+        "es": "Inspeccionar el uso de la herramienta de carga de Apple TV sin bloquear la prueba firmada privada ni publicar otra versión de Android o escritorio.",
+        "pt-BR": "Inspecionar o uso da ferramenta de envio do Apple TV sem bloquear a prova assinada privada nem publicar uma versão não relacionada para Android ou desktop.",
+        "fr": "Examiner l’utilisation de l’outil d’envoi Apple TV sans bloquer la preuve signée privée ni publier de version Android ou de bureau sans rapport.",
+        "zh-Hans": "检查 Apple TV 上传工具的用法，而不阻止私有签名验证，也不发布无关的 Android 或桌面版本。"
+      }
+    },
+    "install-tvos-store-upload-363.txt": {
+      "text": "Prepare verified Apple TV build 363 for a single App Store Connect upload, preserving prior consumed build 362 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "51d8611c778037d243bf4b36dc0fe79587bcd546bc51db2cc8d4df1364b362ae",
+      "locales": {
+        "es": "Preparar la compilación verificada 363 de Apple TV para una única carga en App Store Connect, conservando la compilación 362 ya consumida y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 363 do Apple TV para um único envio ao App Store Connect, preservando a compilação 362 já utilizada e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 363 vérifié pour un seul envoi à App Store Connect, en conservant le build 362 déjà utilisé et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 363，仅向 App Store Connect 上传一次，保留已使用的构建编号 362，并保持 Android 和桌面版本不变。"
+      }
+    },
     "install-apple-guided-native-proof.txt": {
       "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
       "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",

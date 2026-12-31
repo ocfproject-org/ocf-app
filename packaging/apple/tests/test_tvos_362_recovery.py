@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import subprocess
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -88,8 +89,26 @@ class Recovery(unittest.TestCase):
         with self.assertRaises(ValueError):prior.verify(actor,policy,'363',{'362'},read=read,fetch_log=lambda:b'mismatch')
 
     def test_new_upload_preserves_validation_final_reservation_then_send(self):
-        src=(D/'signing.sh').read_text().split('  upload)\n')[1].split('  cleanup)')[0]
+        # The historical 363 recovery still used the legacy provisional
+        # parser. Verify that exact protected control, not current modern CLI.
+        old=subprocess.check_output(['git','-C',str(ROOT),'show',
+            'f42d277b4434b9b5dfe5ea69e8100abc51af4c43:packaging/apple/tvos-release-draft/signing.sh']).decode()
+        src=old.split('  upload)\n')[1].split('  cleanup)')[0]
         self.assertLess(src.index('ALTOOL_VALIDATION_START'),src.index('altool --validate-app --type "$platform"'))
         self.assertLess(src.index('altool --validate-app'),src.index('reserved; verify_hash'))
         self.assertLess(src.index('reserved; verify_hash'),src.index('altool --upload-app --type "$platform"'))
         self.assertEqual(src.count('altool --upload-app'),1)
+
+        # Current upload syntax is independently bound to the actual pinned
+        # modern altool proof. Preserve the fresh immutable reservation gate,
+        # provider preflight, validation and final signed hash recheck.
+        current=(D/'signing.sh').read_text().split('  upload)\n')[1].split('  cleanup)')[0]
+        self.assertIn('--platform appletvos',current)
+        self.assertIn('--api-key',current);self.assertIn('--api-issuer',current)
+        self.assertIn('--apple-id 6852250373',current);self.assertIn('--bundle-id org.ocfproject.ocf',current)
+        self.assertNotIn('--type ',current)
+        self.assertLess(current.index('preflight-reserved'),current.index('altool --validate-app "$state/verified.ipa"'))
+        self.assertLess(current.index('altool --validate-app'),current.index('reserved; verify_hash'))
+        self.assertLess(current.index('reserved; verify_hash'),current.index('altool --upload-app -f "$state/verified.ipa"'))
+        self.assertEqual(current.count('altool --validate-app'),1)
+        self.assertEqual(current.count('altool --upload-app'),1)
