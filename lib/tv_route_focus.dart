@@ -30,7 +30,27 @@ class TelevisionRouteFocus extends NavigatorObserver {
     _lastControl[current] = WeakReference(node);
   }
 
-  void _focusChanged() => _rememberFocus();
+  void _focusChanged() {
+    _rememberFocus();
+    final route = _top;
+    // A current, explicitly focusing popup must own the remote. An opener
+    // may disappear during an async dialog preflight (e.g. update notice),
+    // allowing the background page to reclaim focus after the initial push.
+    if (route is! PopupRoute<dynamic> ||
+        !route.isCurrent ||
+        !route.requestFocus)
+      return;
+    final context = route.subtreeContext;
+    if (context == null || !context.mounted) return;
+    final scope = _televisionScope(context);
+    if (scope == null) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == scope || (primary?.ancestors.contains(scope) ?? false))
+      return;
+    if (!identical(_pending, route)) _watch(route);
+    // A real escaped-focus event warrants one frame, not continual polling.
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
@@ -132,13 +152,16 @@ class TelevisionRouteFocus extends NavigatorObserver {
     final primary = FocusManager.instance.primaryFocus;
     // Don't steal focus from an explicit autofocus target, interactive reader,
     // fullscreen canvas, or a control the user has already reached.
-    if (primary != null && primary is! FocusScopeNode) {
-      if (primary.ancestors.contains(scope)) _clear();
+    final ownsFocus =
+        primary == scope || (primary?.ancestors.contains(scope) ?? false);
+    if (primary != null && primary is! FocusScopeNode && ownsFocus) {
+      _clear();
       return;
     }
-    // The route must actually own focus. Never reach into a background or
-    // transitioning route, or override a deliberately non-focusing overlay.
-    if (primary != scope && !(primary?.ancestors.contains(scope) ?? false))
+    // Only a current popup that explicitly requests focus may reclaim it
+    // from an underlying control. Full routes and non-focusing overlays keep
+    // their existing focus contract; no background focus is ever requested.
+    if (!ownsFocus && (route is! PopupRoute<dynamic> || !route.requestFocus))
       return;
     if (_restoreTarget != null) {
       final opener = _restoreTarget!.target;
@@ -152,7 +175,10 @@ class TelevisionRouteFocus extends NavigatorObserver {
     final candidates = scope.traversalDescendants.where(
       (node) => _visibleControl(node),
     );
-    if (candidates.isEmpty) return;
+    if (candidates.isEmpty) {
+      if (!ownsFocus && scope.canRequestFocus) scope.requestFocus();
+      return;
+    }
     // Scaffold builds bottom controls before its body. Reading order chooses
     // the first visible body control instead of a footer action.
     final target = _InitialReadingOrder().order(candidates, scope).first;
