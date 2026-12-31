@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exact private TV proof control cannot suppress a product release."""
-import hashlib, importlib, json, pathlib, sys, unittest
+import hashlib, importlib, json, pathlib, subprocess, sys, unittest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 M=importlib.import_module('sync-repository-changelog')
 class TVProofOnly(unittest.TestCase):
@@ -24,4 +24,18 @@ class TVProofOnly(unittest.TestCase):
             self.assertFalse(M.is_no_release(*self.fixture([path])))
         self.assertFalse(M.is_no_release(*self.fixture(upload=True)))
         self.assertFalse(M.is_no_release(*self.fixture(workflow_upload=True)))
+    def test_current_activation_is_narrow(self):
+        root=pathlib.Path(__file__).resolve().parents[2]
+        policy=json.loads((root/'packaging/apple/tvos-release-draft/policy.json').read_text())
+        if policy.get('proof_only') is not False:self.skipTest('no active upload candidate')
+        before=policy['signed_proof']['workflow'];after='b'*40
+        def reader(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_UPLOAD_CONTROL_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            if ref==before:return subprocess.check_output(['git','-C',str(root),'show',ref+':'+path])
+            return (root/path).read_bytes()
+        self.assertTrue(M.is_exact_tvos_store_upload_control(reader,before,after))
+        def changed(*args):
+            return reader(*args)+b'lib/main.dart\n' if args[0]=='diff' else reader(*args)
+        self.assertFalse(M.is_exact_tvos_store_upload_control(changed,before,after))
 if __name__=='__main__':unittest.main()

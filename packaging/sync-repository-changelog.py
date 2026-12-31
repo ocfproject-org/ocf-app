@@ -306,8 +306,65 @@ def is_tvos_private_proof_only(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 
+TVOS_UPLOAD_FRAGMENT='install-tvos-store-upload-362.txt'
+TVOS_UPLOAD_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/apple/tvos-release-draft/README.md',
+    'packaging/apple/tvos-release-draft/admission.py',
+    'packaging/apple/tvos-release-draft/provider.py',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/activation-review.json',
+    'packaging/apple/tvos-release-draft/privacy-review.json',
+    'release-notes/fragments/'+TVOS_UPLOAD_FRAGMENT,
+    'release-notes/localized-fragments.json',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+})
+
+
+def is_exact_tvos_store_upload_control(git,before,after):
+    # This is an isolated Store delivery control, not a change to any app
+    # binary/source or Android/desktop release. The TV workflow is separate.
+    # A different source, an unreviewed path or altered receipt never qualifies.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_UPLOAD_CONTROL_PATHS:return False
+        directory='packaging/apple/tvos-release-draft/'
+        old=json.loads(git('show',before+':'+directory+'policy.json'))
+        policy=json.loads(git('show',after+':'+directory+'policy.json'))
+        if not (old.get('proof_only') is True and old.get('upload_admitted') is False and
+                policy.get('proof_only') is False and policy.get('upload_admitted') is True and
+                old['candidate']==policy['candidate'] and old['profile_admission']==policy['profile_admission']):return False
+        proof=policy['signed_proof']; candidate=policy['candidate']
+        if not (proof['workflow']==before and proof['source']==candidate['source'] and
+                proof['build']==candidate['build'] and type(proof['run']) is int and proof['run']>0 and
+                re.fullmatch(r'[0-9a-f]{64}',proof['receipt_sha256'])):return False
+        for file,key in (('activation-review.json','proof_activation_review_sha256'),('privacy-review.json','final_privacy_review_sha256')):
+            raw=git('show',after+':'+directory+file)
+            if hashlib.sha256(raw).hexdigest()!=policy[key]:return False
+        review=json.loads(git('show',after+':'+directory+'activation-review.json'))
+        if not (review['status']=='REVIEWED_UPLOAD_ONLY_ACTIVATION' and review['proof_workflow']==before and
+                review['source']==candidate['source'] and review['proof_run']==proof['run'] and review['build']==candidate['build']):return False
+        workflow='.github/workflows/apple-tvos-store-autonomous.yml'
+        if git('show',after+':'+workflow)!=git('show',after+':'+directory+'apple-tvos-store-autonomous.yml.in'):return False
+        for path,digest in review['after'].items():
+            if hashlib.sha256(git('show',after+':'+path)).hexdigest()!=digest:return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_UPLOAD_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after)
 
 
 def main():

@@ -1,0 +1,1 @@
+Prepare verified Apple TV builds for App Store Connect delivery, once per build number, without publishing an unrelated Android or desktop release.
