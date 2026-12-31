@@ -1086,6 +1086,15 @@ class Driver:
         require(self.proc.poll() is None)
         self.discover_visible(DETAIL)
 
+    def restore_renderer(self):
+        self.click('Hide imagery');self.discover_visible('Show imagery')
+        self.click('Show imagery')
+        # The native viewport can be rebuilt on visibility restoration. Give
+        # WebKit the same bounded quiet startup as the initial route before
+        # sampling the changing AT-SPI tree. Still require actual geometry,
+        # enabled Hide control and decoded pixels afterwards.
+        self.renderer_start();self.discover_visible('Hide imagery')
+
     def save_appearance(self,prior):
         path=self.library/'stillwater-appearance-v1.json'
         self.click('Save appearance')
@@ -1112,7 +1121,7 @@ class Driver:
         self.checkpoint('stillwater');self.click('Detailed 3D')
         self.renderer_start();first=self.save_appearance(appearance.stat().st_mtime_ns)
         self.r['appearanceSaved']=True
-        self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
+        self.restore_renderer()
         self.add('stillwater',self.witness(False));self.back()
         self.checkpoint('energy-bar');self.click('Learn Energy Bar Tool · Focus 10')
         self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')

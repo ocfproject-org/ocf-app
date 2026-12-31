@@ -105,7 +105,7 @@ class Candidate(P['Driver']):
         self.checkpoint('home');self.home()
         self.checkpoint('stillwater');self.click('Detailed 3D');self.renderer_start()
         first=self.save_appearance(appearance.stat().st_mtime_ns);self.r['appearanceSaved']=True
-        self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
+        self.restore_renderer()
         self.add('stillwater',self.witness(False));self.back()
         self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')

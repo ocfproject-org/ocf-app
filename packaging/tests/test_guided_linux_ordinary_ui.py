@@ -798,13 +798,24 @@ class OrdinaryUIProof(unittest.TestCase):
     def test_renderer_start_defers_only_observation_not_app_gate(self):
         root=Path(__file__).resolve().parents[2]
         source=(root/'packaging/test/linux-guided-ordinary-ui.py').read_text()
-        method=source.split('    def renderer_start(self):',1)[1].split('    def save_appearance',1)[0]
+        method=source.split('    def renderer_start(self):',1)[1].split('    def restore_renderer',1)[0]
         self.assertLess(method.index('time.sleep(10)'),method.index('self.discover_visible(DETAIL)'))
         self.assertEqual(method.count('self.proc.poll()'),2)
         self.assertNotIn('self.click(',method)
         run=source.split('    def run(self):',1)[1]
         self.assertEqual(run.count('self.renderer_start()'),7)
         self.assertIn('self.witness(True)',run)
+
+    def test_restore_uses_same_quiet_start_before_observing_actual_controls(self):
+        driver=mock.Mock()
+        M.Driver.restore_renderer(driver)
+        self.assertEqual(driver.method_calls,[mock.call.click('Hide imagery'),
+            mock.call.discover_visible('Show imagery'),mock.call.click('Show imagery'),
+            mock.call.renderer_start(),mock.call.discover_visible('Hide imagery')])
+        root=Path(__file__).resolve().parents[2]
+        for name in ('linux-guided-ordinary-ui.py','linux-guided-held-package-ui.py'):
+            source=(root/'packaging/test'/name).read_text().split('    def run(self):',1)[1]
+            self.assertIn("self.restore_renderer()\n        self.add('stillwater',self.witness(False));self.back()",source)
 
     def test_native_differential_preserves_real_rendering_and_private_accessibility(self):
         root=Path(__file__).resolve().parents[2]
