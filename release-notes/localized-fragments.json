@@ -251,16 +251,6 @@
         "zh-Hans": "针对经过审核的电视更新程序修正，保留 Android Preview 引导可视化及现有 Play Alpha 的验证流程，不扩大分发范围。"
       }
     },
-    "install-apple-guided-native-proof.txt": {
-      "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
-      "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
-      "locales": {
-        "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
-        "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
-        "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
-        "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
-      }
-    },
     "install-apple-copyright-draft.txt": {
       "source_sha256": "d031bcac763d924faeac8a1defa6d70fd9d2fe964d33bef3260369b10cacbf39",
       "text": "Apple listing maintenance adds a copyright-only correction for the existing iOS, macOS and tvOS review drafts, without changing linked builds or submitting the app.",
@@ -269,6 +259,36 @@
         "pt-BR": "A manutenção das páginas da Apple adiciona uma correção exclusiva dos direitos autorais nos rascunhos de revisão existentes do iOS, macOS e tvOS, sem alterar as compilações vinculadas nem enviar o app para revisão.",
         "fr": "La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
         "zh-Hans": "Apple 商店信息维护新增仅针对现有 iOS、macOS 和 tvOS 审核草稿的版权信息修正，不更改关联构建，也不提交应用审核。"
+      }
+    },
+    "install-tvos-private-signed-proof.txt": {
+      "source_sha256": "eefa7debb56779e5e64c45dcf3750deeb9ef6b5fd202f8cd6b06758e2ae0313c",
+      "text": "Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet.",
+      "locales": {
+        "es": "Preparación de Apple TV: incorporar un proceso aislado y protegido para verificar el paquete firmado. Aún no hay instalador de Apple TV ni envío a la tienda.",
+        "pt-BR": "Preparação do Apple TV: incluir um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador do Apple TV nem envio à loja.",
+        "fr": "Préparation Apple TV : inclure une procédure isolée et protégée de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible.",
+        "zh-Hans": "Apple TV 发布准备：加入隔离且受保护的签名安装包验证流程。目前仍未提供 Apple TV 安装程序或商店上传。"
+      }
+    },
+    "install-tvos-store-upload-362.txt": {
+      "text": "Prepare verified Apple TV builds for App Store Connect delivery, once per build number, without publishing an unrelated Android or desktop release.",
+      "source_sha256": "87d206c055374a9b9eda4769b4b6129f2119a145189808b326970bb2fdb4d964",
+      "locales": {
+        "es": "Preparar las compilaciones verificadas de Apple TV para su entrega a App Store Connect, una vez por número de compilación, sin publicar otra versión de Android o escritorio.",
+        "pt-BR": "Preparar as compilações verificadas do Apple TV para envio ao App Store Connect, uma vez por número de compilação, sem publicar outra versão para Android ou desktop.",
+        "fr": "Préparer les versions Apple TV vérifiées pour App Store Connect, une fois par numéro de build, sans publier de version Android ou de bureau sans rapport.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本，每个构建编号仅上传一次到 App Store Connect，而不发布无关的 Android 或桌面版本。"
+      }
+    },
+    "install-apple-guided-native-proof.txt": {
+      "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
+      "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
+      "locales": {
+        "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
+        "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
+        "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
+        "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
       }
     },
     "fix-apple-native-store-marketing-version.txt": {

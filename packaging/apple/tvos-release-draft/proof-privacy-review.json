@@ -1,0 +1,11 @@
+{
+  "app": "6852250373",
+  "final_privacy_approved": false,
+  "platform": "TV_OS",
+  "privacy_manifest_sha256": "8ee84f1d85243d68dffee95f290a2bd49ab2175b681ba4e8ce737b00fbba85af",
+  "provider_upload_allowed": false,
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "status": "SOURCE_REVIEWED_FOR_PRIVATE_PROOF",
+  "version": "1.0",
+  "version_record": "742ab417-19ce-463b-8fd1-069cda6a2c50"
+}
