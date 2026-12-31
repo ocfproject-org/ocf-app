@@ -26,6 +26,10 @@ EVIDENCE='packaging/guided-android-release-evidence/'
 PLAY_LOG_SNAPSHOT=EVIDENCE+'reviewed-public-play-job.log.gz'
 ARCHIVE_ROOT='android/app/src/guidedRelease/assets'
 PACKAGE_MARK='ocf-guided-release-policy.json'
+SUCCESSOR='packaging/guided-android-successor-review.json'
+PACKAGE_SUCCESSOR='ocf-guided-release-successor.json'
+SUCCESSOR_PRODUCT_PATHS=frozenset({'lib/direct_update_settings.dart','lib/tv_route_focus.dart','test/tv_direct_update_modal_test.dart','release-notes/fragments/fix-tv-update-dialog-focus.txt','release-notes/localized-fragments.json'})
+SUCCESSOR_CONTROL_PATHS=frozenset({'packaging/guided_android_release_policy.py','packaging/tests/test_guided_android_successor_review.py','release-notes/fragments/install-guided-android-successor-review.txt','release-notes/localized-fragments.json'})
 NOTICE_ROOT='ocf-guided-source-notices/'
 REPO='ocfproject-org/ocf-app'
 HOST_WORKFLOW='.github/workflows/guided-android-runtime-qualification.yml'
@@ -174,7 +178,7 @@ def receipt(raw,kind,q):
     return r
 
 
-def selected(repo,source):
+def selected_activation(repo,source):
     raw=blob(repo,source,MARKER);q=parse_marker(raw)
     if q is None:return ORDINARY,None,{}
     # No product/renderer/locale/ABI code may change between the exact proved
@@ -219,6 +223,56 @@ def selected(repo,source):
     proof=[h for r in records.values() for h in r['evidence_sha256']]
     require(len(proof)==len(set(proof)),'Repeated external evidence across independent qualification lanes')
     return (PENDING if is_pending(q) else GUIDED),raw,records
+
+
+def ancestor(repo,base,source):
+    return base!=source and subprocess.run(['git','--no-replace-objects','-C',str(repo),'merge-base','--is-ancestor',base,source],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+
+
+def changed_bytes(repo,base,source):
+    paths=set(command(repo,'diff','--no-renames','--name-only','-z',base,source).decode().strip('\0').split('\0'))-set([''])
+    out={}
+    for path in sorted(paths):
+        old,new=blob(repo,base,path),blob(repo,source,path)
+        require(new is not None,'Deletion is outside the reviewed successor scope')
+        out[path]={'before':None if old is None else sha(old),'after':sha(new)}
+    return out
+
+
+def selected(repo,source):
+    # Keep the original activation gate intact. A subsequent release needs a
+    # separate, exact reviewed patch, never an unbounded descendant exception.
+    r=blob(repo,source,SUCCESSOR)
+    if r is None:return selected_activation(repo,source)
+    data=decode(r)
+    require(isinstance(data,dict) and set(data)=={'schema','scope','base','reviewed_product','product_changes','control_changes','ci'} and type(data['schema']) is int and data['schema']==1 and data['scope']==sequence.SCOPE,'Invalid successor review scope')
+    base,product=data['base'],data['reviewed_product']
+    require(all(isinstance(x,str) and SHA.fullmatch(x) for x in (base,product)) and ancestor(repo,base,product) and ancestor(repo,product,source),'Successor must contain exact reviewed product and admitted predecessor')
+    # A first successor never chains or alters prior policy/receipt bytes.
+    require(blob(repo,base,SUCCESSOR) is None and blob(repo,product,SUCCESSOR) is None,'Unreviewed successor chain')
+    mode,marker,records=selected_activation(repo,base)
+    require(mode==PENDING and marker is not None,'Successor is only existing Preview/closed Alpha')
+    product_delta=changed_bytes(repo,base,product)
+    require(set(product_delta)==SUCCESSOR_PRODUCT_PATHS and product_delta==data['product_changes'],'Unreviewed product successor bytes')
+    control_delta=changed_bytes(repo,product,source)
+    control_delta.pop(SUCCESSOR,None)
+    require(set(control_delta)==SUCCESSOR_CONTROL_PATHS and control_delta==data['control_changes'],'Unreviewed successor control bytes')
+    require(blob(repo,source,MARKER)==marker,'Prior guided marker changed')
+    ci=data['ci'];require(isinstance(ci,dict) and set(ci)=={'ui','docs'} and all(type(i) is int and i>0 for i in ci.values()) and len(set(ci.values()))==2,'Exact successor CI run IDs required')
+    records['successor']=data
+    return mode,marker,records
+
+
+def verify_successor_ci(records,read=None):
+    if 'successor' not in records:return
+    if read is None:read=gh
+    r=records['successor'];source=r['reviewed_product']
+    expected={'ui':('.github/workflows/app-ui-regression.yml',{'Flutter analysis and Linux widget regression','Measured Visualizer regressions'}),'docs':('.github/workflows/app-feature-docs.yml',{'Check feature documentation and screenshot links'})}
+    for kind,(path,names) in expected.items():
+        run=r['ci'][kind];info=read(f'actions/runs/{run}/attempts/1')
+        require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_branch'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==(run,1,path,'push','main',source,'completed','success') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Exact successor CI not successful: '+kind)
+        jobs=read(f'actions/runs/{run}/attempts/1/jobs?per_page=100');rows=jobs['jobs']
+        require(jobs['total_count']==len(rows)==len(names) and {j.get('name') for j in rows}==names and all(j.get('run_id')==run and j.get('run_attempt')==1 and j.get('head_sha')==source and j.get('status')=='completed' and j.get('conclusion')=='success' for j in rows),'Exact successor CI job proof incomplete: '+kind)
 
 
 def gh(path):
@@ -347,6 +401,8 @@ def archive_binding(repo,source,product,mode,marker):
     expected=blob(repo,source,MARKER)
     p=product/MARKER
     require(not p.is_symlink() and ((not p.exists() and expected is None) or (p.is_file() and p.read_bytes()==expected)),'Product archive guided policy differs')
+    successor=blob(repo,source,SUCCESSOR); sp=product/SUCCESSOR
+    require(not sp.is_symlink() and ((successor is None and not sp.exists()) or (sp.is_file() and sp.read_bytes()==successor)),'Product archive successor review differs')
     if mode in GUIDED_MODES:
         require(marker==expected,'Exact guided production marker differs')
         for kind in requirement_set(parse_marker(marker)):
@@ -370,6 +426,7 @@ def stage(repo,source,product,channel):
     # The original protected plan already fetched and verified the actual
     # provider proof once. Do not pass its read token into native builds.
     if not verified_release_plan(source,mode):
+        verify_successor_ci(records)
         hosted_metadata(records['hosted_android'])
         if mode==PENDING:play_pre_delivery_archive(repo,source,records)
     out=product/ARCHIVE_ROOT
@@ -378,6 +435,8 @@ def stage(repo,source,product,channel):
         cursor=cursor/part;require(not cursor.is_symlink(),'Redirected guided release source stage')
     require(not out.exists(),'Refusing prior guided release stage')
     contents={PACKAGE_MARK:marker,**notice_files(product)}
+    successor=blob(repo,source,SUCCESSOR)
+    if successor is not None:contents[PACKAGE_SUCCESSOR]=successor
     for name,data in contents.items():
         p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
     return sha(marker)
@@ -388,6 +447,7 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
     mode,marker,records=selected(repo,source);archive_binding(repo,source,product,mode,marker)
     if blob(repo,source,MARKER) is None:return mode
     if mode in GUIDED_MODES and not verified_release_plan(source,mode):
+        verify_successor_ci(records)
         hosted_metadata(records['hosted_android'])
         if mode==PENDING:play_pre_delivery_archive(repo,source,records)
     kind='apk' if channel=='github-preview' else 'aab';prefix='assets/' if kind=='apk' else 'base/assets/'
@@ -403,10 +463,12 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
                 require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and item.file_size==len(value),'Unsafe guided package asset size or type: '+name)
     guided_assets.verify(product,package,kind,mode in GUIDED_MODES)
     with ZipFile(package) as archive:
-        members={n for n in archive.namelist() if n.startswith(prefix+NOTICE_ROOT) or n==prefix+PACKAGE_MARK}
+        members={n for n in archive.namelist() if n.startswith(prefix+NOTICE_ROOT) or n in (prefix+PACKAGE_MARK,prefix+PACKAGE_SUCCESSOR)}
         if mode==ORDINARY:
             require(not members,'Held package unexpectedly contains guided production policy or notices');return mode
         expected={PACKAGE_MARK:marker,**notice_files(product)}
+        successor=blob(repo,source,SUCCESSOR)
+        if successor is not None:expected[PACKAGE_SUCCESSOR]=successor
         require(members=={prefix+n for n in expected},'Missing or unexpected guided production source notices')
         for name,value in expected.items():
             item=archive.getinfo(prefix+name)
@@ -444,7 +506,7 @@ def main():
             mode,_,records=selected(ROOT,a.source)
             if mode in GUIDED_MODES:
                 require(a.protected_build,'Qualified source must use protected original production route')
-                protected_env(a.source);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
+                protected_env(a.source);verify_successor_ci(records);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
                 if mode==PENDING:play_pre_delivery_archive(ROOT,a.source,records)
             print(mode)
     except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as exc:p.error(str(exc))
