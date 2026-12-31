@@ -26,11 +26,17 @@ def run(log, command, deadline=1000):
                 process.wait()
             status=124
     if status:
-        matches=[]
+        # Failure messages can span lines; retain only a bounded synthetic
+        # failure context, never the raw driver log or loopback service URL.
+        matches=[]; context=0
         with log.open(encoding='utf-8',errors='replace') as f:
             for line in f:
-                if any(s in line for s in ('GUIDED_APPLE_', 'TestFailure','Expected:', 'Actual:', 'EXCEPTION CAUGHT', 'Timed out', 'Error connecting')):
-                    matches.append(re.sub(r'https?://[^\s]+','[URL omitted]',line.rstrip())[:1000]);matches=matches[-40:]
+                trigger=any(s in line for s in ('GUIDED_APPLE_', 'TestFailure','Expected:', 'Actual:', 'EXCEPTION CAUGHT', 'Timed out', 'Error connecting', 'Error:'))
+                if trigger or context:
+                    clean=re.sub(r'(?:https?|wss?)://[^\s]+','[URL omitted]',line.rstrip())
+                    clean=re.sub(r'/Users/[^\s]+','[runner path omitted]',clean)
+                    matches.append(clean[:1000]);matches=matches[-50:]
+                context=12 if trigger else max(0,context-1)
         print('\n'.join(matches));return status if status>0 else 128-status
     print('GUIDED_APPLE_DRIVER_PASS',flush=True);return 0
 

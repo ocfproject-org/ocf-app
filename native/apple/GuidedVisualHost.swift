@@ -97,6 +97,7 @@ private final class GuidedOfflineRules {
             DispatchQueue.main.async {
                 guard let self = self else { return }; self.attempted = true; self.loading = false
                 self.rule = error == nil ? list : nil
+                if guidedAppleHostProof { NSLog("OCF_GUIDED_PROOF offline-rules %@ code=%ld", self.rule == nil ? "unavailable" : "ready", (error as NSError?)?.code ?? 0) }
                 let callbacks = self.waiting; self.waiting.removeAll(); callbacks.forEach { $0(self.rule) }
             }
         }
@@ -607,6 +608,7 @@ final class GuidedAppleRegistration {
             for runtime in GuidedRuntime.allCases { if let raw = runtime.verifiedData() { assets[runtime] = raw } }
         }
         let available = assets.count == GuidedRuntime.allCases.count
+        if guidedAppleHostProof { NSLog("OCF_GUIDED_PROOF assets count=%ld available=%@", assets.count, available ? "yes" : "no") }
         capability = FlutterMethodChannel(name: "org.ocfproject.ocf/guided-apple", binaryMessenger: messenger)
         capability?.setMethodCallHandler { call, result in
             if call.method == "available" && call.arguments == nil {

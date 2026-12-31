@@ -132,7 +132,11 @@ for phase in unmarked marked; do
     port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
     xcrun simctl launch "$udid" "$bundle" --start-paused --enable-checked-mode --verify-entry-points --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
     ready=false; for _ in {1..90}; do if nc -z 127.0.0.1 "$port"; then ready=true; break; fi; sleep 1; done; [[ $ready == true ]]
-    python3 packaging/apple/run-guided-host-drive.py --log "$tmp/$phase-drive.log" -- flutter drive --debug --no-pub --keep-app-running -d "$udid" --use-existing-app="http://127.0.0.1:$port/" --timeout=900 --driver="$driver" --target="$target"
+    if ! python3 packaging/apple/run-guided-host-drive.py --log "$tmp/$phase-drive.log" -- flutter drive --debug --no-pub --keep-app-running -d "$udid" --use-existing-app="http://127.0.0.1:$port/" --timeout=900 --driver="$driver" --target="$target"; then
+      # Only the fixed proof-only native checkpoints, not a raw Simulator log.
+      xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "OCF_GUIDED_PROOF"' 2>/dev/null | grep -oE 'OCF_GUIDED_PROOF (offline-rules (ready|unavailable) code=[0-9-]+|assets count=[0-9]+ available=(yes|no))' | tail -12 || true
+      exit 1
+    fi
     xcrun simctl terminate "$udid" "$bundle"
     xcrun simctl uninstall "$udid" "$bundle"
   else
