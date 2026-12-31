@@ -1,0 +1,17 @@
+{
+  "app": "6852250373",
+  "build": "363",
+  "ledger_burns": [
+    "362"
+  ],
+  "pending_uploads": null,
+  "pending_uploads_http_status": 403,
+  "platform": "TV_OS",
+  "processed_builds": [],
+  "provider_upload_allowed": false,
+  "reservation_created": false,
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "version": "1.0",
+  "version_record": "742ab417-19ce-463b-8fd1-069cda6a2c50",
+  "version_state": "PREPARE_FOR_SUBMISSION"
+}

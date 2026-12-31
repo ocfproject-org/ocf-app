@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Draft only: workflow template is not an active Actions workflow; policy false.
+# Signing helper: active workflow permits private proof only. Upload template remains dormant.
 set +x
 set -euo pipefail
 umask 077
@@ -119,11 +119,26 @@ PY
     trap 'rm -f -- "$key"' EXIT; printf '%s\n' "$OCF_APPLE_API_P8" > "$key"; unset OCF_APPLE_API_P8
     cd "$state"
     python3 "$helper/provider.py" "$key" preflight-reserved
-    xcrun altool --help > "$state/altool-help.log" 2>&1
-    grep -Ei '\btvos\b' "$state/altool-help.log" >/dev/null || fail
-    xcrun altool --validate-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/validation.log" 2>&1 || fail
-    python3 "$helper/provider.py" "$key" preflight-reserved; python3 "$helper/admission.py" reserved; verify_hash
-    xcrun altool --upload-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/upload.log" 2>&1 || fail
+    # The exact reviewed private proof captured modern altool 26.40.1
+    # installed usage: --platform appletvos (not legacy --type), positional
+    # validate path, -f upload path, kebab-case JWT flags, explicit identity.
+    # Admission rechecks that exact capability receipt before either call.
+    args=(--platform appletvos --apple-id 6852250373 --bundle-id org.ocfproject.ocf
+      --bundle-version "$OCF_TVOS_BUILD" --bundle-short-version-string "$OCF_TVOS_VERSION"
+      --api-key "$OCF_APPLE_API_KEY_ID" --api-issuer "$OCF_APPLE_API_ISSUER" --output-format json)
+    echo 'TVOS_ALTOOL_VALIDATION_START platform=appletvos syntax=modern'
+    if xcrun altool --validate-app "$state/verified.ipa" "${args[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
+    python3 "$helper/altool-diagnostic.py" result validation "$state/validation.log" "$validation_rc" || :
+    [[ "$validation_rc" == 0 ]] || fail
+    echo 'TVOS_ALTOOL_VALIDATION_ACCEPTED'
+    # Validation may create its own pending row. Do not re-run absence
+    # preflight. Immutable run-bound reservation and exact signed bytes.
+    python3 "$helper/admission.py" reserved; verify_hash
+    echo 'TVOS_ALTOOL_UPLOAD_START platform=appletvos syntax=modern'
+    if xcrun altool --upload-app -f "$state/verified.ipa" "${args[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
+    python3 "$helper/altool-diagnostic.py" result upload "$state/upload.log" "$upload_rc" || :
+    [[ "$upload_rc" == 0 ]] || fail
+    echo 'TVOS_ALTOOL_UPLOAD_COMMAND_ACCEPTED'
     python3 "$helper/provider.py" "$key" reconcile
     ;;
   cleanup)

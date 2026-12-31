@@ -343,7 +343,7 @@ def verified_no_release(run_id, source, event, *, read=gh, repo=ROOT):
         ["git", "--no-replace-objects", "-C", str(repo), *args], stderr=subprocess.DEVNULL)
     before = raw_git("rev-parse", source + "^1").decode().strip()
     guard = importlib.import_module("sync-repository-changelog")
-    if not guard.is_reconciliation(raw_git, before, source):
+    if not guard.is_no_release(raw_git, before, source):
         return False
     require(isinstance(event, dict) and event.get("action") == "completed"
             and event.get("repository", {}).get("id") == REPO_ID

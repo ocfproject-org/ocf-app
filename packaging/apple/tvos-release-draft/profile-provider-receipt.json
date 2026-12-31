@@ -1,0 +1,15 @@
+{
+  "bundle": "org.ocfproject.ocf",
+  "certificate_sha256": "d141594ce452b68571cff5a9baf96bfe3424750d2eb93fbc149af2157e2a1b94",
+  "cms_sha256": "2e33333ce2074c8d71c111226334bca2668907e16acabcb15d198cfdc37ca2e3",
+  "expiry": "2027-12-25T22:36:25Z",
+  "platform": [
+    "tvOS"
+  ],
+  "profile_state": "ACTIVE",
+  "profile_type": "TVOS_APP_STORE",
+  "profile_uuid": "c5fc4342-1daa-4642-ba5b-4911dd50ee5c",
+  "provider_bytes_identical": true,
+  "provider_profile_id": "89ZG2A3777",
+  "team": "B4N594FPL6"
+}

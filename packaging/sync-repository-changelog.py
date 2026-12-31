@@ -223,12 +223,409 @@ def is_reconciliation(git,before,after):
         return False
 
 
+APPLE_COPYRIGHT_FRAGMENT='install-apple-copyright-draft.txt'
+APPLE_COPYRIGHT_PATHS=frozenset({
+    '.github/workflows/apple-store-required-metadata.yml',
+    'packaging/apple/store-required-metadata.py',
+    'packaging/apple/tests/test_store_required_metadata.py',
+    'release-notes/fragments/'+APPLE_COPYRIGHT_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+APPLE_COPYRIGHT_ROUTE_PATHS=frozenset({
+    '.github/workflows/app-release-candidates.yml',
+    'packaging/play/admission.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_apple_metadata_no_release.py',
+})
+
+
+def is_apple_copyright_only(git,before,after):
+    """Exact metadata-only source scope; no app installer or catalog change."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        changed=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        # Require the exact metadata update, with only the narrow routing
+        # implementation itself permitted as extra source-only changes.
+        if not APPLE_COPYRIGHT_PATHS<=changed<=APPLE_COPYRIGHT_PATHS|APPLE_COPYRIGHT_ROUTE_PATHS:return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'))
+        new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments']; key=APPLE_COPYRIGHT_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key)
+        row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        # Independently ensure all metadata sources remain present (no deletion).
+        for path in changed:git('show',after+':'+path)
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
+TVOS_PROOF_FRAGMENT='install-tvos-private-signed-proof.txt'
+TVOS_PROOF_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/apple/tvos-release-draft/README.md',
+    'packaging/apple/tvos-release-draft/admission.py',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/profile-provider-receipt.json',
+    'packaging/apple/tvos-release-draft/proof-build-review.json',
+    'packaging/apple/tvos-release-draft/proof-privacy-review.json',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'release-notes/fragments/'+TVOS_PROOF_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+TVOS_PROOF_ROUTE_PATHS=frozenset({'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py'})
+
+
+def is_tvos_private_proof_only(git,before,after):
+    """A control-only private TV signing proof is not an app release."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        changed=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if not TVOS_PROOF_CONTROL_PATHS<=changed<=TVOS_PROOF_CONTROL_PATHS|TVOS_PROOF_ROUTE_PATHS:return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'))
+        new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments']; key=TVOS_PROOF_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        policy=json.loads(git('show',after+':packaging/apple/tvos-release-draft/policy.json'))
+        if not (policy.get('proof_only') is True and policy.get('upload_admitted') is False
+                and policy.get('signed_proof') is None and policy.get('final_privacy_review_sha256') is None):return False
+        workflow=git('show',after+':.github/workflows/apple-tvos-store-autonomous.yml').decode()
+        if 'OCF_TVOS_MODE: proof' not in workflow or "APPLE_TVOS_STORE_UPLOAD_ENABLED != 'true'" not in workflow:return False
+        if any(v in workflow for v in ('secrets.APPLE_UPLOAD_P8','altool --upload-app','signing.sh upload','admission.py reserve','contents: write')):return False
+        for path in changed:git('show',after+':'+path)
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
+TVOS_UPLOAD_FRAGMENT='install-tvos-store-upload-362.txt'
+TVOS_UPLOAD_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/apple/tvos-release-draft/README.md',
+    'packaging/apple/tvos-release-draft/admission.py',
+    'packaging/apple/tvos-release-draft/provider.py',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/activation-review.json',
+    'packaging/apple/tvos-release-draft/privacy-review.json',
+    'release-notes/fragments/'+TVOS_UPLOAD_FRAGMENT,
+    'release-notes/localized-fragments.json',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+})
+
+
+def is_exact_tvos_store_upload_control(git,before,after):
+    # This is an isolated Store delivery control, not a change to any app
+    # binary/source or Android/desktop release. The TV workflow is separate.
+    # A different source, an unreviewed path or altered receipt never qualifies.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_UPLOAD_CONTROL_PATHS:return False
+        directory='packaging/apple/tvos-release-draft/'
+        old=json.loads(git('show',before+':'+directory+'policy.json'))
+        policy=json.loads(git('show',after+':'+directory+'policy.json'))
+        if not (old.get('proof_only') is True and old.get('upload_admitted') is False and
+                policy.get('proof_only') is False and policy.get('upload_admitted') is True and
+                old['candidate']==policy['candidate'] and old['profile_admission']==policy['profile_admission']):return False
+        proof=policy['signed_proof']; candidate=policy['candidate']
+        if not (proof['workflow']==before and proof['source']==candidate['source'] and
+                proof['build']==candidate['build'] and type(proof['run']) is int and proof['run']>0 and
+                re.fullmatch(r'[0-9a-f]{64}',proof['receipt_sha256'])):return False
+        for file,key in (('activation-review.json','proof_activation_review_sha256'),('privacy-review.json','final_privacy_review_sha256')):
+            raw=git('show',after+':'+directory+file)
+            if hashlib.sha256(raw).hexdigest()!=policy[key]:return False
+        review=json.loads(git('show',after+':'+directory+'activation-review.json'))
+        if not (review['status']=='REVIEWED_UPLOAD_ONLY_ACTIVATION' and review['proof_workflow']==before and
+                review['source']==candidate['source'] and review['proof_run']==proof['run'] and review['build']==candidate['build']):return False
+        workflow='.github/workflows/apple-tvos-store-autonomous.yml'
+        if git('show',after+':'+workflow)!=git('show',after+':'+directory+'apple-tvos-store-autonomous.yml.in'):return False
+        for path,digest in review['after'].items():
+            if hashlib.sha256(git('show',after+':'+path)).hexdigest()!=digest:return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_UPLOAD_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
+
+TVOS_363_RECOVERY_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'docs/milestones/APPLE_TVOS_362_NO_SEND_RECOVERY.md',
+    'packaging/apple/tests/fixture_tv362_upload_order.txt',
+    'packaging/apple/tests/test_tvos_362_recovery.py',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/apple/tvos-release-draft/altool-diagnostic.py',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/prior-362-no-send.json',
+    'packaging/apple/tvos-release-draft/prior-no-send.py',
+    'packaging/apple/tvos-release-draft/proof-build-review.json',
+    'packaging/apple/tvos-release-draft/provider.py',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/install-tvos-store-recovery-363.txt',
+    'release-notes/localized-fragments.json',
+})
+
+def is_exact_tvos_363_private_recovery(git,before,after):
+    # One reviewed control-only recovery of the consumed TV 362 attempt.
+    # Never suppress a product release or change an existing release note.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=TVOS_363_RECOVERY_CONTROL_PATHS:return False
+        d='packaging/apple/tvos-release-draft/'
+        old=json.loads(git('show',before+':'+d+'policy.json'))
+        new=json.loads(git('show',after+':'+d+'policy.json'))
+        if old.get('candidate',{}).get('build')!='362' or old.get('upload_admitted') is not True:return False
+        if new.get('candidate')!={**old['candidate'],'build':'363'}:return False
+        receipt=git('show',after+':'+d+'prior-362-no-send.json')
+        build=git('show',after+':'+d+'proof-build-review.json')
+        expected={**old,'candidate':{**old['candidate'],'build':'363'},'proof_only':True,
+                  'upload_admitted':False,'signed_proof':None,'final_privacy_review_sha256':None,
+                  'proof_activation_review_sha256':None,'proof_build_review_sha256':hashlib.sha256(build).hexdigest(),
+                  'prior_362_no_send_receipt_sha256':hashlib.sha256(receipt).hexdigest()}
+        if new!=expected or expected['prior_362_no_send_receipt_sha256']!='5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6':return False
+        review=json.loads(build)
+        if review.get('build')!='363' or review.get('ledger_burns')!=['362'] or review.get('reservation_created') is not False or review.get('provider_upload_allowed') is not False:return False
+        workflow=git('show',after+':.github/workflows/apple-tvos-store-autonomous.yml').decode()
+        if 'OCF_TVOS_MODE: proof' not in workflow or "APPLE_TVOS_STORE_UPLOAD_ENABLED != 'true'" not in workflow:return False
+        if any(x in workflow for x in ('secrets.APPLE_UPLOAD_','altool --upload-app','signing.sh upload','admission.py reserve','contents: write')):return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key='install-tvos-store-recovery-363.txt'
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+TVOS_363_PUBLIC_USAGE_FRAGMENT='install-tvos-store-public-cli-proof-363.txt'
+TVOS_363_PUBLIC_USAGE_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tvos-release-draft/altool-public-usage.py',
+    'packaging/apple/tests/test_tvos_public_altool_usage.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/'+TVOS_363_PUBLIC_USAGE_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+TVOS_363_OLD_HELP_BLOCK=b'      - name: Establish actual pinned altool television platform before signing\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          scratch=$(mktemp -d)\n          trap \'rm -rf "$scratch"\' EXIT\n          if xcrun altool --help > "$scratch/altool-help.log" 2>&1; then rc=0; else rc=$?; fi\n          MANPAGER=cat man -P cat altool > "$scratch/altool-man.log" 2>&1 || :\n          python3 packaging/apple/tvos-release-draft/altool-diagnostic.py help "$scratch/altool-help.log" "$scratch/altool-man.log" "$rc"\n'
+TVOS_363_PUBLIC_HELP_BLOCK=b'      - name: Capture actual pinned altool public usage before signing\n        shell: bash\n        run: python3 packaging/apple/tvos-release-draft/altool-public-usage.py\n'
+
+def is_exact_tvos_363_public_usage_control(git,before,after):
+    # Public capability evidence only, no credential gate change, source
+    # payload change, provider send, or ordinary product release suppression.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_363_PUBLIC_USAGE_PATHS:return False
+        d='packaging/apple/tvos-release-draft/'
+        policy=git('show',before+':'+d+'policy.json')
+        if git('show',after+':'+d+'policy.json')!=policy:return False
+        p=json.loads(policy)
+        if not (p.get('candidate',{}).get('build')=='363' and p.get('proof_only') is True
+            and p.get('upload_admitted') is False and p.get('signed_proof') is None
+            and p.get('final_privacy_review_sha256') is None and
+            p.get('prior_362_no_send_receipt_sha256')=='5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6'):return False
+        wf='.github/workflows/apple-tvos-store-autonomous.yml'
+        old=git('show',before+':'+wf);new=git('show',after+':'+wf)
+        if old.count(TVOS_363_OLD_HELP_BLOCK)!=1 or old.replace(TVOS_363_OLD_HELP_BLOCK,TVOS_363_PUBLIC_HELP_BLOCK)!=new:return False
+        if b'OCF_TVOS_MODE: proof' not in new or any(x in new for x in (b'secrets.APPLE_UPLOAD_',b'signing.sh upload',b'admission.py reserve',b'contents: write')):return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_363_PUBLIC_USAGE_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
+TVOS_363_UPLOAD_FRAGMENT='install-tvos-store-upload-363.txt'
+TVOS_363_UPLOAD_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-tvos-product-rehearsal.yml',
+    '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+    '.github/workflows/apple-tvos-protected-candidate-proof.yml',
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tvos-release-draft/admission.py',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/apple/tvos-release-draft/prepare-363-upload-activation.py',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/activation-review.json',
+    'packaging/apple/tvos-release-draft/privacy-review.json',
+    'packaging/apple/tvos-release-draft/altool-capability-363.json',
+    'packaging/apple/tests/test_tvos_363_upload_activation.py',
+    'packaging/apple/tests/test_tvos_362_recovery.py',
+    'packaging/apple/tests/test_tvos_public_altool_usage.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/'+TVOS_363_UPLOAD_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+TVOS_363_SIGNED_CONTROLS=(
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/apple/tvos-release-draft/payload.py',
+    'packaging/apple/tvos-release-draft/provider.py',
+    'packaging/apple/tvos-release-draft/admission.py',
+)
+
+def is_exact_tvos_363_store_upload_control(git,before,after):
+    # Only the freshly signed 363 proof may activate the existing TV route.
+    # Control-only classification does not authorize provider delivery.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_363_UPLOAD_CONTROL_PATHS:return False
+        # Historical fixture assertions need immutable prior Git objects.
+        # Only fetch depth on the first, credential-free source checkout changes.
+        for path in ('.github/workflows/apple-tvos-product-rehearsal.yml',
+                     '.github/workflows/apple-tvos-release-draft-fixtures.yml',
+                     '.github/workflows/apple-tvos-protected-candidate-proof.yml'):
+            old=git('show',before+':'+path)
+            marker=b'          persist-credentials: false\n'
+            if marker not in old or old.replace(marker,b'          fetch-depth: 0\n'+marker,1)!=git('show',after+':'+path):return False
+        d='packaging/apple/tvos-release-draft/'
+        old=json.loads(git('show',before+':'+d+'policy.json'))
+        new=json.loads(git('show',after+':'+d+'policy.json'))
+        if old.get('candidate',{}).get('build')!='363' or old.get('proof_only') is not True or old.get('upload_admitted') is not False or old.get('signed_proof') is not None:return False
+        if old.get('final_privacy_review_sha256') is not None or old.get('proof_activation_review_sha256') is not None:return False
+        if old.get('prior_362_no_send_receipt_sha256')!='5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6':return False
+        proof=new['signed_proof'];c=old['candidate']
+        if set(proof)!={'source','workflow','run','job','build','artifact','artifact_sha256','receipt_sha256'} or not (
+            proof['workflow']==before and proof['source']==c['source'] and proof['build']=='363'
+            and all(type(proof[k]) is int and proof[k]>0 for k in ('run','job','artifact'))
+            and all(re.fullmatch(r'[0-9a-f]{64}',proof[k]) for k in ('artifact_sha256','receipt_sha256'))):return False
+        raw_review=git('show',after+':'+d+'activation-review.json');raw_privacy=git('show',after+':'+d+'privacy-review.json')
+        raw_cap=git('show',after+':'+d+'altool-capability-363.json')
+        expected={**old,'proof_only':False,'upload_admitted':True,'signed_proof':proof,
+            'proof_activation_review_sha256':hashlib.sha256(raw_review).hexdigest(),
+            'final_privacy_review_sha256':hashlib.sha256(raw_privacy).hexdigest(),
+            'altool_capability_review_sha256':hashlib.sha256(raw_cap).hexdigest()}
+        if new!=expected:return False
+        review=json.loads(raw_review)
+        frozen={'status':'REVIEWED_UPLOAD_ONLY_ACTIVATION','source':c['source'],'proof_workflow':before,
+            'proof_run':proof['run'],'proof_job':proof['job'],'build':'363',
+            'before':{k:hashlib.sha256(git('show',before+':'+k)).hexdigest() for k in TVOS_363_SIGNED_CONTROLS},
+            'after':{k:hashlib.sha256(git('show',after+':'+k)).hexdigest() for k in TVOS_363_SIGNED_CONTROLS}}
+        if review!=frozen:return False
+        workflow=TVOS_363_SIGNED_CONTROLS[0]
+        original=git('show',before+':'+workflow)
+        if b'OCF_TVOS_MODE: proof' not in original or b'signing.sh upload' in original or b'secrets.APPLE_UPLOAD_' in original:return False
+        if git('show',after+':'+workflow)!=git('show',after+':'+d+'apple-tvos-store-autonomous.yml.in'):return False
+        for k in TVOS_363_SIGNED_CONTROLS[2:4]:
+            if frozen['before'][k]!=frozen['after'][k]:return False
+        signed=TVOS_363_SIGNED_CONTROLS[1]
+        prior_script=git('show',before+':'+signed);modern_script=git('show',after+':'+signed)
+        mark=b'\n  upload)\n';end=b'\n  cleanup)\n'
+        for script in (prior_script,modern_script):
+            if script.count(mark)!=1 or script.count(end)!=1:return False
+        p1,rest=prior_script.split(mark);_,p2=rest.split(end)
+        n1,rest=modern_script.split(mark);upload,n2=rest.split(end)
+        if (p1,p2)!=(n1,n2):return False
+        if not all(x in upload for x in (b'--platform appletvos',b'--api-key',b'--api-issuer',b'--validate-app "$state/verified.ipa"',b'--upload-app -f "$state/verified.ipa"',b'--apple-id 6852250373',b'--bundle-id org.ocfproject.ocf',b'--output-format json')):return False
+        if b'--type ' in upload or upload.count(b'xcrun altool --validate-app')!=1 or upload.count(b'xcrun altool --upload-app')!=1:return False
+        if not upload.index(b'xcrun altool --validate-app')<upload.index(b'reserved; verify_hash')<upload.index(b'xcrun altool --upload-app'):return False
+        cap=json.loads(raw_cap);expected_cap={'schema':2,'build':'363','source':c['source'],'workflow':before,'run':proof['run'],'job':proof['job'],'evidence_access':'INDEPENDENT_AUTHORIZED_REVIEWED_LOG'}
+        if set(cap)!=set(expected_cap)|{'raw_job_log_sha256','raw_job_log_bytes','witness'} or any(cap.get(k)!=v for k,v in expected_cap.items()) or not re.fullmatch(r'[0-9a-f]{64}',cap['raw_job_log_sha256']) or type(cap['raw_job_log_bytes']) is not int or not 0<cap['raw_job_log_bytes']<4_000_000:return False
+        w=cap['witness'];fixed={'xcode_version':'26.5','xcode_build':'17F42','altool_version':'26.40.1 (174001)','platform_flag':'--platform','platform':'appletvos','validate_form':'--validate-app <file>','upload_form':'--upload-app -f <file>','api_key_flag':'--api-key','api_issuer_flag':'--api-issuer','output_format':'json','identity_flags':['--apple-id','--bundle-id','--bundle-version','--bundle-short-version-string'],'provider_public_id':'NOT_REQUIRED_FOR_JWT'}
+        if set(w)!=set(fixed)|{'probes'} or any(w.get(k)!=v for k,v in fixed.items()):return False
+        probes=w['probes'];names=['xcode-version','altool-path','general-help','validate-help','upload-help','installed-man','xcode-man']
+        if not isinstance(probes,list) or [x.get('probe') for x in probes]!=names or not all(set(x)=={'probe','exit_code','bytes','sha256','timed_out','truncated'} and type(x['exit_code']) is int and x['exit_code']==(1 if x['probe'] in ('validate-help','upload-help') else 0) and type(x['bytes']) is int and 0<x['bytes']<131072 and re.fullmatch(r'[0-9a-f]{64}',x['sha256']) and x['timed_out'] is False and x['truncated'] is False for x in probes):return False
+        privacy=json.loads(raw_privacy)
+        expected_priv={'status':'APPROVED','app':old['app_record'],'platform':'TV_OS','version':'1.0','version_record':old['version_record_id'],
+            'source':c['source'],'build':'363','signed_proof_run':proof['run'],'signed_proof_job':proof['job'],
+            'signed_proof_receipt_sha256':proof['receipt_sha256'],'signed_payload_verified':True,'provider_disclosure_submission_authorized':False,
+            'privacy_manifest_sha256':hashlib.sha256(git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy')).hexdigest()}
+        if any(privacy.get(k)!=v for k,v in expected_priv.items()):return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_363_UPLOAD_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.CalledProcessError):return False
+
+
+TVOS_363_PREFLIGHT_AUTH_FRAGMENT='install-tvos-store-preflight-auth-363.txt'
+TVOS_363_PREFLIGHT_AUTH_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tvos-release-draft/apple-tvos-store-autonomous.yml.in',
+    'packaging/apple/tvos-release-draft/activation-review.json',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/'+TVOS_363_PREFLIGHT_AUTH_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+TVOS_363_PREFLIGHT_OLD_ENV=b'      - name: Authoritative TV provider GET history, never infer absence from denial\n        env:\n'
+TVOS_363_PREFLIGHT_NEW_ENV=b'      - name: Authoritative TV provider GET history, never infer absence from denial\n        env:\n          GH_TOKEN: ${{ github.token }}\n'
+
+def is_exact_tvos_363_preflight_auth_control(git,before,after):
+    # Only restore GitHub CLI authentication to the existing read-only
+    # metadata/provider preflight. No signer, provider, scope or product change.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_363_PREFLIGHT_AUTH_PATHS:return False
+        d='packaging/apple/tvos-release-draft/';workflow='.github/workflows/apple-tvos-store-autonomous.yml'
+        old=git('show',before+':'+workflow);new=git('show',after+':'+workflow)
+        if old.count(TVOS_363_PREFLIGHT_OLD_ENV)!=1 or TVOS_363_PREFLIGHT_NEW_ENV in old or old.replace(TVOS_363_PREFLIGHT_OLD_ENV,TVOS_363_PREFLIGHT_NEW_ENV)!=new:return False
+        template=d+'apple-tvos-store-autonomous.yml.in'
+        if git('show',before+':'+template)!=old or git('show',after+':'+template)!=new:return False
+        oldp=json.loads(git('show',before+':'+d+'policy.json'));newp=json.loads(git('show',after+':'+d+'policy.json'))
+        if not (oldp.get('candidate',{}).get('build')=='363' and oldp.get('proof_only') is False and oldp.get('upload_admitted') is True
+                and oldp.get('prior_362_no_send_receipt_sha256')=='5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6'):return False
+        raw_old=git('show',before+':'+d+'activation-review.json');raw_new=git('show',after+':'+d+'activation-review.json')
+        if oldp.get('proof_activation_review_sha256')!=hashlib.sha256(raw_old).hexdigest():return False
+        if newp!={**oldp,'proof_activation_review_sha256':hashlib.sha256(raw_new).hexdigest()}:return False
+        oldr=json.loads(raw_old);newr=json.loads(raw_new)
+        if oldr['after'].get(workflow)!=hashlib.sha256(old).hexdigest():return False
+        if newr!={**oldr,'after':{**oldr['after'],workflow:hashlib.sha256(new).hexdigest()}}:return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_363_PREFLIGHT_AUTH_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.CalledProcessError):return False
+
+
+def is_no_release(git,before,after):
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after)
+
+
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--repo',type=Path,default=Path.cwd());cli.add_argument('--output',type=Path);cli.add_argument('--receipt',type=Path);cli.add_argument('--locale-output-dir',type=Path);cli.add_argument('--is-reconciliation',nargs=2,metavar=('BEFORE','AFTER'));cli.add_argument('--is-no-release',nargs=2,metavar=('BEFORE','AFTER'));a=cli.parse_args()
     git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],text=True)
-    if a.is_reconciliation:
+    if a.is_reconciliation or a.is_no_release:
         raw_git=lambda *args:subprocess.check_output(['git','--no-replace-objects','-C',str(a.repo),*args],stderr=subprocess.DEVNULL)
-        print('true' if is_reconciliation(raw_git,*a.is_reconciliation) else 'false')
+        check=is_no_release if a.is_no_release else is_reconciliation
+        print('true' if check(raw_git,*(a.is_no_release or a.is_reconciliation)) else 'false')
         return
     if not a.output or not a.receipt:cli.error('--output and --receipt required')
     try:

@@ -12,10 +12,10 @@ on:
         default: plan
       scope:
         type: choice
-        options: [category, ratings, tv-draft, review-contact, rights]
+        options: [category, ratings, tv-draft, review-contact, rights, copyright]
         required: true
       owner_confirmed:
-        description: Explicit owner authorization for contact or content rights
+        description: Explicit owner authorization for contact, content rights, or copyright
         type: boolean
         default: false
   pull_request:
