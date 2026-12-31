@@ -11,12 +11,12 @@ spec = importlib.util.spec_from_file_location("prepare_locale", PACKAGING / "pre
 locale = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(locale)
 
-def prepare(root, payload, channel, revision, build):
+def prepare(root, payload, channel, revision, build, native_marketing_version="0.1.0"):
     gate = locale.gate
     expected = gate.receipt(gate.load_pins(), channel, revision, f"0.1.0-alpha.{build}", build)
     gate.require(channel in ("apple-ios-production", "apple-macos-production"), "Production target required")
     gate.require((payload / gate.RECEIPT).read_bytes() == gate.encode(expected), "Reviewed source/build receipt mismatch")
-    locale.prepare(root, payload, production_channel=channel)
+    locale.prepare(root, payload, production_channel=channel, native_marketing_version=native_marketing_version)
     if channel == "apple-ios-production":
         # Signing's Release-only Xcode configuration supplies the explicit bundle ID.
         info = root / "ios/Runner/Info.plist"
@@ -39,6 +39,8 @@ if __name__ == "__main__":
     parser.add_argument("channel")
     parser.add_argument("revision")
     parser.add_argument("build", type=int)
+    parser.add_argument("--native-marketing-version", choices=["0.1.0", "1.0"], default="0.1.0")
     args = parser.parse_args()
-    prepare(args.archive, args.stage / "payload", args.channel, args.revision, args.build)
+    prepare(args.archive, args.stage / "payload", args.channel, args.revision, args.build,
+            native_marketing_version=args.native_marketing_version)
     shutil.copyfile(args.stage / "notes/bundled-changelog.md", args.archive / "CHANGELOG.md")

@@ -270,6 +270,16 @@
         "fr": "La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
         "zh-Hans": "Apple 商店信息维护新增仅针对现有 iOS、macOS 和 tvOS 审核草稿的版权信息修正，不更改关联构建，也不提交应用审核。"
       }
+    },
+    "fix-apple-native-store-marketing-version.txt": {
+      "source_sha256": "648f7800b485275c3103d4bd7a46cd9ff71b1077cedb0feb4b8939cfe06f525c",
+      "text": "Preserve the exact Apple native locale binding when building for App Store version 1.0, while retaining the in-app Preview version and existing internal behavior.",
+      "locales": {
+        "es": "Conservar la vinculación exacta de idioma nativo de Apple al compilar para la versión 1.0 de App Store, manteniendo la versión Preview dentro de la aplicación y el comportamiento interno existente.",
+        "pt-BR": "Preservar a vinculação exata do idioma nativo da Apple ao compilar para a versão 1.0 da App Store, mantendo a versão Preview no aplicativo e o comportamento interno existente.",
+        "fr": "Préserver la liaison exacte des langues natives Apple lors de la compilation pour la version 1.0 de l’App Store, tout en conservant la version Preview dans l’application et le comportement interne existant.",
+        "zh-Hans": "为 App Store 1.0 版构建时保留 Apple 原生语言资源的精确绑定，同时保留应用内的 Preview 版本和现有内部行为。"
+      }
     }
   }
 }
