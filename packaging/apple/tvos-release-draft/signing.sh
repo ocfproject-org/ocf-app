@@ -119,23 +119,23 @@ PY
     trap 'rm -f -- "$key"' EXIT; printf '%s\n' "$OCF_APPLE_API_P8" > "$key"; unset OCF_APPLE_API_P8
     cd "$state"
     python3 "$helper/provider.py" "$key" preflight-reserved
-    # --help may return usage status; inspect the actual installed public
-    # help/man type declaration rather than guessing tvOS vs appletvos.
-    if xcrun altool --help > "$state/altool-help.log" 2>&1; then help_rc=0; else help_rc=$?; fi
-    if MANPAGER=cat man -P cat altool > "$state/altool-man.log" 2>&1; then :; else :; fi
-    capability=$(python3 "$helper/altool-diagnostic.py" help "$state/altool-help.log" "$state/altool-man.log" "$help_rc") || fail
-    read -r platform format <<< "$capability"
-    [[ "$platform" == appletvos || "$platform" == tvos ]] || fail
-    fmt=(); [[ "$format" != xml ]] || fmt=(--output-format xml)
-    echo "TVOS_ALTOOL_VALIDATION_START platform=$platform"
-    if xcrun altool --validate-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
+    # The exact reviewed private proof captured modern altool 26.40.1
+    # installed usage: --platform appletvos (not legacy --type), positional
+    # validate path, -f upload path, kebab-case JWT flags, explicit identity.
+    # Admission rechecks that exact capability receipt before either call.
+    args=(--platform appletvos --apple-id 6852250373 --bundle-id org.ocfproject.ocf
+      --bundle-version "$OCF_TVOS_BUILD" --bundle-short-version-string "$OCF_TVOS_VERSION"
+      --api-key "$OCF_APPLE_API_KEY_ID" --api-issuer "$OCF_APPLE_API_ISSUER" --output-format json)
+    echo 'TVOS_ALTOOL_VALIDATION_START platform=appletvos syntax=modern'
+    if xcrun altool --validate-app "$state/verified.ipa" "${args[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
     python3 "$helper/altool-diagnostic.py" result validation "$state/validation.log" "$validation_rc" || :
     [[ "$validation_rc" == 0 ]] || fail
     echo 'TVOS_ALTOOL_VALIDATION_ACCEPTED'
-    # Validation may create the upload record itself. Re-reading pending history here can mistake our own attempt for a competing one. The immutable run-bound reservation and exact validated IPA still must match.
+    # Validation may create its own pending row. Do not re-run absence
+    # preflight. Immutable run-bound reservation and exact signed bytes.
     python3 "$helper/admission.py" reserved; verify_hash
-    echo "TVOS_ALTOOL_UPLOAD_START platform=$platform"
-    if xcrun altool --upload-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
+    echo 'TVOS_ALTOOL_UPLOAD_START platform=appletvos syntax=modern'
+    if xcrun altool --upload-app -f "$state/verified.ipa" "${args[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
     python3 "$helper/altool-diagnostic.py" result upload "$state/upload.log" "$upload_rc" || :
     [[ "$upload_rc" == 0 ]] || fail
     echo 'TVOS_ALTOOL_UPLOAD_COMMAND_ACCEPTED'
