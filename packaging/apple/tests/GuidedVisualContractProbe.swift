@@ -6,6 +6,32 @@ import Foundation
 @main
 struct GuidedVisualContractProbe {
     static func main() {
+        // Exact production monotonic policy, synthetic time only. These are
+        // not native WebKit pixels or elapsed host performance measurements.
+        var noResponse = GuidedVisualLoadWindow(now: 100)
+        precondition(!noResponse.expired(at: 111.99))
+        precondition(noResponse.expired(at: 112) && noResponse.failureReason == "response-deadline")
+        precondition(!noResponse.acceptResponse(at: 112) && noResponse.deadline == 112)
+        var progress = GuidedVisualLoadWindow(now: 100)
+        precondition(progress.acceptResponse(at: 111) && progress.deadline == 135)
+        precondition(!progress.acceptResponse(at: 112) && progress.deadline == 135)
+        precondition(!progress.expired(at: 134.99) && progress.expired(at: 135) && progress.failureReason == "finish-deadline")
+        precondition(!progress.beginInitialization(at: 135))
+        var ready = GuidedVisualLoadWindow(now: 100)
+        precondition(ready.acceptResponse(at: 111) && ready.beginInitialization(at: 134))
+        precondition(ready.deadline == 142 && ready.hardDeadline == 144)
+        precondition(!ready.beginInitialization(at: 135) && ready.deadline == 142)
+        precondition(!ready.acceptResponse(at: 136) && ready.deadline == 142)
+        precondition(ready.acceptInitialization(at: 141) && !ready.active)
+        precondition(!ready.acceptResponse(at: 141) && !ready.beginInitialization(at: 141))
+        var stalled = GuidedVisualLoadWindow(now: 100)
+        precondition(stalled.acceptResponse(at: 111) && stalled.beginInitialization(at: 134))
+        precondition(stalled.expired(at: 142) && stalled.failureReason == "initialization-deadline")
+        precondition(!stalled.acceptInitialization(at: 142))
+        var direct = GuidedVisualLoadWindow(now: 100)
+        precondition(direct.beginInitialization(at: 105) && direct.deadline == 113)
+        direct.stop()
+        precondition(!direct.active && !direct.acceptResponse(at: 106) && !direct.acceptInitialization(at: 107))
         let C = GuidedVisualContract.self
         let appearance: [String: Any] = ["pose":"seated", "field":"sphere", "expansion":0.8, "chakra":"all", "system":"off", "labels":true, "overlay":false, "clockwise":false, "speed":1.2, "tint":"lilac", "quality":"balanced", "region":"all"]
         precondition(C.stillwater(C.canonical(appearance),frame:false) != nil)

@@ -771,10 +771,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         setState(() => _failed = true);
     });
     final generation = ++_generation;
-    for (var i = 0; i < 70; i++) {
-      if (!mounted || generation != _generation) return;
+    final readyWindow=GuidedNativeReadyWindow(70);
+    for (var i = 0; readyWindow.allowsAttempt(i); i++) {
+      if (!mounted || generation != _generation || ((Platform.isIOS || Platform.isMacOS) && _failed)) return;
       try {
-        if (await channel.invokeMethod<bool>('ready') == true) {
+        if (await readyWindow.invoke(() => channel.invokeMethod<bool>('ready')) == true) {
           final prefs = await _store.load();
           if (!mounted || generation != _generation) return;
           final applied = await channel.invokeMethod<bool>(

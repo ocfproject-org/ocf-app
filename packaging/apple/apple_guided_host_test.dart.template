@@ -37,10 +37,11 @@ void main() {
       for (var i = 0; i < 100 && !id.isCompleted; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       final ch = MethodChannel('$type/${await id.future.timeout(const Duration(seconds: 10))}');
       var ready = false;
+      final readyWindow=GuidedNativeReadyWindow(70);
       try {
-        for (var i = 0; i < 70 && !ready; i++) {
+        for (var i = 0; readyWindow.allowsAttempt(i) && !ready; i++) {
           await tester.pump(const Duration(milliseconds: 250));
-          ready = await ch.invokeMethod<bool>('ready') == true;
+          ready = await readyWindow.invoke(() => ch.invokeMethod<bool>('ready')) == true;
         }
         expect(ready, isTrue, reason: 'GUIDED_APPLE_CHECK actual native view must be ready, not a fallback: $name');
       } catch (error) {

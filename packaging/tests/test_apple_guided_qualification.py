@@ -126,8 +126,7 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertIn('result(witness); return',handle[witness:guard])
         self.assertIn('case "ready":\n            guard ready else { result(false); return }',handle)
         self.assertIn('guard guidedAppleHostProof, ready, !suspended, !hidden, call.arguments == nil',handle)
-        for unchanged in ('DispatchQueue.main.asyncAfter(deadline: .now()+12',
-                          'cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10',
+        for unchanged in ('cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10',
                           'let allowed = !loaded && !closed && !failed && action.targetFrame?.isMainFrame == true && action.request.url == kind.url',
                           'let allowed = !loaded && response.isForMainFrame && response.response.url == kind.url',
                           'let allowed = webView.url == kind.url && !closed && !failed && !loaded',
@@ -136,13 +135,53 @@ class AppleGuidedQualification(unittest.TestCase):
             self.assertIn(unchanged,host)
         self.assertNotIn('localizedDescription',host.split('private func proofError',1)[1].split('private var loadingDeadline',1)[0])
         proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
-        self.assertIn('for (var i = 0; i < 70 && !ready; i++)',proof)
-        self.assertIn("ready = await ch.invokeMethod<bool>('ready') == true",proof)
+        self.assertIn('for (var i = 0; readyWindow.allowsAttempt(i) && !ready; i++)',proof)
+        self.assertIn("ready = await readyWindow.invoke(() => ch.invokeMethod<bool>('ready')) == true",proof)
         self.assertIn("expect(ready, isTrue, reason: 'GUIDED_APPLE_CHECK actual native view must be ready, not a fallback: $name')",proof)
         self.assertIn("invokeMapMethod<Object?, Object?>('qualificationReadyWitness').timeout(const Duration(seconds: 2))",proof)
         self.assertIn("fail('GUIDED_APPLE_CHECK view=$name ready-failure=$failure witness=$fields')",proof)
         for name in ('model','energy-bar','box','box-reopened','trip','paths'):
             self.assertIn("show('"+name+"',",proof)
+
+    def test_apple_load_progress_windows_are_bounded_once_and_keep_renderer_gates(self):
+        contract=(ROOT/'native/apple/GuidedVisualContract.swift').read_text()
+        policy=contract.split('struct GuidedVisualLoadWindow {',1)[1].split('enum GuidedVisualContract',1)[0]
+        for marker in ('responseSeconds: TimeInterval = 12','finishSeconds: TimeInterval = 24','initializationSeconds: TimeInterval = 8',
+                       'hardSeconds = responseSeconds + finishSeconds + initializationSeconds',
+                       'now >= deadline || now >= hardDeadline','guard phase == .response, !expired(at: now)',
+                       'phase = .finish; deadline = min(now + Self.finishSeconds, hardDeadline)',
+                       'guard (phase == .response || phase == .finish), !expired(at: now)',
+                       'phase = .initialization; deadline = min(now + Self.initializationSeconds, hardDeadline)',
+                       'guard phase == .initialization, !expired(at: now)','phase = .complete','phase = .stopped'):
+            self.assertIn(marker,policy)
+        host=(ROOT/MODULE.HOST).read_text()
+        self.assertIn('ProcessInfo.processInfo.systemUptime',host)
+        self.assertIn('self.deadlineGeneration == generation',host)
+        self.assertIn('if current.expired(at: self.monotonicNow) { self.unavailable(current.failureReason) }',host)
+        self.assertIn('if allowed && !closed && !failed, var window = loadingWindow',host)
+        self.assertIn('if window.acceptResponse(at: now)',host)
+        self.assertIn('guard window.beginInitialization(at: monotonicNow)',host)
+        self.assertIn('guard window.acceptInitialization(at: self.monotonicNow)',host)
+        self.assertIn('stopLoadDeadline(); poll?.invalidate()',host)
+        # Original non-Apple attempt counts and actual native ready acceptance
+        # remain at their respective entry points, not a proof-only timer.
+        for page in ('guided_native_practice','energy_bar_labs','light_box_labs','stillwater_labs'):
+            self.assertIn('GuidedNativeReadyWindow(70)',(ROOT/f'lib/{page}.dart').read_text())
+        self.assertIn('GuidedNativeReadyWindow(60)',(ROOT/'lib/paths_surface.dart').read_text())
+        viewport=(ROOT/'lib/guided_native_viewport.dart').read_text()
+        self.assertIn('appleBudget=Duration(seconds:46)',viewport)
+        self.assertIn(': attempt<_legacyAttempts',viewport)
+        self.assertIn('if (!_isApple) return read()',viewport)
+        self.assertIn('return read().then<T?>((value)=>value).timeout(remaining,onTimeout:()=>null)',viewport)
+        probe=(ROOT/'packaging/apple/tests/GuidedVisualContractProbe.swift').read_text()
+        for marker in ('!noResponse.acceptResponse(at: 112)','!progress.acceptResponse(at: 112)',
+                       '!progress.beginInitialization(at: 135)','!ready.beginInitialization(at: 135)',
+                       '!stalled.acceptInitialization(at: 142)','direct.stop()'):
+            self.assertIn(marker,probe)
+        proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
+        for marker in ("expect(m['colors'],greaterThanOrEqualTo(12))","expect(m['nonDark'],greaterThanOrEqualTo(32))",
+                       'qualificationPixelWitness','privateDesignRestored','ordinaryModuleControls','flutterLifecycle'):
+            self.assertIn(marker,proof)
 
     def test_webkit_offline_filter_avoids_unsupported_disjunction(self):
         source=(ROOT/MODULE.HOST).read_text()

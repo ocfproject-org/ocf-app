@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 Map<String,Object?> guidedAppleReadyFields(Map<Object?,Object?>? raw) {
   final enums = <String, Set<String>>{
     'runtime': {'stillwater','stillwater-light-box','stillwater-paths'},
-    'stage': {'created','waiting-rules','starting-navigation','document-finished','initializing','native-ready','session-released'},
-    'failure': {'none','other','load-deadline','rules-missing','navigation-failed','provisional-failed','web-process-terminated','initialization-args','initialization-rejected'},
+    'stage': {'created','waiting-rules','starting-navigation','response-accepted','document-finished','initializing','native-ready','session-released'},
+    'failure': {'none','other','load-deadline','response-deadline','finish-deadline','initialization-deadline','rules-missing','navigation-failed','provisional-failed','web-process-terminated','initialization-args','initialization-rejected'},
     'domain': {'none','webkit','url','other'},
     'action': {'not-seen','allowed','denied'}, 'response': {'not-seen','allowed','denied'}, 'finish': {'not-seen','accepted','ignored'},
     'actionFrame': {'not-seen','none','main','subframe'}, 'responseFrame': {'not-seen','main','subframe'},

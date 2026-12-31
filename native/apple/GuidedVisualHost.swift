@@ -164,6 +164,25 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         proofCode = proofDomain != "other" && (-100000...100000).contains(value.code) ? value.code : 0
     }
     private var loadingDeadline: DispatchWorkItem?, poll: Timer?, pendingOperation: FlutterResult?, operation = false, pickerActive = false
+    private var loadingWindow: GuidedVisualLoadWindow?, deadlineGeneration = 0
+    private var monotonicNow: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    private func scheduleLoadDeadline() {
+        guard let window = loadingWindow, window.active, !closed, !failed else { return }
+        loadingDeadline?.cancel(); deadlineGeneration += 1
+        let generation = deadlineGeneration
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self = self, !self.closed, !self.failed, self.deadlineGeneration == generation,
+                  let current = self.loadingWindow, current.active else { return }
+            if current.expired(at: self.monotonicNow) { self.unavailable(current.failureReason) }
+            else { self.scheduleLoadDeadline() } // Same absolute bound if dispatched early.
+        }
+        loadingDeadline = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now()+max(0, window.deadline-monotonicNow), execute: deadline)
+    }
+    private func stopLoadDeadline() {
+        loadingDeadline?.cancel(); loadingDeadline = nil; deadlineGeneration += 1
+        loadingWindow?.stop()
+    }
     private var ownsDocumentPicker = false
     private var initialPath: (GuidedVisualContract.Object, String, Double)?
     private var observer: NSObjectProtocol?
@@ -188,13 +207,14 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     func begin(_ web: GuidedWebView) {
         self.web = web; web.navigationDelegate = self; web.uiDelegate = self
         proofMark("waiting-rules")
-        let deadline = DispatchWorkItem { [weak self] in if self?.loaded == false { self?.unavailable("load-deadline") } }
-        loadingDeadline = deadline; DispatchQueue.main.asyncAfter(deadline: .now()+12, execute: deadline)
+        loadingWindow = GuidedVisualLoadWindow(now: monotonicNow)
+        scheduleLoadDeadline()
         // Fail closed unless a WebKit rule blocks external network and file
         // requests independently of the document CSP and navigation delegate.
         GuidedOfflineRules.shared.load { [weak self, weak web] list in
             guard let self = self, let web = web, !self.closed, !self.failed else { return }
             guard let list = list else { self.unavailable("rules-missing"); return }
+            guard let window = self.loadingWindow, !window.expired(at: self.monotonicNow) else { self.unavailable("response-deadline"); return }
             self.proofMark("starting-navigation")
             web.configuration.userContentController.add(list)
             web.load(URLRequest(url: self.kind.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
@@ -209,7 +229,7 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     deinit { cleanup() }
     private func cleanup() {
         if closed { return }; closed = true
-        channel.setMethodCallHandler(nil); loadingDeadline?.cancel(); poll?.invalidate(); poll = nil
+        channel.setMethodCallHandler(nil); stopLoadDeadline(); poll?.invalidate(); poll = nil
         if let observer = observer { NotificationCenter.default.removeObserver(observer) }; observer = nil
         if ownsDocumentPicker { ownsDocumentPicker = false; documents.cancel() }; pickerActive = false
         let cb = pendingOperation; pendingOperation = nil; cb?(false)
@@ -218,7 +238,7 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     private func unavailable(_ reason: String = "other", error: Error? = nil) {
         guard !closed, !failed else { return }
         if guidedAppleHostProof { proofFailure = reason; if let error = error { proofError(error) } }
-        failed = true; loaded = false; ready = false; loadingDeadline?.cancel(); poll?.invalidate()
+        failed = true; loaded = false; ready = false; stopLoadDeadline(); poll?.invalidate()
         if ownsDocumentPicker { ownsDocumentPicker = false; documents.cancel() }; pickerActive = false
         let cb = pendingOperation; pendingOperation = nil; cb?(false)
         web?.stopLoading(); channel.invokeMethod("unavailable", arguments: nil)
@@ -232,6 +252,9 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
             proofActionFrame = action.targetFrame == nil ? "none" : action.targetFrame?.isMainFrame == true ? "main" : "subframe"
             proofActionURL = action.request.url == kind.url ? "match" : "mismatch"
         }
+        if allowed, let window = loadingWindow, window.expired(at: monotonicNow) {
+            decisionHandler(.cancel); unavailable(window.failureReason); return
+        }
         decisionHandler(allowed ? .allow : .cancel)
     }
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
@@ -240,6 +263,17 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
             proofResponse = allowed ? "allowed" : "denied"
             proofResponseFrame = response.isForMainFrame ? "main" : "subframe"
             proofResponseURL = response.response.url == kind.url ? "match" : "mismatch"
+        }
+        // A single exact accepted main-frame response is real progress, not
+        // readiness. Keep the existing origin policy and fail expired work.
+        if allowed && !closed && !failed, var window = loadingWindow {
+            let now = monotonicNow
+            if window.expired(at: now) {
+                decisionHandler(.cancel); unavailable(window.failureReason); return
+            }
+            if window.acceptResponse(at: now) {
+                loadingWindow = window; proofMark("response-accepted"); scheduleLoadDeadline()
+            }
         }
         decisionHandler(allowed ? .allow : .cancel)
     }
@@ -254,7 +288,9 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
             proofFinishURL = webView.url == kind.url ? "match" : "mismatch"
         }
         guard allowed else { return }
-        loaded = true; loadingDeadline?.cancel()
+        guard var window = loadingWindow else { unavailable("other"); return }
+        guard window.beginInitialization(at: monotonicNow) else { unavailable(window.failureReason); return }
+        loadingWindow = window; loaded = true; scheduleLoadDeadline()
         proofMark("document-finished")
         let script: String
         switch kind {
@@ -276,6 +312,9 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         eval(script, proofInitialization: true) { [weak self] value in
             guard let self = self, !self.closed else { return }
             guard GuidedVisualContract.bool(value) == true else { self.unavailable("initialization-rejected"); return }
+            guard var window = self.loadingWindow else { self.unavailable("other"); return }
+            guard window.acceptInitialization(at: self.monotonicNow) else { self.unavailable(window.failureReason); return }
+            self.loadingWindow = window; self.loadingDeadline?.cancel(); self.loadingDeadline = nil; self.deadlineGeneration += 1
             self.ready = true; self.proofMark("native-ready")
             if self.suspended { self.pause { _ in } }
             if self.kind == .lightBox && self.mode == "box" {

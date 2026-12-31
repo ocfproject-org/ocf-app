@@ -184,3 +184,78 @@ independent phase aggregate and distribution/physical holds remain intact.
 Portable source tests and pinned Flutter helper tests/analyzer do not
 establish actual WebKit/Apple SDK behavior; the exact next reviewed native
 run must supply actual evidence before further product correction.
+
+### Actual model document-load deadline and bounded progress windows
+
+Exact Apple guided source `c02ca42af954a3c837727fc8563b284b460da650`,
+run `53042357799`, marked job `164244673721`, retained stage artifact
+`18362336622` SHA-256
+`63927ae871bbb9b91df8b72b0d50a84021a07c1ada371a30824bfdc0e36459e2`.
+SDK bootstrap (74163ms), precache (54502ms), locked app dependencies
+(7534ms), native build (231444ms), simulator, exact built/installed asset
+and binary checks, installation and launch passed. Actual marked native
+build was about 4.7x faster than the earlier marked 1092879ms build; no
+native renderer success follows from that speedup. The independent
+unmarked job also passed; actual phase artifact `18362586709` SHA-256
+`5a6d0ffa6bdf5dc4baba8c99e738d4e5b4b72bfcfc0f381a5c8072946b9656e5`
+records native availability false on the exact unmarked iOS bundle.
+The complete aggregate was skipped because the marked phase failed.
+
+The retained actual terminal marked job log SHA-256
+`09b2e47865698c4ec5a4807888d441242f89c35db4224e29c8766264156fc8b7`
+contains the new closed readiness witness at 21:53:02 UTC:
+`view:model`, runtime `stillwater`, stage `starting-navigation`, failure
+`load-deadline`, domain none/code 0, action allowed main/exact URL match,
+response allowed main/exact URL match, finish not-seen/finishURL not-seen,
+init not-run, closed false, failed true, loaded false, ready false,
+positiveBounds true. This is the actual native 12-second deadline, **after**
+a matching main response was admitted but **before** exact document finish
+or any initialization/actual pixel checks. It is not a wrong-origin,
+JavaScript rejection, missing native capability, incorrect bounds, overall
+driver timeout or demonstrated unsupported GPU. The native-lifetime cause
+of the unfinished document remains unknown; no evidence shows whether it
+would eventually finish or is genuinely stalled. The native-log diagnostic
+query separately timed out after approximately 30 seconds. No complete
+native proof; do not reuse the unmarked receipt for a different run/source.
+
+The exact immutable original model document is 8,738,094 bytes, Light/Box
+5,704,596, Paths 2,622,340. The old native single 12-second timer began
+before rules and navigation, even when the exact main response had already
+made measurable progress. Ordinary Apple Flutter model/bar/box/practice
+previously polled 70 times at 150ms, and Paths 60 times at 250ms; extending
+only a proof timer would leave the ordinary product falling back early.
+The held source candidate therefore uses one bounded monotonic load window
+in the same real Apple host for ordinary and explicitly marked operation:
+
+- The existing 12-second cap for an exact main response remains, together
+  with the existing request timeout of 10 seconds and exact URL/frame rules.
+- The first accepted exact main response only grants one 24-second document
+  finish window. Duplicate responses do not refresh it. A genuinely stalled
+  response, finish or late event fails closed; wrong URL/origin is not admitted.
+- The exact existing document-finish predicate grants one 8-second bounded
+  initialization window; actual JS boolean success remains mandatory.
+  No initialization timeout/false result can become ready. An exact didFinish
+  without a separate response-policy callback retains existing admission,
+  but still must meet the initial window and real initialization check.
+- Hard total is 44 seconds from creation, never refreshed. Each scheduled
+  work item is bound to its generation and fixed absolute monotonic deadline;
+  close, unavailable and successful initialization stop pending work.
+- Ordinary Apple polling and the actual marked integration test observe the
+  same finite native window with a 46-second wall limit (small bridge margin)
+  and 320-call safety cap. Individual remaining-time observation calls cannot
+  admit a late result; actual native errors still propagate. The existing
+  unavailable/fallback and generation/disposal checks remain. Non-Apple
+  Android/desktop 70/60 attempts, delays, and call semantics remain unchanged.
+
+The 24-second post-response allowance is an evidence-directed bounded
+candidate, twice the former whole-load budget for the already admitted
+large document, not a measurement of successful finish latency. It does
+not prove runtime recovery. No HTML/renderer, scheme/deny/CSP, pixel/actual
+ready acceptance, animation/audio, device, installer, physical or release
+gate is changed. A separate pure Swift contract probe exercises timeout,
+valid progression, duplicate/late response and finish, initialization stall,
+completion and stop; local pinned Flutter tests exercise the real Apple
+observation helper and unchanged non-Apple behavior. Apple SDK/native
+execution is independently held. Actual future exact same-source marked
+and unmarked host proofs must pass; the complete pixel/design/module route
+is still required.
