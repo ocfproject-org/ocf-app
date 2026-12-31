@@ -825,7 +825,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       'failedCode', 'initialized', 'visible', 'snapshotAttempts', 'snapshotReturns',
       'snapshotErrors', 'noAllocation', 'mapped', 'realized', 'copyCalls', 'copyMissing',
       'copyPresented', 'frames', 'width', 'height', 'requestedWidth',
-      'requestedHeight', 'startupReady'];
+      'requestedHeight', 'startupReady', 'sceneReady', 'readyPending',
+      'readyRequests', 'readyEvals', 'readyReturns', 'snapshotTicks', 'frameNotifications'];
     try {
       final result = await desktopGuidedHostChannel.invokeMapMethod<String, int>(
         'proofEvidence', {'id': id},
@@ -1297,8 +1298,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                         ),
                       ),
                     if (!_ready)
-                      const IgnorePointer(
-                        child: Center(child: CircularProgressIndicator()),
+                      IgnorePointer(
+                        child: Center(
+                          child: Platform.isLinux && guidedDesktopPlatformAvailable
+                              ? const Icon(Icons.hourglass_top)
+                              : const CircularProgressIndicator(),
+                        ),
                       ),
                   ],
                 );

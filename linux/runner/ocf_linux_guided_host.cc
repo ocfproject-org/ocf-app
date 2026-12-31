@@ -153,7 +153,7 @@ struct View : std::enable_shared_from_this<View> {
   GCancellable* cancel=nullptr;
   guint tick=0;
   uint32_t width,height,requested_width,requested_height;
-  bool startup_ready=false;
+  bool startup_ready=false,scene_ready=false,ready_pending=false;
   bool closed=false,failed=false,initialized=false,seen_frame=false;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
@@ -164,7 +164,8 @@ struct View : std::enable_shared_from_this<View> {
   // Proof-only bounded observations; no URL, exception text or pixels leave this host.
   int64_t scheme_served=0,load_event=-1,init_attempts=0,init_result=-1,
       failure_code=0,snapshot_attempts=0,snapshot_returns=0,snapshot_errors=0,
-      no_allocation=0,last_surface_status=-1;
+      no_allocation=0,last_surface_status=-1,ready_requests=0,ready_evals=0,ready_returns=0,
+      snapshot_ticks=0,frame_notifications=0;
   int pressed=0;
 
   View(int64_t i,Scene s,std::string t,std::string doc,std::string script,uint32_t w,uint32_t h)
@@ -273,7 +274,7 @@ struct View : std::enable_shared_from_this<View> {
     gtk_container_add(GTK_CONTAINER(window),GTK_WIDGET(web));
     Resize(width,height);gtk_widget_show_all(window);
     webkit_web_view_load_uri(web,ocf::guided::kLocalUri.data());
-    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
+    tick=g_timeout_add(33,[](gpointer p)->gboolean{auto* self=Self(p);++self->snapshot_ticks;self->Snapshot();return G_SOURCE_CONTINUE;},this);
     return true;
   }
   void Fail(int64_t reason){
@@ -345,7 +346,36 @@ struct View : std::enable_shared_from_this<View> {
       },g_object_ref(call));return;
     }
     if(!ocf::guided::IsCommand(scene,method)){fl_method_call_respond_not_implemented(call,nullptr);return;}
-    if(method=="ready"&&(!initialized||!seen_frame)){Reply(call,false);return;}
+    // Let WebKit finish the actual scene/model initialization before
+    // requesting its first GPU readback. Otherwise a bootstrap snapshot can
+    // contend with loading and the Flutter software rasterizer indefinitely.
+    if(method=="ready"){
+      ++ready_requests;
+      if(!initialized||ready_pending||(arg&&fl_value_get_type(arg)!=FL_VALUE_TYPE_NULL)){Reply(call,false);return;}
+      const auto script=ocf::guided::CommandScript(scene,method,"null");
+      if(!script){Reply(call,false);return;}
+      ready_pending=true;++ready_evals;
+      auto* retained=FL_METHOD_CALL(g_object_ref(call));
+      auto weak=weak_from_this();
+      Eval(*script,[retained,weak](FlValue* value){
+        bool ready=false;
+        if(auto view=weak.lock()){
+          view->ready_pending=false;++view->ready_returns;
+          if(Bool(value).value_or(false)&&!view->closed&&!view->failed){
+            view->scene_ready=true;
+            if(!view->seen_frame)view->Snapshot();
+            ready=view->seen_frame;
+            if(ready&&!view->startup_ready){
+              view->startup_ready=true;
+              view->Resize(view->requested_width,view->requested_height);
+            }
+          }
+        }
+        Reply(retained,ready);
+        g_object_unref(retained);
+      });
+      return;
+    }
     if(!initialized||(!visible&&method!="pause"&&method!="suspend"&&method!="resume"&&method!="ready")){
       if(method=="status"||method=="snapshot"||method=="state"||method=="takeRequest"||method=="receiveResult"||method=="designChunk")fl_method_call_respond_success(call,nullptr,nullptr);
       else Reply(call,false);return;
@@ -357,14 +387,7 @@ struct View : std::enable_shared_from_this<View> {
     auto* retained=FL_METHOD_CALL(g_object_ref(call));
     const auto hide=method=="hide"?Bool(arg):std::nullopt;
     auto weak=weak_from_this();
-    const bool ready_command=method=="ready";
-    Eval(*script,[retained,weak,hide,ready_command](FlValue* value){
-      if(ready_command&&Bool(value).value_or(false))if(auto view=weak.lock()){
-        if(!view->startup_ready){
-          view->startup_ready=true;
-          view->Resize(view->requested_width,view->requested_height);
-        }
-      }
+    Eval(*script,[retained,weak,hide](FlValue* value){
       if(hide&&Bool(value).value_or(false))if(auto view=weak.lock()){
         view->imagery_hidden=*hide;if(*hide)view->ClearFrame();
       }
@@ -374,7 +397,7 @@ struct View : std::enable_shared_from_this<View> {
     });
   }
   void Snapshot(){
-    if(closed||failed||!initialized||!visible||imagery_hidden||snapshot_pending||!web)return;
+    if(closed||failed||!initialized||!scene_ready||!visible||imagery_hidden||snapshot_pending||!web)return;
     snapshot_pending=true;++snapshot_attempts;
     auto* weak=new std::weak_ptr<View>(weak_from_this());
     webkit_web_view_get_snapshot(web,WEBKIT_SNAPSHOT_REGION_VISIBLE,WEBKIT_SNAPSHOT_OPTIONS_NONE,cancel,
@@ -431,7 +454,7 @@ struct View : std::enable_shared_from_this<View> {
 #endif
     {std::lock_guard guard(texture->buffer->mutex);texture->buffer->pending=std::move(frame);}
     seen_frame=true;
-    fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture));
+    if(fl_texture_registrar_mark_texture_frame_available(registrar,FL_TEXTURE(texture)))++frame_notifications;
   }
   bool Input(FlValue* args){
     if(!initialized||!visible||closed||failed||!web)return false;
@@ -550,6 +573,9 @@ struct Host {
       put("frames",p.frames);put("changes",p.changes);put("width",p.width);put("height",p.height);
       put("requestedWidth",v->requested_width);put("requestedHeight",v->requested_height);
       put("startupReady",v->startup_ready?1:0);
+      put("sceneReady",v->scene_ready?1:0);put("readyPending",v->ready_pending?1:0);
+      put("readyRequests",v->ready_requests);put("readyEvals",v->ready_evals);put("readyReturns",v->ready_returns);
+      put("snapshotTicks",v->snapshot_ticks);put("frameNotifications",v->frame_notifications);
       put("samples",p.samples);put("nonblack",p.nonblack);put("varied",p.varied);put("inputs",v->proof_inputs);
       put("schemeServed",v->scheme_served);put("loadEvent",v->load_event);
       put("initAttempts",v->init_attempts);put("initResult",v->init_result);

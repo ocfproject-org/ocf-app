@@ -262,13 +262,13 @@
       }
     },
     "fix-guided-linux-texture-startup.txt": {
-      "source_sha256": "b45ddcd93e1d27a3baaa60ce16bbaec46eaefcd300e31e46cb493dcc9cd9389b",
-      "text": "Start Linux detailed visuals at a bounded aspect-preserving size before switching to the full native viewport, avoiding an empty texture during initialization.",
+      "source_sha256": "43dbd701484a36ccb07ec9799998df05a593869958f17bd0c0fe82e2a22c852d",
+      "text": "Wait for the detailed Linux scene to initialize before the first capture, then expand from a bounded aspect-preserving size after a real frame is captured.",
       "locales": {
-        "es": "Inicia las visualizaciones detalladas de Linux con un tamaño limitado que conserva la relación de aspecto antes de pasar a la vista nativa completa, evitando una textura vacía durante el inicio.",
-        "pt-BR": "Inicia as visualizações detalhadas do Linux com tamanho limitado e proporção preservada antes de mudar para a área de visualização nativa completa, evitando uma textura vazia durante a inicialização.",
-        "fr": "Démarre les visualisations détaillées sous Linux avec une taille limitée qui préserve les proportions avant de passer à la zone native complète, sans texture vide pendant l’initialisation.",
-        "zh-Hans": "Linux 精细可视化先以保留宽高比的有限尺寸启动，再切换到完整原生视区，避免初始化时出现空纹理。"
+        "es": "Espera a que la escena detallada de Linux se inicialice antes de la primera captura y amplía el tamaño limitado, que conserva la proporción, después de capturar un fotograma real.",
+        "pt-BR": "Aguarda a inicialização da cena detalhada do Linux antes da primeira captura e amplia o tamanho limitado, com proporção preservada, após capturar um quadro real.",
+        "fr": "Attend l’initialisation de la scène détaillée sous Linux avant la première capture, puis agrandit la vue de taille limitée en conservant les proportions après la capture d’une image réelle.",
+        "zh-Hans": "等待 Linux 精细场景初始化后再进行首次捕获，并在捕获到真实画面后，从保持宽高比的有限尺寸扩大到完整视区。"
       }
     }
   }
