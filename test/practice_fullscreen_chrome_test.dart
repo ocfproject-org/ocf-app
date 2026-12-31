@@ -12,6 +12,36 @@ import 'tv_outline_pixel_probe.dart';
 
 void main() {
   for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+    testWidgets('desktop guided icon owns one named button action ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      var taps = 0;
+      try {
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: Row(children: [
+          practiceDesktopIconButton(
+            tooltip: 'Save appearance', onPressed: () => taps++,
+            icon: const Icon(Icons.save_outlined, semanticLabel: 'Save appearance'),
+          ),
+          practiceDesktopIconButton(
+            tooltip: 'Unavailable', onPressed: null,
+            icon: const Icon(Icons.visibility, semanticLabel: 'Unavailable'),
+          ),
+        ]))));
+        final action = find.bySemanticsLabel('Save appearance');
+        expect(action, findsOneWidget);
+        final data = tester.getSemantics(action).getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        final disabled = find.bySemanticsLabel('Unavailable');
+        expect(disabled, findsOneWidget);
+        expect(tester.getSemantics(disabled).getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+        await tester.tap(find.byTooltip('Save appearance'));
+        expect(taps, 1);
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
     testWidgets('desktop guided Back exposes a named action ($platform)', (tester) async {
       debugDefaultTargetPlatformOverride = platform;
       final semantics = tester.ensureSemantics();

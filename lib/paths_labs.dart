@@ -399,7 +399,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                   overflow: TextOverflow.ellipsis,
                 ),
                 actions: [
-                  IconButton(
+                  practiceDesktopIconButton(
                     key: const Key('paths-settings'),
                     tooltip: t('settings'),
                     onPressed: _busy ? null : _edit,
@@ -472,14 +472,14 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
+                            practiceDesktopIconButton(
                               color: Colors.white,
                               key: const Key('paths-recenter'),
                               tooltip: t('recenter'),
                               onPressed: off ? null : _surface.recenter,
                               icon: Icon(Icons.center_focus_strong, semanticLabel: t('recenter')),
                             ),
-                            IconButton(
+                            practiceDesktopIconButton(
                               color: Colors.white,
                               key: const Key('paths-fullscreen'),
                               tooltip: t(_full ? 'exitFull' : 'full'),
@@ -506,7 +506,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                     children: [
                       Row(
                         children: [
-                          IconButton(
+                          practiceDesktopIconButton(
                             key: const Key('paths-play'),
                             tooltip: t(_clock.running ? 'pause' : 'play'),
                             onPressed: _busy ? null : _toggle,
@@ -515,7 +515,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                               semanticLabel: t(_clock.running ? 'pause' : 'play'),
                             ),
                           ),
-                          IconButton(
+                          practiceDesktopIconButton(
                             key: const Key('paths-reset'),
                             tooltip: t('restart'),
                             onPressed: () => setState(() {

@@ -1102,18 +1102,18 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         title: Text(_guided ? stillwaterGuideName(context, _guide) :
             pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
-          IconButton(tooltip: fullscreenLabel, onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen, semanticLabel: fullscreenLabel)),
-          IconButton(
+          practiceDesktopIconButton(tooltip: fullscreenLabel, onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen, semanticLabel: fullscreenLabel)),
+          practiceDesktopIconButton(
             tooltip: imageryLabel,
             onPressed: _ready ? _toggleImage : null,
             icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off, semanticLabel: imageryLabel),
           ),
-          IconButton(
+          practiceDesktopIconButton(
             tooltip: lightweightLabel,
             onPressed: _openLightweight,
             icon: Icon(Icons.layers_outlined, semanticLabel: lightweightLabel),
           ),
-          IconButton(
+          practiceDesktopIconButton(
             tooltip: saveAppearanceLabel,
             onPressed: !_ready || _saving || _guided ? null : _save,
             icon: Icon(Icons.save_outlined, semanticLabel: saveAppearanceLabel),

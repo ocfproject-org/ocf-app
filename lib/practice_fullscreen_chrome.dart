@@ -24,6 +24,34 @@ Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}
   );
 }
 
+/// Desktop AT-SPI can expose the labeled Icon child without the actual
+/// button role or action. Give the real IconButton one explicit accessible
+/// node on desktop, preserving pointer, keyboard and tooltip behavior.
+Widget practiceDesktopIconButton({
+  Key? key,
+  required String tooltip,
+  required VoidCallback? onPressed,
+  required Widget icon,
+  Color? color,
+}) {
+  final button = IconButton(
+    key: key, tooltip: tooltip, onPressed: onPressed, icon: icon, color: color,
+  );
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return button;
+  }
+  return Semantics(
+    container: true,
+    excludeSemantics: true,
+    label: tooltip,
+    button: true,
+    enabled: onPressed != null,
+    onTap: onPressed,
+    child: button,
+  );
+}
+
 /// Leave standard automatic leading behavior alone outside desktop routes.
 Widget? practiceDesktopLeading(BuildContext context) {
   if ((defaultTargetPlatform == TargetPlatform.linux ||
