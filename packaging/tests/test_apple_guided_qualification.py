@@ -117,6 +117,33 @@ class AppleGuidedQualification(unittest.TestCase):
         workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
         self.assertIn('timeout-minutes: 80',workflow);self.assertIn('max-parallel: 2',workflow)
 
+    def test_ready_witness_is_proof_only_and_does_not_admit_failed_renderer(self):
+        host=(ROOT/MODULE.HOST).read_text()
+        handle=host.split('private func handle(_ call: FlutterMethodCall',1)[1].split('private func pixelWitness',1)[0]
+        witness=handle.index('if guidedAppleHostProof && call.method == "qualificationReadyWitness" && call.arguments == nil')
+        guard=handle.index('guard !closed, !failed else')
+        self.assertLess(witness,guard)
+        self.assertIn('result(witness); return',handle[witness:guard])
+        self.assertIn('case "ready":\n            guard ready else { result(false); return }',handle)
+        self.assertIn('guard guidedAppleHostProof, ready, !suspended, !hidden, call.arguments == nil',handle)
+        for unchanged in ('DispatchQueue.main.asyncAfter(deadline: .now()+12',
+                          'cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10',
+                          'let allowed = !loaded && !closed && !failed && action.targetFrame?.isMainFrame == true && action.request.url == kind.url',
+                          'let allowed = !loaded && response.isForMainFrame && response.response.url == kind.url',
+                          'let allowed = webView.url == kind.url && !closed && !failed && !loaded',
+                          'guard GuidedVisualContract.bool(value) == true else { self.unavailable("initialization-rejected"); return }',
+                          'callback(error == nil ? value : nil)', 'web?.stopLoading(); channel.invokeMethod("unavailable", arguments: nil)'):
+            self.assertIn(unchanged,host)
+        self.assertNotIn('localizedDescription',host.split('private func proofError',1)[1].split('private var loadingDeadline',1)[0])
+        proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
+        self.assertIn('for (var i = 0; i < 70 && !ready; i++)',proof)
+        self.assertIn("ready = await ch.invokeMethod<bool>('ready') == true",proof)
+        self.assertIn("expect(ready, isTrue, reason: 'GUIDED_APPLE_CHECK actual native view must be ready, not a fallback: $name')",proof)
+        self.assertIn("invokeMapMethod<Object?, Object?>('qualificationReadyWitness').timeout(const Duration(seconds: 2))",proof)
+        self.assertIn("fail('GUIDED_APPLE_CHECK view=$name ready-failure=$failure witness=$fields')",proof)
+        for name in ('model','energy-bar','box','box-reopened','trip','paths'):
+            self.assertIn("show('"+name+"',",proof)
+
     def test_webkit_offline_filter_avoids_unsupported_disjunction(self):
         source=(ROOT/MODULE.HOST).read_text()
         raw=re.search(r'let encoded = #"(\[.*?\])"#',source).group(1)

@@ -13,6 +13,7 @@ import 'package:ocf_preview/guided_native_viewport.dart';
 import 'package:ocf_preview/paths_model.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
+import '../test/support/guided_apple_ready_witness.dart';
 
 const _marked = bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS');
 const _proof = bool.fromEnvironment('OCF_APPLE_GUIDED_HOST_PROOF');
@@ -27,19 +28,32 @@ void main() {
       return; // Independently verify unmarked package refusal.
     }
     expect(_proof,isTrue,reason:'Use an explicitly marked disposable host proof, never an installable release.');
-    Future<MethodChannel> show(String type, Map<String, Object> recipe) async {
+    Future<MethodChannel> show(String name, String type, Map<String, Object> recipe) async {
+      debugPrint('GUIDED_APPLE_CHECK view=$name create');
       final id = Completer<int>();
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: GuidedNativeViewport(
-        key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete, onUnavailable: () => fail('Native platform view did not create'),
+        key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete, onUnavailable: () => fail('GUIDED_APPLE_CHECK view=$name native platform view did not create'),
       ))));
       for (var i = 0; i < 100 && !id.isCompleted; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       final ch = MethodChannel('$type/${await id.future.timeout(const Duration(seconds: 10))}');
       var ready = false;
-      for (var i = 0; i < 70 && !ready; i++) {
-        await tester.pump(const Duration(milliseconds: 250));
-        ready = await ch.invokeMethod<bool>('ready') == true;
+      try {
+        for (var i = 0; i < 70 && !ready; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+          ready = await ch.invokeMethod<bool>('ready') == true;
+        }
+        expect(ready, isTrue, reason: 'GUIDED_APPLE_CHECK actual native view must be ready, not a fallback: $name');
+      } catch (error) {
+        // Fixed, proof-only failure fields; actual readiness failure always fails.
+        Map<Object?, Object?>? raw;
+        try {
+          raw = await ch.invokeMapMethod<Object?, Object?>('qualificationReadyWitness').timeout(const Duration(seconds: 2));
+        } catch (_) {}
+        final fields=guidedAppleReadyFields(raw);
+        final failure=guidedAppleReadyFailure(error);
+        fail('GUIDED_APPLE_CHECK view=$name ready-failure=$failure witness=$fields');
       }
-      expect(ready, isTrue, reason: 'GUIDED_APPLE_CHECK actual native view must be ready, not a fallback: $type');
+      debugPrint('GUIDED_APPLE_CHECK view=$name ready');
       return ch;
     }
     Future<Object?> request(MethodChannel ch, String method, [Object? args]) => ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
@@ -58,7 +72,7 @@ void main() {
       debugPrint('GUIDED_APPLE_PIXEL $runtime ${m['width']}x${m['height']} colors=${m['colors']} nonDark=${m['nonDark']} sha256=$hash');
       return hash;
     }
-    final model = await show('org.ocfproject.ocf.labs/stillwater', {'locale':'en'});
+    final model = await show('model', 'org.ocfproject.ocf.labs/stillwater', {'locale':'en'});
     expect(await request(model,'appearance',jsonEncode(const StillwaterAppearance(pose:'standing',field:'sphere').toJson())),true,reason:'GUIDED_APPLE_CHECK model appearance');
     expect(await request(model,'presentationFullscreen',true),true,reason:'GUIDED_APPLE_CHECK model presentationFullscreen');
     final modelFirst=await pixels(model,'stillwater');
@@ -67,7 +81,7 @@ void main() {
     expect(await request(model,'snapshot'),isA<String>());
     await expectLater(request(model,'appearance','{"pose":"invalid"}'),throwsA(isA<PlatformException>()));
     await request(model,'suspend'); await request(model,'resume'); await request(model,'pause'); await clear();
-    final bar = await show('org.ocfproject.ocf.labs/stillwater', {'locale':'en','mode':'energyBar'});
+    final bar = await show('energy-bar', 'org.ocfproject.ocf.labs/stillwater', {'locale':'en','mode':'energyBar'});
     final lesson = EnergyBarLesson();
     expect(await request(bar,'lessonTiming',jsonEncode(lesson.timing)),true,reason:'GUIDED_APPLE_CHECK bar lessonTiming');
     expect(await request(bar,'lessonOptions',jsonEncode({'closeup':true,'hidden':false,'left':false,'reduce':true})),true,reason:'GUIDED_APPLE_CHECK bar lessonOptions');
@@ -78,7 +92,7 @@ void main() {
     expect(await request(bar,'lessonPosition',26000.0),true,reason:'GUIDED_APPLE_CHECK bar lessonPosition');
     expect(await pixels(bar,'stillwater'),isNot(barFirst));
     await request(bar,'pause'); await clear();
-    final box = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
+    final box = await show('box', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
     expect(await request(box,'duration',80.0),true,reason:'GUIDED_APPLE_CHECK box duration');
     expect(await request(box,'position',20.0),true,reason:'GUIDED_APPLE_CHECK box position');
     expect(await request(box,'presentationFullscreen',true),true,reason:'GUIDED_APPLE_CHECK box presentationFullscreen');
@@ -90,10 +104,10 @@ void main() {
     expect(await request(box,'pause'),true,reason:'GUIDED_APPLE_CHECK box pause');
     final saved=await request(box,'qualificationDesignDigest'); expect(saved,isA<String>());
     expect(await request(box,'saveDesignAndWait'),true,reason:'GUIDED_APPLE_CHECK box saveDesignAndWait'); await clear();
-    final reopened=await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
+    final reopened=await show('box-reopened', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
     expect(await request(reopened,'restoreDesignAndWait'),true,reason:'GUIDED_APPLE_CHECK reopened restoreDesignAndWait'); expect(await request(reopened,'qualificationDesignDigest'),saved);
     await clear();
-    final trip = await show('org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'trip'});
+    final trip = await show('trip', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'trip'});
     expect(await request(trip,'focus',{'level':18,'progress':0.5}),true,reason:'GUIDED_APPLE_CHECK trip focus');
     expect(await request(trip,'status'),isA<String>());
     expect(await request(trip,'presentationFullscreen',true),true,reason:'GUIDED_APPLE_CHECK trip presentationFullscreen');
@@ -102,7 +116,7 @@ void main() {
     expect(await pixels(trip,'stillwater-light-box'),isNot(tripFirst));
     expect(await request(trip,'pause'),true,reason:'GUIDED_APPLE_CHECK trip pause'); await clear();
     final map = PathsMap(views: {'focus.10': const PathsRecipe(scene: PathsScene.beach), 'focus.21': const PathsRecipe(scene: PathsScene.falls)});
-    final paths = await show('org.ocfproject.ocf.labs/paths', {'map':jsonEncode(map.kitJson()),'slot':'focus.10','seconds':0.0});
+    final paths = await show('paths', 'org.ocfproject.ocf.labs/paths', {'map':jsonEncode(map.kitJson()),'slot':'focus.10','seconds':0.0});
     expect(await request(paths,'setMap',jsonEncode(map.kitJson())),true,reason:'GUIDED_APPLE_CHECK paths setMap');
     expect(await request(paths,'sync',{'slot':'focus.10','seconds':22.0,'running':true}),true,reason:'GUIDED_APPLE_CHECK paths sync');
     expect(await request(paths,'state'),isA<String>());

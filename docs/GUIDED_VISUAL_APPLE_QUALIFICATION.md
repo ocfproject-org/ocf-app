@@ -127,3 +127,60 @@ operation messages, not a proven underlying network failure. Portable
 subprocess/ordering regressions prove the diagnostic contract, not actual
 hosted downloads or a speedup. Actual exact native rerun remains separately
 held and must still pass both real phase receipts.
+
+### Actual marked native readiness failure (held diagnostic)
+
+The independently running exact marked counterpart of source
+`32a8488692faa3fdc5603f227475d32099d903f2`, run `53023787164`, job
+`164183248827`, retained actual diagnostic artifact `18356080740`
+(544 bytes, SHA-256
+`3b347e3535fa22caa5af5346060f02a775508af604c59121ccaf7a97a771863c`).
+Dependency resolution passed 119240ms, analysis 25049ms, native build
+1092879ms (18m13s), install 51081ms, installed container verification
+4751ms, launch 23829ms. Actual driver began 19:44:56 and returned the
+Flutter test failure `PlatformException(guided_unavailable, null, null,
+null)` inside the `show` MethodChannel call at 19:47:06. The bounded
+native log query itself timed out at 30216ms; owned shutdown/delete
+passed. There is no marked terminal qualification receipt.
+
+In the exact integration source, `show` first obtains an actual platform
+view ID, then its only MethodChannel call is `ready`. Earlier actual
+`initializeAppleGuidedViewport()` therefore passed the marked native
+capability check (exact assets and compiled offline rules, matching
+binding). The exact host factory's invalid input error is
+`invalid_guided_view`, not `guided_unavailable`. The latter is returned by
+a released native session's weak channel handler or by the existing
+closed/failed native session guard. The failed native session may be caused
+by the existing 12s load deadline, rules unavailability, navigation or
+provisional error, WebContent process termination, invalid initialization
+arguments, or actual initial JS rejection/error; the existing `eval`
+callback deliberately erases raw JS errors. No retained evidence identifies
+which exact view, failure reason, timer, GPU, or JS operation caused this
+result. In particular, the retained exception does not demonstrate an
+unsupported WebGL2 implementation or a product loading timeout.
+
+The held correction adds only closed, proof-marked readiness diagnostics.
+Native session stages distinguish waiting rules, navigation start, document
+finish, initialization and native ready; first terminal failure retains a
+fixed reason and bounded WebKit/URL error code/domain classification.
+Last observed pre-load navigation action/response/finish decisions include
+only fixed frame class and exact URL match/mismatch booleans as enums,
+never a URL or raw error. Those observations are not a claim that a
+particular policy caused the failure. The marked diagnostic method can read
+fixed fields even after the existing failed guard would reject ordinary
+commands (or report a released weak session if the handler still exists).
+It cannot revive a session, execute JavaScript, expose private data or
+admit native readiness; it is not enabled in an ordinary package. The
+actual marked `show` test labels model, Energy Bar, Box, reopened Box,
+Flight and Paths, and after an actual readiness exception or failed
+readiness assertion makes one independently bounded two-second diagnostic
+request. A closed test-only sanitizer retains only fixed enums, booleans
+and bounded numeric code, then fails with the observed view and witness.
+Missing/invalid data remains unknown; no fallback is accepted. The same
+original native rules, scheme and action/response predicates, 12s load /
+10s request deadlines, initial JS success check, true native readiness,
+actual 10 pixel captures, saved design, module lifecycle, unmarked guard,
+independent phase aggregate and distribution/physical holds remain intact.
+Portable source tests and pinned Flutter helper tests/analyzer do not
+establish actual WebKit/Apple SDK behavior; the exact next reviewed native
+run must supply actual evidence before further product correction.

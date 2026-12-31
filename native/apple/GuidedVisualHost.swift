@@ -150,6 +150,19 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     private let channel: FlutterMethodChannel, documents: GuidedVisualDocuments, design: GuidedPrivateDesign
     private weak var web: GuidedWebView?
     private var closed = false, failed = false, ready = false, loaded = false, suspended = false, hidden = false
+    // Fixed proof-only observations; never a product capability or recovery.
+    private var proofStage = "created", proofFailure = "none", proofDomain = "none", proofCode = 0
+    private var proofAction = "not-seen", proofResponse = "not-seen", proofFinish = "not-seen", proofInit = "not-run"
+    private var proofActionFrame = "not-seen", proofActionURL = "not-seen", proofResponseFrame = "not-seen", proofResponseURL = "not-seen", proofFinishURL = "not-seen"
+    private func proofMark(_ stage: String) {
+        if guidedAppleHostProof { proofStage = stage }
+    }
+    private func proofError(_ error: Error) {
+        guard guidedAppleHostProof else { return }
+        let value = error as NSError
+        proofDomain = value.domain == "WKErrorDomain" ? "webkit" : value.domain == NSURLErrorDomain ? "url" : "other"
+        proofCode = proofDomain != "other" && (-100000...100000).contains(value.code) ? value.code : 0
+    }
     private var loadingDeadline: DispatchWorkItem?, poll: Timer?, pendingOperation: FlutterResult?, operation = false, pickerActive = false
     private var ownsDocumentPicker = false
     private var initialPath: (GuidedVisualContract.Object, String, Double)?
@@ -163,19 +176,26 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         channel = FlutterMethodChannel(name: "\(kind.type)/\(id)", binaryMessenger: messenger)
         super.init()
         channel.setMethodCallHandler { [weak self] call, result in
-            guard let self = self else { result(FlutterError(code: "guided_unavailable", message: nil, details: nil)); return }
+            guard let self = self else {
+                if guidedAppleHostProof && call.method == "qualificationReadyWitness" && call.arguments == nil {
+                    result(["stage":"session-released"])
+                } else { result(FlutterError(code: "guided_unavailable", message: nil, details: nil)) }
+                return
+            }
             self.handle(call, result)
         }
     }
     func begin(_ web: GuidedWebView) {
         self.web = web; web.navigationDelegate = self; web.uiDelegate = self
-        let deadline = DispatchWorkItem { [weak self] in if self?.loaded == false { self?.unavailable() } }
+        proofMark("waiting-rules")
+        let deadline = DispatchWorkItem { [weak self] in if self?.loaded == false { self?.unavailable("load-deadline") } }
         loadingDeadline = deadline; DispatchQueue.main.asyncAfter(deadline: .now()+12, execute: deadline)
         // Fail closed unless a WebKit rule blocks external network and file
         // requests independently of the document CSP and navigation delegate.
         GuidedOfflineRules.shared.load { [weak self, weak web] list in
             guard let self = self, let web = web, !self.closed, !self.failed else { return }
-            guard let list = list else { self.unavailable(); return }
+            guard let list = list else { self.unavailable("rules-missing"); return }
+            self.proofMark("starting-navigation")
             web.configuration.userContentController.add(list)
             web.load(URLRequest(url: self.kind.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
         }
@@ -195,8 +215,10 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         let cb = pendingOperation; pendingOperation = nil; cb?(false)
         web?.stopLoading(); web?.navigationDelegate = nil; web?.uiDelegate = nil
     }
-    private func unavailable() {
-        guard !closed, !failed else { return }; failed = true; loaded = false; ready = false; loadingDeadline?.cancel(); poll?.invalidate()
+    private func unavailable(_ reason: String = "other", error: Error? = nil) {
+        guard !closed, !failed else { return }
+        if guidedAppleHostProof { proofFailure = reason; if let error = error { proofError(error) } }
+        failed = true; loaded = false; ready = false; loadingDeadline?.cancel(); poll?.invalidate()
         if ownsDocumentPicker { ownsDocumentPicker = false; documents.cancel() }; pickerActive = false
         let cb = pendingOperation; pendingOperation = nil; cb?(false)
         web?.stopLoading(); channel.invokeMethod("unavailable", arguments: nil)
@@ -204,48 +226,71 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // Only native's first main-frame navigation is admitted; no reload,
         // click, redirect, popup, subframe or other scheme is permitted.
-        decisionHandler(!loaded && !closed && !failed && action.targetFrame?.isMainFrame == true && action.request.url == kind.url ? .allow : .cancel)
+        let allowed = !loaded && !closed && !failed && action.targetFrame?.isMainFrame == true && action.request.url == kind.url
+        if guidedAppleHostProof && !loaded && !failed {
+            proofAction = allowed ? "allowed" : "denied"
+            proofActionFrame = action.targetFrame == nil ? "none" : action.targetFrame?.isMainFrame == true ? "main" : "subframe"
+            proofActionURL = action.request.url == kind.url ? "match" : "mismatch"
+        }
+        decisionHandler(allowed ? .allow : .cancel)
     }
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-        decisionHandler(!loaded && response.isForMainFrame && response.response.url == kind.url ? .allow : .cancel)
+        let allowed = !loaded && response.isForMainFrame && response.response.url == kind.url
+        if guidedAppleHostProof && !loaded && !failed {
+            proofResponse = allowed ? "allowed" : "denied"
+            proofResponseFrame = response.isForMainFrame ? "main" : "subframe"
+            proofResponseURL = response.response.url == kind.url ? "match" : "mismatch"
+        }
+        decisionHandler(allowed ? .allow : .cancel)
     }
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { unavailable() }
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { unavailable() }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { unavailable() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { unavailable("navigation-failed", error: error) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { unavailable("provisional-failed", error: error) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { unavailable("web-process-terminated") }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard webView.url == kind.url, !closed, !failed, !loaded else { return }
+        let allowed = webView.url == kind.url && !closed && !failed && !loaded
+        if guidedAppleHostProof && !closed && !failed && !loaded {
+            proofFinish = allowed ? "accepted" : "ignored"
+            proofFinishURL = webView.url == kind.url ? "match" : "mismatch"
+        }
+        guard allowed else { return }
         loaded = true; loadingDeadline?.cancel()
+        proofMark("document-finished")
         let script: String
         switch kind {
         case .model:
             // The immutable model viewer supports EN/ES/PT/FR. Native accessible
             // title is localized for zh too; never assert missing renderer copy.
             let internalLocale = locale == "zh" ? "en" : locale
-            guard let lang = GuidedVisualContract.quote(internalLocale) else { unavailable(); return }
+            guard let lang = GuidedVisualContract.quote(internalLocale) else { unavailable("initialization-args"); return }
             script = "(()=>{if(!window.OCF)return false;const brand=document.querySelector('header .brand');if(brand)brand.style.setProperty('display','none','important');window.OCF.locale(\(lang));" + (mode == "energyBar" ? "window.OCF.energyBarMode();" : "") + "return true})()"
         case .lightBox:
-            guard let m = GuidedVisualContract.quote(mode), let l = GuidedVisualContract.quote(locale) else { unavailable(); return }
+            guard let m = GuidedVisualContract.quote(mode), let l = GuidedVisualContract.quote(locale) else { unavailable("initialization-args"); return }
             script = "Boolean(window.OCFLightBox && window.OCFLightBox.init(\(m),\(l)))"
         case .paths:
-            guard let (map, slot, seconds) = initialPath, let encoded = packed(map), let s = GuidedVisualContract.quote(slot) else { unavailable(); return }
+            guard let (map, slot, seconds) = initialPath, let encoded = packed(map), let s = GuidedVisualContract.quote(slot) else { unavailable("initialization-args"); return }
             initialPath = nil
             script = "Boolean(window.OCFPathsHost && window.OCFPathsHost.init(\(encoded),\(s),\(seconds)))"
         }
-        eval(script) { [weak self] value in
+        proofMark("initializing")
+        eval(script, proofInitialization: true) { [weak self] value in
             guard let self = self, !self.closed else { return }
-            guard GuidedVisualContract.bool(value) == true else { self.unavailable(); return }
-            self.ready = true
+            guard GuidedVisualContract.bool(value) == true else { self.unavailable("initialization-rejected"); return }
+            self.ready = true; self.proofMark("native-ready")
             if self.suspended { self.pause { _ in } }
             if self.kind == .lightBox && self.mode == "box" {
                 self.poll = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.pollBox() }
             }
         }
     }
-    private func eval(_ script: String, _ callback: @escaping (Any?) -> Void = {_ in}) {
+    private func eval(_ script: String, proofInitialization: Bool = false, _ callback: @escaping (Any?) -> Void = {_ in}) {
         guard !closed, !failed, loaded, let web = web else { callback(nil); return }
         web.evaluateJavaScript(script) { [weak self] value, error in
             guard let self = self, !self.closed, !self.failed else { callback(nil); return }
+            if guidedAppleHostProof && proofInitialization {
+                self.proofInit = error != nil ? "error" : GuidedVisualContract.bool(value) == true ? "true" : "false-or-nonboolean"
+                if let error = error { self.proofError(error) }
+            }
             callback(error == nil ? value : nil)
         }
     }
@@ -270,6 +315,15 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     }
     private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
         if call.method == "dispose" { result(nil); pause { [weak self] _ in self?.cleanup() }; return }
+        if guidedAppleHostProof && call.method == "qualificationReadyWitness" && call.arguments == nil {
+            // Readable after failure, but cannot revive the view or admit any command.
+            let witness: [String: Any] = ["runtime":kind.rawValue, "stage":proofStage, "failure":proofFailure,
+                    "domain":proofDomain, "code":proofCode, "action":proofAction, "response":proofResponse, "finish":proofFinish,
+                    "actionFrame":proofActionFrame, "actionURL":proofActionURL, "responseFrame":proofResponseFrame, "responseURL":proofResponseURL, "finishURL":proofFinishURL,
+                    "init":proofInit, "closed":closed, "failed":failed, "loaded":loaded, "ready":ready,
+                    "positiveBounds":(web?.bounds.width ?? 0) > 0 && (web?.bounds.height ?? 0) > 0]
+            result(witness); return
+        }
         guard !closed, !failed else { result(FlutterError(code: "guided_unavailable", message: nil, details: nil)); return }
         switch call.method {
         case "qualificationPixelWitness":
