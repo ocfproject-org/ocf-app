@@ -63,16 +63,9 @@ jobs:
           persist-credentials: false
       - name: Stage exact reviewed native candidate without credentials
         run: bash packaging/apple/tvos-release-draft/signing.sh source
-      - name: Establish actual pinned altool television platform before signing
+      - name: Capture actual pinned altool public usage before signing
         shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          scratch=$(mktemp -d)
-          trap 'rm -rf "$scratch"' EXIT
-          if xcrun altool --help > "$scratch/altool-help.log" 2>&1; then rc=0; else rc=$?; fi
-          MANPAGER=cat man -P cat altool > "$scratch/altool-man.log" 2>&1 || :
-          python3 packaging/apple/tvos-release-draft/altool-diagnostic.py help "$scratch/altool-help.log" "$scratch/altool-man.log" "$rc"
+        run: python3 packaging/apple/tvos-release-draft/altool-public-usage.py
       - name: Import only reviewed Apple Distribution identity and dedicated TV profile
         env:
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}

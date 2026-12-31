@@ -290,6 +290,16 @@
         "fr": "Vérifier l’option de plateforme réelle de l’outil de transfert Apple TV avant de signer une nouvelle version privée ; conserver la réservation du build précédent.",
         "zh-Hans": "在签署新的 Apple TV 私有候选构建版本前，验证上传工具实际支持的平台选项，并保留上一个构建编号的预留。"
       }
+    },
+    "install-tvos-store-public-cli-proof-363.txt": {
+      "text": "Inspect Apple TV upload tool usage without blocking private signed proof or publishing an unrelated Android or desktop release.",
+      "source_sha256": "fa698b77e10b3a53b446141cfd54f7fd4b436cc334d50c87f09dc7bf6c87f0d1",
+      "locales": {
+        "es": "Inspeccionar el uso de la herramienta de carga de Apple TV sin bloquear la prueba firmada privada ni publicar otra versión de Android o escritorio.",
+        "pt-BR": "Inspecionar o uso da ferramenta de envio do Apple TV sem bloquear a prova assinada privada nem publicar uma versão não relacionada para Android ou desktop.",
+        "fr": "Examiner l’utilisation de l’outil d’envoi Apple TV sans bloquer la preuve signée privée ni publier de version Android ou de bureau sans rapport.",
+        "zh-Hans": "检查 Apple TV 上传工具的用法，而不阻止私有签名验证，也不发布无关的 Android 或桌面版本。"
+      }
     }
   }
 }
