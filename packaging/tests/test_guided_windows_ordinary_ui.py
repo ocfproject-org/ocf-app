@@ -90,6 +90,8 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertIn('p.Acc.get_accChild(index)', helper)
         self.assertIn('p.Acc.accChildCount != count', helper)
         self.assertIn('OCF_GUIDED_MSAA direct-child-complete', script)
+        self.assertIn('InvalidNodeRead = true; IsOffscreen = true; IsEnabled = false;', helper)
+        self.assertIn('OCF_GUIDED_MSAA invalid-nonactionable-nodes ', script)
         self.assertIn('caption + ". " + caption', helper)
         self.assertIn("MatchesCaption($_.Name,$Caption)", script)
         self.assertIn("Save appearance. Other control", workflow)

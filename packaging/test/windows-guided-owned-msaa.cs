@@ -90,6 +90,7 @@ public static class OcfOwnedMsaa {
         public string Name { get; private set; }
         public bool IsOffscreen { get; private set; }
         public bool IsEnabled { get; private set; }
+        public bool InvalidNodeRead { get; private set; }
         public int Left { get; private set; }
         public int Top { get; private set; }
         public int Width { get; private set; }
@@ -109,6 +110,15 @@ public static class OcfOwnedMsaa {
                 Left = x; Top = y; Width = width; Height = height;
                 IsOffscreen = (state & (Invisible | Offscreen)) != 0 || width <= 0 || height <= 0;
             } catch (COMException) { IsOffscreen = true; IsEnabled = false; }
+            catch (ArgumentException err) {
+                // E_INVALIDARG is mapped to ArgumentException by COM interop.
+                // Treat this exact unreadable node just like the existing
+                // COM-error node: it cannot be a visible or actionable target.
+                // Still enumerate the actual subtree; no partial tree is used
+                // if its child enumeration itself fails.
+                if (err.HResult != unchecked((int)0x80070057)) throw;
+                InvalidNodeRead = true; IsOffscreen = true; IsEnabled = false;
+            }
             catch (InvalidCastException) { IsOffscreen = true; IsEnabled = false; }
             catch (FormatException) { IsOffscreen = true; IsEnabled = false; }
             catch (OverflowException) { IsOffscreen = true; IsEnabled = false; }
@@ -243,6 +253,7 @@ public static class OcfOwnedMsaa {
         public int OwnedWindows { get; internal set; }
         public int ReadHresult { get; internal set; }
         public bool DirectChildRead { get; internal set; }
+        public int InvalidNodeReads { get; internal set; }
     }
     public static Snapshot Observe(IntPtr root, int pid) {
         AssertOwned(root, pid);
@@ -295,6 +306,6 @@ public static class OcfOwnedMsaa {
             }
         }
         AssertOwned(root, pid);
-        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult, DirectChildRead = directChildRead };
+        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult, DirectChildRead = directChildRead, InvalidNodeReads = best.FindAll(n => n.InvalidNodeRead).Count };
     }
 }
