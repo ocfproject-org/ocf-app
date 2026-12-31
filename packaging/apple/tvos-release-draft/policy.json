@@ -42,7 +42,7 @@
     "type": "TVOS_APP_STORE",
     "uuid": "c5fc4342-1daa-4642-ba5b-4911dd50ee5c"
   },
-  "proof_activation_review_sha256": "1b1466ed5b443a82e00dfaa3c16029571d3d5496839d898c0f769facd1c69fd5",
+  "proof_activation_review_sha256": "b35b9c9bc43f3d0af3c624438db066fcfc41bfa7f9cdbcff37ee70ab9a09a1c2",
   "proof_build_review_sha256": "9cb01a9d1c10cf68664c559e13c64eb410653aa9054a56e9b174fdd24ed729cd",
   "proof_only": false,
   "proof_privacy_review_sha256": "6d9c6ff4ac53ae0bb130d84bcd7dd1b6ec8f4f9d96485fc48abbf3841827b88f",

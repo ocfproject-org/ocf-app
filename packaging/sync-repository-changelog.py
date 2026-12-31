@@ -568,8 +568,55 @@ def is_exact_tvos_363_store_upload_control(git,before,after):
     except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.CalledProcessError):return False
 
 
+TVOS_363_PREFLIGHT_AUTH_FRAGMENT='install-tvos-store-preflight-auth-363.txt'
+TVOS_363_PREFLIGHT_AUTH_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tvos-release-draft/apple-tvos-store-autonomous.yml.in',
+    'packaging/apple/tvos-release-draft/activation-review.json',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tests/test_tvos_release_draft.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/'+TVOS_363_PREFLIGHT_AUTH_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+TVOS_363_PREFLIGHT_OLD_ENV=b'      - name: Authoritative TV provider GET history, never infer absence from denial\n        env:\n'
+TVOS_363_PREFLIGHT_NEW_ENV=b'      - name: Authoritative TV provider GET history, never infer absence from denial\n        env:\n          GH_TOKEN: ${{ github.token }}\n'
+
+def is_exact_tvos_363_preflight_auth_control(git,before,after):
+    # Only restore GitHub CLI authentication to the existing read-only
+    # metadata/provider preflight. No signer, provider, scope or product change.
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        paths=set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())
+        if paths!=TVOS_363_PREFLIGHT_AUTH_PATHS:return False
+        d='packaging/apple/tvos-release-draft/';workflow='.github/workflows/apple-tvos-store-autonomous.yml'
+        old=git('show',before+':'+workflow);new=git('show',after+':'+workflow)
+        if old.count(TVOS_363_PREFLIGHT_OLD_ENV)!=1 or TVOS_363_PREFLIGHT_NEW_ENV in old or old.replace(TVOS_363_PREFLIGHT_OLD_ENV,TVOS_363_PREFLIGHT_NEW_ENV)!=new:return False
+        template=d+'apple-tvos-store-autonomous.yml.in'
+        if git('show',before+':'+template)!=old or git('show',after+':'+template)!=new:return False
+        oldp=json.loads(git('show',before+':'+d+'policy.json'));newp=json.loads(git('show',after+':'+d+'policy.json'))
+        if not (oldp.get('candidate',{}).get('build')=='363' and oldp.get('proof_only') is False and oldp.get('upload_admitted') is True
+                and oldp.get('prior_362_no_send_receipt_sha256')=='5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6'):return False
+        raw_old=git('show',before+':'+d+'activation-review.json');raw_new=git('show',after+':'+d+'activation-review.json')
+        if oldp.get('proof_activation_review_sha256')!=hashlib.sha256(raw_old).hexdigest():return False
+        if newp!={**oldp,'proof_activation_review_sha256':hashlib.sha256(raw_new).hexdigest()}:return False
+        oldr=json.loads(raw_old);newr=json.loads(raw_new)
+        if oldr['after'].get(workflow)!=hashlib.sha256(old).hexdigest():return False
+        if newr!={**oldr,'after':{**oldr['after'],workflow:hashlib.sha256(new).hexdigest()}}:return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_363_PREFLIGHT_AUTH_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        if row['source_sha256']!=hashlib.sha256(note).hexdigest() or row['text']!=note.decode().strip():return False
+        if set(row['locales'])!={'es','pt-BR','fr','zh-Hans'} or not all(isinstance(x,str) and x.strip() for x in row['locales'].values()):return False
+        return True
+    except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after)
 
 
 def main():
