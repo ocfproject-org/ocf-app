@@ -94,9 +94,21 @@ def main():
         r['passed']=False
     finally:
         if driver:driver.stop();driver.stop_sink()
+    # Retain the closed-schema observed control witness on failure. The
+    # underlying proof driver's diagnostic contains only enumerated control
+    # names, bounded counts and booleans, never raw accessibility text.
+    diagnostic=None
+    if not r['passed'] and r['controlDiagnostic'] is not None:
+        try:
+            P['validate_diagnostic'](r['controlDiagnostic'],r['lastControl'])
+            diagnostic=r['controlDiagnostic']
+        except Exception:
+            pass
     receipt={'schema':1,'kind':'held-linux-installed-guided-representative','source':source,
              'package_sha256':build['artifacts']['deb']['sha256'],'actualInstalledBytesVerified':True,
-             'scenes':r['scenes'],'phase':r['phase'],'coldAppearanceSaved':r['coldAppearanceSaved'],
+             'scenes':r['scenes'],'phase':r['phase'],'appearanceSaved':r['appearanceSaved'],
+             'pathsOptionsSaved':r['pathsOptionsSaved'],'failureControlDiagnostic':diagnostic,
+             'coldAppearanceSaved':r['coldAppearanceSaved'],
              'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],
              'passed':r['passed'],'productionAdmission':False,'distributionAuthorized':False}
     # Copy only bounded fixed schema and pixel counters from actual witnessed scenes.
