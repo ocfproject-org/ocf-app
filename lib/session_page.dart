@@ -8,6 +8,7 @@ import 'apple_portable_files.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/session_ui_copy.dart';
@@ -152,13 +153,9 @@ class _SessionPageState extends State<SessionPage> {
         final picked = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickArtwork');
         if (picked == null) return;
-        final path = picked['path'] ?? '';
-        if (!path.startsWith('${widget.library.root.path}/intake/')) {
-          throw const FormatException(
-            'The system picker returned an unexpected file.',
-          );
-        }
-        source = staged = File(path);
+        source = staged = await widget.library.androidIntakeDocument(
+          picked, artwork: true,
+        );
       } else {
         final picked = await widget.fileSelector().openFile(
           acceptedTypeGroups: [
@@ -516,14 +513,11 @@ class _SessionPageState extends State<SessionPage> {
             setState(() => _status = (copy) => copy.sessionUiImportCancelled);
           return;
         }
-        path = selected['path'] ?? '';
+        staged = await widget.library.androidIntakeDocument(
+          selected, artwork: false,
+        );
+        path = staged.path;
         name = selected['name'] ?? '';
-        if (!path.startsWith('${widget.library.root.path}/intake/')) {
-          throw const FormatException(
-            'The system picker returned an unexpected file.',
-          );
-        }
-        staged = File(path);
       } else {
         final selected = await widget.fileSelector().openFile(
           acceptedTypeGroups: [
@@ -642,7 +636,7 @@ class _SessionPageState extends State<SessionPage> {
                   : copy.sessionUiTimelineRecipe,
             ),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _title,
               maxLength: 120,
               enabled: !_working,

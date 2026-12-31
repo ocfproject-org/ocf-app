@@ -2,6 +2,133 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.355": {
+      "title": "0.1.0-alpha.355 — pré-lançamento público",
+      "source_sha256": "362adfdf452e006fd250fa25f69e44893a22a0a029c3eb8cd2f142397d86fbc4",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• A manutenção de versões adiciona uma verificação somente leitura que compara o histórico do repositório e os registros de mudanças traduzidos do app com a versão publicada e verificada antes de propor atualizações."
+      ]
+    },
+    "0.1.0-alpha.353": {
+      "title": "0.1.0-alpha.353 — pré-lançamento público",
+      "source_sha256": "745c37a4320204cda77870313f5daabdf44085c7e3677f14fb7875bd6588ebbe",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• As importações de documentos no Android agora reconhecem arquivos válidos escolhidos pelo seletor do sistema: sessões ZIP e JSON, receitas da Jornada Focus e de funções personalizadas e imagens de capa. Usa-se apenas uma cópia temporária privada validada."
+      ]
+    },
+    "0.1.0-alpha.351": {
+      "title": "0.1.0-alpha.351 — pré-lançamento público",
+      "source_sha256": "04ce8b1c42a9e202afc87cbeed263fb0946b1143b156c14300d73bb3889899d6",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• O fluxo privado de testes do iPhone agora fixa o candidato normal Alpha.350 verificado e substitui Alpha.348, cujas tarefas de assinatura privada nunca começaram. As verificações de dispositivo, assinatura, regressão de versão e entrega criptografada não mudam. Não instala nem envia à loja."
+      ]
+    },
+    "0.1.0-alpha.350": {
+      "title": "0.1.0-alpha.350 — pré-lançamento público",
+      "source_sha256": "db7482f3a3e8dae58803cbf3ce0f1af26b701303d3b7c78b1f411227d1ccb791",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação. É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda."
+      ]
+    },
+    "0.1.0-alpha.349": {
+      "title": "0.1.0-alpha.349 — pré-lançamento público",
+      "source_sha256": "7ab93fccf9653f807752b14514501c0e68bb8856b635c781b8038c6292493159",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• O fluxo privado do iPhone para o proprietário agora fixa o candidato normal Alpha.348 verificado e permite preparar futuras referências exatas offline. As verificações de assinatura do dispositivo registrado e entrega criptografada não mudam; esta mudança não instala o app nem o envia à loja."
+      ]
+    },
+    "0.1.0-alpha.348": {
+      "title": "0.1.0-alpha.348 — pré-lançamento público",
+      "source_sha256": "6066e25fe85b8d36220685b8f59f8c2db8d9595257d361c911991a53d6a2d760",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• O teste de som estéreo agora explica por que está indisponível durante a preparação, reprodução ou sessão pausada em Ouvir, Configurações e na ajuda. Pare a sessão atual para testar o estéreo; o app não a interrompe nem retoma por você."
+      ]
+    },
+    "0.1.0-alpha.347": {
+      "title": "0.1.0-alpha.347 — pré-lançamento público",
+      "source_sha256": "33301d00c3b10d3a42f18ebbe55f1811dd81c3fd087c5a0ae586c407522431ed",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Mudanças recentes: navegação por controle no Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor. A auditoria detalha a preparação do Apple TV separadamente.",
+        "• Cada versão normal exige uma nota específica revisada e quatro traduções; notas vagas de manutenção não passam nos controles."
+      ]
+    },
+    "0.1.0-alpha.346": {
+      "title": "0.1.0-alpha.346 — pré-lançamento público",
+      "source_sha256": "e16204d5e9ac23a9a15bd0af7d351a4126a8a83084da32da3cdad8515753bb8c",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• As ofertas de atualização mostram o histórico disponível desde a versão instalada, com as mudanças importantes primeiro e um aviso claro quando o histórico completo não está disponível. O registro do aplicativo destaca alterações recentes para usuários."
+      ]
+    },
+    "0.1.0-alpha.345": {
+      "title": "0.1.0-alpha.345 — pré-lançamento público",
+      "source_sha256": "5e47f5da53682d1a562e620dcf716f2773e2683575cc6372ab37e947c87dedc8",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• As notas do Google Play podem vincular fragmentos imutáveis revisados sem adivinhar IDs de commits futuros e aplicar um escopo histórico exato exclusivo da Apple. O histórico localizado completo do aplicativo e todas as mudanças aplicáveis ao Play são preservados; notas não revisadas ou longas demais são bloqueadas."
+      ]
+    },
+    "0.1.0-alpha.344": {
+      "title": "0.1.0-alpha.344 — pré-lançamento público",
+      "source_sha256": "e069ffa9bc19ff59b8e5dcd820c209b54fb55c617777a082ccd3235a98547d63",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• A preparação de testes privados no iPhone adiciona uma via de assinatura para um único dispositivo registrado com entrega criptografada. Não envia à App Store ou ao TestFlight."
+      ]
+    },
+    "0.1.0-alpha.343": {
+      "title": "0.1.0-alpha.343 — pré-lançamento público",
+      "source_sha256": "250733599e8ff804d716810a8827c8ab1ac8fcc9612df1645a14fc21bacc5a40",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• O Google Play mantém as reservas comprovadamente não enviadas sem repetir sua versão; compilações futuras ainda exigem uma linha de base correspondente no provedor e todas as verificações."
+      ]
+    },
+    "0.1.0-alpha.342": {
+      "title": "0.1.0-alpha.342 — pré-lançamento público",
+      "source_sha256": "7699f9e31a5d01075e5deedd9145dd76af22b2b22c03fd9d7512854cebff431e",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• O Google Play agora reconhece alterações verificadas apenas no histórico e pula seus envios; as compilações normais continuam exigindo todas as verificações."
+      ]
+    },
+    "0.1.0-alpha.341": {
+      "title": "0.1.0-alpha.341 — pré-lançamento público",
+      "source_sha256": "23c1165a1786b4cf58308ba9e797a283c4fb82aa31bfe2a4ec2b76ae03d561c8",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Preparação do Apple TV: adicionadas verificações protegidas do pacote sem assinatura e do simulador nativo antes da assinatura ou distribuição na loja. Ainda não há instalador para Apple TV."
+      ]
+    },
+    "0.1.0-alpha.340": {
+      "title": "0.1.0-alpha.340 — pré-lançamento público",
+      "source_sha256": "888bef86ba224d4c1b7e2edb26ef1d456072af34e02fed95b4269e08de6896fb",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
     "0.1.0-alpha.338": {
       "title": "0.1.0-alpha.338 — pré-lançamento público",
       "source_sha256": "71e77de779045620bc01be15e3f828fd93dce0e912392bf08d24cb5f113f4567",

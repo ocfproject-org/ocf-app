@@ -190,7 +190,7 @@ separate acceptance boundaries.
 
 The Linux opt-in package uses the existing pinned-renderer build helper
 with `OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1`. See
-[Linux Eyes Open](../LINUX_EYES_OPEN.md#visual-sources-and-local-rehearsal)
+[Linux Visualizer](../LINUX_EYES_OPEN.md#visual-sources-and-local-rehearsal)
 for the exact configuration and packaged acceptance scope. The current
 ordinary marked Linux packages include these modes; older exact replays and
 renderer-free diagnostics retain their original scope. This does not enable

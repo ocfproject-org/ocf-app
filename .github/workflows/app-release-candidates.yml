@@ -41,6 +41,9 @@ env:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
@@ -52,6 +55,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.version.outputs.build }}
       previous: ${{ steps.version.outputs.previous }}
+      guided-android-mode: ${{ steps.version.outputs.guided-android-mode }}
+      android-abi-profile: ${{ steps.version.outputs.android-abi-profile }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -66,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
-            [[ "$(python3 packaging/sync-repository-changelog.py --is-reconciliation "$PUSH_BEFORE" "$GITHUB_SHA")" == true ]]; then
+            [[ "$(python3 packaging/sync-repository-changelog.py --is-no-release "$PUSH_BEFORE" "$GITHUB_SHA")" == true ]]; then
             echo 'changelog-only=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -91,6 +96,19 @@ jobs:
             plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
           fi
           jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)\nprevious=\(.previous // "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd")"' <<< "$plan" >> "$GITHUB_OUTPUT"
+          # Exact reviewed guided candidate source only; held and historical
+          # inputs keep the existing ordinary path. Qualified manual replay
+          # fails closed instead of silently omitting the guided feature.
+          guided_mode=$(python3 packaging/guided_android_release_policy.py --source "$source" --protected-build)
+          printf 'guided-android-mode=%s\n' "$guided_mode" >> "$GITHUB_OUTPUT"
+          # Only protected-main original pushes can select the reviewed wider ABI set.
+          # Historical replay and non-publishing rehearsals retain their route.
+          abi_scope=()
+          if [[ "$guided_mode" == guided-existing-preview-alpha-candidate ]]; then abi_scope=(--scope preview-alpha-candidates); fi
+          selected=$(python3 packaging/android_release_abi.py --source "$source" "${abi_scope[@]}")
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main || "$GITHUB_REF_PROTECTED" != true ]]; then selected=arm64-x64; fi
+          printf 'android-abi-profile=%s\n' "$selected" >> "$GITHUB_OUTPUT"
+          if [[ "$guided_mode" == guided-candidate || "$guided_mode" == guided-existing-preview-alpha-candidate ]]; then test "$selected" = armv7-arm64-x64; fi
 
   play-exact-main-ci:
     name: Wait for exact protected-main Play readiness
@@ -470,7 +488,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
+        format: ${{ fromJSON(needs.plan.outputs.preview-only == 'true' && '["preview-apk"]' || github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.guided-android-mode == 'guided-existing-preview-alpha-candidate' && needs.plan.outputs.android-abi-profile == 'armv7-arm64-x64' && '["aab","preview-arm64","preview-x64","preview-armv7"]' || github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.android-abi-profile == 'armv7-arm64-x64' && '["apk","aab","preview-arm64","preview-x64","preview-armv7"]' || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-ordinary-capability-rehearsal-20261224') && '["apk","aab","preview-arm64","preview-x64"]' || inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -479,6 +497,9 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
+      GUIDED_ANDROID_MODE: ${{ needs.plan.outputs.guided-android-mode }}
+      OCF_GUIDED_PLAN_RESULT: ${{ needs.plan.result }}
+      ANDROID_ABI_PROFILE: ${{ needs.plan.outputs.android-abi-profile }}
       TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
@@ -558,7 +579,7 @@ jobs:
             sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
           fi
           test -x "$sdkmanager"
-          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          bash packaging/provision-pinned-android-sdk.sh "$sdkmanager" "$android_sdk"
           # The public repository deliberately does not track a wrapper JAR.
           properties=android/gradle/wrapper/gradle-wrapper.properties
           grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
@@ -604,6 +625,13 @@ jobs:
           staging=$(mktemp -d "$RUNNER_TEMP/ocf-android-capabilities.XXXXXXXX")
           trap 'rm -rf -- "$work" "$staging"' EXIT
           git archive "$SOURCE" | tar -xf - -C "$work"
+          if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
+            [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ]]
+            abi_scope=()
+            if [[ "$GUIDED_ANDROID_MODE" == guided-existing-preview-alpha-candidate ]]; then abi_scope=(--scope preview-alpha-candidates); fi
+            test "$(python3 packaging/android_release_abi.py --source "$SOURCE" "${abi_scope[@]}")" = "$ANDROID_ABI_PROFILE"
+            cmp packaging/android_release_abi.py "$work/packaging/android_release_abi.py"
+          fi
           if [[ "$FORMAT" == preview-apk ]]; then
             frozen="$RUNNER_TEMP/ocf-frozen-preview"
             cp -- "$frozen/bundled-changelog.md" "$out/bundled-changelog.md"
@@ -636,6 +664,21 @@ jobs:
             python3 packaging/stage-localized-release-notes.py stage "$work" "$VERSION" "$OCF_BUNDLED_SHA256"
             localized_notes=true
           fi
+          guided_args=()
+          case "$GUIDED_ANDROID_MODE" in
+            ordinary) ;;
+            guided-candidate|guided-existing-preview-alpha-candidate)
+              # The #590 exact ABI route must be integrated, not just its
+              # marker/helper copied into an otherwise dual matrix.
+              [[ ${ANDROID_ABI_PROFILE:-} == armv7-arm64-x64 ]]
+              [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+              if [[ "$FORMAT" != apk ]]; then
+                [[ "$joint" == true && "$localized_notes" == true && "$FORMAT" != preview-apk && "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]
+                guided_args=(--guided-release-control "$PWD")
+              fi
+              ;;
+            *) exit 2 ;;
+          esac
           # Evidence is retained beside the frozen notes; it is not a signature.
           retain_renderer() {
             cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
@@ -661,24 +704,47 @@ jobs:
             aab)
               play_args=()
               if [[ "$joint" == true ]]; then
-                prepare_joint_payload play "$BUILD" arm64-x64
+                if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
+                  prepare_joint_payload play "$BUILD" armv7-arm64-x64
+                else
+                  test "$ANDROID_ABI_PROFILE" = arm64-x64
+                  prepare_joint_payload play "$BUILD" arm64-x64
+                fi
                 play_args=(--experimental-visualizer-stage "$stage" --regular-locale-payload "$payload" --source-revision "$SOURCE")
+                if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
+                  play_args+=(--include-armv7)
+                  # The qualified triple-ABI rehearsal and split proof use the
+                  # same fixed standalone bundletool as protected Play signing.
+                  BUNDLETOOL_JAR="$staging/bundletool-all-1.18.3.jar"
+                  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                    'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' -o "$BUNDLETOOL_JAR"
+                  printf 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  %s\n' "$BUNDLETOOL_JAR" | sha256sum --check --status
+                  test "$(java -jar "$BUNDLETOOL_JAR" version)" = 1.18.3
+                  export BUNDLETOOL_JAR
+                fi
               fi
               # This remains the final unsigned AAB signing input. The strict
               # packageReleaseBundle rehearsal is separate and never substituted.
               OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
-                bash "$work/packaging/rehearse-play-aab.sh" "$work" "${play_args[@]}"
+                bash "$work/packaging/rehearse-play-aab.sh" "$work" "${play_args[@]}" "${guided_args[@]}"
               file="$work/build/app/outputs/bundle/release/app-release.aab"
+              if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
+                bash "$work/packaging/check-play-bundle-splits.sh" "$file" "$BUILD" "$(sha256sum "$file" | cut -d' ' -f1)" --include-armv7
+              fi
               member=base/assets/flutter_assets/CHANGELOG.md
               ;;
-            preview-apk|preview-arm64|preview-x64)
+            preview-apk|preview-arm64|preview-x64|preview-armv7)
               abi=arm64
               if [[ "$FORMAT" == preview-x64 ]]; then abi=x64; fi
+              if [[ "$FORMAT" == preview-armv7 ]]; then
+                test "$ANDROID_ABI_PROFILE" = armv7-arm64-x64
+                abi=armv7
+              fi
               if [[ "$joint" == true ]]; then
                 prepare_joint_payload github-preview "$((2000 + 10#$BUILD))" "$abi"
                 bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" "$abi" \
                   --github-direct-signing-input --experimental-visual-sources \
-                  --regular-locale-payload "$payload" --source-revision "$SOURCE"
+                  --regular-locale-payload "$payload" --source-revision "$SOURCE" "${guided_args[@]}"
               else
                 # An older exact manual replay keeps its original packaging.
                 [[ "$FORMAT" == preview-apk && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
@@ -698,10 +764,24 @@ jobs:
             python3 packaging/stage-localized-release-notes.py verify-zip "$PWD" "$file" "$member" "$VERSION" \
               "$out/bundled-changelog.md" "$OCF_BUNDLED_SHA256"
           fi
+          if [[ "$FORMAT" != apk && -f "$work/packaging/guided-android-release-policy.json" ]]; then
+            guided_channel=play; guided_code="$BUILD"; guided_arch=()
+            if [[ "$FORMAT" == preview-* ]]; then
+              guided_channel=github-preview; guided_code=$((2000 + 10#$BUILD)); guided_arch=(--arch "$abi")
+            fi
+            mode=$(python3 packaging/guided_android_release_policy.py --source "$SOURCE" --verify-package "$file" --product "$work" \
+              --channel "$guided_channel" --version "$VERSION" --build "$guided_code" --frozen "$out/bundled-changelog.md" "${guided_arch[@]}")
+            test "$mode" = "$GUIDED_ANDROID_MODE"
+          fi
           if [[ "$FORMAT" == preview-* ]]; then
             name="ocf-preview_${VERSION}_android_${abi}_unsigned.apk"
           else
-            name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+            if [[ "$FORMAT" == aab && "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
+              test "$joint" = true
+              name="ocf_${VERSION}_android_armv7-arm64-x64_unsigned.aab"
+            else
+              name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+            fi
           fi
           cp -- "$file" "$out/$name"
           (cd "$out"; sha256sum "$name") > "$out/SHA256SUMS.txt"
@@ -747,7 +827,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Retain ordinary GitHub Preview signing input only
-        if: matrix.format == 'preview-arm64' || matrix.format == 'preview-x64'
+        if: matrix.format == 'preview-arm64' || matrix.format == 'preview-x64' || matrix.format == 'preview-armv7'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ocf-github-${{ matrix.format }}-unsigned-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}

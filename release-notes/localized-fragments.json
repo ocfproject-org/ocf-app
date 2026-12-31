@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "fragments": {
+    "install-specific-reviewed-release-notes.txt": {
+      "source_sha256": "2332875f4f48f4e65ff49ac0fdba41dd69fc5ff35dd0208b9461d203882a1738",
+      "text": "Every ordinary release now requires a specific reviewed note and four translations; vague maintenance notes fail release checks.",
+      "locales": {
+        "es": "Cada versión normal exige una nota específica revisada y cuatro traducciones; las notas vagas de mantenimiento no pasan los controles.",
+        "pt-BR": "Cada versão normal exige uma nota específica revisada e quatro traduções; notas vagas de manutenção não passam nos controles.",
+        "fr": "Chaque version ordinaire exige une note précise revue et quatre traductions ; les notes de maintenance vagues échouent aux contrôles.",
+        "zh-Hans": "每个普通版本须有经过审核的具体说明和四种译文；含糊的维护说明不通过发布检查。"
+      }
+    },
+    "install-recent-focus-and-tv-history.txt": {
+      "source_sha256": "1f5b3d5ff8028006a377ca7420ef2308a5bf6fa7cae70852315f574eae1402e8",
+      "text": "Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker. Separate Apple TV preparation is recorded in the history audit.",
+      "locales": {
+        "es": "Cambios recientes: navegación por mando Android TV; grabación, ritmo y retorno al bloque del recorrido Focus; escucha de fondos Focus guardados en el selector. La auditoría detalla la preparación de Apple TV por separado.",
+        "pt-BR": "Mudanças recentes: navegação por controle no Android TV; gravação, ritmo e retorno ao bloco da jornada Focus; prévia de bases Focus salvas no seletor. A auditoria detalha a preparação do Apple TV separadamente.",
+        "fr": "Modifications récentes : navigation à la télécommande Android TV ; enregistrement, rythme et retour au bloc du parcours Focus ; écoute des fonds Focus enregistrés dans le sélecteur. L’audit détaille séparément la préparation Apple TV.",
+        "zh-Hans": "近期改动：Android TV 遥控导航；Focus 旅程录音、节奏、返回原区块；在选择器内试听已保存的 Focus 声底。历史审查单独记录 Apple TV 发布准备。"
+      }
+    },
+    "fix-stereo-busy-explanation.txt": {
+      "source_sha256": "3c5043979be39a13e54e442d32f924c9936c2d60bc3d17dfcfdc90835ef38f75",
+      "text": "Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help. Stop the current session to test stereo; the app never stops or resumes it for you.",
+      "locales": {
+        "es": "La prueba de estéreo ahora explica por qué no está disponible durante la preparación, la reproducción o una sesión pausada en Escuchar, Ajustes y la ayuda. Detén la sesión actual para probar estéreo; la app no la detiene ni reanuda por ti.",
+        "pt-BR": "O teste de som estéreo agora explica por que está indisponível durante a preparação, reprodução ou sessão pausada em Ouvir, Configurações e na ajuda. Pare a sessão atual para testar o estéreo; o app não a interrompe nem retoma por você.",
+        "fr": "La vérification stéréo explique désormais pourquoi elle est indisponible pendant la préparation, la lecture ou une session en pause, dans Lecture, Réglages et l’aide. Arrêtez la session en cours pour la tester ; l’application ne l’arrête ni ne la reprend à votre place.",
+        "zh-Hans": "立体声检查现在会在播放、设置和收听帮助中说明为何在准备、播放或暂停会话时无法使用。请先停止当前会话再测试立体声；应用不会替您停止或恢复会话。"
+      }
+    },
+    "install-ios-owner-private-candidate-repin.txt": {
+      "text": "The owner-private iPhone workflow now pins the verified Alpha.348 ordinary candidate, with offline preparation of exact future pins. Existing registered-device signing and encrypted-delivery checks remain unchanged; this change performs no installation or Store submission.",
+      "source_sha256": "4e823ba08a69391e92b971acb6770724056aa930345b5ec7177d2fae83f932c5",
+      "locales": {
+        "es": "El flujo privado de iPhone para el propietario fija ahora el candidato normal Alpha.348 verificado y permite preparar sin conexión futuras referencias exactas. Las comprobaciones de firma del dispositivo registrado y entrega cifrada no cambian; este cambio no instala la app ni la envía a la tienda.",
+        "pt-BR": "O fluxo privado do iPhone para o proprietário agora fixa o candidato normal Alpha.348 verificado e permite preparar futuras referências exatas offline. As verificações de assinatura do dispositivo registrado e entrega criptografada não mudam; esta mudança não instala o app nem o envia à loja.",
+        "fr": "Le flux iPhone privé du propriétaire fixe désormais le candidat ordinaire Alpha.348 vérifié et permet de préparer hors ligne les futures références exactes. Les contrôles de signature de l’appareil enregistré et de livraison chiffrée restent inchangés ; cette modification n’installe pas l’app ni ne la soumet au Store.",
+        "zh-Hans": "所有者专用 iPhone 私有工作流现固定已验证的普通 Alpha.348 候选版本，并支持离线准备未来精确的固定引用。现有注册设备签名和加密交付检查保持不变；此变更不安装应用，也不提交至应用商店。"
+      }
+    },
+    "fix-visualizer-display-name-consistency.txt": {
+      "source_sha256": "c54b37261b31a72d1fec58cabca21d497ef097ffba0716fd88fd2fe0103222a5",
+      "text": "The optional Visualizer now uses its current name consistently in close controls, startup errors, and documentation. It is a visual display while listening, not a separate practice mode; audio is unchanged.",
+      "locales": {
+        "es": "El visualizador opcional usa ahora su nombre actual de forma coherente en los controles de cierre, los errores de inicio y la documentación. Es una presentación visual mientras escuchas, no un modo de práctica independiente; el audio no cambia.",
+        "pt-BR": "O visualizador opcional agora usa seu nome atual de forma consistente nos controles de fechamento, erros de inicialização e documentação. É uma exibição visual durante a escuta, não um modo de prática separado; o áudio não muda.",
+        "fr": "Le visualiseur facultatif utilise désormais systématiquement son nom actuel dans les commandes de fermeture, les erreurs de démarrage et la documentation. C’est un affichage visuel pendant l’écoute, et non un mode de pratique distinct ; l’audio ne change pas.",
+        "zh-Hans": "可选的可视化器现在在关闭控件、启动错误提示和文档中统一使用当前名称。它是聆听时的可视显示，并非独立的练习模式；音频不会改变。"
+      }
+    },
+    "install-ios-owner-private-candidate-supersession.txt": {
+      "source_sha256": "c2224b09152830e3da7da87e3c0daef4558f19502247564d43c234efd9ad2232",
+      "text": "The private iPhone test workflow now pins the verified Alpha.350 ordinary candidate, superseding Alpha.348 whose private signing jobs never started. Device, signing, downgrade and encrypted-delivery checks are unchanged. No installation or Store submission is performed.",
+      "locales": {
+        "es": "El flujo privado de pruebas de iPhone fija ahora el candidato normal Alpha.350 verificado y sustituye a Alpha.348, cuyas tareas de firma privada nunca comenzaron. No cambian las comprobaciones del dispositivo, firma, retroceso de versión y entrega cifrada. No se instala ni envía a la tienda.",
+        "pt-BR": "O fluxo privado de testes do iPhone agora fixa o candidato normal Alpha.350 verificado e substitui Alpha.348, cujas tarefas de assinatura privada nunca começaram. As verificações de dispositivo, assinatura, regressão de versão e entrega criptografada não mudam. Não instala nem envia à loja.",
+        "fr": "Le flux privé de test iPhone fixe désormais le candidat ordinaire Alpha.350 vérifié et remplace Alpha.348, dont les tâches de signature privée n’ont jamais démarré. Les contrôles d’appareil, de signature, de non-rétrogradation et de livraison chiffrée restent inchangés. Aucune installation ni soumission au Store.",
+        "zh-Hans": "私有 iPhone 测试工作流现固定已验证的普通 Alpha.350 候选版本，取代从未启动私有签名任务的 Alpha.348。设备、签名、防降级及加密交付检查均保持不变。此变更不执行安装，也不提交至应用商店。"
+      }
+    },
+    "fix-android-private-document-picker-alias.txt": {
+      "source_sha256": "e450e709048ed36f79cc4e95e08799aa156cf971dc4926075911f64dbc417532",
+      "text": "Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.",
+      "locales": {
+        "es": "Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada.",
+        "pt-BR": "As importações de documentos no Android agora reconhecem arquivos válidos escolhidos pelo seletor do sistema: sessões ZIP e JSON, receitas da Jornada Focus e de funções personalizadas e imagens de capa. Usa-se apenas uma cópia temporária privada validada.",
+        "fr": "Sur Android, les importations reconnaissent désormais les fichiers valides sélectionnés dans le sélecteur système : séances ZIP et JSON, recettes de Parcours Focus et de fonctions personnalisées, et images de couverture. Seule une copie temporaire privée validée est utilisée.",
+        "zh-Hans": "Android 文档导入现可识别通过系统文件选择器选取的有效文件，包括练习 ZIP 和 JSON、Focus 旅程与自定义功能配方以及封面图片。导入仍仅使用经过验证的私有临时副本。"
+      }
+    },
+    "install-repository-history-admission-check.txt": {
+      "source_sha256": "006ef942a7d95ee05479feb4e87a3d9f2f8383429af4978fd5b8af09727b4303",
+      "text": "Release maintenance adds a read-only check that compares repository history and translated app changelogs with the verified published release before proposing updates.",
+      "locales": {
+        "es": "El mantenimiento de versiones añade una comprobación de solo lectura que compara el historial del repositorio y los registros de cambios traducidos de la app con la versión publicada y verificada antes de proponer actualizaciones.",
+        "pt-BR": "A manutenção de versões adiciona uma verificação somente leitura que compara o histórico do repositório e os registros de mudanças traduzidos do app com a versão publicada e verificada antes de propor atualizações.",
+        "fr": "La maintenance des versions ajoute une vérification en lecture seule qui compare l’historique du dépôt et les journaux des modifications traduits de l’application avec la version publiée et vérifiée avant de proposer des mises à jour.",
+        "zh-Hans": "发布维护新增只读检查，在提出更新之前，将仓库历史和应用的译文更新日志与经过验证的已发布版本进行比较。"
+      }
+    },
+    "feature-guided-visual-qualification.txt": {
+      "source_sha256": "b577429838094f34cc08995d7e6e9e3a1aebb1bd633bf0d8b6eaa0b66ae5f185",
+      "text": "Prepare the ordinary guided visual meditation integration, reviewed cue timing and independent audio mixer; detailed cross-platform, television, and upgrade qualification remains pending.",
+      "locales": {
+        "es": "Prepara la integración normal de meditación visual guiada, los tiempos de indicaciones revisados y la mezcla de audio independiente; quedan pendientes las pruebas detalladas entre plataformas, televisión y actualización.",
+        "pt-BR": "Prepara a integração normal de meditação visual guiada, a sincronização revisada das instruções e a mixagem de áudio independente; ainda faltam as verificações detalhadas multiplataforma, de televisão e atualização.",
+        "fr": "Prépare l’intégration ordinaire de la méditation visuelle guidée, les repères temporels revus et le mixage audio indépendant ; la qualification détaillée multiplateforme, télévision et mise à niveau reste en attente.",
+        "zh-Hans": "准备在普通版集成引导视觉冥想、经审核的提示时间和独立音频混音；详细的跨平台、电视和升级验证仍待完成。"
+      }
+    },
+    "fix-guided-relaxation-ring.txt": {
+      "source_sha256": "cb47543b0075b8efbc8245f3a93045147c01dc9da422ce46677f1b74bcd6c4f4",
+      "text": "Restore the original animated relaxation ring, synchronized to reviewed recording body-region cues, including pause, seek and reduced motion.",
+      "locales": {
+        "es": "Restaura el anillo animado original de relajación, sincronizado con las indicaciones revisadas de las regiones corporales de la grabación, incluso al pausar, cambiar la posición de reproducción y reducir el movimiento.",
+        "pt-BR": "Restaura o anel animado original de relaxamento, sincronizado com as indicações revisadas das regiões corporais da gravação, inclusive ao pausar, mudar a posição de reprodução e reduzir o movimento.",
+        "fr": "Rétablit l’anneau animé original de relaxation, synchronisé avec les repères corporels vérifiés de l’enregistrement, y compris en pause, lors d’un déplacement de la lecture et en mouvement réduit.",
+        "zh-Hans": "恢复原有的动态放松光环，与录音中经过审核的身体部位提示同步，包括暂停、跳转和减少动态效果时。"
+      }
+    },
+    "fix-tv-remote-search-focus.txt": {
+      "source_sha256": "67833a37bd746594d4323fe6567acdc9d8251c68968c9ce78d5e8f19e4138515",
+      "text": "Android TV and Google TV search fields now let the remote move Up or Down out of the editor. Search submission moves focus toward the results, and the remote can select individual Focus beds and Farfield presets without touch.",
+      "locales": {
+        "es": "Los campos de búsqueda de Android TV y Google TV permiten salir del editor con las flechas hacia arriba o abajo del mando. Al confirmar la búsqueda, el foco pasa hacia los resultados y se pueden seleccionar fondos Focus y preajustes Farfield individuales sin tocar la pantalla.",
+        "pt-BR": "Os campos de busca do Android TV e Google TV permitem sair do editor com as setas para cima ou para baixo do controle remoto. Ao confirmar a busca, o foco avança para os resultados, e é possível selecionar bases Focus e predefinições Farfield individuais sem tocar na tela.",
+        "fr": "Sur Android TV et Google TV, les champs de recherche permettent de quitter la saisie avec les flèches haut ou bas de la télécommande. La validation de la recherche déplace le focus vers les résultats, et permet de sélectionner chaque fond Focus ou préréglage Farfield sans écran tactile.",
+        "zh-Hans": "Android TV 和 Google TV 的搜索框现可用遥控器的上、下方向键退出编辑。提交搜索后，焦点移向结果，可使用遥控器选择单个 Focus 背景音或 Farfield 预设，无需触屏。"
+      }
+    },
+    "install-armv7-tv-build-qualification.txt": {
+      "source_sha256": "238989e005d308455c5ff8ec201cfe18d8080ffa4ac343b30aae16fab127ebcc",
+      "text": "Android TV build qualification now checks 32-bit ARMv7 alongside ARM64 and x64. The ARMv7 Preview update receipt stays separate from the existing 64-bit pair, and the three-ABI Play bundle must pass its own verification before distribution.",
+      "locales": {
+        "es": "La validación de compilaciones para Android TV comprueba ahora ARMv7 de 32 bits junto con ARM64 y x64. El recibo de actualización Preview para ARMv7 permanece separado del par de 64 bits y el paquete Play de tres ABI debe superar su propia verificación antes de distribuirse.",
+        "pt-BR": "A qualificação de compilações para Android TV verifica agora ARMv7 de 32 bits junto com ARM64 e x64. O recibo de atualização do Preview para ARMv7 permanece separado do par de 64 bits, e o pacote Play de três ABIs deve passar por verificação própria antes da distribuição.",
+        "fr": "La qualification des versions Android TV vérifie désormais ARMv7 32 bits, ARM64 et x64. Le reçu de mise à jour Preview ARMv7 reste distinct de la paire 64 bits, et le paquet Play à trois ABI doit passer sa propre vérification avant distribution.",
+        "zh-Hans": "Android TV 构建资格验证现同时检查 32 位 ARMv7、ARM64 和 x64。ARMv7 Preview 更新收据与现有 64 位组合分开，包含三种 ABI 的 Play 软件包在分发前必须通过独立验证。"
+      }
+    },
+    "install-armv7-protected-release-routing.txt": {
+      "source_sha256": "fecf3741339db72450011559c51d7b4cbfdba30dd9778a2115d8c76c5a9d7e42",
+      "text": "Prepare separate protected ARMv7 Preview signing inputs and three-ABI Play admission while retaining the existing paired receipt and historical release path. Public activation remains held until physical and rollback qualification.",
+      "locales": {
+        "es": "Prepara entradas de firma Preview ARMv7 protegidas y separadas y la admisión de Play con tres ABI, manteniendo el recibo del par y la ruta histórica. La activación pública queda pendiente de la validación física y de reversión.",
+        "pt-BR": "Prepara entradas de assinatura Preview ARMv7 protegidas e separadas e a admissão do Play com três ABIs, mantendo o recibo do par e o fluxo histórico. A ativação pública fica pendente da qualificação física e de reversão.",
+        "fr": "Prépare des entrées de signature Preview ARMv7 protégées et distinctes et l’admission Play à trois ABI, tout en conservant le reçu de la paire et le parcours historique. L’activation publique reste suspendue aux vérifications physiques et de retour arrière.",
+        "zh-Hans": "准备独立受保护的 ARMv7 Preview 签名输入和三 ABI Play 准入，同时保留现有双架构收据及历史发布路径。公开启用仍需经过实机和回滚验证。"
+      }
+    },
+    "fix-tv-visible-focus-and-fullscreen-controls.txt": {
+      "source_sha256": "2dd210669b9be6e17681f0af8fdaecf5d45147bb91036fcb36c6e5865c879645",
+      "text": "Android TV and Google TV show a high-contrast outline for remote focus. Move past text fields without opening the keyboard; press Select to edit. Fullscreen Visualizer controls stay visible while focused and can be shown, used and hidden with the remote.",
+      "locales": {
+        "es": "Android TV y Google TV muestran un contorno de alto contraste en el elemento enfocado con el mando. Pasa por los campos de texto sin abrir el teclado; pulsa Seleccionar para editar. Los controles del Visualizador a pantalla completa permanecen visibles mientras tienen el foco y se pueden mostrar, usar y ocultar con el mando.",
+        "pt-BR": "Android TV e Google TV mostram um contorno de alto contraste no item em foco pelo controle remoto. Passe pelos campos de texto sem abrir o teclado; pressione Selecionar para editar. Os controles do Visualizador em tela cheia ficam visíveis enquanto estão em foco e podem ser exibidos, usados e ocultados pelo controle.",
+        "fr": "Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
+        "zh-Hans": "Android TV 和 Google TV 现在会用高对比度轮廓标出遥控器焦点。可直接经过文本框而不打开键盘，按选择键才开始编辑。全屏可视化器控件在获得焦点时保持显示，可用遥控器显示、操作和隐藏。"
+      }
+    },
+    "fix-foldable-hinge-layout.txt": {
+      "source_sha256": "7ef3817415f735ad68fd13df21d9ce7bb8c46448ae4ebbcd598641d83e44e0ce",
+      "text": "On foldables, app controls and fullscreen visuals now avoid a separating hinge or half-open fold. Flat unfolded screens keep their existing wide layout, and in-progress navigation and editing stay mounted during layout changes.",
+      "locales": {
+        "es": "En dispositivos plegables, los controles y visuales a pantalla completa evitan la bisagra o el pliegue semiabierto que separa la pantalla. La pantalla plana desplegada conserva su diseño amplio, y la navegación y edición en curso se mantienen al cambiar el diseño.",
+        "pt-BR": "Em dobráveis, os controles e visuais em tela cheia evitam a dobradiça ou dobra semiaberta que divide a tela. A tela plana aberta mantém o layout amplo existente, e a navegação e edição em andamento são mantidas nas mudanças de layout.",
+        "fr": "Sur les appareils pliables, les commandes et visuels plein écran évitent la charnière ou le pli semi-ouvert qui sépare l’écran. L’écran déplié à plat garde sa disposition large ; la navigation et l’édition en cours restent en place lors des changements de disposition.",
+        "zh-Hans": "在折叠设备上，应用控件和全屏可视画面会避开分隔屏幕的铰链或半展开折痕。完全展开的平面屏幕保留原有宽屏布局，布局变化时保留正在进行的导航和编辑界面。"
+      }
+    },
+    "fix-direct-focus-preset-selection.txt": {
+      "source_sha256": "cbccfafa204bff77dadd86c2476862ab39e0c13f831bf62737ed911bd9bc8436",
+      "text": "Open Focus and Farfield presets directly when they are the only preset destination, preserving real choices and TV remote focus.",
+      "locales": {
+        "es": "Abre directamente los preajustes Focus y Farfield cuando son el único destino, conservando las opciones reales y el foco del mando de TV.",
+        "pt-BR": "Abre diretamente as predefinições Focus e Farfield quando são o único destino, preservando as opções reais e o foco do controle remoto da TV.",
+        "fr": "Ouvre directement les préréglages Focus et Farfield lorsqu’ils constituent la seule destination, tout en conservant les vrais choix et le focus de la télécommande TV.",
+        "zh-Hans": "当 Focus 和 Farfield 预设是唯一选择时，直接打开预设列表，同时保留其他实际选项和电视遥控器焦点。"
+      }
+    },
+    "fix-tv-passive-and-rail-outlines.txt": {
+      "source_sha256": "c0d39d1dbb5efe504320f97b6de910fe4216bf0a7950c66c1639d94f11daeea3",
+      "text": "Remove the focus outline from passive fullscreen artwork while keeping it on visible TV controls, and center the navigation rail outline around the icon and label without changing the selected tab.",
+      "locales": {
+        "es": "Elimina el contorno de foco de las imágenes pasivas a pantalla completa, lo conserva en los controles visibles de TV y centra el contorno de la barra lateral alrededor del icono y la etiqueta sin cambiar la pestaña seleccionada.",
+        "pt-BR": "Remove o contorno de foco da arte passiva em tela cheia, mantém o contorno nos controles visíveis da TV e centraliza o foco da barra lateral ao redor do ícone e do rótulo sem alterar a aba selecionada.",
+        "fr": "Retire le contour de focus des visuels passifs en plein écran, le conserve sur les commandes TV visibles et centre le contour de la barre latérale autour de l’icône et du libellé sans changer l’onglet sélectionné.",
+        "zh-Hans": "移除被动全屏画面上的焦点轮廓，保留电视可见控件的焦点轮廓，并使导航栏轮廓围绕图标和文字居中，不更改选中的标签页。"
+      }
+    },
+    "fix-tv-update-dialog-focus.txt": {
+      "source_sha256": "66871f77f4305580e2945b8227f91d02b380ebdcee804711b4679e706f5ea5ac",
+      "text": "Android TV update dialogs now keep remote focus inside the dialog and select the available update action after checking Android permission.",
+      "locales": {
+        "es": "Los diálogos de actualización de Android TV mantienen ahora el foco del mando dentro del diálogo y enfocan la acción de actualización disponible después de comprobar el permiso de Android.",
+        "pt-BR": "As caixas de diálogo de atualização do Android TV agora mantêm o foco do controle remoto dentro da caixa e focam a ação de atualização disponível após verificar a permissão do Android.",
+        "fr": "Les boîtes de dialogue de mise à jour Android TV conservent désormais le focus de la télécommande et sélectionnent l’action de mise à jour disponible après la vérification de l’autorisation Android.",
+        "zh-Hans": "Android TV 更新对话框现在会将遥控器焦点保留在对话框内，并在检查 Android 权限后聚焦可用的更新操作。"
+      }
+    },
+    "fix-tv-initial-menu-focus.txt": {
+      "source_sha256": "02c5c9bbdedaf1ea45e43b65221035e4f4a9b59f7dddc4d70fa7ebc42070fa8f",
+      "text": "Android TV menus now immediately focus the first visible control, preserving explicit focus and Back navigation without opening a text editor.",
+      "locales": {
+        "es": "Los menús de Android TV enfocan de inmediato el primer control visible y conservan el foco explícito y la navegación Atrás sin abrir un editor de texto.",
+        "pt-BR": "Os menus do Android TV agora focam imediatamente o primeiro controle visível, preservando o foco explícito e a navegação Voltar sem abrir um editor de texto.",
+        "fr": "Les menus Android TV placent immédiatement le focus sur le premier contrôle visible, préservant le focus explicite et la navigation Retour sans ouvrir de champ de saisie.",
+        "zh-Hans": "Android TV 菜单现在会立即聚焦第一个可见控件，保留明确设置的焦点与返回导航，不会自动打开文本编辑器。"
+      }
+    },
+    "fix-reuse-morning-locale-startup.txt": {
+      "source_sha256": "7d36d2c198ac8478f20778592a2988c17dabf135662700cbdb8160755cdafc5c",
+      "text": "Reduce startup work by reusing verified localized My Morning cue projections instead of recomputing them for each language, while preserving all locale validation.",
+      "locales": {
+        "es": "Reduce el trabajo al iniciar reutilizando las proyecciones verificadas de las claves traducidas de Mi mañana en lugar de recalcularlas para cada idioma, conservando toda la validación regional.",
+        "pt-BR": "Reduz o trabalho na inicialização reutilizando as projeções verificadas das pistas traduzidas de Minha Manhã em vez de recalculá-las para cada idioma, mantendo toda a validação de idiomas.",
+        "fr": "Réduit le travail au démarrage en réutilisant les projections vérifiées des indices localisés de Mon matin au lieu de les recalculer pour chaque langue, tout en conservant l’intégralité de la validation linguistique.",
+        "zh-Hans": "启动时复用已经验证的本地化“我的早晨”提示映射，避免为每种语言重复计算，同时保留全部语言验证检查。"
+      }
+    },
+    "fix-tv-transcript-reader-scroll.txt": {
+      "source_sha256": "60568794d6e50af872602990474072112a332b4573ff52096af088f722748fed",
+      "text": "Make recording transcripts and other reading screens scroll with the TV remote while preserving text selection, Back navigation, and access to real controls.",
+      "locales": {
+        "es": "Permite desplazarse por las transcripciones y otras pantallas de lectura con el mando de TV, manteniendo la selección de texto, la navegación Atrás y el acceso a los controles reales.",
+        "pt-BR": "Permite rolar transcrições e outras telas de leitura com o controle remoto da TV, preservando a seleção de texto, a navegação Voltar e o acesso aos controles reais.",
+        "fr": "Permet de faire défiler les transcriptions et autres pages de lecture avec la télécommande TV, sans perdre la sélection de texte, la navigation Retour ni l’accès aux commandes réelles.",
+        "zh-Hans": "可使用电视遥控器滚动录音文字稿和其他阅读页面，同时保留文本选择、返回导航及访问实际控件的能力。"
+      }
+    },
+    "install-guided-release-evidence-transport.txt": {
+      "source_sha256": "a1196decbde72ec557cc12503c2f9442be006f81b1eeb9942c2e237ea5b7cf8b",
+      "text": "Include guided visualization and TV fixes in ordinary Android Preview and Play Alpha builds, retaining exact verified package evidence even when GitHub cannot retrieve a reviewed test log.",
+      "locales": {
+        "es": "Incluye la visualización guiada y las correcciones de TV en las compilaciones normales de Android Preview y Play Alpha, conservando las evidencias exactas y verificadas de los paquetes aunque GitHub no pueda recuperar un registro de pruebas revisado.",
+        "pt-BR": "Inclui a visualização guiada e as correções para TV nas versões normais do Android Preview e Play Alpha, mantendo as evidências exatas e verificadas dos pacotes mesmo quando o GitHub não consegue recuperar um registro de testes revisado.",
+        "fr": "Intègre la visualisation guidée et les corrections TV aux versions Android Preview et Play Alpha habituelles, en conservant les preuves exactes et vérifiées des paquets même si GitHub ne peut pas récupérer un journal de tests examiné.",
+        "zh-Hans": "常规 Android Preview 和 Play Alpha 版本加入引导式可视化和电视端修复；即使 GitHub 无法获取已审核的测试日志，也会保留准确且经过验证的安装包证据。"
+      }
+    },
+    "install-pinned-android-sdk-download-retry.txt": {
+      "source_sha256": "aa21c4edd9dc8d6de277fa81e07207526752af8f3a1c3ae1c670d3f842b5edaa",
+      "text": "Retry corrupt pinned Android SDK downloads during installer builds. Keep the future F-Droid catalog work separate from the verified Preview and Google Play Alpha release paths.",
+      "locales": {
+        "es": "Reintenta las descargas dañadas del SDK de Android fijado durante la compilación de instaladores. Mantiene el futuro catálogo de F-Droid separado de las rutas verificadas de publicación de Preview y Google Play Alpha.",
+        "pt-BR": "Repete downloads corrompidos do SDK Android fixado durante a compilação dos instaladores. Mantém o futuro catálogo do F-Droid separado dos fluxos verificados de lançamento do Preview e Google Play Alpha.",
+        "fr": "Relance les téléchargements endommagés du SDK Android épinglé pendant la compilation des installateurs. Sépare les futurs travaux de catalogue F-Droid des circuits de publication vérifiés de Preview et Google Play Alpha.",
+        "zh-Hans": "安装包构建期间若固定版本的 Android SDK 下载损坏，将进行重试。未来的 F-Droid 目录工作与经过验证的 Preview 和 Google Play Alpha 发布流程分开进行。"
+      }
+    },
+    "install-play-compact-release-notes.txt": {
+      "source_sha256": "72effa6bac74a96339f2138913ebe703addd27fd9153fff217dc4626250145ab",
+      "text": "Keep full localized changelogs in the app and on GitHub while using concise reviewed notes in the Google Play listing when its length limit requires them.",
+      "locales": {
+        "es": "Mantiene los registros de cambios completos y traducidos en la app y en GitHub, con notas concisas revisadas en Google Play cuando lo exige su límite de longitud.",
+        "pt-BR": "Mantém os históricos de alterações completos e traduzidos no app e no GitHub, usando notas concisas revisadas no Google Play quando o limite de tamanho exige.",
+        "fr": "Conserve les historiques de versions complets et traduits dans l’application et sur GitHub, avec des notes concises revues dans Google Play lorsque sa limite de longueur l’exige.",
+        "zh-Hans": "在应用内及 GitHub 保留完整的本地化更新说明；Google Play 受字数限制时使用经过审核的简明说明。"
+      }
+    },
+    "install-guided-android-successor-review.txt": {
+      "source_sha256": "d25e660535c79d49b4c84c072d8810076faeaa7632fb3402aa4112a426d3f5e2",
+      "text": "Retains guided Android Preview and existing Play Alpha verification for the exact reviewed TV updater correction, without widening distribution.",
+      "locales": {
+        "es": "Mantiene la verificación de Android Preview con visualización guiada y de Play Alpha existente para la corrección exacta revisada del actualizador de TV, sin ampliar la distribución.",
+        "pt-BR": "Mantém a verificação da visualização guiada no Android Preview e no Play Alpha existente para a correção revisada exata do atualizador de TV, sem ampliar a distribuição.",
+        "fr": "Conserve la vérification du Preview Android avec visualisation guidée et de la version Alpha Play existante pour la correction exacte et revue de la mise à jour TV, sans élargir la distribution.",
+        "zh-Hans": "针对经过审核的电视更新程序修正，保留 Android Preview 引导可视化及现有 Play Alpha 的验证流程，不扩大分发范围。"
+      }
+    },
+    "install-apple-copyright-draft.txt": {
+      "source_sha256": "d031bcac763d924faeac8a1defa6d70fd9d2fe964d33bef3260369b10cacbf39",
+      "text": "Apple listing maintenance adds a copyright-only correction for the existing iOS, macOS and tvOS review drafts, without changing linked builds or submitting the app.",
+      "locales": {
+        "es": "El mantenimiento de las fichas de Apple añade una corrección exclusiva del aviso de derechos de autor en los borradores de revisión existentes de iOS, macOS y tvOS, sin cambiar las compilaciones vinculadas ni enviar la app a revisión.",
+        "pt-BR": "A manutenção das páginas da Apple adiciona uma correção exclusiva dos direitos autorais nos rascunhos de revisão existentes do iOS, macOS e tvOS, sem alterar as compilações vinculadas nem enviar o app para revisão.",
+        "fr": "La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
+        "zh-Hans": "Apple 商店信息维护新增仅针对现有 iOS、macOS 和 tvOS 审核草稿的版权信息修正，不更改关联构建，也不提交应用审核。"
+      }
+    },
+    "install-tvos-private-signed-proof.txt": {
+      "source_sha256": "eefa7debb56779e5e64c45dcf3750deeb9ef6b5fd202f8cd6b06758e2ae0313c",
+      "text": "Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet.",
+      "locales": {
+        "es": "Preparación de Apple TV: incorporar un proceso aislado y protegido para verificar el paquete firmado. Aún no hay instalador de Apple TV ni envío a la tienda.",
+        "pt-BR": "Preparação do Apple TV: incluir um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador do Apple TV nem envio à loja.",
+        "fr": "Préparation Apple TV : inclure une procédure isolée et protégée de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible.",
+        "zh-Hans": "Apple TV 发布准备：加入隔离且受保护的签名安装包验证流程。目前仍未提供 Apple TV 安装程序或商店上传。"
+      }
+    }
+  }
+}

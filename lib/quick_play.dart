@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'audio_source_chooser.dart';
 import 'engine.dart';
@@ -223,7 +224,7 @@ Future<String?> askQuickPlayFavoriteName(
       content: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextFormField(
+          televisionTextFormField(
             initialValue: name,
             onChanged: (value) => name = value,
             maxLength: 120,
@@ -253,7 +254,8 @@ class QuickPlayPage extends StatefulWidget {
   const QuickPlayPage({
     super.key,
     required this.media,
-    required this.focusPicker,
+    this.focusPicker,
+    this.chooseFocus,
     this.pickExternalAudio,
     this.importReminderAudio,
     this.now = DateTime.now,
@@ -264,15 +266,15 @@ class QuickPlayPage extends StatefulWidget {
     this.saveFavorite,
     this.auditionSettings,
     this.auditionLibrary,
-  });
+  }) : assert((focusPicker == null) != (chooseFocus == null));
 
   final List<LocalAudio> media;
   final BedAuditionSettings? auditionSettings;
   final ManagedLibrary? auditionLibrary;
   final Widget Function(
     void Function(LocalAudio, {OfficialFocusBed? bed}) choose,
-  )
-  focusPicker;
+  )? focusPicker;
+  final Future<({LocalAudio audio, OfficialFocusBed? bed})?> Function(BuildContext)? chooseFocus;
   final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
   final Future<LocalAudio?> Function()? importReminderAudio;
   final DateTime Function() now;
@@ -583,7 +585,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
     Widget minutesField(TextEditingController controller, String label) =>
         SizedBox(
           width: 120,
-          child: TextField(
+          child: televisionTextField(
             controller: controller,
             decoration: InputDecoration(labelText: label),
             keyboardType: TextInputType.number,
@@ -640,7 +642,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 (widget.auditionLibrary?.isStandalone(choice.value as LocalAudio) ?? false),
             resolveAudition: (choice) => verifyStandaloneBedForAudition(
                 widget.auditionLibrary!, (choice.value as LocalAudio).key),
-            presetPicker: (choose) => widget.focusPicker(
+            presetPicker: widget.focusPicker == null ? null : (choose) => widget.focusPicker!(
               (audio, {bed}) => choose(
                 AudioSourceChoice<Object>(
                   (audio: audio, bed: bed),
@@ -649,6 +651,15 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 ),
               ),
             ),
+            choosePreset: widget.chooseFocus == null ? null : (context) async {
+              final picked = await widget.chooseFocus!(context);
+              if (!mounted || picked == null) return null;
+              return AudioSourceChoice<Object>(
+                picked,
+                picked.bed?.displaySelectionTitle(copy, picked.audio.title) ?? picked.audio.title,
+                AudioSourceKind.preset,
+              );
+            },
             chooseFile: widget.pickExternalAudio == null
                 ? null
                 : () => _pickFile(background: false),

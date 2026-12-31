@@ -644,6 +644,60 @@ class ManagedLibrary {
     return staged;
   }
 
+  /// The native document picker creates a bounded, app-owned temporary copy.
+  /// Android may spell the app-data root differently from the Dart library.
+  /// Accept only its direct, regular private intake file, not the provider
+  /// document itself or a link, and return the canonical path for disposal.
+  Future<File> androidIntakeDocument(
+    Map<String, String> picked, {
+    required bool artwork,
+  }) async {
+    const invalid = FormatException(
+      'The system picker returned an unexpected file.',
+    );
+    final path = picked['path'];
+    final title = picked['name'];
+    if (path == null || !path.startsWith('/') || title == null ||
+        title.isEmpty || path.substring(1).split('/').any(
+          (part) => part.isEmpty || part == '.' || part == '..',
+        )) {
+      throw invalid;
+    }
+    final incoming = File(path);
+    final name = path.substring(path.lastIndexOf('/') + 1);
+    final allowed = artwork
+        ? RegExp(r'^ocf-[0-9]+\.(png|jpg|jpeg)$')
+        : RegExp(r'^ocf-[0-9]+\.(zip|json)$');
+    final match = allowed.firstMatch(name);
+    if (match == null || match.end != name.length ||
+        title.split('.').last.toLowerCase() != match.group(1) ||
+        !title.contains('.')) {
+      throw invalid;
+    }
+    try {
+      final canonicalRoot = await root.resolveSymbolicLinks();
+      final intake = Directory('$canonicalRoot/intake');
+      if (await FileSystemEntity.type(intake.path, followLinks: false) !=
+              FileSystemEntityType.directory ||
+          await intake.resolveSymbolicLinks() != intake.path ||
+          await FileSystemEntity.type(
+            incoming.parent.path, followLinks: false,
+          ) != FileSystemEntityType.directory ||
+          await incoming.parent.resolveSymbolicLinks() != intake.path) {
+        throw invalid;
+      }
+      final staged = File('${intake.path}/$name');
+      if (await FileSystemEntity.type(staged.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await staged.resolveSymbolicLinks() != staged.path) {
+        throw invalid;
+      }
+      return staged;
+    } on FileSystemException {
+      throw invalid;
+    }
+  }
+
   static bool get quickExternalPickerAvailable =>
       Platform.isAndroid || Platform.isLinux || Platform.isWindows ||
       Platform.isIOS || Platform.isMacOS;

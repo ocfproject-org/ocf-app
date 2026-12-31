@@ -358,6 +358,17 @@ final class NativeEngine {
         : _seek(_ptr, seconds),
   );
 
+  /// Visual routes serialize committed seeks while native prebuffering is
+  /// pending. A racing MA_BUSY is backpressure; every other error is real.
+  bool tryVisualPracticeSeek(double seconds) {
+    // Visual audio always owns a native timeline. Do not redirect a stale
+    // visual request to an unrelated single-track transport.
+    final code = _timelineSeek(_ptr, seconds);
+    if (code == -19) return false; // MA_BUSY
+    _check(code);
+    return true;
+  }
+
   void playNoise(NoiseColor color, double seconds, double fade) {
     if (color.isNatural) throw ArgumentError.value(color, 'color');
     _check(_play(_ptr, color.nativeCode, seconds, fade));
@@ -885,6 +896,43 @@ final class NativeEngine {
         );
       }
     });
+  }
+
+  bool get supportsGuidedVisualMix =>
+      _lib.providesSymbol('ocf_play_guided_visual_mix_v1') &&
+      _lib.providesSymbol('ocf_guided_visual_mix_gain_v1');
+
+  /// Guided visual transport: one absolute timeline with three independent
+  /// source lanes. Ordinary timeline APIs and their mix semantics are unchanged.
+  void playVisualPracticeMix(NativeTimelineBlock block, {
+    String? ambiencePath,
+    required double ambienceGain,
+  }) {
+    if (!_lib.providesSymbol('ocf_play_guided_visual_mix_v1')) {
+      throw const TimelineMixUnsupported();
+    }
+    if (!ambienceGain.isFinite || ambienceGain < 0 || ambienceGain > 1) {
+      throw const FormatException('Invalid visual ambience level.');
+    }
+    final play = _lib.lookupFunction<
+      Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Pointer<Utf8>, Float),
+      int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Pointer<Utf8>, double)
+    >('ocf_play_guided_visual_mix_v1');
+    _withTimeline([block], const [], const [], (arena, config, _, _) {
+      _check(play(_ptr, config, ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr, ambienceGain));
+    });
+  }
+
+  void setVisualPracticeGain(int lane, double value) {
+    if (lane < 0 || lane > 2 || !value.isFinite || value < 0 || value > 1 ||
+        !_lib.providesSymbol('ocf_guided_visual_mix_gain_v1')) {
+      throw const FormatException('Invalid or unsupported visual audio level.');
+    }
+    final gain = _lib.lookupFunction<
+      Int32 Function(Pointer<_Engine>, Uint32, Float),
+      int Function(Pointer<_Engine>, int, double)
+    >('ocf_guided_visual_mix_gain_v1');
+    _check(gain(_ptr, lane, value));
   }
 
   void setGain(int lane, double value) {

@@ -21,7 +21,8 @@ require = existing.require
 APP, INFO, BUNDLE = existing.APP, existing.INFO, existing.BUNDLE
 VERSIONS = {**existing.VERSIONS, "TV_OS": "742ab417-19ce-463b-8fd1-069cda6a2c50"}
 REVIEWS = dict(zip(VERSIONS.values(), ["a99d0551-72e0-40e6-a8e9-be0081a4746a", "437b6ad5-80ff-48fa-971f-d90058e0c1e0", "9605b3f3-8032-424f-8370-da7fc1f325b6"]))
-SCOPES = {"category", "ratings", "tv-draft", "review-contact", "rights"}
+SCOPES = {"category", "ratings", "tv-draft", "review-contact", "rights", "copyright"}
+COPYRIGHT = {"copyright": "2026 Open Consciousness Functions contributors"}
 CATEGORY = {"type": "appCategories", "id": "HEALTH_AND_FITNESS"}
 RIGHTS = {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}
 FREQUENCY = dict.fromkeys(("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"), "NONE")
@@ -49,7 +50,9 @@ AGE_ID = "d8705a1f-8f6c-483d-acf5-a1704fe4ce1b"
 CAT_PATH = f"{V}/appCategories/HEALTH_AND_FITNESS"
 LOCALIZATIONS = {INFO_PATH + "/appInfoLocalizations", *(f"{V}/appStoreVersions/{v}/appStoreVersionLocalizations" for v in VERSIONS.values())}
 REVIEW_PATHS = {f"{V}/appStoreVersions/{v}/appStoreReviewDetail": r for v, r in REVIEWS.items()}
-GETS = {APP_PATH, APP_PATH+"/appInfos", APP_PATH+"/appStoreVersions", AGE_PATH, CAT_PATH, INFO_PATH+"/relationships/primaryCategory", *LOCALIZATIONS, *REVIEW_PATHS}
+VERSION_PATHS = {f"{V}/appStoreVersions/{vid}" for vid in VERSIONS.values()}
+BUILD_PATHS = {path+"/relationships/build" for path in VERSION_PATHS}
+GETS = {APP_PATH, APP_PATH+"/appInfos", APP_PATH+"/appStoreVersions", AGE_PATH, CAT_PATH, INFO_PATH+"/relationships/primaryCategory", *LOCALIZATIONS, *REVIEW_PATHS, *VERSION_PATHS, *BUILD_PATHS}
 COLLECTIONS = {APP_PATH+"/appInfos", APP_PATH+"/appStoreVersions", *LOCALIZATIONS}
 
 
@@ -103,11 +106,13 @@ def allowed(method,path,payload,approved):
         require(data=={"type":"appInfos","id":INFO,"relationships":{"primaryCategory":{"data":CATEGORY}}},"Unapproved category payload")
         return
     fields={"apps":set(RIGHTS),"ageRatingDeclarations":set(RATINGS),"appStoreReviewDetails":CONTACT_KEYS,
-            "appInfoLocalizations":PRIVACY_FIELDS,"appStoreVersionLocalizations":TV_FIELDS}
+            "appInfoLocalizations":PRIVACY_FIELDS,"appStoreVersionLocalizations":TV_FIELDS,"appStoreVersions":set(COPYRIGHT)}
     require(kind in fields and set(data)=={"type","id","attributes"} and isinstance(data.get("attributes"),dict)
             and 0<len(data["attributes"]) and set(data["attributes"])<=fields[kind],"Unapproved attribute payload")
     rid=data["id"]
     require(path==f"{V}/{kind}/{rid}" and (rid==APP if kind=="apps" else re.fullmatch(existing.UUID,rid)), "Unapproved resource path")
+    if kind=="appStoreVersions":
+        require(rid in VERSIONS.values() and data["attributes"]==COPYRIGHT,"Unapproved copyright identity or value")
     if kind=="appStoreReviewDetails":
         require(rid in REVIEWS.values(),"Unapproved review identity")
     if kind=="apps":
@@ -185,6 +190,22 @@ def plan(client,scope,doc,contact=None,owner=False,*,state=None):
             if ra.get(field)==legacy:
                 normalized["attributes"][field]=current
         add(attr_delta(normalized,"ageRatingDeclarations",RATINGS,{k:(None,) for k in RATINGS},state=state))
+    elif scope=="copyright":
+        require(owner,"Explicit copyright approval required")
+        for platform,vid in VERSIONS.items():
+            path=f"{V}/appStoreVersions/{vid}"
+            row=client.request("GET",path)
+            va=identity(row,"appStoreVersions",vid)
+            require(va.get("platform")==platform and va.get("versionString")=="1.0"
+                    and (va.get("appVersionState") or va.get("appStoreState"))=="PREPARE_FOR_SUBMISSION"
+                    and "releaseType" in va,"Wrong or changed copyright draft version")
+            build=client.request("GET",path+"/relationships/build")
+            require(build is None or (isinstance(build,dict) and set(build)=={"id","type"}
+                    and build["type"]=="builds" and isinstance(build["id"],str)
+                    and re.fullmatch(existing.UUID,build["id"])),"Unexpected build relationship")
+            record_state(state,path+"/relationships/build",build)
+            record_state(state,path+"/version-identity",{k:va.get(k) for k in ("platform","versionString","appVersionState","appStoreState","releaseType")})
+            add(attr_delta(row,"appStoreVersions",COPYRIGHT,state=state))
     elif scope=="rights":
         require(owner,"Explicit rights approval required")
         add(attr_delta({"type":"apps","id":APP,"attributes":a},"apps",RIGHTS,state=state))
@@ -284,7 +305,7 @@ def main():
     scope=sys.argv[2]
     phone=env.pop("APPLE_REVIEW_CONTACT_PHONE","")
     contact={"contactFirstName":"Michael","contactLastName":"Ramsey","contactEmail":"ocf-app@ocfproject.org","contactPhone":phone} if scope=="review-contact" else None
-    if scope in {"rights","review-contact"}:
+    if scope in {"rights","review-contact","copyright"}:
         require(owner,"Explicit authorization required")
     if contact:
         require(re.fullmatch(r"\+[1-9][0-9]{7,14}",phone),"Invalid contact secret")

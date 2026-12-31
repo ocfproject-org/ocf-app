@@ -255,6 +255,9 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
       consumed += e.timeline->read(buffer.data(), playable);
       e.mixer.render_mix(frames.data(), n, buffer.data());
       std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
+#if defined(OCF_LABS_VISUAL_AUDIO) && defined(OCF_GUIDED_VISUAL_AUDIO)
+      if (e.timeline->is_visual_mix()) e.labs_pcm.publish(frames.data(), n);
+#endif
       i += n;
       continue;
     }
@@ -929,6 +932,31 @@ int ocf_play_timeline_effects_v6(ocf_engine* e, const ocf_timeline_block* blocks
         bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt, *mix);
   } catch (...) { return MA_OUT_OF_MEMORY; }
 }
+
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+int ocf_play_guided_visual_mix_v1(ocf_engine* e, const ocf_timeline_block* block,
+                             const char* ambience, float ambience_gain) {
+  if (!e || !block || (ambience && !*ambience) || block->voice_count > 1 ||
+      (block->voice_count && !block->voices) || !std::isfinite(ambience_gain) ||
+      ambience_gain < 0 || ambience_gain > 1) return MA_INVALID_ARGS;
+  try {
+    ocf::TimelineStream::OptionalMix mix;
+    if (ambience) mix.ambience = ambience;
+    mix.visual_gains = std::make_shared<ocf::TimelineStream::VisualGains>(
+        block->bed_gain, block->voice_count ? block->voices[0].gain : 0.f, ambience_gain);
+    return play_timeline_effects(e, block, 1, 0, 0, nullptr, 0, nullptr,
+        nullptr, 0, std::nullopt, mix);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
+}
+int ocf_guided_visual_mix_gain_v1(ocf_engine* e, uint32_t lane, float gain) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  const auto state = e->state.load(std::memory_order_acquire);
+  if (!e->timeline || (state != OCF_PLAYING && state != OCF_PAUSED))
+    return MA_INVALID_OPERATION;
+  return e->timeline->set_visual_gain(lane, gain) ? MA_SUCCESS : MA_INVALID_ARGS;
+}
+#endif
 
 int ocf_play_timeline_effects_v7(ocf_engine* e, const ocf_timeline_block* blocks,
                                  uint32_t count, double seconds, double fade,

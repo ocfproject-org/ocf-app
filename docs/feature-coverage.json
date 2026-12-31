@@ -59,7 +59,7 @@
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Synthetic external WAV selected without importing; optional Ocean surf and Until stopped are selected. The preset picker groups Focus 10 MSS and Focus 11 variants."
   },
   "feature-labs-milkdrop-original.txt": {
-    "name": "Eyes Open visuals",
+    "name": "Visualizer",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
       "docs/screenshots/visualizer-player-android.png",
@@ -71,7 +71,7 @@
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Real synthetic-WAV playback; first-use notice, an Original MilkDrop preset in inline and fullscreen and cached offline gallery."
   },
   "feature-linux-eyes-open-preview.txt": {
-    "name": "Eyes Open visuals",
+    "name": "Visualizer",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
       "docs/screenshots/linux-visual-source-278.png"
@@ -79,7 +79,7 @@
     "capture": "Actual public Linux Alpha.278 DEB (582c3fea0bfa885383e9196fc5044e2889abedc9), verified SHA-256 151718141daf33300546d9a6bb8117e74fe21cc002a90fe0de1e9d817ccc13b2, on Pop!_OS 24.04 with isolated Xvfb 1280×720, clean profile and process-local ALSA null output. Actual five mode picker during synthetic Quick Play; Smooth flow moves, pauses, resumes. Not physical-device proof."
   },
   "feature-experimental-visual-sources.txt": {
-    "name": "Eyes Open visuals",
+    "name": "Visualizer",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
       "docs/screenshots/visualizer-inline-android.png",
@@ -90,7 +90,7 @@
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual five-mode Visual source menu, manual Focus reference selector and Smooth flow view. Play separately verified by actual AAB-derived test splits."
   },
   "feature-regular-android-visualizer-admission.txt": {
-    "name": "Eyes Open visuals",
+    "name": "Visualizer",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
       "docs/screenshots/visualizer-inline-android.png",
@@ -101,7 +101,7 @@
     "capture": "Signed Android Preview Alpha.277 (381662d13bbcd121442dc52a96b0904b4f4fef08), clean API 36 x86-64 emulator, English at 1080×1920. Actual five-mode Visual source menu, manual Focus reference selector and Smooth flow view. Play separately verified by actual AAB-derived test splits."
   },
   "feature-regular-linux-visualizer-admission.txt": {
-    "name": "Eyes Open visuals",
+    "name": "Visualizer",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
       "docs/screenshots/linux-visual-source-278.png"
@@ -370,5 +370,15 @@
       "docs/screenshots/focus-bed-audition-playing.png"
     ],
     "capture": "Actual isolated Pop!_OS Flutter production-route widgets, source based on ed9846c, 490×950 dark theme with readable local fonts, checksum-pinned one-minute synthetic stereo FLAC and paced-null native engine. Verified independent preview play/pause/resume, selected source without primary engine or new Library file, and separate main playback start/stop. Not signed installer or physical-device evidence."
+  },
+  "feature-guided-visual-qualification.txt": {
+    "name": "Guided visual meditation",
+    "help_id": "app-guided-visual-practice",
+    "screenshots": [
+      "docs/screenshots/guided-visual-play-source.png",
+      "docs/screenshots/guided-visual-modules-source.png",
+      "docs/screenshots/guided-visual-energy-ball-source.png"
+    ],
+    "capture": "Actual ordinary OCF Preview production Flutter widgets, source 20f97a09b816f167647a574cba9b3d7e72f18d5f plus guide and localized playback metadata follow-up, Flutter 3.50.1 on isolated Pop!_OS with exact bundled fonts, 490×950 dark theme and paced-null native engine. Play to Visual practice to Energy Ball via actual controls; shared lightweight scene and debug banner visible. Source-only capture, not installed Android detailed WebView, physical TV, or release evidence."
   }
 }

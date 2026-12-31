@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
@@ -420,7 +421,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     int min = 2,
     int max = timelineMaxFrames,
     String? hint,
-  }) => TextFormField(
+  }) => televisionTextFormField(
     key: ValueKey(field),
     initialValue: _seconds(frames),
     decoration: InputDecoration(labelText: label, hintText: hint),
@@ -1422,7 +1423,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             Text(_s('countIntervalConflict', 'Turn off the interval reminder or the count prompt for this hold.')),
           KeyedSubtree(
             key: ValueKey((row.id, _countWordReset[row.id] ?? 0)),
-            child: TextFormField(
+            child: televisionTextFormField(
             key: ValueKey('hold-count-wording-${row.id}'),
             initialValue: cue.wording,
             maxLength: journeyCountWordingMaxLength,
@@ -1662,7 +1663,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!widget.preparationOnly)
-                  TextFormField(
+                  televisionTextFormField(
                     key: const ValueKey('journey-title'),
                     initialValue: _title,
                     decoration: InputDecoration(
@@ -1754,7 +1755,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                           ),
                     child: Text(_s('addHold', 'Add hold')),
                   ),
-                  TextField(
+                  televisionTextField(
                     key: const ValueKey('custom-hold-level'),
                     decoration: InputDecoration(
                       labelText: _s(

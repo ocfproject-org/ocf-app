@@ -14,6 +14,8 @@ import 'l10n/strings.dart';
 import 'reality_practice.dart';
 import 'translation_report.dart';
 import 'tv_presentation.dart';
+import 'stereo_check_access.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -107,9 +109,13 @@ class AppHelpButton extends StatelessWidget {
     super.key,
     this.enabled = true,
     this.beforeOpen,
+    this.openStereo,
+    this.stereoAccess,
   });
 
   final AppHelpTopic topic;
+  final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final bool enabled;
   final VoidCallback? beforeOpen;
 
@@ -131,7 +137,8 @@ class AppHelpButton extends StatelessWidget {
                         .singleWhere((article) => article.id == topic.id),
                     openOriginal: _external,
                     openLink: (_, _) async {},
-                    openStereo: null,
+                    openStereo: topic == AppHelpTopic.listen ? openStereo : null,
+                    stereoAccess: stereoAccess,
                     openRelated: null,
                     openWebsiteGuide: null,
                   ),
@@ -142,11 +149,48 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
+/// Ordinary offline guide shown only by the admitted visual build. The
+/// detailed practice screen also has its own localized help button.
+HelpArticle guidedVisualHelpArticle(AppLocalizations copy) {
+  String choose(String en, String es, String pt, String fr, String zh) =>
+      switch (copy.localeName.split(RegExp('[-_]')).first) {
+        'es' => es, 'pt' => pt, 'fr' => fr, 'zh' => zh, _ => en,
+      };
+  final title = choose('Visual practice', 'Práctica visual', 'Prática visual', 'Pratique visuelle', '视觉练习');
+  return _nativeGuide('app-guided-visual-practice', title, [
+    _nativeSection('guided-playback', choose('Open guidance', 'Abrir guía', 'Abrir orientação', 'Ouvrir le guide', '打开引导'), [
+      choose('From Play, open Visual practice for interactive scenes. Start an audio session normally, then use Guided Visualization in Now Playing. Exact reviewed recording cues drive matching visuals; other recordings use optional ambient scenes, not guessed narration timing.',
+        'En Reproducir, abre Práctica visual para las escenas interactivas. Inicia una sesión de audio de forma normal y abre Visualización guiada en Reproduciendo. Los tiempos revisados de la grabación exacta controlan las escenas asociadas; otras grabaciones usan fondos opcionales, sin adivinar los tiempos de narración.',
+        'Em Reproduzir, abra Prática visual para cenas interativas. Inicie uma sessão de áudio normalmente e abra Visualização guiada em Reproduzindo. As marcações revisadas da gravação exata controlam as cenas correspondentes; outras gravações usam fundos opcionais, sem adivinhar a sincronia da narração.',
+        'Dans Écouter, ouvrez Pratique visuelle pour les scènes interactives. Lancez une séance audio normalement, puis ouvrez Visualisation guidée dans Lecture en cours. Les repères revus de l’enregistrement exact pilotent les scènes correspondantes ; les autres enregistrements utilisent des arrière-plans facultatifs sans inventer le minutage de la narration.',
+        '在播放页打开视觉练习以使用互动场景。正常启动音频会话，再在正在播放页打开引导可视化。经审核的确切录音提示驱动对应画面；其他录音使用可选背景，不猜测旁白时间。'),
+      choose('Choose automatic or manual scenes, foreground, background, pacing and reduced motion; fullscreen controls can be revealed again. Detailed 3D depends on the admitted platform renderer. A lightweight fallback is shown explicitly when that renderer is unavailable.',
+        'Elige escenas automáticas o manuales, primer plano, fondo, ritmo y movimiento reducido; los controles de pantalla completa pueden volver a mostrarse. El 3D detallado depende del renderizador admitido en la plataforma. Si falta ese renderizador, se muestra explícitamente la vista ligera.',
+        'Escolha cenas automáticas ou manuais, primeiro plano, fundo, ritmo e movimento reduzido; os controles em tela cheia podem reaparecer. O 3D detalhado depende do renderizador admitido na plataforma. A visualização leve é indicada quando ele não está disponível.',
+        'Choisissez les scènes automatiques ou manuelles, premier plan, arrière-plan, rythme et mouvement réduit ; les commandes plein écran peuvent réapparaître. La 3D détaillée dépend du moteur de rendu admis sur la plateforme. Une vue légère est explicitement indiquée lorsque ce moteur est indisponible.',
+        '可选择自动或手动场景、前景、背景、节奏及减少动态效果；可重新显示全屏控件。精细 3D 取决于该平台已支持的渲染器。渲染器不可用时，会明确显示轻量画面。'),
+    ]),
+    _nativeSection('visual-audio', choose('Independent audio and preferences', 'Audio y preferencias independientes', 'Áudio e preferências independentes', 'Son et préférences indépendants', '独立音频与偏好设置'), [
+      choose('Audio settings can select an available Focus bed, your own narration and background ambience separately, with independent live gains and overall Volume. Visuals never start audio implicitly. Save appearance on this device; separate installed apps do not share private data.',
+        'Ajustes de audio permite elegir por separado una base Focus disponible, tu propia narración y ambiente de fondo, con niveles independientes en tiempo real y Volumen general. Las escenas no inician audio de forma implícita. Guarda la apariencia en este dispositivo; las apps instaladas por separado no comparten datos privados.',
+        'Ajustes de áudio permite escolher separadamente uma base Focus disponível, sua própria narração e ambiente de fundo, com ganhos independentes ao vivo e Volume geral. As cenas não iniciam áudio implicitamente. Salve a aparência neste dispositivo; aplicativos instalados separadamente não compartilham dados privados.',
+        'Réglages audio permet de choisir séparément un fond Focus disponible, votre narration et une ambiance sonore, avec réglages indépendants en direct et Volume général. Les scènes ne lancent jamais le son implicitement. Enregistrez l’apparence sur cet appareil ; les apps installées séparément ne partagent pas les données privées.',
+        '在音频设置中可分别选择可用的 Focus 音床、自己的旁白和环境背景声，并独立实时调节增益及总音量。视觉场景不会隐式启动音频。可将外观保存在此设备上；分别安装的应用不会共享私有数据。'),
+      choose('Visuals are bundled for offline use. Selected audio must already be available offline. Existing supported portable recipes preserve typed preparation identity; older apps may refuse the new optional capability rather than silently remove it.',
+        'Los recursos visuales se incluyen para uso sin conexión. El audio seleccionado debe estar disponible sin conexión. Las recetas portátiles compatibles conservan la identidad de preparación; las apps antiguas pueden rechazar la capacidad opcional en vez de eliminarla sin aviso.',
+        'Os recursos visuais são incluídos para uso offline. O áudio escolhido precisa estar disponível offline. Receitas portáteis compatíveis preservam a identidade da preparação; apps antigos podem recusar o recurso opcional em vez de removê-lo silenciosamente.',
+        'Les ressources visuelles sont intégrées pour l’usage hors ligne. Le son choisi doit déjà être disponible hors ligne. Les recettes portables compatibles préservent l’identité de préparation ; les anciennes apps peuvent refuser la capacité optionnelle plutôt que la supprimer silencieusement.',
+        '视觉资源已内置，可离线使用。所选音频必须已可离线播放。兼容的可移植配置保留准备步骤的明确标识；旧版应用可能拒绝新的可选功能，而不会静默删除它。'),
+    ]),
+  ]);
+}
+
 List<HelpArticle> _allAppGuides(
   AppLocalizations copy, {
   bool regularLocaleAvailable = false,
 }) => [
   _startGuide(copy),
+  if (const bool.fromEnvironment('OCF_MAIN_GUIDED_VISUALS')) guidedVisualHelpArticle(copy),
   if (regularLocaleAvailable)
     _nativeGuide('app-language', copy.languageLabel, [
       _nativeSection('personal-practice', copy.helpTopicPractice, [
@@ -761,6 +805,7 @@ class ListeningHelpPage extends StatefulWidget {
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.stereoAccess,
     this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
@@ -769,6 +814,7 @@ class ListeningHelpPage extends StatefulWidget {
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final bool regularLocaleAvailable;
 
   @override
@@ -817,6 +863,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
           regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
+          stereoAccess: widget.stereoAccess,
           openRelated: switch (article.id) {
             'app-start' ||
             'app-smart-play' ||
@@ -903,7 +950,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                     !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
-                TextField(
+                TelevisionSearchField(
                   decoration: InputDecoration(labelText: l10n.helpSearch),
                   onChanged: (value) => setState(() => query = value),
                 ),
@@ -969,6 +1016,7 @@ class _ArticlePage extends StatelessWidget {
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
+    this.stereoAccess,
     required this.openRelated,
     required this.openWebsiteGuide,
   });
@@ -978,6 +1026,7 @@ class _ArticlePage extends StatelessWidget {
   final bool localizedReference;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
+  final ValueListenable<StereoCheckAccess>? stereoAccess;
   final VoidCallback? openRelated;
   final VoidCallback? openWebsiteGuide;
   final Future<void> Function(BuildContext, Uri) openLink;
@@ -1009,11 +1058,16 @@ class _ArticlePage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (openStereo case final stereo?)
-              OutlinedButton.icon(
-                onPressed: stereo,
-                icon: const Icon(Icons.headphones),
-                label: Text(l10n.helpOpenStereo),
-              ),
+              if (stereoAccess case final access?)
+                ValueListenableBuilder<StereoCheckAccess>(
+                  valueListenable: access,
+                  builder: (_, value, _) => StereoCheckEntry(
+                    label: l10n.helpOpenStereo, access: value, onOpen: stereo,
+                  ),
+                )
+              else
+                StereoCheckEntry(label: l10n.helpOpenStereo,
+                  access: StereoCheckAccess.ready, onOpen: stereo),
             if (openRelated case final action?)
               OutlinedButton(
                 onPressed: action,

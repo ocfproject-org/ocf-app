@@ -21,6 +21,8 @@ def main():
     parser.add_argument("--build-tools", type=Path, required=True)
     parser.add_argument("--apkanalyzer", type=Path,
                         help="APK Analyzer for strict current installer manifest verification")
+    parser.add_argument("--armv7-only", action="store_true",
+                        help="Emit a separate one-ABI ARMv7 Preview receipt; never pair with legacy ABIs")
     parser.add_argument("--tag", required=True)
     parser.add_argument("--build", type=int, required=True)
     parser.add_argument("--cert-sha256", required=True)
@@ -35,12 +37,15 @@ def main():
     if not re.fullmatch(r"[0-9a-f]{64}", signer):
         parser.error("Expected Preview signer must be SHA-256")
 
+    arch_map = {"armv7": "armeabi-v7a"} if args.armv7_only else ARCH
+    if args.armv7_only and len(args.apk) != 1:
+        parser.error("ARMv7 receipt requires exactly one APK")
     assets = {}
     for path in args.apk:
         path = path.resolve(strict=True)
         architecture = next(
             (
-                arch for arch in ARCH
+                arch for arch in arch_map
                 if path.name == f"ocf-preview_{args.tag[1:]}_android_{arch}.apk"
             ),
             None,
@@ -50,7 +55,7 @@ def main():
         size = path.stat().st_size
         if not 0 < size <= 512 * 1024 * 1024:
             parser.error(f"Invalid APK size: {path.name}")
-        abi = ARCH[architecture]
+        abi = arch_map[architecture]
         # Receipt generation is a current-candidate gate even when invoked
         # directly, not only through the signed-delivery wrapper.
         analyzer = args.apkanalyzer or Path(os.environ.get("APKANALYZER",

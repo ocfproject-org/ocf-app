@@ -9,6 +9,9 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/labs_measured_stereo.dart';
 import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
+import 'package:ocf_preview/tv_presentation.dart';
+
+import 'tv_outline_pixel_probe.dart';
 
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
@@ -61,7 +64,7 @@ void main() {
   late List<MethodCall> calls;
   late List<bool> enabled;
   late int taps, disposals;
-  late bool acceptPreset, motionPreviouslyAccepted;
+  late bool acceptPreset, motionPreviouslyAccepted, rendererAvailable;
   late List<String> motionCalls;
 
   setUp(() {
@@ -69,6 +72,7 @@ void main() {
     enabled = [];
     taps = disposals = 0;
     acceptPreset = true;
+    rendererAvailable = true;
     motionPreviouslyAccepted = true;
     motionCalls = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -85,7 +89,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
           return switch (call.method) {
-            'open' => 71,
+            'open' => rendererAvailable ? 71 : null,
             'setPreset' || 'setPackPreset' => acceptPreset,
             _ => null,
           };
@@ -102,10 +106,12 @@ void main() {
   });
 
   Widget app({
+    Locale locale = const Locale('en'),
     bool playing = true,
     bool reduced = false,
     bool accessible = false,
     bool experimental = false,
+    bool television = false,
     double seconds = 0,
     LabsMeasuredStereoTap? Function()? openMeasured,
     bool seeking = false,
@@ -127,8 +133,11 @@ void main() {
       },
     );
     return MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
@@ -136,7 +145,7 @@ void main() {
           accessibleNavigation: accessible,
           textScaler: const TextScaler.linear(2),
         ),
-        child: child!,
+        child: television ? TelevisionPresentation(child: child!) : child!,
       ),
       home: Scaffold(
         body: scroll == null
@@ -162,6 +171,260 @@ void main() {
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
 
+  String? focusedTooltip() => FocusManager.instance.primaryFocus?.context
+      ?.findAncestorWidgetOfExactType<Tooltip>()
+      ?.message;
+
+  String? focusedControl() {
+    final node = FocusManager.instance.primaryFocus;
+    return focusedTooltip() ?? node?.debugLabel;
+  }
+
+  String? focusedDialogChoice() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    final option = context?.findAncestorWidgetOfExactType<SimpleDialogOption>();
+    if (option?.child is Text) return (option!.child as Text).data;
+    final popup = context
+        ?.findAncestorWidgetOfExactType<PopupMenuItem<String>>();
+    if (popup?.child is Text) return (popup!.child as Text).data;
+    final rotation = context
+        ?.findAncestorWidgetOfExactType<PopupMenuItem<int>>();
+    if (rotation?.child is Text) return (rotation!.child as Text).data;
+    return null;
+  }
+
+  Future<void> remote(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> moveTo(WidgetTester tester, String label) async {
+    for (var i = 0; i < 16 && focusedControl() != label; i++) {
+      await remote(tester, LogicalKeyboardKey.arrowRight);
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+    }
+    expect(
+      focusedControl(),
+      label,
+      reason: 'Every actual fullscreen control is D-pad reachable',
+    );
+  }
+
+  Future<void> choose(WidgetTester tester, String label) async {
+    for (var i = 0; i < 12 && focusedDialogChoice() != label; i++) {
+      await remote(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(
+      focusedDialogChoice(),
+      label,
+      reason: 'Remote reaches actual menu/dialog option',
+    );
+    await remote(tester, LogicalKeyboardKey.select);
+  }
+
+  testWidgets(
+    'TV fullscreen remote reveals and focuses an actual live control',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const capture = Key('tv-visualizer-composited-frame');
+      await tester.pumpWidget(RepaintBoundary(
+        key: capture, child: app(television: true, experimental: true),
+      ));
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 4));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'The passive full-screen art must never receive a focus outline');
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      final before = calls.where((c) => c.method == 'setPreset').length;
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+      expect(
+        focusedTooltip(),
+        'Exit full screen',
+        reason: 'First remote press must reveal and transfer focus to an actual selectable control, not the canvas',
+      );
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+      expect(await brightFocusEdge(tester, capture), greaterThan(0),
+        reason: 'The actual visible focused control keeps its composited white outline');
+      expect(calls.where((c) => c.method == 'setPreset').length, before);
+      await tester.pump(const Duration(seconds: 4));
+      expect(
+        find.byTooltip('Exit full screen'),
+        findsOneWidget,
+        reason:
+            'Focused actionable control never disappears beneath remote user',
+      );
+      await remote(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedTooltip(), 'Pause visuals');
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(focusedTooltip(), 'Resume visuals');
+      expect(last('state')?.arguments['animate'], false);
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(focusedTooltip(), 'Pause visuals');
+      expect(last('state')?.arguments['animate'], true);
+      final start = focusedControl();
+      await remote(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedControl(), isNot(start));
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+      await remote(tester, LogicalKeyboardKey.arrowUp);
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+      await remote(tester, LogicalKeyboardKey.arrowLeft);
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+      await moveTo(tester, 'Visual source');
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(find.text('Audio (default)'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(focusedTooltip(), 'Visual source');
+      await remote(tester, LogicalKeyboardKey.select);
+      await choose(tester, 'Independent signal (silent, not Focus-linked)');
+      expect(focusedTooltip(), 'Visual source');
+      expect(
+        enabled.last,
+        false,
+        reason: 'Only the passive visual audio tap is disabled',
+      );
+      await moveTo(tester, 'Choose a visual preset');
+      await remote(tester, LogicalKeyboardKey.select);
+      await choose(tester, 'Orbital glow');
+      expect(last('setPreset')?.arguments, {
+        'textureId': 71,
+        'preset': 'orbit',
+      });
+      expect(focusedTooltip(), 'Choose a visual preset');
+      await moveTo(tester, 'Automatic preset rotation');
+      await remote(tester, LogicalKeyboardKey.select);
+      await choose(tester, 'Every 30 seconds');
+      expect(focusedTooltip(), 'Automatic preset rotation');
+      // Hide is on its own row; vertical traversal must reach it.
+      await remote(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedControl(), 'TV hide Visualizer controls');
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'Explicit Hide must also remove the stage outline');
+      final count = calls.where((c) => c.method == 'setPreset').length;
+      await remote(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedTooltip(), 'Automatic preset rotation');
+      expect(
+        find.byKey(const Key('visualizer-tv-focused-ring')),
+        findsOneWidget,
+      );
+      expect(calls.where((c) => c.method == 'setPreset').length, count);
+      await remote(tester, LogicalKeyboardKey.escape);
+      expect(find.byTooltip('Open full screen'), findsOneWidget);
+      expect(focusedTooltip(), 'Open full screen');
+      expect(calls.where((c) => c.method == 'open'), hasLength(1));
+      expect(calls.where((c) => c.method == 'close'), isEmpty);
+      expect(taps, 1);
+      expect(disposals, 0);
+    },
+    skip: originalMotion,
+  );
+
+  testWidgets(
+    'TV fullscreen actual original gallery and rotation use D-pad without restarting renderer',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(960, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final names = ['first.milk', 'second.milk', 'third.milk'];
+      int? saved;
+      String? lastOriginal;
+      int downloads = 0;
+      messenger.setMockMethodCallHandler(optionalPack, (call) async {
+        switch (call.method) {
+          case 'status':
+            return {'state': 'ready', 'names': names};
+          case 'lastOriginal':
+            return lastOriginal;
+          case 'rememberOriginal':
+            lastOriginal = call.arguments['name'] as String;
+            return null;
+          case 'originalRotation':
+            return saved;
+          case 'rememberOriginalRotation':
+            saved = call.arguments['seconds'] as int;
+            return null;
+          case 'downloadOriginal':
+            downloads++;
+            fail('Offline cached catalog must not download');
+          default:
+            return null;
+        }
+      });
+      const capture = Key('tv-visualizer-composited-frame');
+      await tester.pumpWidget(RepaintBoundary(
+        key: capture, child: app(television: true, experimental: true),
+      ));
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 4));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Eyes Open canvas');
+      expect(await brightFocusEdge(tester, capture), 0,
+        reason: 'The passive full-screen art must never receive a focus outline');
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(focusedTooltip(), 'Exit full screen');
+      expect(await brightFocusEdge(tester, capture), greaterThan(0));
+      await moveTo(tester, 'Original MilkDrop presets');
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(find.text('Search presets'), findsOneWidget);
+      String? galleryFocus() {
+        final tile = FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<ListTile>();
+        return tile?.title is Text ? (tile!.title as Text).data : null;
+      }
+
+      for (var i = 0; i < 12 && galleryFocus() != 'second.milk'; i++) {
+        await remote(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expect(
+        galleryFocus(),
+        'second.milk',
+        reason: 'Actual verified gallery row receives D-pad focus',
+      );
+      await remote(tester, LogicalKeyboardKey.select);
+      expect(last('setPackPreset')?.arguments, {
+        'textureId': 71,
+        'name': 'second.milk',
+      });
+      expect(lastOriginal, 'second.milk');
+      expect(focusedTooltip(), 'Original MilkDrop presets');
+      await moveTo(tester, 'Automatic preset rotation');
+      await remote(tester, LogicalKeyboardKey.select);
+      await choose(tester, 'Every 60 seconds');
+      expect(saved, 60);
+      expect(focusedTooltip(), 'Automatic preset rotation');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(focusedTooltip(), 'Open full screen');
+      expect(calls.where((c) => c.method == 'open'), hasLength(1));
+      expect(calls.where((c) => c.method == 'close'), isEmpty);
+      expect(taps, 1);
+      expect(disposals, 0);
+      expect(downloads, 0);
+    },
+    skip: !originalMotion,
+  );
+
   testWidgets('inline visualizer actions have accessible names', (tester) async {
     final semantics = tester.ensureSemantics();
     try {
@@ -170,7 +433,7 @@ void main() {
       for (final label in [
         'Open full screen',
         'Visual source',
-        'Close Eyes Open',
+        'Close Visualizer',
       ]) {
         final control = find.byTooltip(label);
         expect(control, findsOneWidget);
@@ -182,12 +445,80 @@ void main() {
           isTrue,
         );
       }
-      await tap(tester, find.byTooltip('Close Eyes Open'));
+      await tap(tester, find.byTooltip('Close Visualizer'));
       expect(find.text('Visualizer'), findsOneWidget);
     } finally {
       semantics.dispose();
     }
   });
+
+  for (final (locale, opener, closer, failure) in const [
+    (
+      Locale('en'),
+      'Visualizer',
+      'Close Visualizer',
+      'Visualizer could not start. Your audio was not changed.',
+    ),
+    (
+      Locale('es'),
+      'Visualizador',
+      'Cerrar visualizador',
+      'No se pudo iniciar el visualizador. El audio no cambió.',
+    ),
+    (
+      Locale('pt', 'BR'),
+      'Visualizador',
+      'Fechar visualizador',
+      'Não foi possível iniciar o visualizador. O áudio não foi alterado.',
+    ),
+    (
+      Locale('fr'),
+      'Visualiseur',
+      'Fermer le visualiseur',
+      'Impossible de démarrer le visualiseur. Votre audio n’a pas été modifié.',
+    ),
+    (
+      Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+      '可视化器',
+      '关闭可视化器',
+      '可视化器无法启动。音频未更改。',
+    ),
+  ]) {
+    testWidgets(
+      'actual Visualizer close and failure use the current name $locale',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(app(locale: locale));
+          await tap(tester, find.text(opener));
+          expect(find.byTooltip(closer), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.bySemanticsLabel(closer))
+                .getSemanticsData()
+                .hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+          await tap(tester, find.byTooltip(closer));
+          expect(find.text(opener), findsOneWidget);
+          expect(taps, 1);
+          rendererAvailable = false;
+          await tap(tester, find.text(opener));
+          expect(find.text(failure), findsOneWidget);
+          expect(find.text(opener), findsOneWidget);
+          expect(
+            taps,
+            1,
+            reason: 'failed visual startup never opens an audio tap',
+          );
+          expect(find.textContaining('Eyes Open'), findsNothing);
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
 
   testWidgets('experimental visual source is off by default', (tester) async {
     await tester.pumpWidget(app());
@@ -491,7 +822,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(requested, 1);
-      await tester.tap(find.byTooltip('Close Eyes Open'));
+      await tester.tap(find.byTooltip('Close Visualizer'));
       await tester.pump();
       phase = 'ready';
       await tester.pump(const Duration(milliseconds: 800));
@@ -586,7 +917,7 @@ void main() {
     expect(last('setPackPreset')?.arguments['name'], 'New.milk');
     expect(last('state')?.arguments['animate'], true);
     expect(taps, 1);
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     expect(disposals, 1);
 
     // Recreate the viewer as on restart; the device choice and cache carry over.
@@ -658,7 +989,7 @@ void main() {
     expect(taps, 1);
     expect(calls.where((c) => c.method == 'open'), hasLength(1));
     expect(last('close'), isNull);
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     expect(last('close')?.arguments, {'id': 71});
     expect(disposals, 1);
     expect(tester.takeException(), isNull);
@@ -816,14 +1147,14 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     expect(selections(), hasLength(553));
     final lastPicked = previous;
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     await open(tester);
     expect(downloads, 1); // Native storage cache can reopen with no network.
     expect(selections().last, isNot(lastPicked));
     expect(selections(), hasLength(554));
 
     // An offline first run displays a reachable retry, not an endless spinner.
-    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await tap(tester, find.byTooltip('Close Visualizer'));
     ready = false;
     failInitially = true;
     await open(tester);

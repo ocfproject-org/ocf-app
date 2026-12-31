@@ -2913,10 +2913,10 @@
   "labsPauseVisuals": "暂停视觉效果",
   "labsResumeVisuals": "继续视觉效果",
   "labsReduceMotion": "减少动态效果已开启",
-  "labsVisualFailed": "Eyes Open 无法启动。音频未更改。",
+  "labsVisualFailed": "可视化器无法启动。音频未更改。",
   "labsShowVisualControls": "显示视觉控件",
   "labsEnterFullScreen": "打开全屏",
-  "labsCloseVisual": "关闭 Eyes Open",
+  "labsCloseVisual": "关闭可视化器",
   "labsSelectPreset": "选择视觉预设",
   "labsPresetSquares": "漂浮方块",
   "labsPresetOrbit": "轨道辉光",
@@ -4138,5 +4138,9 @@
   "fjRecordCountPacing": "录音指引（不要朗读）：慢慢说出每个数字，并舒适地停顿。",
   "fjRecordTuningPacing": "录音指引（不要朗读）：在开头和结尾段落之间留出时间，舒适地呼吸或哼唱。",
   "fjRecordNoSource": "此语言和选项没有可用的作者原文。请录制自己的旁白，不表示采用任何源文本。",
-  "fjRecordRoleConflict": "此音频在您的资料库中已有其他用途。草稿已保留。请重新录制，不要更改现有片段。"
+  "fjRecordRoleConflict": "此音频在您的资料库中已有其他用途。草稿已保留。请重新录制，不要更改现有片段。",
+  "directUpdateHistoryIncomplete": "完整更新历史不可用；仅显示可用的发布说明。",
+  "directUpdateOtherNotes": "维护和重复的发布说明",
+  "clRecentChanges": "近期面向用户的变更",
+  "directUpdateChangesSince": "自 {version} 以来的变更"
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'l10n/strings.dart';
 
 enum MorningTrackKind { timeline, mix }
@@ -251,7 +253,7 @@ class _MorningPickerState extends State<_MorningPicker> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: TextField(
+          child: TelevisionSearchField(
             decoration: InputDecoration(
               labelText: ocfStrings(context).mpSearchSession,
             ),

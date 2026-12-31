@@ -1407,10 +1407,10 @@
   "labsPauseVisuals": "Pausar os visuais",
   "labsResumeVisuals": "Retomar os visuais",
   "labsReduceMotion": "Reduzir movimento está ativado",
-  "labsVisualFailed": "Não foi possível iniciar Eyes Open. O áudio não foi alterado.",
+  "labsVisualFailed": "Não foi possível iniciar o visualizador. O áudio não foi alterado.",
   "labsShowVisualControls": "Mostrar controles visuais",
   "labsEnterFullScreen": "Abrir em tela cheia",
-  "labsCloseVisual": "Fechar Eyes Open",
+  "labsCloseVisual": "Fechar visualizador",
   "labsSelectPreset": "Escolher um estilo visual",
   "labsPresetSquares": "Quadrados flutuantes",
   "labsPresetOrbit": "Brilho orbital",
@@ -2099,5 +2099,9 @@
   "fjRecordCountPacing": "Orientação de gravação (não leia): Diga cada número devagar, com uma pausa confortável.",
   "fjRecordTuningPacing": "Orientação de gravação (não leia): Deixe tempo para respirar ou cantarolar confortavelmente entre a abertura e o encerramento.",
   "fjRecordNoSource": "Não há texto de autoria disponível para este idioma e opção. Grave sua própria narração; nenhum texto de origem é atribuído.",
-  "fjRecordRoleConflict": "Este áudio exato já tem outra função na sua Biblioteca. Seu rascunho foi mantido. Grave outra tomada sem alterar o trecho existente."
+  "fjRecordRoleConflict": "Este áudio exato já tem outra função na sua Biblioteca. Seu rascunho foi mantido. Grave outra tomada sem alterar o trecho existente.",
+  "directUpdateHistoryIncomplete": "O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.",
+  "directUpdateOtherNotes": "Notas de manutenção e repetidas",
+  "clRecentChanges": "Alterações recentes para usuários",
+  "directUpdateChangesSince": "Alterações desde {version}"
 }

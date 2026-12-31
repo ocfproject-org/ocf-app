@@ -1,0 +1,1 @@
+Prepare separate protected ARMv7 Preview signing inputs and three-ABI Play admission while retaining the existing paired receipt and historical release path. Public activation remains held until physical and rollback qualification.

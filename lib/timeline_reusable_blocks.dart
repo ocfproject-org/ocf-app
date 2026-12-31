@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'timeline.dart';
+import 'guided_visual_slots.dart';
 import 'media.dart';
 
 /// Separate editable arrangement. The linked editor explicitly persists this
@@ -69,6 +70,7 @@ class ReusableBlockDefinition {
   // duration here is a private parsing sentinel, never used for playback.
   final SessionSegment _content;
   String get title => _content.title;
+  bool get hasGuidedVisualMetadata => _content.hasGuidedVisualMetadata;
   String? get bedKey=>_content.bedKey;
   IntervalFocusCue? get intervalCue=>_content.intervalCue;
 
@@ -85,6 +87,7 @@ class ReusableBlockDefinition {
         'bedWindowStart',
         'focusLevel',
         'intervalCue',
+        if (persistGuidedVisualMetadata) 'visualGuidance',
       },
     );
     return ReusableBlockDefinition.fromSegment(

@@ -2913,10 +2913,10 @@
   "labsPauseVisuals": "暂停视觉效果",
   "labsResumeVisuals": "继续视觉效果",
   "labsReduceMotion": "减少动态效果已开启",
-  "labsVisualFailed": "Eyes Open 无法启动。音频未更改。",
+  "labsVisualFailed": "可视化器无法启动。音频未更改。",
   "labsShowVisualControls": "显示视觉控件",
   "labsEnterFullScreen": "打开全屏",
-  "labsCloseVisual": "关闭 Eyes Open",
+  "labsCloseVisual": "关闭可视化器",
   "labsSelectPreset": "选择视觉预设",
   "labsPresetSquares": "漂浮方块",
   "labsPresetOrbit": "轨道辉光",
@@ -4133,5 +4133,9 @@
   "fjCountMissing": "请选择或录制自己的本地计数旁白。",
   "fjCountTooShort": "请延长此停留阶段，使计数提示能安排在两次转换之间。",
   "fjCountAdded": "增加的时间",
-  "fjCountPrompt": "请从 {from} 慢慢数到 {to}。"
+  "fjCountPrompt": "请从 {from} 慢慢数到 {to}。",
+  "directUpdateHistoryIncomplete": "完整更新历史不可用；仅显示可用的发布说明。",
+  "directUpdateOtherNotes": "维护和重复的发布说明",
+  "clRecentChanges": "近期面向用户的变更",
+  "directUpdateChangesSince": "自 {version} 以来的变更"
 }

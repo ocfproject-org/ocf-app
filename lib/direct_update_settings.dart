@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android_update_inventory.dart';
 import 'android_update_transport.dart';
 import 'direct_release_selection.dart';
-import 'direct_update_notes.dart';
+import 'update_notes_view.dart';
 import 'direct_update_preferences.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
@@ -19,6 +19,7 @@ class DirectUpdateSettings extends StatefulWidget {
   const DirectUpdateSettings({
     super.key,
     required this.installed,
+    this.installedVersion,
     required this.preferences,
     required this.check,
     this.openLink,
@@ -33,6 +34,7 @@ class DirectUpdateSettings extends StatefulWidget {
   });
 
   final InstalledDirectChannel installed;
+  final String? installedVersion;
   final DirectUpdatePreferenceStore preferences;
   final Future<DirectUpdateOffer?> Function() check;
   final Future<bool> Function(Uri)? openLink;
@@ -138,6 +140,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
       context,
       offer,
       widget.openLink,
+      installedVersion: widget.installedVersion,
       install: widget.install,
       openSourceSettings: widget.openSourceSettings,
       isSourceReady: widget.isSourceReady,
@@ -240,6 +243,7 @@ Future<bool> showDirectUpdateOffer(
   BuildContext context,
   DirectUpdateOffer offer,
   Future<bool> Function(Uri)? openLink, {
+  String? installedVersion,
   RequestPreviewInstall? install,
   Future<bool> Function()? openSourceSettings,
   Future<bool> Function()? isSourceReady,
@@ -249,8 +253,13 @@ Future<bool> showDirectUpdateOffer(
   final target = await showDialog<Uri>(
     context: context,
     barrierDismissible: install == null,
+    // Directional navigation must stay inside the current update dialog.
+    requestFocus: MediaQuery.navigationModeOf(context) == NavigationMode.directional
+        ? true : null,
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
     builder: (context) => _DirectUpdateOfferDialog(
       offer: offer,
+      installedVersion: installedVersion,
       canOpenLink: openLink != null,
       install: install,
       openSourceSettings: openSourceSettings,
@@ -270,6 +279,7 @@ Future<bool> showDirectUpdateOffer(
 class _DirectUpdateOfferDialog extends StatefulWidget {
   const _DirectUpdateOfferDialog({
     required this.offer,
+    this.installedVersion,
     required this.canOpenLink,
     this.install,
     this.openSourceSettings,
@@ -279,6 +289,7 @@ class _DirectUpdateOfferDialog extends StatefulWidget {
   });
 
   final DirectUpdateOffer offer;
+  final String? installedVersion;
   final bool canOpenLink;
   final RequestPreviewInstall? install;
   final Future<bool> Function()? openSourceSettings;
@@ -304,6 +315,21 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
   bool _settingsFailed = false;
   bool _sourceReady = false;
   bool _sourceDenied = false;
+  final _primaryActionFocus = FocusNode(debugLabel: 'Update dialog primary action');
+  bool _initialPrimaryFocusRequested = false;
+
+  void _focusPrimaryOnTelevision() {
+    if (_initialPrimaryFocusRequested ||
+        MediaQuery.navigationModeOf(context) != NavigationMode.directional) return;
+    _initialPrimaryFocusRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true ||
+          !_primaryActionFocus.canRequestFocus || _primaryActionFocus.context == null) return;
+      _primaryActionFocus.requestFocus();
+      unawaited(Scrollable.ensureVisible(_primaryActionFocus.context!,
+        duration: Duration.zero, alignment: .5));
+    });
+  }
 
   bool get _hasPermissionAction =>
       widget.install != null &&
@@ -325,6 +351,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _signalCancel();
+    _primaryActionFocus.dispose();
     super.dispose();
   }
 
@@ -377,6 +404,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       _settingsPending = false;
       _settingsLeftForeground = false;
       _checkingSource = true;
+      _initialPrimaryFocusRequested = false;
     });
     var ready = false;
     try {
@@ -473,12 +501,13 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
         ? copy.directUpdateMiB(_sizeText(asset.bytes / (1024 * 1024)))
         : copy.directUpdateKiB(_sizeText(asset.bytes / 1024));
     final changelog = widget.offer.changelog;
-    final notes = changelog == null
-        ? null
-        : exactDirectUpdateNotes(asset.tag, changelog);
     final busy = _cancel != null;
     final settingsBusy = _settingsPending || _checkingSource;
     final permissionRequired = _hasPermissionAction && _sourceDenied;
+    // While permission preflight is pending only safe secondary actions are
+    // available. Once the actual primary action is enabled, focus it on TV
+    // without activating anything or stealing subsequent remote selections.
+    if (!busy && !settingsBusy && widget.install != null) _focusPrimaryOnTelevision();
     final permissionDenied = copy.directInstallNotAllowed;
     final fraction = _total <= 0 ? null : (_received / _total).clamp(0.0, 1.0);
     final progress = _cancelling
@@ -522,6 +551,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
+                  focusNode: _primaryActionFocus,
                   onPressed: settingsBusy ? null : _openSourceSettings,
                   child: Text(copy.directInstallOpenSettings),
                 ),
@@ -539,15 +569,8 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
                 ),
             ],
             const SizedBox(height: 12),
-            Semantics(
-              header: true,
-              child: Text(
-                copy.directUpdateWhatsNew(version),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(notes ?? copy.directUpdateNotesMissing),
+            UpdateNotesView(targetTag: asset.tag,
+                installedVersion: widget.installedVersion, changelog: changelog),
             if (busy) ...[
               const SizedBox(height: 12),
               LinearProgressIndicator(
@@ -603,6 +626,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
               TextButton(onPressed: _openDownloads, child: Text(copy.directInstallOpenDownloads)),
             if (widget.install != null && !permissionRequired)
               FilledButton(
+                focusNode: _primaryActionFocus,
                 onPressed: settingsBusy ? null : () => _download(),
                 child: Text(copy.directInstallStart),
               ),

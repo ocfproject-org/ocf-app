@@ -259,6 +259,7 @@ class PlaybackCopy {
     const basedOn = 'Custom · based on ';
     return switch (mode) {
       'Quick Play' => core.quickPlay,
+      'Visual practice' => _pick('Visual practice', 'Práctica visual', 'Prática visual', 'Pratique visuelle', '视觉练习'),
       'Custom mix' => core.customMix,
       'Local audio' => core.playerLocal,
       'Saved custom mix' => core.playerSavedMix,

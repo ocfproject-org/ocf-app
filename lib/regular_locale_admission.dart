@@ -103,6 +103,7 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
   final package = switch ((platform, expectedChannel)) {
     (TargetPlatform.android, 'github-preview') => 'org.ocfproject.ocf.preview',
     (TargetPlatform.android, 'play') => 'org.ocfproject.ocf',
+    (TargetPlatform.android, 'fdroid') => 'org.ocfproject.ocf',
     (TargetPlatform.linux, 'github-linux-deb') => 'ocf-preview',
     (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
     (TargetPlatform.macOS, 'apple-macos-preview') => 'org.ocfproject.ocfPreview',
@@ -227,6 +228,14 @@ class RegularLocaleContent {
       final guides = await RegularGuidePreview.load(bundle, guideDetail);
       final englishMorning = await bundle.loadString(morningEnglishPath);
       final historical = await bundle.loadString('assets/practice/historical-morning-cues.json');
+      final morning = await loadRegularMorningAdmissions(
+        bundle: bundle,
+        historicalDraft: (
+          raw: historical,
+          sha256: regularLocalizedAssets['assets/practice/historical-morning-cues.json']!,
+          originalCatalogSha256: _historicalSourceSha,
+        ),
+      );
       final presentations = <String, MorningCuePresentation? Function(JsonObject)>{};
       for (final tag in regularLocaleTags) {
         final locale = OcfLanguage.values.singleWhere((value) => value.locale?.toLanguageTag() == tag).locale!;
@@ -246,17 +255,10 @@ class RegularLocaleContent {
             localized.prompts.length != 235 ||
             localized.functions.expand((plan) => plan.narratedEvents).length != 2556 ||
             guides.preparation(tag) == null) return null;
-        final choices = await loadRegularMorningCues(const {}, locale, bundle: bundle);
+        final choices = morning[tag]!.choices;
         if (choices.where((choice) => choice.row['kind'] == 'function').length != 62 ||
             choices.where((choice) => choice.row['kind'] == 'hplus').length != 65) return null;
-        final resolve = await loadRegularMorningPresentation(
-          locale, bundle: bundle,
-          historicalDraft: (
-            raw: historical,
-            sha256: regularLocalizedAssets['assets/practice/historical-morning-cues.json']!,
-            originalCatalogSha256: _historicalSourceSha,
-          ),
-        );
+        final resolve = morning[tag]!.presentation;
         if (choices.any((choice) => resolve(choice.row) == null)) return null;
         presentations[tag] = resolve;
       }

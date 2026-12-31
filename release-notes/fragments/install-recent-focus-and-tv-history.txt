@@ -1,0 +1,1 @@
+Recent app fixes: Android TV remote navigation; Focus journey recordings, pacing and scroll return; saved Focus bed audition in the picker. Separate Apple TV preparation is recorded in the history audit.

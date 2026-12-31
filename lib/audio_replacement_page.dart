@@ -118,12 +118,22 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
                 },
                 resolveAudition: (choice) => verifyStandaloneBedForAudition(
                     widget.library!, choice.value, signalOnly: widget.original.role == MediaRole.signalBed),
+                choosePreset: widget.library != null && widget.original.role == MediaRole.signalBed
+                    ? (context) async {
+                        final library = widget.library!;
+                        final picked = await pickOfficialFocusBed(context, library: library,
+                          load: loadQuickPlayFocusBeds, quickDownloads: widget.focusDownloads, searchable: true);
+                        if (!mounted || _busy || picked == null) return null;
+                        final item = picked.$2;
+                        requireManagedSource(library, item, _accepts);
+                        _choices[item.key] = item;
+                        return managedSourceChoice(item, AudioSourceKind.preset);
+                      } : null,
                 presetPicker:
-                    widget.library != null && isReplacementBed(widget.original)
+                    widget.library != null && widget.original.role == MediaRole.ambience
                     ? (choose) => ManagedSourcePresets(
                         library: widget.library!,
-                        focus: widget.original.role == MediaRole.signalBed,
-                        ambience: widget.original.role == MediaRole.ambience,
+                        ambience: true,
                         focusDownloads: widget.focusDownloads,
                         accepts: _accepts,
                         onSelected: (item) {

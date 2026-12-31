@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
 import 'library_action_issue.dart';
+import 'labs_waterfall_ambience.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
 import 'quick_play_ambience.dart';
@@ -138,6 +139,7 @@ class ManagedSourcePresets extends StatefulWidget {
     required this.onSelected,
     this.focus = false,
     this.ambience = false,
+    this.waterfall = false,
     this.focusDownloads,
     this.loadFocusBeds = loadQuickPlayFocusBeds,
     this.saveFocusBed,
@@ -146,7 +148,7 @@ class ManagedSourcePresets extends StatefulWidget {
   final ManagedLibrary library;
   final bool Function(LocalAudio) accepts;
   final ValueChanged<LocalAudio> onSelected;
-  final bool focus, ambience;
+  final bool focus, ambience, waterfall;
   final QuickPresetDownloads? focusDownloads;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
@@ -169,14 +171,20 @@ class _ManagedSourcePresetsState extends State<ManagedSourcePresets> {
     }
   }
 
-  Future<void> _ambience(NoiseColor sound) async {
+  Future<void> _ambience(NoiseColor sound) =>
+      _importAmbience(() => importManagedAmbience(widget.library, sound));
+
+  Future<void> _waterfall() =>
+      _importAmbience(() => importWaterfallAmbience(widget.library));
+
+  Future<void> _importAmbience(Future<LocalAudio> Function() importer) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final selected = await importManagedAmbience(widget.library, sound);
+      final selected = await importer();
       if (mounted) _selected(selected);
     } on FormatException catch (error) {
       if (mounted)
@@ -215,6 +223,13 @@ class _ManagedSourcePresetsState extends State<ManagedSourcePresets> {
               title: Text(PlaybackCopy(copy).noiseSource(sound.name)),
               onTap: _busy ? null : () => _ambience(sound),
             ),
+        if (widget.ambience && widget.waterfall)
+          ListTile(
+            key: const Key('labs-waterfall-preset'),
+            enabled: !_busy,
+            title: Text(waterfallAmbienceLabel(context)),
+            onTap: _busy ? null : _waterfall,
+          ),
         if (_busy) const LinearProgressIndicator(),
         if (_error case final error?)
           Semantics(liveRegion: true, child: Text(error)),

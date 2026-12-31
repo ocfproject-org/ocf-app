@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'audio_source_roles.dart';
 import 'editor_return_position.dart';
@@ -17,6 +18,7 @@ import 'mix.dart';
 import 'recording_removal.dart';
 import 'session_page.dart';
 import 'timeline.dart';
+import 'guided_visual_slots.dart';
 import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
@@ -888,14 +890,14 @@ class _TimelinePageState extends State<TimelinePage> {
                   : optionCopy.timelineCustomCopy,
             ),
           const SizedBox(height: 12),
-          TextField(
+          televisionTextField(
             controller: _title,
             onChanged: (_) => _usesSynthesizedTitle = false,
             enabled: enabled,
             maxLength: 120,
             decoration: InputDecoration(labelText: optionCopy.timelineName),
           ),
-          TextField(
+          televisionTextField(
             controller: _limit,
             enabled: enabled,
             keyboardType: TextInputType.text,
@@ -1076,7 +1078,7 @@ class _TimelinePageState extends State<TimelinePage> {
             ],
           ),
           if (_ending == TimelineEnding.wakingC1 && !_legacyC1) ...[
-            TextField(
+            televisionTextField(
               controller: _c1Tail,
               enabled: enabled,
               keyboardType: TextInputType.text,
@@ -1100,7 +1102,7 @@ class _TimelinePageState extends State<TimelinePage> {
               (_closer, optionCopy.timelineCloserStarts),
               (_lastWord, optionCopy.timelineCloserEnds),
             ])
-              TextField(
+              televisionTextField(
                 controller: marker.$1,
                 enabled: enabled,
                 decoration: InputDecoration(
@@ -1438,19 +1440,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         _ => false,
       },
       resolveAudition: (choice) => verifyStandaloneBedForAudition(widget.library, choice.value.key),
-      presetPicker: !bed ? null : (choose) => OfficialFocusBedButton(
-        quickDownloads: widget.focusDownloads,
-        library: widget.library,
-        load: widget.loadFocusBeds,
-        save: widget.saveFocusBed,
-        onSelected: (official, item) {
-          if (!eligible(item)) return;
-          widget.media[item.key] = item;
-          choose(AudioSourceChoice(
-            (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
-            item.title, AudioSourceKind.preset));
-        },
-      ),
+      choosePreset: !bed ? null : (context) async {
+        final picked = await pickOfficialFocusBed(context,
+          quickDownloads: widget.focusDownloads, library: widget.library,
+          load: widget.loadFocusBeds, save: widget.saveFocusBed,
+        );
+        if (!context.mounted || picked == null) return null;
+        final (official, item) = picked;
+        if (!eligible(item)) return null;
+        widget.media[item.key] = item;
+        return AudioSourceChoice(
+          (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
+          item.title, AudioSourceKind.preset);
+      },
       chooseFile: () async {
         final item = await widget.library.pickAndImport(bed ? MediaRole.signalBed : MediaRole.narration);
         if (item == null) return null;
@@ -1517,7 +1519,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         tailFrames: !widget.contentOnly && _fit ? _parseTime(_tail.text) : 0,
       );
       if (!widget.contentOnly) block.resolveFrames(widget.media);
-      Navigator.of(context).pop((block: block, addToOrder: addToOrder));
+      Navigator.of(context).pop((
+        block: widget.initial == null
+            ? block
+            : withGuidedFocusLevel(
+                withGuidedPreparationSlot(block, guidedPreparationSlot(widget.initial!)),
+                // Retain the original explicit Journey hold only if its
+                // typed Focus selection was not changed in the editor.
+                block.focusLevel == widget.initial!.focusLevel
+                    ? guidedFocusLevel(widget.initial!)
+                    : null,
+              ),
+        addToOrder: addToOrder,
+      ));
     } on FormatException catch (e) {
       setState(
         () =>
@@ -1600,7 +1614,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            TextField(
+            televisionTextField(
               controller: _name,
               maxLength: 120,
               decoration: InputDecoration(
@@ -1642,7 +1656,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   }finally{if(mounted)setState(()=>_cueImporting=false);}
                 }),
 
-              TextField(
+              televisionTextField(
                 controller: _bedOffset,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
@@ -1735,7 +1749,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 onChanged: (value) => setState(() => _exit = value),
               ),
             if (!widget.contentOnly && _exit)
-              TextField(
+              televisionTextField(
                 controller: _exitDuration,
                 decoration: InputDecoration(
                   labelText: copy.segExitDuration,
@@ -1760,7 +1774,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                         voice.gain,
                         (g) => setState(() => voice.gain = g),
                       ),
-                      TextField(
+                      televisionTextField(
                         controller: voice.start,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
@@ -1802,13 +1816,13 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   !_exit)
                 Text(copy.timelineSilentBlockHint),
               if (_fit)
-                TextField(
+                televisionTextField(
                   controller: _tail,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(labelText: copy.segTail),
                 )
               else
-                TextField(
+                televisionTextField(
                   controller: _duration,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(labelText: copy.segLength),

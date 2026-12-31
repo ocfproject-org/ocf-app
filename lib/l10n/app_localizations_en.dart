@@ -5113,7 +5113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labsVisualFailed =>
-      'Eyes Open could not start. Your audio was not changed.';
+      'Visualizer could not start. Your audio was not changed.';
 
   @override
   String get labsShowVisualControls => 'Show visual controls';
@@ -5122,7 +5122,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labsEnterFullScreen => 'Open full screen';
 
   @override
-  String get labsCloseVisual => 'Close Eyes Open';
+  String get labsCloseVisual => 'Close Visualizer';
 
   @override
   String get labsSelectPreset => 'Choose a visual preset';
@@ -7650,4 +7650,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fjRecordRoleConflict =>
       'This exact audio already has another role in your Library. Your draft is kept. Record a new take rather than changing the existing clip.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'Complete update history is unavailable; showing available release notes only.';
+
+  @override
+  String get directUpdateOtherNotes => 'Maintenance and repeated release notes';
+
+  @override
+  String get clRecentChanges => 'Recent user-facing changes';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Changes since $version';
+  }
 }

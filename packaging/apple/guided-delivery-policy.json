@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "admitted": false,
+  "routes": {
+    "ios-unsigned-preview": null,
+    "ios-owner-adhoc": null,
+    "ios-internal-qa": null,
+    "ios-autonomous-internal": null,
+    "ios-testflight": null,
+    "macos-unsigned-preview": null,
+    "macos-developer-id": null,
+    "macos-store": null
+  }
+}

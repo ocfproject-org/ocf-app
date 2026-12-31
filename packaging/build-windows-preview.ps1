@@ -9,7 +9,8 @@ param(
     [string]$PreviousSource = "",
     [switch]$SmokeLaunch,
     [switch]$SmokeNativeAudio,
-    [switch]$StagedLocaleSource
+    [switch]$StagedLocaleSource,
+    [switch]$GuidedProduction
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -19,6 +20,16 @@ $root = Split-Path -Parent $PSScriptRoot
 if ($StagedLocaleSource -and !$OutputDirectory) { throw 'Staged builds require explicit output outside scratch.' }
 if ($StagedLocaleSource -and (!$PlannedVersion -or $PreviousSource)) { throw 'Use exact PlannedVersion and no PreviousSource for staged builds.' }
 if (!$StagedLocaleSource -and $env:OCF_DESKTOP_LOCALE_PAYLOAD -eq '1') { throw 'Locale-marked build requires -StagedLocaleSource.' }
+if ($env:OCF_DESKTOP_GUIDED_HOST_PROOF) { throw 'Ordinary Windows installer cannot package a guided proof build.' }
+if ($GuidedProduction -and !$StagedLocaleSource) { throw 'Guided production requires exact staged ordinary Windows source.' }
+if (!$GuidedProduction -and ($env:OCF_DESKTOP_GUIDED_PRODUCTION -or $env:OCF_DESKTOP_GUIDED_ADMISSION_RECORD -or $env:OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE)) {
+    throw 'Guided production authorization requires explicit normal installer option.'
+}
+$guidedDefines = @()
+$oldGuidedMark = $env:OCF_DESKTOP_GUIDED_PRODUCTION
+$oldPythonBytecode = $env:PYTHONDONTWRITEBYTECODE
+if ($GuidedProduction) { $env:PYTHONDONTWRITEBYTECODE='1' }
+
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'build\preview-artifacts' }
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $changelog = Join-Path $root 'CHANGELOG.md'
@@ -74,6 +85,12 @@ try {
         & python @localeGate $root
         if ($LASTEXITCODE -ne 0) { throw 'Staged desktop locale receipt verification failed.' }
         $localeDefines = @('--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true')
+        if ($GuidedProduction) {
+            & python packaging/guided-desktop-production.py prebuild --channel github-windows-preview
+            if ($LASTEXITCODE -ne 0) { throw 'Guided production held by protected admission.' }
+            $env:OCF_DESKTOP_GUIDED_PRODUCTION = '1'
+            $guidedDefines = @('--dart-define=OCF_MAIN_GUIDED_VISUALS=true','--dart-define=OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true')
+        }
     } else {
         $source = (& git rev-parse HEAD)
         if ($LASTEXITCODE -ne 0 -or $source -cnotmatch '^[a-f0-9]{40}$') {
@@ -95,7 +112,7 @@ try {
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @guidedDefines
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',
@@ -119,10 +136,28 @@ try {
         & python @localeGate (Join-Path $bundle 'data/flutter_assets')
         if ($LASTEXITCODE -ne 0) { throw 'Packaged desktop locale receipt verification failed.' }
     }
+    if ($GuidedProduction) {
+        & python packaging/guided-desktop-production.py bundle --channel github-windows-preview --bundle $bundle
+        if ($LASTEXITCODE -ne 0) { throw 'Production guided bundle gate failed.' }
+    } else {
+        & (Join-Path $PSScriptRoot 'assert-ordinary-windows-guided-bundle.ps1') -Bundle $bundle
+    }
     $null = New-Item -ItemType Directory -Force -Path $OutputDirectory
     $archive = Join-Path $OutputDirectory "ocf-preview_${versionText}_windows-x64.zip"
     if (Test-Path -LiteralPath $archive) { throw "Refusing to overwrite $archive." }
-    Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
+    if ($GuidedProduction) {
+        $candidateZip = Join-Path $OutputDirectory ('.ocf-guided-held-' + [Guid]::NewGuid().ToString('N') + '.zip')
+        try {
+            Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $candidateZip
+            & python packaging/guided-desktop-production.py artifact --channel github-windows-preview --role zip --artifact $candidateZip
+            if ($LASTEXITCODE -ne 0) { throw 'Exact guided production ZIP not independently admitted.' }
+            Move-Item -LiteralPath $candidateZip -Destination $archive
+        } finally {
+            if (Test-Path -LiteralPath $candidateZip) { Remove-Item -LiteralPath $candidateZip -Force }
+        }
+    } else {
+        Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
+    }
     Get-FileHash -LiteralPath $archive -Algorithm SHA256
     if ($PlannedVersion -or $SmokeLaunch -or $SmokeNativeAudio) {
         $scratch = Join-Path ([IO.Path]::GetTempPath()) ("ocf-smoke-" + [Guid]::NewGuid().ToString('N'))
@@ -175,6 +210,8 @@ try {
             [IO.File]::WriteAllBytes($changelog, $originalChangelog)
         }
     } finally {
+        $env:OCF_DESKTOP_GUIDED_PRODUCTION = $oldGuidedMark
+        $env:PYTHONDONTWRITEBYTECODE = $oldPythonBytecode
         Pop-Location
     }
 }

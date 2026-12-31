@@ -1,0 +1,1 @@
+Stereo check now explains why it is unavailable during preparation, playback or a paused session in Play, Settings and Listening help. Stop the current session to test stereo; the app never stops or resumes it for you.

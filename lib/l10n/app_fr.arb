@@ -2909,10 +2909,10 @@
   "labsPauseVisuals": "Mettre les visuels en pause",
   "labsResumeVisuals": "Reprendre les visuels",
   "labsReduceMotion": "Réduire les animations est activé",
-  "labsVisualFailed": "Impossible de démarrer Yeux ouverts. Votre audio n’a pas été modifié.",
+  "labsVisualFailed": "Impossible de démarrer le visualiseur. Votre audio n’a pas été modifié.",
   "labsShowVisualControls": "Afficher les commandes visuelles",
   "labsEnterFullScreen": "Ouvrir en plein écran",
-  "labsCloseVisual": "Fermer Yeux ouverts",
+  "labsCloseVisual": "Fermer le visualiseur",
   "labsSelectPreset": "Choisir un préréglage visuel",
   "labsPresetSquares": "Carrés flottants",
   "labsPresetOrbit": "Lueur orbitale",
@@ -4103,5 +4103,9 @@
   "fjRecordCountPacing": "Conseil d’enregistrement (ne pas lire) : Prononcez chaque nombre lentement, avec une pause confortable.",
   "fjRecordTuningPacing": "Conseil d’enregistrement (ne pas lire) : Laissez le temps de respirer ou de fredonner confortablement entre le début et la fin.",
   "fjRecordNoSource": "Aucun texte d’auteur n’est disponible pour cette langue et cette option. Enregistrez votre propre narration ; aucun texte source n’est attribué.",
-  "fjRecordRoleConflict": "Cet audio exact a déjà un autre rôle dans votre Bibliothèque. Le brouillon est conservé. Enregistrez une nouvelle prise sans modifier l’extrait existant."
+  "fjRecordRoleConflict": "Cet audio exact a déjà un autre rôle dans votre Bibliothèque. Le brouillon est conservé. Enregistrez une nouvelle prise sans modifier l’extrait existant.",
+  "directUpdateHistoryIncomplete": "L’historique complet de la mise à jour est indisponible ; seules les notes disponibles sont affichées.",
+  "directUpdateOtherNotes": "Notes de maintenance et répétées",
+  "clRecentChanges": "Modifications récentes pour les utilisateurs",
+  "directUpdateChangesSince": "Modifications depuis {version}"
 }

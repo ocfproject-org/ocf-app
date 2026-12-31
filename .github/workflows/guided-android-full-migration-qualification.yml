@@ -1,0 +1,208 @@
+name: Held Android full 22-slot five-scene preference witness
+on:
+  pull_request:
+    types: [edited]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  route:
+    # Same exclusive current-head marker as Apple/desktop. Normal updates,
+    # historical #589, forks and unrelated PRs cannot allocate a native job.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 591 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-migration-full:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.select.outputs.platform }}
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select one newly authorized exact live draft marker
+        id: select
+        env:
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
+          python3 packaging/route-guided-native-proof.py --route-lane android-migration-full --use-job-pr-read-token
+  full-migration-qa:
+    needs: route
+    if: needs.route.outputs.platform == 'android-migration-full'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify current exact held source before native work
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-migration-full --use-job-pr-read-token
+      - name: Require disposable hardware-accelerated runner
+        run: |
+          set -euo pipefail
+          mkdir -m700 "$RUNNER_TEMP/guided-full-migration-preflight-evidence"
+          # Package provisioning can change device metadata. Observe all three
+          # phases without guessing why the last runner lost KVM access.
+          kvm_snapshot() {
+            printf 'KVM phase=%s\n' "$1"
+            if [[ -e /dev/kvm ]]; then
+              /usr/bin/stat -Lc 'type=%F mode=%a uid=%u gid=%g device=%t:%T' /dev/kvm || echo 'KVM stat unavailable'
+            else
+              echo 'KVM device absent'
+            fi
+            if [[ -c /dev/kvm ]]; then echo 'KVM character=yes'; else echo 'KVM character=no'; fi
+            if [[ -r /dev/kvm ]]; then echo 'KVM readable=yes'; else echo 'KVM readable=no'; fi
+            if [[ -w /dev/kvm ]]; then echo 'KVM writable=yes'; else echo 'KVM writable=no'; fi
+          }
+          kvm_snapshot before-provision | tee "$RUNNER_TEMP/guided-full-migration-preflight-evidence/kvm-preflight.log"
+          test -c /dev/kvm
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 python3-pil iproute2 util-linux
+          kvm_snapshot after-provision | tee -a "$RUNNER_TEMP/guided-full-migration-preflight-evidence/kvm-preflight.log"
+          test -c /dev/kvm
+          # Existing disposable-runner permission step, after package provisioning.
+          sudo chmod a+rw /dev/kvm
+          kvm_snapshot after-existing-permission-step | tee -a "$RUNNER_TEMP/guided-full-migration-preflight-evidence/kvm-preflight.log"
+          bash packaging/guided-hosted-isolated-netns.sh --preflight 2>&1 | tee "$RUNNER_TEMP/guided-full-migration-preflight-evidence/namespace-preflight.log"
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Checkout exact public export-only Labs producer (never a release ref)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ocfproject-org/ocf-app-labs
+          ref: e087e8bd49fe42efd0a73740ace7cf31abdb8ba2
+          path: .held-labs-producer
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Provision disposable guest SDK without PR token
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+      - name: Verify live exact marker immediately before token-free build
+        id: build_live
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-migration-full --use-job-pr-read-token --migration-live-phase build
+      - name: Build exact synthetic migration APKs without PR token
+        shell: bash
+        env:
+          OCF_HELD_LIVE_PLATFORM: ${{ steps.build_live.outputs.live_platform }}
+          OCF_HELD_LIVE_SOURCE: ${{ steps.build_live.outputs.live_source }}
+          OCF_HELD_LIVE_PHASE: ${{ steps.build_live.outputs.live_phase }}
+          OCF_HELD_LIVE_RUN_ID: ${{ steps.build_live.outputs.live_run_id }}
+          OCF_HELD_LIVE_ATTEMPT: ${{ steps.build_live.outputs.live_attempt }}
+          OCF_HELD_LIVE_VERIFIED_EPOCH: ${{ steps.build_live.outputs.live_verified_epoch }}
+        run: |
+          set -euo pipefail
+          bash packaging/run-android-full-migration-hosted-qa.sh --build "$SOURCE" "$GITHUB_WORKSPACE/.held-labs-producer"
+      - name: Verify live exact marker immediately before isolated guest
+        id: guest_live
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/route-guided-native-proof.py --expect-platform android-migration-full --use-job-pr-read-token --migration-live-phase guest
+      - name: Run actual full synthetic witness without PR token
+        shell: bash
+        env:
+          OCF_HELD_LIVE_PLATFORM: ${{ steps.guest_live.outputs.live_platform }}
+          OCF_HELD_LIVE_SOURCE: ${{ steps.guest_live.outputs.live_source }}
+          OCF_HELD_LIVE_PHASE: ${{ steps.guest_live.outputs.live_phase }}
+          OCF_HELD_LIVE_RUN_ID: ${{ steps.guest_live.outputs.live_run_id }}
+          OCF_HELD_LIVE_ATTEMPT: ${{ steps.guest_live.outputs.live_attempt }}
+          OCF_HELD_LIVE_VERIFIED_EPOCH: ${{ steps.guest_live.outputs.live_verified_epoch }}
+        run: |
+          set -euo pipefail
+          bash packaging/run-android-full-migration-hosted-qa.sh --guest "$SOURCE" "$GITHUB_WORKSPACE/.held-labs-producer"
+      - name: Always remove disposable build and signed QA inputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_ACTIONS:-}" = true
+          : "${RUNNER_TEMP:?}"
+          inputs="$RUNNER_TEMP/guided-full-migration-inputs"
+          test ! -L "$inputs"
+          if [[ -d $inputs ]]; then test -O "$inputs"; rm -rf -- "$inputs"; fi
+      - name: Publish only bounded synthetic QA observations, never APK or key
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-guided-android-migration-full-observations
+          path: |
+            ${{ runner.temp }}/guided-full-migration-preflight-evidence
+            ${{ runner.temp }}/guided-full-migration-evidence
+          if-no-files-found: warn
+          retention-days: 7

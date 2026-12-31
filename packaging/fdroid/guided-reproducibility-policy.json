@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "activation": "held",
+  "admitted": false,
+  "publication_authorized": false,
+  "draft_developer_signer_sha256": "eba6a8d3e888a5188fc9f5a9cf7240b75765055d27fa79b3b1ede06d3069df7e",
+  "qualification_abis": ["armeabi-v7a", "arm64-v8a", "x86_64"],
+  "apksigcopier_tool": null,
+  "production_recipe": null,
+  "metadata_submission": null
+}

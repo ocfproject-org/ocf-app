@@ -354,36 +354,32 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
         _practice.library.isStandalone(item)),
     resolveAudition: (choice) => verifyStandaloneBedForAudition(
         _practice.library, choice.value),
-    presetPicker: widget.nativeEngine == null
+    choosePreset: widget.nativeEngine == null
         ? null
-        : (choose) => OfficialFocusBedButton(
-            library: _practice.library,
-            level: level,
-            enabled: !_busy,
-            quickDownloads: widget.focusDownloads,
-            onSelected: (_, item) async {
-              if (!mounted || !isGenericBed(item)) return;
-              // The picker already verified the exact managed bytes. Refresh
-              // only this record and the accepted-prompt roles, not every pack.
-              final actual = await _practice.library.readStandaloneByKey(item.key);
-              final accepted = (await PersonalTakeIndex(_practice.library.root).entries())
-                  .values.map((take) => take.audio).toSet();
-              if (!mounted || actual == null ||
-                  !isGenericBed(actual, acceptedTakeKeys: accepted)) return;
-              setState(() {
-                _beds = [..._beds.where((bed) => bed.key != actual.key), actual]
-                  ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-                _verifiedFocusSelections[level] = actual.key;
-              });
-              choose(
-                AudioSourceChoice(
-                  actual.key,
-                  actual.title,
-                  AudioSourceKind.preset,
-                ),
-              );
-            },
-          ),
+        : (context) async {
+            if (_busy) return null;
+            final picked = await pickOfficialFocusBed(context,
+              library: _practice.library, level: level,
+              quickDownloads: widget.focusDownloads,
+            );
+            if (!mounted || _busy || picked == null || !isGenericBed(picked.$2)) return null;
+            final item = picked.$2;
+            // The picker already verified the exact managed bytes. Refresh
+            // only this record and the accepted-prompt roles, not every pack.
+            final actual = await _practice.library.readStandaloneByKey(item.key);
+            final accepted = (await PersonalTakeIndex(_practice.library.root).entries())
+                .values.map((take) => take.audio).toSet();
+            if (!mounted || _busy || actual == null ||
+                !isGenericBed(actual, acceptedTakeKeys: accepted)) return null;
+            setState(() {
+              _beds = [..._beds.where((bed) => bed.key != actual.key), actual]
+                ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+              _verifiedFocusSelections[level] = actual.key;
+            });
+            return AudioSourceChoice(
+              actual.key, actual.title, AudioSourceKind.preset,
+            );
+          },
     chooseFile: widget.nativeEngine == null ? null : () => _importBed(level),
     enabled: !_busy || _activeAudioPicker == level,
     allowNone: true,
