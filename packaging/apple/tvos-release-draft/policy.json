@@ -4,7 +4,7 @@
   "audience": "APP_STORE_ELIGIBLE",
   "bundle": "org.ocfproject.ocf",
   "candidate": {
-    "build": "362",
+    "build": "363",
     "native_product_artifact": 18348475187,
     "native_product_artifact_sha256": "8e92611c9700921cc48426348e4b64030de85ced8ca6e143b632ca725aef2744",
     "native_product_head": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
@@ -27,10 +27,11 @@
   "environment": "apple-tvos-store-autonomous",
   "environment_branch_policy_id": 72894309,
   "environment_id": 32319331211,
-  "final_privacy_review_sha256": "f4903fec9ca814d38e9691d8b6f13aa6e378f8ecd7a084de1fb0536f6759557e",
+  "final_privacy_review_sha256": null,
   "immutable_rule": 30564774,
   "pending_upload_history_policy": "OPTIONAL_EXACT_SCOPE_MISMATCH",
   "platform": "TV_OS",
+  "prior_362_no_send_receipt_sha256": "5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6",
   "profile_admission": {
     "certificate_sha256": "d141594ce452b68571cff5a9baf96bfe3424750d2eb93fbc149af2157e2a1b94",
     "cms_sha256": "2e33333ce2074c8d71c111226334bca2668907e16acabcb15d198cfdc37ca2e3",
@@ -40,23 +41,14 @@
     "type": "TVOS_APP_STORE",
     "uuid": "c5fc4342-1daa-4642-ba5b-4911dd50ee5c"
   },
-  "proof_activation_review_sha256": "21fc345e3c64b5d9e57641dd105c190561003386f627463e54b540d0296d4eb8",
-  "proof_build_review_sha256": "d5dfbcb7fbb0471811c110368f33aa337b4a70af7ba4e9f8b1f34aa47d8abdad",
-  "proof_only": false,
+  "proof_activation_review_sha256": null,
+  "proof_build_review_sha256": "9cb01a9d1c10cf68664c559e13c64eb410653aa9054a56e9b174fdd24ed729cd",
+  "proof_only": true,
   "proof_privacy_review_sha256": "6d9c6ff4ac53ae0bb130d84bcd7dd1b6ec8f4f9d96485fc48abbf3841827b88f",
   "schema": 1,
-  "signed_proof": {
-    "artifact": 18351550264,
-    "artifact_sha256": "562ab7f25e966941c333978afb6955a54a34fc705ab40c6df1594088c55b6953",
-    "build": "362",
-    "job": 164157618073,
-    "receipt_sha256": "6132a19ad495619cc342465c49e01a3a070812ee013d8a5f0087f9152e955f6a",
-    "run": 53016062898,
-    "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
-    "workflow": "cfcaddbbbf91ebaf638917367a260ba891faa230"
-  },
+  "signed_proof": null,
   "team": "B4N594FPL6",
-  "upload_admitted": true,
+  "upload_admitted": false,
   "version": "1.0",
   "version_record_id": "742ab417-19ce-463b-8fd1-069cda6a2c50"
 }
