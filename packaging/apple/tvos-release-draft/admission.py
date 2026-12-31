@@ -61,7 +61,17 @@ def check_policy(p, upload=False):
             c['unsigned_run']==c['native_product_run'] and c['unsigned_job']!=c['native_product_job'] and
             c['unsigned_artifact']!=c['native_product_artifact'],
             'Both exact protected-main native proofs must be from one candidate run')
-    require(hexvalue(p.get('final_privacy_review_sha256'),64), 'Final privacy review not pinned')
+    if p.get('proof_only') is True:
+        require(not upload and p.get('upload_admitted') is False and p.get('signed_proof') is None and
+                p.get('final_privacy_review_sha256') is None and
+                all(hexvalue(p.get(k),64) for k in ('proof_privacy_review_sha256','proof_build_review_sha256')),
+                'Proof-only policy cannot admit upload or final privacy')
+        require(type(c.get('source_checks_job')) is int and c['source_checks_job']>0 and
+                c['source_checks_job'] not in (c['unsigned_job'],c['native_product_job']) and
+                set(c.get('native_receipts',{}))=={'test-summary.json','attachment-manifest.json','product-receipt.txt'} and
+                all(hexvalue(v,64) for v in c['native_receipts'].values()),'Exact source/native proof receipts absent')
+    else:
+        require(hexvalue(p.get('final_privacy_review_sha256'),64), 'Final privacy review not pinned')
     prof=p.get('profile_admission')
     require(isinstance(prof,dict) and prof.get('type')=='TVOS_APP_STORE' and prof.get('state')=='ACTIVE' and
             isinstance(prof.get('uuid'),str) and re.fullmatch(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}',prof['uuid']) and
@@ -89,6 +99,8 @@ def context(env,p,upload=False):
             buildvalue(env.get('GITHUB_RUN_ID')),'Control SHA/run mismatch')
     require(env.get('OCF_TVOS_MODE')==('upload' if upload else 'proof'), 'Wrong scope')
     if upload: require(env.get('OCF_TVOS_UPLOAD_ENABLED')=='true','Upload disabled')
+    if p.get('proof_only') is True:
+        require(env.get('OCF_TVOS_UPLOAD_ENABLED')!='true','Proof-only lane refuses enabled upload')
     return c
 
 def git(*args,data=None,check=True):
@@ -126,7 +138,7 @@ NATIVE_SCREENSHOTS = {
 } | {f'{page}-{locale}' for page in ('library','guide','catalog','function')
      for locale in ('en-US','es','pt-BR','fr','zh-Hans')}
 
-def verify_native_archive(file, source):
+def verify_native_archive(file, source, receipt_hashes=None):
     with zipfile.ZipFile(file) as z:
         names=z.namelist()
         require(len(names)==len(set(names)) and len(names)<=200 and
@@ -140,6 +152,8 @@ def verify_native_archive(file, source):
             return z.read(name)
         require(member('source.txt',128).decode().strip()==source,
                 'Native Simulator source mismatch')
+        for name,digest in (receipt_hashes or {}).items():
+            require(sha(member(name,100_000))==digest,'Native reviewed receipt mismatch')
         summary=json.loads(member('test-summary.json',100_000))
         require(summary.get('passedTests')==4 and summary.get('failedTests')==0 and
                 summary.get('skippedTests')==0,'Native remote tests missing or failed')
@@ -161,7 +175,7 @@ def verify_native_archive(file, source):
             seen.add(name);images.add(filename)
         require(seen==NATIVE_SCREENSHOTS,'Missing required native screenshot routes')
 
-def native_artifact(artifact_id, archive_digest, source):
+def native_artifact(artifact_id, archive_digest, source, receipt_hashes=None):
     h=hashlib.sha256()
     with tempfile.TemporaryFile() as file:
         with subprocess.Popen(['gh','api',f'repos/{REPO}/actions/artifacts/{artifact_id}/zip'],
@@ -179,7 +193,7 @@ def native_artifact(artifact_id, archive_digest, source):
             finally:
                 if process.poll() is None:process.kill()
             file.seek(0)
-            verify_native_archive(file,source)
+            verify_native_archive(file,source,receipt_hashes)
 
 def load(name,path):
     spec=importlib.util.spec_from_file_location(name,path); mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
@@ -189,14 +203,35 @@ def immutable():
     require(baseline['id']==30564774,'Ledger pin mismatch')
     load('guard',HERE.parent/'autonomous-qa-github-guard.py').verify_remote_pinned_protection(baseline)
 
+def verify_proof_reviews(p,c,privacy,build):
+    exact={'source':c['source'],'app':APP,'platform':PLATFORM,'version_record':p['version_record_id'],'version':VERSION}
+    require(all(privacy.get(k)==v and build.get(k)==v for k,v in exact.items()),'Proof identity mismatch')
+    require(privacy.get('status')=='SOURCE_REVIEWED_FOR_PRIVATE_PROOF' and
+            privacy.get('final_privacy_approved') is False and privacy.get('provider_upload_allowed') is False and
+            hexvalue(privacy.get('privacy_manifest_sha256'),64),'Proof-only privacy review missing')
+    require(build.get('build')==c['build'] and build.get('version_state')=='PREPARE_FOR_SUBMISSION' and
+            build.get('processed_builds')==[] and 'pending_uploads' in build and build['pending_uploads'] is None and
+            build.get('pending_uploads_http_status')==403 and
+            build.get('provider_upload_allowed') is False and build.get('reservation_created') is False,
+            'Proof build receipt must preserve unknown pending uploads')
+    prior=build.get('ledger_burns')
+    require(isinstance(prior,list) and all(buildvalue(n) and int(n)<int(c['build']) for n in prior) and len(prior)==len(set(prior)),
+            'Invalid reviewed TV ledger history')
+    require(previous_burns({'build':c['build']})==set(prior),'TV ledger changed after proof review')
+
 def policy_receipts(p,c):
-    # These do not exist in the disabled draft. Admission requires actual reviewed
-    # nonsecret immutable receipts committed separately on protected main.
-    privacy=(HERE/'privacy-review.json').read_bytes()
-    require(sha(privacy)==p['final_privacy_review_sha256'],'Final privacy receipt digest mismatch')
-    review=json.loads(privacy)
-    require(all(review.get(k)==v for k,v in {'status':'APPROVED','source':c['source'],'app':APP,'platform':PLATFORM,'version_record':p['version_record_id'],'version':VERSION}.items()) and
-            hexvalue(review.get('privacy_manifest_sha256'),64),'Missing exact final privacy review')
+    if p.get('proof_only') is True:
+        privacy=(HERE/'proof-privacy-review.json').read_bytes()
+        build=(HERE/'proof-build-review.json').read_bytes()
+        require(sha(privacy)==p['proof_privacy_review_sha256'] and sha(build)==p['proof_build_review_sha256'],'Proof receipt digest mismatch')
+        review=json.loads(privacy)
+        verify_proof_reviews(p,c,review,json.loads(build))
+    else:
+        privacy=(HERE/'privacy-review.json').read_bytes()
+        require(sha(privacy)==p['final_privacy_review_sha256'],'Final privacy receipt digest mismatch')
+        review=json.loads(privacy)
+        require(all(review.get(k)==v for k,v in {'status':'APPROVED','source':c['source'],'app':APP,'platform':PLATFORM,'version_record':p['version_record_id'],'version':VERSION}.items()) and
+                hexvalue(review.get('privacy_manifest_sha256'),64),'Missing exact final privacy review')
     manifest=git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout
     require(sha(manifest)==review['privacy_manifest_sha256'],'Reviewed privacy manifest changed')
     prof=p['profile_admission']; raw=(HERE/'profile-provider-receipt.json').read_bytes()
@@ -251,7 +286,15 @@ def metadata(p,c,env,upload=False,read=api):
     na=read('actions/artifacts/'+str(c['native_product_artifact']))
     require(na.get('name')=='tvos-native-product-evidence' and na.get('digest')=='sha256:'+c['native_product_artifact_sha256'] and na.get('expired') is False and
             na.get('workflow_run',{}).get('id')==c['native_product_run'],'Native Simulator proof artifact missing/changed')
-    native_artifact(c['native_product_artifact'],c['native_product_artifact_sha256'],c['source'])
+    if p.get('proof_only') is True:
+        checks=read('actions/jobs/'+str(c['source_checks_job']))
+        require(checks.get('run_id')==c['unsigned_run'] and checks.get('name')=='source-checks' and checks.get('conclusion')=='success' and
+                all(any(step.get('name')==name and step.get('conclusion')=='success' for step in checks.get('steps',[]))
+                    for name in ('Verify exact source and existing TV fixture gates','Verify offline native audio and independent layer mute')),
+                'Exact source-check gate missing')
+        native_artifact(c['native_product_artifact'],c['native_product_artifact_sha256'],c['source'],c['native_receipts'])
+    else:
+        native_artifact(c['native_product_artifact'],c['native_product_artifact_sha256'],c['source'])
     if upload:
         proof=p['signed_proof']; sr=read('actions/runs/'+str(proof['run'])); sj=read('actions/jobs/'+str(proof['job']))
         require(sr.get('path')==WORKFLOW and sr.get('head_sha')==proof['workflow'] and sr.get('head_branch')=='main' and sr.get('event')=='workflow_dispatch' and sr.get('run_attempt')==1 and sr.get('conclusion')=='success' and sr.get('status')=='completed' and
@@ -274,6 +317,9 @@ def metadata(p,c,env,upload=False,read=api):
     # No changes in reviewed playback/product or unsigned verification inputs between proof and candidate.
     for path in ('tvos/product','tvos/distribution/Assets.xcassets','tvos/distribution/PrivacyInfo.xcprivacy','tvos/distribution/Info.plist','tvos/distribution/Release.xcconfig','native','assets/ambience/rain.flac','assets/starter/stereo-check-left.wav','assets/starter/stereo-check-right.wav','assets/branding/ocf-app-icon-full-1024.png'):
         require(git('rev-parse',c['unsigned_head']+':'+path).stdout==git('rev-parse',c['source']+':'+path).stdout,'Reviewed native input changed; repeat exact unsigned proof')
+    if p.get('proof_only') is True:
+        for path in ('tvos','native','assets/ambience/rain.flac','assets/starter/stereo-check-left.wav','assets/starter/stereo-check-right.wav','assets/branding/ocf-app-icon-full-1024.png'):
+            require(git('rev-parse',c['source']+':'+path).stdout==git('rev-parse',control+':'+path).stdout,'Reviewed product differs from protected control; repeat proof')
     require(git('remote','get-url','origin').stdout.decode().strip() in ('https://github.com/'+REPO,'https://github.com/'+REPO+'.git'),'Unexpected origin')
 
 def row(env,p):

@@ -260,6 +260,16 @@
         "fr": "La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
         "zh-Hans": "Apple 商店信息维护新增仅针对现有 iOS、macOS 和 tvOS 审核草稿的版权信息修正，不更改关联构建，也不提交应用审核。"
       }
+    },
+    "install-tvos-private-signed-proof.txt": {
+      "source_sha256": "eefa7debb56779e5e64c45dcf3750deeb9ef6b5fd202f8cd6b06758e2ae0313c",
+      "text": "Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet.",
+      "locales": {
+        "es": "Preparación de Apple TV: incorporar un proceso aislado y protegido para verificar el paquete firmado. Aún no hay instalador de Apple TV ni envío a la tienda.",
+        "pt-BR": "Preparação do Apple TV: incluir um processo isolado e protegido de verificação do pacote assinado. Ainda não há instalador do Apple TV nem envio à loja.",
+        "fr": "Préparation Apple TV : inclure une procédure isolée et protégée de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible.",
+        "zh-Hans": "Apple TV 发布准备：加入隔离且受保护的签名安装包验证流程。目前仍未提供 Apple TV 安装程序或商店上传。"
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ on:
       - 'packaging/apple/tests/test_tvos_release_draft.py'
       - 'tvos/distribution/**'
       - '.github/workflows/apple-tvos-protected-candidate-proof.yml'
+      - '.github/workflows/apple-tvos-store-autonomous.yml'
       - '.github/workflows/apple-tvos-release-draft-fixtures.yml'
 permissions:
   contents: read

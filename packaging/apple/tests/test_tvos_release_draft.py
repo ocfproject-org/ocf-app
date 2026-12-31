@@ -27,7 +27,7 @@ H='a'*64;S='b'*40;W='c'*40
 NOW=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
 
 def admitted():
-    d=a.read_policy();d.update(admitted=True,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
+    d=a.read_policy();d.update(admitted=True,proof_only=False,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
         candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H,'native_product_head':S,'native_product_run':1,'native_product_job':8,'native_product_artifact':9,'native_product_artifact_sha256':H},
         profile_admission={'type':'TVOS_APP_STORE','state':'ACTIVE','uuid':'11111111-1111-1111-1111-111111111111','cms_sha256':H,'certificate_sha256':hashlib.sha256(b'fixture cert not valid').hexdigest(),'provider_receipt_sha256':H,'provider_profile_id':'fixture-profile'},
         signed_proof={'source':S,'build':'17','workflow':W,'run':4,'job':5,'receipt_sha256':H,'artifact':6,'artifact_sha256':H});return d
@@ -60,10 +60,40 @@ def build(n,state='VALID',audience=a.AUDIENCE):return {'attributes':{'version':n
 def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfBundleShortVersionString':a.VERSION,'cfBundleVersion':n,'state':{'state':'PROCESSING'}}}
 
 class TVSource(unittest.TestCase):
-    def test_default_policy_dormant(self):
-        with self.assertRaises(ValueError):a.context(environment(),a.read_policy(),True)
-        self.assertFalse((ROOT/a.WORKFLOW).exists());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
-        self.assertFalse(a.read_policy()['admitted']);self.assertFalse(a.read_policy()['upload_admitted'])
+    def test_actual_policy_private_proof_only(self):
+        d=a.read_policy();c=a.check_policy(d)
+        self.assertTrue(d['proof_only']);self.assertFalse(d['upload_admitted'])
+        self.assertIsNone(d['final_privacy_review_sha256'])
+        self.assertTrue((ROOT/a.WORKFLOW).is_file());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
+        with self.assertRaises(ValueError):a.check_policy(d,True)
+        e=environment('proof');e.update(OCF_TVOS_SOURCE_SHA=c['source'],OCF_TVOS_BUILD=c['build'],OCF_TVOS_UPLOAD_ENABLED='')
+        self.assertEqual(a.context(e,d),c)
+        with self.assertRaises(ValueError):a.context({**e,'OCF_TVOS_UPLOAD_ENABLED':'true'},d)
+        manifest=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes()
+        with patch.object(a,'previous_burns',return_value=set()), patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=manifest)):
+            a.policy_receipts(d,c)
+        privacy=json.loads((DRAFT/'proof-privacy-review.json').read_text())
+        build=json.loads((DRAFT/'proof-build-review.json').read_text())
+        for bad in ({**build,'pending_uploads':[]},{**build,'reservation_created':True},
+                    {**build,'provider_upload_allowed':True},{**build,'build':'999'},
+                    {**build,'ledger_burns':['342']}):
+            with self.assertRaises(ValueError):a.verify_proof_reviews(d,c,privacy,bad)
+        with patch.object(a,'previous_burns',return_value={'1'}), self.assertRaises(ValueError):
+            a.verify_proof_reviews(d,c,privacy,build)
+        with self.assertRaises(ValueError):a.verify_proof_reviews(d,c,{**privacy,'final_privacy_approved':True},build)
+        active=(ROOT/a.WORKFLOW).read_text()
+        self.assertNotIn('pull_request:',active);self.assertNotIn('push:',active)
+        self.assertNotIn('contents: write',active);self.assertNotIn('secrets.APPLE_UPLOAD_',active)
+        self.assertNotIn('signing.sh upload',active);self.assertNotIn('admission.py reserve',active)
+        self.assertNotIn('inputs.mode',active)
+        self.assertIn('OCF_TVOS_MODE: proof',active)
+        self.assertEqual(active.count('github.ref_protected'),2)
+        self.assertEqual(active.count('persist-credentials: false'),2)
+        self.assertEqual(active.count('environment: apple-tvos-store-autonomous'),1)
+        self.assertEqual(active.count('APPLE_TVOS_STORE_UPLOAD_ENABLED !='),2)
+        self.assertEqual(set(re.findall(r'secrets\.([A-Z0-9_]+)',active)),{
+            'APPLE_DISTRIBUTION_P12_BASE64','APPLE_DISTRIBUTION_P12_PASSWORD',
+            'APPLE_TVOS_APP_STORE_PROVISIONING_PROFILE_BASE64'})
     def test_exact_context_and_proof(self):
         self.assertEqual(a.context(environment(),admitted(),True)['build'],'17')
         self.assertEqual(a.context(environment('proof'),admitted())['source'],S)

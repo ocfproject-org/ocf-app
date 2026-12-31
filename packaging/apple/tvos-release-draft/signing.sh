@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Draft only: workflow template is not an active Actions workflow; policy false.
+# Signing helper: active workflow permits private proof only. Upload template remains dormant.
 set +x
 set -euo pipefail
 umask 077
