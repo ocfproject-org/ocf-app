@@ -25,6 +25,12 @@ class Fixture:
             m.CAT_PATH:row("appCategories",m.CATEGORY["id"],{"platforms":list(m.VERSIONS)}),
             m.AGE_PATH:row("ageRatingDeclarations",m.AGE_ID,{**dict.fromkeys(m.RATINGS), "ageRatingOverrideV2":"NONE","kidsAgeBand":None}),
         }
+        for version in self.data[m.APP_PATH+"/appStoreVersions"]:
+            vid=version["id"]
+            version["attributes"].update(copyright=None,releaseType="MANUAL")
+            path=f"{m.V}/appStoreVersions/{vid}"
+            self.data[path]=version
+            self.data[path+"/relationships/build"]=None
         initial=m.existing.load_manifest()
         for parent,kind,path in m.existing.listing_groups():
             self.data[path]=[row(kind,m.existing.EN_IDS[parent] if lang=="en-US" else self.uuid(),{"locale":lang,**m.existing.desired(initial,lang,kind),**({"privacyPolicyText":None} if parent==m.INFO else {})}) for lang in sorted(m.LOC)]
@@ -132,6 +138,49 @@ class TestRequiredMetadata(unittest.TestCase):
         self.assertEqual(3,len(self.f.writes))
     def test_rights(self):
         self.run_scope("rights",{"owner":True})
+    def test_copyright_sets_only_exact_three_versions_and_is_idempotent(self):
+        path=f"{m.V}/appStoreVersions/{m.VERSIONS['IOS']}"
+        self.f.data[path+"/relationships/build"]={"type":"builds","id":self.f.uuid()}
+        before=deepcopy(self.f.data)
+        self.run_scope("copyright",{"owner":True})
+        self.assertEqual(set(self.f.writes),m.VERSION_PATHS)
+        self.assertEqual(len(self.f.writes),3)
+        for old in before[m.APP_PATH+"/appStoreVersions"]:
+            old["attributes"].update(m.COPYRIGHT)
+        self.assertEqual(before,self.f.data)
+
+    def test_copyright_approval_conflict_identity_and_build_link_fail_closed(self):
+        for case in ("no-owner","existing-other","wrong-platform","changed-state","malformed-build","changed-release-type"):
+            with self.subTest(case=case):
+                self.f=Fixture()
+                path=f"{m.V}/appStoreVersions/{m.VERSIONS['IOS']}"
+                a=self.f.data[path]["attributes"]
+                if case=="existing-other":a["copyright"]="Existing owner"
+                if case=="wrong-platform":self.f.data[path]=row("appStoreVersions",m.VERSIONS['IOS'],{**a,"platform":"MAC_OS"})
+                if case=="changed-state":a["appVersionState"]="READY_FOR_REVIEW"
+                if case=="malformed-build":self.f.data[path+"/relationships/build"]={"type":"builds","id":"bad"}
+                if case=="changed-release-type":del a["releaseType"]
+                with self.assertRaises(ValueError):m.sync(self.f,"copyright",self.doc,True,owner=case!="no-owner")
+                self.assertFalse(self.f.writes)
+
+    def test_copyright_unexpected_readback_build_change_stops_without_retry(self):
+        original=self.f.request
+        def changed(method,path,payload=None):
+            result=original(method,path,payload)
+            if method=="PATCH":self.f.data[path+"/relationships/build"]={"type":"builds","id":self.f.uuid()}
+            return result
+        self.f.request=changed
+        with self.assertRaisesRegex(ValueError,"Unexpected readback change"):
+            m.sync(self.f,"copyright",self.doc,True,owner=True)
+        self.assertEqual(len(self.f.writes),1)
+
+    def test_copyright_allowlist_rejects_wrong_value_fields_and_version(self):
+        for rid,attrs in ((self.f.uuid(),m.COPYRIGHT),(m.VERSIONS['IOS'],{"copyright":"somebody else"}),
+                          (m.VERSIONS['IOS'],{"releaseType":"AFTER_APPROVAL"})):
+            path=f"{m.V}/appStoreVersions/{rid}"
+            payload={"data":{"type":"appStoreVersions","id":rid,"attributes":attrs}}
+            with self.assertRaises(ValueError):m.allowed("PATCH",path,payload,{path:payload})
+
     def test_rights_and_phone_require_owner(self):
         for scope,kw in [("rights",{}),("review-contact",{"contact":self.contact})]:
             with self.assertRaises(ValueError):m.sync(self.f,scope,self.doc,True,**kw)
