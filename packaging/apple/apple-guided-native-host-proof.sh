@@ -64,7 +64,7 @@ cleanup() {
   stop_macapp || true
   rm -rf -- "$tmp"
 }
-trap cleanup EXIT
+trap 'rc=$?; trap - EXIT; cleanup; exit "$rc"' EXIT
 cd "$root"
 python3 -m unittest discover -s packaging/tests -p test_apple_guided_qualification.py
 python3 packaging/apple/test-run-guided-host-drive.py
@@ -102,10 +102,9 @@ for phase in unmarked marked; do
   mkdir -p integration_test
   cp packaging/apple/apple_guided_host_test.dart.template integration_test/apple_guided_host_test.dart
   cp packaging/apple/apple_official_offline_driver.dart.template integration_test/apple_guided_host_driver.dart
-  defines=(); assetargs=(--unmarked)
+  assetargs=(--unmarked)
   if [[ $phase == marked ]]; then
     python3 packaging/prepare-apple-guided-visual.py "$work" --host-proof
-    defines=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_APPLE_GUIDED_HOST_PROOF=true)
     assetargs=(--host-proof)
   fi
   lock=$(shasum -a 256 pubspec.lock); flutter pub get --enforce-lockfile
@@ -113,7 +112,11 @@ for phase in unmarked marked; do
   flutter analyze --no-pub integration_test/apple_guided_host_test.dart
   target=integration_test/apple_guided_host_test.dart; driver=integration_test/apple_guided_host_driver.dart
   export OCF_PARITY_RECEIPT="$tmp/$phase.json"
-  common=(--debug --no-pub --target="$target" --build-name=0.1.0 --build-number=9011 "${defines[@]}")
+  # macOS ships Bash 3.2: expanding an empty array under nounset exits.
+  common=(--debug --no-pub --target="$target" --build-name=0.1.0 --build-number=9011)
+  if [[ $phase == marked ]]; then
+    common+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_APPLE_GUIDED_HOST_PROOF=true)
+  fi
   if [[ $PLATFORM == ios ]]; then
     flutter build ios --simulator --no-codesign "${common[@]}"
     app="$work/build/ios/iphonesimulator/Runner.app"
@@ -152,3 +155,4 @@ for phase in unmarked marked; do
 done
 cd "$root"
 python3 packaging/apple/verify-guided-native-host-receipt.py "$tmp/unmarked.json" "$tmp/marked.json" "$PLATFORM" "$EXPECTED_HEAD" "$receipt"
+[[ -s $receipt ]]

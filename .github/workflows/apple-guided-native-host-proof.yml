@@ -83,7 +83,10 @@ jobs:
         run: python3 packaging/route-guided-apple-successor.py --expect-platform "$PLATFORM"
       - name: Run marked and unmarked actual host proof, no signing identity or publishing
         shell: bash
-        run: bash packaging/apple/apple-guided-native-host-proof.sh
+        run: |
+          set -euo pipefail
+          bash packaging/apple/apple-guided-native-host-proof.sh
+          test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"
       - name: Preserve only bounded public-safe actual native proof receipt
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

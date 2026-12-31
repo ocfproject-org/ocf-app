@@ -82,6 +82,16 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertIn('simctl delete "$udid"',script)
         self.assertIn('verify-guided-native-host-receipt.py',script)
 
+    def test_mac_bash_nounset_and_missing_receipt_fail_closed(self):
+        script=(ROOT/'packaging/apple/apple-guided-native-host-proof.sh').read_text()
+        self.assertNotIn('"${defines[@]}"',script)
+        self.assertIn('common=(--debug --no-pub --target="$target" --build-name=0.1.0 --build-number=9011)',script)
+        self.assertIn('common+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_APPLE_GUIDED_HOST_PROOF=true)',script)
+        self.assertIn('rc=$?; trap - EXIT; cleanup; exit "$rc"',script)
+        self.assertIn('[[ -s $receipt ]]',script)
+        workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
+        self.assertIn('test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"',workflow)
+
     def test_platform_sources_and_typed_bridge_wired(self):
         for target in ('ios','macos'):
             project=(ROOT/f'{target}/Runner.xcodeproj/project.pbxproj').read_text()
