@@ -30,6 +30,48 @@ ACTIONS = {
 PHASES = {'scope', 'start', 'home', *SCENES, 'cold-start', 'cold-appearance', 'cold-paths', 'complete'}
 DETAIL = 'Detailed view. Escape returns to app controls.'
 MAX_RECEIPT = 32768
+LAYOUT_LINE = re.compile(rb'^(?:flutter: )?OCF_GUIDED_VIEWPORT_RECT (stillwater|energy-bar|trip|box|paths) ([0-9]{1,10}) ([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}) ([0-9]{1,7}),([0-9]{1,7})$')
+
+def texture_layout(raw,mode):
+    require(len(raw)<=1048576 and mode in SCENES)
+    matches=[]
+    # Child stdout can end in a line still being written; only complete
+    # records are evidence. A malformed complete marker still fails closed.
+    raw=raw[:raw.rfind(b'\n')+1]
+    for line in raw.splitlines():
+        if b'OCF_GUIDED_VIEWPORT_RECT' not in line:continue
+        match=LAYOUT_LINE.fullmatch(line)
+        require(match is not None)
+        matches.append(match.groups())
+    if not matches:return None
+    last=matches[-1]
+    require(last[0].decode('ascii')==mode)
+    frames,presented=map(int,last[8:10])
+    require(0<frames<=1000000 and 0<presented<=1000000)
+    return (int(last[1]),tuple(map(int,last[2:6])),tuple(map(int,last[6:8])),frames,presented)
+
+def owned_client(raw):
+    # xwininfo on the exact owned foreground window. Never persist raw text.
+    require(len(raw)<=65536)
+    values=[]
+    for label in ('Absolute upper-left X','Absolute upper-left Y','Width','Height'):
+        hits=re.findall(r'^\s*'+re.escape(label)+r':\s*(-?[0-9]{1,5})\s*$',raw,re.M)
+        require(len(hits)==1);values.append(int(hits[0]))
+    return tuple(values)
+
+def layout_bounds(witness):
+    require(isinstance(witness,dict) and set(witness)=={'mode','nativeId','rect','client','ownerVerified','frames','presented'}
+            and witness['mode'] in SCENES and type(witness['nativeId']) is int and 0<=witness['nativeId']<=2147483647
+            and witness['ownerVerified'] is True
+            and all(type(witness[k]) is int and 0<witness[k]<=1000000 for k in ('frames','presented')))
+    rect,client=witness['rect'],witness['client']
+    require(isinstance(rect,list) and len(rect)==4 and isinstance(client,list) and len(client)==4
+            and all(type(v) is int for v in rect+client))
+    l,t,w,h=rect;x,y,vw,vh=client
+    require(0<=x and 0<=y and 160<=vw<=1440 and 90<=vh<=1700 and x+vw<=1440 and y+vh<=1700
+            and 0<=l and 0<=t and w>=160 and h>=90 and l+w<=vw and t+h<=vh)
+    return (x+l,y+t,w,h)
+
 # Only a closed synthetic native readiness line is eligible for the hosted log.
 # Raw app output never leaves the worker (including on timeout/failure).
 READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
@@ -234,7 +276,7 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],
+            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -271,7 +313,7 @@ def unique_action(scan,caption):
 def validate_diagnostic(diagnostic,caption):
     require(isinstance(diagnostic,dict)
             and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
-                              'roleProbe','preExtentRole','preExtentRoleProbe','semanticOnly',
+                              'roleProbe','preExtentRole','preExtentRoleProbe','semanticOnly','layoutWitness',
                               'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
@@ -281,6 +323,7 @@ def validate_diagnostic(diagnostic,caption):
             and type(diagnostic['rootOverflow']) is bool
             and type(diagnostic['targetPidMatched']) is bool
             and type(diagnostic['semanticOnly']) is bool
+            and (diagnostic['layoutWitness'] is None or isinstance(diagnostic['layoutWitness'],dict))
             and diagnostic['targetRole'] in TARGET_ROLES
             and diagnostic['preExtentRole'] in TARGET_ROLES
             and diagnostic['roleProbe'] in ROLE_PROBES
@@ -320,7 +363,7 @@ def validate_diagnostic(diagnostic,caption):
                 and diagnostic['targetRole']=='unknown')
     if diagnostic['semanticOnly']:
         require(not any(diagnostic[k] for k in ('boundedExact','extentErrors','zeroExtent','uniqueBounds','preferredBounds'))
-                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','await-visible','visible'))
+                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','await-visible','visible','viewport-geometry','viewport-crop-check','viewport-sampled'))
     for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
         require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
@@ -353,10 +396,15 @@ def validate_diagnostic(diagnostic,caption):
         require(not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
     if diagnostic['stage'] in ('viewport-geometry','viewport-crop-check','viewport-sampled'):
         require(diagnostic['caption']==DETAIL and offer=='not-queried' and not diagnostic['actionRechecked'])
+    layout=diagnostic['layoutWitness']
+    if layout is not None:
+        layout_bounds(layout)
+        require(diagnostic['semanticOnly'] and diagnostic['stage'] in ('viewport-geometry','viewport-crop-check','viewport-sampled'))
     if diagnostic['stage'] in ('viewport-crop-check','viewport-sampled'):
         require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
                 and diagnostic['targetPidMatched'] and diagnostic['exact']==diagnostic['shownExact']==diagnostic['visibleExact']==1
-                and diagnostic['boundedExact']==diagnostic['uniqueBounds']==1
+                and ((layout is None and diagnostic['boundedExact']==diagnostic['uniqueBounds']==1)
+                     or (layout is not None and diagnostic['semanticOnly'] and diagnostic['boundedExact']==diagnostic['uniqueBounds']==0))
                 and not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
 
 def validate(raw, source, code):
@@ -405,6 +453,13 @@ def validate(raw, source, code):
         require(isinstance(row,dict) and set(row)=={'scene','pixels','actions'}
                 and row['scene']==scene and row['actions']==list(ACTIONS[scene])
                 and valid_pixels(row['pixels'],scene!='stillwater'))
+    witnesses=v['layoutWitnesses']
+    require(isinstance(witnesses,list) and len(witnesses)<=len(v['scenes']))
+    modes=[]
+    for witness in witnesses:
+        layout_bounds(witness)
+        modes.append(witness['mode'])
+    require(len(modes)==len(set(modes)) and all(mode in [row['scene'] for row in v['scenes']] for mode in modes))
     monitor=v['silentVisualMonitor']
     if monitor is not None:
         require(isinstance(monitor,dict) and set(monitor)=={'samples','peak'}
@@ -450,9 +505,14 @@ class Driver:
         self.a,self.g,self.grab=pyatspi,GLib,ImageGrab
         self.work,self.app,self.out,self.r=work,app,out,report
         self.proc=None;self.window=None;self.pulse=None;self.app_log=None
+        self.scene_log_floor=0;self.last_layout=None
         self.library=work/'profile/data/ocf-preview'
     def checkpoint(self,phase=None):
-        if phase is not None:self.r['phase']=phase
+        if phase is not None:
+            if phase in SCENES and phase!=self.r['phase']:
+                self.scene_log_floor=os.fstat(self.app_log.fileno()).st_size if self.app_log else 0
+                self.last_layout=None
+            self.r['phase']=phase
         pending=self.out.with_suffix('.pending')
         pending.write_text(json.dumps(self.r,sort_keys=True)+'\n')
         pending.replace(self.out)
@@ -566,7 +626,7 @@ class Driver:
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
                     pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
                     targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',semanticOnly=semantic_only,
-                    preExtentRoleProbe='not-queried',targetPidMatched=False,actionOffer=action_offer,
+                    preExtentRoleProbe='not-queried',targetPidMatched=False,layoutWitness=None,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
                     screen={k:False for k in SCREEN_MARKERS})
         found,preferred={},{};semantic=[];shown=[];pre_roles={}
@@ -837,8 +897,38 @@ class Driver:
             self.discover_visible(title)
     def back(self):
         self.click('Back')
+    def texture_geometry(self):
+        # Independent actual composed viewport rectangle from the live
+        # renderer, matched to the owned X client. This is not a guessed
+        # crop or a replacement for real pixels or semantic presence.
+        if self.app_log is None or self.r['phase'] not in SCENES:return None
+        self.mark_control(DETAIL)
+        def observed():
+            size=os.fstat(self.app_log.fileno()).st_size-self.scene_log_floor
+            require(0<=size<=1048576)
+            data=os.pread(self.app_log.fileno(),size,self.scene_log_floor)
+            marker=texture_layout(data,self.r['phase'])
+            if marker is None:return None
+            ident,rect,view,frames,presented=marker
+            target=self.control_target(DETAIL,False,False,'await-visible',presence=True,semantic_only=True)
+            scan=self.r['controlDiagnostic']
+            if (target is None or scan['visibleExact']!=1 or
+                    any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS)):return None
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            proc=subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5)
+            client=owned_client(proc.stdout)
+            require(client[2:]==view and self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            witness={'mode':self.r['phase'],'nativeId':ident,'rect':list(rect),'client':list(client),'ownerVerified':True,'frames':frames,'presented':presented}
+            bounds=layout_bounds(witness)
+            self.r['controlDiagnostic']={**scan,'layoutWitness':witness,'stage':'viewport-geometry'};self.checkpoint()
+            self.last_layout=witness
+            return bounds
+        return self.until(observed,20)
     def sample(self):
-        _,(x,y,w,h)=self.viewport_geometry()
+        if getattr(self,'app_log',None) is not None:
+            x,y,w,h=self.texture_geometry()
+        else:
+            _,(x,y,w,h)=self.viewport_geometry()
         self.control_stage('viewport-crop-check')
         require(self.x('getwindowfocus')==self.window and
                 self.x('getwindowpid',self.window)==str(self.proc.pid))
@@ -855,8 +945,11 @@ class Driver:
     def witness(self,moving):
         self.mark_control('pixel-sample')
         first=self.sample()
+        first_layout=getattr(self,'last_layout',None)
         def check():
-            summary=pixel_summary(first,self.sample())
+            second=self.sample()
+            require(getattr(self,'last_layout',None)==first_layout)
+            summary=pixel_summary(first,second)
             return summary if valid_pixels(summary,moving) else None
         return self.until(check,20)
     def renderer_start(self):
@@ -882,6 +975,9 @@ class Driver:
         return self.until(observed)
     def add(self,scene,pixels):
         self.r['scenes'].append({'scene':scene,'pixels':pixels,'actions':list(ACTIONS[scene])})
+        if self.last_layout is not None:
+            require(self.last_layout['mode']==scene)
+            self.r['layoutWitnesses'].append(self.last_layout)
         self.checkpoint()
     def run(self):
         self.library.mkdir(parents=True,exist_ok=False)

@@ -73,6 +73,65 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
   bool _polling = false;
   final Map<int, int> _buttons = {};
   final _proofStages = <String>{};
+  String? _proofRect;
+  bool _proofRectPending = false;
+  // The isolated Linux proof must sample the actual composed texture, not a
+  // guessed window region. AT-SPI failed to expose the exact viewport's
+  // component geometry even though its real semantic label and live frame
+  // exist. Offer an independent measured RenderBox rectangle from this
+  // actual visible registered texture, in physical client pixels. No user
+  // content, file paths, screen pixels, or production logging is emitted.
+  Future<void> _proofTextureRect(RenderBox box, double dpr, bool visible) async {
+    if (!desktopGuidedHostProof || desktopGuidedHostProduction || !Platform.isLinux ||
+        !visible || !mounted || !box.attached || _texture == null || _id == null || _proofRectPending) return;
+    final mode = switch (widget.viewType) {
+      'org.ocfproject.ocf.labs/stillwater' => widget.creationParams['mode'] == 'energyBar' ? 'energy-bar' : 'stillwater',
+      'org.ocfproject.ocf.labs/light-and-box' => switch (widget.creationParams['mode']) {
+        'trip' => 'trip', 'box' => 'box', _ => null,
+      },
+      'org.ocfproject.ocf.labs/paths' => 'paths',
+      _ => null,
+    };
+    if (mode == null) return;
+    final a = box.localToGlobal(Offset.zero) * dpr;
+    final b = box.localToGlobal(Offset(box.size.width, 0)) * dpr;
+    final c = box.localToGlobal(Offset(0, box.size.height)) * dpr;
+    final v = View.of(context).physicalSize;
+    if (![a.dx,a.dy,b.dx,b.dy,c.dx,c.dy,v.width,v.height].every((n) => n.isFinite) ||
+        (a.dy-b.dy).abs() > .5 || (a.dx-c.dx).abs() > .5) return;
+    final l=a.dx.round(), t=a.dy.round(), r=b.dx.round(), bottom=c.dy.round();
+    final vw=v.width.round(), vh=v.height.round();
+    if (l<0 || t<0 || r-l<160 || bottom-t<90 || r>vw || bottom>vh || vw>4096 || vh>4096) return;
+    final id = _id!;
+    final row='$mode $id $l,$t,${r-l},${bottom-t},$vw,$vh';
+    if (_proofRect == row) return;
+    _proofRectPending = true;
+    try {
+      for (var attempt=0;attempt<20;attempt++) {
+        if (!mounted || !box.attached || _id!=id || !_visible ||
+            ModalRoute.isCurrentOf(context)==false) return;
+        final evidence = await desktopGuidedHostChannel.invokeMapMethod<String,int>(
+          'proofEvidence', {'id':id},
+        ).timeout(const Duration(seconds:2));
+        final frames=evidence?['frames']??0, presented=evidence?['copyPresented']??0;
+        if (evidence?['initialized']==1 && evidence?['visible']==1 && evidence?['failedCode']==0 &&
+            frames>0 && presented>0 && frames<=1000000 && presented<=1000000) {
+          if (!mounted || !box.attached || _id!=id || !_visible || ModalRoute.isCurrentOf(context)==false) return;
+          // Never log a stale rectangle after a resize during the wait.
+          if (box.localToGlobal(Offset.zero)*dpr!=a || box.localToGlobal(Offset(box.size.width,0))*dpr!=b ||
+              box.localToGlobal(Offset(0,box.size.height))*dpr!=c || View.of(context).physicalSize!=v) return;
+          _proofRect=row;
+          debugPrint('OCF_GUIDED_VIEWPORT_RECT $row $frames,$presented');
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds:250));
+      }
+    } catch (_) {
+      // Missing diagnostics stay unverified; never alter the product renderer.
+    } finally {
+      _proofRectPending=false;
+    }
+  }
   void _proofStage(String stage) {
     if (desktopGuidedHostProof && !desktopGuidedHostProduction &&
         Platform.isLinux && _proofStages.add(stage)) {
@@ -214,6 +273,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         });
         if (!visible) _focus.unfocus();
       }
+      if (mounted) unawaited(_proofTextureRect(box, dpr, visible));
     } catch (_) {
       if (mounted) _fail(operation);
     }

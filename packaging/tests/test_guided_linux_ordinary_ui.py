@@ -149,6 +149,46 @@ class OrdinaryUIProof(unittest.TestCase):
                 d.grab.grab.assert_not_called()
                 if example=='fallback':self.assertTrue(d.r['controlDiagnostic']['screen'][M.NATIVE_FALLBACK_MARKERS[0]])
 
+    def test_measured_texture_layout_matches_actual_client_and_rejects_invalid(self):
+        marker=b'OCF_GUIDED_VIEWPORT_RECT stillwater 7 20,40,500,300,1280,1500 8,7\n'
+        self.assertEqual(M.texture_layout(marker,'stillwater'),(7,(20,40,500,300),(1280,1500),8,7))
+        self.assertIsNone(M.texture_layout(b'not a marker','stillwater'))
+        self.assertIsNone(M.texture_layout(marker[:-1],'stillwater'))
+        for raw in (marker.replace(b'stillwater',b'box'),marker.replace(b'500',b'/private'),marker+b'OCF_GUIDED_VIEWPORT_RECT invalid\n'):
+            with self.assertRaises(M.Held):M.texture_layout(raw,'stillwater')
+        self.assertEqual(M.owned_client('  Absolute upper-left X:  10\n  Absolute upper-left Y:  20\n Width: 1280\n Height: 1500\n'),(10,20,1280,1500))
+        good=dict(mode='stillwater',nativeId=7,rect=[20,40,500,300],client=[10,20,1280,1500],ownerVerified=True,frames=8,presented=7)
+        self.assertEqual(M.layout_bounds(good),(30,60,500,300))
+        for change in ({'ownerVerified':False},{'presented':0},{'rect':[1200,40,500,300]},{'client':[0,0,1441,1500]}, {'mode':'fake'}):
+            with self.assertRaises(M.Held):M.layout_bounds({**good,**change})
+
+    def test_texture_marker_requires_exact_real_semantics_window_and_matching_size(self):
+        import tempfile
+        marker=b'OCF_GUIDED_VIEWPORT_RECT stillwater 7 20,40,500,300,1280,1500 8,7\n'
+        for case in ('good','stale','wrong-size','foreign','not-visible','fallback','wrong-focus'):
+            with self.subTest(case=case),tempfile.TemporaryFile() as f:
+                viewport=FakeAccessible(M.DETAIL,states=('visible','showing'))
+                if case=='foreign':viewport.pid=200
+                if case=='not-visible':viewport.states=('showing',)
+                children=[viewport]
+                if case=='fallback':children.append(FakeAccessible(M.NATIVE_FALLBACK_MARKERS[0]))
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='stillwater';d.app_log=f
+                f.write(marker);f.flush();d.scene_log_floor=len(marker) if case=='stale' else 0
+                d.x.side_effect=lambda *args:('wrong' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
+                window='Absolute upper-left X:  10\nAbsolute upper-left Y:  20\nWidth: '+('1279' if case=='wrong-size' else '1280')+'\nHeight: 1500\n'
+                img=SimpleNamespace(width=300,height=180,getpixel=lambda _:(12,30,45))
+                d.grab=mock.Mock();d.grab.grab.return_value.convert.return_value=img
+                with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout=window)),mock.patch.dict(M.os.environ,{'DISPLAY':':99'}):
+                    if case=='good':self.assertEqual(len(d.sample()),2304)
+                    else:
+                        with self.assertRaises(M.Held):d.sample()
+                if case=='good':
+                    d.grab.grab.assert_called_once_with(bbox=(130,120,430,300),xdisplay=':99')
+                    self.assertEqual(d.r['controlDiagnostic']['stage'],'viewport-sampled')
+                    self.assertEqual(d.r['controlDiagnostic']['layoutWitness']['mode'],'stillwater')
+                    M.validate_diagnostic(d.r['controlDiagnostic'],M.DETAIL)
+                else:d.grab.grab.assert_not_called()
+
     def test_actual_positive_viewport_crop_preserves_pid_focus_and_center_only(self):
         viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(50,100,500,300))
         d=fixture_driver(FakeAccessible(children=[viewport]))
