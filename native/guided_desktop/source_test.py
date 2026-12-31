@@ -51,10 +51,23 @@ class SourceTests(unittest.TestCase):
         self.assertIn("typeof window.__ocfDesktopHost?.initialize",init)
         self.assertIn("probe_finished=load_event==WEBKIT_LOAD_FINISHED",init)
         self.assertIn("else if(probe_finished)",init)
-        self.assertIn("if(*result)view->initialized=true",init)
+        self.assertIn("if(*result){view->initialized=true;view->Resize(view->width,view->height);}",init)
         self.assertIn("else view->Fail(3)",init)
         self.assertIn('method=="ready"&&(!initialized||!seen_frame)',host)
         self.assertIn("Self(p)->TryInitialize();Self(p)->Snapshot()",host)
+
+    def test_linux_bootstrap_size_restores_requested_frame_before_ready(self):
+        host=(ROOT/"linux/runner/ocf_linux_guided_host.cc").read_text()
+        resize=host.split("void Resize(",1)[1].split("void Visibility(",1)[0]
+        self.assertIn("width=w;height=h",resize)
+        self.assertIn("if(!initialized)",resize)
+        self.assertIn("640.0/w,360.0/h",resize)
+        self.assertIn("if(*result){view->initialized=true;view->Resize(view->width,view->height);}",host)
+        snapshot=host.split("void Snapshot(){",1)[1].split("void ClearFrame()",1)[0]
+        self.assertIn("!seen_frame",snapshot)
+        self.assertIn("gtk_widget_get_allocated_width(GTK_WIDGET(web))!=static_cast<int>(width)",snapshot)
+        self.assertIn('method=="ready"&&(!initialized||!seen_frame)',host)
+        self.assertIn("OCF_GUIDED_HOST_DIMENSIONS",host)
 
     def test_linux_lifecycle_counters_precede_view_disposal_only_in_proof(self):
         host=(ROOT/"linux/runner/ocf_linux_guided_host.cc").read_text()

@@ -288,6 +288,13 @@ struct View : std::enable_shared_from_this<View> {
       values+=std::to_string(value);
     }
     g_printerr("OCF_GUIDED_HOST_LIFECYCLE %s %s\n",phase,values.c_str());
+    int responsive=-1;
+    if(web&&g_object_class_find_property(G_OBJECT_GET_CLASS(web),"is-web-process-responsive")){
+      gboolean value=FALSE;g_object_get(web,"is-web-process-responsive",&value,nullptr);responsive=value?1:0;
+    }
+    g_printerr("OCF_GUIDED_HOST_DIMENSIONS %u,%u,%d,%d,%d\n",width,height,
+       web?gtk_widget_get_allocated_width(GTK_WIDGET(web)):0,
+       web?gtk_widget_get_allocated_height(GTK_WIDGET(web)):0,responsive);
   }
 #endif
   void Fail(int64_t reason){
@@ -318,8 +325,18 @@ struct View : std::enable_shared_from_this<View> {
     g_clear_object(&context);g_clear_object(&cancel);g_clear_object(&docs);g_clear_object(&channel);
   }
   void Resize(uint32_t w,uint32_t h){
-    width=w;height=h;if(web)gtk_widget_set_size_request(GTK_WIDGET(web),w,h);
-    if(window)gtk_window_resize(GTK_WINDOW(window),w,h);
+    width=w;height=h;
+    // Bootstrap an offscreen WebGL renderer at the proven native host size.
+    // Retain the requested physical dimensions; expand immediately after the
+    // actual JS bridge initializes, before any readiness/frame is admitted.
+    uint32_t view_w=w,view_h=h;
+    if(!initialized){
+      const double scale=std::min(1.0,std::min(640.0/w,360.0/h));
+      view_w=std::max(2u,static_cast<uint32_t>(w*scale));
+      view_h=std::max(2u,static_cast<uint32_t>(h*scale));
+    }
+    if(web)gtk_widget_set_size_request(GTK_WIDGET(web),view_w,view_h);
+    if(window)gtk_window_resize(GTK_WINDOW(window),view_w,view_h);
   }
   void Visibility(bool v){
     if(closed||failed||v==visible)return;
@@ -364,7 +381,7 @@ struct View : std::enable_shared_from_this<View> {
           auto result=Bool(value);
           if(result){
             view->init_result=*result?1:0;
-            if(*result)view->initialized=true;
+            if(*result){view->initialized=true;view->Resize(view->width,view->height);}
             else view->Fail(3);
           }else if(probe_finished){
             view->init_result=0;view->Fail(3);
@@ -413,6 +430,9 @@ struct View : std::enable_shared_from_this<View> {
   }
   void Snapshot(){
     if(closed||failed||!initialized||!visible||imagery_hidden||snapshot_pending||!web)return;
+    // Do not admit bootstrap pixels as the requested ordinary-app frame.
+    if(!seen_frame&&(gtk_widget_get_allocated_width(GTK_WIDGET(web))!=static_cast<int>(width)||
+        gtk_widget_get_allocated_height(GTK_WIDGET(web))!=static_cast<int>(height))){++no_allocation;return;}
     snapshot_pending=true;++snapshot_attempts;
     auto* weak=new std::weak_ptr<View>(weak_from_this());
     webkit_web_view_get_snapshot(web,WEBKIT_SNAPSHOT_REGION_VISIBLE,WEBKIT_SNAPSHOT_OPTIONS_NONE,cancel,

@@ -104,6 +104,10 @@ class OrdinaryUIProof(unittest.TestCase):
             valid.decode().strip().removeprefix('flutter: '),native.decode().strip(),
             viewport.decode().strip().removeprefix('flutter: '),host.decode().strip()])
         self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40+host*40))),24)
+        dims=b'OCF_GUIDED_HOST_DIMENSIONS 1200,900,480,360,0\n'
+        invalid=b'OCF_GUIDED_HOST_DIMENSIONS 1200,900,/private/path,360,0\n'
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(dims+invalid)),[dims.decode().strip()])
+
 
         self.assertEqual(M.ready_diagnostics(io.BytesIO(b'x'*1048576+b'\n'+valid)),[])
 

@@ -34,7 +34,7 @@ MAX_RECEIPT = 32768
 # Raw app output never leaves the worker (including on timeout/failure).
 READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
 VIEWPORT_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_VIEWPORT_(?:STAGE (?:layout-no-bounds|layout-too-small|layout-not-current|create-pending|create-start|create-reply|on-created)|FAILURE (?:create|resize|visibility|input)))$')
-HOST_LINE = re.compile(rb'^(OCF_GUIDED_HOST_(?:CREATE (?:request|validated|opened|reply)|LIFECYCLE (?:register-failed|native-fail|close) -?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
+HOST_LINE = re.compile(rb'^(OCF_GUIDED_HOST_(?:CREATE (?:request|validated|opened|reply)|LIFECYCLE (?:register-failed|native-fail|close) -?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}|DIMENSIONS [0-9]{1,4}(?:,[0-9]{1,4}){3},-?[01]))$')
 
 def ready_diagnostics(log):
     log.seek(0)
