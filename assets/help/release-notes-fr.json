@@ -2,6 +2,58 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.362": {
+      "title": "0.1.0-alpha.362 — préversion publique",
+      "source_sha256": "83cb5a1d7a5cd35eab152e9ebff8b2b566bab5d17dccb3c924cd8e9edef26b4d",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• Les boîtes de dialogue de mise à jour Android TV conservent désormais le focus de la télécommande et sélectionnent l’action de mise à jour disponible après la vérification de l’autorisation Android.",
+        "Installation et mises à jour",
+        "• Conserve la vérification du Preview Android avec visualisation guidée et de la version Alpha Play existante pour la correction exacte et revue de la mise à jour TV, sans élargir la distribution."
+      ]
+    },
+    "0.1.0-alpha.360": {
+      "title": "0.1.0-alpha.360 — préversion publique",
+      "source_sha256": "f6e638dd540d781c18818ff349cd41e91aa616854d3e38788549c0fc3cbbde3a",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Conserve les historiques de versions complets et traduits dans l’application et sur GitHub, avec des notes concises revues dans Google Play lorsque sa limite de longueur l’exige."
+      ]
+    },
+    "0.1.0-alpha.359": {
+      "title": "0.1.0-alpha.359 — préversion publique",
+      "source_sha256": "5efd6f12c3dc728e48bfffc5eef1306bd4dccc52c4047f61059d3e9e21b39e1f",
+      "blocks": [
+        "Version de test.",
+        "Installation et mises à jour",
+        "• Relance les téléchargements endommagés du SDK Android épinglé pendant la compilation des installateurs. Sépare les futurs travaux de catalogue F-Droid des circuits de publication vérifiés de Preview et Google Play Alpha."
+      ]
+    },
+    "0.1.0-alpha.358": {
+      "title": "0.1.0-alpha.358 — préversion publique",
+      "source_sha256": "ca96f39ec06cc6fd629975ef0e8cf131c3dbef282db47a514531a0e28c0d63a0",
+      "blocks": [
+        "Version de test.",
+        "Nouveautés",
+        "• Prépare l’intégration ordinaire de la méditation visuelle guidée, les repères temporels revus et le mixage audio indépendant ; la qualification détaillée multiplateforme, télévision et mise à niveau reste en attente.",
+        "Corrections",
+        "• Ouvre directement les préréglages Focus et Farfield lorsqu’ils constituent la seule destination, tout en conservant les vrais choix et le focus de la télécommande TV.",
+        "• Sur les appareils pliables, les commandes et visuels plein écran évitent la charnière ou le pli semi-ouvert qui sépare l’écran. L’écran déplié à plat garde sa disposition large ; la navigation et l’édition en cours restent en place lors des changements de disposition.",
+        "• Rétablit l’anneau animé original de relaxation, synchronisé avec les repères corporels vérifiés de l’enregistrement, y compris en pause, lors d’un déplacement de la lecture et en mouvement réduit.",
+        "• Réduit le travail au démarrage en réutilisant les projections vérifiées des indices localisés de Mon matin au lieu de les recalculer pour chaque langue, tout en conservant l’intégralité de la validation linguistique.",
+        "• Les menus Android TV placent immédiatement le focus sur le premier contrôle visible, préservant le focus explicite et la navigation Retour sans ouvrir de champ de saisie.",
+        "• Retire le contour de focus des visuels passifs en plein écran, le conserve sur les commandes TV visibles et centre le contour de la barre latérale autour de l’icône et du libellé sans changer l’onglet sélectionné.",
+        "• Sur Android TV et Google TV, les champs de recherche permettent de quitter la saisie avec les flèches haut ou bas de la télécommande. La validation de la recherche déplace le focus vers les résultats, et permet de sélectionner chaque fond Focus ou préréglage Farfield sans écran tactile.",
+        "• Permet de faire défiler les transcriptions et autres pages de lecture avec la télécommande TV, sans perdre la sélection de texte, la navigation Retour ni l’accès aux commandes réelles.",
+        "• Android TV et Google TV affichent un contour très contrasté autour de l’élément ciblé par la télécommande. Parcourez les champs sans ouvrir le clavier ; appuyez sur Sélectionner pour modifier. Les commandes du Visualiseur plein écran restent visibles lorsqu’elles ont le focus et peuvent être affichées, utilisées et masquées avec la télécommande.",
+        "Installation et mises à jour",
+        "• Prépare des entrées de signature Preview ARMv7 protégées et distinctes et l’admission Play à trois ABI, tout en conservant le reçu de la paire et le parcours historique. L’activation publique reste suspendue aux vérifications physiques et de retour arrière.",
+        "• La qualification des versions Android TV vérifie désormais ARMv7 32 bits, ARM64 et x64. Le reçu de mise à jour Preview ARMv7 reste distinct de la paire 64 bits, et le paquet Play à trois ABI doit passer sa propre vérification avant distribution.",
+        "• Intègre la visualisation guidée et les corrections TV aux versions Android Preview et Play Alpha habituelles, en conservant les preuves exactes et vérifiées des paquets même si GitHub ne peut pas récupérer un journal de tests examiné."
+      ]
+    },
     "0.1.0-alpha.355": {
       "title": "0.1.0-alpha.355 — préversion publique",
       "source_sha256": "362adfdf452e006fd250fa25f69e44893a22a0a029c3eb8cd2f142397d86fbc4",
