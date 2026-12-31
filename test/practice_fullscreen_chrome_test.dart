@@ -70,8 +70,16 @@ void main() {
         await tester.pumpAndSettle();
         final back = find.bySemanticsLabel('Back');
         expect(back, findsOneWidget);
-        expect(tester.getSemantics(back).getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        final node = tester.getSemantics(back);
+        final data = node.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(find.byTooltip('Back'), findsOneWidget);
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pumpAndSettle();
+        expect(find.text('Open fixture'), findsOneWidget);
+        await tester.tap(find.text('Open fixture'));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();
         expect(find.text('Open fixture'), findsOneWidget);

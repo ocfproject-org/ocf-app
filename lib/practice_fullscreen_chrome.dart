@@ -17,7 +17,10 @@ Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}
     return BackButton(onPressed: onPressed);
   }
   final label = MaterialLocalizations.of(context).backButtonTooltip;
-  return IconButton(
+  // Expose the actual callback on the one named desktop button, just as
+  // the other guided chrome controls do. The nested Box's native AT-SPI
+  // Back node otherwise has a button role but no available action.
+  return practiceDesktopIconButton(
     tooltip: label,
     icon: Icon(Icons.arrow_back, semanticLabel: label),
     onPressed: onPressed ?? () => Navigator.maybePop(context),
