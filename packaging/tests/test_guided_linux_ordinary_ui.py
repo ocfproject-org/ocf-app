@@ -307,6 +307,31 @@ class OrdinaryUIProof(unittest.TestCase):
                 self.assertNotIn('private detail',json.dumps(observed))
                 M.validate_diagnostic(observed,'Save appearance')
 
+    def test_fresh_role_after_component_proxy_failure_requires_real_action(self):
+        for fresh in ('good','role-error','action-error','missing-action'):
+            with self.subTest(fresh=fresh):
+                button=FakeAccessible('Save appearance')
+                d=fixture_driver(FakeAccessible(children=[button]))
+                button.queryComponent=mock.Mock(side_effect=NotImplementedError('private'))
+                # Actual sequence: a concrete role, then a broken role proxy
+                # after component lookup; fresh full observation must prove
+                # the real role both before selecting and before action.
+                failure=RuntimeError('private role')
+                button.getRole=mock.Mock(side_effect=['button',failure,'button',
+                    failure if fresh=='role-error' else 'button','button'])
+                if fresh=='action-error':button.queryAction=mock.Mock(side_effect=failure)
+                elif fresh=='missing-action':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                if fresh=='good':d.click('Save appearance')
+                else:
+                    with self.assertRaises(M.Held):d.click('Save appearance')
+                self.assertEqual(button.queryComponent.call_count,1)
+                self.assertEqual(button.action_calls,1 if fresh=='good' else 0)
+                self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+                self.assertNotIn('private',json.dumps(d.r['controlDiagnostic']))
+                d.x.assert_not_called()
+                M.validate_diagnostic(d.r['controlDiagnostic'],'Save appearance')
+
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
         for update in ({'enabledExact':0},{'targetPidMatched':False},{'targetRole':'unknown'},

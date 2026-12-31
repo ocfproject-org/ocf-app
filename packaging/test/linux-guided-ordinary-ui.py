@@ -271,7 +271,7 @@ def unique_action(scan,caption):
 def validate_diagnostic(diagnostic,caption):
     require(isinstance(diagnostic,dict)
             and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
-                              'roleProbe','preExtentRole','preExtentRoleProbe',
+                              'roleProbe','preExtentRole','preExtentRoleProbe','semanticOnly',
                               'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
@@ -280,6 +280,7 @@ def validate_diagnostic(diagnostic,caption):
             and diagnostic['caption'] is not None
             and type(diagnostic['rootOverflow']) is bool
             and type(diagnostic['targetPidMatched']) is bool
+            and type(diagnostic['semanticOnly']) is bool
             and diagnostic['targetRole'] in TARGET_ROLES
             and diagnostic['preExtentRole'] in TARGET_ROLES
             and diagnostic['roleProbe'] in ROLE_PROBES
@@ -317,6 +318,9 @@ def validate_diagnostic(diagnostic,caption):
         require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
                 and not any(diagnostic['screen'].values()) and not diagnostic['targetPidMatched']
                 and diagnostic['targetRole']=='unknown')
+    if diagnostic['semanticOnly']:
+        require(not any(diagnostic[k] for k in ('boundedExact','extentErrors','zeroExtent','uniqueBounds','preferredBounds'))
+                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete'))
     for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
         require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
@@ -551,15 +555,16 @@ class Driver:
             ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
             if role==getattr(self.a,attr,object())), 'other'),'returned'
     def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False,
-                       allow_semantic=False,action_offer='not-queried',presence=False):
+                       allow_semantic=False,action_offer='not-queried',presence=False,semantic_only=False):
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
+        require(not semantic_only or (allow_semantic and sensitive and not presence and stage=='locate'))
         count,roots,errors,unknown,overflow=self.app_roots()
         scan={k:0 for k in SCAN_COUNTS}
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
                     pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
-                    targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',
+                    targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',semanticOnly=semantic_only,
                     preExtentRoleProbe='not-queried',targetPidMatched=False,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
                     screen={k:False for k in SCREEN_MARKERS})
@@ -593,12 +598,14 @@ class Driver:
             # Only the exact known target is probed, before querying its
             # optional geometry. Retain the independent post-selection check.
             pre_roles[id(node)]=self.probe_role(node)
-            try:
-                box=self.extent(node)
-                if box:scan['boundedExact']+=1
-                else:scan['zeroExtent']+=1
-            except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
-                box=None;scan['extentErrors']+=1
+            box=None
+            if not semantic_only:
+                try:
+                    box=self.extent(node)
+                    if box:scan['boundedExact']+=1
+                    else:scan['zeroExtent']+=1
+                except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
+                    box=None;scan['extentErrors']+=1
             shown.append((node,box))
             if actionable:semantic.append((node,box))
             if not box or (sensitive and not actionable):continue
@@ -650,7 +657,20 @@ class Driver:
         self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
-        observed=lambda:self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
+        def observed():
+            target=self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
+            scan=self.r['controlDiagnostic']
+            # Actual hosted proof: the real named button returned a concrete
+            # role before its unsupported component query; afterwards the
+            # role proxy raised. Never trust that stale role. Perform a fresh
+            # complete exact-PID/tree/role observation without optional
+            # geometry; the real action and its observed result still gate.
+            if (target is None and scan['targetPidMatched'] and scan['preExtentRoleProbe']=='returned'
+                    and scan['roleProbe']=='lookup-error' and scan['extentErrors']==1
+                    and scan['exact']==scan['shownExact']==scan['actionableExact']==1):
+                return self.control_target(caption,button,True,'locate',unique,home,
+                                           allow_semantic=True,semantic_only=True)
+            return target
         target=self.until(observed,45) if caption=='Save appearance' else self.until(observed)
         self.activate_control(caption,button,target,unique,home)
     def action_offer(self,offer,matches=0,name=None):
@@ -668,6 +688,9 @@ class Driver:
             state=node.getState()
             require(node.get_process_id()==self.proc.pid and caption in (node.name or '').splitlines()
                     and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE)))
+            if box is None:
+                role,probe=self.probe_role(node)
+                require(probe=='returned' and role==self.r['controlDiagnostic']['targetRole'])
         except (Held,LookupError,AttributeError,RuntimeError,self.g.Error):
             self.action_offer('lookup-error');raise Held('observed-gate-failed') from None
         self.r['controlDiagnostic']={**self.r['controlDiagnostic'],'actionRechecked':True}
