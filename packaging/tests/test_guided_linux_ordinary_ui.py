@@ -625,3 +625,12 @@ class OrdinaryUIProof(unittest.TestCase):
         preserve=job.split('sudo -n --preserve-env=',1)[1].split(' unshare ',1)[0]
         for key in M.PROFILE_COMPONENTS:
             self.assertNotIn(key,preserve)
+        # Only the isolated software-rendered ordinary app proof may select
+        # shared-memory transport; preserve all native and isolation gates.
+        mode='WEBKIT_DMABUF_RENDERER_FORCE_SHM=1'
+        self.assertIn(mode,after)
+        self.assertLess(after.index(mode),after.index('dbus-run-session'))
+        self.assertNotIn('WEBKIT_DMABUF_RENDERER_FORCE_SHM',preserve)
+        self.assertEqual(raw.count(mode),1)
+        self.assertNotIn('WEBKIT_DISABLE_DMABUF_RENDERER',raw)
+        self.assertNotIn('WEBKIT_DISABLE_SANDBOX',raw)
