@@ -118,6 +118,30 @@ public static class OcfOwnedMsaa {
         // entries use actual mouse input at the fresh exact visible control's
         // center, never a hard-coded position or an unrelated desktop window.
         // This is used only in the isolated hosted app proof.
+        // Bounded native hit classification. No names, coordinates, raw COM
+        // exceptions or unrelated windows are returned; this does not tap.
+        public string MenuHitKind() {
+            AssertOwned(root, pid);
+            if (!Owned(origin, root, pid) || !IsEnabled || IsOffscreen) return "unowned";
+            Point at = new Point(Left + Width / 2, Top + Height / 2);
+            if (!Owned(WindowFromPoint(at), root, pid)) return "unowned";
+            try {
+                object hit = accessible.accHitTest(at.X, at.Y);
+                int role = Convert.ToInt32(accessible.get_accRole(child));
+                if (role < 0 || role > 255) return "invalid-role";
+                string kind = "none";
+                if (hit is int) {
+                    kind = Equals(hit, child) ? "exact-child" :
+                        ((accessible.get_accName(hit) ?? "") == Name ? "exact-name" : "other-child");
+                } else if (hit is IAccessible) {
+                    kind = ((((IAccessible)hit).get_accName(0) ?? "") == Name) ? "exact-name" : "other-object";
+                }
+                return role.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + kind;
+            } catch (COMException) { return "lookup-error"; }
+            catch (InvalidCastException) { return "lookup-error"; }
+            catch (FormatException) { return "lookup-error"; }
+            catch (OverflowException) { return "lookup-error"; }
+        }
         public bool ActivateMenuPointer() {
             AssertOwned(root, pid);
             if (!Owned(origin, root, pid) || !IsEnabled || IsOffscreen) return false;

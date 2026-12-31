@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
+import 'desktop_guided_viewport.dart' show desktopGuidedHostProof, desktopGuidedHostProduction;
 
 import 'lightweight_art.dart';
 import 'portable_store_access.dart';
@@ -683,10 +684,19 @@ class VisualPracticeModulesHome extends StatelessWidget {
     final base = VisualPracticeCopy.of(context), c = _ModuleCopy(base);
     final store = LocalModulePreferences(root);
     void open(String route, Widget page) {
+      // Fixed diagnostic for the isolated Windows native proof only. It
+      // distinguishes an actual Flutter callback from a native input that
+      // reached the window but did not select this route. It records no data.
+      final observeEnergyBar = desktopGuidedHostProof && !desktopGuidedHostProduction &&
+          Platform.isWindows && route == 'play/visual-practice-labs/energy-bar-tool';
+      if (observeEnergyBar) debugPrint('OCF_GUIDED_ROUTE energy-bar requested');
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           settings: RouteSettings(name: route),
-          builder: (_) => page,
+          builder: (_) {
+            if (observeEnergyBar) debugPrint('OCF_GUIDED_ROUTE energy-bar built');
+            return page;
+          },
         ),
       );
     }
