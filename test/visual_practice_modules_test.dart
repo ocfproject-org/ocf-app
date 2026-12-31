@@ -29,7 +29,10 @@ void main() {
       final semantics = tester.ensureSemantics();
       addTearDown(semantics.dispose);
       await tester.tap(find.text('Energy Conversion Box'));
-      await tester.pumpAndSettle();
+      // The Box loads its local preference asynchronously. Use the same
+      // bounded real-I/O loading helper as the existing route regression,
+      // rather than settling a continuously scheduled loading animation.
+      await _loaded(tester, 'visual-box-canvas');
       final route = observer.last! as MaterialPageRoute<void>;
       expect(route.settings.name, 'play/visual-practice-labs/box');
       expect(route.maintainState, isTrue);
@@ -41,7 +44,6 @@ void main() {
         expect(route.transitionDuration, greaterThan(Duration.zero));
         expect(route.allowSnapshotting, isTrue);
       }
-      await _loaded(tester, 'visual-box-canvas');
       expect(find.text('Your selected box is closed.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
