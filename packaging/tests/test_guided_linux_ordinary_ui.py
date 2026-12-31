@@ -165,24 +165,24 @@ class OrdinaryUIProof(unittest.TestCase):
     def test_texture_marker_requires_exact_real_semantics_window_and_matching_size(self):
         import tempfile
         marker=b'OCF_GUIDED_VIEWPORT_RECT stillwater 7 20,40,500,300,1280,1500 8,7\n'
-        for case in ('good','stale','wrong-size','foreign','not-visible','fallback','wrong-focus'):
+        for case in ('good','cold','stale','wrong-size','foreign','not-visible','fallback','wrong-focus'):
             with self.subTest(case=case),tempfile.TemporaryFile() as f:
                 viewport=FakeAccessible(M.DETAIL,states=('visible','showing'))
                 if case=='foreign':viewport.pid=200
                 if case=='not-visible':viewport.states=('showing',)
                 children=[viewport]
                 if case=='fallback':children.append(FakeAccessible(M.NATIVE_FALLBACK_MARKERS[0]))
-                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='stillwater';d.app_log=f
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='cold-appearance' if case=='cold' else 'stillwater';d.app_log=f
                 f.write(marker);f.flush();d.scene_log_floor=len(marker) if case=='stale' else 0
                 d.x.side_effect=lambda *args:('wrong' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
                 window='Absolute upper-left X:  10\nAbsolute upper-left Y:  20\nWidth: '+('1279' if case=='wrong-size' else '1280')+'\nHeight: 1500\n'
                 img=SimpleNamespace(width=300,height=180,getpixel=lambda _:(12,30,45))
                 d.grab=mock.Mock();d.grab.grab.return_value.convert.return_value=img
                 with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout=window)),mock.patch.dict(M.os.environ,{'DISPLAY':':99'}):
-                    if case=='good':self.assertEqual(len(d.sample()),2304)
+                    if case in ('good','cold'):self.assertEqual(len(d.sample()),2304)
                     else:
                         with self.assertRaises(M.Held):d.sample()
-                if case=='good':
+                if case in ('good','cold'):
                     d.grab.grab.assert_called_once_with(bbox=(130,120,430,300),xdisplay=':99')
                     self.assertEqual(d.r['controlDiagnostic']['stage'],'viewport-sampled')
                     self.assertEqual(d.r['controlDiagnostic']['layoutWitness']['mode'],'stillwater')
@@ -396,7 +396,7 @@ class OrdinaryUIProof(unittest.TestCase):
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
 
     def test_actual_scene_play_next_and_back_use_semantics_before_geometry(self):
-        for caption in ('Play','Pause','Next','Restart','Next step','Reset','Back','Settings','5 Minutes','Done','Play visuals','Pause visuals','Restart visuals','Reset camera','Detailed 3D style'):
+        for caption in ('Play','Pause','Next','Restart','Next step','Reset','Back','Settings','5 Minutes','Done','Play visuals','Pause visuals','Restart visuals','Reset camera','Detailed 3D style','Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Energy Conversion Box','Paths · Guided backgrounds'):
             for case in ('good','unavailable','wrong-role','foreign','duplicate'):
                 with self.subTest(caption=caption,case=case):
                     button=FakeAccessible(caption,pid=200 if case=='foreign' else 100,role=None if case=='wrong-role' else 'button')
@@ -412,6 +412,23 @@ class OrdinaryUIProof(unittest.TestCase):
                     self.assertEqual(button.action_calls,1 if case=='good' else 0)
                     self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
                     M.validate_diagnostic(d.r['controlDiagnostic'],caption)
+
+    def test_seek_uses_one_actual_owned_slider_action_without_geometry(self):
+        for case in ('good','foreign','disabled','duplicate','unsupported','action-false'):
+            with self.subTest(case=case):
+                node=FakeAccessible('Position',role='slider',pid=200 if case=='foreign' else 100,action=case!='action-false')
+                if case=='disabled':node.states=('showing','visible','enabled')
+                node.queryComponent=mock.Mock(side_effect=RuntimeError('broken optional geometry'))
+                node.queryAction=lambda:SimpleNamespace(nActions=1,getName=lambda _:'Decrease' if case=='unsupported' else 'Increase',doAction=node.do_action)
+                children=[node]
+                if case=='duplicate':children.append(FakeAccessible('Other',role='slider'))
+                d=fixture_driver(FakeAccessible(children=children));d.a.ROLE_SLIDER='slider'
+                d.x.side_effect=lambda *args:d.window if args[0]=='getwindowfocus' else str(d.proc.pid)
+                if case=='good':d.seek_slider()
+                else:
+                    with self.assertRaises(M.Held):d.seek_slider()
+                self.assertEqual(node.action_calls,1 if case in ('good','action-false') else 0)
+                node.queryComponent.assert_not_called()
 
     def test_clock_read_requires_real_owned_label_and_reports_only_bounded_counts(self):
         owned=FakeAccessible('0:04 / 1:20 · Settle',role='label')

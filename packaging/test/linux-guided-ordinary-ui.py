@@ -20,6 +20,7 @@ import time
 
 KIND = 'held-linux-main-guided-ui-only'
 SCENES = ('stillwater', 'energy-bar', 'trip', 'box', 'paths')
+COLD_SCENES={'cold-appearance':'stillwater','cold-paths':'paths'}
 ACTIONS = {
     'stillwater': ('save-appearance', 'hide-show'),
     'energy-bar': ('play-pause', 'next-restart'),
@@ -523,7 +524,7 @@ class Driver:
         self.library=work/'profile/data/ocf-preview'
     def checkpoint(self,phase=None):
         if phase is not None:
-            if phase in SCENES and phase!=self.r['phase']:
+            if phase in (*SCENES,*COLD_SCENES) and phase!=self.r['phase']:
                 self.scene_log_floor=os.fstat(self.app_log.fileno()).st_size if self.app_log else 0
                 self.last_layout=None
             self.r['phase']=phase
@@ -741,9 +742,11 @@ class Driver:
             # remain mandatory. No absent/failed action becomes a pointer tap.
             scene_controls=('Play','Pause','Next','Restart','Next step','Reset','Back',
                             'Settings','5 Minutes','Done','Play visuals','Pause visuals',
-                            'Restart visuals','Reset camera','Detailed 3D style')
+                            'Restart visuals','Reset camera','Detailed 3D style',
+                            'Detailed 3D','Learn Energy Bar Tool · Focus 10',
+                            'Focus 15 → 21','Energy Conversion Box','Paths · Guided backgrounds')
             if (caption in ('Save appearance','Hide imagery','Show imagery') or
-                    (self.r['phase'] in SCENES and caption in scene_controls)):
+                    (self.r['phase'] in (*SCENES,'cold-appearance','cold-paths') and caption in scene_controls)):
                 return self.control_target(caption,button,True,'locate',unique,home,
                                            allow_semantic=True,semantic_only=True)
             target=self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
@@ -815,6 +818,34 @@ class Driver:
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
         self.control_stage('pointer-complete')
+    def seek_slider(self):
+        # Flutter's native ATK slider exposes its actual Increase action.
+        # The app's onChanged callback seeks the actual scene clock. Read a
+        # unique owned slider, recheck its live role/state, and invoke exactly
+        # one real action; the caller still requires changed clock readback.
+        # Never retry a failed action or use guessed pointer geometry.
+        self.mark_control('seek-slider')
+        def observed():
+            found=[]
+            for node,names in self.elements():
+                try:
+                    state=node.getState()
+                    if (node.get_process_id()==self.proc.pid and node.getRole()==self.a.ROLE_SLIDER
+                            and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_VISIBLE,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE))):
+                        found.append(node)
+                except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+            return found[0] if len(found)==1 else None
+        node=self.until(observed)
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        state=node.getState()
+        require(node.get_process_id()==self.proc.pid and node.getRole()==self.a.ROLE_SLIDER
+                and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_VISIBLE,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE)))
+        actions=node.queryAction();count=actions.nActions
+        require(type(count) is int and 0<=count<=64)
+        choices=[i for i in range(count) if isinstance(actions.getName(i),str) and actions.getName(i).lower()=='increase']
+        require(len(choices)==1 and actions.doAction(choices[0]))
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+
     def clock(self):
         def get():
             # Preserve only closed counters for this real read. No transcript,
@@ -929,13 +960,15 @@ class Driver:
         # Independent actual composed viewport rectangle from the live
         # renderer, matched to the owned X client. This is not a guessed
         # crop or a replacement for real pixels or semantic presence.
-        if self.app_log is None or self.r['phase'] not in SCENES:return None
+        phase=self.r['phase']
+        mode=COLD_SCENES.get(phase,phase)
+        if self.app_log is None or mode not in SCENES:return None
         self.mark_control(DETAIL)
         def observed():
             size=os.fstat(self.app_log.fileno()).st_size-self.scene_log_floor
             require(0<=size<=1048576)
             data=os.pread(self.app_log.fileno(),size,self.scene_log_floor)
-            marker=texture_layout(data,self.r['phase'])
+            marker=texture_layout(data,mode)
             if marker is None:return None
             ident,rect,view,frames,presented=marker
             target=self.control_target(DETAIL,False,False,'await-visible',presence=True,semantic_only=True)
@@ -946,7 +979,7 @@ class Driver:
             proc=subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5)
             client=owned_client(proc.stdout)
             require(client[2:]==view and self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
-            witness={'mode':self.r['phase'],'nativeId':ident,'rect':list(rect),'client':list(client),'ownerVerified':True,'frames':frames,'presented':presented}
+            witness={'mode':mode,'nativeId':ident,'rect':list(rect),'client':list(client),'ownerVerified':True,'frames':frames,'presented':presented}
             bounds=layout_bounds(witness)
             self.r['controlDiagnostic']={**scan,'layoutWitness':witness,'stage':'viewport-geometry'};self.checkpoint()
             self.last_layout=witness
@@ -1050,11 +1083,7 @@ class Driver:
         self.r['pathsOptionsSaved']=True
         self.click('Play visuals');p=self.witness(True);self.observe_silent_visuals();self.click('Pause visuals')
         before=self.clock()
-        self.mark_control('seek-slider')
-        def slider():
-            return self.match(lambda _:True,True,self.a.ROLE_SLIDER)
-        _,(x,y,w,h)=self.until(slider)
-        self.x('mousemove',x+w//3,y+h//2,'click','1')
+        self.seek_slider()
         self.until(lambda:self.clock()!=before)
         self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
         self.click('Reset camera');self.add('paths',p);self.back()
