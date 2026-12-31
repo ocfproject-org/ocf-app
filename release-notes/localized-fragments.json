@@ -240,6 +240,16 @@
         "fr": "Conserve les historiques de versions complets et traduits dans l’application et sur GitHub, avec des notes concises revues dans Google Play lorsque sa limite de longueur l’exige.",
         "zh-Hans": "在应用内及 GitHub 保留完整的本地化更新说明；Google Play 受字数限制时使用经过审核的简明说明。"
       }
+    },
+    "install-guided-android-successor-review.txt": {
+      "source_sha256": "d25e660535c79d49b4c84c072d8810076faeaa7632fb3402aa4112a426d3f5e2",
+      "text": "Retains guided Android Preview and existing Play Alpha verification for the exact reviewed TV updater correction, without widening distribution.",
+      "locales": {
+        "es": "Mantiene la verificación de Android Preview con visualización guiada y de Play Alpha existente para la corrección exacta revisada del actualizador de TV, sin ampliar la distribución.",
+        "pt-BR": "Mantém a verificação da visualização guiada no Android Preview e no Play Alpha existente para a correção revisada exata do atualizador de TV, sem ampliar a distribuição.",
+        "fr": "Conserve la vérification du Preview Android avec visualisation guidée et de la version Alpha Play existante pour la correction exacte et revue de la mise à jour TV, sans élargir la distribution.",
+        "zh-Hans": "针对经过审核的电视更新程序修正，保留 Android Preview 引导可视化及现有 Play Alpha 的验证流程，不扩大分发范围。"
+      }
     }
   }
 }
