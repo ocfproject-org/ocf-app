@@ -1,0 +1,1 @@
+Apple listing maintenance adds a copyright-only correction for the existing iOS, macOS and tvOS review drafts, without changing linked builds or submitting the app.
