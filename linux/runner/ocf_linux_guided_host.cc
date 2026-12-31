@@ -147,7 +147,8 @@ struct View : std::enable_shared_from_this<View> {
   GCancellable* cancel=nullptr;
   guint tick=0;
   uint32_t width,height;
-  bool closed=false,failed=false,initialized=false,seen_frame=false;
+  bool closed=false,failed=false,initialized=false,seen_frame=false,init_pending=false;
+  gint64 last_init_probe=0;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
   ocf::guided::ProofPixels proof;
@@ -257,21 +258,16 @@ struct View : std::enable_shared_from_this<View> {
     g_signal_connect(web,"load-changed",G_CALLBACK(+[](WebKitWebView*,WebKitLoadEvent event,gpointer p){
       auto* self=Self(p);
       self->load_event=static_cast<int64_t>(event);
-      if(event!=WEBKIT_LOAD_FINISHED||self->closed||self->failed||self->initialized)return;
-      ++self->init_attempts;
-      auto weak=self->weak_from_this();
-      self->Eval(self->init,[weak](FlValue* value){
-        if(auto view=weak.lock()){
-          view->init_result=Bool(value).value_or(false)?1:0;
-          if(view->init_result==1)view->initialized=true;
-          else view->Fail(3);
-        }
-      });
+      // The audited bridge is appended after the scene scripts. A committed
+      // local document can expose it before WebKit emits LOAD_FINISHED, which
+      // may be delayed by the offscreen view. Never claim readiness until the
+      // real bridge succeeds and Snapshot observes an actual frame.
+      self->TryInitialize();
     }),this);
     gtk_container_add(GTK_CONTAINER(window),GTK_WIDGET(web));
     Resize(width,height);gtk_widget_show_all(window);
     webkit_web_view_load_uri(web,ocf::guided::kLocalUri.data());
-    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
+    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->TryInitialize();Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
     return true;
   }
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
@@ -349,6 +345,32 @@ struct View : std::enable_shared_from_this<View> {
         }
         if(task->complete)task->complete(decoded);
       },state);
+  }
+  void TryInitialize(){
+    if(closed||failed||initialized||init_pending||!web||
+        load_event<WEBKIT_LOAD_COMMITTED)return;
+    const auto now=g_get_monotonic_time();
+    if(last_init_probe&&now-last_init_probe<250000)return;
+    last_init_probe=now;init_pending=true;++init_attempts;
+    // Null means the fixed document's bridge is not present yet; the
+    // existing bounded UI readiness deadline remains authoritative.
+    const bool probe_finished=load_event==WEBKIT_LOAD_FINISHED;
+    auto weak=weak_from_this();
+    Eval("typeof window.__ocfDesktopHost?.initialize === 'function' ? ("+init+") : null",
+      [weak,probe_finished](FlValue* value){
+        if(auto view=weak.lock()){
+          view->init_pending=false;
+          if(view->closed||view->failed)return;
+          auto result=Bool(value);
+          if(result){
+            view->init_result=*result?1:0;
+            if(*result)view->initialized=true;
+            else view->Fail(3);
+          }else if(probe_finished){
+            view->init_result=0;view->Fail(3);
+          }
+        }
+      });
   }
   void Method(FlMethodCall* call){
     if(closed||failed){Error(call);return;}

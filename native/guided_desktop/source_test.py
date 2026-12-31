@@ -42,6 +42,20 @@ class SourceTests(unittest.TestCase):
             (out/"include/WebView2.h").write_text("tampered")
             with self.assertRaises(ValueError):SDK.stage(archive,sha,out)
 
+    def test_linux_committed_document_startup_keeps_real_ready_gate(self):
+        host=(ROOT/"linux/runner/ocf_linux_guided_host.cc").read_text()
+        init=host.split("void TryInitialize(){",1)[1].split("void Method(",1)[0]
+        self.assertIn("load_event<WEBKIT_LOAD_COMMITTED",init)
+        self.assertIn("initialized||init_pending",init)
+        self.assertIn("now-last_init_probe<250000",init)
+        self.assertIn("typeof window.__ocfDesktopHost?.initialize",init)
+        self.assertIn("probe_finished=load_event==WEBKIT_LOAD_FINISHED",init)
+        self.assertIn("else if(probe_finished)",init)
+        self.assertIn("if(*result)view->initialized=true",init)
+        self.assertIn("else view->Fail(3)",init)
+        self.assertIn('method=="ready"&&(!initialized||!seen_frame)',host)
+        self.assertIn("Self(p)->TryInitialize();Self(p)->Snapshot()",host)
+
     def test_linux_lifecycle_counters_precede_view_disposal_only_in_proof(self):
         host=(ROOT/"linux/runner/ocf_linux_guided_host.cc").read_text()
         trace=host.split("#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF\n  void TraceLifecycle(",1)[1].split("#endif",1)[0]
