@@ -420,8 +420,8 @@ void main() {
           );
         }
 
-        expect(at(0, 2), Colors.white, reason: 'persistent white focus stroke');
-        expect(at(0, 5), Colors.black, reason: 'contrasting dark focus stroke');
+        expect(at(0, -4), Colors.white, reason: 'persistent white focus stroke outside control');
+        expect(at(0, -7), Colors.black, reason: 'contrasting dark focus stroke outside control');
       }
 
       for (final brightness in [Brightness.light, Brightness.dark]) {
@@ -669,7 +669,7 @@ void main() {
               format: ui.ImageByteFormat.rawRgba,
             ))!;
             final index =
-                ((point.dy.round() + 2) * image.width + point.dx.round()) * 4;
+                ((point.dy.round() - 4) * image.width + point.dx.round()) * 4;
             return Color.fromARGB(
               bytes.getUint8(index + 3),
               bytes.getUint8(index),
