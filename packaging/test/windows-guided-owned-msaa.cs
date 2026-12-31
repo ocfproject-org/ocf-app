@@ -66,20 +66,17 @@ public static class OcfOwnedMsaa {
             if (!Owned(origin, root, pid)) return false;
             int state = Convert.ToInt32(accessible.get_accState(child));
             if ((state & (Unavailable | Invisible | Offscreen)) != 0 || !IsEnabled || IsOffscreen) return false;
-            string action = accessible.get_accDefaultAction(child);
-            if (!String.IsNullOrEmpty(action)) {
+            // The pinned Flutter default MSAA bridge sets kDoDefault for
+            // taps but does not populate kDefaultActionVerb. Its
+            // accDoDefaultAction dispatches the actual Flutter tap even when
+            // get_accDefaultAction returns S_FALSE. The surrounding owned
+            // exact-caption/point gates and observed UI transitions remain
+            // mandatory. Never substitute a synthetic success or blind click.
+            try {
                 accessible.accDoDefaultAction(child);
-                AssertOwned(root, pid);
-                return true;
-            }
-            // A selectable native tab may expose selection rather than a default action.
-            int role = Convert.ToInt32(accessible.get_accRole(child));
-            if (role == 0x25 && (state & 0x200000) != 0) {
-                accessible.accSelect(0x3, child); // TAKEFOCUS | TAKESELECTION
-                AssertOwned(root, pid);
-                return true;
-            }
-            return false;
+            } catch (COMException) { return false; }
+            AssertOwned(root, pid);
+            return true;
         }
     }
 

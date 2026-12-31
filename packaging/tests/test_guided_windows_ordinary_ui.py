@@ -70,6 +70,8 @@ class WindowsOrdinaryProof(unittest.TestCase):
                        "accDoDefaultAction(child)", "accLocation(out x", 'name.ToString() == "FLUTTERVIEW"', "Bounded owned tree exceeded"):
             self.assertIn(marker, helper)
         self.assertNotIn("GetDesktopWindow", helper)
+        self.assertNotIn("accessible.get_accDefaultAction(child)", helper)
+        self.assertIn("get_accDefaultAction returns S_FALSE", helper)
         self.assertIn("OwnsPoint($script:window", script)
         self.assertIn("$n.Activate()", script)
         self.assertNotIn("AutomationElement]::RootElement", script)
