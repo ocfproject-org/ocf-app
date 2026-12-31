@@ -18,6 +18,23 @@ public static class OcfOwnedMsaa {
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [StructLayout(LayoutKind.Sequential)] private struct Point {
+        public int X, Y;
+        public Point(int x, int y) { X = x; Y = y; }
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct MouseInput {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public UIntPtr ExtraInfo;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct Input {
+        public uint Type;
+        public MouseInput Mouse;
+    }
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] private static extern uint SendInput(uint count, [In] Input[] input, int size);
     [DllImport("oleacc.dll")] private static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object value);
     [DllImport("oleacc.dll")] private static extern int AccessibleChildren(IAccessible parent, int start, int count,
         [Out, MarshalAs(UnmanagedType.LPArray, ArraySubType=UnmanagedType.Struct, SizeParamIndex=2)] object[] children,
@@ -95,6 +112,35 @@ public static class OcfOwnedMsaa {
             catch (InvalidCastException) { IsOffscreen = true; IsEnabled = false; }
             catch (FormatException) { IsOffscreen = true; IsEnabled = false; }
             catch (OverflowException) { IsOffscreen = true; IsEnabled = false; }
+        }
+        // The semantic default-action bridge can report S_OK even when a
+        // text child has no Flutter tap callback. For specific menu route
+        // entries use actual mouse input at the fresh exact visible control's
+        // center, never a hard-coded position or an unrelated desktop window.
+        // This is used only in the isolated hosted app proof.
+        public bool ActivateMenuPointer() {
+            AssertOwned(root, pid);
+            if (!Owned(origin, root, pid) || !IsEnabled || IsOffscreen) return false;
+            int state = Convert.ToInt32(accessible.get_accState(child));
+            if ((state & (Unavailable | Invisible | Offscreen)) != 0) return false;
+            int x, y, width, height;
+            accessible.accLocation(out x, out y, out width, out height, child);
+            if (x != Left || y != Top || width != Width || height != Height || width <= 0 || height <= 0) return false;
+            Point at = new Point(x + width / 2, y + height / 2);
+            if (!Owned(WindowFromPoint(at), root, pid)) return false;
+            if (!SetCursorPos(at.X, at.Y)) return false;
+            AssertOwned(root, pid);
+            Point actual;
+            if (!GetCursorPos(out actual) || actual.X != at.X || actual.Y != at.Y ||
+                !Owned(WindowFromPoint(at), root, pid)) return false;
+            // A single down/up batch; never repeatedly click a failed route.
+            Input[] inputs = new Input[] {
+                new Input { Type = 0, Mouse = new MouseInput { Flags = 0x0002 } },
+                new Input { Type = 0, Mouse = new MouseInput { Flags = 0x0004 } }
+            };
+            uint sent = SendInput(2, inputs, Marshal.SizeOf(typeof(Input)));
+            AssertOwned(root, pid);
+            return sent == 2;
         }
         public bool Activate() {
             AssertOwned(root, pid);

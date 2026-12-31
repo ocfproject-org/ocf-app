@@ -20,7 +20,7 @@ def valid():
                                        screen={x: 0 for x in ("OCF Preview", "Play", "Listen", "Library",
                                                                "Create", "Settings", "Visual practice",
                                                                "Detailed 3D", "3D unavailable on this device.")}),
-                nativeActions=40, readFailures=0, lastReadHresult=0, errorKind=None,
+                nativeActions=40, menuPointerActions=5, readFailures=0, lastReadHresult=0, errorKind=None,
                 errorType=None, errorHresult=None, errorLine=None,
                 scenes=[dict(scene=name, pixels=dict(samples=2304, lit=200, varied=200,
                                                      distinct=30, changed=100),
@@ -44,11 +44,11 @@ class WindowsOrdinaryProof(unittest.TestCase):
     def test_terminal_failed_observation_stays_failed(self):
         row = valid()
         row.update(phase="home", passed=False, scenes=[], coldAppearanceSaved=False,
-                   coldPathsOptionObserved=False, nativeActions=0, errorKind="observation-deadline")
+                   coldPathsOptionObserved=False, nativeActions=0, menuPointerActions=0, errorKind="observation-deadline")
         self.assertFalse(receipt.check(row, "a"*40, 1))
 
     def test_fail_closed(self):
-        for key, value in (("nativeActions", 39), ("nativeActions", 0), ("scenes", []),
+        for key, value in (("nativeActions", 39), ("nativeActions", 0), ("menuPointerActions", 4), ("scenes", []),
                            ("readFailures", -1), ("lastReadHresult", -1), ("errorType", "COMException"),
                            ("coldAppearanceSaved", False), ("controlDiagnostic", None),
                            ("productionAdmission", True), ("distributionAuthorized", True)):
@@ -90,6 +90,10 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertIn("Find-StableExact $Caption", script)
         self.assertIn("Start-Sleep -Milliseconds 450", script)
         self.assertIn("return $fresh", script)
+        self.assertIn("ActivateMenuPointer()", script)
+        self.assertIn("Owned(WindowFromPoint(at), root, pid)", helper)
+        self.assertIn("SendInput(2, inputs", helper)
+        self.assertIn("return sent == 2", helper)
         self.assertIn("10,20;39,20;10,59;39,59;25,40", workflow)
         self.assertNotIn("@($x+$w-1,$y)", script)
         self.assertIn("OwnsPoint($script:window", script)
