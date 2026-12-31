@@ -1,0 +1,1 @@
+Android TV update dialogs now keep remote focus inside the dialog and select the available update action after checking Android permission.
